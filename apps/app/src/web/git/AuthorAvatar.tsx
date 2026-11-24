@@ -9,15 +9,11 @@ type AuthorAvatarProps = {
   size?: number;
 };
 
-/**
- * An author's picture, round, over their monogram: the monogram shows while the picture loads, and
- * stays when there's none or it fails to, so a row never changes its height.
- */
+/** An author's picture over their monogram, which stays when there's no picture or it fails, so a row never changes its height. */
 export const AuthorAvatar: FC<AuthorAvatarProps> = ({
   author: { name, avatar, tone },
   size = 16,
 }) => {
-  // What loading this picture came to, kept with its address so a new picture starts over.
   const [settled, setSettled] = useState<{ avatar: string; loaded: boolean }>();
   const loaded = settled?.avatar === avatar ? settled.loaded : undefined;
 

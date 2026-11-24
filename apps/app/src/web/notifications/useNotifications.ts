@@ -28,7 +28,6 @@ import {
 } from './browser-notifications';
 import { pushSupport, subscribePush, unsubscribePush } from './push-subscription';
 
-// The reason system notifications can't be turned on, or an empty string once they're allowed.
 const requestPermission = async () => {
   try {
     const desktop = desktopBridge();
@@ -188,7 +187,6 @@ export const useNotificationPreference = () => {
 
 const api = hc<NoticesApp>('/api');
 
-/** Clears the listed notices on every device; one comes back when its ticket needs you again. */
 export const useClearNotices = () => {
   const client = useQueryClient();
 
@@ -224,7 +222,6 @@ type SyncState = {
   pushed: boolean;
 } & DeliverOptions;
 
-// Shows what's new since the last dashboard and takes back what no longer needs the owner.
 const syncNotices = (dashboard: Dashboard, now: number, state: SyncState) => {
   const { initialized, seen, reminded, queue, enabled, pushed, ...options } = state;
   const current = taskNotices(dashboard);

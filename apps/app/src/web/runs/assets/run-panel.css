@@ -1,4 +1,3 @@
-/* The conversation's panel on the right: its tabs over the one that's open. */
 .run-panel {
   display: flex;
   flex-direction: column;

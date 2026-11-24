@@ -20,7 +20,6 @@ import {
 export type PaneSpace = { width?: number; max: number; expanded?: boolean };
 
 type SidePaneLayout = {
-  /** The conversation's workspace, whose columns move a pane's native view as they resize. */
   workspace: HTMLElement | null;
   panes: Partial<Record<SidePaneKind, PaneSpace>>;
 };
@@ -32,7 +31,6 @@ export const useSidePaneLayout = () => useContext(SidePaneContext);
 // Narrower, the conversation and the details column can't both have their room.
 const NARROW = CONVERSATION_ROOM + SIDEBAR_LIMITS.details.min;
 
-/** The conversation's workspace and its width, as it resizes. */
 export const useRunSpace = () => {
   const [workspace, setWorkspace] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
@@ -51,29 +49,24 @@ export const useRunSpace = () => {
   return { observe: setWorkspace, workspace, width, narrow: width > 0 && width < NARROW };
 };
 
-// A pane's column: its width, or half of what's left until the owner drags it.
 const column = (width?: number) => (width === undefined ? 'minmax(0, 1fr)' : `${width}px`);
 
 const room = (available: number) => Math.max(SIDE_PANE_MIN, sidePaneRoom(available));
 
 type SidePanesOptions = {
   ticketKey: string;
-  /** The conversation's browser, which only the desktop app shows. */
   browser?: Ticket['browser'];
   isMobile: boolean;
-  /** The conversation's workspace and its width, from `useRunSpace`. */
   workspace: HTMLElement | null;
   width: number;
 };
 
 type Arrangement = {
   width: number;
-  /** The panes' preferred widths, where they show. */
   browser?: { width?: number; expanded: boolean };
   device?: { width?: number };
 };
 
-/** Fits the shown panes into the workspace, and lays out its columns for them. */
 const arrange = ({ width, browser, device }: Arrangement) => {
   // The device panel keeps its width first, and the browser takes what's left of its own.
   const deviceWidth = device && fitPaneWidth(device.width, width);
@@ -87,7 +80,6 @@ const arrange = ({ width, browser, device }: Arrangement) => {
     ...(device && { device: { width: deviceWidth, max: room(width) } }),
   };
 
-  // The conversation's column, which the expanded browser takes over, then each pane's.
   const columns = [
     'minmax(0, 1fr)',
     browser && !browser.expanded && column(browserWidth),
@@ -105,7 +97,6 @@ const arrange = ({ width, browser, device }: Arrangement) => {
   };
 };
 
-/** Which of a conversation's side panes show, at what widths, and the workspace's columns. */
 export const useSidePanes = ({
   ticketKey,
   browser,

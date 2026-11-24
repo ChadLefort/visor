@@ -2,10 +2,6 @@ import type { GIT_SIDES, GitTarget } from '@visor/shared/git';
 import { param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 
-/**
- * A hosted Git page's checkout, a Code folder's or a conversation's, and what it shows: a changed
- * file and its side, or a commit.
- */
 export const GitPageSearchSchema = searchSchema({
   folder: param(z.string()),
   key: param(z.string()),

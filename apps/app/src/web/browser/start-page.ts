@@ -29,7 +29,6 @@ const COLORS = [
 // Only plain color values reach the page's style sheet.
 const COLOR = /^[#\w\s(),.%-]+$/;
 
-/** The theme's colors for the start page, read from the app's own computed style. */
 export const startTheme = (
   style: Pick<CSSStyleDeclaration, 'getPropertyValue' | 'colorScheme'>,
 ) => {
@@ -117,9 +116,6 @@ const running = (servers: StartServer[]) => {
   return servers.length ? `<div class="bar">${HEADING}</div>${list(servers)}` : '';
 };
 
-/**
- * A blank tab in the owner's theme: its title is the marker the backend finds over CDP, and the
- * page offers the web servers running on this machine, the proxied ones on a tab before the rest.
- */
+/** A blank tab in the owner's theme; its title is the marker the backend finds over CDP. */
 export const startPage = (tab: string, servers: StartServer[], theme: string) =>
   `<!doctype html><title>visor:${escape(tab)}</title><style>${theme}${STYLE}</style><main><header><h1>Browser ready</h1><p>Enter an address above, or Visor opens pages here while it works.</p></header>${running(servers)}</main>`;

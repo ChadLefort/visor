@@ -26,7 +26,6 @@ const ReplySchema = z.object({
   at: z.string(),
 });
 
-/** A comment thread on the open file or the diff, with what the app shows of it worked out already. */
 const PhoneThreadSchema = z.object({
   id: z.string(),
   by: z.enum(['agent', 'owner']),
@@ -43,7 +42,6 @@ const PhoneThreadSchema = z.object({
   conversation: z.optional(ConversationSchema),
   resolved: z.optional(ResolvedCommentSchema),
   replies: z.array(ReplySchema),
-  /** Whether the owner can answer in it. */
   replyable: z.boolean(),
 });
 
@@ -58,10 +56,8 @@ const DiffSideFields = {
 // Spelled out, so the page's first load doesn't bring every Git schema with it.
 const GitSideSchema = z.enum(['staged', 'unstaged'] as const satisfies typeof GIT_SIDES);
 
-/** A file the diff changed, for the app's tree of them. */
 const ChangedFileSchema = z.object({
   path: z.string(),
-  /** Where a renamed file was. */
   from: z.optional(z.string()),
   change: z.enum(['added', 'deleted', 'renamed', 'modified']),
   added: z.int(),
@@ -77,15 +73,12 @@ const PhoneTabSchema = z.object({
 export const PhoneMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('selection'), selected: z.boolean() }),
-  /** The threads on the open file or the diff. */
   z.object({
     type: z.literal('comments'),
     folder: z.string(),
-    /** The open file, in the editor. */
     path: z.optional(z.string()),
     threads: z.array(PhoneThreadSchema),
   }),
-  /** Lines to write a comment on, and the folder's conversations to send it to. */
   z.object({
     type: z.literal('compose'),
     draft: z.object({
@@ -109,18 +102,15 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     tabs: z.array(PhoneTabSchema),
     active: z.optional(z.string()),
   }),
-  /** The diff's comparison and the files it changed, with the one picked last. */
   z.object({
     type: z.literal('changes'),
     scope: DiffScopeSchema,
-    /** The comparisons to pick from, in order, as the web names them. */
     scopes: z.array(z.object({ id: DiffScopeSchema, label: z.string() })),
     files: z.array(ChangedFileSchema),
     /** Why the server can't make the comparison, as it says. */
     unavailable: z.optional(z.string()),
     active: z.optional(z.string()),
   }),
-  /** A commit's id and the files it changed, with the one picked last. */
   z.object({
     type: z.literal('commit'),
     id: z.string(),
@@ -148,9 +138,7 @@ export type PhoneMessage = z.infer<typeof PhoneMessageSchema>;
 const FolderSchema = z.string();
 const TabInputSchema = z.object({ path: z.string().check(z.minLength(1)) });
 
-/** What each method the app calls takes, checked as it comes in. */
 export const PhoneInputs = {
-  /** The message a comment or a reply goes as, for the app to send. */
   message: z.object({
     path: z.string().check(z.minLength(1)),
     first: z.int(),
@@ -169,13 +157,9 @@ export const PhoneInputs = {
   openTab: TabInputSchema,
   closeTab: TabInputSchema,
   closeOtherTabs: TabInputSchema,
-  /** Shows one of the diff's files. */
   showFile: TabInputSchema,
-  /** Compares the diff another way. */
   scope: DiffScopeSchema,
-  /** Shows a changed file's staged or unstaged diff. */
   side: GitSideSchema,
-  /** Sends the diff's comments and note as a review, as its own Send review button does. */
   sendReview: z.unknown(),
   run: z.string(),
 };

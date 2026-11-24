@@ -47,7 +47,6 @@ export const PullStatePill: FC<{ pull: PullLike }> = ({ pull }) => {
   );
 };
 
-// A pull request's state and review in its stage's color, drawn like a Jira status beside it.
 export const PullStatus: FC<{ pull: PullLike }> = ({ pull }) => {
   const stage = pullStage(pull);
 
@@ -59,7 +58,6 @@ export const PullStatus: FC<{ pull: PullLike }> = ({ pull }) => {
   );
 };
 
-// Like GitHub's rows: where the pull request sits in its stack, counted up from the base branch.
 export const StackPlace: FC<{ stack: GithubStackPlace }> = ({ stack }) => (
   <span className="pull-stack" title={`Stack #${stack.number}`}>
     <Layers size={14} aria-hidden="true" />
@@ -101,7 +99,6 @@ const block = (index: number, added: number, total: number) => {
   return index < added ? 'added' : 'removed';
 };
 
-// Like GitHub's: counts plus five blocks split between additions and deletions.
 export const DiffStat: FC<{ additions: number; deletions: number }> = ({
   additions,
   deletions,
@@ -122,7 +119,6 @@ export const DiffStat: FC<{ additions: number; deletions: number }> = ({
   );
 };
 
-/** Someone's GitHub photo through the app's avatar route, or their initials without one. */
 export const Avatar: FC<{ login: string; avatar?: string }> = ({ login, avatar }) => (
   <PhotoAvatar name={login} src={avatar && `/api/github/avatar?u=${encodeURIComponent(avatar)}`} />
 );

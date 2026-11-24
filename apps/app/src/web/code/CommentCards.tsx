@@ -31,7 +31,6 @@ import {
 } from './comment-threads';
 import { openConversation } from './open-conversation';
 
-// Who said each reply, with the same faces as the conversation.
 const Replies: FC<{ replies: ThreadReply[] }> = ({ replies }) =>
   replies.length > 0 && (
     <ol className="review-comment-replies" aria-label="Replies">
@@ -55,7 +54,6 @@ const Replies: FC<{ replies: ThreadReply[] }> = ({ replies }) =>
     </ol>
   );
 
-// Back to where the thread is being talked through, while it's still open.
 const ConversationButton: FC<{ conversationKey: string }> = ({ conversationKey }) => {
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -74,7 +72,6 @@ type Replied = { id: string; path: string; line: number; text: string };
 
 type Addressee = { key: string; summary: string };
 
-// A reply is a comment like any other, waiting as a chip or sent now, that names its thread.
 const useReplyBox = (
   folder: string,
   root: Replied,
@@ -142,7 +139,6 @@ type SentCommentCardProps = SentCard & {
   onDone?: () => void;
 };
 
-/** A comment the owner sent, showing whether the agent's dealt with it and what it said. */
 export const SentCommentCard: FC<SentCommentCardProps> = ({
   folder,
   comment,
@@ -224,7 +220,6 @@ const ResolveButton: FC<{ onPress: () => void }> = (props) => (
   </Button>
 );
 
-/** A comment the agent left, for the owner to reply to, resolve or dismiss. */
 export const AgentCommentCard: FC<AgentCommentCardProps> = ({
   folder,
   comment,

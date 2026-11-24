@@ -1,8 +1,4 @@
-/**
- * Marks which ends of a row that scrolls sideways have more past them (`data-more-before`,
- * `data-more-after`), so it fades only there, and again as it scrolls, resizes or its content
- * changes. A ref callback.
- */
+/** Ref callback setting `data-more-before` and `data-more-after` as a row scrolls sideways, resizes or changes. */
 export const markScrollEdges = (row: HTMLElement | null) => {
   if (!row) return;
 

@@ -28,7 +28,6 @@ import { isRemote } from './attention';
 import { answerNeeds } from './needs-backend.fixture';
 import { type Need, useNeeds } from './needs-you';
 
-// The conversations among the rows, here or on a linked instance.
 const keysOf = (all: Need[], remote: boolean) =>
   all.flatMap((need) =>
     need.kind === 'item' && isRemote(need.item) === remote ? [need.item.key] : [],

@@ -18,7 +18,6 @@ const CHANGES: Record<GitFileChange['change'], ChangedFile['change']> = {
   conflicted: 'modified',
 };
 
-/** A commit's file as the app's Files sheet lists it. */
 export const phoneFile = (file: GitFileChange): ChangedFile => ({
   path: file.path,
   ...(file.oldPath ? { from: file.oldPath } : {}),
@@ -33,10 +32,7 @@ type PageActions = {
   showFile?: (path: string) => void;
 };
 
-/**
- * A changed file's diff or a commit, as the iPhone app hosts it under its own bar: the page reports
- * what it shows, and the app can read it again, switch the file's side or pick a commit's file.
- */
+/** A changed file's diff or a commit hosted under the iPhone app's bar: the page reports what it shows, and the app can read it, switch the side or pick a file. */
 export const phoneGit = (host: PhoneHost = createPhoneHost(globalThis)) => {
   const page = held<PageActions>();
 

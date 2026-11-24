@@ -5,19 +5,12 @@ import { LANE_WIDTH } from './graph-cell';
 import { type GraphVariant, ROW_HEIGHT } from './graph-variant';
 import './assets/git.css';
 
-/*
- * Git's skeletons, in the classes of what they stand in for, so each bar, row and footer is the
- * size it will be and nothing moves when Git answers.
- */
-
-/** An icon button's room, with a bone the size of its glyph. */
 export const IconSlot: FC = () => (
   <span className="git-icon-bone">
     <Bone width={16} height={16} className="bone-icon" />
   </span>
 );
 
-/** The checked-out branch's row under the tabs. */
 const BranchBones: FC = () => (
   <div className="git-panel-head">
     <span className="git-branch-row">
@@ -31,7 +24,6 @@ const BranchBones: FC = () => (
   </div>
 );
 
-/** How changes show, after a chat's comparison when it has one. */
 const ChangesBarBones: FC<{ comparison: boolean }> = ({ comparison }) => (
   <div className="git-changes-bar">
     {comparison && (
@@ -46,7 +38,6 @@ const ChangesBarBones: FC<{ comparison: boolean }> = ({ comparison }) => (
   </div>
 );
 
-/** A tree of changed files: a side's folder over its files, each a row of the tree's height. */
 export const TreeBones: FC<{ rows?: number; label?: string }> = ({
   rows = 4,
   label = 'Reading the changes',
@@ -61,14 +52,12 @@ export const TreeBones: FC<{ rows?: number; label?: string }> = ({
   </div>
 );
 
-/** The footer's Ask Visor to commit. */
 const FooterBones: FC = () => (
   <div className="git-panel-footer">
     <Bone width={168} height="var(--control-height)" className="bone-box" />
   </div>
 );
 
-/** History's rows, a commit each beside its node on the graph's first lane, in the graph's grid. */
 export const GraphRowBones: FC<{ variant: GraphVariant; rows?: number }> = ({
   variant,
   rows = 8,
@@ -109,7 +98,6 @@ type GitTabBonesProps = {
   historyBar: boolean;
 };
 
-/** A Git tab before its checkout's status: the branch row, then the tab's own bars and rows. */
 export const GitTabBones: FC<GitTabBonesProps> = ({ tab, comparison, historyBar }) => (
   <>
     <BranchBones />

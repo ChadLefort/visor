@@ -4,7 +4,6 @@
   min-width: 0;
   width: 100%;
 }
-/* Visor's status line: plain colored text, no powerline pills or chevrons. */
 .runtime-statusline {
   display: flex;
   align-items: center;
@@ -219,7 +218,6 @@
 .status-meter {
   width: 100%;
 }
-/* What's using the context: a bar split by kind, and each kind opening onto what it's made of. */
 .burden {
   display: grid;
   gap: var(--space-1);

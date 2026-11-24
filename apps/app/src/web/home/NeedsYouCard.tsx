@@ -33,8 +33,7 @@ import { NeedsYouBones } from './HomeSkeleton';
 
 type RowBodyProps = { title: ReactNode; detail: (string | false | undefined)[] };
 
-// A row's title, then its detail, like "Waiting for approval · TEST-428": beside the title when
-// both fit, else on a second line under the title.
+// Detail sits beside the title when both fit, else on a second line.
 const RowBody: FC<RowBodyProps> = ({ title, detail }) => {
   const parts = detail.filter((part): part is string => !!part);
 
@@ -59,7 +58,6 @@ const ItemText: FC<{ item: AttentionItem }> = ({ item }) => (
   </>
 );
 
-// An approval starts from here, as the stage it names.
 const TicketRow: FC<{ item: Ticket; dashboard: Dashboard }> = ({ item, dashboard }) => {
   const action = useTicketAction(item.key);
 
@@ -113,8 +111,7 @@ type Dismiss = (item: NeedsYouItem, mode: NeedDismissalMode) => void;
 
 type HandoffRowProps = { need: NeedsYouItem; onDismiss: Dismiss };
 
-// An event starting soon, a due todo, a Jira handoff or a pull request, as the sidebar marks it,
-// with the sidebar's right-click menu. A linked instance's ends with its mark and opens there.
+// A linked instance's row ends with its mark and opens there.
 const HandoffRow: FC<HandoffRowProps> = ({ need, onDismiss }) => {
   const { open, opening, unanswered } = useOpenNeed();
   const openMenu = useContextMenu();
@@ -156,7 +153,6 @@ type NeedRowProps = { need: Need; dashboard: Dashboard; onDismiss: Dismiss };
 
 type AttentionRowProps = { item: AttentionItem; dashboard: Dashboard };
 
-/** A chat or ticket's row, here or on a linked instance, opening where it lives. */
 export const AttentionRow: FC<AttentionRowProps> = ({ item, dashboard }) =>
   // A chat whose chat on another instance waits on the owner opens that one, like a linked row.
   isRemote(item) || item.remoteWaiting ? (
@@ -174,10 +170,7 @@ const NeedRow: FC<NeedRowProps> = ({ need, dashboard, onDismiss }) =>
 
 type Leaving = { id: string; index: number };
 
-/**
- * A dismissed row leaves once its write lands, taking focus with it. Focus goes on to the row now in
- * its place, else the one before, else the card's empty line.
- */
+/** A dismissed row leaves once its write lands; focus goes to the row in its place, else the one before, else the empty line. */
 const useKeepFocus = (shown: Need[]) => {
   const list = useRef<HTMLUListElement>(null);
   const empty = useRef<HTMLDivElement>(null);
@@ -209,7 +202,6 @@ const useKeepFocus = (shown: Need[]) => {
   };
 };
 
-/** The first few of what needs the owner, and every one of them behind All. */
 export const NeedsYouCard: FC<NeedsYouCardProps> = ({
   needs,
   dashboard,

@@ -13,7 +13,6 @@ import { confirmInto, usePendingChanges } from '@/web/shared/useOptimisticChange
 
 import { BOARD_ISSUES_KEY, issueOptions } from './queries';
 
-/** A move picked from the status menu: the transition, the status it was read from and where it leads. */
 export const StatusChangeSchema = z.object({
   key: z.string(),
   id: z.string(),
@@ -24,7 +23,6 @@ export const StatusChangeSchema = z.object({
 
 export type StatusChange = z.infer<typeof StatusChangeSchema>;
 
-/** Who the issue goes to, whole so their name shows before Jira answers, or nobody. */
 export const AssigneeChangeSchema = z.object({
   key: z.string(),
   assignee: z.nullable(JiraPersonSchema),
@@ -75,7 +73,6 @@ const applyTo = <Change extends { key: string }, Issue extends { key: string }>(
   apply: (issue: Issue, change: Change) => Issue,
 ) => changes.filter(({ key }) => key === issue.key).reduce(apply, issue);
 
-/** Writes a change Jira has into the issue and every board and search that lists it. */
 export const confirmIssueChange = async <Change extends { key: string }>(
   client: QueryClient,
   change: Change,
@@ -101,7 +98,6 @@ export const rereadIssue = (client: QueryClient, key: string) =>
     client.invalidateQueries({ queryKey: NEEDS_KEY }),
   ]);
 
-/** Lays the status moves and assignees still on their way to Jira over a list of its issues. */
 export const usePendingIssueChanges = () => {
   const statuses = usePendingChanges(STATUS_CHANGES, StatusChangeSchema);
   const assignees = usePendingChanges(ASSIGNEE_CHANGES, AssigneeChangeSchema);

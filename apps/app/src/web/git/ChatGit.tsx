@@ -19,10 +19,6 @@ type ChatGitProps = {
   onTab: (tab: GitPanelTab) => void;
 };
 
-/**
- * One of a chat's Git tabs in the conversation's panel, opening the Git window on a diff, a commit
- * or a changed file.
- */
 export const ChatGit: FC<ChatGitProps> = ({ ticketKey, checkout, tab, onTab }) => {
   const [scope, setScope] = useState<DiffScope>(DEFAULT_SCOPE);
   const [view, setView] = useState<ChatGitView>();

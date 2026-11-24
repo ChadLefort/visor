@@ -69,13 +69,11 @@ const ChangeRow: FC<ChangeRowProps> = ({ side, change, run, onOpen }) => {
 type ChangeListProps = {
   side: GitSide;
   status: Pick<GitStatus, 'staged' | 'unstaged'>;
-  /** Left out where the files only compare, with nothing to stage. */
   run?: (action: GitAction) => unknown;
   onOpen: (path: string, side: GitSide) => void;
   label?: string;
 };
 
-/** One side's files, a row each with its folder after its name, and its actions on hover. */
 export const ChangeList: FC<ChangeListProps> = ({ side, status, run, onOpen, label }) => {
   const openMenu = useContextMenu();
 

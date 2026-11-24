@@ -6,7 +6,6 @@ import { SectionFrame } from './SectionFrame';
 import type { Section } from './sections';
 import { FieldBone } from './SettingsBones';
 
-// A section without bones of its own takes two plain ones.
 const PlainBones: FC = () =>
   [0, 1].map((index) => (
     <fieldset key={index} className="settings-section" style={wave(index * 4)}>
@@ -21,7 +20,6 @@ const PlainBones: FC = () =>
     </fieldset>
   ));
 
-// Sections whose words don't wait on Settings, drawn as they'll be.
 const BONES: Partial<Record<Section['id'], FC>> = { browser: BrowserBones };
 
 const SkeletonBody: FC<{ section?: Section }> = ({ section }) => {
@@ -34,7 +32,6 @@ const SkeletonBody: FC<{ section?: Section }> = ({ section }) => {
   );
 };
 
-/** Settings while they load, in the open section's own frame, so its title is in place already. */
 export const SettingsSkeleton: FC<{ section?: Section }> = ({ section }) =>
   section ? (
     <SectionFrame section={section}>

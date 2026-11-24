@@ -13,7 +13,6 @@ import { InlineBone } from './SettingsBones';
 
 const EMPTY: ApnsKey = { key: '', keyId: '', teamId: '', topic: '' };
 
-// What to fix in the first field the shared schema refuses, in the order they're asked for.
 const keyProblem = (draft: ApnsKey) => ApnsKeySchema.safeParse(draft).error?.issues[0]?.message;
 
 const useApnsKeyForm = () => {
@@ -158,11 +157,7 @@ const saveLabel = (saving: boolean, saved: boolean) => {
   return saved ? 'Replace key' : 'Save key';
 };
 
-/**
- * The APNs signing key that sends the iPhone app its notifications: the .p8 file from the Apple
- * developer account, its Key ID, the Team ID and the app's bundle ID. Visor keeps it as a secret
- * and only ever says whether one is saved.
- */
+/** The APNs signing key for iPhone notifications; Visor keeps it secret and only says whether one is saved. */
 export const ApnsKeySettings: FC = () => {
   const push = usePush();
   const saved = push.data?.apns === true;

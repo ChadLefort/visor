@@ -7,7 +7,6 @@ import {
   type GitSegment,
 } from '@visor/shared/git';
 
-/** A commit as the fixture keeps it, newest first, before the graph lays it out. */
 export type FixtureCommit = GitCommitSummary;
 
 const colorOf = (lane: number) => GIT_LANE_COLORS[lane % GIT_LANE_COLORS.length] ?? 'blue';
@@ -18,10 +17,7 @@ const free = (lanes: (string | null)[]) => {
   return at < 0 ? lanes.length : at;
 };
 
-/**
- * Lays out commits one row at a time, as the server does: each line of history keeps its lane, and
- * lanes past `cap` fold into the last column. Only for fixtures; the page never lays out a graph.
- */
+/** Lays out commits as the server does: each line of history keeps its lane, and lanes past `cap` fold into the last column. */
 export const graphLayout = (cap = GIT_DEFAULT_LANES) => {
   const lanes: (string | null)[] = [];
   const fold = (lane: number) => Math.min(lane, cap - 1);
@@ -95,7 +91,6 @@ export const graphLayout = (cap = GIT_DEFAULT_LANES) => {
   };
 };
 
-/** A page of laid-out rows, with the columns it draws and the overflow it needed. */
 export const graphPage = (
   rows: GitGraphRow[],
   cap: number,
@@ -127,7 +122,6 @@ const hex = (index: number) => {
   return [...digits].toReversed().join('') + digits.repeat(4);
 };
 
-/** The commit index an id of the huge repository was made from. */
 export const hugeIndex = (id: string) => Number.parseInt(id.slice(-8), 16);
 
 const AUTHORS: FixtureCommit['author'][] = [
@@ -146,7 +140,6 @@ const AUTHORS: FixtureCommit['author'][] = [
   { name: 'Cave Johnson', email: 'cave.johnson@aperture.example', avatar: null, tone: 'blue' },
 ];
 
-/** The huge repository's branch count: each is a line of history that never ends. */
 const HUGE_BRANCHES = 56;
 
 export const HUGE_COMMITS = 100_000;
@@ -156,10 +149,7 @@ export const HUGE_REFS = 2000;
 const hugeBranch = (branch: number) =>
   branch === 0 ? 'main' : `TEST-${1000 + branch}-chamber-${branch}`;
 
-/**
- * Commit `index` of a repository with 100,000 commits on 56 branches that never end: each branch is a
- * chain of every 56th commit, and main merges another branch in every tenth of its own.
- */
+/** Commit `index` of 100,000 on 56 endless branches: each is a chain of every 56th commit, and main merges another in every tenth of its own. */
 export const hugeCommit = (index: number): FixtureCommit => {
   const branch = index % HUGE_BRANCHES;
   const parent = index + HUGE_BRANCHES;
@@ -191,7 +181,6 @@ export const hugeCommit = (index: number): FixtureCommit => {
   };
 };
 
-/** A ref of the huge repository: a branch head for each line, then tags down its history. */
 export const hugeRef = (index: number) =>
   index < HUGE_BRANCHES
     ? {

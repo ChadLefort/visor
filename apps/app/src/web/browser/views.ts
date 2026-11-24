@@ -295,7 +295,6 @@ const relay = (from: Slot, message: RelayedMessage, deliver: () => void) => {
   from.element.executeJavascript(confirmScript(message, token));
 };
 
-/** Tells a popup's opener its window closed, and forgets the link. */
 const unlink = (key: string, slot: Slot) => {
   const { link } = slot;
 
@@ -638,11 +637,8 @@ const viewProfile = (ticket: Ticket, folders: ReadonlySet<string>, elsewhere: bo
 };
 
 /**
- * Gives each ticket's tabs a view, frees the ones closed tabs left, clears a removed ticket's or
- * project's profile, and refreshes start pages when the local servers they list or the theme
- * change. `projects` are the folders of the owner's projects. `gone` is what the backend's board
- * says no longer exists; until it has answered, no conversation's profile is cleared. `elsewhere`
- * is another instance's page, whose keys and projects aren't this computer's.
+ * `gone` is what the backend's board says no longer exists; until it has answered, no
+ * conversation's profile is cleared. `elsewhere` is another instance's page.
  */
 export const syncDesktopBrowsers = (
   tickets: Ticket[],
@@ -692,10 +688,7 @@ export const syncDesktopBrowsers = (
   if (!elsewhere) dropBrowserProfiles(gone, new Set(wanted.keys()), folders);
 };
 
-/**
- * Signs out of every site in a ticket's browser: clears its profile, which other tickets and chats
- * in its project share, and reloads every page showing in that profile.
- */
+/** Clears the profile that other tickets and chats in the project share, and reloads its pages. */
 export const signOutDesktopBrowser = (key: string) => {
   const profile = views.get(key)?.profile;
 

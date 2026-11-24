@@ -32,22 +32,15 @@ export const linkedRowKey = (item: RemoteItem) => `${item.instance.url}:${item.k
 const remotePath = (item: RemoteItem) =>
   TICKET_KINDS[item.kind ?? 'coding'].route.replace('$key', encodeURIComponent(item.key));
 
-/**
- * Opens the chat on another instance that waits on the owner, where the question is, or says false
- * when that instance doesn't answer.
- */
+/** Opens the chat on another instance that waits on the owner, or says false when it doesn't answer. */
 export const openRemoteWaiting = ({ instance, chat }: RemoteWaiting) =>
   switchInstance(instance.url, `/chat/${encodeURIComponent(chat.key)}`, instance.name);
 
-// The chat on another instance a linked item waits on, when Visor may go there: that instance
-// named it, so it has to be one linked here, or the item opens on its own instance instead.
+// Where Visor may go for the chat a linked item waits on: that instance named it, so it must be linked here.
 const waitingThere = (item: RemoteItem, linked: (url: string) => boolean) =>
   item.remoteWaiting && linked(item.remoteWaiting.instance.url) ? item.remoteWaiting : undefined;
 
-/**
- * Opens a linked instance's item there, or, for a chat whose chat on another linked instance waits
- * on the owner, that one; false when the instance doesn't answer.
- */
+/** Opens a linked instance's item there, or the chat on another linked instance it waits on; false when it doesn't answer. */
 export const openRemote = (item: RemoteItem, linked: (url: string) => boolean) => {
   const waiting = waitingThere(item, linked);
 
@@ -60,11 +53,7 @@ export const openRemote = (item: RemoteItem, linked: (url: string) => boolean) =
 export const remoteInstanceName = (item: RemoteItem, linked: (url: string) => boolean) =>
   (waitingThere(item, linked) ?? item).instance.name;
 
-/**
- * Opens an item where the sidebar opens it, switching instance for a linked one, and for a chat
- * whose chat on another instance waits on the owner, to that one. `unanswered` names an instance
- * that didn't answer, for `InstanceUnanswered`.
- */
+/** Opens an item where the sidebar opens it. `unanswered` names an instance that didn't answer, for `InstanceUnanswered`. */
 export const useOpenAttention = () => {
   const [, select] = useSelectedTicket();
   const instance = useOpenOnInstance();

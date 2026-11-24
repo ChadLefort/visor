@@ -76,7 +76,6 @@ const renderApp = async (path: string, ticket?: Ticket, sidebar?: Dashboard['sid
     component: App,
   });
 
-  // As the real routes do, so a conversation's code is here before the workspace renders.
   const views = [
     createRoute({ getParentRoute: () => workspace, path: '/development', loader: preloadRun }),
     createRoute({ getParentRoute: () => workspace, path: '/development/$key', loader: preloadRun }),

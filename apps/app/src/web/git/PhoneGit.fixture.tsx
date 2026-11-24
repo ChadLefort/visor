@@ -15,7 +15,6 @@ import { PhoneGitCommit, PhoneGitFile } from './PhoneGitPages';
 const search = new URLSearchParams(location.search);
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-/** What the page told the app, as the iPhone's handler hears it. */
 const told: unknown[] = [];
 
 Object.assign(window, {

@@ -32,7 +32,6 @@ const LayoutToggle: FC<LayoutToggleProps> = ({ layout }) => (
   </span>
 );
 
-/** Whether changes show as a tree or a list, with `leading` before it, like a chat's comparison. */
 export const ChangesBar: FC<{ leading?: ReactNode }> = ({ leading }) => {
   const { layout } = useStore(changesLayout);
 
@@ -69,7 +68,6 @@ const SideHeading: FC<SideHeadingProps> = ({ side, count, run, paths }) => (
 
 type NoChangesProps = { children: ReactNode; onHistory?: () => void };
 
-/** A checkout, or a comparison, with nothing to show: a line saying so, and the way to its history. */
 const NoChanges: FC<NoChangesProps> = ({ children, onHistory }) => (
   <GitEmpty icon={GitCommitHorizontal} title="No changes">
     <p>{children}</p>
@@ -82,13 +80,11 @@ const NoChanges: FC<NoChangesProps> = ({ children, onHistory }) => (
 );
 
 type ScopeChangesProps = {
-  /** What the files are compared with, like "Against main". */
   compared: string;
   files: GitFileChange[];
   onOpen: (path: string) => void;
 };
 
-/** A comparison's files, as the working tree's show, but only to read: nothing stages from here. */
 export const ScopeChanges: FC<ScopeChangesProps> = ({ compared, files, onOpen }) => {
   const { layout } = useStore(changesLayout);
   const status = { staged: [], unstaged: files };
@@ -118,7 +114,6 @@ type ChangesTabProps = {
   onHistory: () => void;
 };
 
-/** What's staged and what isn't, as a tree or a list, with what stages, unstages and discards. */
 export const ChangesTab: FC<ChangesTabProps> = ({ status, run, onOpen, onHistory }) => {
   const { layout } = useStore(changesLayout);
   const paths = (side: GitSide) => status[side].map(({ path }) => path);

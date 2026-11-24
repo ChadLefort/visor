@@ -10,8 +10,6 @@ import {
   test,
 } from '@visor/testing/browser.fixture';
 
-// Stays in a browser: it checks a phone's compact composer at rest and in use, with touch, focus
-// moving into sheets and the composer's real geometry.
 test.use({
   viewport: { width: 390, height: 844 },
   isMobile: true,
@@ -19,7 +17,6 @@ test.use({
   colorScheme: 'dark',
 });
 
-/** Saves the page to PHONE_COMPOSER_SCREENSHOT_DIR when that's set, to check the look by eye. */
 const screenshot = async (page: Page, name: string) => {
   const directory = process.env.PHONE_COMPOSER_SCREENSHOT_DIR;
 
@@ -57,7 +54,6 @@ const tapAway = (page: Page) => page.locator('.topbar').tap({ position: { x: 200
 const height = async (page: Page, selector: string) =>
   (await page.locator(selector).boundingBox())?.height ?? 0;
 
-// One row: +, the field and Send, each a full touch target, with none of the old toolbar.
 const expectOneRow = async (page: Page) => {
   await expect(field(page)).toBeVisible();
   await expect(page.locator('.composer-wrap .composer-toolbar')).toHaveCount(0);
@@ -77,8 +73,6 @@ const expectOneRow = async (page: Page) => {
   expect(box?.height).toBeLessThan(60);
 };
 
-// The chips show as one thin row inside the pill, under the field and beside +, as the iPhone
-// app's do.
 const expectChips = async (page: Page) => {
   await expect(chips(page)).toBeVisible();
 
@@ -117,14 +111,12 @@ test('a new chat is one slim row at rest, and opens out to its model, effort and
   await expect(chips(page).locator(model(page))).toBeVisible();
   await expect(chips(page).getByRole('button', { name: /^Thinking level/ })).toBeVisible();
   await expect(chips(page).getByRole('button', { name: /usage/i })).toBeVisible();
-  // + holds the folder and links, so the chips have neither.
   await expect(page.getByRole('button', { name: /^Where Visor works/ })).toBeHidden();
   await expect(
     page.getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   ).toBeHidden();
   await screenshot(page, 'home-open');
 
-  // Left empty, it folds back to one row.
   await tapAway(page);
   await expect(chips(page)).toBeHidden();
 });
@@ -136,7 +128,6 @@ test("a new chat's + attaches, links and picks its folder, and its usage ring op
   await openNewChat(page, openFixture, '?usage');
   await field(page).tap();
 
-  // The account's fullest window, as a ring the chip's height.
   const usage = chips(page).getByRole('button', { name: 'Weekly usage 100%' });
 
   await expect(usage).toBeVisible();
@@ -150,10 +141,8 @@ test("a new chat's + attaches, links and picks its folder, and its usage ring op
   await openMore(page);
   await expect(item(page, 'Attach files')).toBeVisible();
   await expect(item(page, 'Link a todo, event, ticket or pull request')).toBeVisible();
-  // The chips show the model, and the ring the usage, so + repeats neither.
   await expect(item(page, /^Model/)).toHaveCount(0);
   await expect(page.getByRole('group', { name: 'Account usage' })).toHaveCount(0);
-  // A chat that hasn't started has no shell.
   await expect(item(page, 'Shell mode')).toHaveCount(0);
   await expect(item(page, 'Folder')).toContainText('No folder');
   await screenshot(page, 'home-menu');
@@ -208,7 +197,6 @@ test('a conversation is one row at rest, and typing grows the field over one row
   for (const line of ['Then tell the team', 'And close the ticket', 'And the next', 'And more'])
     await page.keyboard.press('Shift+Enter').then(() => page.keyboard.insertText(line));
 
-  // It grows a few lines, then scrolls inside, and never becomes the old composer.
   await expect.poll(() => height(page, '.composer-wrap .composer-pill')).toBeGreaterThan(resting);
   expect(await height(page, '.composer-wrap .cm-editor')).toBeLessThanOrEqual(117);
   expect(
@@ -220,7 +208,6 @@ test('a conversation is one row at rest, and typing grows the field over one row
   await expect(page.locator('.composer-wrap .composer-toolbar')).toHaveCount(0);
   await screenshot(page, 'conversation-typing');
 
-  // A draft keeps the chips; emptied and left, they fold away.
   await tapAway(page);
   await expectChips(page);
   await field(page).tap();
@@ -228,7 +215,6 @@ test('a conversation is one row at rest, and typing grows the field over one row
   await page.keyboard.press('Backspace');
   await tapAway(page);
   await expect(chips(page)).toBeHidden();
-  // Focus from the keyboard shows them too.
   await field(page).focus();
   await expectChips(page);
 });
@@ -270,12 +256,10 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
 }) => {
   await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url), { search: '?usage' });
   await expect(field(page)).toBeAttached();
-  // A chat links from its + rather than a "+ Link" in the composer.
   await expect(
     composer(page).getByRole('button', { name: 'Link a todo, event, ticket or pull request' }),
   ).toHaveCount(0);
 
-  // The context and the account's usage show as rings among the chips, each opening its details.
   await field(page).tap();
   await expectChips(page);
 
@@ -304,7 +288,6 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
   await item(page, 'Shell mode').tap();
   await expect(page.locator('.composer-wrap .bash-toggle')).toBeVisible();
   await expect(page.locator('.composer-wrap .composer-editor[data-bash]')).toBeAttached();
-  // Its chips are shell mode's badge and exit, in one row, each a full touch target.
   await expectChips(page);
   await expect(chips(page).locator(model(page))).toBeHidden();
   expect(
@@ -318,7 +301,6 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
     }),
   ).toBe(true);
   await openMore(page);
-  // A command has no attachments or links.
   await expect(item(page, 'Attach files')).toHaveCount(0);
   await item(page, 'Shell mode').tap();
   await expect(page.locator('.composer-wrap .bash-toggle')).toHaveCount(0);
@@ -331,7 +313,6 @@ test("a conversation's + has shell mode, the chat's link picker, the model and t
   await expect(page.locator('.link-picker-popover')).toHaveCount(0);
 });
 
-// A row of the commands menu fits it: the description gives way, and nothing scrolls sideways.
 test('the commands menu over the field fits its rows', async ({ page, openFixture }) => {
   await openFixture(new URL('./PhoneComposer.fixture.tsx', import.meta.url));
   await field(page).tap();
@@ -350,7 +331,6 @@ test('the commands menu over the field fits its rows', async ({ page, openFixtur
   ).toEqual({ fits: true, rows: true });
 });
 
-// What stops a send shows over the field by itself.
 for (const [search, problem] of [
   ['?unavailable', '[data-unavailable]'],
   ['?catalog-error', '.runtime-error'],
@@ -368,7 +348,6 @@ for (const [search, problem] of [
 test.describe('a narrow window without touch', () => {
   test.use({ isMobile: false, hasTouch: false });
 
-  // Presses `key` until `target` has focus, each stop on the way one of the chips or the mic.
   const tabTo = async (page: Page, target: Locator, key: 'Tab' | 'Shift+Tab') => {
     for (let stop = 0; stop < 8; stop += 1) {
       await page.keyboard.press(key);
@@ -393,7 +372,6 @@ test.describe('a narrow window without touch', () => {
     await field(page).focus();
     await expectChips(page);
     await page.keyboard.insertText('Ship it');
-    // The chips sit between the field and Send, the model first.
     await page.keyboard.press('Tab');
     await expect(model(page)).toBeFocused();
     await tabTo(page, page.locator('.composer-wrap .send-button'), 'Tab');
@@ -408,7 +386,6 @@ test.describe('a narrow window without touch', () => {
 test.describe('wider than a phone', () => {
   test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
 
-  // The whole composer as it was: its toolbar holds attach, the status line and Send.
   const expectWhole = async (page: Page) => {
     await expect(composer(page)).not.toHaveAttribute('data-compact');
     await expect(page.locator('.composer-wrap .composer-toolbar .composer-attach')).toBeVisible();
@@ -425,7 +402,6 @@ test.describe('wider than a phone', () => {
     await field(page).blur();
     await expectWhole(page);
 
-    // Its chips ride at the top of the box, over the field.
     const [links, editor] = await Promise.all([
       composer(page).locator('.composer .new-chat-links').boundingBox(),
       composer(page).locator('.cm-editor').boundingBox(),
@@ -469,7 +445,6 @@ const toastGap = async (page: Page) => {
   return Math.round((box?.y ?? 0) - (raised?.y ?? 0) - (raised?.height ?? 0));
 };
 
-// Nothing covers the send button: a tap in its middle lands on it.
 const sendFree = (page: Page) =>
   page.locator('.composer-wrap .send-button').evaluate((button) => {
     const box = button.getBoundingClientRect();
@@ -497,7 +472,6 @@ test('a toast sits above the composer as it grows and the keyboard comes up', as
   expect(await sendFree(page)).toBe(true);
   await screenshot(page, 'toast-above-composer');
 
-  // A few more lines grow the composer upward, and the toast goes with it.
   const before = (await composer(page).boundingBox())?.height ?? 0;
 
   await page.keyboard.press('Shift+Enter');
@@ -517,7 +491,6 @@ test('a toast sits above the composer as it grows and the keyboard comes up', as
   expect(((await composer(page).boundingBox())?.y ?? 0) <= 420).toBe(true);
   expect(await sendFree(page)).toBe(true);
 
-  // With no bar showing at the foot, the toast drops back to it.
   await page.setViewportSize({ width: 390, height: 844 });
   await composer(page).evaluate((bar) => {
     if (bar instanceof HTMLElement) bar.style.display = 'none';

@@ -31,8 +31,6 @@ type LabelPill = GitPill & { kind: Exclude<GitPill['kind'], 'head'> };
 
 const draggedName = (item: Dragged) => (item.type === 'branch' ? item.name : item.short);
 
-// A branch drags onto other branches and remotes; every label but HEAD takes the drops that mean
-// something for it, and its menu.
 const usePillDrops = (pill: LabelPill) => {
   const graph = use(GraphContext);
   const ref = useRef<HTMLButtonElement>(null);
@@ -112,7 +110,6 @@ const usePillDrops = (pill: LabelPill) => {
 
 type PillProps = { pill: GitPill };
 
-/** A branch, remote branch, tag or HEAD on a commit. Branches drag onto branches and remotes. */
 export const Pill: FC<PillProps> = ({ pill }) =>
   pill.kind === 'head' ? (
     <span className="git-pill" data-kind="head">
@@ -177,7 +174,6 @@ const RefPill: FC<RefPillProps> = ({ pill }) => {
 
 type RowPillsProps = { pills: readonly GitPill[] };
 
-/** A row's first two labels, and how many more it has, named in the tooltip. */
 export const RowPills: FC<RowPillsProps> = ({ pills }) => {
   const { shown, rest } = rowPills(pills);
 

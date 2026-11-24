@@ -54,15 +54,11 @@ const OPEN_STATUS = 'button[aria-label="Status: Open. Change status"]';
 const SIDEBAR = '.page-aside .button';
 const READY_ITEM = '[role="menuitem"][data-key="ready"]';
 
-/**
- * Opens the pull with a fake GitHub whose ready and draft changes wait for the test to `fail` or
- * `succeed` them, and whose read after a change waits for `refresh`.
- */
+/** Opens the pull with a fake GitHub whose ready and draft changes wait for `fail` or `succeed`, and whose rereads wait for `refresh`. */
 const fixture = async (page: Page, openFixture: OpenFixture, data = detail()) => {
   const writes: string[] = [];
   const initialDraft = data.pull.draft;
   let complete: ((response: Response) => void) | undefined;
-  // Every read after a change waits here until `refresh`, however many the app makes.
   const refreshes: (() => void)[] = [];
   let refreshed = false;
 
@@ -108,7 +104,6 @@ const fixture = async (page: Page, openFixture: OpenFixture, data = detail()) =>
 
   return {
     writes,
-    // The app has asked for the changed pull.
     rereading: () => refreshes.length > 0,
     fail: () => complete?.(Response.json({ error: 'Fixture GitHub refusal' }, { status: 502 })),
     succeed: () => {
@@ -208,7 +203,6 @@ test.describe('at 1000px', () => {
     await expect(page.locator(READY_ITEM)).toBeFocused();
     await page.keyboard.press('Enter');
     await expect.poll(() => f.writes.length).toBe(1);
-    // Ready on the page before GitHub answers.
     await expect(page.locator(OPEN_STATUS)).toBeVisible();
     await expect(page.locator(STATUS)).toHaveCount(0);
     f.succeed();

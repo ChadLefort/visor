@@ -68,14 +68,11 @@ import './assets/jira.css';
 const ROUTE = '/_workspace/jira/';
 const UNASSIGNED = 'Unassigned';
 
-// The board's own columns, each with the statuses Visor shows, as Jira lays them out, without the
-// one that's hidden.
 const columnsOf = (board: BoardConfig, hidden?: string): JiraBoardColumn[] =>
   boardColumns(board).flatMap(({ name, lanes }) =>
     name === hidden ? [] : [{ title: name, lanes }],
   );
 
-// The status dot a column's heading shows: its first status's.
 const ColumnHeading: FC<{ column: JiraBoardColumn }> = ({ column }) => (
   <>
     <JiraStatusDot status={column.lanes[0]?.name ?? column.title} />
@@ -83,7 +80,6 @@ const ColumnHeading: FC<{ column: JiraBoardColumn }> = ({ column }) => (
   </>
 );
 
-// The board's backlog column and how many of the filtered issues it holds, while it has one.
 const useBacklog = (board: BoardConfig, issues: JiraIssue[]) => {
   const shown = useBacklogShown(board);
   const column = boardBacklog(board);
@@ -104,7 +100,6 @@ const useBacklog = (board: BoardConfig, issues: JiraIssue[]) => {
 
 type Backlog = NonNullable<ReturnType<typeof useBacklog>>;
 
-// Moves an issue with the transition that leads to the lane, showing it there straight away.
 const useMoveIssue = () => {
   const client = useQueryClient();
   const options = useBoardIssuesOptions();
@@ -235,25 +230,21 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
     // The board reads its sub-tasks after its issues, and shows once it has both, so their cards
     // never arrive on a board already drawn.
     loading: board.isPending || (board.isSuccess && subtasks.isPending),
-    // Every issue a card can be, for finding the one moved.
     movable: [...(board.data ?? []), ...(subtasks.data ?? [])],
     move,
     people: boardPeople([...onBoard, ...chosen]),
-    // The types the other filters leave, so each one says how many it would show.
     types: valueOptions(
       filterBoard(onBoard, { assignees, types: new Set(), filter }),
       (issue) => issue.type,
     ),
     shown,
     backlog,
-    // The column the board leaves out, while its backlog is hidden.
     hidden: hidden?.column,
   };
 };
 
 type BoardState = ReturnType<typeof useBoard>;
 
-// The board as it loaded: how many cards each column shows, and its filters.
 const loadedShape = (lanes: BoardConfig, board: BoardState): BoardShape | undefined =>
   board.board.data && {
     columns: Object.fromEntries(
@@ -268,7 +259,6 @@ const loadedShape = (lanes: BoardConfig, board: BoardState): BoardShape | undefi
     backlog: board.backlog?.count ?? 0,
   };
 
-// The board as this device last saw it, kept again whenever it loads, for the next skeleton.
 const useBoardShapes = (board: BoardState) => {
   const lanes = useJiraBoard();
   const key = boardKey(lanes);
@@ -314,7 +304,6 @@ const useJiraView = () => {
 
 type JiraViewState = ReturnType<typeof useJiraView>;
 
-// The configured board, filterable to you or anyone on it, and search across its projects.
 export const JiraView: FC = () => {
   const view = useJiraView();
 
@@ -357,7 +346,6 @@ export const JiraView: FC = () => {
   );
 };
 
-// The board's columns: their skeleton until the issues and sub-tasks are both read, then the board.
 const BoardArea: FC<{ view: JiraViewState }> = ({ view }) => {
   const { board, subtasks, loading } = view;
 
@@ -506,7 +494,6 @@ const JiraTabs: FC<{ tab: JiraViewState['tab'] }> = ({ tab }) => (
 // that snaps to its columns would keep the one it was on, so a shown backlog scrolls into view.
 type BacklogToggleProps = {
   backlog: Backlog;
-  /** The board is on its way, so the count is a bone as wide as the one it last had. */
   reading?: BoardShape;
 };
 
@@ -531,7 +518,6 @@ const BacklogToggle: FC<BacklogToggleProps> = ({ backlog: { shown, count, onShow
 );
 
 type BoardFiltersProps = {
-  /** While the board loads, the filters it had last time, as bones. */
   reading?: BoardShape;
   backlog?: Backlog;
   people: JiraViewState['people'];
@@ -611,14 +597,11 @@ const PeopleFilters: FC<PeopleFiltersProps> = ({
 type JiraBoardProps = {
   issues: JiraIssue[];
   shown: JiraIssue[];
-  /** A column left off, like a hidden backlog. */
   hidden?: string;
   linked: (issue: JiraIssue) => boolean;
   move: ReturnType<typeof useMoveIssue>;
 };
 
-// The card being dragged, and the statuses of a column it can be dropped into: those its
-// transitions reach, or while they're read, every one but its own.
 const useDragged = (issues: JiraIssue[]) => {
   const [key, setKey] = useState<string>();
   const issue = key === undefined ? undefined : issues.find((item) => item.key === key);
@@ -698,7 +681,6 @@ type SearchResultsProps = {
   onStatus: (status: string[]) => void;
 };
 
-// Results narrow by status, among the ones this search found.
 const SearchResults: FC<SearchResultsProps> = ({ search, issues, linked, status, onStatus }) => {
   const board = useJiraBoard();
   const found = issues ?? [];

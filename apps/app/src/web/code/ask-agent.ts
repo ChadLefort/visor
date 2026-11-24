@@ -16,15 +16,10 @@ export type Conversation = Pick<Ticket, 'key' | 'summary' | 'status' | 'workspac
 
 const lastOpen = new Map<string, string>();
 
-/** Notes the conversation the owner last had open in a folder, which is asked first. */
 export const rememberConversation = (folder: string | undefined, key: string) => {
   if (folder) lastOpen.set(folder, key);
 };
 
-/**
- * What's actually working in this folder, so a ticket in its own worktree isn't one of its
- * repository's. The one last open comes first and finished ones last.
- */
 export const conversationsIn = <T extends Conversation>(
   items: T[],
   folder: string,
@@ -41,7 +36,6 @@ export const conversationsIn = <T extends Conversation>(
     .toSorted((a, b) => rank(a) - rank(b));
 };
 
-/** The conversations in a folder, as the dashboard last had them, the one to ask first. */
 export const conversationsFrom = (client: QueryClient, folder: string) =>
   conversationsIn(
     conversationsOf(client.getQueryData<Dashboard>(DASHBOARD_KEY)),
@@ -52,7 +46,6 @@ export const conversationsFrom = (client: QueryClient, folder: string) =>
 export const useConversationsIn = (folder: string) =>
   conversationsIn(conversationsOf(useDashboard().data), folder, lastOpen.get(folder));
 
-/** Where a question from this folder goes, unless the owner picks another. */
 export const askTarget = (client: QueryClient, folder: string) =>
   conversationsFrom(client, folder)[0];
 
@@ -80,7 +73,6 @@ const takeWaiting = (folder: string | undefined, question: string, key?: string)
 // isn't sent twice, as the composer does.
 const unsent = new Map<string, string>();
 
-/** Sends a message the app wrote for the owner, like a comment, to this conversation. */
 export const postToConversation = async (client: QueryClient, key: string, content: string) => {
   assertFitsMessage(content);
 
@@ -94,7 +86,6 @@ export const postToConversation = async (client: QueryClient, key: string, conte
   void refreshDashboard(client, { conversation: key, streamed: true });
 };
 
-/** Sends the question and what's waiting to this conversation. */
 export const sendToConversation = async (
   client: QueryClient,
   folder: string | undefined,
@@ -107,7 +98,6 @@ export const sendToConversation = async (
   sent(conversation);
 };
 
-/** Sends a question with what's waiting for this folder, and says which conversation it went to. */
 export const askAgent = async (
   client: QueryClient,
   folder: string,
@@ -125,10 +115,6 @@ export const askAgent = async (
   return conversation;
 };
 
-/**
- * Starts a side chat in this folder with the question and what's waiting, and says what it's
- * called.
- */
 export const startChatWith = async (client: QueryClient, folder: string, question: string) => {
   const { content, sent } = takeWaiting(folder, question);
 

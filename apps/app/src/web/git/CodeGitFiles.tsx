@@ -101,7 +101,6 @@ const ChangeFiles: FC<{ folder: string; onOpen: (path: string) => void; onBack: 
   );
 };
 
-/** A commit's or a change's files, in Code's sidebar while its tab shows. */
 export const CodeGitFiles: EditorGit['Files'] = ({ folder, path, onOpen, onBack }) => {
   const view = parseGitView(path);
 
@@ -111,7 +110,6 @@ export const CodeGitFiles: EditorGit['Files'] = ({ folder, path, onOpen, onBack 
   return <ChangeFiles folder={folder} onOpen={onOpen} onBack={onBack} />;
 };
 
-/** A Git view in a Code tab, whose files Code's sidebar lists, and whose Files shows that sidebar. */
 export const CodeGitView: EditorGit['View'] = ({ folder, path, onOpen }) => {
   const sidebar = use(CodeTreeContext);
   const picked = useStore(picks, (state) => state.picked[path]);

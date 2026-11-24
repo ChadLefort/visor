@@ -83,7 +83,6 @@ const PullsList: FC<PullsListProps> = ({ pulls, removable, onAction }) => (
   </Menu>
 );
 
-// Menu ids say what to do: open a pull request's page or remove its link, by its URL.
 const usePullActions = (onRemove: (url: string) => void) => {
   const navigate = useNavigate();
 

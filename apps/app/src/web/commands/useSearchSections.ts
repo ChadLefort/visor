@@ -60,7 +60,6 @@ const useRemoteSearch = (
   };
 };
 
-/** Jira issues and GitHub pull requests matching what's typed, in the views that show them. */
 export const useSearchSections = (
   category: PaletteCategory,
   query: string,

@@ -34,10 +34,7 @@ export const TICKET_FILTERS: FilterDef<Ticket>[] = [
 const withoutRuns = <T extends { key: string }>(items: T[], folded: ReadonlySet<string>) =>
   items.filter((item) => !folded.has(item.key));
 
-/**
- * What a view's sidebar lists, and what its own list leaves out. A run folds under its
- * orchestrator's row wherever this view shows one, and has no row of its own there.
- */
+/** What a view's sidebar lists and what its own list leaves out: a run folds under its orchestrator's row wherever the view shows one. */
 export const sidebarItems = (
   dashboard: Dashboard,
   view?: ViewId,

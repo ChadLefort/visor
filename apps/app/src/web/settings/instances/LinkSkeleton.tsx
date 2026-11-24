@@ -6,7 +6,6 @@ import { FieldBone, TextBones } from '@/web/settings/SettingsBones';
 
 import { SYNC_NOTE, SYNC_SWITCHES } from './link-sync';
 
-/** Rows of instances, as linked members or Visors nearby list them, with an action each. */
 export const MemberBones: FC<{ count: number; label: string }> = ({ count, label }) => (
   <ul className="settings-members" {...skeleton(label)}>
     {range(count).map((index) => (
@@ -28,7 +27,6 @@ export const MemberBones: FC<{ count: number; label: string }> = ({ count, label
   </ul>
 );
 
-// A group as many as it was last time: its members, its invite and restart, and its synced lists.
 const LinkedBones: FC<{ members: number }> = ({ members }) => (
   <>
     <MemberBones count={members} label="Loading linked instances" />
@@ -49,10 +47,6 @@ const LinkedBones: FC<{ members: number }> = ({ members }) => (
   </>
 );
 
-/**
- * Linking while it loads, as it was last time: a group's members, or an instance on its own, the
- * usual case, with its address, an invite code to join with, and a way to start a group.
- */
 export const LinkBones: FC = () => {
   const members = useRememberedCount('link:members', 0);
 
@@ -72,10 +66,6 @@ export const LinkBones: FC = () => {
   );
 };
 
-/**
- * Sharing that was on last time, while it loads: its network name and where others reach it, the
- * phones that trust it when it had that row, and the way to use another address.
- */
 export const SharedBones: FC<{ phones: boolean }> = ({ phones }) => (
   <div className="settings-bones" {...skeleton('Loading sharing')}>
     <div className="field">

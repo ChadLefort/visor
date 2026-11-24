@@ -41,7 +41,6 @@ const messages = (chat: string, length: number) =>
     text: `${chat} message ${index}\n\n${'A paragraph of fixture conversation. '.repeat(10)}\n\n\`\`\`ts\nconst value = ${index};\n\`\`\``,
   }));
 
-// An idle chat with long messages, each with a code block that highlights after it renders.
 const chat = (key: string, length: number) => {
   const snapshot = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
 
@@ -52,8 +51,6 @@ const chat = (key: string, length: number) => {
   };
 };
 
-// Chats whose last turn is a short question, and a reply much shorter, or longer, than the
-// transcript is tall.
 const lastReply = (key: string, text: string) => {
   const snapshot = chat(key, 20);
   const turn = snapshot.messages.length - 2;
@@ -71,16 +68,12 @@ const lastReply = (key: string, text: string) => {
 const short = lastReply('short', 'short message 19');
 const long = lastReply('long', `long message 19\n\n${'A long reply paragraph. '.repeat(400)}`);
 
-// A chat opened from the list starts with what the list knew, then the rest of its messages arrive.
 const late = { before: chat('late', 40), after: chat('late', 170) };
 
-// A long chat's latest page, with older messages still to read in.
 const paged = { ...chat('paged', 40), earlier: true as const };
 
 const STUDIO = 'https://studio.example.test';
 
-// A question handed to Studio, a linked instance with a server badge, whose answer came back as a
-// report the agent had nothing to add to, then a subagent's report, which keeps its own icon.
 const reports = {
   ...chat('reports', 0),
   messages: [
@@ -142,7 +135,6 @@ client.setQueryData(['link'], {
 client.setQueryData(DASHBOARD_KEY, dashboard);
 client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
 
-// Snapshots stream nowhere here.
 class QuietSource extends EventTarget {
   readyState = 1;
   close() {}
@@ -166,13 +158,11 @@ Object.assign(window, {
   EventSource: QuietSource,
   openSideChat,
   messagesArrive: () => void client.setQueryData(snapshotKey('late'), late.after),
-  // The owner's choice in Appearance, as the dashboard carries it to every device.
   messagesTakeSides: () =>
     void client.setQueryData(DASHBOARD_KEY, {
       ...dashboard,
       appearance: { ...DEFAULT_APPEARANCE, messageSides: true },
     }),
-  // Chat A's model thinking before any answer shows, on a provider's model.
   modelThinks: (provider: string) =>
     void client.setQueryData<ConversationSnapshot>(
       snapshotKey('a'),
@@ -184,14 +174,12 @@ Object.assign(window, {
           agent: { ...current.agent, model: { ...current.agent.model, provider } },
         },
     ),
-  // Chat A's reply so far, as the stream leaves it between two bursts.
   replyStreams: (partial: string) =>
     void client.setQueryData<ConversationSnapshot>(
       snapshotKey('a'),
       (current) =>
         current && { ...current, ticket: { ...current.ticket, status: 'running' }, partial },
     ),
-  // Chat A's reply as it's stored once the turn ends, in place of what streamed.
   replyLands: (text: string) =>
     void client.setQueryData<ConversationSnapshot>(
       snapshotKey('a'),

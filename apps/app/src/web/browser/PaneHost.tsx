@@ -27,10 +27,7 @@ const useDriving = (driven: number | undefined) => {
 
 type PaneHostProps = { driven?: number };
 
-/**
- * Whose agent uses this pane on this computer, by that instance's mark, lit while its agent drives
- * it. The explanation opens on hover and focus like a tooltip, and on a press for touch.
- */
+/** Whose agent uses this pane on this computer, lit while its agent drives it. */
 export const PaneHost: FC<PaneHostProps> = ({ driven }) => {
   const instance = windowInstance();
   const name = windowName();

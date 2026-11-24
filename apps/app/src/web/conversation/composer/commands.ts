@@ -26,7 +26,6 @@ type CommandActions = {
   addTodo: (subject: string) => void;
   /** Asks a side question in a side chat about this conversation, which carries on undisturbed. */
   btw: (question: string) => void;
-  /** Sends a message the composer writes itself, like a command's instruction. */
   send: (message: string) => void;
   setThinking: (level: ThinkingLevel) => void;
   newChat?: () => void;
@@ -45,7 +44,6 @@ type CommandActions = {
   openCode?: () => void;
   openPullRequest?: () => void;
   openJira?: () => void;
-  /** Finds another conversation, through the command palette. */
   resume: () => void;
 };
 
@@ -136,7 +134,6 @@ const modelCommands = (agent: AgentStatus, actions: CommandActions): SlashComman
     : []),
 ];
 
-// What opens somewhere else: a dialog the toolbar or status line has, or another page.
 const openCommands = (ticket: Ticket, actions: CommandActions): SlashCommand[] => {
   const optional = (name: string, description: string, run?: () => void) =>
     run ? [{ name, description, run }] : [];
@@ -244,14 +241,10 @@ export const composerCommands = (
 ];
 
 type NewChatActions = Pick<CommandActions, 'setThinking' | 'toggleVim' | 'runSkill'> & {
-  /** Where a chat in a project edits; a chat without one has no choice. */
   setMode?: (mode: 'folder' | 'worktree') => void;
 };
 
-/**
- * What works before the chat exists: a skill starts it, and the rest set up how it starts. There's
- * no turn yet to stop or add todos to.
- */
+/** What works before the chat exists: no turn yet to stop or add todos to. */
 export const newChatCommands = (
   model: { thinkingLevels: ThinkingLevel[] } | undefined,
   thinking: ThinkingLevel | undefined,

@@ -10,11 +10,7 @@ import {
 
 import { offlineCsp, offlineHtml } from './offline-page';
 
-/**
- * The icons' sizes, each with the mark's width in it, in whole pixels to each of the mark's. 180 is
- * the iPhone's home screen icon, which iOS only rounds, so its sphere fills about four fifths of it.
- * The others are maskable, so the sphere stays inside the central circle those keep.
- */
+/** Icon sizes to the mark's width in each. 180 is the iPhone home screen icon, which iOS only rounds, so its sphere fills about four fifths; the maskable others keep it inside the central circle. */
 export const ICON_MARKS = { 180: TOUCH_ICON_MARK, 192: 128, 512: 448 } as const;
 
 export const manifest = {
@@ -57,7 +53,6 @@ self.addEventListener('notificationclick', (event) => {
   let url;
   try { url = new URL(value, self.location.origin); } catch { return; }
   const page = APP_PAGE.exec(url.pathname);
-  // A reminder opens its event in Calendar or its todo in Todos.
   const planning = PLANNING_PAGE.test(url.pathname);
   const here = url.origin === self.location.origin;
   if ((!page && !planning) || (!here && url.protocol !== 'https:')) return;

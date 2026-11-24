@@ -83,7 +83,6 @@ const SnoozeChoices: FC<SnoozeChoicesProps> = ({ conversationKeys, onClose }) =>
 };
 
 type SnoozeDialogProps = {
-  /** One conversation, or every one the sidebar has selected. */
   conversationKeys: readonly string[];
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;

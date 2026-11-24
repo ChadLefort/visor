@@ -53,7 +53,6 @@ const checkingOut = (menu: Menu, ref: string, label: string): ContextMenuItem =>
   onAction: previewing(menu, `Check out ${ref}`, { kind: 'checkout', ref }),
 });
 
-// Merging it into the checked-out branch, or rebasing that branch onto it.
 const intoCurrent = (menu: Menu, ref: string, label: string): ContextMenuItem[] => {
   const current = menu.graph.status.branch;
 
@@ -93,10 +92,6 @@ const RESETS = [
   ['hard', 'Hard, dropping changes'],
 ] as const;
 
-/**
- * A commit row's menu: open it, compare the working tree with it, ask Visor about it, check it out,
- * branch from it, and move the current branch by it.
- */
 export const commitMenu = (
   row: GitGraphRow,
   menu: Menu,
@@ -160,7 +155,7 @@ export const commitMenu = (
   ];
 };
 
-/** A label's menu: what its branch, remote branch or tag can do. HEAD has none of its own. */
+/** HEAD has no menu of its own. */
 export const pillMenu = (pill: GitPill, menu: Menu): ContextMenuSections => {
   const { status } = menu.graph;
 

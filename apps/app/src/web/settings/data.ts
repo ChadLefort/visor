@@ -37,7 +37,6 @@ export const settingsOptions = queryOptions({
   queryFn: ({ signal }) => getSettings(signal),
 });
 
-// Under the settings' key, so whatever reads the settings again reads this too.
 export const settingsFileOptions = queryOptions({
   queryKey: [...SETTINGS_KEY, 'file'],
   queryFn: ({ signal }) => request('/api/settings/file', SettingsFileSchema, { signal }),
@@ -55,7 +54,6 @@ export const putSettings = (update: SettingsUpdate) => {
   });
 };
 
-/** Writes whether a skill runs on its slash command only into its own file, and reads them all again. */
 export const setSkillSlashOnly = (name: string, slashOnly: boolean) =>
   call(capabilities['skill-slash-only'].$post({ json: { name, slashOnly } }));
 

@@ -11,20 +11,14 @@ export type PullEntry =
       number: number;
       size: number;
       pulls: GithubPull[];
-      /** How its checks stand together, so a failing part shows while it's folded. */
       checks: GithubCheckState;
-      /** A part needs work, so it opens at first. */
       attention: boolean;
     };
 
 const stackId = (pull: GithubPull) =>
   pull.stack ? `${pull.repository}#${pull.stack.number}` : undefined;
 
-/**
- * A list of pull requests with each stack's gathered together, where its most recent one would
- * be, top of the stack first like GitHub. A stack with only one of its pull requests in view,
- * like after a search, stays a plain row.
- */
+/** Gathers each stack where its most recent pull request would be, top first like GitHub; a stack with one part in view stays a plain row. */
 export const stackEntries = (pulls: GithubPull[]): PullEntry[] => {
   const members = new Map<string, GithubPull[]>();
 

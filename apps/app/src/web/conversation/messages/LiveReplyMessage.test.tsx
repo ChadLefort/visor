@@ -29,7 +29,6 @@ for (const cursor of [true, false])
     const { rerender } = render(<LiveReplyMessage text={REPLY} live={LIVE} cursor={cursor} />);
 
     await waitFor(() => expect(shown()).toBe(REPLY.trim()), { timeout: 5000 });
-    // Letters a few at a time, never backwards, rather than all at once.
     expect(new Set(lengths).size).toBeGreaterThan(10);
     expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
     expect(document.querySelectorAll('.stream-cursor')).toHaveLength(cursor ? 1 : 0);
@@ -40,7 +39,6 @@ for (const cursor of [true, false])
       </LiveReplyMessage>,
     );
 
-    // With the cursor, it blinks and goes before the stored message takes over; without, at once.
     if (cursor) {
       await waitFor(() =>
         expect(document.querySelector('[data-cursor-end] .stream-cursor')).not.toBeNull(),
@@ -67,7 +65,6 @@ test('a line types a letter at a time without drawing the reply again for each',
   await waitFor(() => expect(shown()).toBe(REPLY.trim()), { timeout: 5000 });
   expect(new Set(lengths).size).toBeGreaterThan(10);
   expect(commits).toBeLessThan(5);
-  // The cursor stays right after the newest letter.
   expect(document.querySelector('.stream-cursor')?.previousSibling?.textContent).toBe(REPLY.trim());
 });
 

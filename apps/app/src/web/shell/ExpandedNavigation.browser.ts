@@ -3,7 +3,6 @@ import { backendCaughtUp, expect, fakeBackend, test as base } from '@visor/testi
 
 import { crowdingFrameButtons } from '@/desktop/frame-buttons.fixture';
 
-// The page with its diff, PR and terminal, and the API requests it made, which nothing answers.
 const test = base.extend<{ requests: string[] }>({
   requests: [
     async ({ page, openFixture }, use) => {
@@ -115,14 +114,12 @@ test("moves between an expanded PR's panes with Ctrl+H and Ctrl+L, never into th
   await page.keyboard.press('Control+h');
   await expect(pull.locator('.diff-file-tree-pane:focus-within')).toBeAttached();
   await expect(sidebar.locator(':focus')).toHaveCount(0);
-  // The view stays whole, and only the pane left dims, as pane keys do anywhere.
   expect(await strength(pull)).toBe(1);
   expect(await strength(tree)).toBe(1);
   expect(await strength(pull.locator('.diff-review-preview'))).toBeLessThan(0.75);
   await page.keyboard.press('Control+l');
   await expect(fold).toBeFocused();
 
-  // Without Files the rail is the diff's left neighbour, still not the sidebar.
   await pull.getByRole('button', { name: 'Hide file tree' }).click();
   await expect(tree).toHaveCount(0);
   await fold.focus();

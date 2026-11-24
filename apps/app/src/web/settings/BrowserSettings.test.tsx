@@ -14,7 +14,6 @@ import { fakeSettings } from './settings-server.fixture';
 
 const LINKED_PANE = /^Let linked instances use this (Mac|computer)'s browser pane/;
 
-// This computer's own page, the one whose bridge can restart its backend.
 const OWN_PAGE = { restartBackend: () => {} };
 
 it('saves the linked pane switch at once, and off saves it as absent', async () => {

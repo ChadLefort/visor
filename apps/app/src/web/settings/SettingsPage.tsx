@@ -22,10 +22,7 @@ export const SettingsPage: FC = () => (
 
 type SettingsWorkspaceProps = { session: Session };
 
-/**
- * The sections by group beside the open one. A phone shows one at a time: `/settings` is the list,
- * and a section opens over it with a way back.
- */
+/** On a phone `/settings` is the list and a section opens over it. */
 const SettingsWorkspace: FC<SettingsWorkspaceProps> = ({ session }) => {
   const settings = useSettings();
   const { sections } = useVisibleSections();

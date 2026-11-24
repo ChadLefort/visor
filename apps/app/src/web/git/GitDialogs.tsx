@@ -27,7 +27,6 @@ const PreviewList: FC<ListProps> = ({ label, items }) =>
 
 type PreviewBodyProps = { preview: GitPreview; onAlternative: (action: GitAction) => void };
 
-/** What an action would do, as the server said, with the other actions it offers instead. */
 export const PreviewBody: FC<PreviewBodyProps> = ({ preview, onAlternative }) => {
   const others = preview.alternatives.filter((alternative) => alternative !== insteadOf(preview));
 
@@ -56,10 +55,6 @@ export const PreviewBody: FC<PreviewBodyProps> = ({ preview, onAlternative }) =>
 
 type GitDialogsProps = GitActions['dialogs'];
 
-/**
- * The preview to confirm, or whether to run while an agent works. A refused action offers what the
- * server suggests in its place.
- */
 export const GitDialogs: FC<GitDialogsProps> = ({ asking, pending, close, confirm, run }) => {
   const instead = asking?.kind === 'preview' ? insteadOf(asking.preview) : undefined;
 

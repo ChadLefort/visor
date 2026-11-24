@@ -23,10 +23,7 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-/**
- * A todo's Link menu: tickets without pull requests, events, projects and a typed web link, or with
- * `?pulls`, tickets, pull requests and a web link. What's linked shows in the `output`.
- */
+/** A todo's Link menu: tickets, events, projects and a typed web link; with `?pulls`, tickets, pull requests and a web link. */
 const OFFER: LinkOffer = new URLSearchParams(location.search).has('pulls')
   ? { work: true, web: true }
   : { work: true, pulls: false, events: true, projects: true, web: true };

@@ -33,7 +33,6 @@ import { shortFingerprint } from './frame-app-text';
 import { useCreateFrameSetup, useRenameFrame, useRevokeFrame } from './frame-hooks';
 import { shortDay, showingText } from './layout-editor';
 
-// The frame's name, which the owner renames in place: Enter keeps the new name, Escape the old.
 const FrameName: FC<{ device: FrameDevice }> = ({ device }) => {
   const rename = useRenameFrame();
   const [name, setName] = useState<string>();
@@ -215,7 +214,6 @@ const Voice: FC<{ name: string }> = ({ name }) => (
   </li>
 );
 
-/** The paired frames, any signed-in browser, and the voice satellites that wake the frame. */
 export const WhereItShows: FC<{ view: FrameSettingsView }> = ({ view }) => (
   <div className="sp-where-list" data-setting-id="frame.devices">
     <h2 className="sp-h2 sp-h2-small">Where it shows</h2>
@@ -257,7 +255,6 @@ const SetupCode: FC<FrameSetupCreated> = ({ setup, expiresAt, command, ca }) => 
   );
 };
 
-/** Pair a frame: a one-time setup code and the command that hands it to the frame. */
 export const PairFrame: FC<{ lan: boolean }> = ({ lan }) => {
   const setup = useCreateFrameSetup();
   const [open, setOpen] = useState(false);

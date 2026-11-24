@@ -21,12 +21,8 @@ const VERBS: Record<GitAction['kind'], string> = {
   abort: 'Abort',
 };
 
-/** What a preview's confirm button says: the action itself, not a bare "Confirm". */
 export const actionVerb = (action: GitAction) => VERBS[action.kind];
 
-/**
- * What a refused action leads with instead: the first thing the server offers, like stashing around
- * a rebase, which takes the action's place as the next step.
- */
+/** The first thing the server offers when it refuses an action, like stashing around a rebase. */
 export const insteadOf = (preview: GitPreview) =>
   preview.refused ? preview.alternatives[0] : undefined;

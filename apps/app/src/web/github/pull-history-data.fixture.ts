@@ -31,7 +31,6 @@ const DATA: Record<string, GithubPulls> = {
   closed: { login: 'owner', authored: [pull(6, 'closed', true)], reviewing: [] },
 };
 
-/** GitHub's pull request lists by state, recording each state read, whose history can fail. */
 export const pullHistoryBackend = () => {
   const requests: string[] = [];
   let failHistory = false;

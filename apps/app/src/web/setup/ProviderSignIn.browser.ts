@@ -25,7 +25,6 @@ const key = (id: string, name: string) => ({
   apiKey: true,
 });
 
-// Every provider Visor offers, and DeepSeek, which it doesn't, signed in through Pi already.
 const status = (): ModelLoginStatus => ({
   providers: [
     provider('anthropic', 'Anthropic'),

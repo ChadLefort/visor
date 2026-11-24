@@ -16,7 +16,6 @@ const safeUrl: UrlTransform = (_url, _kind, screened) =>
 
 const WORD_BEFORE = /[\p{L}\p{N}_]/u;
 
-/** What starts a bare web address, which reads as a link once anything follows it. */
 export const LINK_SCHEME = /https?:\/\//i;
 
 const BARE_URL = new RegExp(`${LINK_SCHEME.source}[^\\s<>\`"]+`, 'iy');
@@ -53,7 +52,6 @@ const matchUrl = ({ source, index }: InlineParseContext) => {
   return url ? { url, length: url.length } : undefined;
 };
 
-/** Bare and angle-bracketed web addresses become links, the way GitHub shows them. */
 const AUTOLINKS: MarkdownExtension = {
   name: 'autolinks',
   inlineParser: {
@@ -99,7 +97,6 @@ const decodeReference = (reference: string, decimal?: string, hex?: string, name
   return valid ? String.fromCodePoint(code) : '�';
 };
 
-/** `&amp;`, `&#169;` and the rest read as their characters, as CommonMark has them. */
 const ENTITIES: MarkdownExtension = {
   name: 'entities',
   transformInline: mapText((value) => [
@@ -107,7 +104,6 @@ const ENTITIES: MarkdownExtension = {
   ]),
 };
 
-/** Every line break is kept, the way people type messages. */
 const SOFT_BREAKS: MarkdownExtension = {
   name: 'soft-breaks',
   transformInline: mapText((text) =>
@@ -122,10 +118,7 @@ const SOFT_BREAKS: MarkdownExtension = {
 
 const TOKEN_AT = new RegExp(MENTION_TOKEN.source, 'uy');
 
-/**
- * `@` tokens become `pi-mention` elements, which draw a chip for what they mention. The message's
- * attached files go first, since a path can hold what other tokens can't.
- */
+/** Attached files go first, since a path can hold what other tokens can't. */
 const mentionsExtension = (files: readonly string[]): MarkdownExtension => ({
   name: 'mentions',
   inlineParser: {
@@ -165,7 +158,6 @@ type SyntaxOptions = {
   breaks?: boolean;
   streaming?: boolean;
   html?: boolean;
-  /** Draws `@` mentions as chips, with these files attached. */
   mentions?: readonly string[];
 };
 

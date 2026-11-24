@@ -18,7 +18,6 @@ import {
 } from './frame';
 import { rememberOfflineInstances } from './recovery';
 
-/** What each linked instance has on, asked through this one's server. */
 export const useLinkedNow = () =>
   useQuery({
     queryKey: ['instances', 'now'],
@@ -28,7 +27,6 @@ export const useLinkedNow = () =>
     retry: false,
   });
 
-/** Why each linked instance that couldn't say what it has on didn't, by its address. */
 export const useLinkedNowErrors = () =>
   new Map(
     (useLinkedNow().data ?? []).flatMap(({ instance, error }) =>
@@ -55,10 +53,8 @@ const useOnline = (enabled: boolean) =>
   });
 
 /**
- * Every instance the owner listed. The desktop app knows every instance, this Mac included; a
- * browser only has its server's list, which leaves that server out, so it's added by the name
- * Settings gives it or its host name. Reopening the last one and opening a notice use this whole
- * list, so they never wait on a check.
+ * The desktop app knows every instance; a browser's server list leaves out that server, so it's added by
+ * the name Settings gives it or its host name. Reopening the last one and opening a notice use this list so they never wait on a check.
  */
 const listedChoices = (
   listed: readonly Instance[],
@@ -98,10 +94,7 @@ export const useListedInstances = (): InstanceChoice[] => {
   return listed.length ? choices : [];
 };
 
-/**
- * Where the sidebar can switch to. Opening one that doesn't answer leaves the window on a page that
- * never loads, so only this computer's, the current one and those that answered can be selected.
- */
+/** Opening one that doesn't answer leaves the window on a page that never loads, so only this computer's, the current one and those that answered can be selected. */
 export const useInstanceAvailability = () => {
   const listed = useListedInstances();
   const client = useQueryClient();
@@ -169,7 +162,6 @@ const openingPage = async (url: string, next: string) => {
   }
 };
 
-// The desktop window lists this computer's own instance first.
 const homeOf = <T>(instances: readonly T[]) => instances[0];
 
 /**
@@ -189,9 +181,8 @@ export const desktopInstanceUrl = (
 };
 
 /**
- * Moves the window to another instance, at `next` there, or says false when it doesn't answer. A
- * linked instance's `name` lets the desktop app recognize itself. Back to this instance from a
- * frame, `openHere` opens `next`, which loads the app again unless the caller can route in place.
+ * A linked instance's `name` lets the desktop app recognize itself. From a frame, `openHere` opens `next`,
+ * which reloads the app unless the caller can route in place.
  */
 export const switchInstance = async (
   address: string,
@@ -236,7 +227,6 @@ export const switchInstance = async (
   return true;
 };
 
-/** Back to this computer's own instance, at `next` there. */
 export const switchHome = (next: string) => {
   const home = homeOf(desktopBridge()?.instances ?? []);
 

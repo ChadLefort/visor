@@ -27,7 +27,6 @@ import { VimKeys } from '@/web/vim/VimKeys.fixture';
 
 import { HomeOverview } from './HomeOverview';
 
-/** The app shell around Home, naming where the router is. */
 export const HomeShell = () => {
   const location = useLocation();
 
@@ -57,7 +56,6 @@ const Home = () => {
   );
 };
 
-/** Home at `/`, beside a page for anywhere it links. */
 export const homeRoutes = (root: AnyRootRoute) => [
   createRoute({ getParentRoute: () => root, path: '/', component: Home }),
   createRoute({
@@ -67,7 +65,6 @@ export const homeRoutes = (root: AnyRootRoute) => [
   }),
 ];
 
-/** What the page puts around the router beside the query client. */
 export const HomeProviders = ({ children }: { children: ReactNode }) => (
   <ContextMenuProvider>
     {children}

@@ -45,7 +45,6 @@
   }
 }
 
-/* The Visor CLI in use: its name and version, where it comes from, then what it offers. */
 .repository-list .cli-row {
   align-items: start;
 }

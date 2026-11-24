@@ -38,8 +38,6 @@ import '@/web/runs/assets/stage-activity.css';
 import '@/web/runs/assets/toolbar.css';
 import '@/web/shared/assets/stage.css';
 
-// A short exchange, newest at the bottom like the real timeline: the owner's message in its bubble,
-// then Visor's longer reply.
 const MESSAGES = [
   { role: 'user', lines: 1 },
   { role: 'assistant', lines: 4 },
@@ -47,7 +45,6 @@ const MESSAGES = [
   { role: 'assistant', lines: 3 },
 ] as const;
 
-/** One message's shape, breathing in its turn of the wave. */
 export const MessageSkeleton = ({
   role,
   lines,
@@ -74,7 +71,6 @@ export const MessageSkeleton = ({
   </div>
 );
 
-/** The exchange, with the owner's messages on their side when Appearance puts them there. */
 export const MessagesSkeleton = ({ label }: { label?: string }) => {
   const sides = useDashboardPart(({ appearance }) => appearance?.messageSides).data;
 
@@ -93,7 +89,6 @@ export const MessagesSkeleton = ({ label }: { label?: string }) => {
   );
 };
 
-// A phone's composer is one row, so its skeleton is too.
 const ComposerSkeleton = () => (
   <div className="composer-wrap" style={wave(MESSAGES.length)} data-skeleton-compact="">
     <div className="composer" data-composer>
@@ -115,10 +110,6 @@ const ActionBone = ({ className = 'icon-button' }: { className?: string }) => (
   </span>
 );
 
-/**
- * The run's controls at the heading's end, grouped as `RunToolbar` groups them: the terminal and the
- * device preview, the details and focus, then the menu. Phones keep the details and the menu.
- */
 const ToolbarSkeleton = () => (
   <div className="run-toolbar conversation-skeleton-toolbar" aria-hidden="true">
     <div className="run-toolbar-tools run-toolbar-group" data-has-actions>
@@ -137,7 +128,6 @@ const ToolbarSkeleton = () => (
   </div>
 );
 
-/** In focus and on phones, the run's title and, for a ticket, its key and stage under it. */
 const TitleSkeleton = ({ chat }: { chat?: boolean }) => (
   <span className="run-title">
     <span>
@@ -199,7 +189,6 @@ const StageSkeleton = ({ stage, progress }: StageSkeletonProps) => (
   </>
 );
 
-/** Over the composer: what the run showed there last time, or a ticket's usual stage. */
 const BottomSkeleton = ({ chat }: { chat?: boolean }) => {
   const shape = useRunShape(chat);
 
@@ -217,7 +206,6 @@ const SECTION_TITLES: Record<DetailsSectionId, { icon: LucideIcon; title: string
   setup: undefined,
 };
 
-/** The sections of a run never shown here, folded, since their contents can't be known. */
 const FIRST_SECTIONS: DetailsSection[] = [
   { id: 'details', height: 0 },
   { id: 'session', height: 0 },
@@ -226,7 +214,6 @@ const FIRST_SECTIONS: DetailsSection[] = [
 /** A summary row's height, under which an open section has nothing but its title. */
 const SUMMARY_HEIGHT = 44;
 
-/** How many lines of bones fill an open section `height` pixels tall. */
 const linesFor = (height: number) =>
   Math.min(8, Math.max(1, Math.floor((height - SUMMARY_HEIGHT) / 32)));
 
@@ -270,10 +257,6 @@ const SectionSkeleton = ({ id, height, chat }: DetailsSection & { chat?: boolean
   );
 };
 
-/**
- * The run's details: the sections it showed last time on this device, each as tall as it was, or
- * for a run never shown here, its section titles, which are fixed, folded.
- */
 export const EvidenceSkeleton = ({ label, chat }: { label?: string; chat?: boolean }) => {
   const sections = useRunShape(chat)?.details ?? FIRST_SECTIONS;
 
@@ -289,7 +272,6 @@ export const EvidenceSkeleton = ({ label, chat }: { label?: string; chat?: boole
 type ConversationSkeletonProps = {
   label: string;
   chat?: boolean;
-  /** In focus, the run's title takes the heading's place, as it does in `Conversation`. */
   title?: ReactNode;
 };
 
@@ -408,10 +390,6 @@ const LifecycleSkeleton = () => (
 
 type RunSkeletonProps = { label: string; chat?: boolean; zen?: boolean };
 
-/**
- * A run that isn't listed yet, as `ActiveRun` lays it out: its header over the conversation, or in
- * focus, its title in the conversation's heading.
- */
 export const RunSkeleton = ({ label, chat, zen }: RunSkeletonProps) => (
   <section className="active-run">
     {!zen && (

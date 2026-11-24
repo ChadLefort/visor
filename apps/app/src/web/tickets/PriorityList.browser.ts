@@ -21,7 +21,6 @@ const open = async (
 
 const row = (page: Page, text: string) => page.locator('.ticket-item').filter({ hasText: text });
 
-// Where the row's title and its warning sit, and how wide the title is.
 const lines = (page: Page, text: string) =>
   row(page, text).evaluate((item) => {
     const box = (selector: string) => item.querySelector(selector)?.getBoundingClientRect();
@@ -219,7 +218,6 @@ test('an orchestrator on another instance folds its runs under its row, and the 
   await expect(page.locator('.run-row')).toHaveCount(0);
 });
 
-// The parent row's title, whether its mark shows the short name, and its key slot.
 const parentRow = (page: Page, text: string) =>
   row(page, text).evaluate((item) => {
     const mark = item.querySelector('.instance-mark > .instance-badge');

@@ -17,7 +17,6 @@ import { GitPanel, type GitPanelTab, GitTab } from './GitPanel';
 import { TreeBones } from './GitSkeletons';
 import { ScopePicker } from './ScopePicker';
 
-/** What a chat's Git window shows in its middle: a comparison's diff, or one of Git's views. */
 export type ChatGitView = { kind: 'diff'; scope: DiffScope; file?: string } | GitView;
 
 type ScopeFilesProps = { ticketKey: string; scope: DiffScope; onOpen: (file: string) => void };
@@ -77,7 +76,6 @@ type ChatGitPanelProps = {
   showing?: ChatGitView;
 };
 
-// What a chat's checkout gives Git: the working tree stages, main and the base only compare.
 const forChat = ({ ticketKey, scope, onScope, onOpen, showing }: ChatGitPanelProps) => ({
   target: { key: ticketKey },
   onOpenFile: (path: string, side: GitSide) => onOpen({ kind: 'change', side, path }),
@@ -94,12 +92,10 @@ const forChat = ({ ticketKey, scope, onScope, onOpen, showing }: ChatGitPanelPro
     ),
 });
 
-/** A chat's Git with its own tabs, as the Git window shows it beside a diff. */
 export const ChatGitPanel: FC<ChatGitPanelProps> = (props) => (
   <GitPanel {...forChat(props)} tab={props.tab} onTab={props.onTab} />
 );
 
-/** One of a chat's Git tabs, for a panel whose tab list holds it. */
 export const ChatGitTab: FC<ChatGitPanelProps> = (props) => (
   <GitTab {...forChat(props)} tab={props.tab} onTab={props.onTab} />
 );

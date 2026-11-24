@@ -32,7 +32,6 @@ const drawable = (diff: GitFileDiff) => {
 
 const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-// The author, when, the message past its subject, and where the commit sits.
 const CommitDetails: FC<{ commit: GitCommit }> = ({ commit }) => (
   <div className="git-commit-who">
     <span>
@@ -56,15 +55,11 @@ const CommitDetails: FC<{ commit: GitCommit }> = ({ commit }) => (
 
 type CommitHeaderProps = {
   commit: GitCommit;
-  /** Hosted by an app whose own bar already shows the commit's id and line counts. */
   hosted: boolean;
   onAsk: () => void;
 };
 
-/**
- * Who and why, as one line that opens to the whole message. It starts open only with room to spare,
- * and scrolls away with the files either way.
- */
+/** Who and why, as one line that opens to the whole message; starts open only with room to spare. */
 const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted, onAsk }) => {
   const narrow = useIsMobile();
   const [open, setOpen] = useState(!hosted && !narrow);
@@ -110,17 +105,12 @@ type CommitViewProps = {
   target: GitTarget;
   id: string;
   fullScreen?: boolean;
-  /** The file to go to once it's loaded. */
   file?: string;
-  /** An app hosting the page, which lists the files and shows the commit's id itself. */
   surface?: DiffSurface;
-  /** Code's sidebar, which lists the commit's files in place of a tree of its own. */
   outsideTree?: OutsideTree;
-  /** Opens the chat a Code folder's Ask Visor started; a chat's own answers in place. */
   onAsked?: (key: string) => void;
 };
 
-/** A commit: who and why, then each file it changed, drawn as the diff window draws a diff. */
 export const CommitView: FC<CommitViewProps> = ({
   target,
   id,

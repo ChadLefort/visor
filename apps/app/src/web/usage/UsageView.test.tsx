@@ -47,7 +47,6 @@ const snapshot = (
     },
   });
 
-// The headline's text, read from the section the page labels for it.
 const headline = (providers: ProviderUsageSnapshot[]) => {
   const client = new QueryClient();
 

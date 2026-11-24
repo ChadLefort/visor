@@ -52,7 +52,6 @@ const open = async (search = '', seed: TodosSeed = {}, shown = SHOWN) => {
     return found;
   };
 
-  // A button or link by its text or label, as the person reading the page finds it.
   const control = (text: string) => {
     const found = [...document.querySelectorAll<HTMLElement>('button, a')].find(
       (element) =>
@@ -117,7 +116,6 @@ it('complete and reopen are revision-checked and move the row between groups', a
   // Completed todos fold away under a count until the owner opens them.
   await waitFor(() => page.query('[aria-controls="todos-completed"]'));
 
-  // The row has folded away, so the page says what happened.
   const status = () => page.query('.todos-list [role="status"]').textContent;
 
   await waitFor(() => expect(status()).toBe('Todo completed.'));
@@ -149,7 +147,6 @@ it('the row opens the editor, and repeat and link edits save without starting wo
 
   await page.click(page.query('.todo-row'));
   await waitFor(() => expect(page.location()).toContain(`todo=${todo.id}`));
-  // Each property is a chip that opens its own small editor.
   await page.click(await screen.findByRole('button', { name: 'Add repeat' }));
   await waitFor(() => page.query('.todo-recurrence'));
 
@@ -1165,7 +1162,6 @@ const optionCount = async (name: string) =>
 
 const filterButton = () => screen.getByRole('button', { name: /^Filter todos/ });
 
-// The search opens from its button, as the sidebar's does.
 const openSearch = async (page: Awaited<ReturnType<typeof open>>) => {
   await page.click(screen.getByRole('button', { name: 'Search todos' }));
 
@@ -1188,7 +1184,6 @@ it('the filter menu counts each state, narrows to one, and says how many open to
   expect((await pick('In progress')).getAttribute('aria-checked')).toBe('false');
   expect(searchOf(page)).toMatchObject({ state: 'needs-you' });
   await page.user.keyboard('{Escape}');
-  // The button says a filter is on without opening the menu.
   expect(filterButton().getAttribute('aria-label')).toBe('Filter todos: Needs you');
   expect(filterButton().textContent).toBe('1');
   expect(page.query('.todos-hidden').textContent).toBe('4 open todos hidden by filters.Clear');
@@ -1450,7 +1445,6 @@ it('the search follows the address when it changes from elsewhere', async () => 
   expect(titles()).toEqual(['Fix the login loop']);
 });
 
-// Drags a row by keyboard to the drop spot whose label starts with `spot`.
 const dragTo = async (page: Awaited<ReturnType<typeof open>>, title: string, spot: string) => {
   const focused = () => document.activeElement;
 

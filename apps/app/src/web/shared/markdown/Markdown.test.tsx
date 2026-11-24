@@ -253,7 +253,6 @@ it("draws a streaming reply's cursor where its mark is, after code rather than i
 
   expect(text).toContain(`<p>Take the <strong>cake${cursor}</strong> to</p>`);
   expect(code).toContain(`chamber 19</code>${cursor}`);
-  // The plain text alone, with nothing in a span of its own.
   expect(renderToStaticMarkup(<Markdown streaming text="Take the cake" />)).toContain(
     '<p>Take the cake</p>',
   );
@@ -285,7 +284,6 @@ it('keeps HTML links in GitHub text to web, mail and relative addresses', () => 
   expect(html).toContain('<a href="/todos" rel="noreferrer noopener">ok</a>');
 });
 
-// Adds a word that draws as `<b>`, as commit ids would draw as chips.
 const MORE = {
   extensions: [
     {

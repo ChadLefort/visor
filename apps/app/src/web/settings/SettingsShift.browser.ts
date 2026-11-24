@@ -11,9 +11,6 @@ import {
   rememberCounts,
 } from './settings-layout.fixture';
 
-// The frame around every section: the list of sections, a section that waits on a read, the
-// stages' canvas and the screens editor, each in its place from the first paint.
-
 const logins = (image: boolean): ModelLoginStatus => ({
   providers: image
     ? [
@@ -167,7 +164,6 @@ for (const [width, height, more] of [
     await expect(page.getByRole('grid', { name: 'Tabs, left to right' })).toBeVisible();
   });
 
-// A new install's models: three providers, each offering all of its models.
 const MODELS = ['anthropic', 'openai', 'github-copilot'].map((provider) => ({
   provider,
   id: `${provider}-model`,

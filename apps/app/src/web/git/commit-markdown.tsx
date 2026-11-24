@@ -9,7 +9,6 @@ import { CommitChip } from './CommitChip';
 
 const COMMIT_AT = new RegExp(COMMIT_IN_TEXT.source, 'y');
 
-/** Words that may be commit ids become `pi-commit` elements, which draw as chips. */
 const COMMITS: MarkdownExtension = {
   name: 'commits',
   inlineParser: {
@@ -42,7 +41,6 @@ type CodeProps = ComponentPropsWithoutRef<'code'>;
 
 type Code = MarkdownComponents['code'];
 
-// Inline code that's only an id, as replies often write them, draws as its chip too.
 const withIds = (conversation: string, code: Code): FC<CodeProps> => {
   const Shown = code ?? 'code';
 
@@ -62,10 +60,7 @@ const withIds = (conversation: string, code: Code): FC<CodeProps> => {
 
 const made = new Map<string, MarkdownAddition>();
 
-/**
- * A conversation's commit ids as chips, once its checkout says which name a commit. Each
- * conversation's components are made once, so its messages keep them from render to render.
- */
+/** Each conversation's components are made once, so its messages keep them across renders. */
 export const commitMarkdown = (conversation: string): MarkdownAddition => {
   const known = made.get(conversation);
 

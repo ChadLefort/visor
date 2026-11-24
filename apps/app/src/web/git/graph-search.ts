@@ -6,11 +6,7 @@ import { useState } from 'react';
 import { type GraphFilters, graphQuery } from './git-api';
 import { type GraphVariant, variantFilters } from './graph-variant';
 
-/**
- * A graph's search: what's typed, the filters that ask the server for it, and which of its matches
- * is current. Give `filters` and `jump` to the GraphRows it searches, and the whole of it to
- * GraphSearch.
- */
+/** Give `filters` and `jump` to the GraphRows it searches, and the whole of it to GraphSearch. */
 export const useGraphSearch = (target: GitTarget, base: GraphFilters, variant: GraphVariant) => {
   const [text, setText] = useState('');
   const [query] = useDebouncedValue(text.trim(), { wait: 250 });
@@ -29,7 +25,6 @@ export const useGraphSearch = (target: GitTarget, base: GraphFilters, variant: G
     total: found?.total ?? 0,
     index,
     jump: found?.matches[index],
-    /** The current match's row, once its page has come. */
     row: (id: string | undefined): GitGraphRow | undefined =>
       graph.data?.pages.flatMap((page) => page.rows).find((row) => row.id === id),
     move: (by: number) => {

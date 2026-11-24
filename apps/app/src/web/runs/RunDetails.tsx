@@ -112,7 +112,6 @@ const SetupNotices = ({ dashboard }: { dashboard?: Dashboard }) => {
   );
 };
 
-// Its key and, for a Jira ticket, its link, each a click from the clipboard.
 const TicketKey = ({ ticket }: { ticket: Ticket }) => {
   const links = useQuery({ ...ticketLinksOptions(ticket), enabled: ticket.source === 'jira' });
   const jira = links.data?.jira;
@@ -301,7 +300,6 @@ const ResultCard = ({ result, stages, open }: ResultCardProps) => {
 
 type PartPullProps = { pull: PullRequest };
 
-// Its pull request's page in Visor, or GitHub's when the address isn't one Visor reads.
 const PartPull = ({ pull }: PartPullProps) => {
   const target = pullOf(pull.url);
 
@@ -342,7 +340,6 @@ const ArtifactsSection = ({ artifacts }: ArtifactsSectionProps) => (
   </details>
 );
 
-// A chat's tickets, its primary first, with each one's summary under them.
 const ChatProperties = ({ ticket }: { ticket: Ticket }) => {
   const tickets = chatTickets(ticket);
 

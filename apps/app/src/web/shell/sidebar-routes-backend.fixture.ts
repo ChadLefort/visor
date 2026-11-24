@@ -17,7 +17,6 @@ import {
 
 const TITLE = /^\/api\/tickets\/([^/]+)\/title$/;
 
-// The dashboard as the backend reads it back once chats are renamed.
 const renamedDashboard = (titles: ReadonlyMap<string, string>) => ({
   ...sidebarRouteDashboard,
   chats: sidebarRouteDashboard.chats?.map((chat) => ({
@@ -29,14 +28,10 @@ const renamedDashboard = (titles: ReadonlyMap<string, string>) => ({
 type Held = {
   /** Answers the dashboard, as `query` shapes it, once this settles, for a page that reads it. */
   held?: Promise<void>;
-  /** Answers the linked instances once this settles. */
   linkedHeld?: Promise<void>;
 };
 
-/**
- * The backend behind the sidebar routes page for `query`'s options: it renames chats, archives,
- * keeps dismissals and lists linked instances, recording what each save asked for.
- */
+/** The backend behind the sidebar routes page for `query`'s options, recording what each save asked for. */
 export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}) => {
   const params = new URLSearchParams(query);
   const titles = new Map<string, string>();
@@ -49,7 +44,6 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
     moreFails: () => params.has('moreFails'),
   });
 
-  // The backend's dismissals, kept as `/api/needs/dismissals` keeps them.
   let dismissals: Record<string, unknown>[] = params.has('stale') ? [staleDismissal] : [];
   const dismissalRequests: { add?: { key: string }[]; remove?: string[] }[] = [];
 
@@ -125,7 +119,6 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
 
     if (needs) return needs;
 
-    // A project's edit page reads the workflows it can pick from.
     if (request.method === 'GET' && path === '/api/settings') return Response.json(settingsFixture);
 
     if (path.startsWith('/api/'))

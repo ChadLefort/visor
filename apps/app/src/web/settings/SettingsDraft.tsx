@@ -39,7 +39,6 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
   const [editingTheme, setEditingTheme] = useState(false);
   // A page that keeps its edit through moves within it, like opening another of its files.
   const [keptInPage, setKeptInPage] = useState(false);
-  // Leaving drops a theme being edited along with its page.
   const stopTheme = () => setEditingTheme(false);
   const unsaved = dirty || editingTheme;
 
@@ -143,7 +142,6 @@ const SettingsNotices: FC<SettingsNoticesProps> = ({
   );
 };
 
-// What the bar names, so a page with switches that save at once says which fields it holds.
 const LABELS = new Map<string, string>([
   ...SECTIONS.flatMap(({ settings }) => settings.map(({ id, label }) => [id, label] as const)),
   ['jiraBoard', 'Jira workflow'],
@@ -180,7 +178,6 @@ type SaveBarProps = {
   onSave: () => void;
 };
 
-// What the bar says now; a save that needs a restart says so, where the owner saved it.
 const saveStatus = ({
   saving,
   dirty,

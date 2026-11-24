@@ -19,10 +19,8 @@ import { CodeGitPanel } from './CodeGit';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-// The width a chat's panel and the Git window's side take, as the app shell reads it.
 const ChatWidth = () => <output aria-label="Chat panel width">{useSidebarWidth('details')}</output>;
 
-// Code's main area: the file beside Git, as the Code view lays them out.
 const Code = () => (
   <main id="main-content" style={{ display: 'flex', height: '100dvh' }}>
     <section aria-label="File" style={{ flex: 1, minWidth: 0 }}>

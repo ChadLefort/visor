@@ -296,7 +296,6 @@ test('confirms local task deletion and limits chat actions without workflow mode
   await moreFocused(page);
 });
 
-// Opens over the conversation's title, as wide as it, on the whole name so typing replaces it.
 const renameBoxOpen = (page: Page) =>
   holds(
     page,
@@ -352,7 +351,6 @@ test('cancels a chat rename with Escape, a click away, or no change', async ({ p
   await page.mouse.click(5, 700);
   await renameClosed(page);
 
-  // An unchanged or blank name closes without saving.
   await openRename(page);
   await page.keyboard.press('Enter');
   await renameClosed(page);

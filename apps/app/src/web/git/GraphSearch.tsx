@@ -8,7 +8,6 @@ import type { GraphSearchState } from './graph-search';
 
 type GraphSearchProps = { search: GraphSearchState; onOpen: (row: GitGraphRow) => void };
 
-/** One field for an id, a message or an author, with the match count; up and down step, Enter opens. */
 export const GraphSearch: FC<GraphSearchProps> = ({ search, onOpen }) => {
   const { text, total, index, jump } = search;
   const shown = text.trim() && !search.searching;

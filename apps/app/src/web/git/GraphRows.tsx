@@ -87,7 +87,6 @@ const useGraphPages = (
 
   const { error } = graph;
 
-  // A cursor the server no longer knows, or refs that moved, means the graph starts again.
   useEffect(() => {
     if (graphStartsOver(error)) void startOver();
   }, [error]);
@@ -186,7 +185,6 @@ const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue |
   });
 };
 
-// Brings a search's current match into view, reading pages until its row has come.
 const useJump = (
   jump: { id: string; row: number } | undefined,
   loaded: number,
@@ -336,17 +334,13 @@ type GraphRowsProps = {
   /** With these, pills and the branch's own commits take drops, and rows and labels menus. */
   status?: GitStatus;
   actions?: GitActions;
-  /** A search's current match, brought into view. */
   jump?: { id: string; row: number };
-  /** With this, a branch's menu focuses the graph on it. */
   focus?: GraphFocus;
-  /** Opens the chat a Code folder's Ask Visor started; a chat's own answers in place. */
   onAsked?: (key: string) => void;
   /** Marks the rows as where a Space key lands, like Space g l on a panel's history. */
   paneJump?: Record<string, string>;
 };
 
-// What rows and labels share: the checkout's status, what's being dragged, and the popover.
 const useGraphContext = (
   status: GitStatus | undefined,
   actions: GitActions | undefined,
@@ -363,7 +357,6 @@ const useGraphContext = (
   return { graph, popover };
 };
 
-// The table's column names, on the rows' own grid.
 const GraphColumns: FC = () => (
   <div className="git-graph-columns" aria-hidden="true">
     <span>Graph</span>
@@ -380,7 +373,6 @@ type GraphEmptyProps = {
   variant: GraphVariant;
 };
 
-// No rows yet: still reading, a read that failed, or a history or filter with nothing in it.
 const GraphEmpty: FC<GraphEmptyProps> = ({ graph, filters, variant }) => {
   if (graph.isPending) return <GraphRowBones variant={variant} />;
 
@@ -394,7 +386,6 @@ const GraphEmpty: FC<GraphEmptyProps> = ({ graph, filters, variant }) => {
   );
 };
 
-/** The commit graph, a page at a time as it scrolls, with only the rows in view drawn. */
 export const GraphRows: FC<GraphRowsProps> = ({
   target,
   variant,

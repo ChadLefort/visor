@@ -32,11 +32,9 @@ type ActionsCheck = GithubCheck & { runId: number; jobId: number };
 type JobProps = {
   repository: string;
   check: ActionsCheck;
-  /** Keeps the re-run job on screen once its new attempt starts. */
   onRerun: () => void;
 };
 
-// The job's run in the app and the job on GitHub.
 const JobLinks: FC<{ repository: string; check: ActionsCheck }> = ({ repository, check }) => {
   return (
     <>
@@ -90,7 +88,6 @@ const PullJobHeading: FC<PullJobHeadingProps> = ({
   </JobHeading>
 );
 
-// An Actions job's steps and log, the same view as a run's checks dialog.
 const JobDetail: FC<JobProps> = ({ repository, check, onRerun }) => {
   const run = useQuery(runOptions(repository, check.runId));
   const job = run.data?.jobs.find((item) => item.id === check.jobId);
@@ -169,7 +166,6 @@ const ExternalDetail: FC<{ check: GithubCheck }> = ({ check }) => (
 
 type PullChecksProps = { repository: string; checks: GithubCheck[]; toolbar?: ReactNode };
 
-// Checks on the head commit beside the selected job's steps and log.
 export const PullChecks: FC<PullChecksProps> = ({ repository, checks, toolbar }) => {
   const [chosen, setChosen] = useState<GithubCheck>();
   const sorted = checksByWorkflow(checks);

@@ -27,7 +27,6 @@ import { useBoardIssuesOptions } from './useBoardIssues';
 import { useJiraBoard } from './useJiraBoard';
 import './assets/status.css';
 
-// Board order, so the list reads left to right like the board.
 const statusOrder = (board: JiraBoard, status: string) => {
   const statuses = boardStatusNames(board);
   const index = statuses.indexOf(status);
@@ -35,7 +34,6 @@ const statusOrder = (board: JiraBoard, status: string) => {
   return index < 0 ? statuses.length : index;
 };
 
-// Lanes where the ticket waits on someone else, so its row says who has it.
 const WAITING = new Map<JiraStage, string>([
   ['review', 'Waiting on review'],
   ['testing', 'Waiting on QA'],
@@ -103,7 +101,6 @@ const useJiraSidebar = (handoffs: NeedsYouItem[]) => {
 type TicketRowProps = {
   issue: JiraIssue;
   selected: boolean;
-  /** What the ticket waits on, or what Needs you asks of it. */
   waiting?: string;
   onNavigate?: () => void;
 };
@@ -145,7 +142,6 @@ const TicketRow: FC<TicketRowProps> = ({ issue, selected, waiting, onNavigate })
   );
 };
 
-// The owner's other tickets on the board, in the sidebar while the Jira view is open.
 export const JiraSidebarList: FC<JiraSidebarListProps> = ({ handoffs, onNavigate }) => {
   const params: { key?: string } = useParams({ strict: false });
 

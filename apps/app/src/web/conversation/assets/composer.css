@@ -17,7 +17,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The focus ring takes the Vim mode's color, as its badge does. */
 .composer[data-vim='insert']:focus-within {
   outline-color: var(--accent);
 }
@@ -65,7 +64,6 @@
   background: color-mix(in srgb, var(--blue) 30%, transparent);
 }
 
-/* Slack's formatting in the current theme: code in the mono face, quotes with a bar, lists with dots. */
 .composer .composer-editor .cm-md-mark,
 .composer .composer-editor .cm-md-mark * {
   color: var(--dim);
@@ -127,7 +125,6 @@
   color: var(--muted);
 }
 
-/* Vim's block cursor, in the normal mode badge's color. */
 .composer .composer-editor .cm-vimCursorLayer .cm-fat-cursor {
   background: var(--info-border);
   color: var(--text);
@@ -197,7 +194,6 @@
   background: var(--surface-hover);
 }
 
-/* The spinning ring doubles as the working indicator. */
 .stop-button::before {
   position: absolute;
   inset: -3px;
@@ -221,7 +217,6 @@
   cursor: not-allowed;
 }
 
-/* Wider than a phone, the pill and row are only the box's own rows. */
 @media (--wider-than-phone) {
   .composer-pill,
   .composer-row {
@@ -366,7 +361,6 @@
   }
 }
 
-/* The message box's skeleton: the empty field and a status line of bones, at the real sizes. */
 .composer-skeleton-field {
   min-height: 64px;
   padding: var(--space-4) var(--space-4) var(--space-2);
@@ -378,7 +372,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  /* As tall as the status line's controls. */
   min-height: 28px;
   overflow: hidden;
   font: 14px/1.4 var(--mono);
@@ -390,7 +383,6 @@
   margin-block: 0;
 }
 
-/* A phone's skeleton is its compact composer at rest: the +, the field and Send in a pill. */
 @media (--phone) {
   .composer-wrap[data-skeleton-compact] .composer {
     display: flex;
@@ -417,7 +409,6 @@
     display: none;
   }
 
-  /* The + and Send circles, inside their 44px targets. */
   .composer-wrap[data-skeleton-compact] .bone.composer-skeleton-button {
     width: 36px;
     height: 36px;
@@ -447,7 +438,6 @@
   display: inline-flex;
 }
 
-/* Shell mode's badge matches its ring in every Vim mode and when the command isn't shared. */
 .composer .vim-toggle.bash-toggle,
 .composer[data-vim] .vim-toggle.bash-toggle {
   border-color: var(--purple);
@@ -462,11 +452,9 @@
 }
 
 /*
- * A phone's composer is one slim row in a pill at rest: the + menu, the field, the mic and Send
- * (`data-compact`, from ComposerForm). In use (`data-typing`), or when its model can't run or its
- * model list failed, since those stop a send, it opens out as the iPhone app's does: the field on
- * top, full width, and under it +, the chips, the mic and Send. The chips scroll sideways, fading at
- * an end only while there's more past it.
+ * A phone's composer is one slim row at rest (`data-compact`); in use (`data-typing`), or when its
+ * model can't run, it opens out with the field on top and the chips under it, which scroll sideways
+ * and fade at an end only while there's more past it.
  */
 @media (--phone) {
   .composer-wrap[data-compact] .composer {
@@ -478,7 +466,6 @@
     box-shadow: none;
   }
 
-  /* Rings go round the pill, not the chips over it. */
   .composer-wrap[data-compact] .composer:focus-within {
     outline: none;
   }
@@ -509,7 +496,6 @@
   .composer-pill {
     min-width: 0;
     border: 1px solid var(--border);
-    /* Round at one row, and still a soft box as the field grows. */
     border-radius: 26px;
     background: var(--panel);
     box-shadow: var(--shadow-raised);
@@ -550,10 +536,7 @@
     padding-left: var(--space-4);
   }
 
-  /*
-   * A 44px target around a smaller circle, which sits the same gap in from the pill's top, bottom
-   * and end, so it follows the pill's curve. The focus ring follows the circle, inside it.
-   */
+  /* A 44px target around a smaller circle, which sits the same gap in from the pill's top, bottom and end. */
   .composer-row :is(.composer-more, .composer-record, .send-button) {
     display: grid;
     flex-shrink: 0;
@@ -653,7 +636,6 @@
     display: contents;
   }
 
-  /* The status line's model, effort and folder as chips, in that order; the rest is in + or the details. */
   .composer-chips .runtime-statusline,
   .composer-chips .runtime-group {
     flex-wrap: nowrap;
@@ -666,7 +648,6 @@
     flex: none;
   }
 
-  /* The folder is under +. */
   .composer-chips :is(.runtime-group-workspace, .lucide-chevron-down, .where-chip) {
     display: none;
   }
@@ -722,7 +703,6 @@
     content: '';
   }
 
-  /* A command runs in the shell, so its row is shell mode's badge and exit, not the model's. */
   .composer:has(.composer-editor[data-bash]) .composer-chips .runtime-statusline-container {
     display: none;
   }
@@ -742,7 +722,6 @@
     min-height: var(--touch-target);
   }
 
-  /* While the model loads, its bones hold the chips' row. */
   .composer-chips .composer-skeleton-status {
     display: flex;
     flex: 0 1 auto;
@@ -751,7 +730,6 @@
     min-height: 0;
   }
 
-  /* A new chat's links follow the model in the same row; its folder is under +. */
   .composer-chips .new-chat-links {
     flex: none;
     padding: 0;
@@ -774,7 +752,6 @@
     display: none;
   }
 
-  /* The links are chips like the model's, in 44px targets. */
   .composer-chips :is(.link-chip, .new-chat-finding) {
     position: relative;
     isolation: isolate;
@@ -793,7 +770,6 @@
     content: '';
   }
 
-  /* + opens the link picker. */
   .composer-chips .link-picker-trigger {
     display: none;
   }
@@ -810,7 +786,6 @@
   min-height: var(--touch-target);
 }
 
-/* A row's value and chevron sit at its end, as a setting's do. */
 .run-actions-menu.composer-more-menu[role='menu'] [role='menuitem'] > * {
   grid-row: 1;
 }

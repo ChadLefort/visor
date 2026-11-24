@@ -29,7 +29,6 @@ type DiffViewerProps = {
   ticketKey: string;
   file?: string;
   fullScreen?: boolean;
-  /** The iPhone app hosting the diff, which shows its comments, files and controls itself. */
   phone?: PhoneDiff;
   /** The comparison, when the Git window's panel picks it too. */
   scope?: DiffScope;
@@ -79,7 +78,6 @@ export const DiffViewer: FC<DiffViewerProps> = ({
     if (review.draft.comments.length && !sendReview.isPending) sendReview.mutate(review.draft);
   });
 
-  // The same as from a file: this comment and whatever else is waiting, to this ticket.
   const sendNow = useMutation({
     mutationFn: () => sendToConversation(client, folder, { key: ticketKey, summary }, ''),
     // The comments wait for the next message. No Try again: what went would go twice.
@@ -160,7 +158,6 @@ type DiffScopeControlsProps = {
   picker?: ReactNode;
 };
 
-// The named comparisons side by side, unless a picker that also takes a commit stands in for them.
 const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query, picker }) => (
   <>
     {picker ?? (
@@ -214,7 +211,6 @@ const DiffNotices: FC<DiffNoticesProps> = ({ query, data, scope }) => (
     )}
     {query.isPending && (
       <>
-        {/* The line naming the branch and what it's compared with, as tall as it will be. */}
         <div className="diff-description" aria-hidden="true">
           <Bone width={220} />
         </div>

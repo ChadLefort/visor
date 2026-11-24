@@ -13,10 +13,7 @@ import { type SectionPlace, visibleSections } from './sections';
 
 type ReadPlace = Pick<SectionPlace, 'background' | 'imageGeneration'>;
 
-/**
- * The sections that wait on a read, as they were last time, so the list is whole from the first
- * paint. Most builds have both, so a first visit starts with them.
- */
+/** The sections that wait on a read as they were last time, so the list is whole from the first paint. */
 const lastPlace = persistedStore<ReadPlace>({
   key: 'visor:settings:sections',
   defaults: { background: true, imageGeneration: true },
@@ -25,9 +22,7 @@ const lastPlace = persistedStore<ReadPlace>({
 });
 
 /**
- * The sections this page offers: the window's look only in the Mac app, running in the background
- * only on this computer's page where its backend offers it, and image generation where the build
- * has its sign-in. Until those reads land it offers what they said last time, and says it's
+ * The sections this page offers. Until the reads land it offers what they said last time and is
  * `pending`, so a section missing meanwhile isn't called unavailable.
  */
 export const useVisibleSections = () => {

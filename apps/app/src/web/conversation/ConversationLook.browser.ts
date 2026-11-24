@@ -3,9 +3,6 @@ import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 import { themeCss } from '@visor/ui/themes/css';
 
-// How a conversation looks: the owner's messages on the right when they ask for that in
-// Appearance, and a quiet "thinking" before the reply that the reply then takes the place of.
-
 const main = (page: Page) => page.locator('main .conversation-panel');
 
 const open = async (page: Page, openFixture: OpenFixture) => {
@@ -53,7 +50,6 @@ test("with messages on opposite sides, the owner's are on the right and replies 
     await box(page, '.message-user'),
   ];
 
-  // The avatar ends the row, the bubble sits against it and leaves the reply's side clear.
   expect(mine.x + mine.width).toBeCloseTo(row.x + row.width, 0);
   expect(bubble.x + bubble.width).toBeLessThan(mine.x);
   expect(bubble.width).toBeLessThanOrEqual(row.width * 0.78 + 1);
@@ -96,12 +92,10 @@ test('a thinking model shows a quiet label that the reply takes the place of', a
   await page.evaluate(`window.replyStreams('The Enrichment Center reminds you')`);
   await expect(main(page).locator('.message-partial .markdown-body')).not.toBeEmpty();
   await expect(working).toHaveCount(0);
-  // Visor's mark and heading stay put as the reply starts, so its words begin under them.
   expect(thinking.avatar).toBeDefined();
   expect(await replyPlace(page)).toEqual(thinking);
 });
 
-// A theme's palette over the page, as Appearance applies it.
 const applyTheme = async (page: Page, id: string) => {
   const theme = BUILT_IN_THEMES.find((each) => each.id === id);
 
@@ -125,10 +119,8 @@ for (const theme of ['one-dark', 'github-light'])
       const badge = studio.locator('.message-avatar .instance-badge');
 
       await expect(studio).toHaveCount(1);
-      // Studio's server icon on Studio's color, as the switcher and its mention chip draw it.
       await expect(badge.locator('svg.lucide-server')).toBeVisible();
       await expect(badge).toHaveCSS('background-color', 'rgb(197, 134, 192)');
-      // A subagent's report keeps its robot.
       await expect(
         main(page)
           .locator('.message-agent-report')

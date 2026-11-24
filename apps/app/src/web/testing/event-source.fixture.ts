@@ -2,8 +2,7 @@ import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 /**
  * An `EventSource` for happy-dom, which has none: it reads its stream through `fetch`, so the
- * test's own backend answers it as it answers the page's other requests. A stream that ends or
- * fails closes, as Safari's does, and the page opens it again.
+ * test's backend answers it. A stream that ends or fails closes, as Safari's does.
  */
 class FetchedSource extends EventTarget {
   static readonly CONNECTING = 0;
@@ -71,7 +70,6 @@ class FetchedSource extends EventTarget {
   }
 }
 
-/** Gives the page `FetchedSource` until the test ends, unless it already has an `EventSource`. */
 export const fetchedEventSource = () => {
   const page = globalThis as { EventSource?: unknown };
 

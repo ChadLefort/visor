@@ -73,9 +73,7 @@ type ConversationProps = {
   focusControl?: ReactNode;
   controls?: ReactNode;
   navigation?: ReactNode;
-  /** Replaces the plain "Conversation" heading and its message count. */
   title?: ReactNode;
-  /** Opens a new chat for the /new command. */
   onNewChat?: () => void;
 };
 
@@ -164,7 +162,6 @@ export const Conversation = ({
 }: ConversationProps) => {
   const { snapshot, ...older } = useEarlierMessages(latest);
 
-  // A failed response says so on its own, above the composer.
   const settled =
     snapshot.ticket.status !== 'running' &&
     !snapshot.partial &&
@@ -300,7 +297,6 @@ const TimelineRegion = ({
           earlier.more
             ? {
                 loading: earlier.loading,
-                // To the top first, so the older messages land just above what's there.
                 show: () => {
                   timeline.stopFollowing();
                   timeline.scroll('top');
@@ -367,8 +363,6 @@ const useNewMessages = (activity: Activity) => {
     message.role === 'user' && index > start && !opened.ids.has(message.id);
 };
 
-// Messages still to come above the first one here, in the shapes they'll take. They load as the
-// reader nears them, so these show only to someone who scrolls faster than that.
 const EARLIER_ROWS = [
   { role: 'assistant', lines: 2 },
   { role: 'user', lines: 1 },
@@ -397,7 +391,6 @@ const EarlierMessages = ({ earlier }: { earlier: Earlier }) => {
         : { 'aria-hidden': true })}
     >
       {EARLIER_ROWS.map((row, index) => (
-        // The wave starts at the newest and climbs, the way the messages come in.
         // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Static skeleton rows.
         <MessageSkeleton key={index} {...row} index={EARLIER_ROWS.length - 1 - index} />
       ))}

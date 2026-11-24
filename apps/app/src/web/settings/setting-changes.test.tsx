@@ -8,7 +8,6 @@ import { renderSettings } from './settings-page.fixture';
 import { fakeSettings } from './settings-server.fixture';
 import { settingsDashboard } from './Settings.fixture';
 
-// The Workflow page, which has switches that save at once beside fields the Save bar keeps.
 const openWorkflow = async () => {
   const settings = fakeSettings();
   // With Jira set up, so its intake switch shows.
@@ -145,7 +144,6 @@ const saveButton = () => screen.getByRole<HTMLButtonElement>('button', { name: '
 const days = () =>
   document.querySelector<HTMLInputElement>('[data-setting-id="botChatRetentionDays"] input');
 
-// Another device's save, which the page hears when it reads its settings again.
 const savedElsewhere = async (
   page: Awaited<ReturnType<typeof openWorkflow>>,
   settings: Parameters<Awaited<ReturnType<typeof openWorkflow>>['settings']['saveElsewhere']>[0],
@@ -161,7 +159,6 @@ it('while a clash holds the draft back, switches show what is saved and a flip s
   await savedElsewhere(page, { botChatRetentionDays: 9, automaticRunsPaused: true });
   await screen.findByText('Settings changed elsewhere. Your draft is kept.');
 
-  // The switch reads the saved copy; the typed field keeps the draft's edit.
   expect(page.pause.checked).toBe(true);
   expect(days()?.value).toBe('3');
 
@@ -269,7 +266,6 @@ it('a switch refused as out of date twice gives up with one toast', async () => 
   page.settings.saveElsewhere({ projectChatRetentionDays: 10 });
   page.settings.release();
 
-  // It read the settings again and tried once more, which another save beats too.
   await waitFor(() => expect(page.settings.waiting()).toBe(1));
   page.settings.saveElsewhere({ projectChatRetentionDays: 11 });
   page.settings.release();

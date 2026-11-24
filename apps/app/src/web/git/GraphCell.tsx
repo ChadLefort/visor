@@ -5,7 +5,6 @@ import { isHead, LANE_WIDTH, laneX, segmentPath } from './graph-cell';
 
 type GraphCellProps = { row: GitGraphRow; lanes: number; height: number };
 
-/** A row's slice of the graph, drawn just as the server laid it out. */
 export const GraphCell: FC<GraphCellProps> = ({ row, lanes, height }) => {
   const x = laneX(row.lane);
   const y = height / 2;

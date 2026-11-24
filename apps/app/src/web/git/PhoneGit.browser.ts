@@ -70,7 +70,6 @@ test("a changed file tells the app its side and hunks, and the app's side switch
     ),
   );
   await expect.poll(async () => (await told(page, 'gitFile')).at(-1)?.side).toBe('staged');
-  // The app's own bar picks the side and stages the file.
   await expect(page.getByRole('radiogroup', { name: 'Side' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Stage file|Unstage file/ })).toHaveCount(0);
 });

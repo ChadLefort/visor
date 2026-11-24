@@ -1,6 +1,5 @@
 import { IDLE_MS, LETTER_MS, READ_REACH, readingColumn } from '@visor/brand/intro';
 
-// How long each mark pixel of the way takes.
 const STEP_MS = 50;
 
 const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

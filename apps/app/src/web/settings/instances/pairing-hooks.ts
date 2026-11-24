@@ -11,10 +11,7 @@ const pairing = hc<LinkApp>('/api').link.pairing;
 
 const PAIRING_KEY = [...LINK_KEY, 'pairing'] as const;
 
-/**
- * Linking with a code, as this instance sees it: one it started and one another started. Read
- * often while one is going, so the other side's answer shows within moments.
- */
+/** Polled while a pairing is going, so the other side's answer shows within moments. */
 export const usePairing = () =>
   useQuery({
     queryKey: PAIRING_KEY,
@@ -44,7 +41,6 @@ const usePairingChange = (send: (id: string) => Promise<PairingView>) => {
   });
 };
 
-/** Starts linking with a Visor found nearby, by its id. */
 export const useStartPairing = () =>
   usePairingChange((id) => call(pairing.$post({ json: { id } })));
 

@@ -7,7 +7,6 @@ import type { Section } from './sections';
 
 type SectionFrameProps = { section: Section; ref?: Ref<HTMLElement>; children: ReactNode };
 
-/** A section's page: its title with the way back, over its body, loaded or in bones. */
 export const SectionFrame: FC<SectionFrameProps> = ({ section, ref, children }) => (
   <article
     ref={ref}

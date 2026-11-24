@@ -41,14 +41,12 @@ import { TodosSkeleton } from './TodosSkeleton';
 import { useTodoFilters } from './useTodoFilters';
 import './assets/todos.css';
 
-// The details load when a todo first opens, with its editor, links and Start choices, as the
-// calendar loads them.
+// The details load when a todo first opens, with its editor, links and Start choices, as the calendar loads them.
 const TodoEditor = lazy(() =>
   import('./TodoEditor').then((module) => ({ default: module.TodoEditor })),
 );
 
-// The completed ones the dashboard carries, from the last week, and older ones read a page at a
-// time while the section is open, each once, the latest completed first.
+// The completed ones the dashboard carries, from the last week; older ones read a page at a time while the section is open.
 const useCompleted = (recent: readonly Todo[], total: number) => {
   const [open, setOpen] = useState(false);
   const older = useInfiniteQuery({ ...doneTodosOptions, enabled: open && total > recent.length });
@@ -81,7 +79,6 @@ const useCompleted = (recent: readonly Todo[], total: number) => {
 
 type States = TodoRowsContext['states'];
 
-// Which open todos show, worked out again only when the filters or the answers they read change.
 const useMembership = (
   open: readonly Todo[],
   states: States,
@@ -100,8 +97,7 @@ const useMembership = (
   return next;
 };
 
-// The open todos the filters leave, grouped by when they're due or by project, and the completed
-// ones read that the search and the project or General pick leave.
+// The open todos the filters leave, grouped by due date or project, and the completed ones read that the search and the project or General pick leave.
 const useFilteredList = (
   todos: readonly Todo[],
   done: readonly Todo[],
@@ -248,9 +244,8 @@ const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
   </>
 );
 
-// A section per project. A drag places the todo just before or after its neighbour in the one
-// order every view reads, so it lands where it's dropped here and keeps its place beside that
-// neighbour in When too.
+// A section per project. A drag places the todo just before or after its neighbour in the one order every view reads,
+// so it keeps its place beside that neighbour in When too.
 const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, projectOf, rows } }) =>
   projectGroups.map(({ project, name, todos }, index) => (
     <section

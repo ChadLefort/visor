@@ -7,9 +7,7 @@ import type { GitSide } from './git-api';
 
 type ChangePlace = {
   side: GitSide;
-  /** A file, a folder, or every path of the side. */
   paths: string[];
-  /** The file, to open its diff. */
   file?: string;
   /** The file's or folder's path, to copy; a whole side has none. */
   path?: string;
@@ -42,10 +40,6 @@ const stageItems = (
   },
 ];
 
-/**
- * Open a file's diff and copy a file's or folder's path, then, where the files aren't only compared
- * and `run` is given, stage, unstage or discard them.
- */
 export const changeMenu = (
   { side, paths, file, path }: ChangePlace,
   open: (path: string, side: GitSide) => void,
@@ -62,7 +56,6 @@ export const changeMenu = (
   run ? stageItems(side, paths, run) : [],
 ];
 
-/** How a change shows in the row: its letter and its line counts. */
 export const CHANGE_LETTERS: Record<(typeof GIT_CHANGES)[number], string> = {
   added: 'A',
   modified: 'M',

@@ -15,12 +15,10 @@ type SentReview = Pick<ReviewDraftState['draft'], 'note' | 'comments'>;
 
 type ReviewTarget = {
   ticketKey: string;
-  /** Where sent comments stay, and what they say they were sent to. */
   folder?: string;
   summary: string;
 };
 
-/** Sends a diff's comments and note as one message, from its footer or the iPhone app's own button. */
 export const useSendReview = ({ ticketKey, folder, summary }: ReviewTarget) => {
   const client = useQueryClient();
 
@@ -42,10 +40,7 @@ export const useSendReview = ({ ticketKey, folder, summary }: ReviewTarget) => {
   });
 };
 
-/**
- * Lets the iPhone app's own Send review button send what the diff holds when it's pressed, and tells
- * it how many comments there are, so it's off with none.
- */
+/** Lets the iPhone app's Send review button send what the diff holds, and tells it how many comments there are. */
 export const usePhoneReview = (phone: PhoneDiff | undefined, drafts: number, send: () => void) => {
   const sendNow = useEffectEvent(send);
 

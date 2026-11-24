@@ -11,7 +11,6 @@ import { DASHBOARD_KEY, snapshotKey } from '@/web/data/query-keys';
 import { refreshDashboard } from '@/web/data/update-dashboard';
 import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
 
-/** A chat's Jira ticket or one of its pull requests, linked or taken off. */
 const ChatLinkChangeSchema = z.discriminatedUnion('kind', [
   z.object({
     kind: z.literal('ticket'),
@@ -26,7 +25,6 @@ export type ChatLinkChange = z.infer<typeof ChatLinkChangeSchema>;
 
 type TicketChange = Extract<ChatLinkChange, { kind: 'ticket' }>;
 
-// Tickets and pull requests join a chat and come off one at a time; the first ticket is its primary.
 const ticketBody = ({ key, summary, set }: TicketChange) => {
   if (!set) return { unlinkTicket: key };
 
@@ -41,7 +39,6 @@ export const chatLinkBody = (change: ChatLinkChange) => {
   return change.set ? { pullRequest: change.url } : { unlinkPullRequest: change.url };
 };
 
-/** The conversation as it reads once the change is made, as the backend records it. */
 export const relinked = (item: Ticket, change: ChatLinkChange): Ticket => {
   if (change.kind === 'ticket') {
     const { linkedTicket: _primary, linkedTickets: _others, ...rest } = item;
@@ -59,7 +56,6 @@ export const relinked = (item: Ticket, change: ChatLinkChange): Ticket => {
   return { ...next, pullRequests: change.set ? [...others, { number, url: change.url }] : others };
 };
 
-/** The dashboard with one conversation changed, wherever it lists it. */
 export const withConversation = (
   dashboard: Dashboard,
   key: string,

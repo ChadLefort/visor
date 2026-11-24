@@ -33,7 +33,6 @@
   font-size: 0.92em;
 }
 
-/* A file shows its name, and its whole path on hover or, opening it by keyboard, on focus. */
 .inline-mention-folder {
   display: none;
 }
@@ -42,7 +41,6 @@
   display: inline;
 }
 
-/* A file mention in a sent message opens the file. */
 .inline-mention-link {
   border-radius: var(--radius-xs);
   color: inherit;
@@ -59,7 +57,6 @@
   outline-offset: 1px;
 }
 
-/* A commit id in a message, drawn as the conversation's other chips are, opening the commit. */
 .git-commit-chip {
   border: 0;
   font: inherit;
@@ -112,7 +109,6 @@
   flex-shrink: 0;
 }
 
-/* A finger needs a whole row to aim at. */
 @media (pointer: coarse) {
   .mention-menu .slash-option {
     min-height: var(--touch-target);
@@ -180,7 +176,6 @@
   margin-right: 0;
 }
 
-/* The instance's badge, as everywhere else, at the size of the menu's other marks. */
 .mention-menu .instance-badge {
   height: 16px;
 }
@@ -192,7 +187,6 @@
   white-space: nowrap;
 }
 
-/* A chat started on an instance sits under that instance's row. */
 .mention-menu .slash-option > .inline-mention[data-mention='conversation'] {
   padding-left: var(--space-4);
   color: var(--muted);

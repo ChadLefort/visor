@@ -32,7 +32,6 @@ const pageAddress = () =>
 
 type InviteProps = { address: string; label: string; children?: ReactNode };
 
-// The group's other actions, like Restart all backends, share its row.
 const Invite: FC<InviteProps> = ({ address, label, children }) => {
   const invite = useInviteLink();
 
@@ -338,7 +337,6 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
 const Unlinked: FC = () => {
   const shared = useSharing().data?.url;
   const [typed, setAddress] = useState<string>();
-  // Where sharing on this network reaches this one, else the page's own HTTPS address.
   const address = typed ?? shared ?? pageAddress();
 
   return (
@@ -360,10 +358,7 @@ const Unlinked: FC = () => {
   );
 };
 
-/**
- * Linking, inside Instances. Saves as it goes, apart from the Settings draft, since the group lives
- * on every linked instance.
- */
+/** Saves as it goes, apart from the Settings draft, since the group lives on every linked instance. */
 export const LinkSettings: FC = () => {
   const title = useId();
   const link = useLink();

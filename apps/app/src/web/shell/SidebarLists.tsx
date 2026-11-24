@@ -57,7 +57,6 @@ const ConversationLists = (props: SidebarListsProps) => {
   const search = useGlobalChatSearch(props.dashboard);
   const [content, setContent] = useState<HTMLElement | null>(null);
 
-  // The lists as they land and change, for the skeleton the next load shows.
   useRememberLists(props.dashboard && !search.active ? content : null, props.view);
 
   return (
@@ -90,7 +89,6 @@ const ScopedLists = (props: SidebarListsProps) => {
   return <ConversationLists {...props} />;
 };
 
-// One row for the instance and whichever search the view has, so neither moves with the lists.
 const SidebarTopRow = ({ slot }: { slot: (element: HTMLElement | null) => void }) => (
   <div className="sidebar-instance" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
     <InstanceSwitcher />
@@ -128,7 +126,6 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
   return (
     <div className="sidebar-work-list" id={contentId}>
       <SidebarTopRow slot={setSearchSlot} />
-      {/* Needs you and the lists below read as one pane, so j and k run through them all. */}
       <div className="sidebar-priority" {...{ [VIM.pane]: 'sidebar-lists' }} {...jump}>
         <PriorityList
           needs={needs.all}

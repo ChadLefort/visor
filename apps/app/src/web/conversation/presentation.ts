@@ -52,7 +52,6 @@ const codeLanguage = (terminal: boolean, reading: boolean, path: string) => {
 
 type Fields = Record<string, unknown>;
 
-/** One replacement an edit call asked for: the text it found and what it wrote instead. */
 export type FileEdit = { before: string; after: string };
 
 const editChanges = (fields: Fields): FileEdit[] => {
@@ -100,7 +99,6 @@ const toolNote = (name: string, fields: Fields, text: string, error: boolean) =>
 
 const SUBJECT_FIELDS = ['path', 'skill', 'url', 'command', 'stage', 'question', 'query', 'prompt'];
 
-// The tools that name a stage of the ticket by its id.
 const STAGE_TOOLS: readonly string[] = [TOOL_NAMES.stage_report, TOOL_NAMES.return_to_stage];
 
 const toolSubject = (name: string, fields: Fields, stages: readonly TicketStage[]) => {
@@ -168,11 +166,9 @@ export const toolPresentation = (
   output: string,
   error = false,
   edit?: Message['toolEdit'],
-  /** Reads a SKILL.md's front matter; without it the file shows as a plain read. */
   yaml?: Yaml,
   /** Folded, a call shows only its heading, which reads its output just for a failure or a skill. */
   expanded = true,
-  /** The ticket's stages, which name the stage a stage tool's call is about. */
   stages: readonly TicketStage[] = [],
 ) => {
   const input = parse(args);
@@ -234,7 +230,6 @@ export type Question = {
   options: { label: string; description?: string }[];
 };
 
-/** The agent's last `ask_question`, while the owner has not answered it. */
 export const openQuestion = (activity: Message[]): Question | undefined => {
   const message = activity.findLast(
     // A background subagent's report doesn't answer the owner's question.
@@ -266,7 +261,6 @@ export const openQuestion = (activity: Message[]): Question | undefined => {
 
 export type SuggestedReplies = { id: string; replies: string[]; question?: string };
 
-/** The replies the agent offered at the end of its turn, until anyone sends another message. */
 export const suggestedReplies = (activity: Message[]): SuggestedReplies | undefined => {
   // A background subagent's report starts a new turn too, so the old offer is stale.
   const message = activity.findLast(
@@ -311,21 +305,16 @@ const placeAttachments = (messages: Message[]) => {
   return [...output, ...held];
 };
 
-// What the owner reads as an answer: text, or a call meant to be seen, like a question or a report.
 const answers = (message: Message) =>
   assistantText(message) || (message.role === 'tool' && !message.error && standsAlone(message));
 
-/**
- * A notice under the owner's latest message once the turn it started ended, or was stopped, with
- * nothing written back. Thinking never shows, and suggested replies alone aren't an answer.
- */
+/** A notice under the owner's latest message once its turn ended or was stopped with nothing written back. */
 export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Message[] => {
   if (!settled) return activity;
 
   const start = activity.findLastIndex((message) => message.role === 'user' && !message.shell);
   const asked = activity[start];
 
-  // Stage instructions and subagent reports aren't the owner asking.
   if (!asked || asked.source || activity.slice(start + 1).some(answers)) return activity;
 
   return [
@@ -375,7 +364,6 @@ const withoutShownImages = (messages: Message[]) => {
   });
 };
 
-/** Running shell commands with their output so far, which streams beside the messages. */
 export const withLiveShells = (
   messages: Message[],
   shells: Record<string, NonNullable<Message['shell']>> = {},
@@ -412,10 +400,6 @@ export const conversationMessages = (messages: Message[]): Message[] => {
   return placeAttachments(withoutShownImages(output));
 };
 
-/**
- * What a stage instruction card shows: its stage, named as the ticket's `stages` name it, the
- * ticket and its description.
- */
 export const stageContext = (message: Message, stages: readonly TicketStage[] = []) => {
   if (message.role !== 'user' || message.source !== 'workflow') return undefined;
 
@@ -434,7 +418,6 @@ export const stageContext = (message: Message, stages: readonly TicketStage[] = 
     );
 
     return {
-      // Before the metadata, the stage is one of the ticket's own, or none.
       stage:
         stages.some((each) => each.id === stage) && stage
           ? stageNameOf({ stages }, stage)

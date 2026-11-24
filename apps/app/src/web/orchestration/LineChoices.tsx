@@ -66,7 +66,6 @@ type LineChoiceProps = {
 // A folder is a path, so this can't be one.
 const HERE = 'here';
 
-/** Where the line works: one of the owner's projects, this conversation's unless it says. */
 export const ProjectChoice: FC<LineChoiceProps> = ({ line, orchestrator, onChange }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects).data ?? [];
   const home = orchestrator.repository;
@@ -98,7 +97,6 @@ type WorkflowChoiceProps = {
   auto?: { name: string; chat?: true };
 };
 
-/** The workflow it follows, a plain chat, or whichever its project picks. */
 export const WorkflowChoice: FC<WorkflowChoiceProps> = ({
   line,
   onChange,
@@ -146,7 +144,6 @@ type ModelChoiceProps = {
   placeholder?: string;
 };
 
-/** The model and thinking level it starts on, this conversation's unless it says. */
 export const ModelChoiceChips: FC<ModelChoiceProps> = ({
   line,
   onChange,

@@ -25,7 +25,6 @@ type AddProjectProps = { projects: Project[]; label?: string; className?: string
 
 type StepProps = { close: () => void; setStep: (step: Step) => void };
 
-// What to add: one repository, or what's in a folder. The Mac app asks with its own folder dialog.
 const StartStep: FC<StepProps> = ({ close, setStep }) => {
   const actions = useProjectActions();
   const dialog = desktopBridge()?.chooseFolder;
@@ -79,7 +78,6 @@ const StartStep: FC<StepProps> = ({ close, setStep }) => {
   );
 };
 
-// Off the Mac app, the folder is typed, with folders under home suggested.
 const TypeStep: FC<StepProps & { scan: boolean }> = ({ close, setStep, scan }) => {
   const actions = useProjectActions();
 
@@ -99,7 +97,6 @@ const TypeStep: FC<StepProps & { scan: boolean }> = ({ close, setStep, scan }) =
 
 type FoundListProps = { close: () => void; folder: string; found: FoundRepository[] };
 
-// Every repository found starts checked, up to as many as one add takes.
 const FoundList: FC<FoundListProps> = ({ close, folder, found }) => {
   const actions = useProjectActions();
 
@@ -142,7 +139,6 @@ const FoundList: FC<FoundListProps> = ({ close, folder, found }) => {
   );
 };
 
-// The repositories directly inside the folder that aren't projects yet.
 type PickStepProps = { projects: Project[]; close: () => void; folder: string };
 
 const PickStep: FC<PickStepProps> = ({ projects, close, folder }) => {
@@ -166,7 +162,6 @@ const PickStep: FC<PickStepProps> = ({ projects, close, folder }) => {
   return <FoundList close={close} folder={folder} found={fresh} />;
 };
 
-/** Adds any repository as a project, or several from one folder; nothing remembers the folder. */
 export const AddProject: FC<AddProjectProps> = ({ projects, label, className }) => {
   const isMobile = useIsMobile();
   const [step, setStep] = useState<Step>({ kind: 'start' });

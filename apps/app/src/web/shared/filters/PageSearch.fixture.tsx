@@ -101,10 +101,7 @@ const runs: GithubRun[] = [
   },
 ];
 
-/**
- * The cache the pages show, with nothing fetched. `stack` adds a two-part stack, its first part
- * failing when it's `attention`.
- */
+/** The cache the pages show, with nothing fetched; `stack` adds a two-part stack. */
 export const pageSearchClient = (stack?: string | null) => {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   const shown = [...pulls];
@@ -133,7 +130,6 @@ export const pageSearchClient = (stack?: string | null) => {
   return client;
 };
 
-/** The page beside its search, with buttons that move through history as the app does. */
 export const PageSearchFixture = () => {
   const location = useRouterState({ select: (state) => state.location });
   const router = useRouter();
@@ -190,7 +186,6 @@ export const PageSearchFixture = () => {
   );
 };
 
-/** The Jira and GitHub pages under the workspace, as the app routes them. */
 export const pageSearchRoutes = (root: AnyRootRoute) => {
   const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 

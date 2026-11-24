@@ -19,10 +19,7 @@ const FRAME = 1000 / 60;
 
 type Frame = { at: number; shown: number; pace: number };
 
-/**
- * Steps a reveal once a frame while `stream(now)` gives the text so far, until all of it shows or
- * `limit` ms pass, and keeps what each frame showed.
- */
+/** Steps a reveal once a frame while `stream(now)` gives the text so far, until all shows or `limit` ms pass. */
 const play = (
   reveal: Reveal,
   stream: (now: number) => string,
@@ -105,7 +102,6 @@ it('types each word as it arrives when the stream is slower than the base pace',
   const stream = streaming(text, 10);
   const { frames } = play(startReveal('', 0), stream, { limit: 5000 });
 
-  // Never more than a burst and a word behind what has arrived.
   for (const frame of frames) expect(stream(frame.at).length - frame.shown).toBeLessThan(40);
 
   expect(frames.every((frame) => frame.pace === BASE_PACE)).toBe(true);
@@ -117,7 +113,6 @@ it('speeds up smoothly to keep a faster stream no more than its deadline behind'
   const { frames } = play(startReveal('', 0), stream, { limit: 20_000 });
   const paces = frames.map((frame) => frame.pace);
 
-  // The pace climbs from the base toward the stream's and stays under the most.
   expect(Math.max(...paces)).toBeGreaterThan(30);
   expect(Math.max(...paces)).toBeLessThanOrEqual(MAX_PACE);
 
@@ -128,7 +123,6 @@ it('speeds up smoothly to keep a faster stream no more than its deadline behind'
       (MAX_PACE - BASE_PACE) / 10,
     );
 
-  // About a second behind, the words a second of arrival ago.
   const arrivedAt = (length: number) =>
     frames.find((frame) => stream(frame.at).length >= length)?.at ?? 0;
 
@@ -143,7 +137,6 @@ it('types a long reply that lands whole within its deadline, however long it is'
   expect(ms).toBeGreaterThan(DEADLINE_MS - 200);
   expect(ms).toBeLessThanOrEqual(DEADLINE_MS + 50);
 
-  // Still letter by letter, many a frame but evenly: no frame shows more than a fair share.
   const steps = frames.slice(1).map((frame, index) => frame.shown - (frames[index]?.shown ?? 0));
 
   expect(Math.max(...steps)).toBeLessThan((text.length / (DEADLINE_MS / FRAME)) * 1.5);

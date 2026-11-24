@@ -25,7 +25,6 @@ const CARD_TYPE = 'application/x-visor-jira-card';
 // A router link that takes its own press, so following it inside a card doesn't open the card.
 const CardLink = createLink(AriaLink);
 
-/** A board column as Visor shows it: its name and the statuses it holds, in Jira's order. */
 export type JiraBoardColumn = { title: string; lanes: JiraLane[] };
 
 type JiraStackProps = {
@@ -34,9 +33,7 @@ type JiraStackProps = {
   linked: (issue: JiraIssue) => boolean;
   pending: boolean;
   onMove: (key: string, status: string) => void;
-  /** While a card is dragged, the column's statuses it can be dropped into. */
   zones?: string[];
-  /** Called with the dragged card's key as a drag starts, and with none as it ends. */
   onDrag: (key?: string) => void;
 };
 
@@ -51,7 +48,6 @@ const droppedKey = async (items: Parameters<typeof isTextDropItem>[0][]) => {
   return JIRA_KEY.test(key) ? key : undefined;
 };
 
-// Cards drag out of the stack; only the drop zones a drag opens take them.
 const useCardDrag = (pending: boolean, onDrag: JiraStackProps['onDrag']) => {
   const { dragAndDropHooks } = useDragAndDrop<JiraIssue>({
     isDisabled: pending,
@@ -65,7 +61,6 @@ const useCardDrag = (pending: boolean, onDrag: JiraStackProps['onDrag']) => {
   return dragAndDropHooks;
 };
 
-// One status a dragged card can move to, named as Jira names it.
 const StatusZone: FC<{ status: string; onDrop: (key: string) => void }> = ({ status, onDrop }) => (
   <DropZone
     className="jira-drop-zone"
@@ -82,8 +77,6 @@ const StatusZone: FC<{ status: string; onDrop: (key: string) => void }> = ({ sta
 
 type CardMovesProps = Pick<JiraStackProps, 'pending' | 'onMove'> & { issue: JiraIssue };
 
-// The card's drag handle and Move menu, which reads the issue's transitions as it opens and offers
-// the board's statuses they lead to, as a drag does.
 const CardMoves: FC<CardMovesProps> = ({ issue, pending, onMove }) => {
   const [open, setOpen] = useState(false);
   const statuses = boardStatusNames(useJiraBoard());
@@ -123,13 +116,9 @@ const usePrefetchMoves = (issues: JiraIssue[]) => {
   };
 };
 
-// What a card is called: its summary, then whose sub-task it is.
 const cardName = ({ summary, parent }: JiraIssue) =>
   parent ? `${summary}, sub-task of ${parent.key} ${parent.summary}` : summary;
 
-// A board column's cards in one stack, as Jira shows it. A card in any status but the column's
-// first says which, and while a card is dragged the column splits into a zone per status it can
-// reach.
 export const JiraStack: FC<JiraStackProps> = ({
   column,
   issues,
@@ -185,11 +174,9 @@ export const JiraStack: FC<JiraStackProps> = ({
 type JiraCardProps = {
   issue: JiraIssue;
   linked: boolean;
-  /** Whether the card names its status, being in one of its column's later ones. */
   chip: boolean;
 };
 
-// Names the issue a sub-task belongs to, its summary cut short to the card's width.
 const SubtaskOf: FC<{ parent: NonNullable<JiraIssue['parent']> }> = ({ parent }) => (
   <span className="jira-card-parent">
     Sub-task of{' '}

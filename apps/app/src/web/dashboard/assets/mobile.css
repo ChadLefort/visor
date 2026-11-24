@@ -144,12 +144,10 @@
 .side-sheet[data-entering] {
   animation: side-sheet-in var(--motion-slow) var(--ease-out);
 }
-/* Eases out, so a flick to close keeps its speed as the sheet takes over. */
 .side-sheet[data-exiting] {
   animation: side-sheet-out var(--motion) var(--ease-out) forwards;
 }
 
-/* The navigation's close button: the menu's lines, folded into an X while it's open. */
 .menu-close line {
   transform-box: fill-box;
   transform-origin: center;
@@ -280,7 +278,6 @@
   .app-shell .icon-button.mobile-palette-trigger {
     display: inline-flex;
   }
-  /* Filters stay on one line and slide sideways, leaving the room to the list. */
   .app-shell .page-filters {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -289,7 +286,6 @@
   .app-shell .page-filters > * {
     flex-shrink: 0;
   }
-  /* Phones mention the connection in a pill instead, and toggle focus from the conversation. */
   .app-shell .topbar :is(.connection-state, .focus-toggle) {
     display: none;
   }
@@ -313,10 +309,7 @@
     pointer-events: none;
     animation: connection-pill-in 160ms ease-out;
   }
-  /*
-   * iOS paints the status bar with the page background, so it matches the header below it: one
-   * surface across the top, the top bar and the drawer sharing the sidebar's colour.
-   */
+  /* iOS paints the status bar with the page background, so it matches the header below it. */
   :root:has(.app-shell),
   :root:has(.instance-frame) {
     background: var(--sidebar);
@@ -353,7 +346,6 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* Pages and the conversation stop at their ends instead of bouncing. */
   .app-shell .main-content,
   .app-shell .timeline {
     overscroll-behavior-y: none;
@@ -458,17 +450,12 @@
   display: none;
 }
 
-/*
- * On phones a sheet is a full drawer: no title bar, and the status bar takes its colour, since iOS
- * paints the status bar with the page background. Tapping beside it or a swipe closes it. The title
- * stays for screen readers.
- */
+/* On phones a sheet is a full drawer: the status bar takes its colour, since iOS paints it with the page background. */
 @media (--phone) {
   /* As specific as the Code view's colour above, and later, so it wins while open. */
   :root:has(.side-sheet-overlay[data-rac]) {
     background: var(--sidebar);
   }
-  /* Full-screen sheets give the status bar their colour too. */
   :root:has(:is(.form-modal, .finder)[data-rac]) {
     background: var(--panel);
   }
@@ -492,7 +479,6 @@
   }
 }
 
-/* A side sheet being pulled out by a swipe on a phone, until the real sheet takes over on release. */
 .sheet-pull {
   position: fixed;
   inset: 0;
@@ -526,7 +512,6 @@
   transition: transform 180ms var(--ease-in);
 }
 
-/* The command palette's search bar dropping in with a pull, placed where the palette opens. */
 .command-palette-overlay.palette-pull {
   z-index: 129;
   pointer-events: none;
@@ -534,7 +519,6 @@
 .palette-pull[hidden] {
   display: none;
 }
-/* Everything else comes from the palette itself; the pull only moves and fades it. */
 .palette-pull::before {
   opacity: var(--pull-progress, 0);
 }

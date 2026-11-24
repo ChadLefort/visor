@@ -44,10 +44,7 @@ type RingPillProps = OpenState & {
   children: ReactNode;
 };
 
-/**
- * A phone composer's chip for how full something is: a ring with its percent, opening the same
- * details the status line's segment does. Wider, the status line shows those segments instead.
- */
+/** A phone composer's ring chip; wider, the status line shows segments instead. */
 const RingPill = ({
   className,
   label,
@@ -97,10 +94,7 @@ export const ContextRing = ({ ticketKey, context, ...open }: ContextRingProps) =
 
 type UsageRingProps = { usage?: ProviderUsageSnapshot };
 
-/**
- * The account's fullest usage window, like the week, as the status line's meters show it, or an
- * Anthropic account's extra usage spend against its monthly limit.
- */
+/** The account's fullest usage window, or an Anthropic account's extra usage spend. */
 export const UsageRing = ({ usage }: UsageRingProps) => {
   const primary = usage?.primary;
   const percent = primary?.percentage ?? null;

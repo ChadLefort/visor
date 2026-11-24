@@ -13,12 +13,10 @@ import { conversationsFrom } from './ask-agent';
 import { quoted, takesReply } from './comment-threads';
 import { PhoneInputs, type PhoneMessage, type PhoneThread } from './phone-protocol';
 
-/** Where a comment is, as the app names it: a diff's old side says so. */
 const phoneLabel = (
   comment: Pick<CodeComment, 'path' | 'line' | 'endLine' | 'text' | 'whole' | 'oldSide'>,
 ) => (comment.oldSide ? `${snippetLocation(comment)} (old)` : snippetLocation(comment));
 
-/** The threads the editor or a diff hands over, in the order it has them; the app orders them. */
 export const phoneThreads = ({ sent, agent }: { sent: SentCard[]; agent: AgentCard[] }) => [
   ...sent.map(({ comment, thread }): PhoneThread => ({
     id: comment.id,
@@ -53,7 +51,6 @@ export const phoneThreads = ({ sent, agent }: { sent: SentCard[]; agent: AgentCa
   })),
 ];
 
-/** The editor's comments, handed to the iPhone app to draw and write in its own sheets. */
 export const phoneComments = (
   client: QueryClient,
   { tell, report }: Pick<PhoneHost, 'tell' | 'report'>,
@@ -86,7 +83,6 @@ const conversationsFor = (client: QueryClient, folder: string, key: string) => {
   );
 };
 
-/** Lines picked on a diff, for the app to write a comment on. */
 export const diffComposing = (
   client: QueryClient,
   key: string,
@@ -138,10 +134,6 @@ const commentMessage = (input: unknown) => {
   return { content, comment };
 };
 
-/**
- * What the iPhone app asks of the page about comments: the message one goes as, and the changes to
- * the sent comments this page keeps, one it sent and one it dismissed.
- */
 export const phoneCommentMethods = (
   client: QueryClient,
   reveal: (thread: { line: number; id?: string | undefined }) => void,

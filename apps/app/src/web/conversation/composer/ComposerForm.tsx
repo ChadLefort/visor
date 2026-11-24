@@ -85,13 +85,9 @@ type ComposerFormProps = {
   placeholder?: string;
   label?: string;
   children?: ReactNode;
-  /** Chips above the text, like where a new chat works and what it's linked to. */
   chips?: ReactNode;
-  /** Images to send with the message; attaching is off without it. */
   images?: ComposerImages;
-  /** Files to send with the message, saved as they're attached; off without it. */
   files?: ComposerFiles;
-  /** What was picked out of the browser pane, as chips; it counts as something to send. */
   picked?: {
     chips: ReactNode;
     /** Those picked for this message. What's waiting from Code can stay for days, so Stop still shows. */
@@ -103,15 +99,11 @@ type ComposerFormProps = {
   commands?: SlashCommand[];
   /** Vim's Ctrl+D and Ctrl+U scroll the conversation rather than the short composer. */
   onScroll?: (action: ScrollAction) => void;
-  /** While Visor works, an empty composer offers Stop in place of Send. */
   working?: Working;
   /** Sends a voice message from any conversation; Visor only answers out loud in bot chats. */
   onVoice?: (content: string) => void;
-  /** Swaps the draft with the one stashed for later, on the stash key. */
   onStash?: () => void;
-  /** The editor's handle, for a page that moves focus to it itself. */
   field?: RefObject<ComposerField | null>;
-  /** What a phone's + opens a sheet for, like linking, beside attaching and shell mode. */
   pickers?: ComposerPicker[];
 };
 
@@ -299,7 +291,6 @@ type ComposerState = ReturnType<typeof useComposerForm>;
 
 type Voice = ReturnType<typeof useVoiceInput>;
 
-// Something typed, attached, quoted or picked, which folding the box away would hide.
 const hasDraft = (props: ComposerFormProps, quoted: boolean) =>
   Boolean(
     props.content ||
@@ -309,7 +300,6 @@ const hasDraft = (props: ComposerFormProps, quoted: boolean) =>
     quoted,
   );
 
-// A mode, a recording, a send or a problem the owner should see.
 const isBusy = (props: ComposerFormProps, composer: ComposerState, voice: Voice) =>
   Boolean(
     composer.shell?.mode ||
@@ -322,10 +312,7 @@ const isBusy = (props: ComposerFormProps, composer: ComposerState, voice: Voice)
     props.sendLabel,
   );
 
-/**
- * A phone's composer is one slim row at rest (`data-compact`); while it's in use (`data-typing`) the
- * field takes the top and its chips the row under it. See composer.css.
- */
+/** See composer.css for `data-compact` and `data-typing`. */
 const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
   const quote = useMessageQuote();
   const compact = useIsMobile();
@@ -343,10 +330,9 @@ const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
 };
 
 /**
- * Whether a phone's composer is in use, which opens it out to the field over its chips. A press or
- * focus in it opens it, and one that lands outside it folds it back. Focus alone can't say: iOS doesn't focus a tapped button, so the
- * editor's blur would fold the box away under the finger. What the composer opens in a portal, like
- * a menu or a sheet, counts as in it, since React passes their events up to it.
+ * Focus alone can't say a phone's composer is in use: iOS doesn't focus a tapped button, so the
+ * editor's blur would fold the box away under the finger. What it opens in a portal counts as in
+ * it, since React passes their events up.
  */
 const useComposerOpen = () => {
   const [open, setOpen] = useState(false);
@@ -405,7 +391,6 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
   const quote = useMessageQuote();
   const form = useRef<HTMLFormElement>(null);
   const ownField = useRef<ComposerField>(null);
-  // The quote menu focuses the same editor, so share its ref when there is one.
   const field = quote?.composer ?? props.field ?? ownField;
   const composer = useComposerForm(props, form, field);
   const { attachment } = composer;
@@ -415,7 +400,6 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
   const { compact, layout } = useCompactLayout(props, open || isBusy(props, composer, voice));
 
   const jump = usePaneJump({ leader: 'leader.go-composer', icon: TextCursorInput });
-  // Shown once Whisper is set up, so the mic never offers what can't be heard.
   const parts = { props, composer, field, voice, onVoice: hearing ? props.onVoice : undefined };
 
   return (
@@ -429,7 +413,6 @@ export const ComposerForm: FC<ComposerFormProps> = (props) => {
       {...opening}
       onSubmit={(event) => {
         composer.submit(event);
-        // Sent, its chips fold away once it's empty and idle.
         close();
       }}
     >
@@ -459,12 +442,7 @@ const boxProps = ({ composer, field }: ComposerParts) => ({
     toolbarKey(event, { mode: composer.vim.mode, pending: composer.vim.pending, field }),
 });
 
-/**
- * The box itself. A phone's is one row of +, the field, the mic and Send; in use, the field goes on top
- * and its chips, like the model, its effort and the rings, sit between + and the mic. Wider, the
- * toolbar under the field holds them. The field sits in the same place in both, so crossing the
- * breakpoint never remounts it.
- */
+/** The field sits in the same place in both layouts, so crossing the breakpoint never remounts it. */
 const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
   const { props, composer, field, voice, onVoice, compact } = parts;
   const { attachment, shell } = composer;
@@ -518,7 +496,6 @@ const ComposerChips = ({ props, composer }: ComposerParts) => (
   </div>
 );
 
-// What a phone's + offers here: a command has no attachments or links.
 const CompactMore = ({ props, composer, field }: ComposerParts) => {
   const { attachment, shell } = composer;
   const message = !shell?.mode;
@@ -711,7 +688,6 @@ const ComposerToolbar = ({
   onVoice,
   voice,
 }: ComposerToolbarProps) => (
-  // Its own row of controls under the text, which Ctrl+J and j on the last line move down to.
   <div className="composer-toolbar" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
     {!composer.shell?.mode && (
       <AttachmentButton images={images} files={files} attachment={composer.attachment} />
@@ -747,7 +723,6 @@ const SendOrStop = ({
   (composer.shell?.mode || (!images?.value.length && !files?.value.length && !picked?.count)) ? (
     <StopButton working={working} />
   ) : (
-    // A message waits for its files to finish saving.
     <SendButton
       pending={pending}
       label={sendLabel}

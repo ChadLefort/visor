@@ -10,10 +10,7 @@ const CommitModal = lazy(() =>
 
 type CommitChipProps = { conversation: string; hash: string; children?: ReactNode };
 
-/**
- * An id a message names: once the conversation's checkout says it's one commit, a chip that opens
- * it in the Git window; until then, or for one that names none or several, the id as written.
- */
+/** A chip that opens the commit once the checkout says the id is one commit; otherwise the id as written. */
 export const CommitChip: FC<CommitChipProps> = ({ conversation, hash, children }) => {
   const resolved = useQuery(commitRefQuery(conversation, hash)).data;
   const [open, setOpen] = useState(false);

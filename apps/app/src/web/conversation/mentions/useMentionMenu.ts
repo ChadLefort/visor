@@ -26,7 +26,6 @@ export type ComposerMentions = {
   onChange: Dispatch<SetStateAction<FileMention[]>>;
 };
 
-/** A row of the @ menu: an instance, a model or one of the project's files. */
 export type MentionItem = MentionOption | Extract<Mention, { kind: 'file' }>;
 
 /** A file past the limit, or a council whose file has a mistake, shows but can't be picked. */
@@ -36,7 +35,6 @@ export const unavailable = (item: MentionItem, limitReached: boolean) =>
 
 const NO_SOURCES: MentionSources = { instances: [], models: [] };
 
-/** The attached files a message still mentions; deleting a file's chip drops the file. */
 export const mentionedFiles = (content: string, files: FileMention[]) => {
   const named = new Set(
     findMentions(content, { ...NO_SOURCES, files: files.map((file) => file.path) }).map(
@@ -50,7 +48,6 @@ export const mentionedFiles = (content: string, files: FileMention[]) => {
 const useMentionSearch = (folder: string | undefined, query: string | undefined, open: boolean) => {
   const search = JSON.stringify([folder, query]);
 
-  // Closing drops a search still waiting, as it's no longer what's being looked for.
   const [settled, settle] = useDebouncedState<string | undefined>(undefined, {
     // Only the devtools read a key, and each keyed instance keeps a listener for them.
     key: import.meta.env.DEV ? 'file-mention-search' : undefined,
@@ -151,7 +148,6 @@ type Selection = { start: number; end: number };
 const useModelStep = (content: string, typing: boolean, selection: Selection) => {
   const [anchor, setAnchor] = useState<{ content: string; at: number }>();
 
-  // Any edit closes it for good, and the caret anywhere else hides it.
   if (anchor && anchor.content !== content) setAnchor(undefined);
 
   const shown =
@@ -179,7 +175,6 @@ const offeredAt = (content: string, mention: MentionQuery | undefined, sources: 
   return { ...offered, step: Boolean(offered.levelsOf || offered.modelsFor) };
 };
 
-// Puts a pick in place of the query, with the caret after it.
 const useMentionInsert = (
   content: string,
   mention: MentionQuery | undefined,
@@ -195,7 +190,6 @@ const useMentionInsert = (
 
     field.current?.focus();
 
-    // Its own model after a picked subagent changes nothing.
     if (next.content === content) return next;
 
     restoreCaret(next);
@@ -207,7 +201,6 @@ const useMentionInsert = (
 
 type MentionMenuOptions = {
   files?: ComposerMentions;
-  /** Instances and models to mention; without them, only the project's files. */
   sources?: MentionSources;
   content: string;
   field: RefObject<ComposerField | null>;
@@ -216,10 +209,7 @@ type MentionMenuOptions = {
   typing: boolean;
 };
 
-/**
- * The @ menu: linked instances, models and the project's files, each chosen into the text as a
- * mention. A model leaves the menu open on its thinking levels.
- */
+/** The @ menu. A model leaves it open on its thinking levels. */
 export const useMentionMenu = ({
   files: attachments,
   sources = NO_SOURCES,
@@ -264,7 +254,6 @@ export const useMentionMenu = ({
     if (item.kind !== 'file') {
       const next = insert(item.insert);
 
-      // A subagent goes on to the model it runs on.
       if (next && (item.kind === 'definition' || item.kind === 'new-agent')) modelStep.open(next);
 
       return;
@@ -272,7 +261,6 @@ export const useMentionMenu = ({
 
     if (!folder) return;
 
-    // Files whose chips were deleted go, so they don't count against the limit.
     attachments?.onChange((current) => [
       ...mentionedFiles(content, current).filter((file) => file.path !== item.path),
       { folder, path: item.path },

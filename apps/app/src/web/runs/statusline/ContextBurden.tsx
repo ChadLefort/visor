@@ -20,7 +20,6 @@ const SHOWN = 8;
 const share = (tokens: number, total: number) => `${Math.round((tokens / total) * 100)}%`;
 
 const Part: FC<{ part: BurdenPart; total: number }> = ({ part, total }) => {
-  // The largest few, until the owner asks for every one.
   const [all, setAll] = useState(false);
   const rest = part.items.slice(SHOWN);
   const restTokens = rest.reduce((sum, item) => sum + item.tokens, 0);
@@ -57,10 +56,7 @@ const Part: FC<{ part: BurdenPart; total: number }> = ({ part, total }) => {
   );
 };
 
-/**
- * What's taking up the context, as Visor's token burden extension shows it: the instructions and each
- * of their sections, the tools offered, and the conversation, estimated as the status line is.
- */
+/** What takes up the context, as Visor's token burden extension estimates it. */
 export const ContextBurdenList: FC<{ ticketKey: string }> = ({ ticketKey }) => {
   const burden = useQuery({
     queryKey: ['context-burden', ticketKey],

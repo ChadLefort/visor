@@ -73,7 +73,6 @@ const FindingPull = () => (
   </span>
 );
 
-// What "+ Link" offers a new chat, and what it has linked so far.
 const useNewChatLinkSearch = (links: Links): LinkSearchProps => {
   const todos = useDashboardPart(({ todos }) => todos ?? []).data ?? [];
 
@@ -102,7 +101,6 @@ type NewChatLinkSheetProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-/** A new chat's link picker as a phone's sheet, which its composer's + menu opens. */
 export const NewChatLinkSheet: FC<NewChatLinkSheetProps> = ({ links, ...open }) => (
   <LinkSheet {...open} {...useNewChatLinkSearch(links)} />
 );
@@ -114,10 +112,6 @@ type NewChatLinksProps = {
   isDisabled: boolean;
 };
 
-/**
- * Where a new chat works and everything it starts linked to, as chips at the top of the composer:
- * what "+ Link" picked, and what came with the page, like the todo a chat was started from.
- */
 export const NewChatLinks: FC<NewChatLinksProps> = ({ project, links, folder, isDisabled }) => {
   const source = useSourceTitle(links.source);
   const search = useNewChatLinkSearch(links);

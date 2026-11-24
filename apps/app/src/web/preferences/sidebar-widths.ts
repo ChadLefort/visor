@@ -73,7 +73,6 @@ export const syncSidebarWidths = (saved: SidebarWidths) => {
   }
 };
 
-/** The widths this device was resized to, if it ever was. */
 export const cachedSidebarWidths = (): SidebarWidths | undefined => {
   const { navigation, details } = layout.getState().sidebarWidths;
 

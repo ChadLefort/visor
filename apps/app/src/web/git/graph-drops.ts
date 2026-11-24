@@ -3,12 +3,10 @@ import type { GitAction, GitGraphRow, GitPill, GitStatus } from '@visor/shared/g
 export const COMMIT_TYPE = 'application/x-visor-git-commit';
 export const BRANCH_TYPE = 'application/x-visor-git-branch';
 
-/** An action a drop or a menu offers, with its label and, for a drop, what it does in a line. */
 export type GraphOption = { label: string; detail?: string; action: GitAction };
 
 type Rewrite = Extract<GitAction, { kind: 'rewrite' }>;
 
-/** The checked-out branch's own commits as loaded, oldest first, all picked as they are. */
 const ownSteps = (rows: readonly GitGraphRow[]): Rewrite['steps'] =>
   rows
     .filter((row) => row.own)
@@ -18,10 +16,7 @@ const ownSteps = (rows: readonly GitGraphRow[]): Rewrite['steps'] =>
 const rewrite = (status: GitStatus, steps: Rewrite['steps']): Rewrite | undefined =>
   status.forkPoint ? { kind: 'rewrite', base: status.forkPoint, steps } : undefined;
 
-/**
- * Moves one of the branch's own commits to just above or below another, as the graph shows them,
- * newest at the top.
- */
+/** Moves one of the branch's own commits above or below another, as the graph shows them, newest at the top. */
 export const reorderCommit = (
   rows: readonly GitGraphRow[],
   status: GitStatus,
@@ -40,7 +35,6 @@ export const reorderCommit = (
   return rewrite(status, steps);
 };
 
-/** Joins one of the branch's own commits into another, which keeps its message or both. */
 export const joinCommit = (
   rows: readonly GitGraphRow[],
   status: GitStatus,
@@ -58,11 +52,9 @@ export const joinCommit = (
   return rewrite(status, steps);
 };
 
-/** What a drag carries: a branch by its label, or a commit by its row. */
 export type Dragged =
   { type: 'branch'; name: string } | { type: 'commit'; id: string; short: string };
 
-/** What dropping a branch or a commit on a label offers, likeliest first; nothing where it means nothing. */
 export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): GraphOption[] => {
   if (pill.kind === 'remote' && dragged.type === 'branch') {
     const remote = status.remotes.find((name) => pill.name.startsWith(`${name}/`));
@@ -114,10 +106,7 @@ export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): G
   ];
 };
 
-/**
- * What dropping a whole row on another offers: what its branch, or else its commit, dropped on the
- * other row's branch label would, so a drag needn't find the label itself.
- */
+/** What dropping a row on another offers: its branch, else its commit, dropped on the other row's branch label. */
 export const rowDrops = (moving: GitGraphRow, target: GitGraphRow, status: GitStatus) => {
   const onto = target.pills.find((pill) => pill.kind === 'branch');
   const branch = moving.pills.find((pill) => pill.kind === 'branch');
@@ -134,7 +123,6 @@ export const rowDrops = (moving: GitGraphRow, target: GitGraphRow, status: GitSt
   };
 };
 
-/** What one of the branch's own commits dropped on another offers. */
 export const joinDrops = (
   rows: readonly GitGraphRow[],
   status: GitStatus,

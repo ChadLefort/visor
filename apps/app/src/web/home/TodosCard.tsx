@@ -38,10 +38,6 @@ const TodoRow: FC<TodoRowProps> = ({ todo, soon, onStatus }) => {
   );
 };
 
-/**
- * Open todos in Todos' order, due first, with a box to check one off and a field to add one when
- * there's room. With none open it says so above the field, so the first one can be added here.
- */
 export const TodosCard: FC<{ todos: Dashboard['todos'] }> = ({ todos }) => {
   const [status, setStatus] = useState('');
   const { capture, rows } = todosRoom(roomIn(useHomeCardSize()));

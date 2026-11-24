@@ -54,7 +54,6 @@ export const useSetNetworkName = () =>
 export const useSetOwnAddress = () =>
   useSharingChange((json: { address: string | null }) => call(sharing.address.$post({ json })));
 
-/** Asks macOS, through the backend on this Mac, to trust Visor's certificates. */
 export const useTrustOnThisMac = () =>
   useSharingChange(() => call(sharing.trust.$post()), "Couldn't trust Visor on this Mac");
 
@@ -66,7 +65,6 @@ export const useNearby = () =>
     retry: false,
   });
 
-/** A new one-time setup address and QR code for a phone, made as the dialog opens. */
 export const useAddPhone = () =>
   useQuery({
     queryKey: [...SHARING_KEY, 'phone'],

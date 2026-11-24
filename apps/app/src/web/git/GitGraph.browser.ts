@@ -83,7 +83,6 @@ test('a graph whose refs moved while it scrolled starts again from its first pag
   await expect(rows(page).first()).toBeVisible();
 });
 
-// The Graph tab as Code opens it, beside the panel, on the demo's shared answers.
 const openGraph = async (
   page: Page,
   openFixture: (url: URL, options?: { search?: string }) => Promise<void>,
@@ -171,7 +170,6 @@ test('a branch dropped on another opens its actions beside the target, previews 
     name: 'TEST-431-add-greeting-banner onto TEST-433-sign-in-copy',
   });
 
-  // Each choice says what it does under its name.
   await expect(popover.getByRole('menuitem')).toHaveText([
     /^Rebase onto TEST-433-sign-in-copyReplays this branch's commits on top of TEST-433/,
     /^Merge into TEST-433-sign-in-copyAdds a merge commit to TEST-433/,
@@ -220,7 +218,6 @@ test('a whole row dropped on a row with a branch offers what dropping its branch
 
   if (!start || !end) throw new Error('The rows aren’t showing.');
 
-  // Pressed and let go well away from either label, at the target row's middle.
   await page.mouse.move(start.x + start.width * 0.7, start.y + start.height / 2 - 4);
   await page.mouse.down();
   await page.mouse.move(end.x + end.width * 0.7, end.y + end.height / 2, { steps: 6 });
@@ -276,7 +273,6 @@ test('a branch drags from the keyboard: Enter picks it up, Tab finds a branch, E
 
   const source = label(view, 'TEST-431-add-greeting-banner');
 
-  // From its row, as a keyboard reaches it: past the row's drag handle to the label.
   await view
     .locator('.git-graph-row', {
       has: page.locator('.git-pill[title="TEST-431-add-greeting-banner"]'),
@@ -295,7 +291,6 @@ test('a branch drags from the keyboard: Enter picks it up, Tab finds a branch, E
   }
 
   await expect(target).toBeFocused();
-  // The ring of the label it would land on shows whole, inside the row that clips its overflow.
   await expect(target).toHaveAttribute('data-drop-target');
   expect(await clippedRing(target)).toBeLessThan(0.5);
   await page.keyboard.press('Enter');

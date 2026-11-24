@@ -7,9 +7,8 @@ import { useStore } from 'zustand';
  * room. Stacked cards keep their heights in remembered-heights.
  */
 type HomeShape = {
-  /** Home Assistant read the weather, so its line showed. */
   weather: boolean;
-  /** How many lines the day's summary took, or 0 with nothing to say. */
+  /** Lines the summary took, 0 with nothing to say. */
   summary: number;
 };
 
@@ -37,14 +36,12 @@ const remember = (next: Partial<HomeShape>) => {
 
 export const useHomeShape = () => useStore(shape);
 
-/** Remembers whether the weather showed, once its read has settled. */
 export const useRememberWeather = (shown: boolean | undefined) => {
   useEffect(() => {
     if (shown !== undefined) remember({ weather: shown });
   }, [shown]);
 };
 
-/** Remembers that the summary had nothing to say, and so took no room. */
 export const useRememberNoSummary = (empty: boolean) => {
   useEffect(() => {
     if (empty) remember({ summary: 0 });

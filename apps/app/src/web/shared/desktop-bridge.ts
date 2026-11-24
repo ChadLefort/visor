@@ -22,19 +22,13 @@ export const onAnotherInstance = () => {
 
 const unchanging = () => () => {};
 
-/**
- * The bridge for rendering. The server render and hydration have none, so the page renders the
- * same until it has taken over.
- */
+/** The server render and hydration have no bridge, so the page renders the same until it has taken over. */
 export const useDesktopBridge = () =>
   useSyncExternalStore(unchanging, desktopBridge, () => undefined);
 
-/** Whether this page is this computer's own, in its desktop window. */
 export const useOwnWindow = () => hasBackendControls(useDesktopBridge());
 
-/** The instance this page is, from the desktop window's list. */
 export const windowInstance = () =>
   desktopBridge()?.instances.find((instance) => instance.url === location.origin);
 
-/** This page's instance by name, or its host when the window doesn't list it. */
 export const windowName = () => windowInstance()?.name ?? location.host;

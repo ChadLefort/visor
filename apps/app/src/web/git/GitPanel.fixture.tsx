@@ -29,7 +29,6 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }
 // `?vim` turns on Vim navigation, mounted as the app's root mounts it.
 if (search.has('vim')) setVimMode(true);
 
-/** What the panel opened last, for a test to read. */
 const opened: string[] = [];
 
 Object.assign(window, { opened });
@@ -91,7 +90,6 @@ const ChatPanel = () => {
   );
 };
 
-// A comparison's files, only to read, as a chat shows them against main.
 const ScopePanel = () => (
   <aside className="git-panel" aria-label="Git">
     <ScopeChanges
@@ -106,7 +104,6 @@ const ScopePanel = () => (
   </aside>
 );
 
-// A view's files in Code's sidebar, `?view` naming the view.
 const FilesPanel = () => (
   <aside aria-label="Files" style={{ display: 'flex', flexDirection: 'column', width: 260 }}>
     <CodeGitFiles
@@ -127,7 +124,6 @@ const Fixture = () => {
 
   return (
     <main id="main-content" style={{ display: 'flex', height: '100dvh' }}>
-      {/* `?scope` puts it in a Vim scope view, as Code's own section is. */}
       <section
         aria-label="Code view"
         data-vim-scope={search.has('scope') || undefined}

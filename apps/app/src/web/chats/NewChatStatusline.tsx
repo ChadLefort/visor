@@ -39,8 +39,6 @@ export const useNewChatAgent = (value?: AgentSettings) => {
   return { catalog, defaults, settings, models, model };
 };
 
-// The model, thinking level and account limits a new chat starts with, before it has a conversation.
-// Without a working default it still offers the other models, and says why there's no default.
 export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, onChange }) => {
   const { catalog, defaults, settings, models, model } = useNewChatAgent(value);
   // A query with no answer goes back to pending on each retry, so once one has failed, it keeps

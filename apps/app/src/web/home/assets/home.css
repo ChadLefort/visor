@@ -20,7 +20,6 @@
   flex-shrink: 0;
   color: var(--yellow);
 }
-/* The summary's bone sits centred, where its words will. */
 .home-summary > .bone {
   margin-inline: auto;
 }
@@ -35,12 +34,7 @@
   color: var(--warning);
   vertical-align: -3px;
 }
-/*
- * Home's grid: 12 columns, rows 46px tall and 16px apart, as home-card-size.ts counts them, each
- * card in its box (its grid-area and height are set on it). With less than 752px of room for them
- * (HomeGrid), the cards stack in reading order instead, each as tall as what it shows, up to its
- * rows (HomeCard).
- */
+/* Home's grid: 12 columns of 46px rows 16px apart, as home-card-size.ts counts them. Below 752px (HomeGrid) the cards stack in reading order. */
 .home-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -53,7 +47,6 @@
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-auto-rows: 46px;
 }
-/* Its rows are counted to fit, so nothing it shows runs past it. */
 .home-card {
   display: flex;
   flex-direction: column;
@@ -67,8 +60,7 @@
 .home-cards[data-layout='stack'] .home-card > * {
   flex-basis: auto;
 }
-/* An empty card's line has no height of its own, so it takes enough for its mark and words, or
-   less where its card's rows are fewer. */
+/* An empty card's line has no height of its own, so it takes room for its mark and words. */
 .home-cards[data-layout='stack'] .home-card > .home-empty-state {
   flex: 0 1 136px;
 }
@@ -99,8 +91,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* It takes what's left of its card, and drops its mark, then its line, then its word where that's
-   too little. */
+/* It takes what's left of its card and drops its mark, then its line, then its word when short of room. */
 .home-empty-state {
   container-type: size;
   display: flex;
@@ -172,7 +163,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* What a card counts and doesn't list, like Working's agents that don't fit. */
 .home-card-count {
   flex-shrink: 0;
   color: var(--muted);
@@ -247,14 +237,12 @@
 .home-row-done {
   color: var(--muted);
 }
-/* A row with nothing to open, like a cron's next run. */
 .home-row-still {
   cursor: default;
 }
 .home-row-still:hover {
   background: none;
 }
-/* One reading in the middle of its card, the weather's or the time, on one line when it's short. */
 .home-reading {
   display: flex;
   flex: 1;
@@ -291,7 +279,6 @@
   font-size: var(--text-md);
   line-height: inherit;
 }
-/* Under a full weather card's reading, two to a line. */
 .home-weather-readings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -311,7 +298,6 @@
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-/* Customize Home, in the corner over the greeting. */
 .home-customize {
   position: absolute;
   inset-block-start: var(--space-2);
@@ -327,9 +313,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A Needs you row's detail, like "Waiting for approval · TEST-428", sits beside the title when both fit,
-   else on a second line that starts under the title, past the icon. The icon stays
-   on the title's line. */
+/* The detail sits beside the title when both fit, else on a second line under it, past the icon. */
 .home-row:has(> .needs-you-row-body) {
   align-items: flex-start;
 }
@@ -339,7 +323,6 @@
   align-items: center;
   height: 1lh;
 }
-/* Another instance's mark ends the title's line, centred on it as the icon is. */
 .home-row:has(> .needs-you-row-body) > .instance-mark {
   height: 1lh;
   font-size: inherit;
@@ -368,7 +351,6 @@
   column-gap: 1ch;
   min-width: 0;
 }
-/* One line under its title at most, so a row is never more than two lines. */
 .home-row-meta.needs-you-detail {
   max-width: 100%;
 }
@@ -419,7 +401,6 @@
   .home-rows .home-row-bone {
     min-height: var(--touch-target);
   }
-  /* The card's links reach past their text without moving the heading. */
   .home-card-link {
     position: relative;
   }
@@ -445,7 +426,6 @@
 .home-card .todo-capture {
   margin-top: auto;
 }
-/* A loading row is as tall as a real one. */
 .home-rows .home-row-bone {
   padding-block: 6px;
 }

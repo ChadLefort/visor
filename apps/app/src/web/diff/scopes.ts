@@ -11,7 +11,6 @@ export const SCOPE_LABELS: Record<NamedDiffScope, { full: string; short: string 
   base: { full: 'Against its base branch', short: 'Base' },
 };
 
-/** A scope's labels; a commit's name it by its id as Git shortens it. */
 export const scopeLabels = (scope: DiffScope) => {
   if (isNamedScope(scope)) return SCOPE_LABELS[scope];
 

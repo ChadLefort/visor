@@ -11,10 +11,8 @@ type Waiting = { resolve: (commit: GitResolvedCommit) => void; reject: (error: u
 const BATCH = 50;
 const WAIT_MS = 30;
 
-/** The ids each conversation's messages asked about since the last request, and who's waiting. */
 const asked = new Map<string, Map<string, Waiting[]>>();
 
-// One request for up to a batch of ids, answering everyone waiting on them.
 const answer = async (conversation: string, batch: string[], waiting: Map<string, Waiting[]>) => {
   try {
     const { commits } = await post(
@@ -60,10 +58,7 @@ const resolveLater = (conversation: string, hash: string) =>
     waiting.set(hash, [...(waiting.get(hash) ?? []), { resolve, reject }]);
   });
 
-/**
- * What an id in a conversation's message names in its checkout, asked for once per conversation and
- * id. A commit's id never moves, so it's kept; one that names nothing is asked again on a reload.
- */
+/** A commit's id never moves, so it's kept; one that names nothing is asked again on a reload. */
 export const commitRefQuery = (conversation: string, hash: string) =>
   queryOptions({
     queryKey: ['git-commit-refs', conversation, hash],

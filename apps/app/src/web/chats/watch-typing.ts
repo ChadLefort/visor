@@ -16,11 +16,6 @@ const caretColumn = (content: Element) => {
   return readingColumn((caret.left - box.left) / box.width);
 };
 
-/**
- * The greeting's Sentinel watches typing: its own greeting as it types out, when it `readsGreeting`,
- * and the owner's in the composer, following the caret from left to right and looking back up a
- * second after the typing stops.
- */
 export const watchTyping = (readsGreeting: boolean) => (section: HTMLElement | null) => {
   if (!section) return;
 

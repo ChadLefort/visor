@@ -76,12 +76,10 @@ const SECTIONS = [
 
 type BranchPickerProps = {
   target: GitTarget;
-  /** The focused branches, remote branches and tags, by name. */
   selected: readonly string[];
   onChange: (names: string[]) => void;
 };
 
-/** Every branch, remote branch and tag, searched and paged by the server, to focus the graph on. */
 export const BranchPicker: FC<BranchPickerProps> = ({ target, selected, onChange }) => {
   const [search, setSearch] = useState('');
   const [term] = useDebouncedValue(search.trim(), { wait: 200 });

@@ -1,15 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-// The Code view's load: the toolbar, the tree and the file hold their places while the folders and
-// the folder's files are read.
-
 const FOLDER = '/repo/test-chambers';
 
 const FILES = ['designs/hero.png', 'src/app.ts', 'styles/site.css', 'AGENTS.md', 'README.md'];
 
-// The folders and the tree answer once `held` settles, and the README at once; with `fileHeld`, the
-// files wait for it instead.
 const codeBackend = (held: Promise<void>, fileHeld?: Promise<void>) => async (request: Request) => {
   const { pathname, searchParams } = new URL(request.url);
 
@@ -47,14 +42,12 @@ const codeBackend = (held: Promise<void>, fileHeld?: Promise<void>) => async (re
   return undefined;
 };
 
-// A source file of a few dozen lines, as most are longer than a screen.
 const CODE = Array.from({ length: 80 }, (_, line) => `export const value${line} = ${line};\n`).join(
   '',
 );
 
 const PARTS = ['.code-toolbar', '.code-folder-select', '.code-tree-pane', '.code-file-pane'];
 
-// Each part's place and size, to the pixel, or null where it isn't shown.
 const boxes = (page: Page) =>
   page.evaluate(
     (parts) =>
@@ -137,7 +130,6 @@ test('with the tree hidden, the file takes the whole width while it loads, as it
 
   try {
     await page.getByRole('button', { name: 'Hide file tree' }).click();
-    // The tree slides away first.
     await expect.poll(async () => (await boxes(page))[2]).toBeNull();
 
     const loading = await boxes(page);
@@ -153,7 +145,6 @@ test('with the tree hidden, the file takes the whole width while it loads, as it
   }
 });
 
-// The open file's bars and first line, to the pixel: its tabs, its breadcrumb, its status line.
 const EDITOR_PARTS = ['.code-tabs', '.symbol-breadcrumbs', '.code-status'];
 
 const editorBoxes = (page: Page) =>

@@ -21,12 +21,10 @@ export const WeatherBone: FC = () => (
 
 type BonesProps = { alone?: boolean; rows?: number };
 
-/** Needs you's rows before what it lists has come in: a mark, then a line. */
 export const NeedsYouBones: FC<BonesProps> = ({ alone, rows }) => (
   <CardBones card={0} kind="detail" alone={alone} rows={rows} lead={<Round />} />
 );
 
-/** Today's rows before its events have come in: a time, then a line. */
 export const TodayBones: FC<BonesProps> = ({ alone, rows }) => (
   <CardBones
     card={1}
@@ -75,10 +73,7 @@ const BONES: Record<Exclude<HomeCardKind, 'clock'>, FC> = {
 
 type SkeletonCardProps = { card: Card };
 
-/**
- * A card's header with bones where what it lists goes, as tall as it last was where the cards stack.
- * The clock needs nothing, so it shows.
- */
+/** A card's header with bones where what it lists goes. The clock needs nothing, so it shows. */
 export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
   if (card.kind === 'clock') return <ClockCard />;
 
@@ -97,7 +92,6 @@ type HomeSkeletonProps = { cards: readonly Card[]; hidden: readonly Card[] };
 // A summary line's bones, each shorter than the one before, as balanced words wrap.
 const SUMMARY_BONES = ['15em', '11em', '9em'] as const satisfies { length: typeof MOST_LINES };
 
-/** The day's summary before what it sums up has come in, on as many lines as it last took. */
 export const SummaryBones: FC = () => {
   const { summary } = useHomeShape();
 
@@ -112,10 +106,6 @@ export const SummaryBones: FC = () => {
   );
 };
 
-/**
- * Home before the dashboard lands: the weather and summary lines as they last showed, and the owner's
- * cards in their places, with bones where their text goes, so the real ones take the same places.
- */
 export const HomeSkeleton: FC<HomeSkeletonProps> = ({ cards, hidden }) => {
   const { weather } = useHomeShape();
 

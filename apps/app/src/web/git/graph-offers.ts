@@ -17,10 +17,7 @@ type Open = { at: Point; title: string; stage: Stage };
 
 type Actions = Pick<GitActions, 'check' | 'confirmed'>;
 
-/**
- * The graph's one popover, opened where a drop landed or a menu was asked for: the actions on
- * offer, then the server's preview of the one chosen, to confirm or cancel in place.
- */
+/** The graph's one popover: the actions on offer, then the server's preview of the chosen one, to confirm or cancel in place. */
 export const useGraphOffers = (actions: Actions | undefined) => {
   const [open, setOpen] = useState<Open>();
 

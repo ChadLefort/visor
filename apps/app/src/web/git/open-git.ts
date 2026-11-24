@@ -3,10 +3,7 @@ import { OPEN_GIT } from '@visor/editor/tab-commands';
 import { useCommands } from '@visor/ui/commands/registry';
 import { GitBranch } from 'lucide-react';
 
-/**
- * `<leader> g g` where nothing has Git of its own to open: the current project's Code view with Git
- * showing. A chat's panel and Code's Git stand in for it while they're on screen.
- */
+/** `<leader> g g` where nothing has Git of its own: the current project's Code view with Git showing. */
 export const useOpenGit = () => {
   const navigate = useNavigate();
 

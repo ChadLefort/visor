@@ -47,7 +47,6 @@ const params = new URLSearchParams(location.search);
 const chat = params.get('item') === 'chat';
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
-// With a checkout, its Git reads from the test's backend at once.
 if (params.has('worktree')) client.setQueryDefaults(['git'], { enabled: true });
 
 const usage = (percentage: number): ProviderUsageSnapshot =>
@@ -89,7 +88,6 @@ const ticket: Ticket = chat
   : {
       ...generalTicket,
       key: 'PROJ-12',
-      // `?worktree` gives it its checkout, so Git shows its changes and history.
       ...(params.has('worktree') ? { workspace: '/repo/test-chambers.worktrees/PROJ-12' } : {}),
       source: 'jira',
       kind: 'coding',
@@ -144,7 +142,6 @@ client.setQueryData(SESSION_KEY, {
 });
 client.setQueryData(SETTINGS_KEY, settingsFixture);
 
-// The dashboard alone, which lists the item, while its conversation is still on its way.
 const releaseDashboard = () =>
   client.setQueryData(DASHBOARD_KEY, {
     ...dashboard,
@@ -153,7 +150,6 @@ const releaseDashboard = () =>
     appearance: params.has('sides') ? { ...DEFAULT_APPEARANCE, messageSides: true } : undefined,
   });
 
-// Every read the page waits on, answered at once.
 const release = () => {
   releaseDashboard();
   client.setQueryData(snapshotKey(ticket.key), snapshot);
@@ -187,7 +183,6 @@ const release = () => {
   });
 };
 
-// Snapshots stream nowhere here.
 class QuietSource extends EventTarget {
   readyState = 1;
   close() {}
@@ -209,7 +204,6 @@ viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1, viewport-fit=cover';
 document.head.append(viewport);
 
-// `?keys` mounts the app's shortcut and leader keys, as the real root does.
 const root = createRootRoute({
   component: () => (
     <>

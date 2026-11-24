@@ -22,7 +22,6 @@ test("History shows each author's picture, and keeps their monogram when there i
   await open(page, openFixture);
   await panel(page).getByRole('tab', { name: 'History' }).click();
 
-  // Chell's picture loads over her monogram.
   const chell = panel(page).getByRole('row', { name: /TEST-431: Greet test subjects by name/ });
 
   await expect(chell.locator('img')).toHaveAttribute('src', '/api/git/avatar/u5001');
@@ -34,7 +33,6 @@ test("History shows each author's picture, and keeps their monogram when there i
   await expect(doug.locator('img')).toHaveCount(0);
   await expect(doug.locator('.avatar-initials')).toHaveText('DR');
 
-  // Cave has no picture to try.
   const cave = panel(page).getByRole('row', { name: /Release 2\.4\.0/ });
 
   await expect(cave.locator('img')).toHaveCount(0);

@@ -37,7 +37,6 @@ const copyLinkItem = (readLinks: TicketMenu['readLinks']): ContextMenuItem => ({
   },
 });
 
-// The sidebar ticket's right-click menu.
 export const ticketMenuSections = ({
   ticket,
   onOpen,

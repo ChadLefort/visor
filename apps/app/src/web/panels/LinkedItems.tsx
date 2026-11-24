@@ -23,7 +23,6 @@ import { useSelectedTicket } from '@/web/router/workspace-state';
 import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
 import '@/web/runs/assets/toolbar.css';
 
-/** A Jira issue or pull request that chats and runs can point at. */
 export type LinkTarget =
   | { kind: 'ticket'; key: string; summary: string }
   | { kind: 'pull'; url: string; repository: string };
@@ -45,10 +44,7 @@ const linkedThrough = (item: Ticket, target: LinkTarget) => {
 const linkedItems = (dashboard: Dashboard | undefined, target: LinkTarget) =>
   conversationsOf(dashboard).filter((item) => linkedThrough(item, target));
 
-/**
- * The conversations working on an issue or pull request: the dashboard's, then the archived ones
- * the backend finds, which the dashboard doesn't list.
- */
+/** The dashboard's conversations on the target, then archived ones the backend finds. */
 export const useLinkedConversations = (dashboard: Dashboard | undefined, target?: LinkTarget) => {
   const open = target ? linkedItems(dashboard, target) : [];
 
@@ -75,13 +71,11 @@ const KIND_LABELS: Record<Ticket['kind'], string> = {
   general: 'Development',
 };
 
-// What this panel's link does to one chat, as a change to that chat's links.
 const targetChange = (target: LinkTarget, set: boolean): ChatLinkChange =>
   target.kind === 'pull'
     ? { kind: 'pull', url: target.url, set }
     : { kind: 'ticket', key: target.key, summary: target.summary, set };
 
-/** A chat linked or unlinked, with its title to name it if that fails. */
 const LinkChangeSchema = z.object({ key: z.string(), summary: z.string(), set: z.boolean() });
 
 type LinkChange = z.infer<typeof LinkChangeSchema>;
@@ -162,7 +156,6 @@ const StartChatMenu: FC<StartChatProps> = ({ target, projects, onStart }) => (
   </Menu>
 );
 
-// With one place to go the chat starts at once; with more, the owner picks where.
 const StartChat: FC<StartChatProps> = ({ target, projects, onStart }) => {
   if (target.kind === 'pull' ? projects.length < 2 : !projects.length)
     return (
@@ -231,7 +224,6 @@ const useLinkedWork = (target: LinkTarget) => {
   const { dashboard, link } = useLinkChanges(target, reported.data);
   const linked = useLinkedConversations(dashboard, target);
 
-  // A chat holds several tickets and pull requests, so any chat is offered.
   const chats = (dashboard?.chats ?? []).toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 
   const projects = chatProjects(dashboard, target);
@@ -239,7 +231,6 @@ const useLinkedWork = (target: LinkTarget) => {
   return { select, startNew, linked, link, chats, projects };
 };
 
-// The chats and runs working on an issue or pull request, and the ways to add one.
 export const LinkedItems: FC<{ target: LinkTarget }> = ({ target }) => {
   const { select, startNew, linked, link, chats, projects } = useLinkedWork(target);
 

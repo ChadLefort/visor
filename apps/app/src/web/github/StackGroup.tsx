@@ -7,17 +7,13 @@ import type { PullEntry } from './stacks';
 
 type StackGroupProps = {
   stack: Extract<PullEntry, { kind: 'stack' }>;
-  /** Its pull requests as rows of the list it sits in, in the stack's order, top first. */
   rows: ReactNode[];
   /** Opens at first, for a stack holding the pull request on screen or a part that needs work. */
   defaultExpanded?: boolean;
   className?: string;
 };
 
-/**
- * A stack's pull requests under one heading with the layers mark, folded by default. Opened, they
- * hang on a timeline, top of the stack first, each with its place in the stack, down to the base.
- */
+/** A stack's pull requests under one heading, folded by default; opened, they hang on a timeline, top first, down to the base. */
 export const StackGroup: FC<StackGroupProps> = ({
   stack,
   rows,

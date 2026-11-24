@@ -62,7 +62,6 @@ import { COUNTED_TABS, GITHUB_TABS, type GithubTab } from './tabs';
 import '@/web/panels/assets/panels.css';
 import './assets/github.css';
 
-// Repositories in order of their most recent activity, each with its items.
 const byRepository = <T extends { repository: string }>(items: T[]) => {
   const groups = new Map<string, T[]>();
 
@@ -185,7 +184,6 @@ const TAB_LABELS: Record<GithubTab, string> = {
 
 type GithubHeaderProps = {
   login?: string;
-  /** The login is on its way, as wide as the one this device last had. */
   readingLogin?: string | null;
   tab: GithubTab;
   filter: string;
@@ -236,7 +234,6 @@ const GithubHeader: FC<GithubHeaderProps> = ({
 type GithubTabsProps = {
   tab: GithubTab;
   counts: Partial<Record<GithubTab, number>>;
-  /** The counts on their way, as wide as the ones this device last had. */
   readingCounts?: Partial<Record<GithubTab, number>>;
   /** Deploy shows only where the app's visor offers deploys; unknown until the tools are read. */
   deploys: boolean | undefined;
@@ -305,7 +302,6 @@ const PullGroups: FC<PullGroupsProps> = ({ pulls, loaded, filtered }) => (
     {byRepository(pulls).map(([repository, items]) => (
       <RepositoryGroup key={repository} repository={repository} count={items.length}>
         {stackEntries(items).map((entry) => {
-          // A stack's parts hang on a timeline in order, which its heading folds away.
           return entry.kind === 'pull' ? (
             <PullRow key={entry.pull.url} pull={entry.pull} />
           ) : (
@@ -352,7 +348,6 @@ const RunGroups: FC<RunGroupsProps> = ({ runs, loaded, filtered }) => (
 type Narrowed<T> = {
   shown: T[];
   chips: FilterOption[];
-  /** How many there are before the chips narrow them. */
   total: number;
   repositories: FilterOption[];
   workflows: FilterOption[];
@@ -436,7 +431,6 @@ const usePullLists = (tab: GithubTab, show: readonly string[]) => {
 
   return {
     login: open.data?.login,
-    /** The open pull requests, which give the login and the tabs' counts, are on their way. */
     reading: open.isPending,
     pulls: together(read),
     source,
@@ -506,9 +500,7 @@ type GithubFiltersProps = {
   tab: GithubTab;
   search: GithubSearch;
   narrowed: Narrowed<unknown>;
-  /** The owner's open and history states, in place of the chips. */
   stateOptions?: MenuOption[];
-  /** While the list loads, the menus it showed last time, which hold their places as bones. */
   reading?: readonly FilterSlot[];
   onChange: (changes: Partial<GithubSearch>) => void;
 };
@@ -517,8 +509,6 @@ type GithubFiltersProps = {
 const known = (show: GithubSearch['show'], options: readonly MenuOption[]) =>
   listOf(show).filter((id) => options.some((option) => option.id === id));
 
-// The menus that show, as FilterChips and FilterSelect decide: those with something to choose
-// between, or with a choice already made.
 const shownFilters = ({
   tab,
   search,
@@ -647,7 +637,6 @@ const rowShape = (pull: GithubPull): RowShape => ({
   meta: [`#${pull.number}`, pull.author, pull.branch, `updated ${relativeTime(pull.updatedAt)}`],
 });
 
-// Each card's rows and stacks as the list draws them, for the next visit's skeleton.
 const pullShape = (pulls: GithubPull[]): EntryShape[][] =>
   byRepository(pulls).map(([, items]) =>
     stackEntries(items).map((entry) =>
@@ -674,13 +663,10 @@ type GithubListsProps = {
   tab: GithubTab;
   lists: ReturnType<typeof useGithubLists>;
   filtered: boolean;
-  /** The list as it last loaded here, which its skeleton takes the shape of. */
   shape?: ListShape;
-  /** Deploys wait for the tools to say visor offers them. */
   deploys: boolean | undefined;
 };
 
-// The open tab's list, or Deploy, which reads visor instead of GitHub.
 const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, shape, deploys }) => {
   const { query, history } = lists;
 
@@ -723,7 +709,6 @@ type Remembered = {
   deploys: boolean | undefined;
 };
 
-// Keeps what each list looked like once it loads, so the next visit's skeleton matches it.
 const useRememberShapes = ({ tab, lists, filters, deploys }: Remembered) => {
   const { login, counts, query } = lists;
 
@@ -754,7 +739,6 @@ const useDeploys = () => {
   return tools && tools.cli.includes('deploy');
 };
 
-// Pull requests, owner history and Actions runs across every repository gh can see.
 export const GithubView: FC = () => {
   const search = useSearch({ from: '/_workspace/github/' });
   const navigate = useNavigate({ from: '/github/' });

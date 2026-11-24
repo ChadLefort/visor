@@ -247,7 +247,6 @@ test.describe('on a phone', () => {
       // It's among the chips the composer shows in use, in their row that scrolls sideways.
       await page.locator('.composer-wrap .cm-content').tap();
       await ring.scrollIntoViewIfNeeded();
-      // Whole, to within a fraction of a pixel.
       await expect(ring).toBeInViewport({ ratio: 0.99 });
       await ring.tap();
       await sheetSettled(page);
@@ -369,7 +368,6 @@ test('shows the todo or event a chat starts from in the Link row, sends it, and 
     await navigate(page, openFixture, `?link=${kind}-${id}`, 1280, 900);
 
     await expectOnlyInLinkRow(page, 'Plan the release');
-    // Each kind has its own icon, as it has everywhere else.
     await expect(
       linkRow(page).locator(kind === 'todo' ? '.lucide-list-todo' : '.lucide-calendar-days'),
     ).toHaveCount(1);
@@ -664,12 +662,10 @@ test("Home has Customize Home in its corner under the top bar, and a project's n
 
   if (!link || !main || !header) throw new Error('Home is missing a part.');
 
-  // In the page's top right corner, clear of the top bar.
   expect(main.x + main.width - (link.x + link.width)).toBeLessThan(16);
   expect(link.y - main.y).toBeLessThan(16);
   expect(link.y).toBeGreaterThanOrEqual(header.y + header.height);
 
-  // Hovering names it.
   await page.mouse.move(600, 600);
   await page.mouse.move(link.x + link.width / 2 - 4, link.y + link.height / 2);
   await page.mouse.move(link.x + link.width / 2, link.y + link.height / 2);
@@ -706,7 +702,6 @@ test('a chat that fails to start gives the box back with its text, focused to ca
   await box.click();
   await page.keyboard.type('Force push now');
   await page.keyboard.press('Enter');
-  // Starting: the message shows as the chat will, and the box waits.
   await expect(page.locator('.new-chat-starting')).toContainText('Force push now');
   await expect(box).toHaveAttribute('contenteditable', 'false');
 

@@ -3,7 +3,6 @@ import type { ProviderUsageRead } from '@visor/shared/models/provider-usage';
 
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
-/** The status line's context: a percentage of the window, or the tokens when it isn't known. */
 export const contextText = (context: AgentStatus['context']) => {
   const capacity = context.window !== null && context.window > 0 ? context.window : undefined;
 

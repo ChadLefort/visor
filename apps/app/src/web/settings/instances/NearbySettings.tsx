@@ -24,7 +24,6 @@ const NONE_NEARBY_HELP =
 
 const ALL_LINKED = 'Every Visor on this network is linked.';
 
-// The Visors as many as were listed last time, or what it said when it listed none, while it looks.
 const NearbyBones: FC = () => {
   const count = useRememberedCount('nearby', USUAL_NEARBY);
   const found = useRememberedCount('nearby:found', USUAL_NEARBY);
@@ -81,7 +80,6 @@ const Linking: FC<LinkingProps> = ({ instance, start, onClose }) => {
   );
 };
 
-/** Other Visors sharing on this network, inside Instances, each one a Link away. */
 export const NearbySettings: FC = () => {
   const title = useId();
   const [linking, setLinking] = useState<Nearby>();

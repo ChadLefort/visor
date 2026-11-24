@@ -23,9 +23,9 @@ export const jumpTo = (leader: LeaderAction) => {
 };
 
 /**
- * A Space w key that goes to the pane, or part of one, carrying the props this returns, as
- * Ctrl+H/J/K/L would land there. One that isn't showing, like a collapsed sidebar, does nothing,
- * unless a command it `replaces` shows it first and asks with `jumpOnceShown`.
+ * A Space w key that goes to the pane, or part of one, as Ctrl+H/J/K/L would land there. One that isn't
+ * showing, like a collapsed sidebar, does nothing, unless a command it `replaces` shows it first and
+ * asks with `jumpOnceShown`.
  */
 export const usePaneJump = ({ leader, icon, replaces, shown }: PaneJump) => {
   useCommands([

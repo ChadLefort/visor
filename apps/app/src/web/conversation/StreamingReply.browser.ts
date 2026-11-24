@@ -5,10 +5,6 @@ import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { expect, test } from '@visor/testing/browser.fixture';
 import { themeCss } from '@visor/ui/themes/css';
 
-// A reply types out a letter at a time behind a solid block cursor, however its text arrives: in
-// small steps, in a few big ones, or whole as the stored message. Only text that arrives while the
-// page is open types; a reply already there shows at once.
-
 const FIRST = 'The Enrichment Center reminds you';
 const REST = ` that the Weighted Companion Cube will never threaten to stab you. ${'It cannot speak, and if it does, disregard its advice. '.repeat(6)}`;
 const WHOLE = FIRST + REST;
@@ -50,7 +46,6 @@ const shownLengths = async (page: Page, start: number) => {
 const expectRevealed = async (page: Page, from: number) => {
   const lengths = await shownLengths(page, from);
 
-  // Several steps on the way, never backwards, rather than one jump to the end.
   expect(new Set(lengths).size).toBeGreaterThan(3);
   expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
 };
@@ -106,10 +101,8 @@ test('a reply that lands whole as the stored message, with nothing streamed, sti
 });
 
 /**
- * Streams `text` and, the moment more than `at` characters of it show, lands it as the stored
- * message, both in the page, so the turn ends partway through the reveal however slowly the test
- * runs. Until the reply gives way to the stored message, it watches the paragraph marked as kept:
- * drawn again meanwhile, the reply would jump.
+ * Lands the stored message once more than `at` characters show, so the turn ends partway through
+ * the reveal however slow the run. Watches the kept paragraph meanwhile: drawn again, it would jump.
  */
 const landsPartway = (page: Page, at: number, text: string) =>
   page.evaluate(
@@ -150,7 +143,6 @@ test('the stored message takes over a reply still revealing without a jump', asy
   await markFirstParagraph(page);
   await landsPartway(page, 40, WHOLE);
 
-  // The same text carries on, without drawing again, until it all shows as the stored message.
   await expect(page.locator('main .message-partial')).toHaveCount(0);
   expect(await page.evaluate('window.keptWord')).toEqual({ landed: true, redrawn: false });
   await expect(lastReply(page)).toHaveText(WHOLE.trimEnd());
@@ -204,7 +196,6 @@ const cursorPlace = (page: Page) =>
     };
   });
 
-// The cursor's running animations and opacity.
 const cursorLook = (page: Page) =>
   page.locator('main .stream-cursor').evaluate((cursor) => ({
     animations: cursor
@@ -242,12 +233,9 @@ test.describe('the cursor', () => {
     const first = await cursorPlace(page);
 
     expect(typeof first?.after === 'string' && LONG.includes(first.after)).toBe(true);
-    // Lit and still while the letters land, like a terminal's.
     expect(await cursorLook(page)).toEqual({ animations: [], opacity: '1' });
-    // It moves on as more shows.
     await expect.poll(async () => (await cursorPlace(page))?.after).not.toBe(first?.after);
     await expect(partial(page)).toHaveText(LONG.trimEnd());
-    // All there but still streaming, it stays after the last word, still lit.
     expect(await cursorPlace(page)).toMatchObject({ after: 'advice.', block: 'p' });
     expect(await cursorLook(page)).toEqual({ animations: [], opacity: '1' });
   });
@@ -297,7 +285,6 @@ test.describe('the cursor', () => {
   });
 });
 
-/** Saves a reply mid-stream to STREAM_SCREENSHOT_DIR in each scheme when that's set, to see it. */
 test('looks the part mid-stream in dark and light themes', async ({ page }) => {
   const directory = process.env.STREAM_SCREENSHOT_DIR;
 

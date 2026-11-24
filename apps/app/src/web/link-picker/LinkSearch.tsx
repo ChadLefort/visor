@@ -50,10 +50,8 @@ type Row = {
   id: string;
   choice: LinkChoice;
   icon: ReactNode;
-  /** A ticket's key or a pull request's name, before its title. */
   code?: string;
   title: string;
-  /** Where it stands or when it is, shown until it's linked. */
   aside?: ReactNode;
 };
 
@@ -207,7 +205,6 @@ const disabledKeys = (groups: Group[], { linked, locked = {}, full = [] }: LinkS
   return [...lockedRows, ...fullRows];
 };
 
-// A section's selection changed by one row: the one now picked, or the one taken off.
 const toggle = (
   { kind, rows }: Group,
   keys: Selection,
@@ -223,8 +220,6 @@ const toggle = (
   else if (removed) onUnlink(removed.choice);
 };
 
-// One search over everything a place can link, grouped, where each row links or unlinks in place
-// and the picker stays open, so a ticket's pull requests can all be ticked at once.
 export const LinkSearch: FC<LinkSearchProps> = (props) => {
   const { offer, linked, single = [] } = props;
   const [query, setQuery] = useState('');

@@ -82,7 +82,6 @@ const providerUsage: ProviderUsageSnapshot = providerUsageSnapshot({
   },
 });
 
-// An idle chat of a few turns, as a phone shows it, on a model that's there to pick.
 const idle = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
 
 // Usage is read for the model's own provider.
@@ -121,7 +120,6 @@ const ticket = {
   summary: 'Plan the release',
 };
 
-// Two other chats finished something the owner hasn't seen, and one they have.
 const chats = [
   ticket,
   { ...ticket, key: 'notes', summary: 'Draft the release notes', unseenCompletion: true as const },
@@ -166,7 +164,6 @@ const Fixture = () => {
   return (
     <div className="app-shell" data-app-shell>
       <div className="workspace-main" ref={holdWorkspaceMain}>
-        {/* `?framed` is the chat as another instance's app shows it, its own bar at the top. */}
         {!params.has('framed') && (
           <header className="topbar" data-topbar>
             Plan the release
@@ -175,7 +172,6 @@ const Fixture = () => {
         <main id="main-content" className="main-content">
           <section className="active-run">
             <div className="run-workspace" data-details="hidden">
-              {/* As a phone's chat shows it: the title opens the navigation sheet. */}
               <Conversation
                 snapshot={snapshot}
                 title={

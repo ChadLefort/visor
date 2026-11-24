@@ -10,7 +10,6 @@ import { isChat, type Ticket, type TicketStatus } from '@visor/shared/types';
 
 type RunState = Run['state'];
 
-/** The status icon each state of a run shows, wherever a run shows: the panel, a report, a row. */
 const RUN_STATUS = {
   working: { status: 'running', label: RUN_STATE_LABELS.working },
   waiting: { status: 'waiting', label: RUN_STATE_LABELS.waiting },
@@ -46,17 +45,11 @@ const stateWords = (run: Run) => {
     : RUN_STATE_LABELS[run.state];
 };
 
-/** A chat's run's workflow and the stage it stops after, by name. */
 export type RunStops = { workflow: string; after: string };
 
-/** Where a run works, as its line names it: its project and its instance, by name, when given. */
 export type RunWhere = { project?: string; place?: string };
 
-/**
- * A run's one line under its title: a chat's run's workflow, its stage, its project when it isn't
- * the orchestrator's, the instance it's on, where a chat's run stops, and what it waits for or how
- * it ended. One that stopped where its line says only says so.
- */
+/** A run's one line under its title; one that stopped where its line says only says so. */
 export const runDetail = (run: Run, { project, place }: RunWhere, stops?: RunStops) => {
   const stopped = Boolean(stops && run.state === 'handed-back' && run.stoppedAt);
 
@@ -72,7 +65,6 @@ export const runDetail = (run: Run, { project, place }: RunWhere, stops?: RunSto
     .join(' · ');
 };
 
-/** A chat's runs that handed back branches, in the first project with two or more of them. */
 export const combinableRuns = (runs: readonly Run[]) => {
   const ready = runs.filter(canCombine);
 
@@ -83,10 +75,7 @@ export const combinableRuns = (runs: readonly Run[]) => {
   return first ? ready.filter((run) => run.project === first.project) : [];
 };
 
-/**
- * A run's status from its own conversation, for a row under its orchestrator: a chat that went
- * quiet has finished its part, and one that asked something waits.
- */
+/** A run's status for a row under its orchestrator; a chat that went quiet has finished its part. */
 export const runRowStatus = (run: Ticket): { status: TicketStatus; label?: string } => {
   const state = run.runOf?.state;
 
@@ -101,18 +90,13 @@ export const runRowStatus = (run: Ticket): { status: TicketStatus; label?: strin
   return { status: run.status };
 };
 
-/** Whose run a row is, for its name where it isn't under its orchestrator's row. */
 export const runOfLabel = ({ runOf }: Pick<Ticket, 'runOf'>) =>
   runOf && `a run of ${runOf.summary}${runOf.instance ? ` on ${runOf.instance.name}` : ''}`;
 
-/** Whether the owner can still stop it, or move it to another instance. */
 export const canStopRun = ({ state }: Pick<Run, 'state'>) =>
   state === 'working' || state === 'waiting';
 
-/**
- * Why an orchestrator is in Needs you, in its row: a run that waits, or the split it proposed, a
- * chat's runs too, as the server asks it, like "Split into 3 conversations?".
- */
+/** Why an orchestrator is in Needs you, like "Split into 3 conversations?". */
 export const orchestratorReason = (
   item: Pick<Ticket, 'runsWaiting' | 'lane' | 'splitProposed' | 'question'>,
 ) =>
@@ -132,7 +116,6 @@ export const runsNeedYou = ({ runsWaiting }: Pick<Ticket, 'runsWaiting'>) => {
   return count === 1 ? '1 run needs you' : `${count} runs need you`;
 };
 
-/** The split card's button: every line for a new split, or the ones a split under way adds. */
 export const startLabel = (count: number, more: boolean, chat = false) => {
   if (chat) return count === 1 ? 'Start 1 run' : `Start ${count} runs`;
 

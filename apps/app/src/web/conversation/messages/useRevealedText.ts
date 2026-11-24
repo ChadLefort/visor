@@ -6,9 +6,8 @@ import { splitStreaming } from './streaming-markdown';
 import { type Progress, type TypingUnit, typingUnits } from './typing-units';
 
 /**
- * How fast a reply types when the stream keeps ahead of it, in words a second, each word's letters
- * spread evenly over its share. T2 on the options page, set to 20 there, measured about 88
- * characters a second, since its timers run late; 16 words a second is that pace here.
+ * Words a second when the stream keeps ahead. The options page's T2 at 20 measured about 88
+ * characters a second, as its timers run late; 16 matches that.
  */
 export const BASE_PACE = 16;
 
@@ -19,13 +18,11 @@ export const MAX_PACE = 40;
 const LAG_MS = 1000;
 
 /**
- * The longest any word waits once it has arrived. A stream faster than `MAX_PACE` for long, or a
- * long reply landing at once, types faster than that to keep it, so a reply finishes this long
- * after its last word arrives at most.
+ * The longest any word waits once it has arrived: a faster stream, or a long reply landing at
+ * once, types faster than `MAX_PACE` to keep it.
  */
 export const DEADLINE_MS = 1500;
 
-/** How quickly the pace eases toward what the words waiting ask for. */
 const EASE_MS = 300;
 
 /** How long a last word that may still be arriving waits for the rest before it types anyway. */
@@ -37,19 +34,14 @@ const FRAME_MS = 16;
 
 export type Reveal = {
   text: string;
-  /** Whether the reply has ended, or rested long enough that its last plain word is whole. */
   progress: Progress;
   units: readonly TypingUnit[];
   shown: number;
-  /** Words a second. */
   pace: number;
-  /** When the next letter is due. */
   due: number;
-  /** When the last step ran. */
   at?: number;
   /** How many units there were when more arrived, and when, while any of them waits to type. */
   arrivals: readonly { count: number; at: number }[];
-  /** How many units have arrived. */
   counted: number;
   /** The text's length when it last changed, and when. */
   changed?: { length: number; at: number };
@@ -68,10 +60,8 @@ export const startReveal = (text: string, shown: number, ended = false): Reveal 
   counted: 0,
 });
 
-/**
- * `text`'s units, keeping those of `reveal` up to the reply's last settled block when the texts
- * agree that far, so a long reply scans only its newest block again.
- */
+// Keeps `reveal`'s units up to the last settled block when the texts agree that far, so a long
+// reply scans only its newest block again.
 const unitsFor = (reveal: Reveal, text: string, progress: Progress) => {
   const split = splitStreaming(text).head.length;
 
@@ -83,7 +73,6 @@ const unitsFor = (reveal: Reveal, text: string, progress: Progress) => {
   return [...kept, ...typingUnits(text, progress, split)];
 };
 
-// The first unit that hasn't all typed.
 const typing = (units: readonly TypingUnit[], shown: number) => {
   let low = 0;
   let high = units.length;
@@ -98,10 +87,8 @@ const typing = (units: readonly TypingUnit[], shown: number) => {
   return low;
 };
 
-/**
- * Words a second: toward what keeps the words waiting about `LAG_MS` behind, between the base and
- * the most, eased so it never jumps; then faster if any word would otherwise wait past its deadline.
- */
+// Eases toward the pace that keeps waiting words about `LAG_MS` behind, then speeds up for any
+// word that would pass its deadline.
 const paceFor = (reveal: Reveal, next: number, now: number) => {
   const waiting = reveal.units.length - next;
   const wanted = Math.min(MAX_PACE, Math.max(BASE_PACE, (waiting * 1000) / LAG_MS));
@@ -118,7 +105,6 @@ const paceFor = (reveal: Reveal, next: number, now: number) => {
   );
 };
 
-// The reveal with what arrived and whether its text is finished brought up to `now`.
 const follow = (reveal: Reveal, now: number, ended: boolean): Reveal => {
   const { text } = reveal;
 
@@ -141,11 +127,7 @@ const follow = (reveal: Reveal, now: number, ended: boolean): Reveal => {
   };
 };
 
-/**
- * What shows at `now`. Each unit takes a word's share of a second at the pace, its letters spread
- * evenly over it, so a burst of text types out as an even run rather than landing at once. Typing
- * that has caught up with the stream types the next words as soon as they arrive.
- */
+/** What shows at `now`: each unit takes a word's share of a second at the pace, so a burst types out evenly. */
 export const stepReveal = (reveal: Reveal, now: number, ended = false): Reveal => {
   const current = follow(reveal, now, ended);
   const { units } = current;
@@ -217,25 +199,19 @@ const wordBefore = (text: string, end: number) => {
 };
 
 /**
- * Whether what types from `from` to `to` of `text` only lengthens the line before it, so the reply
- * shows it the same without parsing it again: plain letters, and not a web address, which becomes a
- * link as it grows.
+ * Whether typing `from` to `to` only lengthens the line, so it shows without parsing again: plain
+ * letters, and no web address, which becomes a link as it grows.
  */
 export const lengthensLine = (text: string, from: number, to: number) =>
   PLAIN.test(text.slice(from, to)) &&
   !LINK_SCHEME.test(wordBefore(text, from)) &&
   !LINK_SCHEME.test(wordBefore(text, to));
 
-/** What React draws of a reply: its text and how much of it showed when it last rendered. */
 type Drawn = { text: string; shown: number };
 
-// The letters typed since React drew the cursor's mark, as they show before the cursor.
 const typedAfter = (text: string, mark: number, shown: number) => text.slice(mark, shown).trimEnd();
 
-/**
- * The element a reply's newest letters go in (`StreamRun`), the text before the cursor's mark that
- * React gave it, and the letters typed since.
- */
+/** The span the newest letters go in (`StreamRun`), the text before the cursor's mark, and the letters typed since. */
 type Run = { element?: HTMLSpanElement; before: string; typed: string };
 
 const paint = (run: Run) => {
@@ -244,7 +220,6 @@ const paint = (run: Run) => {
   if (run.element && run.element.textContent !== text) run.element.textContent = text;
 };
 
-// Puts the run in `element` after `before`, until React takes the element away.
 const attachRun = (run: Run, before: string, element: HTMLSpanElement) => {
   run.element = element;
   run.before = before;
@@ -259,12 +234,10 @@ const prefersStill = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * A reply's text as it shows. Text arrives in bursts, from a few times a second to all at once, and
- * this types it out a letter at a time at an even pace from where the reader is. A `fresh` reply
- * starts from nothing; one that was already there when the page opened shows whole and types only
- * what comes after. Once it has `ended`, its last word types without waiting for more. With motion
- * reduced, it all shows at once. `shown` is what React draws; `run` takes the letters typed onto
- * its last line since (`StreamRun`).
+ * A reply's text typed out a letter at a time at an even pace. A `fresh` reply starts from nothing;
+ * one already there when the page opened shows whole. Once `ended`, its last word types without
+ * waiting; with motion reduced, it all shows at once. `run` takes the letters typed onto its last
+ * line since React drew (`StreamRun`).
  */
 export const useRevealedText = (text: string, fresh: boolean, ended: boolean) => {
   const [still] = useState(prefersStill);
@@ -283,7 +256,6 @@ export const useRevealedText = (text: string, fresh: boolean, ended: boolean) =>
 
   if (next !== drawn) setDrawn(next);
 
-  // What React drew is where typing goes on from, with its letters since in the run.
   useLayoutEffect(() => {
     const mark = drawn.text.slice(0, drawn.shown).trimEnd().length;
 
@@ -297,10 +269,8 @@ export const useRevealedText = (text: string, fresh: boolean, ended: boolean) =>
 
   const waiting = next.shown < text.length;
 
-  // A frame at a time, letters that only lengthen the line where React drew the cursor go in the
-  // run, before it, so a line types without the reply drawing again. Anything else draws it again,
-  // as does catching up with the text, so the reply is whole the moment it ends. Each step shows on
-  // the frame after it, as it does once React draws it.
+  // Letters that only lengthen the line go in the run, before the cursor, so a line types without the
+  // reply drawing again. Anything else, and catching up with the text, draws it again.
   useEffect(() => {
     if (!waiting) return;
 

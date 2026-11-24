@@ -204,7 +204,6 @@ export const ChecksButton: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   const pulls = ticketPulls(ticket);
   const [picked, setPicked] = useState<string>();
 
-  // Opens on the one the work is on, unless the owner picked another that's still linked.
   const shown =
     pulls.find((pull) => pull.url === picked)?.url ?? ticket.pullRequest?.url ?? pulls.at(-1)?.url;
 
@@ -225,7 +224,6 @@ export const ChecksButton: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   return (
     <>
       <Button className="button header-link" onPress={() => setOpen(true)}>
-        {/* The button stands for all of them: the worst of their checks. */}
         <CiStatusIcon
           state={views.some((read) => read.isPending) ? 'running' : pullsCiState(states)}
         />

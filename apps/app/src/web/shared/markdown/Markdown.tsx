@@ -22,7 +22,6 @@ import { parseOptions } from './syntax';
 import '@/web/shared/assets/typed-text.css';
 import './assets/markdown.css';
 
-/** What the mention syntax hands a chip: the `@` token or attached file, and the text as written. */
 export type MentionChipProps = { token?: string; file?: string; children?: React.ReactNode };
 
 type MarkdownProps = {
@@ -32,14 +31,12 @@ type MarkdownProps = {
   html?: boolean;
   /** GitHub attachments resolve through that pull request's authenticated API read. */
   imagePolicy?: React.ComponentProps<typeof MarkdownImageProvider>['policy'];
-  /** Keeps single line breaks, the way people type messages. */
   breaks?: boolean;
   /**
    * Still arriving, so a heading, quote or list item with nothing in it yet stays hidden, and the
    * cursor's mark draws as the cursor.
    */
   streaming?: boolean;
-  /** Draws `@` mentions with `Chip`, with these files attached, as the owner's messages do. */
   mentions?: { files: readonly string[]; Chip: React.FC<MentionChipProps> };
   className?: string;
 };
@@ -90,7 +87,6 @@ const COMPONENTS = {
   img: ({ src, alt }: React.ComponentProps<'img'>) => (
     <MarkdownImage src={typeof src === 'string' ? src : undefined} alt={alt} />
   ),
-  // Links to other pages open in a new tab, so the conversation stays where it was.
   a: ({ href, children }: React.ComponentProps<'a'>) => (
     <MarkdownLink href={href}>{children}</MarkdownLink>
   ),
@@ -103,7 +99,6 @@ const COMPONENTS = {
 
 const HIGHLIGHTED_COMPONENTS = { ...COMPONENTS, ...HIGHLIGHTED_CODE };
 
-/** The streaming reply's cursor, where its mark is: after the newest letter, in its block. */
 export const StreamCursor = () => <span className="stream-cursor" aria-hidden="true" />;
 
 const TypingRun = ({ before }: { before: string }) => {
@@ -112,7 +107,6 @@ const TypingRun = ({ before }: { before: string }) => {
   return run ? <span ref={run(before)} /> : before;
 };
 
-// A streaming reply's text with the cursor drawn where its mark is.
 const marked = (children: React.ReactNode) =>
   Children.map(children, (child) => {
     if (typeof child !== 'string' || !child.includes(CURSOR_MARK)) return child;
@@ -140,7 +134,6 @@ const CURSOR_TAGS = [
 
 type MarkedProps = { children?: React.ReactNode };
 
-/** The elements the cursor can follow a letter in, each drawing it where its mark is. */
 const STREAMING_CURSOR = {
   ...Object.fromEntries(
     CURSOR_TAGS.map((tag) => [

@@ -142,8 +142,6 @@ const useComposerCommands = ({
   return { commands, error: todo.error ?? btw.error };
 };
 
-// What a message's mentions send with it: a model it leads with, unless the conversation is on it
-// already, the instances it hands off to, and what else it names for the agent.
 const sentWith = ({ switchTo, handOff, models, agents }: MessageIntent, agent: AgentStatus) => {
   const same =
     switchTo?.provider === agent.model.provider &&
@@ -197,8 +195,6 @@ const useModelBlock = ({ ticket, agent }: ComposerProps) => {
 
 type ModelBlock = ReturnType<typeof useModelBlock>;
 
-// A message that leads with a subagent goes to it, without the mention, as its sheet sends one;
-// any other goes to the conversation with what its mentions ask for.
 const useMentionSubmit = ({ ticket, agent, draft }: ComposerProps, block: ModelBlock) => {
   const mentionSources = useMentionSources();
 

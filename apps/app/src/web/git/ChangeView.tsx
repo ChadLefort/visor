@@ -74,7 +74,6 @@ type ChoiceProps<Id extends string> = {
   onChange: (value: Id) => void;
 };
 
-// One of a few, as the diff window's own toolbar picks its layout.
 const Choice = <Id extends string>({ label, value, choices, onChange }: ChoiceProps<Id>) => {
   const ids = Object.keys(choices).filter((id): id is Id => id in choices);
   const picked = (keys: Set<Key>) => ids.find((id) => keys.has(id));
@@ -152,11 +151,9 @@ type ChangeViewProps = {
   path: string;
   side: GitSide;
   onSide: (side: GitSide) => void;
-  /** Hosted by an app whose own bar names the file, picks its side and stages it. */
   hosted?: boolean;
 };
 
-/** One changed file's staged or unstaged diff, a hunk at a time, each staged, unstaged or discarded. */
 export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, hosted }) => {
   const diff = useQuery(fileDiffQuery(target, path, side));
 

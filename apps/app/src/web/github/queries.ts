@@ -50,10 +50,7 @@ export const searchPullsOptions = (query: string) =>
     placeholderData: keepPreviousData,
   });
 
-/**
- * People to ask for a review: GitHub's suggestions until a search, then whoever matches. A
- * repository's people change rarely, so the picker opens on the last answer for a few minutes.
- */
+/** GitHub's suggestions until a search, then whoever matches; kept a few minutes since a repository's people change rarely. */
 export const reviewerCandidatesOptions = (repository: string, number: number, query: string) =>
   queryOptions({
     queryKey: ['github', 'reviewer-candidates', repository, number, query],
@@ -68,7 +65,6 @@ export const reviewerCandidatesOptions = (repository: string, number: number, qu
     placeholderData: keepPreviousData,
   });
 
-/** A pull request's hot spots and the start of its diff, read as a chat about it starts. */
 export const readPullReview = (repository: string, number: number) =>
   call(pull.review.$get({ param: pullParam(repository, number) }));
 
@@ -91,10 +87,7 @@ export const ticketPullsOptions = (ticket: string) =>
     refetchInterval: 120_000,
   });
 
-/**
- * After a change to a pull request: it, the lists it shows in, the tickets it's linked to and Needs
- * you.
- */
+/** After a change to a pull request: it, the lists it shows in, its linked tickets and Needs you. */
 export const invalidatePull = (client: QueryClient, repository: string, number: number) =>
   Promise.all([
     client.invalidateQueries({ queryKey: pullOptions(repository, number).queryKey }),

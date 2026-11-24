@@ -87,7 +87,6 @@ const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
   );
 };
 
-// At the end of the diff's toolbar, as Files is at its start, showing and hiding Git beside it.
 const PanelToggle: FC<{ shown: boolean }> = ({ shown }) => (
   <Button
     className="button button-quiet diff-tree-toggle git-window-panel-toggle"
@@ -143,7 +142,6 @@ type GitWindowProps = {
   onView: (view: ChatGitView) => void;
 };
 
-/** Whether the Git window shows Git beside its diff, on this device, as Files does its tree. */
 const windowPanel = persistedStore<{ shown: boolean }>({
   key: 'visor:git:window-panel',
   defaults: { shown: true },
@@ -210,7 +208,6 @@ const useName = (ticketKey: string) => {
   return ticket?.summary || ticket?.branch || ticketKey;
 };
 
-/** A chat's Git, the whole window: the diff, a commit or a changed file, with the Git panel beside. */
 export const GitWindow: FC<GitWindowProps> = ({
   ticketKey,
   isOpen,
@@ -225,7 +222,6 @@ export const GitWindow: FC<GitWindowProps> = ({
   const [tab, setTab] = useState<WindowTab>(view.kind === 'commit' ? 'history' : 'changes');
 
   const scope: DiffScope = view.kind === 'diff' ? view.scope : 'working';
-  // The conversation's panel's width, which the Git beside a diff shares and resizes too.
   const sideWidth = useSidebarWidth('details');
   const panelShown = usePanelCommands(tab, setTab);
 
@@ -254,7 +250,6 @@ export const GitWindow: FC<GitWindowProps> = ({
             >
               <div className="git-window-body">
                 <div className="git-window-center">
-                  {/* A phone has no room for Git beside the diff. */}
                   <ToolbarEnd value={!isMobile && <PanelToggle shown={panelShown} />}>
                     <Center
                       ticketKey={ticketKey}
@@ -299,7 +294,6 @@ type GitModalProps = {
 
 type CommitModalProps = { ticketKey: string; id: string; onClose: () => void };
 
-/** The Git window at a commit, as a commit chip in the conversation opens it. */
 export const CommitModal: FC<CommitModalProps> = ({ ticketKey, id, onClose }) => {
   const [view, setView] = useState<ChatGitView>({ kind: 'commit', id });
 
@@ -316,7 +310,6 @@ export const CommitModal: FC<CommitModalProps> = ({ ticketKey, id, onClose }) =>
   );
 };
 
-/** The Git window at a file's diff, as the editor opens it from a changed line. */
 export const GitModal: FC<GitModalProps> = ({ ticketKey, file, isOpen, onOpenChange }) => {
   const [view, setView] = useState<ChatGitView>({ kind: 'diff', scope: DEFAULT_SCOPE, file });
 

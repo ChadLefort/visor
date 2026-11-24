@@ -25,7 +25,6 @@ const LayoutSchema = z.object({
   }),
 });
 
-// The width this device keeps for a sidebar, null at its default.
 const storedWidth = async (page: Page, side: 'navigation' | 'details') =>
   LayoutSchema.parse(
     JSON.parse((await page.evaluate((key) => localStorage.getItem(key), LAYOUT_KEY)) ?? 'null'),
@@ -219,7 +218,6 @@ test('prefers saved appearance, migrates local widths and accepts linked refresh
   await waitWidth(page, 'details', 412);
   expect(state.appearance.sidebarWidths).toEqual({ navigation: 378, details: 412 });
   state.appearance = DEFAULT_APPEARANCE;
-  // Widths this device kept go to the server when it has none of its own.
   await keepWidths(page, 352, 416);
   await page.reload();
   await waitWidth(page, 'navigation', 352);

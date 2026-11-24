@@ -4,10 +4,6 @@ import { held, type PhoneHost } from '@/web/commands/phone-host';
 
 import { PhoneInputs } from './phone-protocol';
 
-/**
- * The open files, handed to the iPhone app for the menu in its title in place of the tab row, and
- * what its picks there ask of the page, each checked as it comes in.
- */
 export const phoneTabs = ({ report }: Pick<PhoneHost, 'report'>) => {
   const actions = held<TabActions>();
 

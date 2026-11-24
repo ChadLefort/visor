@@ -7,9 +7,8 @@ import { settingsFixture } from './fixtures.test-utils';
 type Answer = { refuse?: string };
 
 /**
- * Settings kept in memory as the backend keeps them: a save names the revision it started from,
- * and one that's out of date is refused as changed elsewhere. `hold` keeps each save waiting until
- * the test releases it, which can turn it down with a reason.
+ * Settings kept in memory as the backend keeps them: a save from a stale revision is refused as
+ * changed elsewhere. `hold` keeps each save waiting until the test releases it.
  */
 export const fakeSettings = (
   initial: SettingsSnapshot = settingsFixture,
@@ -54,7 +53,6 @@ export const fakeSettings = (
 
   return {
     handleRequest,
-    /** Every save that reached the backend, in the order they came. */
     saves,
     snapshot: () => snapshot,
     /** Another device's save, which moves the revision under the page. */
@@ -68,9 +66,7 @@ export const fakeSettings = (
     hold: () => {
       held = true;
     },
-    /** How many saves are waiting on the test. */
     waiting: () => waiting.length,
-    /** Answers the oldest held save, or turns it down with `refuse`. */
     release: (answer: Answer = {}) => waiting.shift()?.(answer),
   };
 };

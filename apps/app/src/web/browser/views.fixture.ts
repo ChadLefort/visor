@@ -17,13 +17,9 @@ type Fixture = {
   view: () => string;
   made: () => number;
   closed: string[];
-  /** Loads a page in a tab's view. */
   load: (tab: string, url: string) => void;
-  /** Hands the pane what a view's page sent. */
   receive: (view: number, message: unknown) => void;
-  /** Puts the view over a slot in a workspace like a conversation's, as the pane does. */
   follow: () => void;
-  /** Opens a column beside the browser's, as the device panel does. */
   openColumn: () => void;
 };
 

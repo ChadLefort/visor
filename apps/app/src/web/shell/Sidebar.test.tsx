@@ -35,7 +35,6 @@ const renderSidebar = async (
   client = new QueryClient(),
   { answered = true } = {},
 ) => {
-  // The rail and the view's lists read which views are offered from the dashboard's own query.
   if (data) client.setQueryData(DASHBOARD_KEY, data);
 
   // Needs you as the server would list it, since a static render can't wait for its read.
@@ -142,7 +141,6 @@ it('offers explicit refresh with automatic intake off and makes no network reque
     expect(heading).toContain('aria-label="Refresh assigned tickets"');
     expect(html).not.toContain('>Refresh assigned tickets</button>');
     expect(html).toContain('Start PROJ-5011: Assigned fixture');
-    // The heading folds the section away.
     expect(html).toMatch(/class="jira-candidates-heading"><button[^>]*aria-expanded="true"/);
     expect(html).toContain('Assigned</button></h2>');
     expect(fetch).not.toHaveBeenCalled();

@@ -172,10 +172,7 @@ button.git-pill:focus-visible {
   outline-offset: var(--focus-ring-offset);
 }
 
-/*
- * While something drags, each label it can land on says so, and the one under it says what for. Both
- * draw inside the label's own box: its row clips anything drawn past it.
- */
+/* While something drags, each label it can land on says so, drawn inside its own box since its row clips anything past it. */
 .git-pill[data-drop-valid] {
   border-style: dashed;
   border-color: var(--accent-border);
@@ -236,7 +233,6 @@ button.git-pill[data-drop-target] {
   background: color-mix(in srgb, var(--yellow) 22%, transparent);
 }
 
-/* The popover a drop or a menu opens, pinned where it was asked for. */
 .git-offer-anchor {
   position: fixed;
   width: 0;
@@ -322,7 +318,6 @@ button.git-pill[data-drop-target] {
   width: 100%;
 }
 
-/* What to do instead, apart from Cancel and the action it can't take. */
 .git-preview-alternatives {
   display: flex;
   flex-wrap: wrap;
@@ -560,7 +555,6 @@ button.git-pill[data-drop-target] {
   min-height: 0;
 }
 
-/* How changes show, and in a chat what they're compared with, in one row over them. */
 .git-changes-bar {
   display: flex;
   align-items: center;
@@ -609,7 +603,6 @@ button.git-pill[data-drop-target] {
   outline: none;
 }
 
-/* The file tree's icon for the file, then its name and folder, as the tree's rows show them. */
 .git-change-row {
   display: grid;
   grid-template-columns: 16px minmax(0, 1fr) auto auto 1.2rem;
@@ -813,8 +806,7 @@ button.git-pill[data-drop-target] {
   grid-template-columns: 20px minmax(0, 1fr) 16px;
 }
 
-/* A commit takes two lines: its message, then who, when and its id, so a long list scans by message
-   and the rest stays quiet. HEAD is marked on the first line, the id at the second's edge. */
+/* A commit takes two lines, so a long list scans by message and the rest stays quiet. */
 .run-actions-menu.git-picker-list .git-commit-option {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-1) var(--space-3);
@@ -938,7 +930,6 @@ button.git-pill[data-drop-target] {
   min-height: 0;
 }
 
-/* The table's column names, on the rows' own grid, so each sits over its column. */
 .git-graph-columns {
   display: grid;
   grid-template-columns: var(--git-graph-columns);
@@ -1083,12 +1074,10 @@ button.git-pill[data-drop-target] {
   min-height: 0;
 }
 
-/* At the toolbar's far end, mirroring Files at its start. */
 .git-window-panel-toggle {
   margin-left: auto;
 }
 
-/* Git beside the diff or the code, as wide as the conversation's panel, which it resizes with. */
 .git-side {
   position: relative;
   display: flex;
@@ -1172,7 +1161,6 @@ button.git-pill[data-drop-target] {
   color: var(--muted);
 }
 
-/* A tree of changed files before Git answers, row for row as the tree draws them. */
 .git-tree-bones {
   display: flex;
   flex-direction: column;
@@ -1208,13 +1196,11 @@ button.git-pill[data-drop-target] {
   padding-top: var(--space-2);
 }
 
-/* A count not read yet, inline in the files header's line. */
 .git-files-count-bone {
   display: inline-block;
   vertical-align: middle;
 }
 
-/* A view's files in Code's sidebar: what they belong to, with the way back to the project's. */
 .git-files-header {
   display: flex;
   align-items: center;

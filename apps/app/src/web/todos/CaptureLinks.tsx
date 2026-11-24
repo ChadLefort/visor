@@ -86,11 +86,7 @@ const picked = (links: CapturedLinks, choice: LinkChoice): CapturedLinks => {
   return choice.kind === 'url' ? { ...links, urls: [...links.urls, choice.url] } : links;
 };
 
-/**
- * What a todo being written links, as chips inside quick capture, with the same Link menu the
- * details have: a ticket typed or picked, a project, chats and web links. Events link once the
- * todo exists, from its details. Linking starts nothing.
- */
+/** What a todo being written links, as chips inside quick capture with the same Link menu as the details. Events link once the todo exists. Linking starts nothing. */
 export const CaptureLinks: FC<CaptureLinksProps> = (props) => {
   const { links, disabled, onChange } = props;
   const { chips, conversations, ticket } = useChips(props);

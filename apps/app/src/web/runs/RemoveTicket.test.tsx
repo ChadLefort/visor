@@ -38,7 +38,6 @@ test('a Remove that leaves dev servers running says so in the dialog, and the ne
     },
   );
 
-  // The dialog loads the first time it opens.
   await user.click(await screen.findByRole('button', { name: 'Remove' }));
 
   expect(await screen.findByText(refusal)).toBeTruthy();
@@ -84,10 +83,6 @@ const STUDIO_RUN = {
 
 type Removable = { key: string; title: string; live: boolean; instance?: string };
 
-/**
- * The dialog over an orchestrator, with its run here as the dashboard lists it, the runs the
- * server would remove with it, and what Remove sent.
- */
 const removeOrchestrator = async (
   ticket: Ticket,
   here: Ticket | undefined,
@@ -131,7 +126,6 @@ test('runs that all finished go with the orchestrator unless the owner unticks t
     STUDIO_RUN,
   ]);
 
-  // The dialog for a conversation that split loads when it's needed.
   const box = await screen.findByRole('checkbox', { name: 'Remove its 2 runs too' });
 
   expect(box).toHaveProperty('checked', true);

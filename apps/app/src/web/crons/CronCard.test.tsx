@@ -78,7 +78,6 @@ const heldBackend = () => {
     return undefined;
   };
 
-  /** Waits for the backend to be asked `label`, then answers it. */
   const answer = async (label: string, outcome: 'ok' | 'fail' = 'ok') => {
     await waitFor(() => expect(held.map((entry) => entry.label)).toContain(label));
 

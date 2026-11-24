@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test as base } from '@visor/testing/browser.fixture';
 
-// Studio, another origin: its chat page has the way back its title links to, to the Mac's chat.
 const studioInstance = () => {
   const pages: string[] = [];
   let home = '';

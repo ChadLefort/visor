@@ -27,8 +27,6 @@ import '@/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-// The whole Code view on the test's backend, its first folder chosen as the route would, with a
-// stand-in for the app's navigation sheet on a phone.
 const App = () => {
   const folders = useQuery(codeFoldersOptions);
 

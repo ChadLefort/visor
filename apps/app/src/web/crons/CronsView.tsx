@@ -124,10 +124,8 @@ const SuggestedCrons: FC<SuggestedCronsProps> = ({ onCustomize }) => (
   </>
 );
 
-/** The crons a skeleton shows: about as many as an owner keeps. */
 const SKELETON_CRONS = 6;
 
-// The last run, as the first card's footer has it: its status and time, and Open chat.
 const RunSkeleton: FC = () => (
   <span className="cron-run">
     <Bone width={170} />
@@ -137,9 +135,8 @@ const RunSkeleton: FC = () => (
   </span>
 );
 
-// A card as it lands: a title and schedule over the switch, a prompt of a line or two, and the last
-// run beside Run now, Edit and Delete. The stacks keep each bone a whole line tall, and the schedule's
-// two parts wrap where the real ones do.
+// A card as it lands: the stacks keep each bone a whole line tall, and the schedule's two parts wrap
+// where the real ones do.
 const CronCardSkeleton: FC<{ index: number; height?: { blockSize: number } }> = ({
   index,
   height,
@@ -157,7 +154,6 @@ const CronCardSkeleton: FC<{ index: number; height?: { blockSize: number } }> = 
       </div>
       <Bone width={36} height={20} />
     </header>
-    {/* A short prompt takes a line, or two on a phone. */}
     <div className="cron-card-preview">
       <span className="skeleton-stack">
         <Bone width={lineWidth(index)} />
@@ -228,7 +224,6 @@ export const CronsView: FC = () => {
   const crons = saved.data ?? [];
   const filters = useCronFilters(crons);
   const [list, setList] = useState<HTMLUListElement | null>(null);
-  // Each card as tall as last time, a long prompt's wrapped preview and all.
   const heights = useRememberedHeights('bot:crons');
 
   useRememberHeights(

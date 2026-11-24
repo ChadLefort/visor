@@ -131,7 +131,6 @@ it('shows the instance the desktop window is on', () => {
 
   const html = render();
 
-  // Tower's badge draws its logo instead of its letter.
   expect(html).toMatch(/class="instance-badge"[^>]*>\s*<svg/);
 
   expect(html).toContain('background:#123456;color:#ffffff');

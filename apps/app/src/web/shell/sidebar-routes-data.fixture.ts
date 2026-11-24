@@ -156,8 +156,7 @@ const issue = (fields: Pick<JiraIssue, 'key' | 'summary' | 'status'>): JiraIssue
   ...fields,
 });
 
-// A handoff of each kind, a failing PR, a review request, a PR that only waits and tickets that
-// only wait.
+// A handoff of each kind, a failing PR, a review request, a PR that only waits and tickets that only wait.
 export const sidebarHandoffPulls: GithubPulls = {
   login: 'owner',
   authored: [
@@ -214,7 +213,6 @@ export const expectedRows = [
   'Remote approval',
 ];
 
-/** Two coloured projects, one with two chats running, for Working and the Projects banners. */
 const sidebarWorkingProjects: Required<Pick<Dashboard, 'projects' | 'chats'>> = {
   projects: [
     { path: '/fixture/bookshop', name: 'bookshop', color: 'blue', icon: 'code' },
@@ -274,10 +272,7 @@ const RUNNING = Array.from({ length: 12 }, (_, index) =>
 
 const LONG = 'a long run of words that keeps going well past the width of any phone';
 
-/**
- * Every kind of sidebar row at its widest: projects with a very long name and with 0, 1 and 12
- * chats running, pinned rows, a Needs you row with a long key, and long snoozed and archived rows.
- */
+/** Every kind of sidebar row at its widest, with long names, keys, snoozed and archived rows. */
 const sidebarCrowded: Required<Pick<Dashboard, 'projects' | 'chats' | 'pins'>> = {
   projects: [
     {
@@ -329,7 +324,6 @@ const sidebarCrowdedArchived = crowdedChat({
   archivedAt: '2026-01-02T00:00:00.000Z',
 });
 
-/** A Jira ticket waiting on approval, with a long project key and a long title. */
 const sidebarCrowdedTicket: Ticket = {
   ...generalTicket,
   key: 'MARMALADEX-12345',
@@ -339,10 +333,7 @@ const sidebarCrowdedTicket: Ticket = {
   status: 'approval',
 };
 
-/**
- * The dashboard the page shows, as its search asks: `empty`, `many`, `archived`, `calendar`, `stale`,
- * `working`, `crowded`.
- */
+/** The dashboard the page shows, as its search asks: `empty`, `many`, `archived`, `calendar`, `stale`, `working`, `crowded`. */
 export const sidebarRoutesData = (params: URLSearchParams) => {
   const empty = params.has('empty');
 

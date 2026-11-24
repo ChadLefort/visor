@@ -39,10 +39,7 @@ const Diff: FC<DiffProps> = ({ view, html }) =>
 const viewKey = (view: EditDiffView) =>
   view.kind === 'patch' ? view.patch : `${view.oldFile.contents}\u0000${view.newFile.contents}`;
 
-/**
- * An edit's diffs, drawn by the server in this device's theme so they open in color. A call still
- * running changes as it goes, so it's colored here, and so is an edit the server didn't draw.
- */
+/** Diffs the server drew in this device's theme; a running call or an edit it didn't draw is colored here. */
 export const EditDiff: FC<EditDiffProps> = ({ path, edits, patch, running = false }) => {
   const { theme, themeType } = useSyntaxTheme();
   const [coloredHere] = useState(running);

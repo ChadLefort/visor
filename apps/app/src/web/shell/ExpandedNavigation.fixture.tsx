@@ -77,7 +77,6 @@ client.setQueryData(['github', 'pulls'], {
   authored: [pull],
   reviewing: [{ ...pull, repository: 'example/api', number: 2, title: 'Review API fixture' }],
 });
-// Needs you as the server lists it, handoffs for the pull requests above included.
 await seedNeeds(client, cachedNeedsSources(client));
 client.setQueryData(['diff', 'local-fixture', 'working'], {
   snapshot: {

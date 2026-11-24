@@ -66,14 +66,9 @@ const currentStage = (ticket: Ticket) => {
   return step?.statusLabel ? `${step.label} · ${step.statusLabel}` : step?.label;
 };
 
-/** Other chats with news, which a phone's title opens the navigation sheet to switch to. */
 type Switcher = { onOpen: () => void; unseen: number };
 
-/**
- * Focus mode and phones drop the run header, so the conversation's heading names the item and its
- * stage, or for a chat another instance asked for with nothing else to say, where it came from, and
- * for a run, always.
- */
+/** Focus mode and phones drop the run header, so this heading names the item and its stage. */
 export const RunTitle = ({ ticket, switcher }: { ticket: Ticket; switcher?: Switcher }) => {
   const summary = (
     <span title={ticket.summary} data-run-title={ticket.key}>

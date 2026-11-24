@@ -557,7 +557,6 @@ button.summary-badge[data-pressed] {
   padding: 4px 10px;
 }
 
-/* Points the send arrow up. */
 .send-now-icon {
   rotate: -90deg;
 }

@@ -4,9 +4,6 @@ import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { pageBoxes, settledOn } from '@/web/panels/page-boxes.fixture';
 
-// Each GitHub list loads into the place its skeleton held: the header, tabs and filters from the
-// first visit, and the cards, rows and stacks once the list has loaded here before.
-
 const pull = (
   number: number,
   repository: string,
@@ -67,7 +64,6 @@ const run = (id: number, state: GithubRun['state']): GithubRun => ({
 
 const RUNS = [run(1, 'failed'), run(2, 'passed'), run(3, 'running')];
 
-/** The lists' reads, each answered once `held` lets them through. */
 const listsBackend = (pulls: GithubPulls, held?: Promise<void>) => async (request: Request) => {
   const { pathname } = new URL(request.url);
 
@@ -106,7 +102,6 @@ const open = async (
 
 const settled = (page: Page) => expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
 
-// Opens the tab held, records the skeleton, lets the reads through and records the list.
 const loadHeld = async (
   page: Page,
   openFixture: Parameters<typeof open>[1],
@@ -148,7 +143,6 @@ for (const width of [1280, 390])
         page,
         openFixture,
       }) => {
-        // The first visit loads the list, which this device then remembers.
         await fakeBackend(page, listsBackend(FULL));
         await open(page, openFixture, tab);
         await settled(page);
@@ -186,7 +180,6 @@ for (const width of [1280, 390])
 
       // The usual filters stand in until the list says which it has: state, repository and label.
       expect(loaded['.page-filters']).toEqual(loading['.page-filters']);
-      // The first card's heading stays put whatever the list holds.
       expect(loaded['.page-card'][0]?.slice(0, 3)).toEqual(loading['.page-card'][0]?.slice(0, 3));
     });
   });

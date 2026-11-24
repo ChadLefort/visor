@@ -30,7 +30,6 @@ type BranchActionsProps = { status: GitStatus; run: (action: GitAction) => unkno
 
 type BranchRowProps = BranchActionsProps;
 
-/** Pull, Push and Rebase onto the default branch, as the branch stands: a branch with all of it can't. */
 const BranchActions: FC<BranchActionsProps> = ({ status, run }) => {
   const { branch, upstream, defaultBranch, remotes } = status;
   const remote = upstream?.name.split('/')[0] ?? remotes[0];
@@ -63,7 +62,6 @@ const BranchActions: FC<BranchActionsProps> = ({ status, run }) => {
   );
 };
 
-/** The checked-out branch, opening where it stands against its upstream and the default branch. */
 export const BranchRow: FC<BranchRowProps> = ({ status, run }) => {
   const name = status.branch ?? `Detached at ${status.head?.slice(0, 7) ?? 'nothing'}`;
 
@@ -96,7 +94,6 @@ export const BranchRow: FC<BranchRowProps> = ({ status, run }) => {
                 )}
               </dl>
               {!status.upstream && <p>This branch has no upstream yet. Push sets one.</p>}
-              {/* The popover gives way to the action's own preview or toast. */}
               <BranchActions
                 status={status}
                 run={(action) => {

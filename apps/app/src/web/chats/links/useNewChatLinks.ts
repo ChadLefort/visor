@@ -13,10 +13,6 @@ import { repositoryName } from '@/web/repositories/RepositoryPicker';
 
 import { rememberFolder } from './folders';
 
-/**
- * Where a new chat works: a project's folder, a new worktree or one of its worktrees, or for a
- * chat outside projects, no folder or one the owner chose.
- */
 export type Place =
   | { kind: 'folder' }
   | { kind: 'worktree' }
@@ -25,7 +21,6 @@ export type Place =
 
 type DraftTicket = { key: string; summary?: string; fromWorktree?: true };
 
-/** The open pull request a worktree's branch has, among the owner's. */
 export const worktreePull = (pulls: GithubPull[], project: string, branch: string) =>
   pulls.find(
     (pull) =>
@@ -41,7 +36,6 @@ const seeded = (link?: string): NonNullable<ChatLink['links']> & { source?: Plan
   return parsed?.planningSource ? { source: parsed.planningSource } : (parsed?.links ?? {});
 };
 
-/** The request's folder and mode for where the chat works. */
 const placeRequest = (project: Project | undefined, place: Place) => {
   if (place.kind === 'existing' && project)
     return { folder: project.path, mode: 'worktree' as const, worktree: place.worktree.path };
@@ -80,7 +74,6 @@ const withWorktreeTicket = (tickets: DraftTicket[], key: string | undefined): Dr
   return key ? [{ key, fromWorktree: true }, ...picked] : picked;
 };
 
-/** Each ticket with what Jira says of it, and each pull request with what GitHub says. */
 const useLinkDetails = (tickets: DraftTicket[], urls: string[]) => {
   // Each is asked for once it's linked, as the page's other reads wait to be.
   const issues = useQueries({
@@ -130,7 +123,6 @@ const requestLinks = (tickets: ReturnType<typeof useLinkDetails>['tickets'], pul
     : undefined;
 };
 
-/** The tickets and pull requests a new chat starts with, as the owner picks and removes them. */
 const useDraftLinks = (link: string | undefined) => {
   const [tickets, setTickets] = useState(() => seededTickets(link));
   const [picked, setPicked] = useState(() => seededPulls(link));
@@ -212,7 +204,6 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
       links: requestLinks(details.tickets, urls),
       planningSource: draft.source,
     }),
-    /** Keeps a folder outside projects among the recent ones, once a chat starts there. */
     remember: () => {
       if (place.kind === 'chosen') rememberFolder(place.path, place.label);
     },
@@ -221,7 +212,6 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
 
 export type NewChatLinks = ReturnType<typeof useNewChatLinks>;
 
-/** What a new chat's folder chip, and a phone's + menu, call where it works. */
 export const placeLabel = (place: Place, project?: Project) => {
   switch (place.kind) {
     case 'existing':

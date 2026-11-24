@@ -11,7 +11,6 @@ type InstancesDialogProps = {
   children: ReactNode;
 };
 
-/** A dialog over Settings, Instances, like adding a phone or linking a Visor nearby. */
 export const InstancesDialog: FC<InstancesDialogProps> = ({
   isOpen = true,
   onClose,

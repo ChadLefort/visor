@@ -19,11 +19,9 @@ import { HomeProviders, homeRoutes, HomeShell } from './Home.fixture';
 type Options = NonNullable<Parameters<typeof homeBackend>[0]> & {
   /** The dashboard and Needs you are already in the cache, as when coming back to Home. */
   cached?: boolean;
-  /** How many cards Home shows once it has loaded; the default three without. */
   shown?: number;
 };
 
-// Hold a source to see Home while it loads; otherwise wait for everything to land.
 const open = async ({ cached = false, ...options }: Options = {}) => {
   const backend = homeBackend(options);
   const queryClient = testQueryClient();
@@ -46,7 +44,6 @@ const open = async ({ cached = false, ...options }: Options = {}) => {
       queryClient,
       routes: homeRoutes,
       handleRequest: backend.handleRequest,
-      // About noon, so today's events never cross midnight mid-test.
       timeZone: noonZone(),
     },
   );
@@ -241,7 +238,6 @@ it('holds Needs you on bones, not all clear, until the linked instances answer, 
 
   try {
     await open({ quiet: true, linked: true, linkedHeld });
-    // The dashboard has landed: the other cards know they're empty.
     await screen.findByText(EMPTY.todos);
     expect(screen.queryByText(EMPTY.today)).not.toBeNull();
     expect(region('Needs you').getAttribute('aria-busy')).toBe('true');
@@ -253,7 +249,6 @@ it('holds Needs you on bones, not all clear, until the linked instances answer, 
     ).toBe(true);
 
     release();
-    // Its key in its words, and the instance it's on as the row's mark.
     await waitFor(() => expect(within(region('Needs you')).queryByText('TEST-412')).not.toBeNull());
     expect(
       within(region('Needs you')).getAllByRole('img', { name: 'On GLaDOS' }).length,
@@ -294,13 +289,11 @@ it('holds Today on bones while the other calendars are first read, then shows th
   await screen.findByText(EMPTY.todos);
   expect(region('Today').getAttribute('aria-busy')).toBe('true');
   expect(screen.queryByText(EMPTY.today)).toBeNull();
-  // The briefing that already ran still shows under the bones.
   expect(within(region('Today')).queryByText('Morning briefing')).not.toBeNull();
 
   page.finishReading();
   await page.queryClient.invalidateQueries({ queryKey: DASHBOARD_KEY });
   await waitFor(() => expect(within(region('Today')).queryByText('Design review')).not.toBeNull());
-  // Needs you settles once its stream says the calendars are read too.
   await waitFor(() => expect(document.querySelector('[aria-busy], .bone')).toBeNull());
 });
 
@@ -314,15 +307,12 @@ it("shows Visor's own events at once while the other calendars are still read", 
 it('shows a cached dashboard at once, with no skeleton', async () => {
   const page = await open({ cached: true });
 
-  // Before any request is answered.
   expect(page.card('Needs you')?.textContent).toContain('Fix PROJ-1');
   expect(page.card('Today')?.textContent).toContain('Design review');
   expect(page.card('Todos')?.textContent).toContain('Water the plants');
   expect(document.querySelector('[aria-busy], .bone')).toBeNull();
 });
 
-// The owner's own Home as Customize Home saved it before the grid: the clock across the top, then
-// Working, the weather two columns wide and what needs them.
 const LAYOUT: HomeCard[] = [
   { id: 'clock', kind: 'clock', width: 3 },
   { id: 'working', kind: 'working' },
@@ -330,15 +320,12 @@ const LAYOUT: HomeCard[] = [
   { id: 'needs', kind: 'needs' },
 ];
 
-// Each card's title and its place on the grid, in the page's order.
 const laidOut = () =>
   [...document.querySelectorAll<HTMLElement>('.home-cards > .home-card')].map((card) => [
     card.querySelector('h2')?.textContent,
     card.style.gridArea,
   ]);
 
-// Rows of three columns of four cells, each at its kind's medium height: three for the clock and the
-// weather, six for a list.
 const PLACED = [
   ['Clock', '1 / 1 / span 3 / span 12'],
   ['Working', '4 / 1 / span 6 / span 4'],
@@ -351,7 +338,6 @@ it('places the cards Customize Home saved before the grid as Home showed them, i
 
   expect(laidOut()).toEqual(PLACED);
 
-  // What's running first, then the cron that runs next.
   const working = [...(page.card('Working')?.querySelectorAll('.home-rows > li') ?? [])];
 
   expect(working.map((row) => row.textContent)).toEqual([
@@ -389,7 +375,6 @@ it('says where the weather comes from without Home Assistant, and steps a card a
 
   const page = await open({ cards, shown: 2, off: ['calendar'], quiet: true });
 
-  // Today steps aside and the cards after it move up a place.
   expect(laidOut()).toEqual([
     ['Weather', '1 / 1 / span 3 / span 4'],
     ['Working', '1 / 5 / span 6 / span 4'],
@@ -413,7 +398,6 @@ it('holds the saved cards in their places with a skeleton while the dashboard lo
     const status = await screen.findByRole('status', { name: 'Loading Home' });
 
     expect(laidOut()).toEqual(PLACED);
-    // The clock needs nothing to load, so it tells the time at once.
     expect(status.querySelector('time')).not.toBeNull();
 
     release();
@@ -424,7 +408,6 @@ it('holds the saved cards in their places with a skeleton while the dashboard lo
   }
 });
 
-// The cards Home added with its grid, as large as they come.
 const NEW_KINDS: HomeCard[] = [
   { id: 'atlas', kind: 'server', x: 0, y: 0, w: 6, h: 6 },
   { id: 'busy', kind: 'containers', x: 6, y: 0, w: 6, h: 6 },
@@ -436,7 +419,6 @@ const NEW_KINDS: HomeCard[] = [
 it("shows a server's readings, the busiest containers and the weather's hours and days", async () => {
   const page = await open({ cards: NEW_KINDS, shown: 5, homeAssistant: true, servers: SERVERS });
 
-  // With no system named, the first Beszel lists.
   await waitFor(() => expect(region('Atlas').textContent).toContain('Up 12 days'));
   expect(
     within(region('Atlas'))
@@ -469,7 +451,6 @@ it("shows a server's readings, the busiest containers and the weather's hours an
   expect(within(days as HTMLElement).getAllByRole('listitem')).toHaveLength(7);
   expect(days?.textContent).toStartWith('Today');
 
-  // The weather now, as large as it comes, reads what it's like under the temperature.
   await waitFor(() =>
     expect(screen.getAllByRole('region', { name: 'Weather' }).at(-1)?.textContent).toContain(
       'Feels like60°',
@@ -515,7 +496,6 @@ it('points to Connectors when Beszel is not connected', async () => {
   );
 });
 
-// Needs you's rows at a size, with its link to the rest.
 const needsAt = async (box: Pick<HomeCard, 'w' | 'h'>) => {
   const page = await open({
     shown: 1,
@@ -578,7 +558,6 @@ it('keeps a row for the next event in a small Today card, under no more finished
     cards: [{ id: 'today', kind: 'today', x: 0, y: 0, w: 4, h: 3 }],
   });
 
-  // Three rows' room under the header is two lines: the meeting, then the latest finished cron.
   const rows = [...(page.card('Today')?.querySelectorAll('.home-rows > li') ?? [])];
 
   expect(rows.map((row) => row.textContent)).toEqual([

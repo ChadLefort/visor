@@ -14,10 +14,7 @@ const HINTS = {
 
 type AddPhoneDialogProps = { onClose: () => void };
 
-/**
- * A QR code for a phone to set itself up with: the page it opens hands out Visor's certificate and,
- * on an iPhone, a profile that adds Visor to the home screen. The choice only changes the hint.
- */
+/** The page the QR code opens hands out Visor's certificate and, on an iPhone, a profile that adds Visor to the home screen. */
 export const AddPhoneDialog: FC<AddPhoneDialogProps> = ({ onClose }) => {
   const phone = useAddPhone();
   const [kind, setKind] = useState<keyof typeof HINTS>('ios');

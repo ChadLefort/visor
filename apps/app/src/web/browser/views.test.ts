@@ -115,13 +115,11 @@ it("keeps a ticket's profile when its browser closes, and clears it once the tic
   syncDesktopBrowsers([closed], [], handlers, [], gone(), false);
   expect(cleared).not.toContain(profile);
 
-  // Opened again, in the same profile, then the ticket is removed.
   syncDesktopBrowsers([shown], [], handlers, [], gone(), false);
   expect(viewOf(key, 'tab').getAttribute('partition')).toBe(profile);
   syncDesktopBrowsers([], [], handlers, [], gone(key), false);
   expect(cleared.filter((name) => name === profile)).toHaveLength(1);
 
-  // It's cleared once, not on every sync after.
   syncDesktopBrowsers([], [], handlers, [], gone(key), false);
   expect(cleared.filter((name) => name === profile)).toHaveLength(1);
 });
@@ -152,7 +150,6 @@ it("clears a chat's own profile only once the board says it's gone, never on the
   syncDesktopBrowsers([shown], [], handlers, [], gone(key), false);
   expect(cleared).not.toContain(profile);
 
-  // Removed, it goes.
   syncDesktopBrowsers([], [], handlers, [], gone(key), false);
   expect(cleared).toContain(profile);
 });

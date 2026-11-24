@@ -46,7 +46,6 @@ const DevicePane = lazy(() =>
   import('@/web/devices/DevicePane').then((module) => ({ default: module.DevicePane })),
 );
 
-// The conversation's panel where there's no room for its column, with the same tabs.
 const RunPanelSheet = ({
   ticket,
   snapshot,
@@ -146,10 +145,7 @@ const useRunCommands = ({
   ]);
 };
 
-/**
- * The conversation's panel: a column it keeps open or closed, or in focus mode and without room for
- * the column one opened for now, which focus mode always starts without.
- */
+/** A column the panel keeps open or closed; in focus mode or without room for the column, one opened for now. */
 const useRunPanel = (zen: boolean, column: boolean, workspace: HTMLElement | null) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hidden, toggleHidden] = useDetailsHidden();
@@ -164,7 +160,6 @@ const useRunPanel = (zen: boolean, column: boolean, workspace: HTMLElement | nul
   const passing = zen || !column;
   const open = passing ? sheetOpen : !hidden;
 
-  // Opens a closed panel or closes an open one, sliding its column.
   const flip = () => {
     const change = passing ? () => setSheetOpen(!open) : toggleHidden;
 
@@ -387,7 +382,6 @@ const RunBody = ({ ticket, run, ...props }: RunBodyProps) => {
 
   return (
     <>
-      {/* Until the conversation's code is here, it's still opening. */}
       <Suspense fallback={opening}>
         <Conversation
           key={ticketKey}

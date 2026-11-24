@@ -18,7 +18,6 @@ import {
 import { AuthorAvatar } from './AuthorAvatar';
 import { graphQuery, statusQuery } from './git-api';
 
-// The commit's message, then who wrote it, when, and its id; HEAD is marked beside the message.
 const CommitOptionLines: FC<{ row: GitGraphRow }> = ({ row }) => (
   <>
     <Text slot="label">{row.subject}</Text>
@@ -43,7 +42,6 @@ type CommitPickerProps = {
   onPick: (id: string) => void;
 };
 
-/** The branch's commits, newest first, searched by id, message or author, to compare against. */
 export const CommitPicker: FC<CommitPickerProps> = ({
   target,
   triggerRef,

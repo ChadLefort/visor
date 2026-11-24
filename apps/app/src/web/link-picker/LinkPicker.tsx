@@ -21,16 +21,11 @@ const LinkSearch = lazy(() =>
 
 type LinkPickerProps = LinkSearchProps & {
   isDisabled?: boolean;
-  /** The button's look where it sits: a chip in a chip row, a header button over a running chat. */
   className: string;
   placement: PopoverProps['placement'];
 };
 
-/**
- * The one way to link anything: a dashed "+ Link" that searches whatever its place can link,
- * whether that's a chat's tickets, pull requests, todos and events or an item's chats. It stays open
- * while each row links or unlinks.
- */
+/** A dashed "+ Link" that searches whatever its place can link, and stays open while each row links or unlinks. */
 export const LinkPicker: FC<LinkPickerProps> = ({
   isDisabled,
   className,
@@ -75,7 +70,6 @@ const LinkPopover: FC<LinkPopoverProps> = ({ title, placement, search }) => (
 
 type LinkSheetProps = LinkSearchProps & { isOpen: boolean; onOpenChange: (open: boolean) => void };
 
-/** The same picker as a phone's bottom sheet with no "+ Link" of its own, for a + menu to open. */
 export const LinkSheet: FC<LinkSheetProps> = ({ isOpen, onOpenChange, ...search }) => (
   <DialogTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
     <LinkPopover title={linkTitle(search.offer)} placement="top" search={search} />

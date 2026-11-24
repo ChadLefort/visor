@@ -28,7 +28,6 @@ import {
   hugeRef,
 } from './git-graph.fixture';
 
-// The server's own answers for the demo's Aperture checkout, shared with its tests and the iPhone's.
 const SHARED = {
   status: GitStatusSchema.parse(fixtures.status),
   stopped: GitStatusSchema.parse(fixtures.stoppedStatus),
@@ -58,16 +57,12 @@ const avatarImage = (key: string) =>
         { headers: { 'Content-Type': 'image/svg+xml' } },
       );
 
-/** The shared status, or the one stopped on conflicts, with these changes. */
 export const fixtureStatus = (overrides: Partial<GitStatus> = {}, stopped = false): GitStatus => ({
   ...(stopped ? SHARED.stopped : SHARED.status),
   ...overrides,
 });
 
-/**
- * The server's answer for the filters asked: its search for the demo's third commit by SHA, its
- * focus on TEST-433, or Chell's commits alone. Other searches find nothing.
- */
+/** The server's answer for the filters asked: a SHA search, a TEST-433 focus, or Chell's commits. Other searches find nothing. */
 const smallGraph = (url: URL) => {
   const query = url.searchParams.get('query');
 
@@ -85,7 +80,6 @@ const smallGraph = (url: URL) => {
 
 const PAGE = 200;
 
-/** The huge repository's graph, laid out a page at a time as pages are asked for, in order. */
 const hugeGraph = () => {
   const pages: GitGraphRow[][] = [];
   let layout = graphLayout();
@@ -123,7 +117,6 @@ const hugeGraph = () => {
   };
 };
 
-// The server's search of the whole huge history by an id prefix, each match with its row.
 const hugeSearch = (query: string) => {
   const matches = Array.from({ length: HUGE_COMMITS }, (_, row) => row)
     .filter((row) => hugeCommit(row).id.startsWith(query))
@@ -155,7 +148,6 @@ const commitDetail = (id: string, huge: boolean) => {
   return { ...SHARED.commit, ...hugeCommit(hugeIndex(id)) };
 };
 
-/** The shared file's diff, as the file asked for. */
 const fileAt = (url: URL) => {
   const path = url.searchParams.get('path') ?? SHARED.file.path;
 
@@ -172,10 +164,7 @@ const preview = (action: GitAction): GitPreview =>
     alternatives: [],
   };
 
-/**
- * The chat's diff against a commit, as the server read it from 81458c8 to the working tree: for
- * that commit by any length of its id, and refused for one the checkout lacks.
- */
+/** The chat's diff against a commit, for any length of its id, refused for one the checkout lacks. */
 const compared = (url: URL) => {
   const scope = DiffScopeSchema.parse(url.searchParams.get('scope') ?? 'working');
   const id = isDiffScope(scope) ? scopeCommit(scope) : undefined;
@@ -191,11 +180,9 @@ const compared = (url: URL) => {
 };
 
 type GitBackendOptions = {
-  /** A repository of 100,000 commits and 2,000 refs in place of the demo's. */
   huge?: boolean;
   /** The first page asked for by cursor answers 409, as when the refs moved. */
   expireCursor?: boolean;
-  /** Stopped on conflicts, as the shared stopped status is. */
   stopped?: boolean;
   status?: Partial<GitStatus>;
 };
@@ -211,10 +198,7 @@ const moved = (status: GitStatus, from: 'staged' | 'unstaged', paths: string[]) 
   };
 };
 
-/**
- * The Git routes as the server answers them, for one checkout, from the server's shared fixtures.
- * `requests` keeps every preview, action, undo and ask, and `graphPages` every graph page served.
- */
+/** The Git routes as the server answers them; `requests` keeps every preview, action, undo and ask, and `graphPages` every page served. */
 export const gitBackend = ({
   huge = false,
   expireCursor = false,
@@ -254,7 +238,6 @@ export const gitBackend = ({
     [GIT_ROUTES.action.path]: (body) => act(GIT_ROUTES.action.body.parse(body)),
     [GIT_ROUTES.undo.path]: () => fixtures.results.done,
     [GIT_ROUTES.ask.path]: () => fixtures.ask,
-    // The server's answer for the ids it was asked about, and nothing for any others.
     [GIT_ROUTES.resolve.path]: (body) => {
       const known: Record<string, unknown> = fixtures.resolve.answer.commits;
 

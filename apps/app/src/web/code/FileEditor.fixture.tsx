@@ -60,7 +60,6 @@ editorHost.navigation.connect({
 
 const client = new QueryClient();
 
-// The conversations the browser test asks questions of.
 const conversation = (key: string, summary: string) => ({
   key,
   summary,
@@ -136,7 +135,6 @@ const CommandsReady = () => {
   return ready ? <div hidden data-commands-ready /> : null;
 };
 
-// The file as a query brings it, for what happens when it changes on disk.
 const Editor = () => {
   const [shown, setShown] = useState(file);
 

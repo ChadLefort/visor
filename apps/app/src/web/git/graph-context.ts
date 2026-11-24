@@ -12,15 +12,12 @@ export const pointOf = (element: Element | null): Point => {
   return { x: rect?.left ?? 0, y: rect?.bottom ?? 0 };
 };
 
-/** What a drop or a menu asks of the graph's popover: a choice, one action's preview, or a name. */
 export type GraphOffer = { at: Point; title: string } & (
   { options: GraphOption[] } | { action: GitAction } | { naming: (name: string) => GitAction }
 );
 
-/** The branches the graph focuses on, and how to add or take away one. */
 export type GraphFocus = { names: readonly string[]; toggle: (name: string) => void };
 
-/** What the graph's rows and labels share to take drops and open menus. */
 export type GraphContextValue = {
   status: GitStatus;
   dragging: Dragged | undefined;

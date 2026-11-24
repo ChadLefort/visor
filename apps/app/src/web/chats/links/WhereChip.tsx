@@ -85,7 +85,6 @@ const WorktreeRow: FC<WorktreeRowProps> = ({ worktree, project }) => {
 
 type PlaceMenuProps = { project?: Project; place: Place; onChange: (place: Place) => void };
 
-// A project's folder, a new worktree from main, or one it already has.
 const ProjectPlaces: FC<PlaceMenuProps & { project: Project }> = ({ project, place, onChange }) => {
   const worktrees = useQuery(worktreesOptions(project.path)).data ?? [];
 
@@ -145,7 +144,6 @@ const ProjectPlaces: FC<PlaceMenuProps & { project: Project }> = ({ project, pla
 };
 
 type WhereProps = PlaceMenuProps & {
-  /** A folder typed or picked, which the chip and a phone's sheet share. */
   folder: FolderChoice;
 };
 
@@ -167,7 +165,6 @@ const WherePopover: FC<WhereProps> = ({ project, place, onChange, folder }) => (
 
 type WhereChipProps = WhereProps & { isDisabled?: boolean };
 
-/** The composer's first chip: where a new chat works, from a menu that opens upward. */
 export const WhereChip: FC<WhereChipProps> = ({ isDisabled, ...where }) => {
   const { project, place, folder } = where;
   const trigger = useRef<HTMLButtonElement>(null);
@@ -209,7 +206,6 @@ export const WhereChip: FC<WhereChipProps> = ({ isDisabled, ...where }) => {
 
 type WhereSheetProps = WhereProps & { isOpen: boolean; onOpenChange: (open: boolean) => void };
 
-/** The same places as a phone's sheet with no chip of its own, for a + menu to open. */
 export const WhereSheet: FC<WhereSheetProps> = ({ isOpen, onOpenChange, ...where }) => (
   <MenuTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
     <WherePopover {...where} />

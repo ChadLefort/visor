@@ -35,7 +35,6 @@ export const useModelCatalog = (key: string) =>
     staleTime: 5 * 60_000,
   });
 
-/** A model, thinking level or fast mode picked for a chat, whole so it shows before Pi answers. */
 const AgentPickSchema = z.object({
   kind: z.enum(['model', 'thinking', 'fast']),
   model: ModelOptionSchema,
@@ -45,10 +44,7 @@ const AgentPickSchema = z.object({
 
 type AgentPick = z.infer<typeof AgentPickSchema>;
 
-/**
- * What the chat runs on with a choice laid over it; leaving fast out keeps what it was. The context
- * window is the model's, and another provider's usage limits go until the chat reports its own.
- */
+/** The chat's choice laid over what it runs on; the context window is the model's, and other providers' limits go until the chat reports its own. */
 const withChoice = (
   { providerUsage, ...agent }: AgentStatus,
   { model, thinkingLevel, fast }: Pick<AgentPick, 'model' | 'thinkingLevel' | 'fast'>,
@@ -72,12 +68,8 @@ const pickFailure = ({ kind, model, thinkingLevel, fast }: AgentPick) => {
   return `turn fast mode ${fast ? 'on' : 'off'}`;
 };
 
-/**
- * Picks a chat's model, thinking level and fast mode at once, for its next request as before, and
- * takes a refused pick back with a toast saying why. `show` lays the picks still on their way over
- * what the chat last reported, so its live updates can't undo them; each pick goes from what
- * `show` gave, so quick picks build on each other.
- */
+/** Picks model, thinking level and fast mode at once, taking a refused pick back with a toast.
+ * `show` lays pending picks over what the chat reported so live updates can't undo them. */
 export const useAgentPicks = (key: string) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['agent-settings', key],
@@ -123,7 +115,6 @@ export const useAgentPicks = (key: string) => {
   };
 };
 
-/** The models new chats, the default and voice can use: only those with a working login here. */
 export const availableModelCatalogOptions = queryOptions({
   queryKey: modelCatalogKey('available'),
   queryFn: ({ signal }) => call(models.models.available.$get(undefined, { init: { signal } })),
@@ -133,7 +124,6 @@ export const availableModelCatalogOptions = queryOptions({
 
 export const useAvailableModelCatalog = () => useQuery(availableModelCatalogOptions);
 
-/** The model a new chat starts on with a provider, or the default, and that account's limits. */
 export const chatAgentOptions = (provider?: string) =>
   queryOptions({
     queryKey: ['chat-agent', provider],
@@ -141,7 +131,6 @@ export const chatAgentOptions = (provider?: string) =>
       call(models['chat-agent'].$get({ query: { provider } }, { init: { signal } })),
   });
 
-/** A star put on a model or taken off, with its name to say which if that fails. */
 const FavoriteChangeSchema = z.object({
   provider: z.string(),
   modelId: z.string(),
@@ -151,10 +140,8 @@ const FavoriteChangeSchema = z.object({
 
 type FavoriteChange = z.infer<typeof FavoriteChangeSchema>;
 
-// Favorites are Visor's own, one set for every picker, so each shows the stars on their way.
 const FAVORITE_CHANGES = ['model-favorites'] as const;
 
-/** Favorites with these stars laid over them, as `provider/modelId`. */
 const applyFavorites = (favorites: readonly string[], changes: readonly FavoriteChange[]) =>
   changes.reduce<string[]>(
     (list, { provider, modelId, favorite }) => {
@@ -169,11 +156,7 @@ const applyFavorites = (favorites: readonly string[], changes: readonly Favorite
 const signedOut = (client: QueryClient) =>
   client.getQueryData<Session>(SESSION_KEY)?.authenticated === false;
 
-/**
- * Writes the favorites, as the server now has them, into every model list the page has read, each
- * by its own key and as the server lists them: those it shows or leaves out, in its order. Only a
- * cached answer that reads as a model list is touched.
- */
+/** Writes the favorites into every cached model list, in each list's own shape. */
 const writeFavorites = async (client: QueryClient, favorites: readonly string[]) => {
   const starred = new Set(favorites);
 
@@ -207,11 +190,7 @@ const writeFavorites = async (client: QueryClient, favorites: readonly string[])
     });
 };
 
-/**
- * Stars and unstars models at once, laid over `preferences`, and takes a star back with a toast if
- * the server refuses it. The server answers with the favorites, which go into every list read, so
- * none is read again.
- */
+/** Stars and unstars models, taking a star back with a toast if the server refuses it. */
 export const useModelFavorites = (
   key: string | undefined,
   preferences?: ModelPickerPreferences,

@@ -14,7 +14,6 @@ type PhoneChangesProps = {
   ticketKey: string;
 };
 
-/** A conversation's diff and nothing else, for the iPhone app's Changes to host under its own bar. */
 export const PhoneChanges: FC<PhoneChangesProps> = ({ ticketKey }) => {
   const client = useQueryClient();
   const [hosted] = useState(() => phoneDiff(client, ticketKey));

@@ -2,10 +2,6 @@ import type { GithubPull } from '@visor/shared/github';
 import type { JiraIssue } from '@visor/shared/jira-panel';
 import type { PlanningEvent, PlanningTodo } from '@visor/shared/planning';
 
-/**
- * What the link picker links: a Jira ticket, a pull request, a todo, an event, a chat, one of this
- * instance's projects by its folder, or a web link.
- */
 export type LinkChoice =
   | { kind: 'ticket'; key: string; summary?: string }
   | { kind: 'pull'; url: string; number: number }

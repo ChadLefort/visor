@@ -49,10 +49,8 @@ const SECTIONS = {
   'nav.previous-section': 'section-up',
 } as const;
 
-// A picker's prompt in normal mode, like the palette's or the code finder's.
 const PROMPT_NORMAL = `[${VIM_ATTRIBUTE.mode}="normal"]`;
 
-// A Vim box, or a picker's prompt, in normal mode.
 const VIM_NORMAL = `[${VIM_ATTRIBUTE.editor}="normal"]:not(${VIM_SELECTOR.pending}), ${PROMPT_NORMAL}`;
 
 const SECTION_ACTIONS = Object.keys(SECTIONS) as (keyof typeof SECTIONS)[];
@@ -73,8 +71,7 @@ const claimer = (event: KeyboardEvent) => () => {
   event.stopPropagation();
 };
 
-// A picker's prompt keeps Ctrl+J and Ctrl+K for its results, unless the prompt is a pane of its
-// own, like the palette's search field above its filters.
+// A picker's prompt keeps Ctrl+J and Ctrl+K for its results, unless the prompt is a pane of its own, like the palette's search field above its filters.
 const resultKey = (event: KeyboardEvent, target: Element) => {
   const prompt = target.closest(VIM_SELECTOR.mode);
 
@@ -107,15 +104,13 @@ const paneKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
   return true;
 };
 
-// Without tabs, H and L go back and forward, outside dialogs (a Git window too) and fields. Popover
-// menus never get here, since tabKey leaves them their keys.
+// Popover menus never reach this: tabKey leaves them their keys.
 const goesBack = (target: Element) => {
   const light = lightNode(target);
 
   return !isEditable(target) && light instanceof Element && !light.closest(MODAL);
 };
 
-// H and L switch tabs, outside text fields or from a picker's prompt in normal mode.
 const tabKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
   const tab = target.closest(POPOVER_LIST) ? undefined : readers.tab(event);
 
@@ -135,8 +130,7 @@ const tabKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
 
 type Movers = { collection?: Element; controls?: Element; page?: Element };
 
-// Rows step by focus, so j and k move without picking rows as a grid's arrow keys would, and cross
-// from one list or section into the next.
+// Rows step by focus, so j and k move without picking rows as a grid's arrow keys would, and cross from one list or section into the next.
 const move = (target: Element, motion: MotionKey, { collection, controls, page }: Movers) => {
   const columns = target.closest(VIM_SELECTOR.columns);
 
@@ -191,9 +185,8 @@ const navigate = (event: KeyboardEvent, target: Element, readers: Readers) => {
     claim();
 };
 
-// Where a real key press nobody has claimed goes. Autocomplete forwards the prompt's keys to its
-// list as synthetic events; only real presses are motions, or typing g, j or k into a picker would
-// move it instead.
+// Where a real key press nobody has claimed goes. Autocomplete forwards the prompt's keys to its list as synthetic
+// events; only real presses are motions, or typing g, j or k into a picker would move it instead.
 const pressTarget = (event: KeyboardEvent) => {
   const [target] = event.composedPath();
 
@@ -242,14 +235,9 @@ const readKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
   return true;
 };
 
-// Clicking, scrolling or focus leaving the pane a pane key landed in lifts the dim around it.
 const lift = (event: Event) => liftPane(event.type === 'focusin' ? event.target : undefined);
 
-/**
- * Vim keys while Vim mode is on: j, k, gg, G, { and } through a pane's rows across its lists and
- * sections, h, j, k and l across a row of controls, motions in menus, trees and a board's lanes,
- * scrolling on plain pages, and Ctrl+H/J/K/L between adjacent panes.
- */
+/** Vim keys while Vim mode is on: motions through a pane's rows, a row of controls, menus, trees and a board's lanes, scrolling on plain pages, and Ctrl+H/J/K/L between panes. */
 export const useVimNavigation = () => {
   const enabled = useVimPreference();
   const [readMotion] = useState(createMotionReader);

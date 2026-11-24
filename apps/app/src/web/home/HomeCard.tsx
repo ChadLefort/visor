@@ -37,10 +37,8 @@ export const HomeCard: FC<HomeCardProps> = ({
 
   const rows = cardHeight(size);
 
-  // On the grid it's as tall as its rows; stacked, as tall as what it shows, up to its rows, and
-  // while it waits on what it lists, as tall as it was last time, so the cards under it stay put.
-  // Marked a pane, so its list is part of it rather than a pane of its own, and Ctrl+J and Ctrl+K
-  // go on to the card above or below rather than to this card's header.
+  // A stacked card waiting on its list keeps its last height so the cards under it stay put.
+  // Marked a pane so Ctrl+J and Ctrl+K go to the card above or below, not this card's header.
   return (
     <section
       ref={setElement}
@@ -71,7 +69,6 @@ export const HomeCard: FC<HomeCardProps> = ({
 
 type ConversationLinkProps = {
   item: Ticket;
-  /** Where it opens, as the sidebar opens it (`chatView`). */
   view: keyof typeof ITEM_PATHS;
   children: ReactNode;
 };
@@ -96,7 +93,6 @@ type HomeEmptyProps = {
   ref?: Ref<HTMLDivElement>;
 };
 
-/** A card with nothing to list: its mark, a word and a line, centred where its rows would be. */
 export const HomeEmpty: FC<HomeEmptyProps> = ({ icon: Icon, title, detail, ref }) => (
   <div ref={ref} className="home-empty-state" tabIndex={ref ? -1 : undefined}>
     <span className="home-empty-state-mark" aria-hidden="true">

@@ -6,10 +6,6 @@ import { useOwnWindow } from '@/web/shared/desktop-bridge';
 
 import { ABOUT, LINKED_PANE_ABOUT } from './browser-words';
 
-/**
- * Browser while Settings loads: its words as they are, with bones for the address and its help, and
- * the linked pane's switch where this window offers it.
- */
 export const BrowserBones: FC = () => (
   <fieldset className="settings-section">
     <legend>Browser</legend>

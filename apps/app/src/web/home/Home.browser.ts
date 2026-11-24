@@ -13,11 +13,9 @@ test.use({ timezoneId: noonZone() });
 
 type HomeOptions = Omit<NonNullable<Parameters<typeof homeBackend>[0]>, 'todos'> & {
   width?: number;
-  /** How many cards Home shows once it has loaded; the default three without. */
   shown?: number;
 };
 
-// Hold the dashboard to see Home while it loads; otherwise wait for it to land.
 const open = async (
   page: Page,
   openFixture: (entry: URL) => Promise<void>,
@@ -93,7 +91,6 @@ type RowLayout = {
   endWhole: boolean;
 };
 
-// Where each Needs you row puts its detail, like "Waiting for approval · TEST-428", against its title.
 const needsYouRows = async (page: Page): Promise<RowLayout[]> => {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
@@ -206,8 +203,6 @@ for (const width of [1280, 390]) {
     expect(rows.filter((row) => row.truncated && !row.wrapped)).toEqual([]);
     expect(rows.filter((row) => row.truncated !== row.titleTooWide)).toEqual([]);
 
-    // A short ticket keeps its detail beside it, and the long todo's goes underneath; on a wide
-    // screen its title then fits whole.
     expect(rows.find((row) => row.title === 'Fix PROJ-4')).toMatchObject({ wrapped: false });
     expect(
       rows.find((row) => row.title.endsWith('Renew the passport before the summer trip')),
@@ -237,7 +232,6 @@ test("picking a linked instance's item from All says when that instance does not
   await open(page, openFixture, { linked: true });
   await page.getByRole('button', { name: /^All/ }).click();
 
-  // The menu has room, so its line names the instance in full beside its badge.
   const item = page.getByRole('menuitem').filter({ hasText: 'TEST-412' });
   const named = item.locator('.instance-name');
 
@@ -316,7 +310,6 @@ for (const width of [1440, 390, 320])
 
 type Boxes = Record<'.home-weather' | '.home-summary' | '.home-card', number[][]>;
 
-// Where the weather and summary lines and each card sit, rounded to the pixel.
 const boxes = (page: Page): Promise<Boxes> =>
   page.evaluate(() => {
     const place = (selector: string) =>
@@ -343,14 +336,12 @@ const expectNoShift = (loading: Boxes, loaded: Boxes) => {
   expect(loaded['.home-card']).toEqual(loading['.home-card']);
 };
 
-// Once the fonts are in and what Home showed is kept, as a visit that settles keeps it.
 const settle = (page: Page) =>
   page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
 
-/** Opens Home again, holding the dashboard until the returned release, as a slow server would. */
 const reloadHeld = async (page: Page) => {
   const { promise: held, resolve: release } = Promise.withResolvers<void>();
 
@@ -464,7 +455,6 @@ const fullNeeds = Array.from({ length: 5 }, (_, index) => ({
   dueAt: new Date(Date.now() - (10 + index) * MINUTE).toISOString(),
 }));
 
-// The greeting, and each card's place and size, to the pixel.
 const block = (page: Page) =>
   page.evaluate(() =>
     ['.new-chat-splash h1', '.home-card'].flatMap((selector) =>
@@ -503,7 +493,6 @@ for (const width of [1440, 1024])
         } else await expect(page.getByText('All clear')).toBeVisible();
 
         expect(await block(page)).toEqual(loading);
-        // Whatever they hold fits inside them.
         expect(
           await page
             .locator('.home-card')
@@ -514,7 +503,6 @@ for (const width of [1440, 1024])
       }
     });
 
-// Each card's rows from the top of the card: where each starts and how tall it is.
 const rowPlaces = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('.home-card')].map((card) => {
@@ -619,7 +607,6 @@ test('on a phone, a return visit holds each card and the summary where they last
   page,
   openFixture,
 }) => {
-  // Nothing of this instance's own needs the owner, so Needs you and the summary wait on GLaDOS.
   await open(page, openFixture, { width: 390, quiet: true, linked: true });
   await expect(page.getByText('TEST-412', { exact: true })).toBeVisible();
   await settle(page);
@@ -706,7 +693,6 @@ test('with Vim on, the cards are panes that Ctrl+H and Ctrl+L cross and j and k 
   await page.keyboard.press('j');
   await expect(focused).not.toHaveText(row);
 
-  // The cards sit side by side or stacked, as the width allows.
   const beside = await page.evaluate(() => {
     const [a, b] = document.querySelectorAll('.home-card');
 
@@ -742,14 +728,12 @@ for (const width of [390, 1280]) {
 
       if (!box || !mark) throw new Error(`${card} or its mark has no box.`);
 
-      // Centred across the card, and below the header rather than up against it.
       expect(Math.abs(mark.x + mark.width / 2 - (box.x + box.width / 2))).toBeLessThan(2);
       expect(mark.y - box.y).toBeGreaterThan(60);
     }
   });
 }
 
-// The clock across the top, then Needs you two columns wide, Working and Todos.
 const CUSTOM: HomeCard[] = [
   { id: 'clock', kind: 'clock', width: 3 },
   { id: 'needs', kind: 'needs', width: 2 },
@@ -786,7 +770,6 @@ for (const width of [1440, 1024, 780, 700, 390])
 
     expect(overflow).toEqual([0, 0]);
     expect(cards.every((card) => card.left >= grid.left && card.right <= grid.right)).toBe(true);
-    // The clock takes the whole row, however wide the grid is.
     expect(cards[0]?.width).toBe(grid.width);
 
     // With less than 752px for them the cards stack full width; wider, Working takes a third.
@@ -796,7 +779,6 @@ for (const width of [1440, 1024, 780, 700, 390])
 
 type Placed = { title: string; left: number; top: number; width: number; height: number };
 
-// Each card's title and box against the grid's corner, in the page's order, and the grid's width.
 const placed = (page: Page) =>
   page.locator('.home-cards').evaluate((grid) => {
     const origin = grid.getBoundingClientRect();
@@ -842,8 +824,6 @@ test('lays a Home saved before the grid on 12 columns, as Home showed it, at 128
 
   const { width, cards } = await placed(page);
 
-  // The clock across the top, three rows tall; Needs you two thirds wide, Working and Todos a
-  // third, six rows each, under it.
   expect(cards.map(({ title }) => title)).toEqual(['Clock', 'Needs you', 'Working', 'Todos']);
   expectAt(cards[0], cellsAt(width, [0, 0, 12, 3]));
   expectAt(cards[1], cellsAt(width, [0, 3, 8, 6]));
@@ -851,8 +831,6 @@ test('lays a Home saved before the grid on 12 columns, as Home showed it, at 128
   expectAt(cards[3], cellsAt(width, [0, 9, 4, 6]));
 });
 
-// A Home laid out on the grid, saved in another order than it reads: Todos first across the top
-// right, Needs you to its left, then Today under both.
 const BOXED: HomeCard[] = [
   { id: 'today', kind: 'today', x: 0, y: 6, w: 12, h: 3 },
   { id: 'todos', kind: 'todos', x: 6, y: 0, w: 6, h: 6 },
@@ -871,7 +849,6 @@ test('Tab and Vim go through the cards in reading order, not the order they were
   expectAt(cards[1], cellsAt(width, [6, 0, 6, 6]));
   expectAt(cards[2], cellsAt(width, [0, 6, 12, 3]));
 
-  // Tab from the page's start: each card's links in turn.
   const seen: string[] = [];
 
   await page.locator('.new-chat-splash h1').click();
@@ -925,7 +902,6 @@ test('stacks the same layout on a phone in reading order, each card no taller th
 
   expect(cards.every((card, index) => Math.round(card.height) <= (most[index] ?? 0))).toBe(true);
   expect(cards.every((card) => card.left === 0 && Math.abs(card.width - width) < 0.6)).toBe(true);
-  // One under another, 16px apart.
   expect(
     cards.every((card, index) => {
       const above = cards[index - 1];
@@ -935,7 +911,6 @@ test('stacks the same layout on a phone in reading order, each card no taller th
   ).toBe(true);
 });
 
-// One card of every kind, the weather's three ways.
 const KINDS: HomeCard[] = [
   { id: 'needs', kind: 'needs' },
   { id: 'today', kind: 'today' },
@@ -949,7 +924,6 @@ const KINDS: HomeCard[] = [
   { id: 'busy', kind: 'containers' },
 ];
 
-// Every kind stacked down the grid, each at the size `sized` gives it.
 const stacked = (sized: Sized) => {
   let y = 0;
 
@@ -963,7 +937,6 @@ const stacked = (sized: Sized) => {
   });
 };
 
-// Whether anything a card shows reaches past its padding, down or across.
 const overflowing = (page: Page) =>
   page.locator('.home-card').evaluateAll((cards) =>
     cards.flatMap((card) => {
@@ -1045,7 +1018,6 @@ test('stacked on a phone, an empty card of every kind still shows what it says',
       states.map((state) => Math.round(state.getBoundingClientRect().height)),
     );
 
-  // Needs you, Today, Todos, the weather three ways, the server and the containers.
   expect(empty.length).toBeGreaterThanOrEqual(8);
   // Tall enough for its words at least, as its container queries count them, and its mark too where
   // its rows have room.
@@ -1054,7 +1026,6 @@ test('stacked on a phone, an empty card of every kind still shows what it says',
   expect(await overflowing(page)).toEqual([]);
 });
 
-// A touch phone, whose rows are at least 44px tall.
 test.describe('on a touch phone', () => {
   test.use({ hasTouch: true, isMobile: true });
 

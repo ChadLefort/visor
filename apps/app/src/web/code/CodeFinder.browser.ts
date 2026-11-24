@@ -7,7 +7,6 @@ import { FILES, finderProject } from './code-finder-server.fixture';
 
 type Project = Awaited<ReturnType<typeof finderProject>>;
 
-// A real folder behind the real code routes, and the finder over it with these tabs open.
 const test = base.extend<{ tabs: string[]; project: Project }>({
   tabs: [[], { option: true }],
   project: [
@@ -47,8 +46,6 @@ const settled = async (page: Page) =>
 
 const searchField = (page: Page) => page.locator('.finder-prompt input').first();
 
-// Typed into the search once it has focus, so no key goes elsewhere, and done once that search
-// has finished.
 const typeQuery = async (page: Page, query: string) => {
   await expect(page.locator('.finder-prompt input:focus')).toHaveCount(1);
   await page.keyboard.type(query);
@@ -56,7 +53,6 @@ const typeQuery = async (page: Page, query: string) => {
   await expect.poll(() => settled(page)).toBe(true);
 };
 
-// Each row's text, with what's replaced marked, once the finished search says that.
 const rowsAre = (page: Page, expected: string[]) =>
   expect
     .poll(async () =>
@@ -91,21 +87,16 @@ const result = (page: Page, expected: string) =>
     .poll(async () => (await texts(page, '.finder-replace-result[role="status"]')).join(''))
     .toMatch(new RegExp(`^${RegExp.escape(expected)}`));
 
-// The Replace field's count, once the search it counts has finished.
 const replaceCount = (page: Page) =>
   expect.poll(async () =>
     (await settled(page)) ? (await texts(page, '.finder-prompt .finder-count')).at(-1) : undefined,
   );
 
-// Rows from the query before stay up while the next one loads, and can look just the same, and
-// Replace waits for what it would change to land. So Enter goes once the button is ready, as a
-// person would see it, rather than on rows or a count that may still be the last query's.
 const pressReplace = async (page: Page) => {
   await expect(page.locator('.finder-prompt .button-primary:not(:disabled)')).toBeAttached();
   await page.keyboard.press('Enter');
 };
 
-// Space s r from outside any field, then the search and the replacement.
 const startReplace = async (page: Page, query: string, replacement: string) => {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await typeSequence(page, ' sr');
@@ -142,7 +133,6 @@ test('The toggle key takes the highlighted match out and moves on', async ({ pag
   await startReplace(page, 'name:', 'who:');
   await replaceCount(page).toBe('2 in 1 file');
 
-  // The file row first, then its first match.
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Alt+x');
   await replaceCount(page).toBe('1 in 1 file');
@@ -280,7 +270,6 @@ test("A preview that's still reading its file holds the preview's place, with no
 
   const preview = page.locator('.finder-preview');
 
-  // The path line, and where the file's lines start under it.
   const places = () =>
     preview.evaluate((element) =>
       ['.finder-preview-path', '.code-file'].map((selector) =>

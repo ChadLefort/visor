@@ -137,7 +137,6 @@
   flex: 1;
   min-width: 0;
 }
-/* Needs you keeps its height until the view's list below is down to its minimum. */
 .sidebar-priority {
   flex: 0 1 auto;
   min-height: 0;
@@ -358,7 +357,6 @@
   margin-bottom: var(--space-2);
   padding-inline: var(--space-3);
 }
-/* Needs you's Jira and GitHub rows lead with what to do; why sits under it, in sentence case. */
 .needs-you-action {
   font-weight: 600;
 }
@@ -414,7 +412,6 @@
   gap: var(--space-2);
 }
 .jira-candidate-error,
-/* A quiet notice, like the app's others, so an empty list doesn't read as a heading. */
 .jira-candidates-empty {
   align-items: center;
   margin: var(--space-1) var(--space-2) var(--space-2);
@@ -433,7 +430,6 @@
 .jira-candidates-empty {
   color: var(--muted);
 }
-/* A row with a control at its end, like Snoozed's Unsnooze, keeps its lines to the left of it. */
 .sidebar .ticket-item[data-trailing] {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--space-1);
@@ -468,19 +464,16 @@
   display: flex;
   flex-direction: column;
 }
-/* The room a list took when it last showed, with as many rows as it had. */
 .sidebar-skeleton-room {
   flex-shrink: 0;
   overflow: hidden;
 }
-/* The top bar's project before the dashboard names it: a bone as wide as the folder's name. */
 .breadcrumbs .topbar-project-bone {
   color: transparent;
   white-space: nowrap;
   cursor: default;
   user-select: none;
 }
-/* Rows still on their way sit under those that landed as one list, until the last read answers. */
 .sidebar-priority .priority-list:has(~ .needs-pending) {
   margin-bottom: 0;
 }

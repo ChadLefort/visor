@@ -24,10 +24,7 @@ const show = (tab: string | number) => {
 
 type RunPanelProps = { ticket: Ticket; snapshot?: ConversationSnapshot; dashboard?: Dashboard };
 
-/**
- * The conversation's one panel on the right, as a column or a sheet: its details, and for a
- * conversation with a checkout its Git's changes and history, each a tab. Git loads only on its tabs.
- */
+/** The panel on the right, as a column or a sheet; Git loads only on its tabs. */
 export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => {
   const { tab } = use(RunPanelContext);
   const coding = hasRepository(ticket);

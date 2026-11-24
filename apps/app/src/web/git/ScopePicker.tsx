@@ -17,10 +17,6 @@ type ScopePickerProps = {
 
 const PICK_COMMIT = 'pick-commit';
 
-/**
- * What a chat's changes compare with: the named comparisons, the commit picked when there is one,
- * and a way to pick another. Git's panel and the Git window's diff both show it.
- */
 export const ScopePicker: FC<ScopePickerProps> = ({ ticketKey, scope, onScope }) => {
   const trigger = useRef<HTMLButtonElement>(null);
   const [picking, setPicking] = useState(false);

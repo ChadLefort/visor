@@ -86,7 +86,6 @@ test('Settings lists connected providers with their accounts, the rest as tiles,
 
   const add = screen.getByRole('region', { name: 'Add a provider' });
 
-  // Every other provider is a tile here, with no More.
   expect(within(add).getAllByRole('listitem')).toHaveLength(4);
   expect(screen.queryByRole('button', { name: /More providers/ })).toBeNull();
   expect(within(add).getByRole('button', { name: 'Add a key for Fireworks' })).toBeTruthy();

@@ -55,7 +55,6 @@ const CLOSED = 'Status: Closed. Change status';
 
 const STATUS_ACTIONS = ['ready', 'draft', 'close', 'reopen'];
 
-// The lists and tickets a pull shows in, which a change to it refreshes.
 const LISTS = [
   ['github', 'pulls'],
   ['github', 'search', 'draft'],
@@ -122,13 +121,11 @@ const backend = (data: GithubPullDetail) => {
     return undefined;
   };
 
-  /** Answers the oldest status change GitHub is working on, once it has been asked. */
   const answer = async (outcome: 'ok' | 'fail' = 'ok') => {
     await waitFor(() => expect(held.length).toBeGreaterThan(0));
     held.shift()?.(outcome);
   };
 
-  /** Answers the oldest held read. */
   const answerRead = async () => {
     await waitFor(() => expect(reads.length).toBeGreaterThan(0));
     reads.shift()?.();
@@ -167,7 +164,6 @@ const openPull = async (data = detail()) => {
   const merge = () =>
     within(aside()).queryByRole<HTMLButtonElement>('button', { name: 'Squash and merge' });
 
-  // The status menu clicks one of its items, as a pointer does.
   const choose = async (name: string, option: string) => {
     const trigger = status(name);
 
@@ -188,7 +184,6 @@ const openPull = async (data = detail()) => {
 // How the menu and sidebar button fit, the phone sheets and where keyboard focus lands in the menu
 // are in PullReady.browser.ts.
 
-// A refused change says so in an error toast, with GitHub's reason under it.
 const refused = (title: string, detail: string) =>
   waitFor(() => {
     const found = Object.values(toastViews.getState()).find((view) => view.title === title);
@@ -231,7 +226,6 @@ it('goes back to a draft when GitHub refuses, saying so, and can be tried again'
   expect(f.status(DRAFT)).not.toBeNull();
   expect(f.data.pull.draft).toBe(true);
 
-  // The toast's Try again asks GitHub for the same change.
   const { action } = failed;
 
   if (!action) throw new Error('The toast offers no Try again.');

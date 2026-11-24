@@ -59,7 +59,6 @@ const bodyStream = (): typeof ReadableStream => {
   return typeof made === 'function' ? (made as typeof ReadableStream) : ReadableStream;
 };
 
-// Needs you's stream over `sources`: the answer at once, and again whenever it changes.
 const streamNeeds = (sources: Sources, timeZone: string | null) => {
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -100,10 +99,7 @@ const streamNeeds = (sources: Sources, timeZone: string | null) => {
   );
 };
 
-/**
- * Answers `GET /api/needs` and its stream with the server's own rules over `sources`, read when
- * they're asked, and leaves any other request alone.
- */
+/** Answers `GET /api/needs` and its stream with the server's own rules over `sources`, leaving other requests alone. */
 export const answerNeeds = async (request: Request, sources: Sources) => {
   const url = new URL(request.url);
   const timeZone = url.searchParams.get('timeZone');
@@ -117,10 +113,7 @@ export const answerNeeds = async (request: Request, sources: Sources) => {
   return Response.json(await readNeeds(await sources(), timeZone));
 };
 
-/**
- * Gives every Needs you read the server's answer over `sources` from the start, for a render that
- * can't wait for a request, like a static one.
- */
+/** Gives every Needs you read the server's answer over `sources` from the start, for a render that can't wait for a request. */
 export const seedNeeds = async (client: QueryClient, sources: NeedsSources) =>
   client.setQueryDefaults(NEEDS_KEY, {
     initialData: await readNeeds(sources, browserTimeZone()),

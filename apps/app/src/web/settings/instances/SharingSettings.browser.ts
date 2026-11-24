@@ -38,7 +38,6 @@ const outgoing = {
   state: 'confirm',
 };
 
-// Settings, Instances with sharing on and two Visors nearby, recording what it sends.
 const openInstances = async (page: Page, openFixture: OpenFixture, sent: [string, unknown][]) => {
   let view = sharing;
   let pairing: object = {};

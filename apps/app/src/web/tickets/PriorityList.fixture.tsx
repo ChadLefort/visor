@@ -64,7 +64,6 @@ const waiting: Ticket[] = [
   },
 ];
 
-/** GLaDOS's own chat, waiting on the owner there. */
 const linked: RemoteItem[] = [
   {
     key: 'chat-cart',

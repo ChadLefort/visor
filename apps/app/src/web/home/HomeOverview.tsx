@@ -73,10 +73,8 @@ const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
 };
 
 /**
- * Under the new chat's greeting: the weather from Home Assistant, a line on the day, and the cards
- * the owner picked in Customize Home, in their places on Home's grid. A line with nothing to say
- * takes no room, and the skeleton holds the lines and stacked cards' heights Home last showed, so
- * a visit like the last one doesn't jump; Today and Todos follow their views being turned off.
+ * Under the new chat's greeting: weather, a line on the day and the cards picked in Customize Home.
+ * The skeleton holds the heights Home last showed so a visit like the last one doesn't jump.
  */
 export const HomeOverview: FC = () => {
   const { data, isPending } = useDashboard();
@@ -84,7 +82,6 @@ export const HomeOverview: FC = () => {
   const { needs, today } = sources;
   const { shown, hidden } = useShownHomeCards();
 
-  // Until the dashboard arrives the cards would say there's nothing, so they hold their places.
   if (isPending) return <HomeSkeleton cards={shown} hidden={hidden} />;
 
   if (!data) return null;

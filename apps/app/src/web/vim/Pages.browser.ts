@@ -72,7 +72,6 @@ const openPage = async (
 
 const focusOn = (page: Page, selector: string) => page.locator(selector).first().focus();
 
-/** Waits for focus inside what the selector, or any of a list of them, names. */
 const focusInside = (page: Page, selector: string) =>
   expect(
     page.locator(

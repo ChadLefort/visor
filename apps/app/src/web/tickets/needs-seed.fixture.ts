@@ -15,10 +15,7 @@ const agentRow = (item: Dashboard['tickets'][number]): NeedRow => ({
   source: { kind: 'item', item },
 });
 
-/**
- * Answers every Needs you read in a fixture page with the dashboard's agents that wait on the owner,
- * for a page that shows rows without a backend to ask. Handoffs and linked instances need one.
- */
+/** Answers every Needs you read in a fixture page with the dashboard's waiting agents; handoffs and linked instances need a backend. */
 export const seedAgentNeeds = (client: QueryClient, dashboard: Dashboard) => {
   const answer: Needs = {
     rows: priorityItems(dashboard).waiting.map(agentRow),

@@ -16,10 +16,7 @@ type DiffState = {
   refetch: () => Promise<unknown>;
 };
 
-/**
- * The comments placed on the diff's lines, as cards or as markers when the iPhone app hosts the diff. The app
- * hears what the diff shows, and can compare another way or read it again.
- */
+/** The comments placed on the diff's lines, as cards or, when the iPhone app hosts the diff, as markers. */
 export const useDiffThreads = (phone: PhoneDiff | undefined, state: DiffState) => {
   const { folder, scope, files, unavailable, comments, setScope, refetch } = state;
   const refresh = useEffectEvent(() => refetch());
@@ -31,7 +28,6 @@ export const useDiffThreads = (phone: PhoneDiff | undefined, state: DiffState) =
 
   useEffect(() => phone?.show(scope, files, unavailable), [phone, scope, files, unavailable]);
 
-  // The comments are placed anew each render; the app only hears what changed.
   useEffect(() => {
     if (folder) phone?.showComments(folder, comments);
   }, [phone, folder, comments]);

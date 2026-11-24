@@ -207,14 +207,12 @@ const ModelGroup = ({
 
 type MetersProps = { ticketKey: string; agent: Agent };
 
-// How full the context and the account's limits are: rings in a phone composer's chips, segments
-// elsewhere.
+// Rings in a phone composer's chips, segments elsewhere.
 const Meters = ({ ticketKey, agent }: MetersProps) => {
   const context = contextText(agent.context);
   const percent = contextPercent(agent.context);
   const [contextOpen, setContextOpen] = useState(false);
 
-  // `/context` opens the same details the segment does.
   useCommands([
     { id: 'context', label: 'Show context', icon: Gauge, run: () => setContextOpen(true) },
   ]);

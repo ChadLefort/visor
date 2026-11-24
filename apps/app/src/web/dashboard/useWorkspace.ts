@@ -138,10 +138,8 @@ export const useWorkspace = () => {
       ? requestedKey
       : '';
 
-  // Development's items are tickets; the other item views' are chats.
   const chatView = carriesItem(view) && view !== 'conversation';
 
-  // A chat is only open when one is chosen; Development falls back to the newest ticket.
   const selected = chatView ? chatKey : (requestedKey ?? dashboard.data?.tickets[0]?.key ?? '');
   const panel = Boolean(viewById(view).panel);
   const zen = focus && !panel;

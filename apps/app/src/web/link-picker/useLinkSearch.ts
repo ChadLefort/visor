@@ -37,7 +37,6 @@ const nearestEvents = (events: PlanningEvent[]) => {
   return events.toSorted((a, b) => distance(a) - distance(b));
 };
 
-/** Events for the link picker, read only when it offers them. */
 const useEvents = (enabled: boolean) => {
   const events = useQuery({
     ...calendarEventsOptions(eventRange()),
@@ -50,17 +49,13 @@ const useEvents = (enabled: boolean) => {
   return { events: nearestEvents(listed), searching: enabled && events.isPending };
 };
 
-// A Jira key typed in any case, as Jira writes it.
 const typedKey = (term: string) => {
   const key = term.toUpperCase();
 
   return JIRA_KEY.test(key) ? key : '';
 };
 
-/**
- * Pull requests for what's typed: every one whose title or branch names a typed Jira key, so a
- * ticket's PRs can all be linked at once, or else a search's first few.
- */
+/** Every pull request naming a typed Jira key, so a ticket's PRs link together, else a search's first few. */
 const usePullSearch = (searched: string, withPulls: boolean) => {
   const key = withPulls ? typedKey(searched) : '';
 
@@ -77,10 +72,7 @@ const usePullSearch = (searched: string, withPulls: boolean) => {
     : { pulls: found.data?.slice(0, SUGGESTED), fetching: found.isFetching };
 };
 
-/**
- * Tickets and pull requests, when the picker offers them: the board and your PRs, or a search's.
- * Without `pulls` it asks GitHub nothing.
- */
+/** Without `pulls`, GitHub is asked nothing. */
 const useWorkSearch = (query: string, enabled: boolean, withPulls: boolean) => {
   const [term] = useDebouncedValue(query.trim(), { wait: SEARCH_WAIT });
   const searched = enabled && term.length >= SEARCH_MIN ? term : '';
@@ -99,16 +91,12 @@ const useWorkSearch = (query: string, enabled: boolean, withPulls: boolean) => {
   return { tickets, pulls, searching: working };
 };
 
-/** This instance's projects, from the dashboard, when the picker offers them. */
 const useProjects = (enabled: boolean) =>
   useDashboardPart((dashboard) => dashboard.projects, enabled).data ?? [];
 
 type SearchOffer = { work: boolean; pulls: boolean; events: boolean; projects: boolean };
 
-/**
- * What the link picker searches beyond its place's own lists: tickets, pull requests, events and
- * projects. It asks only for what `offer` names; `linkGroups` shows only those kinds.
- */
+/** Searches only the kinds `offer` names; `linkGroups` shows only those. */
 export const useLinkSearch = (query: string, offer: SearchOffer) => {
   const work = useWorkSearch(query, offer.work, offer.pulls);
   const events = useEvents(offer.events);

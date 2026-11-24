@@ -9,7 +9,6 @@ import * as z from 'zod/mini';
 import { type LinkChoice, type LinkKind, type PullResult, type TicketResult } from './link-choice';
 import { type ChatResult, type LinkOffer, offered, type TodoResult } from './offer';
 
-/** Something the picker lists, with what its row shows. */
 export type LinkItem =
   | { kind: 'todo'; todo: TodoResult }
   | { kind: 'event'; event: PlanningEvent }
@@ -21,7 +20,6 @@ export type LinkItem =
 
 export type LinkGroup = { name: string; kind: LinkKind; items: LinkItem[] };
 
-/** What the searches found for what's typed, or suggest before anything is. */
 export type FoundLinks = {
   tickets: TicketResult[];
   pulls: PullResult[];
@@ -75,7 +73,6 @@ const typedPull = (term: string, pulls: PullResult[]): PullResult[] => {
 // What's typed, when it's a link a todo or event could keep, as their own lists check one.
 const typedUrl = (term: string) => (z.safeParse(WebUrlsSchema, [term]).success ? [term] : []);
 
-// Letters compared as the picker's filter compares them, without case or accents.
 const folded = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 // The groups with rows, a link pasted whole first, as it's what was meant: a pull request's own row
@@ -87,10 +84,6 @@ const leading = (groups: LinkGroup[], pulls: PullResult[], term: string) => {
   return groups.filter((group) => group.items.length).toSorted((a, b) => rank(a) - rank(b));
 };
 
-/**
- * Every group the picker shows for what's typed: its place's own lists filtered here, searches as
- * found, and a key, pull request or web link typed whole that nothing found.
- */
 export const linkGroups = (offer: LinkOffer, query: string, found: FoundLinks): LinkGroup[] => {
   const kinds = new Set(offered(offer).map(({ kind }) => kind));
   const term = query.trim();

@@ -7,10 +7,6 @@ import { phoneCommentMethods, phoneComments } from './phone-comments';
 import type { DiffMethod, GitFileMethod, PhoneMethods } from './phone-protocol';
 import { phoneTabs } from './phone-tabs';
 
-/**
- * The editor as the iPhone app hosts it, one for the page: the app's sheets and title menu in place
- * of the cards and the tab row, and the calls the app makes, served once the page is in it.
- */
 export const phoneEditor = (
   client: QueryClient,
   reveal: (line: number) => void,

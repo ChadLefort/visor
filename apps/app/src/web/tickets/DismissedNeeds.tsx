@@ -32,9 +32,9 @@ const focusFree = (gone: Restoring, grid: string) => {
 };
 
 /**
- * A restored entry leaves the list, taking focus with it. Focus goes on to the dismissed row now in
- * its place, else the one before, else the restored row. A restored row can come with the server's
- * next answer, after the list is gone, so until then focus waits on Needs you's heading.
+ * A restored entry leaves the list, taking focus with it: focus goes to the dismissed row now in its
+ * place, else the one before, else the restored row. A restored row can come with the server's next
+ * answer, so until then focus waits on Needs you's heading.
  */
 const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid: string) => {
   const list = useRef<HTMLDivElement>(null);
@@ -83,7 +83,6 @@ const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid
 
 type DismissedNeedProps = {
   dismissal: NeedDismissal;
-  /** The id of the line saying how a row is restored, which every row points to. */
   restoreHint: string;
   onRestore: () => void;
 };
@@ -136,7 +135,6 @@ const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onResto
 
 type DismissedNeedsProps = {
   dismissed: NeedDismissal[];
-  /** Needs you's rows, to find a restored one. */
   handoffs: NeedsYouItem[];
   /** The id of Needs you's list, whose heading controls it. */
   grid: string;

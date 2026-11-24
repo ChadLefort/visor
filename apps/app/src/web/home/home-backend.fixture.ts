@@ -182,7 +182,6 @@ const system = (
   ...extra,
 });
 
-/** Two Beszel systems and their busiest containers. */
 export const SERVERS: ServersOverview = {
   connected: true,
   url: 'https://beszel.example.test',
@@ -202,13 +201,11 @@ export const SERVERS: ServersOverview = {
   })),
 };
 
-/** Beszel not set up. */
 const NO_BESZEL: ServersOverview = { connected: false, range: '1h', systems: [] };
 
 const hourAt = (now: number, index: number) =>
   new Date(Math.floor(now / 3_600_000 + index + 1) * 3_600_000).toISOString();
 
-/** The next twelve hours and seven days, mostly fair. */
 const forecastFixture = (now: number): FrameForecast => ({
   now: {
     temperature: 62.4,
@@ -235,11 +232,7 @@ const forecastFixture = (now: number): FrameForecast => ({
   })),
 });
 
-/**
- * Home's backend: six tickets, a briefing, a meeting in an hour and two todos, with Home Assistant
- * connected if asked. It keeps dismissals and todos, records each request, and answers the
- * dashboard only once `held` settles and the linked instances only once `linkedHeld` does.
- */
+/** Home's backend: six tickets, a briefing, a meeting in an hour and two todos. Holds the dashboard until `held` settles and linked answers until `linkedHeld` does. */
 export const homeBackend = ({
   homeAssistant = false,
   weather = true,

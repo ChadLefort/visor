@@ -53,7 +53,6 @@ const CloneFolder: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
 
 export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...settings }) => {
   const projects = useDashboardPart((dashboard) => dashboard.projects);
-  // None while the dashboard loads, when the list is bones.
   const shown = projects.isPending ? undefined : (projects.data ?? []);
 
   return (
@@ -148,7 +147,6 @@ const ProjectRow: FC<{
   );
 };
 
-/** The projects, with where each one's worktrees go and a way to add more. */
 const ProjectList: FC<{ projects?: Project[]; editable: boolean }> = ({ projects, editable }) => {
   const list = projects ?? [];
   const providers = useProjectProviders(list);
@@ -215,10 +213,7 @@ const RefusedRow: FC<{ project: RefusedProject; onRemove: () => void }> = ({
   </li>
 );
 
-/**
- * Stored projects the folder rules refuse, as one added before them could be. Nothing works in
- * them; each says why, for the owner to remove it.
- */
+/** Stored projects the folder rules refuse; each says why, for the owner to remove it. */
 const RefusedProjects: FC = () => {
   const refused = useDashboardPart((dashboard) => dashboard.refusedProjects ?? []).data ?? [];
   const chats = useDashboardPart((dashboard) => dashboard.chats ?? []).data ?? [];

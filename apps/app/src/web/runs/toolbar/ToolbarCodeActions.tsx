@@ -8,7 +8,6 @@ import { RunPanelContext } from '@/web/runs/run-panel';
 
 import type { ToolbarState } from './toolbar-state';
 
-// The conversation's panel on its Git tabs, beside the transcript or as a sheet where there's no room.
 const GitToggle = () => {
   const panel = use(RunPanelContext);
 

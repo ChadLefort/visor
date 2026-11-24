@@ -45,7 +45,6 @@ const ICONS: Record<WeatherCondition, LucideIcon> = {
   exceptional: TriangleAlert,
 };
 
-/** A temperature as Home shows it, whole degrees in Home Assistant's unit. */
 export const degrees = (value: number) => `${Math.round(value)}°`;
 
 export const weatherCondition = (condition: string) => ({

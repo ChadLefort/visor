@@ -27,7 +27,6 @@ export const shownLine = (
 
 type DiffPlace = { files: readonly FileDiffMetadata[]; scope: DiffScope };
 
-/** Where among the diff's lines a comment goes. */
 type Spot = Pick<DiffThread, 'file' | 'side' | 'line'>;
 
 const fileNamed = (files: DiffPlace['files'], name: string) =>
@@ -57,7 +56,6 @@ const placed = <Card,>(cards: Card[], spotOf: (card: Card) => Spot | undefined) 
     return spot ? [{ card, spot }] : [];
   });
 
-/** The comments on the lines this diff shows, each with where it goes. */
 export const placeComments = (
   place: DiffPlace,
   { sent, agent }: { sent: SentCard[]; agent: AgentCard[] },
@@ -68,7 +66,6 @@ export const placeComments = (
 
 export type DiffComments = ReturnType<typeof placeComments>;
 
-/** Sent comments and the agent's in the folder, placed on this diff. */
 export const useDiffComments = (
   folder: string | undefined,
   files: readonly FileDiffMetadata[],
@@ -79,7 +76,6 @@ export const useDiffComments = (
 export const markedThreads = ({ sent, agent }: DiffComments): DiffThread[] =>
   [...sent, ...agent].map(({ card, spot }) => ({ id: card.comment.id, ...spot }));
 
-/** The comments as cards among the diff's lines. */
 export const diffThreads = (folder: string | undefined, comments: DiffComments): DiffThread[] =>
   folder ? cardThreads(folder, comments) : [];
 

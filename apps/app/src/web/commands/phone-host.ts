@@ -17,19 +17,12 @@ export type PhoneWindow = {
 /** The iPhone app opens the editor with `?phone=true`, so its first paint already leaves out what the app's bar replaces. */
 export const PhoneHostSearchSchema = searchSchema({ phone: param(z.literal(true)) });
 
-/**
- * The iPhone app's editor shows the Code view in a web view under its own bar, and its Changes a
- * conversation's diff (`diff/phone-diff.ts`). There, the page hides the rows that bar stands in for
- * (phone-host.css), lets the app run what the page offers, like Comment on these lines from the
- * iPhone's edit menu, hands comments to the app's own sheets (`code/phone-comments.ts`), the open
- * files to its title menu (`code/phone-tabs.ts`) and the changed ones to its Files sheet. Nothing changes anywhere else. The app adds its handler before the page loads, so anything told reaches it.
- */
+/** Hosts the page in the iPhone app's web view. The app adds its handler before the page loads, so anything told reaches it. */
 export const createPhoneHost = (win: PhoneWindow) => {
   const bridge = () => win.webkit?.messageHandlers?.visorEditor;
   const last = new Map<PhoneMessage['type'], string>();
   const tell = (message: PhoneMessage) => bridge()?.postMessage(message);
 
-  /** Tells the app what's showing now, unless it's what it last heard of the kind. */
   const report = (message: PhoneMessage) => {
     const json = JSON.stringify(message);
 
@@ -40,7 +33,6 @@ export const createPhoneHost = (win: PhoneWindow) => {
     tell(JSON.parse(json));
   };
 
-  /** Answers the app's calls this page serves, and says it's ready for them, when the page is in it. */
   const serve = (methods: Partial<Omit<PhoneMethods, 'run'>>) => {
     const found = bridge();
 
@@ -64,7 +56,6 @@ export const createPhoneHost = (win: PhoneWindow) => {
 
 export type PhoneHost = ReturnType<typeof createPhoneHost>;
 
-/** Actions a part of the page hands over while it's up, and lets go of after. */
 export const held = <Actions>() => {
   let actions: Actions | undefined;
 
@@ -84,7 +75,6 @@ export const PhoneHostContext = createContext(false);
 
 const useIsPhoneHost = () => use(PhoneHostContext);
 
-/** Whether the page is in the app, serving the app's calls from `hosted` once it is. */
 export const useServedInPhone = (hosted: { serve: () => unknown }) => {
   const phone = useIsPhoneHost();
 

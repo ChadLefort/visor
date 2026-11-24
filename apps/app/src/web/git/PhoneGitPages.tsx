@@ -19,7 +19,6 @@ type PhoneGitFileProps = {
   onSide: (side: GitSide) => void;
 };
 
-/** One changed file, its hunks to stage, for the iPhone app's Git screens. */
 export const PhoneGitFile: FC<PhoneGitFileProps> = ({ target, path, side, onSide }) => {
   const [hosted] = useState(() => phoneGit());
   const diff = useQuery(fileDiffQuery(target, path, side));
@@ -49,7 +48,6 @@ export const PhoneGitFile: FC<PhoneGitFileProps> = ({ target, path, side, onSide
 
 type PhoneGitCommitProps = { target: GitTarget; id: string };
 
-/** A commit and its files, for the iPhone app, whose Files sheet picks the file to show. */
 export const PhoneGitCommit: FC<PhoneGitCommitProps> = ({ target, id }) => {
   const [hosted] = useState(() => phoneGit());
   const [active, setActive] = useState<string>();

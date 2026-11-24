@@ -1,4 +1,3 @@
-/** A list of row heights in px, as one was measured. */
 export const isHeights = (value: unknown): value is number[] =>
   Array.isArray(value) &&
   value.every((height) => typeof height === 'number' && Number.isFinite(height) && height >= 0);
@@ -15,7 +14,6 @@ export const sizeOf = (element: Element, side: 'height' | 'width' = 'height') =>
   return Math.round(size * 100) / 100;
 };
 
-/** Watches each of `rows` for a change of size, and nothing else. */
 export const observeEach = (observer: ResizeObserver, rows: Iterable<Element>) => {
   observer.disconnect();
 

@@ -91,7 +91,6 @@ const DIFF_OPTIONS = {
   split: { ...COMMON_OPTIONS, diffStyle: 'split' },
 } satisfies Record<Layout, CodeViewReactOptions<ReviewLine, undefined>>;
 
-/** Someone else's comment thread shown read-only beside a diff line. */
 export type DiffThread = {
   id: string;
   file: string;
@@ -100,16 +99,10 @@ export type DiffThread = {
   content?: ReactNode;
 };
 
-/**
- * An app that draws comments and lists the files itself, like the iPhone app's sheets.
- * The diff then marks the lines threads are on, and hands writing and reading them to the app.
- */
+/** An app that draws comments and lists the files itself, like the iPhone app's sheets. */
 export type DiffSurface = {
-  /** Lines picked for a comment, for the app's own box, when it writes comments itself. */
   compose?: (folder: string, comment: CodeComment) => void;
-  /** A marker was tapped: the threads on its line, when the app reads them itself. */
   open?: (ids: readonly string[]) => void;
-  /** The file picked last, each time it changes. */
   pick: (name: string | undefined) => void;
   /** What the app's picks do while the diff is up. What it returns lets go of them. */
   handle: (actions: {
@@ -128,9 +121,7 @@ export type DiffSendNow = {
 
 type DiffBrowserProps = {
   files: FileDiffMetadata[];
-  /** The file to go to once it's loaded, for arriving from that file. */
   firstFile?: string;
-  /** The line in the new file to go to in `firstFile`. */
   firstLine?: number;
   folder?: string;
   scope: DiffScope;
@@ -143,7 +134,6 @@ type DiffBrowserProps = {
   notices?: ReactNode;
   /** Context before the first file that scrolls away with the files, like a commit's message. */
   lead?: ReactNode;
-  /** Shown instead of the files once loaded, when there are none. */
   empty?: ReactNode;
   ready: boolean;
   threads?: DiffThread[];
@@ -157,7 +147,6 @@ type DiffBrowserProps = {
   outsideTree?: OutsideTree;
 };
 
-/** The files' tree where it lives outside the diff, and the file picked in it or here, either way. */
 export type OutsideTree = {
   shown: boolean;
   toggle: () => void;
@@ -165,7 +154,6 @@ export type OutsideTree = {
   onPick: (name: string) => void;
 };
 
-// The file picked outside goes to it here, and the one this shows is picked there.
 const useOutsidePicks = (
   tree: OutsideTree | undefined,
   selected: string | undefined,
@@ -224,7 +212,6 @@ const useFileFolding = (firstFile: string | undefined) => {
 
     setViewed(next);
     saveViewed(next);
-    // Viewed files fold away like on GitHub; unmarking one opens it again.
     fold(file.name, value);
   };
 
@@ -291,7 +278,6 @@ const useFileJump = (
 const useDiffTree = () => {
   const [visible, setVisible] = useState(true);
   const grid = useRef<HTMLDivElement>(null);
-  // A phone has no room for the tree beside the diff, so Files opens it in a drawer.
   const [drawerOpen, setDrawerOpen] = useState(false);
   const isMobile = useIsMobile();
   const width = useSidebarWidth('navigation') - 60;
@@ -338,7 +324,6 @@ const useSurfacePicks = (
   useEffect(() => surface?.pick(selected), [surface, selected]);
 };
 
-// Covering the window, the sidebar's key shows and hides the file tree.
 const useTreeCommand = (fullScreen: boolean, tree: ReturnType<typeof useDiffTree>) =>
   useCommands(
     fullScreen
@@ -434,7 +419,6 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
 };
 
 type DiffToolbarProps = Pick<DiffBrowserProps, 'toolbar' | 'trailing' | 'folder'> & {
-  /** The file picked last, which Open in opens. */
   path: string | undefined;
   files: FileDiffMetadata[];
   isViewed: (file: FileDiffMetadata) => boolean;
@@ -591,7 +575,6 @@ type DiffFilesProps = {
   sendNow?: DiffSendNow;
   lead?: ReactNode;
   folding: FileFolding;
-  /** { and } step to the previous or next file. */
   onStep: (step: 1 | -1) => void;
 };
 
@@ -654,7 +637,6 @@ const selectedLinesFor = (
       }
     : selection;
 
-// The conversation's Vim scroll keys: j, k, gg, G, Ctrl+D/U/F/B/E/Y, and { and } between files.
 const useDiffScrollKeys = (
   preview: RefObject<HTMLDivElement | null>,
   onStep: (step: 1 | -1) => void,
@@ -694,7 +676,6 @@ const useDiffScrollKeys = (
   }, [readScrollKey.reset]);
 };
 
-/** With a surface, the app's own box takes the picked lines' comment in place of the page's. */
 const useLineComments = (
   files: FileDiffMetadata[],
   scope: DiffScope,
@@ -787,7 +768,6 @@ const useDiffOptions = (
   );
 };
 
-// Every changed file in one scroll, each folding on its header like GitHub's Files changed.
 const DiffFiles: FC<DiffFilesProps> = ({
   view,
   files,
@@ -912,7 +892,6 @@ type LineThreadProps = DraftCommentsProps & {
   surface?: DiffSurface | undefined;
 };
 
-// With somewhere to go, the same way out of the box as a comment on a file.
 const sendNowButtons = (sendNow: DiffSendNow | undefined, comment: CodeComment, done: () => void) =>
   sendNow && {
     ...(sendNow.saveLabel ? { saveLabel: sendNow.saveLabel } : {}),
@@ -960,7 +939,6 @@ type DraftCommentsProps = {
   onEdit: (comment: CodeComment | undefined) => void;
 };
 
-// The owner's comments on this line still waiting in the review, and the one being written.
 const DraftComments: FC<DraftCommentsProps> = ({
   id,
   metadata,
@@ -1007,7 +985,6 @@ type ThreadMarkerProps = {
   onOpen: (ids: readonly string[]) => void;
 };
 
-// Where the app's sheets show a line's threads, in place of their cards.
 const ThreadMarker: FC<ThreadMarkerProps> = ({ ids, onOpen }) =>
   ids.length > 0 && (
     <Button

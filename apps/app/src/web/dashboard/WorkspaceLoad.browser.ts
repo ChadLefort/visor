@@ -3,15 +3,10 @@ import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/brow
 
 import { sidebarRoutesBackend } from '@/web/shell/sidebar-routes-backend.fixture';
 
-// The workspace from a cold load: the sidebar, the top bar and the page hold their places from
-// their skeletons to what lands in them, on a device that has seen them once before.
-
 const FIXTURE = new URL('./Workspace.fixture.tsx', import.meta.url);
 
 type Visit = {
-  /** Where the workspace opens. */
   at: string;
-  /** The backend's options, like `working` or `many`. */
   query?: string;
   held?: Promise<void>;
   linkedHeld?: Promise<void>;
@@ -32,7 +27,6 @@ const settled = async (page: Page) => {
   await expect(page.locator('[aria-busy="true"], .bone')).toHaveCount(0);
 };
 
-/** Opens the page once with everything answered, so the device remembers how it looked. */
 const seen = async (page: Page, openFixture: OpenFixture, options: Visit) => {
   await visit(page, openFixture, options);
   await settled(page);
@@ -56,7 +50,6 @@ const PARTS = {
 
 type Boxes = Record<string, number[][]>;
 
-// Every visible part's place and size, to the pixel.
 const boxes = (page: Page): Promise<Boxes> =>
   page.evaluate(
     (parts) =>
@@ -75,7 +68,6 @@ const boxes = (page: Page): Promise<Boxes> =>
     PARTS,
   );
 
-// The rows Needs you and the lists under it show: their bones while loading, their rows once loaded.
 const rows = (page: Page) =>
   page.evaluate(() =>
     ['.sidebar-priority', '.sidebar-route-content'].map((selector) => {
@@ -268,7 +260,6 @@ for (const page of [
       await visit(tab, openFixture, { at: page.at, query: 'working', held: dashboard.promise });
       await expect(tab.locator(page.ready)).toBeVisible();
       await expect(tab.locator('.topbar-project-bone')).toBeVisible();
-      // The Projects list's skeleton never stands in for the project's own page.
       await expect(tab.locator('.project-card')).toHaveCount(0);
       await tab.evaluate(() => document.fonts.ready.then(() => undefined));
 

@@ -15,10 +15,7 @@ import {
   settingsRoutes,
 } from './Settings.fixture';
 
-/**
- * Renders Settings at `at` as its fixture page does, under the app's root with the workspace beside
- * it, in a Mac window whose menus it records. `desktop` adds to that window's bridge.
- */
+/** Renders Settings at `at` in a Mac window whose menus it records; `desktop` adds to that window's bridge. */
 export const renderSettings = async (
   at: string,
   handleRequest: RenderOptions['handleRequest'],
@@ -46,7 +43,6 @@ export const renderSettings = async (
     return found;
   };
 
-  // The first element under `selector` whose text starts with `text`, as a person reads it.
   const byText = (selector: string, text: string) => {
     const found = [...document.querySelectorAll<HTMLElement>(selector)].find((each) =>
       each.textContent?.trim().startsWith(text),

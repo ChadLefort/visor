@@ -65,7 +65,6 @@
 }
 
 @media (--phone) {
-  /* The actions take the whole row under the name, their labels lined up with the badge. */
   .settings-member-actions {
     grid-column: 1 / -1;
     justify-content: flex-start;
@@ -109,14 +108,12 @@
   }
 }
 
-/* The instances a restart reaches, each with its badge. */
 .settings-restart-names {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
 }
 
-/* Share on this network: its switch beside the heading, as the card's own. */
 .settings-share-head {
   display: flex;
   align-items: center;
@@ -342,7 +339,6 @@
   margin-bottom: var(--space-3);
 }
 
-/* The code both owners compare, large enough to read across a room. */
 .settings-pairing .settings-pairing-code {
   margin: var(--space-3) 0;
   color: var(--text);

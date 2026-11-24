@@ -12,20 +12,14 @@ import { useRevealedText } from './useRevealedText';
 /** Whether a typing reply draws the block cursor after its newest letter. Without it, it types the same. */
 const REPLY_CURSOR = true;
 
-/**
- * How long the cursor takes to go once the whole reply shows: it blinks and goes as the greeting's
- * caret does (`typed-caret` in typed-text.css: lit, dark, lit for 0.4 s each, then dark for good),
- * and then the stored message takes its place.
- */
+/** How long the cursor takes to go once the whole reply shows, like the greeting's `typed-caret` in typed-text.css. */
 const CURSOR_END_MS = 1200;
 
 type LiveReplyMessageProps = {
   text: string;
   /** Whether the reply reveals as it arrives; a message that doesn't is only `children`. */
   live?: LiveReply;
-  /** Draws the block cursor while it types. */
   cursor?: boolean;
-  /** The stored message, which shows once all of the reply does. */
   children?: React.ReactNode;
 };
 
@@ -36,7 +30,6 @@ type RevealingReplyProps = {
   children?: React.ReactNode;
 };
 
-// Once all of the stored message shows, the cursor ends before the message takes its place.
 const useCursorEnd = (done: boolean, cursor: boolean) => {
   const [gone, setGone] = useState(false);
 
@@ -51,9 +44,8 @@ const useCursorEnd = (done: boolean, cursor: boolean) => {
   return gone;
 };
 
-// The head, the reply's blocks before its last blank line, keeps the same text as the reply grows,
-// so only the tail renders again. Both share one body, so the gap between them is the one the
-// whole reply has once it's done.
+// The head keeps the same text as the reply grows, so only the tail renders again; both share one
+// body, so the gap between them is the finished reply's.
 const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, cursor, children }) => {
   const ended = Boolean(children);
   const { shown, still, run } = useRevealedText(text, fresh, ended);

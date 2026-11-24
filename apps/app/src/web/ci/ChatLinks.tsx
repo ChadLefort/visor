@@ -30,7 +30,6 @@ import { pullOf } from './link-targets';
 
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 
-/** What a header chip links to, with where each opens. */
 type HeaderLinkTarget =
   | { kind: 'ticket'; key: string; url?: string }
   | { kind: 'pull'; url: string; label: string }
@@ -109,10 +108,6 @@ const chipName = (target: HeaderLinkTarget) => {
 
 type RemovableProps = { target: HeaderLinkTarget; onRemove: () => void; children: ReactNode };
 
-/**
- * A header chip a chat can drop, as a Link row's chip is: an × on hover or focus, always on touch,
- * and Remove link in its right-click menu after where it opens.
- */
 export const Removable: FC<RemovableProps> = ({ target, onRemove, children }) => {
   const openMenu = useContextMenu();
   const name = chipName(target);
@@ -185,7 +180,6 @@ const EventChip: FC<ChatPlanningProps & { event: PlanningEvent }> = ({ chat, lin
   );
 };
 
-/** A running chat's todos and events, as chips beside its ticket and pull requests. */
 export const ChatPlanningChips: FC<ChatPlanningProps> = ({ chat, links }) => {
   // A linked todo the dashboard doesn't carry, as one done long ago, is asked about by id.
   const todos = useTodosWith(
@@ -215,8 +209,6 @@ export const ChatPlanningChips: FC<ChatPlanningProps> = ({ chat, links }) => {
 
 type ChatLinkPicker = { ticket: Ticket; links: ChatLinkChanges; planning: ChatPlanningLinks };
 
-// Each kind goes where the backend keeps it: a ticket or pull request on the chat, a todo or event
-// on that todo or event.
 const changeLink = ({ links, planning }: ChatLinkPicker, choice: LinkChoice, set: boolean) => {
   if (choice.kind === 'ticket') links.change({ ...choice, set });
   else if (choice.kind === 'pull') links.change({ kind: 'pull', url: choice.url, set });
@@ -248,8 +240,6 @@ const useLocked = (
   };
 };
 
-// What a running chat's "+ Link" offers and does: tickets, pull requests, open todos and events,
-// each linked or taken off in place.
 const useChatLinkPicker = (picker: ChatLinkPicker): LinkSearchProps => {
   const { ticket, planning } = picker;
   const todos = useDashboardPart(({ todos }) => todos ?? []).data ?? [];
@@ -274,7 +264,6 @@ type ChatLinkSheetProps = {
   onOpenChange: (open: boolean) => void;
 };
 
-/** The chat's link picker as a phone's sheet, which its composer's + menu opens. */
 export const ChatLinkSheet: FC<ChatLinkSheetProps> = ({ ticket: reported, ...open }) => {
   const links = useChatLinkChanges(reported);
   const planning = useChatPlanningLinks(reported.key);
@@ -282,7 +271,6 @@ export const ChatLinkSheet: FC<ChatLinkSheetProps> = ({ ticket: reported, ...ope
   return <LinkSheet {...open} {...useChatLinkPicker({ ticket: links.ticket, links, planning })} />;
 };
 
-/** The "+ Link" after a running chat's header chips. */
 export const AddChatLink: FC<ChatLinkPicker> = (picker) => (
   <LinkPicker
     className="button header-link"

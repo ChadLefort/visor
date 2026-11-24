@@ -151,7 +151,6 @@ test("the tree's row menu stages a file, and a folder's menu its whole folder", 
   ]);
 });
 
-// The ⋯ a hovered row shows opens the same menu as a right-click, by the button.
 const rowMenu = async (page: Page, path: string) => {
   await page.locator(`[data-item-path="${path}"]`).hover();
   await page.locator('[data-type="context-menu-trigger"]').click();
@@ -182,7 +181,6 @@ test("a row's ⋯ opens its menu: stage actions in the working tree, only open a
   ]);
 
   await open(page, openFixture, '?panel=scope');
-  // The comparison's files start at the repository's folders, not under its name.
   await expect(page.locator('[data-item-path="src/"]')).toBeVisible();
   expect(await rowMenu(page, 'src/')).toEqual(['Copy path']);
   expect(await rowMenu(page, 'index.html')).toEqual(['Open diff', 'Copy path']);
@@ -226,7 +224,6 @@ test('a merge stopped on conflicts waits for them, and Visor can be asked to res
   await expect
     .poll(() => backend.requests.find(({ path }) => path === '/api/git/ask')?.body)
     .toEqual({ intent: 'resolve' });
-  // A Code folder has no conversation of its own, so the one Visor was asked in opens.
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
     .toBe('chat:TEST-431');
@@ -305,7 +302,6 @@ test('a clean checkout says so in a line, links its history, and offers no commi
 
   await expect(panel(page).getByRole('heading', { name: 'No changes' })).toBeVisible();
   await expect(panel(page).getByRole('button', { name: /Ask Visor to commit/ })).toHaveCount(0);
-  // Its actions sit beside the branch, with no empty footer or layout switch for no files.
   await expect(
     panel(page).locator('.git-panel-head').getByRole('button', { name: 'More Git actions' }),
   ).toBeVisible();
@@ -366,9 +362,7 @@ test('Against a commit picks one by search, shows its changes to read, and names
   const picker = page.getByRole('dialog', { name: 'Compare against a commit' });
 
   await expect(picker.getByRole('searchbox', { name: 'Search commits' })).toBeFocused();
-  // A whole id, pasted, finds it as its short one would.
   await page.keyboard.type('81458c876d2f68388097650e47fcf4f15fa402c5');
-  // Named by its message, with its id beside it.
   await expect(picker.getByRole('option')).toHaveCount(1);
   await expect(picker.getByRole('option')).toContainText('81458c8');
   await picker.getByRole('option', { name: /Greet test subjects by name/ }).click();
@@ -379,7 +373,6 @@ test('Against a commit picks one by search, shows its changes to read, and names
   await expect(page.locator('[data-item-path="src/banner.ts"]')).toBeVisible();
   expect(await rowMenu(page, 'index.html')).toEqual(['Open diff', 'Copy path']);
 
-  // The commit stays in the list while it's compared, and the named comparisons are still there.
   await panel(page)
     .getByRole('button', { name: /Against 81458c8/ })
     .click();

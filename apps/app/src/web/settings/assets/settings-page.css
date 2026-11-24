@@ -189,7 +189,6 @@ body:has(.settings-page),
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The phone's list says where things stand and that a row opens a page. */
 .settings-row-value,
 .settings-nav .settings-rows svg {
   display: none;
@@ -214,7 +213,6 @@ body:has(.settings-page),
   flex-shrink: 0;
 }
 
-/* The column fills the page beside the nav, with the page's padding as its gutter, up to a cap. */
 .settings-main > *,
 .settings-outlet > * {
   width: 100%;
@@ -345,10 +343,7 @@ body:has(.settings-page),
   margin-top: var(--space-4);
 }
 
-/*
- * Each setting is a row, divided from the one before. Text, notices, actions and boxed lists just
- * keep a gap.
- */
+/* Each setting is a row, divided from the one before; the rest keep a gap. */
 .settings-section
   > :not(
     legend,
@@ -407,7 +402,6 @@ body:has(.settings-page),
   margin-top: 0;
 }
 
-/* A description reads with what's above it. */
 .settings-section > .settings-section-description {
   margin-top: var(--space-2);
 }
@@ -437,7 +431,6 @@ body:has(.settings-page),
   font-size: var(--text-md);
 }
 
-/* Each switch is a row, divided from what's above as in a section. */
 .settings-subsection > .switch {
   padding-top: var(--space-3);
   border-top: 1px solid var(--border-subtle);
@@ -519,9 +512,8 @@ body:has(.settings-page),
 }
 
 /*
- * Past a phone, a single-line field is as wide as what it holds: a number short, a name or
- * password medium, an address, path or token wide. Its label, help and row divider keep the full
- * width. Text areas, editors and lists still fill the card.
+ * Past a phone, a single-line field is as wide as what it holds. Its label, help and row divider
+ * keep the full width; text areas, editors and lists fill the card.
  */
 @media (--wider-than-phone) {
   .settings-section-page .field > :is(input, .password-input) {
@@ -584,7 +576,6 @@ body:has(.settings-page),
   font-size: var(--text-sm);
 }
 
-/* A panel's warning sits inside its border, under the rows it's about. */
 .settings-panel > .notice {
   margin: 0 var(--space-2) var(--space-2);
 }
@@ -635,14 +626,12 @@ body:has(.settings-page),
   margin-top: var(--space-4);
 }
 
-/* A stage's instructions grow with what they say, up to twenty lines, then scroll. */
 .field .settings-instructions {
   min-height: calc(5lh + 2 * var(--space-3) + 2px);
   max-height: calc(20lh + 2 * var(--space-3) + 2px);
   field-sizing: content;
 }
 
-/* Save bar: appears only when there is something to save or report. */
 .settings-save {
   position: sticky;
   bottom: max(var(--space-4), var(--safe-bottom));
@@ -834,7 +823,6 @@ body:has(.settings-page),
     display: grid;
   }
 
-  /* The bar above says the page's name, so its first card doesn't say it again. */
   .settings-page-header[data-named-by-card]
     + .settings-page-body
     > .settings-form
@@ -870,7 +858,6 @@ body:has(.settings-page),
   }
 }
 
-/* Lists grow with the page; Keyboard gives its remaining space to the key rows. */
 .settings-panel {
   overflow: clip;
   border: 1px solid var(--border-subtle);
@@ -1086,12 +1073,10 @@ body:has(.settings-page),
     max-width: 100%;
   }
 
-  /* A notice about the choice, like an unavailable model's, takes the whole row under both. */
   .settings-model-default > .notice {
     grid-column: 1 / -1;
   }
 
-  /* With nothing under the label, the choice lines up with the label alone. */
   :is(.settings-section, .settings-editor-fields, .settings-model-controls)
     > :is(.field:has(> .select-trigger, > .segmented), .settings-model-default):not(
       :has(> [slot='description'], > .settings-model-id)
@@ -1130,26 +1115,22 @@ body:has(.settings-page),
   }
 }
 
-/* A bone inside a sentence, as wide as the words it stands in for, on the sentence's line. */
 .bone.settings-inline-bone {
   display: inline-block;
   margin-block: 0;
   vertical-align: middle;
 }
 
-/* Bones that sit in their section's own flow, as the fields they stand in for do. */
 .settings-bones {
   display: contents;
 }
 
-/* An empty field's bone, as wide as the field it stands in for. */
 @media (--wider-than-phone) {
   .settings-section-page .field > .bone-field {
     max-width: var(--field-width-lg);
   }
 }
 
-/* Bones for lines of text, a line each, with nothing collapsed between them. */
 .settings-lines {
   display: flex;
   flex-direction: column;

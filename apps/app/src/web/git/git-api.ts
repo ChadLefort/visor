@@ -46,12 +46,7 @@ const POLL_MS = 4000;
 
 const FAILING_POLL_MS = 30_000;
 
-/**
- * A checkout's status, read again every few seconds wherever it shows, so an agent's edits and an
- * action from another view land everywhere. A poll of a read with nothing to show puts the skeleton
- * back over its error, so a status that never loaded waits for Try again; one that has loaded polls
- * slowly while it fails.
- */
+/** Polled every few seconds so agent edits land everywhere. A failing poll with nothing to show keeps the skeleton over its error, so a status that never loaded waits for Try again. */
 export const statusQuery = (target: GitTarget) =>
   queryOptions({
     queryKey: [...gitKey(target), 'status'],
@@ -128,6 +123,5 @@ export const gitCalls = (target: GitTarget) => ({
   ask: (asked: GitAsk) => send(GIT_ROUTES.ask, target, asked),
 });
 
-/** Reads everything about the checkout again, after something here or elsewhere changed it. */
 export const refreshGit = (client: QueryClient, target: GitTarget) =>
   client.invalidateQueries({ queryKey: gitKey(target) });

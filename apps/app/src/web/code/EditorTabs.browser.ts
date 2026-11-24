@@ -1,4 +1,3 @@
-// In a real browser: the Code view's tabs reopen, list what was opened and preview Markdown.
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test as base, typeSequence } from '@visor/testing/browser.fixture';
 
@@ -14,7 +13,6 @@ const TEXTS: Record<string, string> = {
   'logo.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"></svg>\n',
 };
 
-// The folder's files, less any the test has taken away.
 const tabsBackend = () => {
   const gone = new Set<string>();
 
@@ -53,7 +51,6 @@ const tabsBackend = () => {
   return { handleRequest, gone };
 };
 
-// Each test opens the page first, and `gone` takes a file away from the folder.
 const test = base.extend<{ gone: Set<string> }>({
   gone: [
     async ({ page, openFixture }, use) => {
@@ -75,7 +72,6 @@ const tabs = (page: Page) =>
       .evaluateAll((names) => names.map((name) => name.getAttribute('title'))),
   );
 
-// The file's editor is up, with the keys in it.
 const showing = async (page: Page, path: string) => {
   const content = page.locator(`[aria-label="Editing ${path}"] .cm-content`);
 
@@ -193,7 +189,6 @@ test('hosted, the app lists the open files and picks, switches and closes them',
   await showing(page, 'src/a.ts');
   await tabsAre(['src/a.ts', 'src/b.ts'], 'src/a.ts');
 
-  // Unsaved changes ask first, as a tab's own close does.
   await edit(page, 'src/b.ts', 'zz');
   await ask('openTab', 'src/a.ts');
   await ask('closeTab', 'src/b.ts');

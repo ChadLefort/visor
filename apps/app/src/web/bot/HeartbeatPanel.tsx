@@ -48,7 +48,6 @@ import { VoiceModel } from './VoiceModel';
 
 const SOURCES = HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] }));
 
-/** What a check noticed shows a couple of lines, and how many more. */
 const NOTICED_SHOWN = 2;
 
 const minutes = (value: number) => (value < 60 ? `${value} min` : `${value / 60} hr`);
@@ -154,7 +153,6 @@ const HoursRow: FC<HoursRowProps> = ({ index, window, onChange, onRemove, disabl
 
 type FieldsProps = { draft: HeartbeatSettings; form: HeartbeatForm; disabled: boolean };
 
-/** A titled stretch of the form; left untitled where its fields already name it. */
 const Section: FC<{ title?: string; aside?: string; children: ReactNode }> = ({
   title,
   aside,
@@ -576,7 +574,6 @@ const ModelSkeleton: FC = () => (
   </section>
 );
 
-/** The heartbeat as it lands: the status bar, then the form, HEARTBEAT.md and its footer. */
 const HeartbeatSkeleton: FC = () => (
   <>
     <StatusSkeleton />

@@ -15,7 +15,6 @@ import { NEW_SIDE_CHAT, openSideChat, startSideChat } from '@/web/side-chats/sid
 
 type Pull = Pick<GithubPull, 'repository' | 'url'>;
 
-// What's written first, which names a new chat, then where it is.
 const pullComment = (url: string, comment: CodeComment) =>
   [
     comment.note?.trim(),
@@ -25,17 +24,13 @@ const pullComment = (url: string, comment: CodeComment) =>
     .filter(Boolean)
     .join('\n\n');
 
-/** A new chat about the pull request starts in the project with its repository, when there's one. */
 export const pullFolder = (dashboard: Dashboard | undefined, { repository, url }: Pull) => {
   const [project, ...others] = chatProjects(dashboard, { kind: 'pull', url, repository });
 
   return project && !others.length ? { folder: project.path } : {};
 };
 
-/**
- * Sends a comment on the pull request's diff to a conversation linked to it, or starts a side chat
- * with it, instead of keeping it for the GitHub review. Either opens beside the diff.
- */
+/** Sends a diff comment to a linked conversation, or starts a side chat with it, instead of keeping it for the GitHub review. */
 export const sendPullComment = async (
   client: QueryClient,
   dashboard: Dashboard | undefined,
@@ -61,7 +56,6 @@ export const sendPullComment = async (
   });
 };
 
-/** Send now on the pull request's diff: to a linked conversation, or a new side chat. */
 export const usePullSendNow = (pull: Pull) => {
   const client = useQueryClient();
   const dashboard = useDashboard().data;

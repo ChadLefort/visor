@@ -32,7 +32,6 @@ type GitPanelProps = {
   onTab: (tab: GitPanelTab) => void;
   onOpenFile: (path: string, side: GitSide) => void;
   onOpenCommit: (row: GitGraphRow) => void;
-  /** Opens every branch's graph, where there's room for it. */
   onOpenGraph?: () => void;
   selectedCommit?: string;
   /** In place of the working tree's changes, like a conversation's diff against main. */
@@ -146,10 +145,6 @@ const useGitStatus = (target: GitTarget) => useQuery(statusQuery(target));
 
 type GitTabProps = Omit<GitPanelProps, 'tab'> & { tab: GitPanelTab };
 
-/**
- * One of Git's tabs for a checkout: where its branch stands, with any `changesBar` beside it on
- * Changes, and the changes to stage and commit or the history. A panel's tab list hosts it.
- */
 export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) => {
   const status = useGitStatus(props.target);
   const actions = useGitActions(props.target);
@@ -179,7 +174,6 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) =>
           />
         </header>
       )}
-      {/* With nothing changed and nothing to compare, there's nothing to show a tree or list of. */}
       {status.data &&
         tab === 'changes' &&
         (changesBar || status.data.staged.length + status.data.unstaged.length > 0) && (
@@ -213,7 +207,6 @@ const ChangesCount: FC<{ target: GitTarget }> = ({ target }) => {
   return count ? <span className="git-count">{count}</span> : null;
 };
 
-/** A checkout's Git: its changes to stage and commit, and its history, beside the code or a chat. */
 export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => (
   <aside className="git-panel" aria-label="Git" onKeyDown={useRowKeys()}>
     <Tabs

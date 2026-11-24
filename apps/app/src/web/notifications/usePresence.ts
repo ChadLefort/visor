@@ -15,10 +15,7 @@ const PAGE = crypto.randomUUID();
 // otherwise keep that instance quiet on the phone too.
 const inDesktopWindow = () => window.top === window && inDesktopApp();
 
-/**
- * Tells this instance what this page shows, so the phone isn't pushed about the conversation in
- * view, or about anything while this instance's desktop app is in front.
- */
+/** Tells the server what this page shows, so the phone isn't pushed about it. */
 export const usePresence = () => {
   const [key] = useSelectedTicket();
   // Behind another instance's frame, the conversation here isn't what's being looked at.
@@ -44,7 +41,6 @@ export const usePresence = () => {
         .catch(() => {});
     };
 
-    // A page going away says so on its way out, rather than waiting to go stale.
     const change = () => send(document.visibilityState === 'hidden');
 
     send();

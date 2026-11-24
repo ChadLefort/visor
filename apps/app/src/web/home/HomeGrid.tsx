@@ -14,10 +14,7 @@ import { HOME_GAP, HOME_ROW, HOME_WIDE, type HomeCardSize } from './home-card-si
 // Before the grid is measured, as in a test without layout: Home's widest.
 const UNMEASURED = 1200;
 
-/**
- * How far up each row moves: rows a hidden card's box covered and no card shown does close up, so a
- * card hidden with its view leaves no blank band. Only what's drawn moves, never what's saved.
- */
+/** Rows a hidden card's box covered with no card shown there close up. Only what's drawn moves. */
 const closeUp = (shown: readonly HomeBox[], hidden: readonly HomeCard[]) => {
   const empty = new Set(
     hidden.flatMap((card) => {
@@ -36,10 +33,7 @@ const closeUp = (shown: readonly HomeBox[], hidden: readonly HomeCard[]) => {
   return (row: number) => [...empty].filter((gone) => gone < row).length;
 };
 
-/**
- * Each card in reading order with its size. Wide, a card takes its box on 12 columns; narrower, it
- * takes the whole width at its phone height, so the cards stack as they read.
- */
+/** Wide, a card takes its box on 12 columns; narrower, it takes the whole width at its phone height. */
 const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], measured: number) => {
   const width = measured || UNMEASURED;
   const wide = width >= HOME_WIDE;
@@ -73,7 +67,6 @@ const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], mea
 
 type HomeGridProps = Omit<ComponentProps<'div'>, 'children'> & {
   cards: readonly HomeCard[];
-  /** The cards hidden with their view, whose rows close up when nothing else is in them. */
   hiddenCards?: readonly HomeCard[];
   children: (card: HomeCard, size: HomeCardSize) => ReactNode;
 };

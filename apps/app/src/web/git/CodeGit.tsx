@@ -9,10 +9,6 @@ import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { gitViewPath, parseGitView } from './git-views';
 import { GitPanel } from './GitPanel';
 
-/**
- * Git in the Code view, for a folder: the panel beside the code, as wide as the conversation's
- * panel and the Git window's, which all resize together, and its views in tabs.
- */
 export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, showing }) => {
   const view = showing ? parseGitView(showing) : undefined;
   const navigate = useNavigate();

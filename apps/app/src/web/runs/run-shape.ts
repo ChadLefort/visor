@@ -10,7 +10,6 @@ import { sizeOf } from '@/web/shared/element-size';
 // the same links in its header, the same stage and progress above the composer and the same
 // sections in its details, each as tall as it was, and the run lands without moving.
 
-/** The details panel's sections, as `data-details-section` names them. */
 const DETAILS_SECTIONS = [
   'details',
   'planning',
@@ -22,7 +21,6 @@ const DETAILS_SECTIONS = [
 
 export type DetailsSectionId = (typeof DETAILS_SECTIONS)[number];
 
-/** Folded when they first show; every other section opens. */
 const FOLDED: ReadonlySet<DetailsSectionId> = new Set(['results']);
 
 export const opensFolded = (id: DetailsSectionId) => FOLDED.has(id);
@@ -32,7 +30,6 @@ const SectionSchema = z.object({ id: z.enum(DETAILS_SECTIONS), height: z.number(
 const RunShapeSchema = z.object({
   key: z.string(),
   chat: z.boolean(),
-  /** The header's links' widths, in order. */
   links: z.optional(z.array(z.number())),
   /** The stage's banner over the composer, and the checklist and agents under it: 0 for none. */
   stage: z.optional(z.number()),
@@ -48,7 +45,6 @@ const RunShapesSchema = z.object({ runs: z.array(RunShapeSchema) });
 
 type RunShapes = z.infer<typeof RunShapesSchema>;
 
-/** Runs kept, newest first; the oldest drops off past it. */
 const MOST_RUNS = 24;
 
 const runShapes = persistedStore<RunShapes>({
@@ -57,7 +53,6 @@ const runShapes = persistedStore<RunShapes>({
   accept: (value): value is RunShapes => RunShapesSchema.safeParse(value).success,
 });
 
-/** Keeps what showed of a run, over what it showed before; stores only when something changed. */
 const rememberRun = (shape: RunShape) => {
   const { runs } = runShapes.getState();
   const earlier = runs.find(({ key }) => key === shape.key);
@@ -70,10 +65,7 @@ const rememberRun = (shape: RunShape) => {
   });
 };
 
-/**
- * The run's shape as this device last saw it, or, for a run it hasn't shown, the latest chat's or
- * ticket's, which is closer than any guess.
- */
+/** This device's last shape of the run, or the latest chat's or ticket's for one it hasn't shown. */
 export const useRunShape = (chat: boolean | undefined) => {
   const { key }: { key?: string } = useParams({ strict: false });
 
@@ -104,7 +96,6 @@ const detailsOf = (panel: Element) => {
   return sections;
 };
 
-/** What `run` shows now, of the parts that are in sight. */
 const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
   const links = run.querySelector(':scope > .run-header .ticket-links');
   const bottom = run.querySelector('.conversation-panel .conversation-bottom');
@@ -128,10 +119,7 @@ const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
 /** How long the run stays still before its shape is kept, so a streaming reply costs a timer. */
 const QUIET_MS = 500;
 
-/**
- * Keeps the run's shape once it has loaded and gone still, and again whenever it changes, for the
- * next visit's skeleton.
- */
+/** Keeps the run's shape once it has loaded and gone still, and again on every change. */
 export const useRememberRunShape = (
   root: RefObject<HTMLElement | null>,
   key: string,

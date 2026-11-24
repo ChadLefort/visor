@@ -240,7 +240,6 @@ p.setup-muted {
   }
 }
 
-/* Providers, in Settings and setup: the connected ones as rows, then the rest as tiles. */
 .provider-picker {
   display: flex;
   flex-direction: column;
@@ -370,7 +369,6 @@ p.setup-muted {
   font-size: var(--text-xs);
 }
 
-/* Setup's first three, larger, since one of them is how most people start. */
 .provider-tiles[data-featured] .provider-tile {
   padding: var(--space-4);
 }
@@ -466,7 +464,6 @@ p.setup-muted {
     padding: var(--space-5) var(--space-4) var(--space-2);
   }
 
-  /* A phone lists every provider as a row, with buttons a finger can hit. */
   .provider-tiles {
     display: flex;
     flex-direction: column;

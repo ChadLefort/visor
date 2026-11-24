@@ -4,7 +4,6 @@ import type { FC } from 'react';
 
 import { settingsFileOptions } from './data';
 
-/** What's wrong with config.json while it doesn't read, and that Visor kept the last settings that did. */
 export const SettingsFileNotice: FC = () => {
   const { data } = useQuery(settingsFileOptions);
   const problem = data && settingsFileProblem(data);

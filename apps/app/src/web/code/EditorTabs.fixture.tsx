@@ -39,7 +39,6 @@ window.addEventListener('keydown', (event) => {
   if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
 });
 
-// The Code view's own wiring around the tabs, without its router.
 const App = () => {
   const [file, setFile] = useState<string | undefined>('src/a.ts');
 

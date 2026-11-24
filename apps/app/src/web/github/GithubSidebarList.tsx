@@ -114,7 +114,6 @@ const RepositoryPulls: FC<RepositoryPullsProps> = ({ group, repository, number, 
         <PullLink key={pull.number} pull={pull} selected={selected(pull)} onNavigate={onNavigate} />
       );
 
-      // A stack's parts sit together on its timeline, which its heading folds away.
       return entry.kind === 'pull' ? (
         row(entry.pull)
       ) : (
@@ -130,10 +129,7 @@ const RepositoryPulls: FC<RepositoryPullsProps> = ({ group, repository, number, 
   </section>
 );
 
-/**
- * The repositories as this list last showed them, each heading over the room and rows its pull
- * requests took; never seen here, a few rows.
- */
+/** The repositories as this list last showed them, each with the room its pull requests took; never seen here, a few rows. */
 const GithubListSkeleton: FC = () => {
   const sections = useListsShape('github');
 
@@ -171,7 +167,6 @@ export const GithubSidebarList: FC<GithubSidebarListProps> = ({ handoffs, onNavi
 
   const [list, setList] = useState<HTMLElement | null>(null);
 
-  // The repositories as they land, unfiltered, for the skeleton the next load shows.
   useRememberLists(
     pulls.isSuccess && !query && !lists.chosen.length ? list : null,
     'github',

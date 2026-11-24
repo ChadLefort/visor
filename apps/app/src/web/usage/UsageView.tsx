@@ -36,8 +36,7 @@ const firstRead = (usage: ProviderUsageSnapshot) => usage.state === 'loading' &&
 // first reads that have nothing to show yet.
 const shown = (usage: ProviderUsageSnapshot) => signedIn(usage) && !firstRead(usage);
 
-// A window's bones in the real window's classes, so a phone lays them out the same way: its name,
-// the track, the percent and when it resets.
+// A window's bones in the real window's classes, so a phone lays them out the same way.
 const WindowBone = ({ index }: { index: number }) => (
   <div className="limits-window">
     <div className="limits-window-meter">
@@ -230,8 +229,7 @@ const useProviderUsage = () => {
   return { usage, providers, watched, reading, coming, refresh };
 };
 
-// The limit to watch, which nearly every signed-in account has, then the cards as
-// they last showed here.
+// The limit to watch, which nearly every signed-in account has, then the cards as they last showed here.
 const UsageSkeleton: FC = () => {
   const count = useStore(usageShape, (state) => state.cards.length);
 

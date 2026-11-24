@@ -22,7 +22,6 @@ import { type NameStatus, useNetworkName } from './network-name';
 import { useSetOwnAddress, useSetSharing, useSharing, useTrustOnThisMac } from './sharing-hooks';
 import { TrustMacDialog } from './TrustMacDialog';
 
-// The same address under another name, as a rename would make it.
 const withHostname = (url: string, hostname: string) => {
   const next = new URL(url);
 
@@ -34,7 +33,6 @@ const withHostname = (url: string, hostname: string) => {
 const machine = (view: SharingView) =>
   view.publishing === 'bonjour' ? 'this Mac' : 'this machine';
 
-// Only while the name is being changed.
 const NameCheck: FC<{ status: NameStatus; onUse: (name: string) => void }> = ({
   status,
   onUse,
@@ -76,7 +74,6 @@ const NameCheck: FC<{ status: NameStatus; onUse: (name: string) => void }> = ({
   );
 };
 
-// The address a new name would give, when others reach this one by its network name.
 const renamedAddress = (view: SharingView, name: string) =>
   view.url && SHORT_NAME.test(name) && hostnameOf(view.url) === view.hostname
     ? ` Others will reach ${machine(view)} at ${withHostname(view.url, networkHostname(name))}.`
@@ -294,7 +291,6 @@ const TrustNotice: FC = () => {
   );
 };
 
-/** Whether sharing is on, and how it looked last time, for its bones while it loads. */
 const useSharedShape = (view: SharingView | undefined) => {
   const shared = Boolean(view?.available && view.enabled);
   const wasShared = useRememberedCount('sharing:shared', 0) > 0;
@@ -310,10 +306,7 @@ const useSharedShape = (view: SharingView | undefined) => {
   return { shared, wasShared, hadPhones };
 };
 
-/**
- * Sharing on the home network, inside Instances. Saves as it goes, like Linked instances, since
- * the listener lives in the backend rather than in the settings draft.
- */
+/** Saves as it goes, since the listener lives in the backend rather than in the settings draft. */
 export const SharingSettings: FC = () => {
   const title = useId();
   const sharing = useSharing();

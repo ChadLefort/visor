@@ -63,8 +63,7 @@ const useRowDrag = ({ order, moving, onMove }: TodoRowsContext, sortable: boolea
     ),
   }).dragAndDropHooks;
 
-// One line; the whole title is the row's name and the dialog's, and a tooltip while it's cut short,
-// on hover or with the row focused from the keyboard.
+// One line; the whole title is the row's name and the dialog's, and a tooltip when cut short.
 const RowTitle: FC<{ title: string; focused: boolean }> = ({ title, focused }) => {
   const { attach, node, props, shown, cut } = useTodoTip(true);
 

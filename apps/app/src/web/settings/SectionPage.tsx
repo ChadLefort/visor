@@ -43,7 +43,6 @@ export const SectionPage: FC = () => {
 
   if (!draft) return null;
 
-  // A section that waits on a read isn't missing until the read says so.
   if (!section && pending) return null;
 
   if (!section)

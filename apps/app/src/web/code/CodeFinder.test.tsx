@@ -40,7 +40,6 @@ const replaceCount = () => (settled() ? textOf('.finder-prompt .finder-count').a
 
 const countIs = (expected: string) => waitFor(() => expect(replaceCount()).toBe(expected));
 
-// Each row's text, with what's replaced marked.
 const rowText = (row: Element) =>
   [...row.querySelectorAll('.finder-text, .finder-name, .finder-replace-note')]
     .map((part) =>
@@ -91,7 +90,6 @@ type Project = Awaited<ReturnType<typeof finderProject>>;
 const openIn = async (project: Project, { editingOff = false }: Options) => {
   editorSettings.setState({ inApp: !editingOff });
 
-  // As the app's shell runs shortcuts.
   const onKey = (event: KeyboardEvent) => {
     if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();
   };
@@ -143,7 +141,6 @@ const openIn = async (project: Project, { editingOff = false }: Options) => {
     await user.click(last);
   };
 
-  // Replace in files, then the search and the replacement.
   const startReplace = async (query: string, replacement: string) => {
     await user.keyboard(mod('{Shift>}h{/Shift}'));
     await screen.findByRole('dialog', { name: 'Search code' });
@@ -200,7 +197,6 @@ test('Several files ask once, and matches and files can be left out', async (pag
   await startReplace('alpha', 'beta');
   await countIs('7 in 4 files');
 
-  // A file out, which takes its match out of the count, and one match of another file.
   await user.click(screen.getByRole('button', { name: 'Replace in lib/three.test.ts' }));
   await user.click(screen.getByRole('button', { name: 'Replace at src/crlf.ts:1' }));
   await countIs('5 in 2 files');
@@ -214,12 +210,10 @@ test('Several files ask once, and matches and files can be left out', async (pag
     ).not.toBeNull(),
   );
 
-  // Cancelling changes nothing.
   await user.keyboard('{Escape}');
   await waitFor(() => expect(dialog()).toBeNull());
   expect(await onDisk('src/two.ts')).toBe(FILES['src/two.ts'] ?? '');
 
-  // Back in the field, where the same key asks again.
   await waitFor(() => expect(document.activeElement).toBe(replaceField()));
   await pressReplace();
   await confirm();
@@ -240,7 +234,6 @@ test('A file changed since the search is named and the others still go', async (
   await startReplace('alpha', 'beta');
   await countIs('7 in 4 files');
 
-  // An agent gets there first, on the matched line.
   await writeOnDisk('src/two.ts', 'export const omega = 3;\n');
 
   await pressReplace();

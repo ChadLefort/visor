@@ -33,7 +33,6 @@ const CHANGE: Record<FileDiffMetadata['type'], ChangedFile['change']> = {
 const scopeChoices = (scope: DiffScope) =>
   scopeOptions(scope).map((id) => ({ id, label: scopeLabels(id).full }));
 
-/** A changed file as the app's tree shows it: how it changed and how many lines came and went. */
 export const changedFile = (file: FileDiffMetadata): ChangedFile => ({
   path: file.name,
   from: file.prevName === file.name ? undefined : file.prevName,
@@ -42,7 +41,6 @@ export const changedFile = (file: FileDiffMetadata): ChangedFile => ({
   removed: file.hunks.reduce((sum, hunk) => sum + hunk.deletionLines, 0),
 });
 
-/** What the diff does at the app's asking: show a file or a thread's lines, compare another way. */
 type DiffActions = {
   showFile: (path: string) => void;
   reveal: (id: string) => void;
@@ -51,11 +49,7 @@ type DiffActions = {
   sendReview: () => void;
 };
 
-/**
- * A conversation's diff as the iPhone app hosts it, one for the page: the app's sheets in place of the
- * comment cards and box, its changed files' tree in place of the page's, and its own menu for the
- * comparison, with the calls the app makes, served once the page is in it.
- */
+/** A conversation's diff as the iPhone app hosts it: its sheets for comments, its tree for files, its menu for the comparison. */
 export const phoneDiff = (
   client: QueryClient,
   key: string,
@@ -98,7 +92,6 @@ export const phoneDiff = (
 
   return {
     surface,
-    /** The comparison, the ones to pick from and the files it changed, each time they change. */
     show: (scope: DiffScope, files: readonly FileDiffMetadata[], unavailable?: string) =>
       showChanges({
         scope,
@@ -106,7 +99,6 @@ export const phoneDiff = (
         files: files.map(changedFile),
         unavailable,
       }),
-    /** The threads on the diff's lines, each time they change. */
     showComments: (folder: string, { sent, agent }: DiffComments) =>
       host.report({
         type: 'comments',
@@ -119,7 +111,6 @@ export const phoneDiff = (
     handle: view.handle,
     /** Sending the review, which the app's own button asks for in place of the page's footer. */
     handleReview: review.handle,
-    /** How many comments the review holds, each time that changes. */
     showReview: (drafts: number) => host.report({ type: 'review', drafts }),
     serve: () => host.serve(served),
   };

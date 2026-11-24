@@ -13,7 +13,6 @@ import { useOpenCode } from '@/web/code/hooks';
 import { RunPanelContext, type RunPanelControl } from '@/web/runs/run-panel';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
 
-// The header's title on a wide screen, or the conversation's own heading in focus mode and on phones.
 const shownTitle = (key: string) =>
   Array.from(document.querySelectorAll(`[data-run-title="${CSS.escape(key)}"]`)).find(
     (title) => title.getClientRects().length > 0,

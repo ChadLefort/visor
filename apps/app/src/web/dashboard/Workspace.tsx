@@ -105,7 +105,6 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
   // focus mode, where the navigation button takes the rail's corner.
   const rail = !isMobile;
 
-  // What the first view didn't need loads once it has painted, so switching never waits.
   useEffect(() => {
     void preloadViews();
   }, []);
@@ -134,7 +133,6 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
         </DockedSidebar>
         <div className="workspace-main" ref={holdWorkspaceMain}>
           <WorkspaceHeader workspace={workspace} canLogout={canLogout} />
-          {/* Beside the top bar, which a phone's conversation trades for its own header. */}
           <ConnectionPill />
           <WorkspaceMain workspace={workspace} />
           {terminal && <WorkspaceTerminal workspace={workspace} />}
@@ -144,7 +142,6 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
   );
 };
 
-// Code takes the whole window, so the sidebar slides in from its toolbar, on desktop too.
 const CodeNavigation = ({ workspace }: { workspace: WorkspaceState }) => (
   <TicketSheet
     dashboard={workspace.dashboard.data}

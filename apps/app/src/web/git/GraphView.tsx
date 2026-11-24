@@ -65,11 +65,9 @@ const useGraphFilters = () => {
 type GraphViewProps = {
   target: GitTarget;
   onOpenCommit: (row: GitGraphRow) => void;
-  /** Opens the chat a Code folder's Ask Visor started. */
   onAsked?: (key: string) => void;
 };
 
-/** Every branch's history in one graph: searched, focused on some branches, or by some authors. */
 export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit, onAsked }) => {
   const graph = useGraphFilters();
   const search = useGraphSearch(target, graph.filters, 'table');

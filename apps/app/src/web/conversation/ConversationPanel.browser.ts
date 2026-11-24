@@ -1,9 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
-// The conversation's one panel on the right: Details, Changes and History as tabs, opened and
-// closed by the toolbar's details and Git buttons, at one width it keeps.
-
 const open = async (page: Page, openFixture: OpenFixture, search = '') => {
   await fakeBackend(page, () => undefined);
   await openFixture(new URL('./ConversationLoad.fixture.tsx', import.meta.url), { search });
@@ -89,7 +86,6 @@ test('the panel keeps its width and its last tab through a reload', async ({
     .toBe(after);
 });
 
-// Leader keys come from normal mode, away from the message box.
 const leave = async (page: Page) => {
   await page.locator('.timeline').click({ position: { x: 20, y: 20 } });
   await page.keyboard.press('Escape');
@@ -113,7 +109,6 @@ test('Space g g shows the panel on Changes, or moves it there from Details; rema
   await expect(panel(page)).toHaveCount(1);
   await expect(tab(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
 
-  // Details' button moves the open panel to its tab.
   await details(page).click();
   await expect(tab(page, 'Details')).toHaveAttribute('aria-selected', 'true');
   await page.evaluate(`window.remap({ 'leader.diff': ['Space y g'] })`);

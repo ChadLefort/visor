@@ -106,7 +106,6 @@ const CommentHeading: FC<{ comment: GithubComment }> = ({ comment }) => (
 type CommentCardProps = {
   comment: GithubComment;
   pull: Pick<GithubPull, 'repository' | 'number'>;
-  /** Quotes the comment, or what's selected in it, into the reply; left out once it's closed. */
   onQuote?: (quote: string) => void;
 };
 
@@ -175,7 +174,6 @@ const ThreadCard: FC<ThreadCardProps> = ({ thread, pull, onResolve }) => (
   </article>
 );
 
-// People already in the conversation, for @mentions; GitHub links and notifies them.
 const participants = (detail: GithubPullDetail) =>
   [
     ...new Set([
@@ -185,7 +183,6 @@ const participants = (detail: GithubPullDetail) =>
     ]),
   ].filter((login) => login && login !== detail.viewer);
 
-// GitHub links and notifies the people a comment or description mentions.
 const mentionsOf = (repository: string, number: number, people: string[]) => ({
   key: ['github', 'people', repository, number, people],
   load: async (query: string) =>
@@ -222,7 +219,6 @@ type PullRoute = {
 const useFullScreen = () => {
   const [expanded, setExpanded] = useState(false);
 
-  // Escape leaves full screen; the review dialog handles its own Escape first.
   useEffect(() => {
     if (!expanded) return;
 
@@ -352,7 +348,6 @@ export const PullPage: FC = () => {
   } = usePullPage();
 
   const pending = review.draft.comments.length;
-  // A status change shows everywhere on the page before GitHub answers.
   const data = detail.data && status.show(detail.data);
 
   return (
@@ -421,7 +416,6 @@ const ExpandToggle: FC<ExpandToggleProps> = ({ expanded, onExpand }) => (
   </IconButton>
 );
 
-// What the author did with the branch, as GitHub says it once a pull request is merged or closed.
 const MERGE_VERBS = {
   open: 'wants to merge',
   merged: 'merged',
@@ -503,9 +497,7 @@ const PullHeader: FC<PullHeaderProps> = ({
 type PullTabsProps = {
   route: PullRoute;
   tab: PullTab;
-  /** Left out while the pull request loads; the tabs work, with bones for their counts. */
   data?: GithubPullDetail;
-  /** The diff, which counts the files; left out while the pull request loads. */
   files?: { data?: readonly unknown[]; isPending: boolean };
 };
 
@@ -601,7 +593,6 @@ const PullTabPanel: FC<PullTabPanelProps> = ({
   expanded,
   onExpand,
 }) => {
-  // A resolved thread shows so in the conversation and on the diff before GitHub answers.
   const resolving = useResolveThreads(data.pull, data.threads);
   const shown = { ...data, threads: resolving.threads };
 
@@ -664,7 +655,6 @@ const ConversationFeed: FC<PullSectionProps & Pick<ThreadCardProps, 'onResolve'>
   const open = data.pull.state === 'open';
   const feed = useRef<HTMLDivElement>(null);
 
-  // Kept for the next visit's skeleton, whose cards are then as many and as tall.
   useRememberPull(feed, pullKey(route.owner, route.repo, route.number), 'feed');
 
   return (
@@ -748,7 +738,6 @@ const PullAside: FC<PullSectionProps & Pick<PullPageState, 'status'>> = ({
   const ticket = pullTicket(data.pull, useLinkedProjectKeys());
   const aside = useRef<HTMLElement>(null);
 
-  // Kept for the next visit's skeleton, which draws the same sections at the same heights.
   useRememberPull(aside, pullKey(owner, repo, number), 'sections');
 
   return (

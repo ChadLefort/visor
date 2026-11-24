@@ -3,9 +3,6 @@ import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/brow
 
 import { gitBackend } from './git-backend.fixture';
 
-// Git's panes and keys in every place it shows, by keyboard alone: Ctrl+H/J/K/L into, around and out
-// of it with the rest dimmed, and Space g g, g l and w g.
-
 const landed = (page: Page) => page.locator('[data-vim-landed]');
 
 // Dimmed, as everything around the pane a pane key landed in is.
@@ -55,7 +52,6 @@ test('Ctrl+L from a chat lands in its Git, dimming the conversation, and Ctrl+J/
   await expect(panel(page).locator('[data-vim-landed]')).toHaveCount(1);
   await dims(page, '.conversation-panel');
 
-  // Up through how the changes show and the branch to the tabs, which H and L switch.
   await page.keyboard.press('Control+k');
   await expect(panel(page).locator('.git-changes-bar')).toHaveAttribute('data-vim-landed');
   await page.keyboard.press('Control+k');
@@ -65,7 +61,6 @@ test('Ctrl+L from a chat lands in its Git, dimming the conversation, and Ctrl+J/
   await page.keyboard.press('L');
   await expect(tab(page, 'History')).toHaveAttribute('aria-selected', 'true');
 
-  // Down to the branch and the commits, which j steps through.
   await page.keyboard.press('Control+j');
   await expect(panel(page).locator('.git-panel-head')).toHaveAttribute('data-vim-landed');
   await page.keyboard.press('Control+j');
@@ -77,7 +72,6 @@ test('Ctrl+L from a chat lands in its Git, dimming the conversation, and Ctrl+J/
   await page.keyboard.press('j');
   await expect(rows.nth(1)).toBeFocused();
 
-  // And back out to the conversation, the panel dimmed behind it.
   await page.keyboard.press('Control+h');
   await expect(page.locator('.timeline-region')).toHaveAttribute('data-vim-landed');
   await dims(page, '.desktop-run-details');
@@ -99,7 +93,6 @@ test("Space g g toggles a chat's Git, Space w g shows it and lands on it, and Sp
   await expect(panel(page).locator('.git-branch-row')).toBeFocused();
   await dims(page, '.conversation-panel');
 
-  // Which-key names Git's keys under g.
   await leave(page);
   await page.keyboard.type(' g');
   await expect(page.locator('.which-key')).toContainText('Git history');
@@ -147,7 +140,6 @@ test('in the Git window, Ctrl+H/L walk the files, the diff and Git beside them, 
   await expect(side.locator('[data-vim-landed]')).toHaveCount(1);
   await dims(page, '.git-window-center');
 
-  // Back on the diff, Space e hides Files and shows them again, and Space brings which-key.
   await page.keyboard.press('Control+h');
   await expect(diff).toHaveAttribute('data-vim-landed');
   await page.keyboard.type(' e');
@@ -158,8 +150,6 @@ test('in the Git window, Ctrl+H/L walk the files, the diff and Git beside them, 
   await expect(page.locator('.which-key')).toBeVisible();
   await page.keyboard.press('Escape');
 
-  // Space g g hides Git beside the diff and shows it, Space g l shows it first when it's hidden, and
-  // Space w g goes to its branch.
   await page.keyboard.type(' gg');
   await expect(side).toHaveCount(0);
   await page.keyboard.type(' gl');

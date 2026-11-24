@@ -6,10 +6,8 @@ import { createContext, type RefCallback } from 'react';
  */
 export const CURSOR_MARK = String.fromCharCode(0xe000);
 
-// A list item, heading or quote with nothing in it yet takes the cursor once its space arrives.
 const BLOCK_MARKER = /^\s*([-*+]|\d+[.)]|#{1,6}|>)$/;
 
-/** The line under a table's header that makes it a table, like `| --- | :-: |`. */
 export const TABLE_DIVIDER = /^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-*:?\s*)*\|?\s*$/;
 
 // A fence, a rule or underline, or a table's divider line stops being one with anything else on it.
@@ -32,7 +30,6 @@ export const withCursor = (text: string) => {
   return body + CURSOR_MARK + trailing;
 };
 
-/** `text` without the cursor's mark, for what isn't drawn as words, like code and link targets. */
 export const withoutCursor = (text: string) => text.replace(CURSOR_MARK, '');
 
 /**

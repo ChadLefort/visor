@@ -1,4 +1,3 @@
-/** The group's synced lists, each a switch the whole group shares. */
 export const SYNC_SWITCHES = [
   {
     key: 'todos',

@@ -34,7 +34,6 @@ import { VimKeys } from '@/web/vim/VimKeys.fixture';
 
 import { CommandPalette, openCommandPalette } from './CommandPalette';
 
-/** Vim on, with the owner's keys the palette shows and navigates by. */
 export const setCommandPaletteKeys = () => {
   setVimMode(true);
   setKeybindings({
@@ -110,7 +109,6 @@ export const commandPaletteClient = () => {
   return client;
 };
 
-/** The palette beside a button that opens it and the path it went to. */
 export const CommandPaletteFixture = () => {
   const location = useRouterState({ select: (state) => state.location });
 
@@ -149,7 +147,6 @@ export const CommandPaletteFixture = () => {
   );
 };
 
-/** The pages the palette's results open. */
 export const commandPaletteRoutes = (root: AnyRootRoute) =>
   [
     '/chat',

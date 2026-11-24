@@ -1,7 +1,4 @@
-/**
- * A file's patch cut into one patch per hunk, each with the file's header, so each hunk can be drawn
- * under its own Stage and Discard. The server's hunks come in the patch's order.
- */
+/** A file's patch cut into one patch per hunk, each with the file's header. */
 export const hunkPatches = (patch: string) => {
   const lines = patch.split('\n');
   const first = lines.findIndex((line) => line.startsWith('@@'));

@@ -35,7 +35,6 @@ const entries = (status: Pick<GitStatus, 'staged' | 'unstaged'>, compared: boole
   return all;
 };
 
-/** The side and paths a tree row stands for: a file, a folder, or a whole side. */
 const placeOf = (path: string, files: Map<string, Entry>, compared: boolean) => {
   const file = files.get(path);
 
@@ -81,7 +80,6 @@ type ChangeTreeProps = {
   /** Left out where the files only compare, whose menu only opens and copies. */
   run?: (action: GitAction) => unknown;
   onOpen: (path: string, side: GitSide) => void;
-  /** What the files compare with, for a comparison's tree. */
   compared?: string;
 };
 

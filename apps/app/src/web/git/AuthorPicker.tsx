@@ -9,7 +9,6 @@ import { AuthorAvatar } from './AuthorAvatar';
 import { authorsQuery } from './git-api';
 import { GraphPicker } from './GraphPicker';
 
-/** An author picked to filter by, by the email the server matches. */
 export type PickedAuthor = GitAuthorPerson;
 
 type AuthorPickerProps = {
@@ -18,7 +17,6 @@ type AuthorPickerProps = {
   onChange: (authors: PickedAuthor[]) => void;
 };
 
-/** Everyone who authored commits here, latest first, searched and paged by the server. */
 export const AuthorPicker: FC<AuthorPickerProps> = ({ target, selected, onChange }) => {
   const [search, setSearch] = useState('');
   const [term] = useDebouncedValue(search.trim(), { wait: 200 });

@@ -122,7 +122,6 @@ const renderPanel = async (ticket: object) => {
   );
 };
 
-// A chat's linked tickets open their pages in Visor, which link on to Jira.
 test("a chat's linked tickets open in the app", async () => {
   const html = await renderPanel({
     kind: 'chat',

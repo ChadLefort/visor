@@ -20,11 +20,9 @@ const rememberedHeights = persistedStore<Heights>({
     isRecordOf(value.lists, isHeights),
 });
 
-/** How tall each of `list`'s rows was last time, if it has shown here. */
 export const useRememberedHeights = (list: string): readonly number[] | undefined =>
   useStore(rememberedHeights, (state) => state.lists[list]);
 
-/** A bone's style for the row at `index`, as tall as it was, or none when that isn't known. */
 export const heightOf = (heights: readonly number[] | undefined, index: number) => {
   const height = heights?.[index];
 
@@ -32,7 +30,6 @@ export const heightOf = (heights: readonly number[] | undefined, index: number) 
 };
 
 type RememberOptions = {
-  /** The rows inside `element`; its children by default. */
   items?: string;
   /** `element` is the one row, like a paragraph whose long path wraps. */
   whole?: boolean;

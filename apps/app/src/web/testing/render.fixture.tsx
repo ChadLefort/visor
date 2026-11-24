@@ -35,14 +35,9 @@ type RootOptions = NonNullable<Parameters<typeof createRootRoute>[0]>;
 type WebRenderOptions = Omit<RenderOptions, 'wrapper'> & {
   /** What the dashboard query holds, the shared fixture's by default; null leaves it empty. */
   dashboard?: Dashboard | null;
-  /** Where the router starts, with any search: `/` by default. */
   route?: string;
-  /** The search the root route checks, as the page's own route does. */
   validateSearch?: RootOptions['validateSearch'];
-  /**
-   * The routes under the root, for a component that links or matches them; `ui` shows theirs
-   * through an `<Outlet />`. Without them any path matches, with nothing under the root.
-   */
+  /** The routes under the root; `ui` shows theirs through an `<Outlet />`. Without them any path matches. */
   routes?: (root: AnyRootRoute) => AnyRoute[];
   /** The desktop app's bridge, as its preload adds it, until the test ends; a browser without. */
   desktop?: DesktopBrowserBridge;
@@ -81,11 +76,7 @@ const fixtureRouter = (
   });
 };
 
-/**
- * Renders an app component as its fixture page would: as the root route of a router of its own,
- * loaded before it renders, with the app's preferences and the dashboard. Its file needs the
- * happy-dom comment.
- */
+/** Renders an app component as its fixture page would, as the root route of its own router. Its file needs the happy-dom comment. */
 export const renderWebComponent = async (
   ui: ReactElement,
   {
@@ -130,7 +121,6 @@ export const renderWebComponent = async (
   return { ...view, router };
 };
 
-/** Waits for Needs you's first answer to land and render, as it does after a page load. */
 export const needsLanded = async (client: QueryClient) => {
   await waitFor(() =>
     expect(client.getQueriesData({ queryKey: NEEDS_KEY }).some(([, data]) => data)).toBe(true),

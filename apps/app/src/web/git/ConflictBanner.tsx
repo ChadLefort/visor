@@ -18,7 +18,6 @@ type ConflictBannerProps = {
   onOpen: (path: string) => void;
 };
 
-/** A rebase, merge or cherry-pick that stopped, with its conflicts and the ways out. */
 export const ConflictBanner: FC<ConflictBannerProps> = ({ operation, run, onAsk, onOpen }) => {
   const { kind, onto, conflicts, step, total } = operation;
   const count = conflicts.length;
@@ -59,7 +58,6 @@ export const ConflictBanner: FC<ConflictBannerProps> = ({ operation, run, onAsk,
             Ask Visor to resolve
           </Button>
         )}
-        {/* Once nothing conflicts, continuing is the next step. */}
         <Button
           className={count ? 'button' : 'button button-primary'}
           isDisabled={count > 0}

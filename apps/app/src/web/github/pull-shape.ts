@@ -5,13 +5,9 @@ import { useStore } from 'zustand';
 
 import { observeEach, sizeOf } from '@/web/shared/element-size';
 
-// A pull request's conversation as it last showed on this device: the feed's cards and the column
-// beside it, with which sections it had, like a stack, a Jira ticket or linked work, and how tall
-// each was. The next visit's skeleton draws the same, so the page, and on a phone the conversation
-// under the column, lands in place.
+// A pull request's conversation as it last showed on this device, so the next visit's skeleton lands in place: its cards, sections and heights.
 
 const AsideSectionSchema = z.object({
-  /** Its heading as it showed. */
   title: z.string(),
   height: z.number(),
 });
@@ -31,7 +27,6 @@ const PullShapesSchema = z.object({ pulls: z.array(PullShapeSchema) });
 
 type PullShapes = z.infer<typeof PullShapesSchema>;
 
-/** Pull requests kept, newest first; the oldest drops off past it. */
 const MOST_PULLS = 24;
 
 const pullShapes = persistedStore<PullShapes>({
@@ -55,10 +50,7 @@ const remember = (shape: PullShape) => {
 export const pullKey = (owner: string, repo: string, number: string) =>
   `${owner}/${repo}#${number}`;
 
-/**
- * The conversation as this pull request last showed it, or the latest one's, which is closer than
- * a guess.
- */
+/** The conversation as this pull request last showed it, or the latest one's, which is closer than a guess. */
 export const useRememberedPull = (pull: string): Omit<PullShape, 'pull'> | undefined =>
   useStore(pullShapes, ({ pulls }) => pulls.find((item) => item.pull === pull) ?? pulls[0]);
 
@@ -75,10 +67,7 @@ const asideOf = (aside: Element) =>
 const feedOf = (feed: Element) =>
   [...feed.querySelectorAll(':scope > .feed-card:not(.feed-composer)')].map(heightOf);
 
-/**
- * Keeps `element`'s shape, the column or the feed, as it shows, and again whenever a part of it
- * arrives or changes height.
- */
+/** Keeps `element`'s shape as it shows, and again whenever a part arrives or changes height. */
 export const useRememberPull = (
   element: RefObject<HTMLElement | null>,
   pull: string,

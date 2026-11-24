@@ -11,18 +11,13 @@ import { useState } from 'react';
 
 import { gitCalls, refreshGit } from './git-api';
 
-/** What runs without a preview: nothing is lost and history doesn't move. */
 const DIRECT = new Set<GitAction['kind']>(['stage', 'unstage', 'commit', 'continue']);
 
 type Asking =
   | { kind: 'preview'; action: GitAction; preview: GitPreview }
   | { kind: 'agent'; request: GitActionRequest; message: string };
 
-/**
- * Runs the panel's Git actions the server's way: a preview first, with what it would lose and its
- * summary to confirm, then the action with that preview's token, and Undo in the toast when history
- * moved. An action refused because an agent is working asks before running anyway.
- */
+/** Runs Git actions the server's way: a preview, then the action with its token, and Undo in the toast when history moved. */
 export const useGitActions = (target: GitTarget) => {
   const client = useQueryClient();
   const calls = gitCalls(target);
@@ -85,7 +80,6 @@ export const useGitActions = (target: GitTarget) => {
     try {
       const answer = await calls.preview(action);
 
-      // A refusal with alternatives, like a pull whose branches diverged, offers them instead.
       // Nothing failed: Git says why it won't, like a branch that already has it all.
       if (answer.refused && !answer.alternatives.length)
         toast.info(answer.summary, { detail: answer.refused });
@@ -112,15 +106,11 @@ export const useGitActions = (target: GitTarget) => {
 
   return {
     run,
-    /** What an action would do, for a preview shown in place, or nothing once a toast says why not. */
     check: async (action: GitAction) =>
       calls.preview(action).catch((error: unknown) => {
         toast.error("Couldn't check what it would do", { error });
       }),
-    /**
-     * Runs an action previewed in place, with that preview's confirm, past a working agent when
-     * `override`. Its refusals for a working agent or a stale preview come back to answer in place.
-     */
+    /** Runs an action previewed in place; its refusals for a working agent or a stale preview come back to answer in place. */
     confirmed: (action: GitAction, confirm: string | undefined, override = false) =>
       act({ action, ...(confirm ? { confirm } : {}), override }, true),
     dialogs: { asking, pending, close: () => setAsking(undefined), confirm, run },

@@ -101,7 +101,6 @@ const DefaultModel: FC<DefaultModelProps> = ({ value, onChange, disabled, catalo
 
 type ThinkingSelectProps = SettingsGroupProps & {
   registered?: ModelOption;
-  /** While the models load, when the level and what it says about it are bones. */
   pending?: boolean;
 };
 

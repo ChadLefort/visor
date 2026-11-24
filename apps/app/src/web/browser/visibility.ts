@@ -45,10 +45,7 @@ export const useBrowserVisibility = (
   };
 };
 
-/**
- * The globe on another instance's page while this computer doesn't lend it the pane: it says so,
- * and opens the switch in this computer's Settings.
- */
+/** The globe on another instance's page while this computer doesn't lend it the pane. */
 export const LEND_PANE: SidePaneVisibility = {
   shown: false,
   label: 'Open browser',

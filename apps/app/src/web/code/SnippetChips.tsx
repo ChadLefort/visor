@@ -7,7 +7,6 @@ import type { FC } from 'react';
 import '@/web/shared/attachments/assets/file-attachments.css';
 import '@/web/shared/attachments/assets/image-attachments.css';
 
-/** What's been picked out of this folder's files, waiting above the composer for the next message. */
 export const SnippetChips: FC<{ folder: string | undefined }> = ({ folder }) => {
   const snippets = usePendingSnippets(folder);
 

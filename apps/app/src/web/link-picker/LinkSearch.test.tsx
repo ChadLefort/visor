@@ -16,10 +16,8 @@ const PROJECTS = [
   { path: '/repos/site', name: 'site', icon: 'globe' as const },
 ];
 
-// A todo's offer: tickets without pull requests, events, projects, chats and a typed web link.
 const TODO_OFFER: LinkOffer = { work: true, pulls: false, events: true, projects: true, web: true };
 
-// A pull request whose branch names PROJ-5011.
 const ticketPull = (number: number) => ({
   repository: 'acme/bookshop',
   number,
@@ -98,7 +96,6 @@ const openPicker = async (offer: LinkOffer, { linked = {}, ...options }: PickerO
 const search = (text: string) =>
   fireEvent.input(screen.getByRole('searchbox'), { target: { value: text } });
 
-// Rows of any selection kind, in order: checkboxes, and radios for a kind a place holds one of.
 const rowsOf = (menu: HTMLElement) => [...menu.querySelectorAll('[role^="menuitem"]')];
 
 const groups = (menu: HTMLElement) =>
@@ -126,7 +123,6 @@ it("offers a todo's kinds: tickets and projects, but no pull requests or anythin
 
   await page.user.click(within(menu).getByRole('menuitemcheckbox', { name: 'visor' }));
   expect(page.chosen).toEqual([{ kind: 'project', path: '/repos/visor', name: 'visor' }]);
-  // The searches it waited on reached the board and the calendar, and still not GitHub.
   expect(page.asked).toContain('/api/jira/issues/board');
   expect(page.asked.some((path) => path.startsWith('/api/github'))).toBe(false);
 });
@@ -145,7 +141,6 @@ it('offers a typed or pasted http or https link, and only one the todo could kee
     'https://example.com/two words',
   ]) {
     search(refused);
-    // The menu shows its empty note in a row of its own.
     expect(await within(menu).findByText('Nothing matches.')).toBeTruthy();
     expect(within(menu).queryByRole('menuitemcheckbox', { name: /^Link / })).toBeNull();
   }
@@ -168,7 +163,6 @@ it('offers a typed or pasted http or https link, and only one the todo could kee
     }),
   );
   expect(page.chosen).toEqual([{ kind: 'url', url: 'http://example.com/notes?page=2' }]);
-  // It stays open for the next one.
   expect(screen.getByRole('menu', { name: 'Web links' })).toBe(menu);
 });
 

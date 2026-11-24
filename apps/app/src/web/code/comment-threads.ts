@@ -11,7 +11,6 @@ import { usePendingChanges } from '@/web/shared/useOptimisticChanges';
 
 type ThreadSource = Pick<Ticket, 'resolvedComments' | 'commentReplies'>;
 
-/** The owner resolving or dismissing one of the agent's comments, with where it is to name it. */
 export const AgentCommentChangeSchema = z.object({
   key: z.string(),
   action: z.enum(['resolve', 'dismiss']),
@@ -52,7 +51,6 @@ export const applyCommentChange = <Conversation extends CommentFields>(
   };
 };
 
-/** A comment's replies in order, the agent's from its conversation and the owner's as they went. */
 export const threadOf = (
   source: ThreadSource | undefined,
   id: string,
@@ -88,14 +86,12 @@ export const takesReply = (by: ThreadReply['by'], thread: CommentThread, convers
 
 const QUOTE_LENGTH = 80;
 
-/** Enough of a comment to name its thread in the message that answers it. */
 export const quoted = (text: string) => {
   const line = text.replace(/\s+/g, ' ').trim();
 
   return line.length > QUOTE_LENGTH ? `${line.slice(0, QUOTE_LENGTH - 1)}…` : line;
 };
 
-/** What a resolved card reads, in place of where it was sent. */
 export const resolvedStatus = ({ resolved }: CommentThread) => {
   if (!resolved) return undefined;
 
@@ -104,7 +100,6 @@ export const resolvedStatus = ({ resolved }: CommentThread) => {
 
 type FolderCommentsList = { sent: SentCard[]; agent: AgentCard[] };
 
-/** Sent comments and the agent's in a folder, each with its thread. */
 export const folderComments = (
   conversations: readonly Ticket[],
   folder: string | undefined,
@@ -142,7 +137,6 @@ export const useFolderComments = (folder: string | undefined) => {
   return folderComments(conversations, folder, useSentComments(folder));
 };
 
-/** The same, for the editor, which gets at them through its host. */
 export const FolderComments: FC<{
   folder: string;
   children: (comments: FolderCommentsList) => ReactNode;

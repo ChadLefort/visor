@@ -8,19 +8,15 @@ import '@/web/runs/assets/toolbar.css';
 
 type GraphPickerProps = {
   label: string;
-  /** What the trigger says: everything, or what's picked. */
   summary: string;
   active: boolean;
   search: string;
   onSearch: (search: string) => void;
   onClear: () => void;
-  /** More for the footer, beside Clear. */
   footer?: ReactNode;
-  /** The ListBox the search filters, as the server answers it. */
   children: ReactNode;
 };
 
-/** A toolbar menu that searches a list the server pages, picks several and clears them. */
 export const GraphPicker: FC<GraphPickerProps> = ({
   label,
   summary,

@@ -262,10 +262,7 @@ const Backups: FC<{ view: BackupsView }> = ({ view }) => {
   );
 };
 
-/**
- * Backups of Visor's profile and what it uses of Pi's folder, made and restored as Visor
- * restarts, since only then does nothing have them open.
- */
+/** Restores happen as Visor restarts, since only then does nothing have the backups open. */
 export const BackupSettings: FC = () => {
   const backups = useBackups();
 

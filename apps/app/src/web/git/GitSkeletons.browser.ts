@@ -4,9 +4,6 @@ import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
 
-// Each Git surface while its reads are held, then once they land: its bars, headers and rows stay
-// where the skeleton put them.
-
 type Box = number[];
 
 const boxes = (page: Page, selectors: readonly string[]) =>
@@ -47,10 +44,6 @@ const shot = async (page: Page, name: string) => {
   if (directory) await page.screenshot({ path: `${directory}/git-skel-${name}.png` });
 };
 
-/**
- * Opens the panel fixture with every Git read held, keeps the skeleton's boxes, lets the reads
- * land, and expects the same boxes from the loaded surface.
- */
 const expectStill = async (
   page: Page,
   openFixture: (url: URL, options?: { search?: string }) => Promise<void>,

@@ -5,7 +5,6 @@ import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
 
 type Snapshot = ReturnType<typeof activitySnapshot>;
 
-// The server lists the chat's App as a site and leaves out its API.
 const sites = {
   sites: [
     {
@@ -99,7 +98,6 @@ const resourceSnapshot = (phone: boolean) => {
   return snapshot;
 };
 
-// The fake backend for the run, with the changes the page asked it for.
 const fakeRun = async (page: Page, phone = false) => {
   const changes: unknown[] = [];
 
@@ -186,7 +184,6 @@ const openPhoneFromDetails = async (page: Page) => {
   await expect(page.locator('[aria-label="Open store-api on phone"]')).toHaveCount(0);
   await storeClient.click();
 
-  // The failure is a toast, and its Try again asks again.
   const failed = page.getByRole('alertdialog', { name: "Couldn't open store-client on the phone" });
 
   await expect(failed).toContainText('Start store-api first.');
@@ -206,7 +203,6 @@ const openPhoneFromHeader = async (page: Page) => {
   await expect(menu.locator('[href="http://10.0.1.2:3100"]')).toContainText(
     'store-client on phone',
   );
-  // Its name is the label it shows, so the aria-label it carries finds it.
   await menu.locator('[aria-label="Open web on phone"]').click();
   await expect(page.locator('.context-property a[href="http://10.0.1.2:3101"]')).toBeAttached();
 };

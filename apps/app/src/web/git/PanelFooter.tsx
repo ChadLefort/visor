@@ -78,7 +78,6 @@ type GitMenuProps = {
   onCommit: () => void;
 };
 
-/** Git's actions for the checkout, beside its branch: commit by hand, pull, push, rebase, discard. */
 export const GitMenu: FC<GitMenuProps> = ({ status, run, onCommit }) => {
   const { branch, upstream, defaultBranch, remotes } = status;
   const remote = upstream?.name.split('/')[0] ?? remotes[0];
@@ -156,15 +155,11 @@ type PanelFooterProps = {
   status: GitStatus;
   run: (action: GitAction) => Promise<unknown>;
   onAsk: () => void;
-  /** Committing by hand, which the menu beside the branch starts. */
   committing: boolean;
   onCommitting: (committing: boolean) => void;
 };
 
-/**
- * What there is to commit, under the changes: asking Visor first, or the message being written. With
- * nothing to commit, or a stop to resolve first, there's no footer.
- */
+/** What there is to commit, under the changes; with nothing to commit or a stop to resolve first, there's no footer. */
 export const PanelFooter: FC<PanelFooterProps> = ({
   status,
   run,

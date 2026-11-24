@@ -13,7 +13,6 @@ import { useCancelPairing, useConfirmPairing } from './pairing-hooks';
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
 type PairingDialogProps = {
-  /** The other side, once there's one to show. */
   side?: PairingSide;
   /** Whether this instance asked, or was asked. */
   asked: boolean;
@@ -58,7 +57,6 @@ const Code: FC<{ side: PairingSide; asked: boolean }> = ({ side, asked }) =>
     </>
   ) : null;
 
-/** The matching code, on the instance that asked and the one it asked, the same on both. */
 export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, onClose }) => {
   const confirm = useConfirmPairing();
   const cancel = useCancelPairing();

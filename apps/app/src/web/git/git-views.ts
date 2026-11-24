@@ -1,9 +1,6 @@
 import type { GitSide } from './git-api';
 
-/**
- * Git's views as the Code view opens them in tabs, by a path no file has: files are relative, these
- * start with a slash.
- */
+/** Git's views as Code opens them in tabs, by a path no file has: files are relative, these start with a slash. */
 export type GitView =
   | { kind: 'graph' }
   | { kind: 'commit'; id: string }
@@ -33,7 +30,6 @@ export const parseGitView = (path: string): GitView | undefined => {
     return { kind: 'change', side: kind, path: tail };
 };
 
-/** A view's tab: its short name, and the whole of it for the tooltip. */
 export const gitTabLabel = (path: string) => {
   const view = parseGitView(path);
 

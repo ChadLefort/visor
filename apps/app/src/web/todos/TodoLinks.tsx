@@ -101,10 +101,9 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
 };
 
 /**
- * Everything the todo links, as chips to open or remove, and the Link menu that adds more: one
- * ticket and one project, which say what Start runs and which a new pick replaces, events, chats
- * and web links. Events are kept on the event, so they change at once; the rest saves with the
- * todo.
+ * Everything the todo links as chips, and the Link menu that adds more. One ticket and one project say
+ * what Start runs, and a new pick replaces them. Events are kept on the event, so they change at once;
+ * the rest saves with the todo.
  */
 export const TodoLinks: FC<TodoLinksProps> = (props) => {
   const { draft, todo } = props;
