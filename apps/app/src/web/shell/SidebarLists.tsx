@@ -119,6 +119,10 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
 
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
 
+  // The lists leave out the chats Needs you takes, so they wait for its first answer, or those
+  // chats would show in them and then move up into it.
+  const dashboard = needs.answered ? props.dashboard : undefined;
+
   const jump = usePaneJump({ leader: 'leader.go-sidebar', icon: List });
 
   return (
@@ -140,6 +144,7 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
         <SidebarSearchSlot value={searchSlot}>
           <ScopedLists
             {...props}
+            dashboard={dashboard}
             remote={remote}
             attentionKeys={attentionKeys}
             handoffs={handoffs}

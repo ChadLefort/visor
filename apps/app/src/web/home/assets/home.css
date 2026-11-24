@@ -449,3 +449,24 @@
 .home-rows .home-row-bone {
   padding-block: 6px;
 }
+/* A row with a detail under its title keeps its mark on the title's line, as Needs you's rows do. */
+.home-row-bone[data-kind='detail'] {
+  align-items: flex-start;
+}
+.home-row-bone[data-kind='detail'] > :first-child {
+  margin-block: calc((1lh - 16px) / 2);
+}
+.home-bone-detail {
+  font-size: var(--text-xs);
+}
+/* A todo's check box is a 38px square with its mark in the middle, which is the row's height. */
+.home-row-bone[data-kind='todo'] {
+  padding-block: 0;
+}
+.home-todo-lead {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+}

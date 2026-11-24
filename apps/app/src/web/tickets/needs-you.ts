@@ -186,8 +186,11 @@ export const useNeeds = () => {
   const { dismiss } = useDismissNeed();
 
   return {
-    // Needs you lists nothing until its first answer, so until then every list keeps its chats.
+    // The chats Needs you takes from the lists, which it knows once it has answered.
     attentionKeys: new Set(answer ? cached.waiting.map((item) => item.key) : []),
+    // Whether the lists beside Needs you know which chats it takes. A read that failed has none to
+    // take, so it counts too.
+    answered: Boolean(answer) || (read.isError && Boolean(parts)),
     handoffs: handoffsOf(all),
     all,
     // Until an answer comes, and while the server or linked instances are still read, no rows isn't

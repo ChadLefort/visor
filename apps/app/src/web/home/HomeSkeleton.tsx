@@ -7,13 +7,7 @@ import { QuickCaptureBone } from '@/web/todos/QuickCapture';
 import { ClockCard } from './ClockCard';
 import { CardBones, ReadingBones, Round, ServerBones } from './home-bones';
 import { HOME_CARD_INFO } from './home-card-kinds';
-import {
-  HomeCardSizeContext,
-  roomIn,
-  rowsThatFit,
-  todosRoom,
-  useHomeCardSize,
-} from './home-card-size';
+import { HomeCardSizeContext, roomIn, todosRoom, useHomeCardSize } from './home-card-size';
 import { MOST_LINES, useHomeShape } from './home-shape';
 import { HomeCard } from './HomeCard';
 import { HomeGrid } from './HomeGrid';
@@ -28,29 +22,24 @@ export const WeatherBone: FC = () => (
 type BonesProps = { alone?: boolean; rows?: number };
 
 /** Needs you's rows before what it lists has come in: a mark, then a line. */
-export const NeedsYouBones: FC<BonesProps> = ({ alone, rows }) => {
-  const fit = rowsThatFit(useHomeCardSize(), 'detail');
-
-  return <CardBones card={0} alone={alone} rows={rows ?? fit} lead={<Round />} />;
-};
+export const NeedsYouBones: FC<BonesProps> = ({ alone, rows }) => (
+  <CardBones card={0} kind="detail" alone={alone} rows={rows} lead={<Round />} />
+);
 
 /** Today's rows before its events have come in: a time, then a line. */
-export const TodayBones: FC<BonesProps> = ({ alone, rows }) => {
-  const fit = rowsThatFit(useHomeCardSize(), 'line');
-
-  return (
-    <CardBones
-      card={1}
-      alone={alone}
-      rows={rows ?? fit}
-      lead={
-        <span className="home-row-time">
-          <Bone width="4em" />
-        </span>
-      }
-    />
-  );
-};
+export const TodayBones: FC<BonesProps> = ({ alone, rows }) => (
+  <CardBones
+    card={1}
+    kind="line"
+    alone={alone}
+    rows={rows}
+    lead={
+      <span className="home-row-time">
+        <Bone width="4em" />
+      </span>
+    }
+  />
+);
 
 const TodosBones: FC = () => {
   const { capture, rows } = todosRoom(roomIn(useHomeCardSize()));
@@ -59,17 +48,20 @@ const TodosBones: FC = () => {
     <>
       <CardBones
         card={2}
+        kind="todo"
         rows={rows}
-        lead={<Bone width={22} height={22} className="bone-icon" />}
+        lead={
+          <span className="home-todo-lead">
+            <Bone width={22} height={22} className="bone-icon" />
+          </span>
+        }
       />
       {capture && <QuickCaptureBone inset />}
     </>
   );
 };
 
-const WorkingBones: FC = () => (
-  <CardBones card={3} rows={rowsThatFit(useHomeCardSize(), 'detail')} lead={<Round />} />
-);
+const WorkingBones: FC = () => <CardBones card={3} kind="detail" lead={<Round />} />;
 
 const BONES: Record<Exclude<HomeCardKind, 'clock'>, FC> = {
   needs: NeedsYouBones,

@@ -484,14 +484,16 @@ it('partitions attention, working, snoozed and pins without losing an unseen com
   expect(onlyPriority).not.toContain('No tickets yet.');
 });
 
-it('keeps the chats that need you in their lists until Needs you has answered', async () => {
+it('holds the lists back until Needs you has answered, so no chat moves up out of them', async () => {
   const data = groupedSidebarDashboard();
 
   for (const path of ['/development', '/chat']) {
     const html = await renderSidebar(path, data, new QueryClient(), { answered: false });
 
-    for (const key of ['needs-owner', 'finished-chat'])
-      expect(html.match(new RegExp(`class="ticket-summary">${key}</span>`, 'g'))).toHaveLength(1);
+    for (const key of ['needs-owner', 'finished-chat', 'recent-chat'])
+      expect(html).not.toContain(`class="ticket-summary">${key}</span>`);
+
+    expect(html).toContain('aria-label="Loading');
   }
 });
 

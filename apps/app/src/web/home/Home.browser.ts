@@ -514,6 +514,53 @@ for (const width of [1440, 1024])
       }
     });
 
+// Each card's rows from the top of the card: where each starts and how tall it is.
+const rowPlaces = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.home-card')].map((card) => {
+      const top = card.getBoundingClientRect().top;
+
+      return [...card.querySelectorAll('.home-rows > li')].map((row) => {
+        const box = row.getBoundingClientRect();
+
+        return [box.top - top, box.height].map(Math.round);
+      });
+    }),
+  );
+
+for (const width of [1280, 1600])
+  test(`each card's bones keep the rows' places and heights, so the rows land on them, at ${width}px`, async ({
+    page,
+    openFixture,
+  }) => {
+    await open(page, openFixture, { width, extra: fullNeeds });
+    await settle(page);
+
+    const release = await reloadHeld(page);
+
+    try {
+      await settle(page);
+
+      const loading = await rowPlaces(page);
+
+      release();
+      await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
+      await settle(page);
+
+      const loaded = await rowPlaces(page);
+
+      expect(loaded).toHaveLength(loading.length);
+
+      // The bones fill a card, so a card with fewer rows than they leaves the rest empty.
+      loaded.forEach((rows, card) => {
+        expect(rows.length).toBeGreaterThan(0);
+        expect(loading[card]?.slice(0, rows.length)).toEqual(rows);
+      });
+    } finally {
+      release();
+    }
+  });
+
 const EMPTY = ['All clear', 'Free for the rest of today', 'Nothing to do'];
 
 for (const width of [1280, 390])

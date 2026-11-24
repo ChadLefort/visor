@@ -19,6 +19,7 @@ import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { cachedNeedsSources, seedNeeds } from '@/web/tickets/needs-backend.fixture';
 import { preloadRun } from '@/web/views/preload';
 
 import { App } from './App';
@@ -61,6 +62,8 @@ const renderApp = async (path: string, ticket?: Ticket, sidebar?: Dashboard['sid
     ...(sidebar ? { sidebar } : {}),
   });
   client.setQueryData(SETTINGS_KEY, settingsFixture);
+  // The lists wait for Needs you, which a static render can't wait for.
+  await seedNeeds(client, cachedNeedsSources(client));
 
   if (ticket) client.setQueryData(snapshotKey(ticket.key), { ...snapshot, ticket });
 

@@ -366,14 +366,14 @@ const PAGES: PageDefinition[] = [
  * laptop and phone sizes, whatever the baseline holds: the worst the sweep measured, with a margin
  * of 15% or 0.005, and never under 0.015, which Chrome's scoring of the sidebar's lists landing can
  * reach. A return visit, which finds the shapes the app remembered, should move nothing. A first
- * visit keeps a few leftovers that only a remembered shape fixes: a phone's composer that opens for a
- * usage warning (new chat, project) and a path that wraps over several lines (settings projects). A
+ * visit keeps a few leftovers that only a remembered shape fixes: a phone's summary that wraps to a
+ * second line (new chat), a phone's composer that opens for a usage warning (project) and a path that wraps over several lines (settings projects). A
  * change that stops a page shifting lowers its line here.
  */
 type Sized = [wide: number, laptop: number, phone: number];
 
 const BUDGETS: Record<string, Record<Visit, Sized>> = {
-  'new chat': { first: [0.015, 0.015, 0.107], return: [0.015, 0.015, 0.015] },
+  'new chat': { first: [0.015, 0.015, 0.081], return: [0.015, 0.015, 0.015] },
   chat: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   ticket: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   development: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },

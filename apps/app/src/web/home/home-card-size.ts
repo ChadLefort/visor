@@ -45,9 +45,12 @@ const ROWS = { line: 12 + LINE, detail: 12 + LINE + SMALL_LINE, todo: 38 };
 
 export type HomeRowKind = keyof typeof ROWS;
 
+/** How tall a row of `kind` is on this device, in px. */
+export const rowHeight = (kind: HomeRowKind) => Math.max(ROWS[kind], TOUCH);
+
 /** How many whole rows, 4 px apart, fit in `room` px. */
 const rowsIn = (room: number, kind: HomeRowKind) =>
-  Math.max(0, Math.floor((room + 4) / (Math.max(ROWS[kind], TOUCH) + 4)));
+  Math.max(0, Math.floor((room + 4) / (rowHeight(kind) + 4)));
 
 /** How many rows fit under a card's header. */
 export const rowsThatFit = (size: Pick<CardSize, 'h'>, kind: HomeRowKind) =>
