@@ -138,10 +138,6 @@
   box-shadow: none;
 }
 
-.diff-refresh {
-  margin-left: auto;
-}
-
 .diff-label-short {
   display: none;
 }
@@ -446,10 +442,6 @@ diffs-container.edit-diff {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .diff-refresh {
-    margin-left: 0;
   }
 
   .diff-content {
