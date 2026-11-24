@@ -7,14 +7,14 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 Settings is one page per section, at `/settings/<section>`, grouped down the side:
 
-| Group       | Sections                                                                                                   |
-| ----------- | ---------------------------------------------------------------------------------------------------------- |
-| General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                   |
-| AI          | Models, Instructions, Memory, Image generation, Tools, skills and MCP                                      |
-| Work        | Workflow, Workflow stages, Projects, GitHub, Jira                                                          |
-| Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                      |
-| This Mac    | Mac app window, Background, macOS permissions, Simulators                                                  |
-| Advanced    | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address and Orchestrator) |
+| Group       | Sections                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                  |
+| AI          | Models, Instructions, Memory, Image generation, Tools, skills and MCP                                                     |
+| Work        | Workflow, Workflow stages, Projects, GitHub, Jira                                                                         |
+| Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                     |
+| This Mac    | Mac app window, Background, macOS permissions, Simulators                                                                 |
+| Advanced    | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator and error reports) |
 
 The side list's top row has two icon buttons, Back to Visor and the collapse toggle. Collapsed, the list becomes a rail with the two stacked.
 
@@ -270,3 +270,27 @@ Choose **Edit project** from the project's ellipsis or context menu. The page ha
 Colors use the theme palette. The automatic icon searches the project's ICO, PNG, GIF, WebP and JPEG favicons, preferring ones at the root over those nested in app and package folders. Missing, unsafe, oversized or SVG-only icons fall back to the folder icon. You can choose Folder, Code, Globe, Terminal or Book instead.
 
 Appearance stays on this instance and follows the project in sidebar rows, cards, project headers, new chats and search results. A display name change never renames the repository folder or changes its Git identity, chats or pins.
+
+## Error reports
+
+Visor can send crash and error reports to Sentry (sentry.io) so bugs get found and fixed. It's off by default. Nothing loads or leaves your computer until you turn on **Send error reports** in Settings, Advanced. The switch saves the moment you flip it, and turning it off stops sending right away.
+
+A report has the error's message and stack trace, Visor's version and build, and your operating system, plus your browser for the web app.
+
+A report never has your code, file contents, prompts or chat messages. It never has file paths in your home folder, your IP address or who you are, usage analytics, session recordings or screenshots. Before a report leaves, Visor replaces home folder paths and anything that looks like a token or password, cuts long messages short and drops the request, the breadcrumbs and the machine's name.
+
+Reports come from three places:
+
+- The backend sends errors nobody caught, failed requests, Pi Durable failures and anything it logs as an error.
+- The web app sends errors nobody caught, errors a page throws and failed requests, except ones the app expects like a refusal or a missing item.
+- The iPhone app sends crashes and requests that fail with a server error.
+
+The backend decides, and the web app and the iPhone app ask it. On the iPhone the same switch is in Settings, Error reports. Turning the switch on in one starts reporting in the others the next time they open. The iPhone app remembers the last answer so it can report a crash while it launches.
+
+### Turning reports off from the environment
+
+Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything but empty, `0` or `false` in the environment Visor runs in turns reports off whatever the switch says. Settings then shows the switch off and disabled, and names the variable. Add the line to your shell profile, like `export DO_NOT_TRACK=1` in `~/.zshrc`.
+
+The backend reads them when it starts. The Mac app starts it with [the environment from the last launch](/docs/settings/desktop/#your-shell-environment), so a variable you've just added applies from the next launch, or at once after you stop or restart the backend.
+
+A build made from source has no Sentry address, so Settings says reports are unavailable and nothing loads. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB` and `VISOR_SENTRY_DSN_IOS` to try reports against your own Sentry project. Release builds carry Visor's own addresses, and the same variables replace them.
