@@ -1,4 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { commitScope } from '@visor/shared/diff-scopes';
+import { type DiffScope } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { Toasts } from '@visor/ui/Toasts';
 import { useState } from 'react';
@@ -16,6 +18,7 @@ import '@visor/ui/assets/styles/components.css';
 import { ScopeChanges } from './ChangesTab';
 import { ChatGitPanel } from './ChatGitPanel';
 import { CodeGitFiles } from './CodeGitFiles';
+import { CompareWithWorkingTree } from './compare-context';
 import { gitViewPath } from './git-views';
 import { GitPanel } from './GitPanel';
 import { GitView } from './GitView';
@@ -67,17 +70,24 @@ const CodePanel = () => {
 
 const ChatPanel = () => {
   const [tab, setTab] = useState<'changes' | 'history'>('changes');
-  const [scope, setScope] = useState<'working' | 'branch' | 'base'>('working');
+  const [scope, setScope] = useState<DiffScope>('working');
 
   return (
-    <ChatGitPanel
-      ticketKey="TEST-431"
-      scope={scope}
-      onScope={setScope}
-      tab={tab}
-      onTab={setTab}
-      onOpen={(view) => opened.push(JSON.stringify(view))}
-    />
+    <CompareWithWorkingTree
+      value={(id) => {
+        setScope(commitScope(id));
+        setTab('changes');
+      }}
+    >
+      <ChatGitPanel
+        ticketKey="TEST-431"
+        scope={scope}
+        onScope={setScope}
+        tab={tab}
+        onTab={setTab}
+        onOpen={(view) => opened.push(JSON.stringify(view))}
+      />
+    </CompareWithWorkingTree>
   );
 };
 

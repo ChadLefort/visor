@@ -1,7 +1,8 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import type { DiffScope } from '@visor/shared/types';
+import { isNamedScope } from '@visor/shared/diff-scopes';
+import { type DiffScope, type NamedDiffScope } from '@visor/shared/types';
 import { Button, Segment } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { Bone } from '@visor/ui/Skeleton';
@@ -19,7 +20,7 @@ import { useDiffComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';
 import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
-import { DEFAULT_SCOPE, SCOPE_LABELS, SCOPES } from './scopes';
+import { DEFAULT_SCOPE, scopeLabels, SCOPES } from './scopes';
 import { usePhoneReview, useSendReview } from './send-review';
 import { useDiffThreads } from './useDiffThreads';
 import { useWorkspaceDiff } from './useWorkspaceDiff';
@@ -124,17 +125,27 @@ export const DiffViewer: FC<DiffViewerProps> = ({
 
 const NO_FILES: FileDiffMetadata[] = [];
 
-const SCOPE_DESCRIPTIONS: Record<DiffScope, (base: string) => string> = {
+const SCOPE_DESCRIPTIONS: Record<NamedDiffScope, (base: string) => string> = {
   working: () => 'Staged and unstaged tracked changes against HEAD',
   branch: () => 'Committed and uncommitted tracked changes since the merge base with main',
   base: (base) => `Committed and uncommitted tracked changes since the merge base with ${base}`,
 };
 
-const NO_CHANGES: Record<DiffScope, (base: string) => string> = {
+const NO_CHANGES: Record<NamedDiffScope, (base: string) => string> = {
   working: () => 'The index and working tree match HEAD.',
   branch: () => 'No tracked changes since the merge base with main.',
   base: (base) => `No tracked changes since the merge base with ${base}.`,
 };
+
+const describe = (scope: DiffScope, base: string) =>
+  isNamedScope(scope)
+    ? SCOPE_DESCRIPTIONS[scope](base)
+    : `Committed and uncommitted tracked changes since ${scopeLabels(scope).short}`;
+
+const noChanges = (scope: DiffScope, base: string) =>
+  isNamedScope(scope)
+    ? NO_CHANGES[scope](base)
+    : `No tracked changes since ${scopeLabels(scope).short}.`;
 
 type DiffScopeControlsProps = {
   scope: DiffScope;
@@ -142,39 +153,44 @@ type DiffScopeControlsProps = {
   query: WorkspaceDiff;
 };
 
-const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query }) => (
-  <>
-    <RadioGroup
-      className="diff-tabs"
-      aria-label="Compare changes"
-      value={scope}
-      onChange={(value) => onScope(SCOPES.find((option) => option === value) ?? DEFAULT_SCOPE)}
-    >
-      {SCOPES.map((value) => (
-        <Segment
-          key={value}
-          className="diff-scope-option"
-          value={value}
-          aria-label={SCOPE_LABELS[value].full}
-        >
-          <span className="diff-label">{SCOPE_LABELS[value].full}</span>
-          <span className="diff-label-short">{SCOPE_LABELS[value].short}</span>
-        </Segment>
-      ))}
-    </RadioGroup>
-    <Button
-      className="button button-quiet diff-refresh"
-      onPress={() => {
-        void query.refetch();
-      }}
-      isDisabled={query.isFetching}
-      aria-label="Refresh diff"
-    >
-      <RefreshCw size={17} className={query.isFetching ? 'spin' : undefined} />
-      <span className="diff-label">Refresh</span>
-    </Button>
-  </>
-);
+// A commit the Git panel compares against shows beside the named comparisons while it's picked.
+const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query }) => {
+  const shown: DiffScope[] = isNamedScope(scope) ? SCOPES : [...SCOPES, scope];
+
+  return (
+    <>
+      <RadioGroup
+        className="diff-tabs"
+        aria-label="Compare changes"
+        value={scope}
+        onChange={(value) => onScope(shown.find((option) => option === value) ?? DEFAULT_SCOPE)}
+      >
+        {shown.map((value) => (
+          <Segment
+            key={value}
+            className="diff-scope-option"
+            value={value}
+            aria-label={scopeLabels(value).full}
+          >
+            <span className="diff-label">{scopeLabels(value).full}</span>
+            <span className="diff-label-short">{scopeLabels(value).short}</span>
+          </Segment>
+        ))}
+      </RadioGroup>
+      <Button
+        className="button button-quiet diff-refresh"
+        onPress={() => {
+          void query.refetch();
+        }}
+        isDisabled={query.isFetching}
+        aria-label="Refresh diff"
+      >
+        <RefreshCw size={17} className={query.isFetching ? 'spin' : undefined} />
+        <span className="diff-label">Refresh</span>
+      </Button>
+    </>
+  );
+};
 
 type DiffNoticesProps = {
   query: WorkspaceDiff;
@@ -209,7 +225,7 @@ const DiffNotices: FC<DiffNoticesProps> = ({ query, data, scope }) => (
         <span>
           <GitBranch size={15} /> <code>{data.branch}</code>
         </span>
-        <span>{SCOPE_DESCRIPTIONS[scope](data.baseBranch ?? 'main')}</span>
+        <span>{describe(scope, data.baseBranch ?? 'main')}</span>
         <time className="diff-capture" dateTime={data.capturedAt}>
           Captured {displayTime(data.capturedAt)}
         </time>
@@ -227,7 +243,7 @@ type DiffEmptyProps = {
 const DiffEmpty: FC<DiffEmptyProps> = ({ patch, scope, base }) => (
   <div className="diff-notice">
     <h3>{patch ? 'No text preview' : 'No tracked changes'}</h3>
-    <p>{patch ? 'This patch contains no previewable text changes.' : NO_CHANGES[scope](base)}</p>
+    <p>{patch ? 'This patch contains no previewable text changes.' : noChanges(scope, base)}</p>
   </div>
 );
 

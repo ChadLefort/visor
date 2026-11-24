@@ -793,6 +793,29 @@ button.git-pill[data-drop-target] {
   grid-template-columns: 20px minmax(0, 1fr) auto 16px;
 }
 
+.run-actions-menu.git-picker-list .git-commit-option {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
+
+.git-commit-option > .mono {
+  grid-area: 1 / 1 / span 2;
+  align-self: start;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.git-commit-option > [slot='label'] {
+  grid-area: 1 / 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.git-commit-option > [slot='description'] {
+  grid-area: 2 / 2;
+}
+
 .git-author-option > :first-child {
   grid-area: 1 / 1 / span 2;
 }

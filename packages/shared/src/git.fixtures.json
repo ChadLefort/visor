@@ -2425,10 +2425,10 @@
       "intent": "explain",
       "commit": "64fc19908182b6ae696affffef42e67b3cab62a9"
     },
-    "prompt": "Explain commit 64fc199 Merge pull request #124 from TEST-412-show-saved-carts",
     "answer": {
       "key": "TEST-431"
-    }
+    },
+    "prompt": "Explain commit 64fc199 Merge pull request #124 from TEST-412-show-saved-carts"
   },
   "resolve": {
     "request": {
@@ -2455,6 +2455,28 @@
         "abcdef0123": {
           "state": "missing"
         }
+      }
+    }
+  },
+  "compare": {
+    "scope": "commit:81458c8",
+    "answer": {
+      "available": true,
+      "scope": "commit:81458c8",
+      "patch": "diff --git a/index.html b/index.html\nindex 9d94512..7645a11 100644\n--- a/index.html\n+++ b/index.html\n@@ -5,7 +5,7 @@\n   </head>\n   <body>\n     <main>\n-      <h1>Welcome</h1>\n+      <h1>Welcome, test subject</h1>\n       <a href=\"/login\">Log on</a>\n     </main>\n   </body>\ndiff --git a/src/banner.ts b/src/banner.ts\nnew file mode 100644\nindex 0000000..371353d\n--- /dev/null\n+++ b/src/banner.ts\n@@ -0,0 +1 @@\n+export const banner = () => 'Hello';\n",
+      "branch": "TEST-431-add-greeting-banner",
+      "base": "81458c876d2f68388097650e47fcf4f15fa402c5",
+      "untracked": [
+        "notes.md"
+      ],
+      "capturedAt": "2026-11-22T16:00:00.000Z"
+    },
+    "missing": {
+      "scope": "commit:0123456789abc",
+      "answer": {
+        "available": false,
+        "scope": "commit:0123456789abc",
+        "reason": "0123456789abc isn't a commit in this checkout."
       }
     }
   }

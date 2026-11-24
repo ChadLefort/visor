@@ -4,9 +4,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { commitScope } from '@visor/shared/diff-scopes';
 import type { GitTarget } from '@visor/shared/git';
+import { type TicketState } from '@visor/shared/types';
 
 import { createGit } from '@/server/git/service';
+import { readWorkspaceDiff } from '@/server/workspaces/diff';
 
 import { createDemoRepository } from './workspace';
 
@@ -45,7 +48,8 @@ const steady = (root: string, value: unknown) =>
       .replaceAll(root, '/demo')
       .replace(/"confirm":"[^"]+"/g, '"confirm":"confirm-token"')
       .replace(/"undo":"[^"]+"/g, '"undo":"undo-id"')
-      .replace(/"cursor":"[^"]+"/g, '"cursor":"next-page"'),
+      .replace(/"cursor":"[^"]+"/g, '"cursor":"next-page"')
+      .replace(/"capturedAt":"[^"]+"/g, '"capturedAt":"2026-11-22T16:00:00.000Z"'),
   );
 
 // Someone else pushes to TEST-431's branch, so it and its upstream have both moved on.
@@ -134,6 +138,55 @@ const askAndResolve = async (git: ReturnType<typeof createGit>, commit: string, 
   };
 };
 
+// TEST-431's ticket, working in the worktree, as a chat's diff reads it.
+const demoTicket = (workspace: string): TicketState => ({
+  key: 'TEST-431',
+  source: 'jira',
+  kind: 'coding',
+  summary: 'Greet test subjects by name',
+  description: '',
+  conversationId: 'conversation-1',
+  mode: 'manual',
+  status: 'running',
+  stage: 'implement',
+  results: [],
+  workspace,
+  createdAt: '2026-11-22T16:00:00.000Z',
+  updatedAt: '2026-11-22T16:00:00.000Z',
+});
+
+// The diff from a commit in its history to the working tree, and from one the checkout lacks.
+const compareWith = async (worktree: string, short: string) => {
+  const scope = commitScope(short);
+  const missing = commitScope('0123456789abc');
+
+  return {
+    scope,
+    answer: await readWorkspaceDiff(demoTicket(worktree), scope),
+    missing: { scope: missing, answer: await readWorkspaceDiff(demoTicket(worktree), missing) },
+  };
+};
+
+// The Git panel on the worktree, with these agents working in it, noting what it asks Visor.
+const panelAt = (root: string, worktree: string, agents: string[], prompts: string[]) =>
+  createGit({
+    checkoutOf: async (target: GitTarget) => ({
+      path: worktree,
+      ...('key' in target ? { key: target.key } : {}),
+    }),
+    agentsIn: async () => agents,
+    ask: async ({ key }, prompt) => {
+      prompts.push(prompt);
+
+      return key ?? 'chat-1';
+    },
+    passes: join(root, 'passes'),
+    // A throwaway repository's discards needn't be kept.
+    trash: async (paths) => {
+      await Promise.all(paths.map((path) => rm(path, { force: true })));
+    },
+  });
+
 /** Runs the Git panel on a fresh demo repository and gives each answer the fixtures hold. */
 export const captureGitFixtures = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-git-fixtures-'));
@@ -147,24 +200,7 @@ export const captureGitFixtures = async () => {
 
     const prompts: string[] = [];
 
-    const panel = (agents: string[]) =>
-      createGit({
-        checkoutOf: async (target: GitTarget) => ({
-          path: worktree,
-          ...('key' in target ? { key: target.key } : {}),
-        }),
-        agentsIn: async () => agents,
-        ask: async ({ key }, prompt) => {
-          prompts.push(prompt);
-
-          return key ?? 'chat-1';
-        },
-        passes: join(root, 'passes'),
-        // A throwaway repository's discards needn't be kept.
-        trash: async (paths) => {
-          await Promise.all(paths.map((path) => rm(path, { force: true })));
-        },
-      });
+    const panel = (agents: string[]) => panelAt(root, worktree, agents, prompts);
 
     const git = panel([]);
     const target = { key: 'TEST-431' };
@@ -212,6 +248,7 @@ export const captureGitFixtures = async () => {
     });
 
     const changes = await changesAndCommits(git, panel(['TEST-431']), repository, worktree);
+    const compare = await compareWith(worktree, found.short);
 
     return steady(root, {
       status: changes.status,
@@ -227,6 +264,7 @@ export const captureGitFixtures = async () => {
       ask: await git.ask(target, { intent: 'resolve' }, OWNER),
       explain: { ...asks.explain, prompt: prompts[0] },
       resolve: asks.resolve,
+      compare,
     });
   } finally {
     await rm(root, { recursive: true, force: true });

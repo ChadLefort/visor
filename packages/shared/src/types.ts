@@ -684,10 +684,16 @@ export const RefusedProjectSchema = z.object({
 
 export type RefusedProject = z.infer<typeof RefusedProjectSchema>;
 
-/** `branch` compares against main; `base` against the branch this one builds on. */
-export const DiffScopeSchema = z.enum(['working', 'branch', 'base']);
+/** The comparisons a diff offers by name: `branch` against main, `base` against the branch this one builds on. */
+export type NamedDiffScope = 'working' | 'branch' | 'base';
 
-export type DiffScope = z.infer<typeof DiffScopeSchema>;
+/** A named comparison, or `commit:<id>`: from that commit to the working tree. */
+export type DiffScope = NamedDiffScope | `commit:${string}`;
+
+export const DIFF_SCOPE = /^(working|branch|base|commit:[0-9a-f]{7,40})$/;
+
+// One pattern rather than a union of the names and a commit's, since the app's first load carries it.
+export const DiffScopeSchema = z.string().check(z.regex(DIFF_SCOPE));
 
 export const WorkspaceDiffSchema = z.discriminatedUnion('available', [
   z.object({ available: z.literal(false), scope: DiffScopeSchema, reason: z.string() }),

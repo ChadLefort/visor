@@ -3,7 +3,8 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Ticket } from '@visor/shared/types';
+import { commitScope } from '@visor/shared/diff-scopes';
+import { type Ticket } from '@visor/shared/types';
 
 import { linkedWorktree, readWorkspaceDiff } from './diff';
 
@@ -327,4 +328,23 @@ test('the working diff reads every kind of file, in the checkout or a worktree, 
 
   expect(detached.diff).toMatchObject({ available: true, branch: '', patch: MIXED_PATCH });
   expect(detached.started).toHaveLength(5);
+});
+
+test('against a commit, from that commit to the working tree; an id the checkout lacks is refused', async () => {
+  const repo = await stackedRepo();
+  const one = git(repo, 'rev-parse', '--short', 'PROJ-1-part-one');
+
+  await writeFile(join(repo, 'two.txt'), 'two, edited\n');
+
+  const diff = await readWorkspaceDiff(ticket(repo), commitScope(one));
+
+  expect(diff).toMatchObject({ available: true, scope: `commit:${one}` });
+  expect(diff.available && diff.base).toBe(git(repo, 'rev-parse', 'PROJ-1-part-one'));
+  expect(changed(diff)).toEqual(['two.txt']);
+
+  expect(await readWorkspaceDiff(ticket(repo), commitScope('0123456789abc'))).toEqual({
+    available: false,
+    scope: 'commit:0123456789abc',
+    reason: "0123456789abc isn't a commit in this checkout.",
+  });
 });

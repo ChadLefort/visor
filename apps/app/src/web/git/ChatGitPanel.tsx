@@ -1,17 +1,19 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
+import { commitScope, isNamedScope } from '@visor/shared/diff-scopes';
 import type { GitFileChange, GitGraphRow } from '@visor/shared/git';
-import type { DiffScope } from '@visor/shared/types';
+import { type DiffScope } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ChevronDown, GitCommitHorizontal } from 'lucide-react';
-import type { FC } from 'react';
+import { type FC, useRef, useState } from 'react';
 import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 
-import { SCOPE_LABELS, SCOPES } from '@/web/diff/scopes';
+import { scopeLabels, SCOPES } from '@/web/diff/scopes';
 import { useWorkspaceDiff } from '@/web/diff/useWorkspaceDiff';
 
 import { ScopeChanges } from './ChangesTab';
+import { CommitPicker } from './CommitPicker';
 import type { GitSide } from './git-api';
 import type { GitView } from './git-views';
 import { GitEmpty } from './GitEmpty';
@@ -21,34 +23,62 @@ import { TreeBones } from './GitSkeletons';
 /** What a chat's Git window shows in its middle: a comparison's diff, or one of Git's views. */
 export type ChatGitView = { kind: 'diff'; scope: DiffScope; file?: string } | GitView;
 
-type ScopePickerProps = { scope: DiffScope; onScope: (scope: DiffScope) => void };
+type ScopePickerProps = {
+  ticketKey: string;
+  scope: DiffScope;
+  onScope: (scope: DiffScope) => void;
+};
 
-const ScopePicker: FC<ScopePickerProps> = ({ scope, onScope }) => (
-  <Select
-    aria-label="Compare"
-    className="git-scope"
-    selectedKey={scope}
-    onSelectionChange={(key) => {
-      const next = SCOPES.find((item) => item === key);
+const PICK_COMMIT = 'pick-commit';
 
-      if (next) onScope(next);
-    }}
-  >
-    <Button className="button">
-      <SelectValue />
-      <ChevronDown size={14} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox className="menu">
-        {SCOPES.map((id) => (
-          <ListBoxItem key={id} id={id}>
-            {SCOPE_LABELS[id].full}
-          </ListBoxItem>
-        ))}
-      </ListBox>
-    </Popover>
-  </Select>
-);
+// The named comparisons, the commit picked when there is one, and a way to pick another.
+const ScopePicker: FC<ScopePickerProps> = ({ ticketKey, scope, onScope }) => {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [picking, setPicking] = useState(false);
+  const options: DiffScope[] = isNamedScope(scope) ? SCOPES : [...SCOPES, scope];
+
+  return (
+    <>
+      <Select
+        aria-label="Compare"
+        className="git-scope"
+        selectedKey={scope}
+        onSelectionChange={(key) => {
+          if (key === PICK_COMMIT) return setPicking(true);
+
+          const next = options.find((item) => item === key);
+
+          if (next) onScope(next);
+        }}
+      >
+        <Button ref={trigger} className="button">
+          <SelectValue />
+          <ChevronDown size={14} aria-hidden="true" />
+        </Button>
+        <Popover className="popover">
+          <ListBox className="menu">
+            {options.map((id) => (
+              <ListBoxItem key={id} id={id}>
+                {scopeLabels(id).full}
+              </ListBoxItem>
+            ))}
+            <ListBoxItem id={PICK_COMMIT}>Against a commit…</ListBoxItem>
+          </ListBox>
+        </Popover>
+      </Select>
+      <CommitPicker
+        target={{ key: ticketKey }}
+        triggerRef={trigger}
+        isOpen={picking}
+        onOpenChange={setPicking}
+        onPick={(id) => {
+          setPicking(false);
+          onScope(commitScope(id));
+        }}
+      />
+    </>
+  );
+};
 
 type ScopeFilesProps = { ticketKey: string; scope: DiffScope; onOpen: (file: string) => void };
 
@@ -90,7 +120,7 @@ const ScopeFiles: FC<ScopeFilesProps> = ({ ticketKey, scope, onOpen }) => {
 
   return (
     <ScopeChanges
-      compared={SCOPE_LABELS[scope].full}
+      compared={scopeLabels(scope).full}
       files={(diff.data?.files ?? []).map(asChange)}
       onOpen={onOpen}
     />
@@ -113,7 +143,7 @@ const forChat = ({ ticketKey, scope, onScope, onOpen, showing }: ChatGitPanelPro
   onOpenFile: (path: string, side: GitSide) => onOpen({ kind: 'change', side, path }),
   onOpenCommit: (row: GitGraphRow) => onOpen({ kind: 'commit', id: row.id }),
   selectedCommit: showing?.kind === 'commit' ? showing.id : undefined,
-  changesBar: <ScopePicker scope={scope} onScope={onScope} />,
+  changesBar: <ScopePicker ticketKey={ticketKey} scope={scope} onScope={onScope} />,
   changes:
     scope === 'working' ? undefined : (
       <ScopeFiles

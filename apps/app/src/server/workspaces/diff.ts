@@ -1,6 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { scopeCommit } from '@visor/shared/diff-scopes';
 import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { type DiffScope, isChat, type TicketState, type WorkspaceDiff } from '@visor/shared/types';
@@ -201,6 +202,19 @@ const mainComparison = async (git: Git, recorded?: string): Promise<Comparison> 
   return { ...(OBJECT_ID.test(main) ? { main } : {}), base: newest };
 };
 
+// Against a commit, that commit itself as this checkout has it, not where it meets HEAD.
+const commitComparison = async (git: Git, id: string): Promise<Comparison> => {
+  const found = (
+    await git(['rev-parse', '--verify', '--quiet', `${id}^{commit}`]).catch(
+      () => /* An id this checkout doesn't have, or one that isn't a commit. */ '',
+    )
+  ).trim();
+
+  return OBJECT_ID.test(found)
+    ? { base: found }
+    : { unavailable: `${id} isn't a commit in this checkout.` };
+};
+
 // Against main, `recorded` is the commit main was at when the worktree was made, when known;
 // against the base branch, `target` is that branch.
 const branchComparison = async (
@@ -210,6 +224,10 @@ const branchComparison = async (
   { target, recorded }: { target?: string; recorded?: string },
 ): Promise<Comparison> => {
   if (scope === 'working') return { base: head };
+
+  const commit = scopeCommit(scope);
+
+  if (commit) return commitComparison(git, commit);
 
   if (!target) return mainComparison(git, recorded);
 

@@ -28,6 +28,7 @@ import {
 import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 
 import { askVisor } from './ask-visor';
+import { CompareWithWorkingTree } from './compare-context';
 import type { GitActions } from './git-actions';
 import { type GraphFilters, graphQuery, graphStartsOver } from './git-api';
 import { GraphRowBones } from './GitSkeletons';
@@ -258,6 +259,7 @@ const GraphRowItem: FC<GraphRowItemProps> = ({
 }) => {
   const { row, variant } = shown;
   const graph = use(GraphContext);
+  const compare = use(CompareWithWorkingTree);
   const openMenu = useContextMenu();
   const Row = variant === 'panel' ? PanelRow : TableRow;
 
@@ -280,6 +282,7 @@ const GraphRowItem: FC<GraphRowItemProps> = ({
               { at: { x: event.clientX, y: event.clientY }, graph },
               () => onOpen(row),
               () => onAsk(row),
+              compare && (() => compare(row.id)),
             ),
           );
       }}

@@ -11,6 +11,7 @@
     "./app-manifest": "./src/app-manifest.ts",
     "./archive": "./src/archive.ts",
     "./commit-ids": "./src/commit-ids.ts",
+    "./diff-scopes": "./src/diff-scopes.ts",
     "./artifacts": "./src/artifacts.ts",
     "./auth": "./src/auth.ts",
     "./background": "./src/background.ts",

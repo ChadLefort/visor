@@ -615,6 +615,9 @@ const diffGuardAndScopeTests = () => {
       '?scope=',
       '?scope=HEAD',
       '?scope=working&scope=branch',
+      '?scope=commit:HEAD',
+      '?scope=commit:abc',
+      '?scope=commit:0123456--output=x',
     ]) {
       expect((await request(`/api/tickets/PROJ-1234/diff${query}`, cookie)).status).toBe(400);
     }
@@ -625,6 +628,7 @@ const diffGuardAndScopeTests = () => {
       ['', 'working'],
       ['?scope=working', 'working'],
       ['?scope=branch', 'branch'],
+      ['?scope=commit:0123456789abc', 'commit:0123456789abc'],
     ]) {
       const response = await request(`/api/tickets/PROJ-1234/diff${query}`, cookie);
 

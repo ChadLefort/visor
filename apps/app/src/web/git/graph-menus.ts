@@ -8,6 +8,7 @@ import {
   Crosshair,
   GitBranchPlus,
   GitCommitHorizontal,
+  GitCompareArrows,
   GitMerge,
   GitPullRequestArrow,
   RotateCcw,
@@ -93,14 +94,15 @@ const RESETS = [
 ] as const;
 
 /**
- * A commit row's menu: open it, ask Visor about it, check it out, branch from it, and move the
- * current branch by it.
+ * A commit row's menu: open it, compare the working tree with it, ask Visor about it, check it out,
+ * branch from it, and move the current branch by it.
  */
 export const commitMenu = (
   row: GitGraphRow,
   menu: Menu,
   open: () => void,
   ask: () => void,
+  compare?: () => void,
 ): ContextMenuSections => {
   const current = menu.graph.status.branch;
   const here = current ?? 'HEAD';
@@ -108,6 +110,12 @@ export const commitMenu = (
   return [
     [
       { id: 'open', label: 'Open commit', icon: GitCommitHorizontal, onAction: open },
+      compare && {
+        id: 'compare',
+        label: 'Compare with working tree',
+        icon: GitCompareArrows,
+        onAction: compare,
+      },
       { id: 'ask', label: 'Ask Visor about this commit', icon: Sparkles, onAction: ask },
       checkingOut(menu, row.id, 'Check out this commit'),
       naming(menu, row.short, row.short),

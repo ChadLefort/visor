@@ -1,5 +1,6 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { QueryClient } from '@tanstack/react-query';
+import { isDiffScope } from '@visor/shared/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
 
 import { diffComposing, phoneCommentMethods, phoneThreads } from '@/web/code/phone-comments';
@@ -84,7 +85,11 @@ export const phoneDiff = (
     }),
     refresh: () => Promise.all([refreshDashboard(client), view.get()?.refresh()]),
     showFile: (input) => browser.get()?.showFile(PhoneInputs.showFile.parse(input).path),
-    scope: (input) => view.get()?.scope(PhoneInputs.scope.parse(input)),
+    scope: (input) => {
+      const scope = PhoneInputs.scope.parse(input);
+
+      if (isDiffScope(scope)) view.get()?.scope(scope);
+    },
     sendReview: () => review.get()?.sendReview(),
   };
 

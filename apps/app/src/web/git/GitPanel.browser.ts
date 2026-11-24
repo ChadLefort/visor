@@ -350,3 +350,62 @@ test("Code's Git panel resizes as the chat's panel does, and both keep the width
     .poll(async () => Math.round((await side.boundingBox())?.width ?? 0))
     .toBe(Math.round(before) + 100);
 });
+
+test('Against a commit picks one by search, shows its changes to read, and names it', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?panel=chat');
+
+  const compare = panel(page).getByRole('button', { name: /Working tree/ });
+
+  await compare.click();
+  await page.getByRole('option', { name: 'Against a commit…' }).click();
+
+  const picker = page.getByRole('dialog', { name: 'Compare against a commit' });
+
+  await expect(picker.getByRole('searchbox', { name: 'Search commits' })).toBeFocused();
+  await page.keyboard.type('81458c8');
+  // Named by its message, with its id beside it.
+  await expect(picker.getByRole('option')).toHaveCount(1);
+  await expect(picker.getByRole('option')).toContainText('81458c8');
+  await picker.getByRole('option', { name: /Greet test subjects by name/ }).click();
+
+  await expect(picker).toBeHidden();
+  await expect(panel(page).getByRole('button', { name: /Against 81458c8/ })).toBeVisible();
+  await expect(page.locator('[data-item-path="index.html"]')).toBeVisible();
+  await expect(page.locator('[data-item-path="src/banner.ts"]')).toBeVisible();
+  expect(await rowMenu(page, 'index.html')).toEqual(['Open diff', 'Copy path']);
+
+  // The commit stays in the list while it's compared, and the named comparisons are still there.
+  await panel(page)
+    .getByRole('button', { name: /Against 81458c8/ })
+    .click();
+  await expect(page.getByRole('option')).toHaveText([
+    'Working tree',
+    'Against main',
+    'Against its base branch',
+    'Against 81458c8',
+    'Against a commit…',
+  ]);
+});
+
+test("History's Compare with working tree opens Changes against that commit", async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?panel=chat');
+  await panel(page).getByRole('tab', { name: 'History' }).click();
+
+  const row = panel(page).getByRole('row', { name: /TEST-431: Greet test subjects by name/ });
+
+  await row.first().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Compare with working tree' }).click();
+
+  await expect(panel(page).getByRole('tab', { name: /Changes/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(panel(page).getByRole('button', { name: /Against 81458c8/ })).toBeVisible();
+  await expect(page.locator('[data-item-path="src/banner.ts"]')).toBeVisible();
+});

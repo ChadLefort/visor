@@ -1,3 +1,4 @@
+import { isDiffScope, scopeCommit } from '@visor/shared/diff-scopes';
 import {
   GIT_DEFAULT_LANES,
   GIT_ROUTES,
@@ -15,6 +16,7 @@ import {
   GitStatusSchema,
 } from '@visor/shared/git';
 import fixtures from '@visor/shared/git.fixtures.json';
+import { DiffScopeSchema, WorkspaceDiffSchema } from '@visor/shared/types';
 
 import {
   graphLayout,
@@ -159,6 +161,24 @@ const preview = (action: GitAction): GitPreview =>
     alternatives: [],
   };
 
+/**
+ * The chat's diff against a commit, as the server read it from 81458c8 to the working tree: for
+ * that commit by any length of its id, and refused for one the checkout lacks.
+ */
+const compared = (url: URL) => {
+  const scope = DiffScopeSchema.parse(url.searchParams.get('scope') ?? 'working');
+  const id = isDiffScope(scope) ? scopeCommit(scope) : undefined;
+  const { answer, missing } = fixtures.compare;
+
+  if (id && answer.base.startsWith(id)) return WorkspaceDiffSchema.parse({ ...answer, scope });
+
+  return WorkspaceDiffSchema.parse({
+    ...missing.answer,
+    scope,
+    reason: `${id ?? scope} isn't a commit in this checkout.`,
+  });
+};
+
 type GitBackendOptions = {
   /** A repository of 100,000 commits and 2,000 refs in place of the demo's. */
   huge?: boolean;
@@ -256,6 +276,7 @@ export const gitBackend = ({
     [GIT_ROUTES.commit.path]: (url) => commitDetail(url.searchParams.get('id') ?? '', huge),
     [GIT_ROUTES.commitFile.path]: fileAt,
     [GIT_ROUTES.undoList.path]: () => ({ entries: [] }),
+    '/api/tickets/TEST-431/diff': compared,
   };
 
   const handle = async (request: Request) => {

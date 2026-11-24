@@ -1,10 +1,12 @@
-import type { DiffScope } from '@visor/shared/types';
+import { commitScope } from '@visor/shared/diff-scopes';
+import { type DiffScope } from '@visor/shared/types';
 import { FolderGit2 } from 'lucide-react';
 import { type FC, useState } from 'react';
 
 import { DEFAULT_SCOPE } from '@/web/diff/scopes';
 
 import { ChatGitTab, type ChatGitView } from './ChatGitPanel';
+import { CompareWithWorkingTree } from './compare-context';
 import { GitEmpty } from './GitEmpty';
 import type { GitPanelTab } from './GitPanel';
 import { GitWindow } from './GitWindow';
@@ -34,15 +36,22 @@ export const ChatGit: FC<ChatGitProps> = ({ ticketKey, checkout, tab, onTab }) =
 
   return (
     <>
-      <ChatGitTab
-        ticketKey={ticketKey}
-        scope={scope}
-        onScope={setScope}
-        tab={tab}
-        onTab={onTab}
-        onOpen={setView}
-        showing={view}
-      />
+      <CompareWithWorkingTree
+        value={(id) => {
+          setScope(commitScope(id));
+          onTab('changes');
+        }}
+      >
+        <ChatGitTab
+          ticketKey={ticketKey}
+          scope={scope}
+          onScope={setScope}
+          tab={tab}
+          onTab={onTab}
+          onOpen={setView}
+          showing={view}
+        />
+      </CompareWithWorkingTree>
       {view && (
         <GitWindow
           ticketKey={ticketKey}

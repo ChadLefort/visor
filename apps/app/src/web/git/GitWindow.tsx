@@ -1,5 +1,6 @@
 import { conversationsOf } from '@visor/shared/dashboard';
-import type { DiffScope } from '@visor/shared/types';
+import { commitScope } from '@visor/shared/diff-scopes';
+import { type DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
 import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
@@ -21,6 +22,7 @@ import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
 import { ChangeView } from './ChangeView';
 import { ChatGitPanel, type ChatGitView } from './ChatGitPanel';
 import { CommitView } from './CommitView';
+import { CompareWithWorkingTree } from './compare-context';
 import { GraphView } from './GraphView';
 import '@visor/editor/code-view/assets/diff.css';
 import './assets/git.css';
@@ -193,31 +195,43 @@ export const GitWindow: FC<GitWindowProps> = ({
           <ExpandedRail active={expanded} onNavigate={() => setOpen(false)} />
           <div className="expanded-view-content">
             <WindowHeading ticketKey={ticketKey} expanded={expanded} onExpanded={setExpanded} />
-            <div className="git-window-body">
-              <div className="git-window-center">
-                {/* A phone has no room for Git beside the diff. */}
-                <ToolbarEnd value={!isMobile && <PanelToggle shown={panelShown} />}>
-                  <Center ticketKey={ticketKey} view={view} onView={onView} fullScreen={expanded} />
-                </ToolbarEnd>
-              </div>
-              {!isMobile && panelShown && (
-                <div
-                  className="git-side"
-                  style={{ '--git-side-width': `${sideWidth}px` } as CSSProperties}
-                >
-                  <SidebarResize side="details" />
-                  <ChatGitPanel
-                    ticketKey={ticketKey}
-                    scope={scope}
-                    onScope={(next) => onView({ kind: 'diff', scope: next })}
-                    tab={tab}
-                    onTab={setTab}
-                    onOpen={onView}
-                    showing={view}
-                  />
+            <CompareWithWorkingTree
+              value={(id) => {
+                onView({ kind: 'diff', scope: commitScope(id) });
+                setTab('changes');
+              }}
+            >
+              <div className="git-window-body">
+                <div className="git-window-center">
+                  {/* A phone has no room for Git beside the diff. */}
+                  <ToolbarEnd value={!isMobile && <PanelToggle shown={panelShown} />}>
+                    <Center
+                      ticketKey={ticketKey}
+                      view={view}
+                      onView={onView}
+                      fullScreen={expanded}
+                    />
+                  </ToolbarEnd>
                 </div>
-              )}
-            </div>
+                {!isMobile && panelShown && (
+                  <div
+                    className="git-side"
+                    style={{ '--git-side-width': `${sideWidth}px` } as CSSProperties}
+                  >
+                    <SidebarResize side="details" />
+                    <ChatGitPanel
+                      ticketKey={ticketKey}
+                      scope={scope}
+                      onScope={(next) => onView({ kind: 'diff', scope: next })}
+                      tab={tab}
+                      onTab={setTab}
+                      onOpen={onView}
+                      showing={view}
+                    />
+                  </div>
+                )}
+              </div>
+            </CompareWithWorkingTree>
           </div>
         </Dialog>
       </Modal>

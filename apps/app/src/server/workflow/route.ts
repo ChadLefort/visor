@@ -13,7 +13,7 @@ import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
 import { mentionInstances } from '@visor/shared/mentions';
 import { agentMentionNote } from '@visor/shared/send-notes';
 import { ShellCommandInputSchema } from '@visor/shared/shell-command';
-import { DiffScopeSchema } from '@visor/shared/types';
+import { DIFF_SCOPE, type DiffScope } from '@visor/shared/types';
 import { Hono } from 'hono';
 import { etag } from 'hono/etag';
 import * as z from 'zod';
@@ -64,7 +64,9 @@ const EarlierQuerySchema = z.object({
 
 const DiffQuerySchema = z.object({
   scope: z._default(
-    z.enum(DiffScopeSchema.options, { error: 'Choose a diff scope of working, branch or base.' }),
+    z.custom<DiffScope>((value) => typeof value === 'string' && DIFF_SCOPE.test(value), {
+      error: 'Choose a diff scope of working, branch, base or commit:<id>.',
+    }),
     'working',
   ),
 });
