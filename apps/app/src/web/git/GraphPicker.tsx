@@ -13,7 +13,6 @@ type GraphPickerProps = {
   search: string;
   onSearch: (search: string) => void;
   onClear: () => void;
-  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -24,7 +23,6 @@ export const GraphPicker: FC<GraphPickerProps> = ({
   search,
   onSearch,
   onClear,
-  footer,
   children,
 }) => (
   <DialogTrigger>
@@ -48,14 +46,11 @@ export const GraphPicker: FC<GraphPickerProps> = ({
         </SearchField>
         {children}
       </Autocomplete>
-      {(active || footer) && (
+      {active && (
         <div className="git-picker-footer">
-          {footer}
-          {active && (
-            <Button className="button button-quiet" onPress={onClear}>
-              Clear
-            </Button>
-          )}
+          <Button className="button button-quiet" onPress={onClear}>
+            Clear
+          </Button>
         </div>
       )}
     </ResponsivePopover>

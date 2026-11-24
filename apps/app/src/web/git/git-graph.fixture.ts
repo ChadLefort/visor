@@ -7,8 +7,6 @@ import {
   type GitSegment,
 } from '@visor/shared/git';
 
-export type FixtureCommit = GitCommitSummary;
-
 const colorOf = (lane: number) => GIT_LANE_COLORS[lane % GIT_LANE_COLORS.length] ?? 'blue';
 
 const free = (lanes: (string | null)[]) => {
@@ -17,12 +15,11 @@ const free = (lanes: (string | null)[]) => {
   return at < 0 ? lanes.length : at;
 };
 
-/** Lays out commits as the server does: each line of history keeps its lane, and lanes past `cap` fold into the last column. */
 export const graphLayout = (cap = GIT_DEFAULT_LANES) => {
   const lanes: (string | null)[] = [];
   const fold = (lane: number) => Math.min(lane, cap - 1);
 
-  return (commit: FixtureCommit, own = false): GitGraphRow => {
+  return (commit: GitCommitSummary): GitGraphRow => {
     let lane = lanes.indexOf(commit.id);
 
     if (lane < 0) {
@@ -85,7 +82,7 @@ export const graphLayout = (cap = GIT_DEFAULT_LANES) => {
       color: colorOf(lane),
       segments: [...folded.values()],
       hidden: lanes.length > cap ? Math.max(0, open - (cap - 1)) : 0,
-      own,
+      own: false,
       dim: false,
     };
   };
@@ -124,7 +121,7 @@ const hex = (index: number) => {
 
 export const hugeIndex = (id: string) => Number.parseInt(id.slice(-8), 16);
 
-const AUTHORS: FixtureCommit['author'][] = [
+const AUTHORS: GitCommitSummary['author'][] = [
   {
     name: 'Chell Johnson',
     email: 'chell.johnson@aperture.example',
@@ -149,8 +146,7 @@ export const HUGE_REFS = 2000;
 const hugeBranch = (branch: number) =>
   branch === 0 ? 'main' : `TEST-${1000 + branch}-chamber-${branch}`;
 
-/** Commit `index` of 100,000 on 56 endless branches: each is a chain of every 56th commit, and main merges another in every tenth of its own. */
-export const hugeCommit = (index: number): FixtureCommit => {
+export const hugeCommit = (index: number): GitCommitSummary => {
   const branch = index % HUGE_BRANCHES;
   const parent = index + HUGE_BRANCHES;
   const step = index / HUGE_BRANCHES;

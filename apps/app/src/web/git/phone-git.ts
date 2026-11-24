@@ -1,7 +1,7 @@
 import type { GitFileChange } from '@visor/shared/git';
 
 import { PhoneInputs, type PhoneMessage } from '@/web/code/phone-protocol';
-import { createPhoneHost, held, type PhoneHost } from '@/web/commands/phone-host';
+import { createPhoneHost, held } from '@/web/commands/phone-host';
 
 import type { GitSide } from './git-api';
 
@@ -32,8 +32,8 @@ type PageActions = {
   showFile?: (path: string) => void;
 };
 
-/** A changed file's diff or a commit hosted under the iPhone app's bar: the page reports what it shows, and the app can read it, switch the side or pick a file. */
-export const phoneGit = (host: PhoneHost = createPhoneHost(globalThis)) => {
+export const phoneGit = () => {
+  const host = createPhoneHost(globalThis);
   const page = held<PageActions>();
 
   return {

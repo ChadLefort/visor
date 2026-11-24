@@ -19,7 +19,6 @@ import { CommitHeaderBones } from './GitViewBones';
 import { Pill } from './Pill';
 import './assets/git.css';
 
-// A binary file has no lines to draw, and a patch the parser can't read leaves the rest showing.
 const drawable = (diff: GitFileDiff) => {
   if (diff.binary) return [];
 
@@ -59,7 +58,6 @@ type CommitHeaderProps = {
   onAsk: () => void;
 };
 
-/** Who and why, as one line that opens to the whole message; starts open only with room to spare. */
 const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted, onAsk }) => {
   const narrow = useIsMobile();
   const [open, setOpen] = useState(!hosted && !narrow);
@@ -105,7 +103,6 @@ type CommitViewProps = {
   target: GitTarget;
   id: string;
   fullScreen?: boolean;
-  file?: string;
   surface?: DiffSurface;
   outsideTree?: OutsideTree;
   onAsked?: (key: string) => void;
@@ -115,7 +112,6 @@ export const CommitView: FC<CommitViewProps> = ({
   target,
   id,
   fullScreen,
-  file,
   surface,
   outsideTree,
   onAsked,
@@ -137,7 +133,6 @@ export const CommitView: FC<CommitViewProps> = ({
     <section className="git-commit-view" aria-label={`Commit ${id.slice(0, 7)}`}>
       <DiffBrowser
         files={files}
-        firstFile={file}
         fullScreen={fullScreen}
         scope="branch"
         review={review}
