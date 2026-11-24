@@ -90,5 +90,12 @@ const isLocalHost = (host: string) =>
 export const isVisorPage = (title: string, address: string) => {
   const host = URL.parse(address)?.hostname.toLowerCase();
 
-  return title === VISOR_TITLE && host !== undefined && isLocalHost(host);
+  // A host the parser rewrote, like the IPv4 shorthand `10.0.0`, isn't taken as local, as the
+  // iPhone, which reads the host as written, doesn't either.
+  return (
+    title === VISOR_TITLE &&
+    host !== undefined &&
+    address.toLowerCase().includes(host) &&
+    isLocalHost(host)
+  );
 };

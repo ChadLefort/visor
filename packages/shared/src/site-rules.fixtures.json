@@ -104,6 +104,36 @@
       "title": "",
       "address": "http://localhost:3332/",
       "visor": false
+    },
+    {
+      "title": "Visor",
+      "address": "http://a.10.0.0.1:3141/",
+      "visor": false
+    },
+    {
+      "title": "Visor",
+      "address": "http://10.0.0:3141/",
+      "visor": false
+    },
+    {
+      "title": "Visor",
+      "address": "http://256.1.1.1:3141/",
+      "visor": false
+    },
+    {
+      "title": "Visor",
+      "address": "http://10.0.0.1.5:3141/",
+      "visor": false
+    },
+    {
+      "title": "Visor",
+      "address": "http://010.0.0.1:3141/",
+      "visor": false
+    },
+    {
+      "title": "Visor",
+      "address": "http://192.168.1:3141/",
+      "visor": false
     }
   ]
 }

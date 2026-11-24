@@ -8,6 +8,7 @@ struct SitesView: View {
   @State private var typed = ""
   @State private var unreadable = false
   @State private var clearing = false
+  @State private var retrying = false
 
   var body: some View {
     List {
@@ -60,20 +61,28 @@ struct SitesView: View {
     }
   }
 
-  // Only the sites opened lately, which never include an API or another Visor, show without an answer.
+  // Without an answer only the sites opened lately show, never one known as an API or another Visor.
   private var unreachable: some View {
-    Section {
+    let problem = app.sites.read.problem ?? "Couldn't reach Visor."
+
+    return Section {
       Button {
-        Task { await app.sites.load(app.client) }
+        Task {
+          retrying = true
+          await app.sites.load(app.client)
+          retrying = false
+        }
       } label: {
         HStack {
-          Label("Couldn't reach Visor", systemImage: "exclamationmark.triangle").foregroundStyle(Palette.muted)
+          Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(Palette.muted).lineLimit(3)
           Spacer()
-          Text("Retry").foregroundStyle(Palette.accent)
+
+          if retrying { ProgressView() } else { Text("Retry").foregroundStyle(Palette.accent) }
         }
         .font(.subheadline)
       }
-      .accessibilityLabel("Couldn't reach Visor, Retry")
+      .disabled(retrying)
+      .accessibilityLabel(retrying ? "\(problem) Retrying" : "\(problem) Retry")
     }
     .listRowBackground(Palette.panel)
   }

@@ -94,12 +94,33 @@ extension Site {
 
   /// Whether its page looks like another Visor's, an agent's demo say: titled Visor at a local or
   /// private network address, `isVisorPage` in packages/shared/src/sites.ts.
-  public var isVisor: Bool {
-    guard title == Contract.shared.visorTitle, let host = URL(string: localUrl)?.host()?.lowercased() else {
-      return false
+  public var isVisor: Bool { title == Contract.shared.visorTitle && isLocal }
+
+  // On this computer or its network: loopback, a `.localhost` or `.local` name, or a private IPv4
+  // address written out in full, `isLocalHost` in packages/shared/src/sites.ts.
+  fileprivate var isLocal: Bool {
+    guard let host = URL(string: localUrl)?.host()?.lowercased() else { return false }
+
+    return Self.loopback.contains(host) || host.hasSuffix(".localhost") || host.hasSuffix(".local")
+      || Self.isPrivateIPv4(host)
+  }
+
+  private static func isPrivateIPv4(_ host: String) -> Bool {
+    let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+    // Each part a plain number, as the server's URL parser leaves one: no leading zero, at most 255.
+    let numbers = parts.compactMap { part -> Int? in
+      guard
+        !part.isEmpty, part.allSatisfy({ $0.isASCII && $0.isNumber }), part == "0" || !part.hasPrefix("0"),
+        let number = Int(part), number <= 255
+      else { return nil }
+
+      return number
     }
 
-    return Self.loopback.contains(host) || host.hasSuffix(".localhost") || SiteLoadFailure.isLocal(host)
+    guard parts.count == 4, numbers.count == 4 else { return false }
+
+    return numbers[0] == 10 || (numbers[0] == 172 && (16...31).contains(numbers[1]))
+      || (numbers[0] == 192 && numbers[1] == 168) || (numbers[0] == 169 && numbers[1] == 254)
   }
 
   /// What a row calls it: its page's title, or its host where it has none.
@@ -211,11 +232,12 @@ extension VisorClient {
 public enum SiteKind: String, Codable, Sendable {
   case app, api, visor
 
-  /// What `site` is by Visor's answer. Without one only another Visor is known, by its page.
+  /// What `site` is by Visor's answer. Without one only another Visor is known, by its page, and a
+  /// site off this computer's network, which can't be one of its APIs.
   public static func of(_ site: Site, in list: SiteList?) -> SiteKind? {
     if site.isVisor { return .visor }
 
-    guard let list else { return nil }
+    guard let list else { return site.isLocal ? nil : .app }
 
     let ids = [site.id] + (Site.id(of: site.localUrl).map { [$0] } ?? [])
 
@@ -258,8 +280,9 @@ public struct RecentSite: Codable, Sendable, Hashable, Identifiable {
 }
 
 extension [RecentSite] {
-  /// The ones to list: those Visor knew as sites, never an API, another Visor, or one not yet known.
-  public var apps: [Site] { filter { $0.kind == .app }.map(\.site) }
+  /// The ones to list: never one known as an API or another Visor. One not known yet lists until an
+  /// answer says, unless its page is another Visor's.
+  public var apps: [Site] { filter { $0.kind == .app || ($0.kind == nil && !$0.site.isVisor) }.map(\.site) }
 }
 
 /// The sites this iPhone opened lately, newest first, each as it was last seen.

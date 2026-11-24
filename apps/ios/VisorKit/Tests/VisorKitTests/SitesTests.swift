@@ -202,16 +202,19 @@ private let savedBeforeKinds = #"""
   ]
   """#
 
-@Test func recentsSavedBeforeKindsShowOnlyOnceVisorSaysWhatTheyAre() throws {
+@Test func recentsSavedBeforeKindsListUntilVisorSaysWhatTheyAre() throws {
   let defaults = try #require(UserDefaults(suiteName: "sites-\(UUID().uuidString)"))
   let recents = SiteRecents(defaults: defaults, key: "recents")
   let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
 
   defaults.set(Data(savedBeforeKinds.utf8), forKey: "recents")
 
-  // Read, but none known yet, so a failed answer lists none of them.
+  // Read, and none known yet, so a failed answer lists all but the other Visors.
   #expect(recents.load().count == 5)
-  #expect(recents.load().apps.isEmpty)
+  #expect(
+    recents.load().apps.map(\.id) == [
+      "http://api.proj-12.shop.localhost/", "localhost-4400", "https://visor.example.com/",
+    ])
 
   let shown = recents.classify(with: list).apps.map(\.id)
 
@@ -239,19 +242,26 @@ private let savedBeforeKinds = #"""
   #expect(recents.load().map(\.kind) == [.api, .visor])
 }
 
-@Test func aSiteOpenedBeforeVisorAnswersShowsOnceItDoes() throws {
+@Test func aSiteOpenedBeforeVisorAnswersListsAndIsKnownOnceItDoes() throws {
   let recents = try freshRecents()
   let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
   let docs = try #require(Site.typed("localhost:4400"))
+  let qa = try #require(Site.typed("qa.example.com"))
 
+  // Off this computer's network a site can't be one of its APIs, so it's known at once.
+  #expect(SiteKind.of(qa, in: nil) == .app)
+  #expect(SiteKind.of(docs, in: nil) == nil)
+
+  recents.remember(qa, as: SiteKind.of(qa, in: nil))
   recents.remember(docs, as: SiteKind.of(docs, in: nil))
-  #expect(recents.load().apps.isEmpty)
+  #expect(recents.load().apps == [docs, qa])
 
   // A title arriving without an answer keeps what an earlier answer said.
   recents.classify(with: list)
   recents.remember(docs.titled("Aperture docs"), as: nil)
 
-  #expect(recents.load().apps.map(\.shownTitle) == ["Aperture docs"])
+  #expect(recents.load().map(\.kind) == [.app, .app])
+  #expect(recents.load().apps.map(\.shownTitle) == ["Aperture docs", "qa.example.com"])
 }
 
 @Test func forgetsOneRecentOrAll() throws {
