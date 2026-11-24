@@ -26,7 +26,6 @@ import { SYNC_NOTE, SYNC_SWITCHES } from './link-sync';
 import { LinkBones } from './LinkSkeleton';
 import { useSharing } from './sharing-hooks';
 
-// The address other instances reach this one at; the Mac app's own page is only on this Mac.
 const pageAddress = () =>
   typeof location !== 'undefined' && location.protocol === 'https:' ? location.origin : '';
 
@@ -254,7 +253,6 @@ const backendNote = (
   return backend.available ? 'Connected' : 'Restart unavailable: update Visor or restart locally';
 };
 
-// Group-wide, so each switch saves straight away like the rest of the group's choices.
 const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
   const { sync, set } = useLinkSync(reported);
 
@@ -358,7 +356,6 @@ const Unlinked: FC = () => {
   );
 };
 
-/** Saves as it goes, apart from the Settings draft, since the group lives on every linked instance. */
 export const LinkSettings: FC = () => {
   const title = useId();
   const link = useLink();

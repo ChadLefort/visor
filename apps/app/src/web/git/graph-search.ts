@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { type GraphFilters, graphQuery } from './git-api';
 import { type GraphVariant, variantFilters } from './graph-variant';
 
-/** Give `filters` and `jump` to the GraphRows it searches, and the whole of it to GraphSearch. */
 export const useGraphSearch = (target: GitTarget, base: GraphFilters, variant: GraphVariant) => {
   const [text, setText] = useState('');
   const [query] = useDebouncedValue(text.trim(), { wait: 250 });

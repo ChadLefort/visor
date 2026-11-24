@@ -4,9 +4,7 @@ import { useStore } from 'zustand';
 
 import { isHeights, observeEach, sizeOf } from './element-size';
 
-// How tall each row of a list was when it last showed on this device, by list, so the next visit's
-// bones are as tall as the rows that replace them: rows whose words wrap, like a long path on a
-// phone, or whose parts come and go, like a card's lines.
+// How tall each row of a list was when it last showed on this device, so the next visit's bones match.
 
 type Heights = { lists: Record<string, number[]> };
 
@@ -31,15 +29,10 @@ export const heightOf = (heights: readonly number[] | undefined, index: number) 
 
 type RememberOptions = {
   items?: string;
-  /** `element` is the one row, like a paragraph whose long path wraps. */
   whole?: boolean;
 };
 
-/**
- * Keeps how tall each row of `list` is once `element` shows, and again whenever a row comes, goes
- * or changes height, like when the web font lands. Give it the list only once its rows are the
- * real ones: nothing is kept while it's null.
- */
+/** Keeps each row's height once `element` shows. Pass `list` only once its rows are the real ones; nothing is kept while it's null. */
 export const useRememberHeights = (
   list: string,
   element: HTMLElement | null,

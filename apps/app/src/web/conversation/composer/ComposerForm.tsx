@@ -312,7 +312,6 @@ const isBusy = (props: ComposerFormProps, composer: ComposerState, voice: Voice)
     props.sendLabel,
   );
 
-/** See composer.css for `data-compact` and `data-typing`. */
 const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
   const quote = useMessageQuote();
   const compact = useIsMobile();
@@ -329,11 +328,7 @@ const useCompactLayout = (props: ComposerFormProps, active: boolean) => {
   };
 };
 
-/**
- * Focus alone can't say a phone's composer is in use: iOS doesn't focus a tapped button, so the
- * editor's blur would fold the box away under the finger. What it opens in a portal counts as in
- * it, since React passes their events up.
- */
+// iOS doesn't focus a tapped button, so the editor's blur would fold the box away under the finger.
 const useComposerOpen = () => {
   const [open, setOpen] = useState(false);
   // The events the composer saw, since a press brings several, like a pointerdown and a focus.
@@ -442,7 +437,6 @@ const boxProps = ({ composer, field }: ComposerParts) => ({
     toolbarKey(event, { mode: composer.vim.mode, pending: composer.vim.pending, field }),
 });
 
-/** The field sits in the same place in both layouts, so crossing the breakpoint never remounts it. */
 const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
   const { props, composer, field, voice, onVoice, compact } = parts;
   const { attachment, shell } = composer;
@@ -480,8 +474,6 @@ const ComposerBox = (parts: ComposerParts & { compact: boolean }) => {
   );
 };
 
-// A phone's chips beside +: a new chat's links, then the status line's, or shell mode. They only
-// hide at rest, so the model picker stays there for a blocked send to open.
 const ComposerChips = ({ props, composer }: ComposerParts) => (
   <div
     ref={markScrollEdges}
@@ -608,9 +600,7 @@ const composerKeyDown = (composer: ComposerState, event: KeyboardEvent) => {
     return true;
   }
 
-  // Enter sends and Shift+Enter adds a line, like in Visor (the keymap can change it). Vim's normal
-  // mode keeps a plain key like Enter. A phone's keyboard has no Shift+Return, so there Return
-  // adds a line and the send button, or ⌘Return on an iPad's keyboard, sends.
+  // A phone's keyboard has no Shift+Return, so there Return adds a line and the send button sends.
   const typing = !vim.mode || vim.mode === 'insert';
   const touch = window.matchMedia('(pointer: coarse)').matches;
   const chord = event.isComposing ? undefined : matchingChord(event, 'edit.send');

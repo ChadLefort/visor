@@ -18,7 +18,6 @@ export type PullEntry =
 const stackId = (pull: GithubPull) =>
   pull.stack ? `${pull.repository}#${pull.stack.number}` : undefined;
 
-/** Gathers each stack where its most recent pull request would be, top first like GitHub; a stack with one part in view stays a plain row. */
 export const stackEntries = (pulls: GithubPull[]): PullEntry[] => {
   const members = new Map<string, GithubPull[]>();
 

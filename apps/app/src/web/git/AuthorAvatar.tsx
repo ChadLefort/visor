@@ -9,7 +9,6 @@ type AuthorAvatarProps = {
   size?: number;
 };
 
-/** An author's picture over their monogram, which stays when there's no picture or it fails, so a row never changes its height. */
 export const AuthorAvatar: FC<AuthorAvatarProps> = ({
   author: { name, avatar, tone },
   size = 16,

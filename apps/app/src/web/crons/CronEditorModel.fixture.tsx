@@ -6,10 +6,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { modelCatalogKey } from '@/web/data/query-keys';
 import { dashboard } from '@/web/local-tasks/test-fixtures';
 
-/**
- * A cron saved on GPT-6 Luna after OpenAI turned it down, or, if `missing`, on a model whose
- * provider isn't signed in here.
- */
+/** A cron saved on a model OpenAI turned down, or, if `missing`, one whose provider isn't signed in here. */
 export const cronModelFixture = (missing: boolean) => {
   const catalog: ModelCatalog = {
     models: [

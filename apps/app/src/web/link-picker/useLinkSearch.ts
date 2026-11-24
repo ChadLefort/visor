@@ -55,7 +55,6 @@ const typedKey = (term: string) => {
   return JIRA_KEY.test(key) ? key : '';
 };
 
-/** Every pull request naming a typed Jira key, so a ticket's PRs link together, else a search's first few. */
 const usePullSearch = (searched: string, withPulls: boolean) => {
   const key = withPulls ? typedKey(searched) : '';
 
@@ -72,7 +71,6 @@ const usePullSearch = (searched: string, withPulls: boolean) => {
     : { pulls: found.data?.slice(0, SUGGESTED), fetching: found.isFetching };
 };
 
-/** Without `pulls`, GitHub is asked nothing. */
 const useWorkSearch = (query: string, enabled: boolean, withPulls: boolean) => {
   const [term] = useDebouncedValue(query.trim(), { wait: SEARCH_WAIT });
   const searched = enabled && term.length >= SEARCH_MIN ? term : '';
@@ -96,7 +94,6 @@ const useProjects = (enabled: boolean) =>
 
 type SearchOffer = { work: boolean; pulls: boolean; events: boolean; projects: boolean };
 
-/** Searches only the kinds `offer` names; `linkGroups` shows only those. */
 export const useLinkSearch = (query: string, offer: SearchOffer) => {
   const work = useWorkSearch(query, offer.work, offer.pulls);
   const events = useEvents(offer.events);

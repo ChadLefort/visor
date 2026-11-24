@@ -358,9 +358,7 @@ type Narrowable = { repository: string; workflow?: string; labels?: { name: stri
 
 const labelNames = (item: Narrowable) => (item.labels ?? []).map((label) => label.name);
 
-// Text first, then repository, workflow and label, then the chip, so each control counts what
-// the ones before it leave. Choices in one control widen it, and a pull request counts once for
-// each of its labels.
+// Text first, then repository, workflow and label, then the chip, so each control counts what the ones before it leave.
 const narrow = <T extends Narrowable>(
   items: T[],
   search: GithubSearch,

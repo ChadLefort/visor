@@ -6,9 +6,7 @@ import { useStore } from 'zustand';
 
 import { sizeOf } from '@/web/shared/element-size';
 
-// What a run looked like the last times it showed on this device, so the next visit's skeleton has
-// the same links in its header, the same stage and progress above the composer and the same
-// sections in its details, each as tall as it was, and the run lands without moving.
+// What a run last looked like on this device, so the next visit's skeleton lands the run without moving.
 
 const DETAILS_SECTIONS = [
   'details',
@@ -65,7 +63,6 @@ const rememberRun = (shape: RunShape) => {
   });
 };
 
-/** This device's last shape of the run, or the latest chat's or ticket's for one it hasn't shown. */
 export const useRunShape = (chat: boolean | undefined) => {
   const { key }: { key?: string } = useParams({ strict: false });
 
@@ -119,7 +116,6 @@ const measure = (run: HTMLElement, key: string, chat: boolean): RunShape => {
 /** How long the run stays still before its shape is kept, so a streaming reply costs a timer. */
 const QUIET_MS = 500;
 
-/** Keeps the run's shape once it has loaded and gone still, and again on every change. */
 export const useRememberRunShape = (
   root: RefObject<HTMLElement | null>,
   key: string,

@@ -141,10 +141,7 @@ const useMentionTrigger = (content: string, typing: boolean) => {
 
 type Selection = { start: number; end: number };
 
-/**
- * The model step after picking a subagent: menu state anchored just after its chip rather than
- * text, so typing the assignment straight away closes it and goes into the text as usual.
- */
+/** Anchored just after the subagent's chip, so typing the assignment closes it and goes into the text. */
 const useModelStep = (content: string, typing: boolean, selection: Selection) => {
   const [anchor, setAnchor] = useState<{ content: string; at: number }>();
 
@@ -209,7 +206,6 @@ type MentionMenuOptions = {
   typing: boolean;
 };
 
-/** The @ menu. A model leaves it open on its thinking levels. */
 export const useMentionMenu = ({
   files: attachments,
   sources = NO_SOURCES,

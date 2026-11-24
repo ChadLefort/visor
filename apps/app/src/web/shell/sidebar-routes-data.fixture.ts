@@ -156,7 +156,6 @@ const issue = (fields: Pick<JiraIssue, 'key' | 'summary' | 'status'>): JiraIssue
   ...fields,
 });
 
-// A handoff of each kind, a failing PR, a review request, a PR that only waits and tickets that only wait.
 export const sidebarHandoffPulls: GithubPulls = {
   login: 'owner',
   authored: [
@@ -272,7 +271,6 @@ const RUNNING = Array.from({ length: 12 }, (_, index) =>
 
 const LONG = 'a long run of words that keeps going well past the width of any phone';
 
-/** Every kind of sidebar row at its widest, with long names, keys, snoozed and archived rows. */
 const sidebarCrowded: Required<Pick<Dashboard, 'projects' | 'chats' | 'pins'>> = {
   projects: [
     {
@@ -333,7 +331,6 @@ const sidebarCrowdedTicket: Ticket = {
   status: 'approval',
 };
 
-/** The dashboard the page shows, as its search asks: `empty`, `many`, `archived`, `calendar`, `stale`, `working`, `crowded`. */
 export const sidebarRoutesData = (params: URLSearchParams) => {
   const empty = params.has('empty');
 

@@ -145,7 +145,6 @@ const useRunCommands = ({
   ]);
 };
 
-/** A column the panel keeps open or closed; in focus mode or without room for the column, one opened for now. */
 const useRunPanel = (zen: boolean, column: boolean, workspace: HTMLElement | null) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hidden, toggleHidden] = useDetailsHidden();
@@ -172,7 +171,6 @@ const useRunPanel = (zen: boolean, column: boolean, workspace: HTMLElement | nul
 
     runPanelTab.setState({ tab: next });
 
-    // Another tab's button moves the open panel to it; its own closes the panel.
     if (!open || next === tab) flip();
   };
 
@@ -199,7 +197,6 @@ const useActiveRun = ({
   const isMobile = useIsMobile();
   const listed = conversationsOf(dashboard).find((item) => item.key === ticketKey);
   const panes = useSidePanes({ ticketKey, browser: listed?.browser, isMobile, workspace, width });
-  // Side panes, phones and narrow workspaces replace the panel's column with a sheet.
   const detailsColumn = !panes.shown && !isMobile && !narrow;
   const details = useRunPanel(zen, detailsColumn, workspace);
   const { offersBrowser, browserVisibility, deviceVisibility } = panes;

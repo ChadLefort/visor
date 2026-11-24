@@ -28,7 +28,6 @@ export const settingsProblem = (value: SettingsValues) => {
 export const settingsConflict = (error: unknown) =>
   error instanceof ApiError && (error.status === 409 || error.code === 'settings-conflict');
 
-// Checked even from this backend, so a snapshot that ever carried a secret is refused.
 export const getSettings = (signal?: AbortSignal) =>
   request('/api/settings', SettingsSnapshotSchema, { signal });
 
@@ -61,8 +60,7 @@ export const capabilitiesOptions = queryOptions({
   queryKey: ['capabilities'],
   meta: { settings: ['skillsRoot', 'disabledSkills', 'disabledTools', 'disabledMcpServers'] },
   queryFn: ({ signal }) => call(capabilities.$get(undefined, { init: { signal } })),
-  // The server rescans the skills folder for this, so it's kept a minute; Settings changes read it
-  // again at once.
+  // The server rescans the skills folder, so a minute is fresh enough.
   staleTime: 60_000,
   refetchOnWindowFocus: false,
 });

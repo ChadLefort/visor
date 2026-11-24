@@ -152,9 +152,6 @@ const toggleWindowPanel = () => windowPanel.setState(({ shown }) => ({ shown: !s
 
 type WindowTab = 'changes' | 'history';
 
-// Covering the window, the details key and Space g g show and hide Git beside the diff, and Space w g
-// and Space g l go to it, on History for the latter, showing it first when it's hidden. These stand
-// in for the chat's own behind the window.
 const usePanelCommands = (tab: WindowTab, setTab: (tab: WindowTab) => void) => {
   const shown = useStore(windowPanel, (state) => state.shown);
   const label = shown ? 'Hide Git' : 'Show Git';
@@ -201,7 +198,6 @@ const usePanelCommands = (tab: WindowTab, setTab: (tab: WindowTab) => void) => {
   return shown;
 };
 
-// The conversation by what it's called: its title, else its branch, and its key only as a last resort.
 const useName = (ticketKey: string) => {
   const ticket = conversationsOf(useDashboard().data).find((item) => item.key === ticketKey);
 
@@ -216,7 +212,6 @@ export const GitWindow: FC<GitWindowProps> = ({
   onView,
 }) => {
   const [expanded, setExpanded] = useState(true);
-  // A phone has room for the diff alone, which has its own comparisons.
   const isMobile = useIsMobile();
 
   const [tab, setTab] = useState<WindowTab>(view.kind === 'commit' ? 'history' : 'changes');

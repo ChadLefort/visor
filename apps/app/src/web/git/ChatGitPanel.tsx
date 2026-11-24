@@ -40,7 +40,6 @@ const asChange = (file: FileDiffMetadata): GitFileChange => ({
   removed: sum(file, 'deletionLines'),
 });
 
-// Against main or the base, the files only read: staging is for the working tree.
 const ScopeFiles: FC<ScopeFilesProps> = ({ ticketKey, scope, onOpen }) => {
   const diff = useWorkspaceDiff(ticketKey, scope);
 
@@ -49,7 +48,6 @@ const ScopeFiles: FC<ScopeFilesProps> = ({ ticketKey, scope, onOpen }) => {
   if (diff.error)
     return <ErrorNotice retry={() => void diff.refetch()}>{errorText(diff.error)}</ErrorNotice>;
 
-  // A comparison the checkout can't make, like one against a base branch it never recorded.
   if (diff.data && !diff.data.snapshot.available)
     return (
       <GitEmpty icon={GitCommitHorizontal} title="Can't compare">

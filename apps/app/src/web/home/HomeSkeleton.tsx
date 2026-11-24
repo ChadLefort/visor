@@ -73,7 +73,6 @@ const BONES: Record<Exclude<HomeCardKind, 'clock'>, FC> = {
 
 type SkeletonCardProps = { card: Card };
 
-/** A card's header with bones where what it lists goes. The clock needs nothing, so it shows. */
 export const SkeletonCard: FC<SkeletonCardProps> = ({ card }) => {
   if (card.kind === 'clock') return <ClockCard />;
 

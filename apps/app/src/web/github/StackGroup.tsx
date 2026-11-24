@@ -13,7 +13,6 @@ type StackGroupProps = {
   className?: string;
 };
 
-/** A stack's pull requests under one heading, folded by default; opened, they hang on a timeline, top first, down to the base. */
 export const StackGroup: FC<StackGroupProps> = ({
   stack,
   rows,

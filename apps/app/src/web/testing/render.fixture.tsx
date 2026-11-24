@@ -37,7 +37,6 @@ type WebRenderOptions = Omit<RenderOptions, 'wrapper'> & {
   dashboard?: Dashboard | null;
   route?: string;
   validateSearch?: RootOptions['validateSearch'];
-  /** The routes under the root; `ui` shows theirs through an `<Outlet />`. Without them any path matches. */
   routes?: (root: AnyRootRoute) => AnyRoute[];
   /** The desktop app's bridge, as its preload adds it, until the test ends; a browser without. */
   desktop?: DesktopBrowserBridge;
@@ -76,7 +75,7 @@ const fixtureRouter = (
   });
 };
 
-/** Renders an app component as its fixture page would, as the root route of its own router. Its file needs the happy-dom comment. */
+/** The file calling this needs the happy-dom pragma. */
 export const renderWebComponent = async (
   ui: ReactElement,
   {
@@ -109,8 +108,6 @@ export const renderWebComponent = async (
 
   const view = renderComponent(<RouterProvider router={router} />, {
     ...options,
-    // Needs you as the server lists and streams it from what the cache holds, unless the test
-    // answers it.
     handleRequest: async (request) =>
       (await options.handleRequest?.(request)) ??
       answerNeeds(request, () => cachedNeedsSources(queryClient)),

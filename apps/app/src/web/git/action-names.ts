@@ -23,6 +23,5 @@ const VERBS: Record<GitAction['kind'], string> = {
 
 export const actionVerb = (action: GitAction) => VERBS[action.kind];
 
-/** The first thing the server offers when it refuses an action, like stashing around a rebase. */
 export const insteadOf = (preview: GitPreview) =>
   preview.refused ? preview.alternatives[0] : undefined;

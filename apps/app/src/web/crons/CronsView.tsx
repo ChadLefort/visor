@@ -135,8 +135,6 @@ const RunSkeleton: FC = () => (
   </span>
 );
 
-// A card as it lands: the stacks keep each bone a whole line tall, and the schedule's two parts wrap
-// where the real ones do.
 const CronCardSkeleton: FC<{ index: number; height?: { blockSize: number } }> = ({
   index,
   height,

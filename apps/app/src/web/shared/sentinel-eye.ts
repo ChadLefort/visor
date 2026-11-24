@@ -6,10 +6,7 @@ const stillness = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export type Eye = { look: (x: number, y: number) => void; looking: () => number; stop: () => void };
 
-/**
- * Moves a Sentinel's pupil toward where it's told to look, a whole mark pixel per step. It writes the
- * pupil's transform itself, so following typing re-renders nothing. With reduced motion it jumps.
- */
+/** Moves a Sentinel's pupil toward where it's told to look, a whole mark pixel per step, without re-rendering. */
 export const eyeOf = (pupil: () => Element | null | undefined): Eye => {
   let at = [0, 0];
   let target = [0, 0];
@@ -43,10 +40,7 @@ export const eyeOf = (pupil: () => Element | null | undefined): Eye => {
   };
 };
 
-/**
- * Has the eye read `letters` letters as `.typed-text` types them: down at the line, left to right a
- * letter at a time, then back up a moment after the last. Returns what stops it.
- */
+/** Has the eye read `letters` letters as `.typed-text` types them. Returns what stops it. */
 export const readAlong = (eye: Eye, letters: number) => {
   if (stillness() || !letters) return () => {};
 

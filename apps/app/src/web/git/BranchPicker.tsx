@@ -20,7 +20,7 @@ type Kind = GitRef['kind'];
 
 const ICONS: Record<Kind, LucideIcon> = { branch: GitBranch, remote: Cloud, tag: Tag };
 
-// A branch and a tag may share a name, so options are keyed by both; focus names them alone.
+// A branch and a tag may share a name.
 const keyOf = (ref: Pick<GitRef, 'kind' | 'name'>) => `${ref.kind}:${ref.name}`;
 
 type RefOptionProps = { gitRef: GitRef; head: boolean };
@@ -112,10 +112,8 @@ export const BranchPicker: FC<BranchPickerProps> = ({ target, selected, onChange
         className="run-actions-menu git-picker-list"
         selectionMode="multiple"
         selectionBehavior="toggle"
-        // Esc closes the picker; React Aria would clear every pick first.
         escapeKeyBehavior="none"
         selectedKeys={shown.filter((each) => chosen.has(each.name)).map(keyOf)}
-        // A focus not in this search's list stays; one shown here follows its checkmark.
         onSelectionChange={(keys) => {
           const picked = new Set(keys === 'all' ? shown.map(keyOf) : [...keys].map(String));
           const listed = new Set(shown.map((each) => each.name));

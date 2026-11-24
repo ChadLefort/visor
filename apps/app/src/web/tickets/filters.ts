@@ -34,12 +34,11 @@ export const TICKET_FILTERS: FilterDef<Ticket>[] = [
 const withoutRuns = <T extends { key: string }>(items: T[], folded: ReadonlySet<string>) =>
   items.filter((item) => !folded.has(item.key));
 
-/** What a view's sidebar lists and what its own list leaves out: a run folds under its orchestrator's row wherever the view shows one. */
 export const sidebarItems = (
   dashboard: Dashboard,
   view?: ViewId,
   linked: readonly LinkedOrchestratorRow[] = [],
-  /** The conversations Needs you lists, which leave the other lists; every waiting one when unset. */
+  /** The conversations Needs you lists, which the other lists leave out. */
   needsYou?: ReadonlySet<string>,
 ) => {
   const all = priorityItems(dashboard);

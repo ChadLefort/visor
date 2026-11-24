@@ -71,7 +71,7 @@ const claimer = (event: KeyboardEvent) => () => {
   event.stopPropagation();
 };
 
-// A picker's prompt keeps Ctrl+J and Ctrl+K for its results, unless the prompt is a pane of its own, like the palette's search field above its filters.
+// A picker's prompt keeps Ctrl+J and Ctrl+K for its results, unless it's a pane of its own like the palette's search field.
 const resultKey = (event: KeyboardEvent, target: Element) => {
   const prompt = target.closest(VIM_SELECTOR.mode);
 
@@ -130,7 +130,7 @@ const tabKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
 
 type Movers = { collection?: Element; controls?: Element; page?: Element };
 
-// Rows step by focus, so j and k move without picking rows as a grid's arrow keys would, and cross from one list or section into the next.
+// Rows step by focus, so j and k move without picking rows as a grid's arrow keys would.
 const move = (target: Element, motion: MotionKey, { collection, controls, page }: Movers) => {
   const columns = target.closest(VIM_SELECTOR.columns);
 
@@ -185,8 +185,7 @@ const navigate = (event: KeyboardEvent, target: Element, readers: Readers) => {
     claim();
 };
 
-// Where a real key press nobody has claimed goes. Autocomplete forwards the prompt's keys to its list as synthetic
-// events; only real presses are motions, or typing g, j or k into a picker would move it instead.
+// Autocomplete forwards the prompt's keys to its list as synthetic events; only real presses are motions, or typing g, j or k in a picker would move it.
 const pressTarget = (event: KeyboardEvent) => {
   const [target] = event.composedPath();
 
@@ -198,8 +197,7 @@ const pressTarget = (event: KeyboardEvent) => {
     : undefined;
 };
 
-// Editors with all their own Vim keys opt out, even from inside a shadow root, unless the nearest
-// scope is one marked off, an area in such a view that moves as the page does, like Git beside Code.
+// Editors with their own Vim keys opt out, even from inside a shadow root, unless the nearest scope is marked off.
 const inVimScope = (event: KeyboardEvent) => {
   const scope = event
     .composedPath()
@@ -237,7 +235,6 @@ const readKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
 
 const lift = (event: Event) => liftPane(event.type === 'focusin' ? event.target : undefined);
 
-/** Vim keys while Vim mode is on: motions through a pane's rows, a row of controls, menus, trees and a board's lanes, scrolling on plain pages, and Ctrl+H/J/K/L between panes. */
 export const useVimNavigation = () => {
   const enabled = useVimPreference();
   const [readMotion] = useState(createMotionReader);

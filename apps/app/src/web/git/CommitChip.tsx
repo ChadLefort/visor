@@ -10,7 +10,6 @@ const CommitModal = lazy(() =>
 
 type CommitChipProps = { conversation: string; hash: string; children?: ReactNode };
 
-/** A chip that opens the commit once the checkout says the id is one commit; otherwise the id as written. */
 export const CommitChip: FC<CommitChipProps> = ({ conversation, hash, children }) => {
   const resolved = useQuery(commitRefQuery(conversation, hash)).data;
   const [open, setOpen] = useState(false);

@@ -184,7 +184,6 @@ test('an orchestrator on another instance folds its runs under its row, and the 
     orchestrator.getByRole('img', { name: /^Note from this Mac on MacBook asks a question/ }),
   ).toBeVisible();
 
-  // It's on Studio, so it ends with Studio's mark, before its runs.
   await expect(
     orchestrator.locator('.row-trailing > :is(.instance-mark, button)').first(),
   ).toHaveAttribute('aria-label', 'On Studio');
@@ -197,7 +196,6 @@ test('an orchestrator on another instance folds its runs under its row, and the 
     /Note from this Mac/,
   ]);
 
-  // A run on an instance that isn't linked here opens nothing; one on Studio asks Studio first.
   await row(page, 'Note from nowhere').click();
   await row(page, 'Note from Studio').click();
   await expect.poll(() => asked).toEqual(['https://studio.example.test']);

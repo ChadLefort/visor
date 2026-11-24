@@ -157,11 +157,6 @@ const useDraftLinks = (link: string | undefined) => {
   return { tickets, setTickets, picked, source, add, remove };
 };
 
-/**
- * What a new chat starts linked to: where it works, its Jira tickets and pull requests and a todo or
- * event, whichever way each was linked. Picking a worktree links the ticket its branch names at
- * once, first, and its open pull request once GitHub says.
- */
 export const useNewChatLinks = (project: Project | undefined, link: string | undefined) => {
   const [place, setPlace] = useState<Place>({ kind: 'folder' });
   const draft = useDraftLinks(link);

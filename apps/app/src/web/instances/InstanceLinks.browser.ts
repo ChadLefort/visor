@@ -51,8 +51,6 @@ const test = base.extend<{ studio: Studio; popups: string[] }>({
 
 type Watched = { loadMark: boolean; splashes: number; blanks: number };
 
-// Marks this document, and counts every frame that shows a splash, or neither the report nor
-// Studio's frame.
 const watch = (page: Page) =>
   page.evaluate(() => {
     const seen = window as unknown as Watched;

@@ -118,7 +118,6 @@ const SOFT_BREAKS: MarkdownExtension = {
 
 const TOKEN_AT = new RegExp(MENTION_TOKEN.source, 'uy');
 
-/** Attached files go first, since a path can hold what other tokens can't. */
 const mentionsExtension = (files: readonly string[]): MarkdownExtension => ({
   name: 'mentions',
   inlineParser: {

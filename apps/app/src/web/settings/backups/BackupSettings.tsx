@@ -200,7 +200,6 @@ const Backups: FC<{ view: BackupsView }> = ({ view }) => {
   const [choice, setChoice] = useState<Choice>();
   const ask = useAskRestart();
   const reconnect = useReconnect();
-  // A restart that couldn't drain leaves this backend running, so there's nothing to wait for.
   const busy = !view.error && (ask.isPending || reconnect.isPending || view.restarting);
 
   const close = () => {
@@ -208,7 +207,6 @@ const Backups: FC<{ view: BackupsView }> = ({ view }) => {
     ask.reset();
   };
 
-  // The dialog stays open until Visor takes the request, and shows a refusal there.
   const onRestart = (restore?: string) =>
     ask.mutate(
       { bootId: view.bootId, ...(restore ? { restore } : {}) },
@@ -262,7 +260,6 @@ const Backups: FC<{ view: BackupsView }> = ({ view }) => {
   );
 };
 
-/** Restores happen as Visor restarts, since only then does nothing have the backups open. */
 export const BackupSettings: FC = () => {
   const backups = useBackups();
 

@@ -24,7 +24,6 @@ const show = (tab: string | number) => {
 
 type RunPanelProps = { ticket: Ticket; snapshot?: ConversationSnapshot; dashboard?: Dashboard };
 
-/** The panel on the right, as a column or a sheet; Git loads only on its tabs. */
 export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => {
   const { tab } = use(RunPanelContext);
   const coding = hasRepository(ticket);
@@ -48,7 +47,7 @@ export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => 
       {coding &&
         (['changes', 'history'] as const).map((id) => (
           <TabPanel key={id} id={id} className="run-panel-body git-panel-body">
-            {/* Git's own skeleton shows once its code is in; drawing it here would carry Git's bones in every chat's first load. */}
+            {/* Git draws its own skeleton, so its bones stay out of every chat's first load. */}
             <Suspense fallback={null}>
               <ChatGit
                 ticketKey={ticket.key}

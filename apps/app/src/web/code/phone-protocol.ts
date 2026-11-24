@@ -12,11 +12,7 @@ import type { GIT_SIDES } from '@visor/shared/git';
 import { DiffScopeSchema, ResolvedCommentSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
-/**
- * What the page and the iPhone app say to each other while the app hosts the Code view or a diff: the messages
- * the page posts to its `visorEditor` handler, the methods the app calls on `window.visorPhone` and
- * the commands it runs. VisorKit decodes `phone-protocol.fixtures.json` to stay in step.
- */
+// VisorKit decodes `phone-protocol.fixtures.json` to stay in step.
 const ConversationSchema = z.object({ key: z.string(), summary: z.string() });
 
 const ReplySchema = z.object({
@@ -33,10 +29,8 @@ const PhoneThreadSchema = z.object({
   first: z.int(),
   last: z.int(),
   whole: z.optional(z.literal(true)),
-  /** Where it is, as the web names it: `src/app.ts`, `src/app.ts:4`, `src/app.ts:4-6` or `src/app.ts:4 (old)`. */
   label: z.string(),
   text: z.string(),
-  /** The lines it's about, as they read when it was written. The agent's don't carry them. */
   quote: z.string(),
   at: z.optional(z.string()),
   conversation: z.optional(ConversationSchema),
@@ -94,7 +88,6 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     label: z.string(),
     conversations: z.array(ConversationSchema),
   }),
-  /** A marker was tapped: the threads that start on its line. */
   z.object({ type: z.literal('open'), ids: z.array(z.string()) }),
   z.object({
     type: z.literal('tabs'),
@@ -107,7 +100,6 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     scope: DiffScopeSchema,
     scopes: z.array(z.object({ id: DiffScopeSchema, label: z.string() })),
     files: z.array(ChangedFileSchema),
-    /** Why the server can't make the comparison, as it says. */
     unavailable: z.optional(z.string()),
     active: z.optional(z.string()),
   }),
@@ -117,10 +109,6 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     files: z.array(ChangedFileSchema),
     active: z.optional(z.string()),
   }),
-  /**
-   * The changed file `/git/file` shows, for a Code folder's `folder=` or a conversation's `key=`:
-   * which side of the index it's on and how many hunks it has.
-   */
   z.object({
     type: z.literal('gitFile'),
     path: z.string(),
@@ -152,7 +140,6 @@ export const PhoneInputs = {
   sent: z.object({ folder: FolderSchema, comment: CodeCommentSchema, to: ConversationSchema }),
   dismiss: z.object({ folder: FolderSchema, id: z.string() }),
   refresh: z.unknown(),
-  /** A thread's lines: the editor goes to the line, a diff finds the thread by its id. */
   reveal: z.object({ line: z.int().check(z.gt(0)), id: z.optional(z.string()) }),
   openTab: TabInputSchema,
   closeTab: TabInputSchema,
@@ -171,13 +158,10 @@ export type PhoneMethods = Record<PhoneMethod, (input: unknown) => unknown>;
 /** What only a diff serves; a commit's serves `showFile` too. */
 export type DiffMethod = 'showFile' | 'scope' | 'sendReview';
 
-/** What only a changed file's diff serves. */
 export type GitFileMethod = 'side';
 
-/** What only the editor serves. */
 export type EditorMethod = 'openTab' | 'closeTab' | 'closeOtherTabs';
 
-/** The page's commands the app offers in its bar and edit menu. */
 export const PHONE_COMMANDS = [
   COMMENT_LINES,
   EXPLAIN_THIS,

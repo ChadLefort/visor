@@ -159,7 +159,6 @@ type PanelFooterProps = {
   onCommitting: (committing: boolean) => void;
 };
 
-/** What there is to commit, under the changes; with nothing to commit or a stop to resolve first, there's no footer. */
 export const PanelFooter: FC<PanelFooterProps> = ({
   status,
   run,

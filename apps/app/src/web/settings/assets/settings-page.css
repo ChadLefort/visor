@@ -75,7 +75,6 @@ body:has(.settings-page),
   font-weight: 600;
 }
 
-/* Sized like the sidebar toggle beside it. */
 .settings-back {
   display: grid;
   place-items: center;
@@ -182,8 +181,7 @@ body:has(.settings-page),
   font-weight: 500;
 }
 
-/* A row is a link in a list item, so `li >` puts its inside ring above base.css's offset ring for
-   links in running text, wherever each sheet loads. */
+/* `li >` puts this above base.css's offset ring for links in running text, whichever sheet loads last. */
 .settings-rows > li > a:is([data-focus-visible], :focus-visible) {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -242,7 +240,6 @@ body:has(.settings-page),
   font-weight: 500;
 }
 
-/* Its first card names the page already; the heading stays for screen readers and phones. */
 .settings-page-header[data-named-by-card] h1 {
   position: absolute;
   width: 1px;
@@ -325,10 +322,7 @@ body:has(.settings-page),
   min-width: 0;
 }
 
-/*
- * Each fieldset is a card; its legend floats inside as the card heading. That takes block layout:
- * in a flex fieldset, Safari still draws the legend across the border.
- */
+/* A flex fieldset makes Safari draw the legend across the border, so the card is block layout. */
 .settings-section {
   display: flow-root;
   min-width: 0;
@@ -343,7 +337,6 @@ body:has(.settings-page),
   margin-top: var(--space-4);
 }
 
-/* Each setting is a row, divided from the one before; the rest keep a gap. */
 .settings-section
   > :not(
     legend,
@@ -476,7 +469,6 @@ body:has(.settings-page),
   color: var(--danger);
 }
 
-/* The name gives way, so its action stays on the row on a phone. */
 .settings-link-row > .settings-link-fill {
   flex: 1 1 0;
   grid-template-columns: minmax(0, 1fr);
@@ -501,7 +493,6 @@ body:has(.settings-page),
 }
 
 @media (--phone) {
-  /* Only the control is narrow; its label, help and row divider keep the card's width. */
   .settings-narrow > :is(.unit-number-group, .select-trigger) {
     max-width: 260px;
   }
@@ -511,10 +502,6 @@ body:has(.settings-page),
   }
 }
 
-/*
- * Past a phone, a single-line field is as wide as what it holds. Its label, help and row divider
- * keep the full width; text areas, editors and lists fill the card.
- */
 @media (--wider-than-phone) {
   .settings-section-page .field > :is(input, .password-input) {
     max-width: var(--field-width-lg);
@@ -694,11 +681,7 @@ body:has(.settings-page),
   justify-content: flex-end;
 }
 
-/*
- * A phone shows one at a time: the list at /settings, a section over it. It scrolls in a box that
- * starts below the status bar, as the app shell does, so nothing ever passes under it for iOS to
- * blur.
- */
+/* Scrolls in a box below the status bar, so nothing passes under it for iOS to blur. */
 @media (--phone) {
   .settings-page {
     position: fixed;
@@ -763,7 +746,6 @@ body:has(.settings-page),
     font-size: var(--text-md);
   }
 
-  /* A focused row's ring is rounded, and follows the group's own curve at either end. */
   .settings-rows a:is([data-focus-visible], :focus-visible) {
     border-radius: var(--radius-sm);
   }
@@ -1046,10 +1028,6 @@ body:has(.settings-page),
     border-top: 1px solid var(--border-subtle);
   }
 
-  /*
-   * A choice sits right of its label, as a switch does. Text stays under its label at full width,
-   * so an address or folder isn't cut down to a small box at the far edge.
-   */
   :is(.settings-section, .settings-editor-fields, .settings-model-controls)
     > :is(.field:has(> .select-trigger, > .segmented), .settings-model-default) {
     display: grid;
@@ -1091,7 +1069,6 @@ body:has(.settings-page),
     min-width: 220px;
   }
 
-  /* A board's long name ends in an ellipsis before its key, rather than squeezing its label. */
   .settings-section > .field > .select-trigger:has(> .react-aria-SelectValue > .option-detail) {
     max-width: var(--field-width-md);
   }

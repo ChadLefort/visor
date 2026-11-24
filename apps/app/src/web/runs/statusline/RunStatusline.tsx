@@ -207,7 +207,6 @@ const ModelGroup = ({
 
 type MetersProps = { ticketKey: string; agent: Agent };
 
-// Rings in a phone composer's chips, segments elsewhere.
 const Meters = ({ ticketKey, agent }: MetersProps) => {
   const context = contextText(agent.context);
   const percent = contextPercent(agent.context);

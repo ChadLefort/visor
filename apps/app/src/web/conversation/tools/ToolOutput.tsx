@@ -10,7 +10,6 @@ import { ToolFolder } from '@/web/shared/markdown/tool-folder';
 import type { toolPresentation } from '../presentation';
 import '../assets/skill.css';
 
-// Pierre's diff renderer only loads once an edit is opened.
 const EditDiff = lazy(() => import('./EditDiff').then((module) => ({ default: module.EditDiff })));
 
 type ToolOutputProps = {

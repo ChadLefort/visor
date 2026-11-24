@@ -31,10 +31,7 @@ type Feedback = {
   snippets?: CodeComment[];
 };
 
-/**
- * One message however it was gathered: comments from a diff or a file make a review, with what's
- * typed as its note, and plain yanks follow. A diff's own note only goes with its comments.
- */
+/** One message however it was gathered; a diff's own note only goes with its comments. */
 export const feedbackMessage = ({ typed, note = '', comments = [], snippets = [] }: Feedback) => {
   const items = [
     ...comments.map(commentItem),

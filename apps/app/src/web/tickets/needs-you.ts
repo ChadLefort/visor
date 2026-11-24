@@ -35,7 +35,6 @@ export const itemNeed = (item: AttentionItem): Need => ({
   item,
 });
 
-// What the rows are checked against until the server's next answer, so a snooze, archive or dismissal shows at once.
 const cachedParts = (dashboard: Dashboard, now: number) => {
   const { waiting } = priorityItems(dashboard, now);
 
@@ -46,14 +45,12 @@ type Cached = ReturnType<typeof cachedParts>;
 
 const NO_CACHE: Cached = { waiting: [], dismissals: undefined, todos: undefined };
 
-// While the stream is down and the server still waits on a source, as just after it starts, it's asked again soon.
 const LOADING_REFRESH_MS = 2_000;
 
 type Followed = { count: number; close: () => void };
 
 const following = new WeakMap<QueryClient, Map<string, Followed>>();
 
-// Every list showing Needs you shares one stream, so a page holds one connection for it.
 const follow = (client: QueryClient, timeZone: string) => {
   const path = `/api/needs/events?${new URLSearchParams({ timeZone })}`;
   const streams = following.get(client) ?? new Map<string, Followed>();
@@ -107,7 +104,7 @@ const useNeedsRead = () => {
   });
 };
 
-// A todo done or deleted here leaves its row before the server says so. One on a linked instance isn't among this one's todos.
+// A todo on a linked instance isn't among this one's todos.
 const openTodo = (todos: Todo[] | undefined) => (need: NeedsYouItem) => {
   if (!todos || need.target.kind !== 'todo' || need.instance) return true;
 
@@ -118,10 +115,7 @@ const openTodo = (todos: Todo[] | undefined) => (need: NeedsYouItem) => {
 
 type Remote = ReturnType<typeof useLinkedItems>;
 
-/**
- * A row as this page has it now, or undefined once it's gone before the server's next answer says
- * so: snoozed, archived, answered, dismissed or done. A conversation shows as this page last read it.
- */
+/** A row as this page has it now, or undefined once it's gone before the server's next answer says so. */
 const listedNeed = (
   { source, id }: NeedRow,
   cached: Cached,
@@ -161,12 +155,7 @@ const dismissalsOf = (cached: Cached, needs: Needs | undefined, now: number) => 
   };
 };
 
-/**
- * Everything Needs you shows, for the sidebar, Home and the top bar alike, in the order `GET /api/needs`
- * lists it, then as its stream sends each change, or every half minute while the stream is down. Until
- * the next answer each row is checked against the cached dashboard. Rows the owner dismissed are left
- * out of `all` and listed in `dismissed`.
- */
+/** Everything Needs you shows, for the sidebar, Home and the top bar alike; dismissed rows are in `dismissed`, not `all`. */
 export const useNeeds = () => {
   const now = useNow();
   const parts = useDashboardPart((dashboard) => cachedParts(dashboard, now)).data;
@@ -174,19 +163,17 @@ export const useNeeds = () => {
   const remote = useLinkedItems();
   const linkedRead = useLinkedNow();
   const read = useNeedsRead();
-  // The rows wait for this page's dashboard, which they're checked against, so they land together.
   const answer = parts && read.data;
   const all = (answer?.rows ?? []).flatMap((row) => listedNeed(row, cached, remote, now) ?? []);
   const { dismiss } = useDismissNeed();
 
   return {
-    // The chats Needs you takes from the lists, which it knows once it has answered.
     attentionKeys: new Set(answer ? cached.waiting.map((item) => item.key) : []),
-    // Whether the lists beside Needs you know which chats it takes; a failed read has none to take, so it counts too.
+    // A failed read has none to take, so it counts as answered.
     answered: Boolean(answer) || (read.isError && Boolean(parts)),
     handoffs: handoffsOf(all),
     all,
-    // No rows isn't all clear until an answer comes or while the server or linked instances are still read; a failed read has nothing coming.
+    // No rows isn't all clear while an answer is still coming.
     loading: linkedRead.isLoading || (read.isError ? !parts : !answer || answer.loading),
     ...dismissalsOf(cached, answer, now),
     dismiss,

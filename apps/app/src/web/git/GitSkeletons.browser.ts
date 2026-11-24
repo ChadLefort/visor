@@ -25,7 +25,6 @@ const boxes = (page: Page, selectors: readonly string[]) =>
           const { left, top, width, height } = element.getBoundingClientRect();
           const box = [left, top, width, height].map(Math.round);
 
-          // `:top` compares where a box starts, for one as tall as its text wraps.
           return selector.endsWith(':top') ? box.slice(0, 3) : box;
         }),
       ]),
@@ -119,7 +118,6 @@ const SURFACES = [
   {
     name: 'commit',
     search: `?view=/git/commit/${COMMIT}&tab=history`,
-    // The subject wraps as long as it is, so the header's line is compared for where it starts.
     selectors: ['.diff-file-tree-pane', '.git-commit-header:top'],
   },
   {

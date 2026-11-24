@@ -33,10 +33,7 @@ const captureAdded = (popup: Page) =>
 // that second is up, so a capture right after another waits it out.
 const captureQuota = () => new Promise((resolve) => setTimeout(resolve, 550));
 
-/**
- * After each test: the desktop window asked nothing outside the extension's routes, and Chrome shows
- * no page but the source, the extension's own and that one desktop window, so no Visor tab opened.
- */
+// After each test: no request outside the extension's routes, and no Visor tab opened.
 const finished = async (context: BrowserContext, desktop: Page, { sourceUrl }: Loaded) => {
   expect(
     await desktop.evaluate(
@@ -403,7 +400,6 @@ test.describe('with loopback granted', () => {
 
       const code = await field.inputValue();
 
-      // Nothing's paired yet, so the window isn't listening.
       expect(draft.service.inbox.receivers()).toEqual([]);
       await connect(loaded, code);
       await expect.poll(() => draft.service.inbox.receivers().length).toBe(1);

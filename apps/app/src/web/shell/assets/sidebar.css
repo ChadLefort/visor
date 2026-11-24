@@ -152,7 +152,6 @@
 .sidebar-priority > .sidebar-list-skeleton:first-child > .ticket-heading:first-child {
   margin-top: 0;
 }
-/* Laid out as the real Needs you is, straight in the block, so its margins add up the same. */
 .sidebar-priority > .sidebar-list-skeleton {
   display: block;
 }
@@ -305,9 +304,7 @@
   max-width: 60%;
   min-height: 0;
 }
-/* A key keeps its whole width and the title gives way. 16ch fits a 10-letter Jira project key
-   with a 5-digit number. In a sidebar at its narrowest the key and marks keep to 60% of the row,
-   so the title stays readable beside them. */
+/* A key keeps its whole width and the title gives way. 16ch fits a 10-letter Jira project key with a 5-digit number. */
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item-top > .mono {
   max-width: 16ch;
 }
@@ -321,9 +318,7 @@
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item-marks {
   flex-direction: row-reverse;
 }
-/* In a narrow compact row, a key, another instance's mark and a runs pill leave the title no room,
-   so the mark keeps only its badge there; its full name stays its tooltip and what a screen reader
-   hears. */
+/* In a narrow compact row, a key, an instance mark and a runs pill leave the title no room, so the mark keeps only its badge. */
 :is(.sidebar[data-cards='compact'], .project-card-chats)
   .ticket-item:has(.ticket-item-top > .mono):has(.run-fold-pill) {
   container: keyed-run-row / inline-size;
@@ -528,7 +523,6 @@
   min-height: 0;
   overflow: visible;
 }
-/* A sheet can't collapse, so only its toggle goes; the mark stays to take you home. */
 .side-sheet-overlay .sidebar-heading > :not(.brand) {
   display: none;
 }

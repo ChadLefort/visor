@@ -117,8 +117,7 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
 
   const [searchSlot, setSearchSlot] = useState<HTMLElement | null>(null);
 
-  // The lists leave out the chats Needs you takes, so they wait for its first answer, or those
-  // chats would show in them and then move up into it.
+  // The lists wait for Needs you's first answer, or its chats would show in them and then move up.
   const dashboard = needs.answered ? props.dashboard : undefined;
 
   const jump = usePaneJump({ leader: 'leader.go-sidebar', icon: List });
@@ -152,8 +151,6 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
   );
 };
 
-// The lists before the dashboard lands, as this view last showed them, each heading where it will
-// be. Never seen here, it's the view's own list, if it has one.
 export const ListsSkeleton = ({ view }: { view: ViewId }) => {
   const sections = useListsShape(view);
   const heading = LIST_HEADINGS[view];

@@ -25,10 +25,6 @@ import { ticketLinksOptions } from './queries';
 import { ResourceLinks } from './ResourceLinks';
 import './assets/ci.css';
 
-// Jira, the pull requests and their checks, wherever the ticket has them. Each opens its in-app
-// page, which links on to Jira or GitHub, and says where it stands, in the colors those pages use.
-// Where a chip's ticket or pull request stands, as a bone while it's read, so the chip doesn't widen
-// and push the title back once it lands.
 const StatusBone: React.FC = () => (
   <span className="status-label" aria-hidden="true">
     <Bone width={7} height={7} className="bone-round" />
@@ -122,9 +118,6 @@ const PullLinks: React.FC<PullLinksProps> = ({ ticket, links, removable }) => {
   );
 };
 
-// A chat's Jira tickets, its primary first, each showing as soon as it's linked and coming off from
-// the header; the read only says where the primary opens in Jira. A Jira run is its ticket, which
-// stays.
 const ChatJiraLinks: React.FC<{ ticket: Ticket; links: ChatLinkChanges }> = ({ ticket, links }) => {
   const jira = useQuery(ticketLinksOptions(ticket)).data?.jira;
   const url = jira?.state === 'available' ? jira.url : undefined;

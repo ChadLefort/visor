@@ -49,7 +49,6 @@ import { type GraphVariant, ROW_HEIGHT, variantFilters } from './graph-variant';
 import { GraphCell } from './GraphCell';
 import { RowPills } from './Pill';
 
-// It only opens on a drop, so it stays out of the pages' first load.
 const GraphActionPopover = lazy(() =>
   import('./GraphActionPopover').then(({ GraphActionPopover }) => ({
     default: GraphActionPopover,
@@ -76,7 +75,6 @@ const useGraphPages = (
   const shown = useRef(head);
   const startOver = useEffectEvent(() => client.resetQueries({ queryKey: options.queryKey }));
 
-  // A commit, here or by an agent, moves HEAD, and the history it drew is out of date.
   useEffect(() => {
     if (shown.current !== undefined && shown.current !== head) void startOver();
 
@@ -103,8 +101,6 @@ const useGraphPages = (
 const rowElement = (key: unknown) =>
   document.querySelector(`.git-graph-row[data-key="${CSS.escape(String(key))}"]`);
 
-// The branch's own commits reorder or join by dragging one onto another. Any row also drops on a
-// row with a branch, offering what its branch, or else its commit, would on that branch's label.
 const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue | undefined) => {
   const own = (id: unknown) => rows.some((row) => row.id === id && row.own);
   const moving = graph?.dragging?.type === 'commit' ? graph.dragging.id : undefined;
@@ -213,8 +209,7 @@ const useJump = (
 
     const top = Math.max(0, (jump.row + 0.5) * rowHeight - scroller.clientHeight / 2);
 
-    // The virtualizer grows its content for a page just read after this runs, and until then the
-    // scroll stops short, so it's set again as the content grows.
+    // The virtualizer grows its content after this runs, so the scroll is set again as it grows.
     const place = () => {
       scroller.scrollTop = top;
 
@@ -331,13 +326,11 @@ type GraphRowsProps = {
   label: string;
   selected?: string;
   onOpen: (row: GitGraphRow) => void;
-  /** With these, pills and the branch's own commits take drops, and rows and labels menus. */
   status?: GitStatus;
   actions?: GitActions;
   jump?: { id: string; row: number };
   focus?: GraphFocus;
   onAsked?: (key: string) => void;
-  /** Marks the rows as where a Space key lands, like Space g l on a panel's history. */
   paneJump?: Record<string, string>;
 };
 
@@ -457,7 +450,6 @@ export const GraphRows: FC<GraphRowsProps> = ({
             />
           </GridList>
         </Virtualizer>
-        {/* Under the rows, so a page that folds branches never pushes them down. */}
         {hidden > 0 && (
           <p className="git-graph-overflow">
             +{hidden} {hidden === 1 ? 'branch' : 'branches'} folded into the last lane

@@ -31,12 +31,11 @@ type Held = {
   linkedHeld?: Promise<void>;
 };
 
-/** The backend behind the sidebar routes page for `query`'s options, recording what each save asked for. */
 export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}) => {
   const params = new URLSearchParams(query);
   const titles = new Map<string, string>();
 
-  // Read once, as a calendar row's id carries its time and Needs you's stream reads every tick.
+  // Read once, as a calendar row's id carries its time.
   const data = sidebarRoutesData(params);
 
   const archived = archivedBackend(sidebarArchived(params), {
@@ -101,8 +100,7 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
         Response.json(params.has('empty') ? [] : sidebarLinkedNow),
       );
 
-    // Needs you's read of the linked instances lands with the page's own; until then it answers as
-    // loading, as the server does.
+    // Answers as loading until the page's own read lands, as the server does.
     const needs = await answerNeeds(request, () => ({
       dashboard: {
         ...(titles.size ? renamedDashboard(titles) : data),

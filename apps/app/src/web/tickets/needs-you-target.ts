@@ -4,7 +4,6 @@ import { needPage, type NeedsYouItem, type NeedsYouTarget } from '@visor/shared/
 import { switchInstance } from '@/web/instances/useInstances';
 import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
 
-/** Opens what a Needs you row is about: the issue, the pull request, the event, the todo, the server, or where to pick another model. */
 export const useOpenTarget = (onNavigate?: () => void) => {
   const navigate = useNavigate();
 
@@ -61,7 +60,6 @@ export const useOpenTarget = (onNavigate?: () => void) => {
   };
 };
 
-/** Opens a Needs you row where it lives, here or on the linked instance that listed it, keeping the name of one that didn't answer for `InstanceUnanswered`. */
 export const useOpenNeed = (onNavigate?: () => void) => {
   const openTarget = useOpenTarget(onNavigate);
   const there = useOpenOnInstance();

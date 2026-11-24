@@ -29,7 +29,6 @@ type HunkBarProps = {
   side: GitSide;
   hunk: GitHunk;
   run: (action: GitAction) => unknown;
-  /** A file a merge or rebase stopped on, which resolves whole rather than a hunk at a time. */
   conflicted: boolean;
 };
 
@@ -127,7 +126,6 @@ const ChangeBar: FC<ChangeBarProps> = ({
     <span className="mono git-view-path" title={path}>
       {path}
     </span>
-    {/* A conflicted file has no staged side until it's marked resolved. */}
     {!conflicted && <Choice label="Side" value={side} choices={SIDES} onChange={onSide} />}
     <Choice label="Diff layout" value={layout} choices={LAYOUTS} onChange={onLayout} />
     <Button

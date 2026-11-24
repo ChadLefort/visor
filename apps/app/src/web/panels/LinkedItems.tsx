@@ -44,7 +44,6 @@ const linkedThrough = (item: Ticket, target: LinkTarget) => {
 const linkedItems = (dashboard: Dashboard | undefined, target: LinkTarget) =>
   conversationsOf(dashboard).filter((item) => linkedThrough(item, target));
 
-/** The dashboard's conversations on the target, then archived ones the backend finds. */
 export const useLinkedConversations = (dashboard: Dashboard | undefined, target?: LinkTarget) => {
   const open = target ? linkedItems(dashboard, target) : [];
 

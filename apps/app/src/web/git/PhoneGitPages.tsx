@@ -59,7 +59,6 @@ export const PhoneGitCommit: FC<PhoneGitCommitProps> = ({ target, id }) => {
 
   const { refetch } = commit;
 
-  // The app's Files sheet is the only file list: it picks the file, and hears which one shows.
   const surface = useMemo<DiffSurface>(
     () => ({
       pick: setActive,

@@ -30,7 +30,6 @@ export const pullFolder = (dashboard: Dashboard | undefined, { repository, url }
   return project && !others.length ? { folder: project.path } : {};
 };
 
-/** Sends a diff comment to a linked conversation, or starts a side chat with it, instead of keeping it for the GitHub review. */
 export const sendPullComment = async (
   client: QueryClient,
   dashboard: Dashboard | undefined,
@@ -72,7 +71,6 @@ export const usePullSendNow = (pull: Pull) => {
 
   const send = useMutation({
     mutationFn: (comment: CodeComment) => sendPullComment(client, dashboard, pull, to, comment),
-    // No Try again: a comment that went would go twice.
     onError: (error) => toast.error("Couldn't send the comment", { error }),
   });
 

@@ -15,7 +15,6 @@ const told = (page: Page, type: string) =>
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-// Where the first diff line is drawn, from the top of the screen, once Pierre drew one.
 const firstLineTop = (page: Page) =>
   page.evaluate(`(() => {
   const line = [...document.querySelectorAll('diffs-container')]

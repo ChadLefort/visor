@@ -9,7 +9,6 @@ const ASKED: Record<GitAsk['intent'], string> = {
   explain: 'Asked Visor about the commit',
 };
 
-/** Asks in the target's own conversation, or in a chat started for a Code folder, which `onAsked` opens. */
 export const askVisor =
   (target: GitTarget, onAsked?: (key: string) => void) => async (asked: GitAsk) => {
     try {

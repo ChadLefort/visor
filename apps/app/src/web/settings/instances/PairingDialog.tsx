@@ -14,9 +14,7 @@ const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
 type PairingDialogProps = {
   side?: PairingSide;
-  /** Whether this instance asked, or was asked. */
   asked: boolean;
-  /** What shows before there's a code, like asking the other instance or why that failed. */
   pending?: ReactNode;
   onClose: () => void;
 };
@@ -63,7 +61,6 @@ export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, on
   const shown = side ? message(side, asked) : undefined;
   const done = side?.state === 'linked' || side?.state === 'failed';
 
-  // Closing forgets the request on both sides, whether it ended or not, so no tab shows it again.
   const close = () => {
     if (side) cancel.mutate(side.id);
 

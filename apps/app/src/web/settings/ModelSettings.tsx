@@ -223,7 +223,6 @@ const FastMode: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({ value, d
 export const ModelSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => {
   const catalog = useAvailableModelCatalog();
 
-  // The default can be a model the pickers leave out; it's still the one in use.
   const registered = [...(catalog.data?.models ?? []), ...(catalog.data?.hidden ?? [])].find(
     (model) => model.provider === value.provider && model.id === value.model,
   );

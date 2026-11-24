@@ -36,7 +36,6 @@ const firstRead = (usage: ProviderUsageSnapshot) => usage.state === 'loading' &&
 // first reads that have nothing to show yet.
 const shown = (usage: ProviderUsageSnapshot) => signedIn(usage) && !firstRead(usage);
 
-// A window's bones in the real window's classes, so a phone lays them out the same way.
 const WindowBone = ({ index }: { index: number }) => (
   <div className="limits-window">
     <div className="limits-window-meter">
@@ -133,7 +132,6 @@ const UsageCardSkeleton = ({ index, windows, banked, height }: UsageCardSkeleton
 
 type CardBonesProps = { from: number; count: number };
 
-/** Bones for `count` cards from the `from`th, in the shapes and heights the cards last showed here. */
 const CardBones: FC<CardBonesProps> = ({ from, count }) => {
   const cards = useStore(usageShape, (state) => state.cards);
   // On a phone a card's lines can wrap, which these keep.
@@ -220,7 +218,6 @@ const useProviderUsage = () => {
     usage.isPending ||
     (!providers.length && Boolean(usage.data?.some((item) => item.state === 'loading')));
 
-  // Signed-in accounts whose first read is still going, each with a card to come.
   const coming = usage.data?.filter((item) => signedIn(item) && firstRead(item)).length ?? 0;
 
   // From the limits in the provider's own order, which the ring rule reads, not the cards' order.
@@ -229,7 +226,6 @@ const useProviderUsage = () => {
   return { usage, providers, watched, reading, coming, refresh };
 };
 
-// The limit to watch, which nearly every signed-in account has, then the cards as they last showed here.
 const UsageSkeleton: FC = () => {
   const count = useStore(usageShape, (state) => state.cards.length);
 
@@ -259,7 +255,6 @@ const UsageSkeleton: FC = () => {
 
 export const UsageView: FC = () => {
   const { usage, providers, watched, reading, coming, refresh } = useProviderUsage();
-  // Until every card has come, what shows isn't all the cards there are.
   const partial = reading || coming > 0;
 
   const [cards, setCards] = useState<HTMLUListElement | null>(null);

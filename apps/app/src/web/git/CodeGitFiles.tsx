@@ -17,7 +17,6 @@ import { gitViewPath, parseGitView } from './git-views';
 import { TreeBones } from './GitSkeletons';
 import { GitView } from './GitView';
 
-// The file picked in a commit's tab, by the tab, which its diff and Code's sidebar both follow.
 const picks = createStore<{ picked: Record<string, string> }>(() => ({ picked: {} }));
 
 const pick = (path: string, name: string) =>
@@ -25,7 +24,6 @@ const pick = (path: string, name: string) =>
     picked[path] === name ? {} : { picked: { ...picked, [path]: name } },
   );
 
-/** `count` is left out until the files are read, which a bone stands in for. */
 type HeaderProps = { title: string; count?: number; onBack: () => void };
 
 const FilesHeader: FC<HeaderProps> = ({ title, count, onBack }) => (

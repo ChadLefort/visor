@@ -14,7 +14,6 @@ type ComposerMoreProps = {
   shell?: { on: boolean; onToggle: () => void };
 };
 
-/** A phone composer's +, so the row itself keeps to the field and Send. */
 export const ComposerMore: FC<ComposerMoreProps> = (props) => {
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<string>();

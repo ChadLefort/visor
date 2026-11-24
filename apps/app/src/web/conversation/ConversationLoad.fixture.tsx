@@ -39,10 +39,7 @@ import { AppKeys } from '@/web/vim/LeaderKeys';
 
 import { activitySnapshot } from './activity-data.fixture';
 
-// A ticket or a chat opening in the whole app, whose reads stay unanswered until the test calls
-// `release`, so it shows its skeleton first; `releaseDashboard` lets the dashboard alone through. `?item=chat` opens the chat; `?near` has the account
-// near its limits; `?sides` puts the owner's messages on their own side; `?bare` gives the ticket no
-// checklist or agents.
+// Reads stay unanswered until the test calls `release`, so the skeleton shows first.
 const params = new URLSearchParams(location.search);
 const chat = params.get('item') === 'chat';
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
@@ -195,7 +192,6 @@ Object.assign(window, {
   remap: (bindings: Keybindings) => setKeybindings(bindings),
 });
 
-// `?vim` turns Vim mode on; `remap` takes keys as the owner's saved bindings do.
 if (params.has('vim')) setVimMode(true);
 
 const viewport = document.createElement('meta');

@@ -219,9 +219,7 @@ test('a conversation is one row at rest, and typing grows the field over one row
   await expectChips(page);
 });
 
-// iOS doesn't focus a tapped button, so the editor's blur leaves nothing in the composer focused
-// before the press lands; the Done key and a picker taking over blur it the same way. Chromium
-// focuses the button, so this does what iOS does by hand.
+// iOS doesn't focus a tapped button; Chromium does, so this blurs it the way iOS leaves it.
 const blurAsIos = (page: Page) =>
   page.evaluate(() => {
     const active = document.activeElement;

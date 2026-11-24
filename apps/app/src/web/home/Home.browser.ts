@@ -87,7 +87,6 @@ type RowLayout = {
   aligned: boolean;
   /** A row's Start button, if it has one, is centred on the row. */
   centred: boolean;
-  /** The detail's last part, like a ticket key, shows whole however long the words before it. */
   endWhole: boolean;
 };
 
@@ -539,7 +538,6 @@ for (const width of [1280, 1600])
 
       expect(loaded).toHaveLength(loading.length);
 
-      // The bones fill a card, so a card with fewer rows than they leaves the rest empty.
       loaded.forEach((rows, card) => {
         expect(rows.length).toBeGreaterThan(0);
         expect(loading[card]?.slice(0, rows.length)).toEqual(rows);
@@ -646,8 +644,6 @@ test('on a phone, a return visit keeps the summary on the lines it last took whi
 }) => {
   const summary = page.locator('.home-summary');
 
-  // A todo that needs the owner, and the meeting in an hour only once the other calendars' first
-  // read finishes, so until then the summary knows only the todo.
   const options = {
     width: 390,
     quiet: true,

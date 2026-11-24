@@ -1,7 +1,7 @@
 import type { CardSize } from '@visor/shared/frame-cards';
 import { createContext, use } from 'react';
 
-/** Home's grid in px, as home.css draws it: rows 46 tall with 16 between rows and columns. */
+/** Home's grid in px, as home.css draws it. */
 export const HOME_ROW = 46;
 
 export const HOME_GAP = 16;
@@ -12,9 +12,7 @@ export const HOME_WIDE = 752;
 export type HomeCardSize = Required<CardSize> & {
   area?: string;
   stacked?: boolean;
-  /** The remembered-heights list a stacked card keeps its height under. */
   remember?: string;
-  /** Drawn to look at only, with nothing to press or focus. */
   inert?: boolean;
 };
 
@@ -44,7 +42,6 @@ const rowsIn = (room: number, kind: HomeRowKind) =>
 export const rowsThatFit = (size: Pick<CardSize, 'h'>, kind: HomeRowKind) =>
   rowsIn(roomIn(size), kind);
 
-/** A reading sits on one line when one row tall (its card names itself only to screen readers) or short of room to stack. */
 export const inlineReading = (size: Pick<CardSize, 'h'>) => size.h === 1 || roomIn(size) < 62;
 
 // The add field's height and the 12 px above it.

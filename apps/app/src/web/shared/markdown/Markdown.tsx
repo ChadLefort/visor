@@ -32,10 +32,7 @@ type MarkdownProps = {
   /** GitHub attachments resolve through that pull request's authenticated API read. */
   imagePolicy?: React.ComponentProps<typeof MarkdownImageProvider>['policy'];
   breaks?: boolean;
-  /**
-   * Still arriving, so a heading, quote or list item with nothing in it yet stays hidden, and the
-   * cursor's mark draws as the cursor.
-   */
+  /** Still arriving: an empty heading, quote or list item stays hidden and the cursor's mark draws as the cursor. */
   streaming?: boolean;
   mentions?: { files: readonly string[]; Chip: React.FC<MentionChipProps> };
   className?: string;
@@ -172,7 +169,6 @@ export const MarkdownBlocks: React.FC<Omit<MarkdownProps, 'className'>> = ({
   streaming = false,
   mentions,
 }) => {
-  // Text still arriving waits for what's added, which could read each word as it grows.
   const more = useContext(MarkdownMore);
   const added = streaming || html ? undefined : more;
   const parsed = parseOptions({ breaks, streaming, html, mentions: mentions?.files });

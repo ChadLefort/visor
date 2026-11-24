@@ -49,7 +49,6 @@ export type RunStops = { workflow: string; after: string };
 
 export type RunWhere = { project?: string; place?: string };
 
-/** A run's one line under its title; one that stopped where its line says only says so. */
 export const runDetail = (run: Run, { project, place }: RunWhere, stops?: RunStops) => {
   const stopped = Boolean(stops && run.state === 'handed-back' && run.stoppedAt);
 
@@ -75,7 +74,6 @@ export const combinableRuns = (runs: readonly Run[]) => {
   return first ? ready.filter((run) => run.project === first.project) : [];
 };
 
-/** A run's status for a row under its orchestrator; a chat that went quiet has finished its part. */
 export const runRowStatus = (run: Ticket): { status: TicketStatus; label?: string } => {
   const state = run.runOf?.state;
 
@@ -96,7 +94,6 @@ export const runOfLabel = ({ runOf }: Pick<Ticket, 'runOf'>) =>
 export const canStopRun = ({ state }: Pick<Run, 'state'>) =>
   state === 'working' || state === 'waiting';
 
-/** Why an orchestrator is in Needs you, like "Split into 3 conversations?". */
 export const orchestratorReason = (
   item: Pick<Ticket, 'runsWaiting' | 'lane' | 'splitProposed' | 'question'>,
 ) =>

@@ -30,7 +30,6 @@ import '@visor/ui/assets/styles/components.css';
 const App = () => {
   const folders = useQuery(codeFoldersOptions);
 
-  // `?file` opens on that file, as a link to it would.
   const [search, setSearch] = useState<CodeViewSearch>(() => {
     const file = new URLSearchParams(location.search).get('file');
 
@@ -73,7 +72,6 @@ const viewport = document.head.appendChild(document.createElement('meta'));
 viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1';
 
-// `?vim` turns on Vim mode with the app's leader and pane keys, and `?git` opens Code's Git.
 const vim = new URLSearchParams(location.search).has('vim');
 
 if (vim) setVimMode(true);
@@ -84,7 +82,6 @@ const VimKeys = () => {
   return <LeaderKeys />;
 };
 
-// Git beside the code opens a chat it asks Visor in through the router.
 const router = createRouter({
   routeTree: createRootRoute({
     component: () => (

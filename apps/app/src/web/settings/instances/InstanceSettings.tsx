@@ -144,7 +144,6 @@ const OtherInstances: FC<OtherInstancesProps> = ({ value, onChange, disabled, on
 export const InstanceSettings: FC<SectionProps> = (props) => {
   const link = useLink();
   const wasLinked = useRememberedCount('link:members', 0) > 0;
-  // Until the group answers, as it was last time, so a linked instance's list doesn't come and go.
   const linked = link.data ? link.data.linked : wasLinked;
   const restart = useDesktopRestart();
 
@@ -155,10 +154,8 @@ export const InstanceSettings: FC<SectionProps> = (props) => {
         Other Visor instances the sidebar switches to. Each keeps its own chats, crons and projects.
       </p>
       <OwnInstance {...props} />
-      {/* Linked instances keep the list themselves. */}
       {!linked && <OtherInstances {...props} onRestart={restart && (() => restart())} />}
       <SharingSettings />
-      {/* Only a backend that can share looks for others; a development server shows nothing. */}
       {props.snapshot.sharing && <NearbySettings />}
       <LinkSettings />
     </fieldset>

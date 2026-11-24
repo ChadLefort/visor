@@ -17,7 +17,7 @@ export type PhoneWindow = {
 /** The iPhone app opens the editor with `?phone=true`, so its first paint already leaves out what the app's bar replaces. */
 export const PhoneHostSearchSchema = searchSchema({ phone: param(z.literal(true)) });
 
-/** Hosts the page in the iPhone app's web view. The app adds its handler before the page loads, so anything told reaches it. */
+/** The app adds its handler before the page loads, so anything told reaches it. */
 export const createPhoneHost = (win: PhoneWindow) => {
   const bridge = () => win.webkit?.messageHandlers?.visorEditor;
   const last = new Map<PhoneMessage['type'], string>();
@@ -89,10 +89,7 @@ const unchanging = () => () => {};
 
 const hasBridge = () => Boolean((window as PhoneWindow).webkit?.messageHandlers?.visorEditor);
 
-/**
- * Whether the page is in the app: asked for in the address it opened with, or found once the page is
- * up. It stays, since moving around the Code view drops the address's flag.
- */
+/** Moving around the Code view drops the address's flag, so once found the app stays found. */
 export const usePhoneHost = (asked: boolean) => {
   const [opened] = useState(asked);
   // The server can't know, so the page finds it once it's hydrated.

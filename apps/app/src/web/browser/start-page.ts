@@ -14,7 +14,6 @@ const escape = (text: string) =>
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
 
-// The app's palette, which the page takes from the theme the owner has on.
 const COLORS = [
   'bg-solid',
   'panel-solid',
@@ -73,7 +72,6 @@ const STYLE = [
 
 const address = ({ url }: StartServer) => URL.parse(url)?.host ?? url;
 
-// A server with no title goes by its name, or by its port when localhost is all the name it has.
 const initial = (server: StartServer) =>
   (server.title.trim() || address(server).replace(/^localhost:/, ''))[0] ?? '';
 
@@ -88,7 +86,6 @@ const card = (server: StartServer) => {
   const owned = owner ? `<span class="owner">${escape(owner)}</span>` : '';
   const host = escape(address(server));
 
-  // The address is what tells one worktree's server from another's, so a long one wraps whole.
   const name = title ? `<strong>${escape(title)}</strong>` : '';
 
   return `<li><a href="${escape(url)}">${badge(server)}<span class="text">${name}<code>${host}</code>${owned}</span></a></li>`;
@@ -116,6 +113,6 @@ const running = (servers: StartServer[]) => {
   return servers.length ? `<div class="bar">${HEADING}</div>${list(servers)}` : '';
 };
 
-/** A blank tab in the owner's theme; its title is the marker the backend finds over CDP. */
+/** The title is the marker the backend finds over CDP. */
 export const startPage = (tab: string, servers: StartServer[], theme: string) =>
   `<!doctype html><title>visor:${escape(tab)}</title><style>${theme}${STYLE}</style><main><header><h1>Browser ready</h1><p>Enter an address above, or Visor opens pages here while it works.</p></header>${running(servers)}</main>`;

@@ -99,7 +99,6 @@ const useDashboardStream = (paused: boolean, { desktop, paneHost }: DesktopBrows
   );
 };
 
-// The stream names where the desktop pane is, so the pane's views wait on the same answer.
 const useLiveDashboard = (paused: boolean, dashboard: Dashboard | undefined) => {
   const desktopBrowser = useDesktopBrowser();
 

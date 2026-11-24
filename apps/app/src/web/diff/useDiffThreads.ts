@@ -9,14 +9,12 @@ type DiffState = {
   folder: string | undefined;
   scope: DiffScope;
   files: readonly FileDiffMetadata[];
-  /** Why the server can't make this comparison, when it can't. */
   unavailable: string | undefined;
   comments: DiffComments;
   setScope: (scope: DiffScope) => void;
   refetch: () => Promise<unknown>;
 };
 
-/** The comments placed on the diff's lines, as cards or, when the iPhone app hosts the diff, as markers. */
 export const useDiffThreads = (phone: PhoneDiff | undefined, state: DiffState) => {
   const { folder, scope, files, unavailable, comments, setScope, refetch } = state;
   const refresh = useEffectEvent(() => refetch());

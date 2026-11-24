@@ -12,8 +12,6 @@ import type { StartServer } from './start-page';
 import { viewHandlers } from './tabs';
 import { desktopBrowserSupport, syncDesktopBrowsers } from './views';
 
-// A server a ticket's workspace started says which ticket, so the card reads as more than an
-// address: every worktree's client has the same title.
 const startServers = (found: Site[]): StartServer[] =>
   found
     .filter(({ running }) => running)
@@ -24,13 +22,11 @@ const startServers = (found: Site[]): StartServer[] =>
       ...(localIcon ? { icon: localIcon } : {}),
     }));
 
-// Where this computer is in the link, or null when it doesn't lend the pane or can't say.
 const askPaneHost = async () => (await desktopBridge()?.paneHost?.()) ?? null;
 
 export const useDesktopBrowser = () => {
   const elsewhere = onAnotherInstance();
 
-  // Asked once a page: the host lends the pane or not for as long as the window shows it.
   const paneHost =
     useQuery({
       queryKey: ['desktop', 'pane-host'],
@@ -45,7 +41,6 @@ export const useDesktopBrowser = () => {
 
 export type DesktopBrowser = ReturnType<typeof useDesktopBrowser>;
 
-/** Keeps the desktop app's browser views in step with the tickets' tabs and the local servers. */
 export const useDesktopBrowserSync = (
   { desktop, elsewhere }: Pick<DesktopBrowser, 'desktop' | 'elsewhere'>,
   dashboard?: Dashboard,
@@ -60,8 +55,7 @@ export const useDesktopBrowserSync = (
     refetchInterval: 15_000,
   });
 
-  // Only the backend's board says a conversation with sign-ins here is gone; the dashboard lists
-  // open work, so one it doesn't list may be archived, or brought back on another device.
+  // The dashboard lists only open work, so only the backend's board can say a conversation is gone.
   const profileKeys = useOwnProfileKeys();
   const gone = useGoneConversations(desktop ? profileKeys : []);
 

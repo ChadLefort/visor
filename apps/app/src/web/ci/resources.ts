@@ -4,7 +4,6 @@ import type { Ticket } from '@visor/shared/types';
 
 import { sitesQuery } from '@/web/browser/sites';
 
-// The sites a conversation's worktree runs, as the server lists them, which leaves out its APIs.
 export const resourceLinks = (ticket: Ticket, sites: readonly Site[]) => [
   ...sites
     .filter(({ owner }) => owner?.key === ticket.key)

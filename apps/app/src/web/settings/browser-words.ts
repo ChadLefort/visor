@@ -1,4 +1,3 @@
-/** What the Browser section says, the same while it loads and once it has. */
 export const ABOUT =
   "Lets Visor use a Chrome that's already running. The desktop app uses its own pane.";
 

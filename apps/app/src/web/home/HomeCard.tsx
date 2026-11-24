@@ -37,8 +37,7 @@ export const HomeCard: FC<HomeCardProps> = ({
 
   const rows = cardHeight(size);
 
-  // A stacked card waiting on its list keeps its last height so the cards under it stay put.
-  // Marked a pane so Ctrl+J and Ctrl+K go to the card above or below, not this card's header.
+  // A pane, so Ctrl+J and Ctrl+K go to the card above or below, not this card's header.
   return (
     <section
       ref={setElement}

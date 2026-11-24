@@ -60,11 +60,7 @@ const claudeCode = account('Claude Code', [
   ['Extra usage', 49.4, null, 'extra'],
 ]);
 
-/**
- * Anthropic's three windows and OpenAI's two, as the demo has them, with OpenAI's banked resets when
- * `banked`, Claude Code with its Fable window in Anthropic's place when `fable`, or no account signed in
- * when `none`. The read answers once `held` settles, OpenAI's first read going until `codexRead` does.
- */
+/** Anthropic's three windows and OpenAI's two, as the demo has them; `banked`, `fable` and `none` change the accounts, `held` and `codexRead` delay the reads. */
 export const usageBackend = ({
   held,
   banked = false,

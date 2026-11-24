@@ -34,7 +34,7 @@
   color: var(--warning);
   vertical-align: -3px;
 }
-/* Home's grid: 12 columns of 46px rows 16px apart, as home-card-size.ts counts them. Below 752px (HomeGrid) the cards stack in reading order. */
+/* Counted in home-card-size.ts; below 752px the cards stack. */
 .home-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -60,7 +60,6 @@
 .home-cards[data-layout='stack'] .home-card > * {
   flex-basis: auto;
 }
-/* An empty card's line has no height of its own, so it takes room for its mark and words. */
 .home-cards[data-layout='stack'] .home-card > .home-empty-state {
   flex: 0 1 136px;
 }
@@ -91,7 +90,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* It takes what's left of its card and drops its mark, then its line, then its word when short of room. */
 .home-empty-state {
   container-type: size;
   display: flex;
@@ -313,7 +311,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The detail sits beside the title when both fit, else on a second line under it, past the icon. */
 .home-row:has(> .needs-you-row-body) {
   align-items: flex-start;
 }
@@ -357,7 +354,6 @@
 .needs-you-detail > span {
   white-space: nowrap;
 }
-/* A question or a blocker can run long; its words give way so the key after them stays whole. */
 .needs-you-detail > span:first-child {
   min-width: 0;
   overflow: hidden;
@@ -410,8 +406,7 @@
     inset: -11px calc(-1 * var(--space-2));
   }
 }
-/* "Todo completed." is for screen readers here: the row leaving shows it, and the card's rows are
-   counted to fit without it. */
+/* Screen reader only; the card's row count leaves it out. */
 .home-card .todo-completion-status {
   position: absolute;
   width: 1px;
@@ -429,7 +424,6 @@
 .home-rows .home-row-bone {
   padding-block: 6px;
 }
-/* A row with a detail under its title keeps its mark on the title's line, as Needs you's rows do. */
 .home-row-bone[data-kind='detail'] {
   align-items: flex-start;
 }
@@ -439,7 +433,6 @@
 .home-bone-detail {
   font-size: var(--text-xs);
 }
-/* A todo's check box is a 38px square with its mark in the middle, which is the row's height. */
 .home-row-bone[data-kind='todo'] {
   padding-block: 0;
 }

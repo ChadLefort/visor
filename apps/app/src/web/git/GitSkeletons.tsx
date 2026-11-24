@@ -92,9 +92,7 @@ export const GraphRowBones: FC<{ variant: GraphVariant; rows?: number }> = ({
 
 type GitTabBonesProps = {
   tab: 'changes' | 'history';
-  /** A chat's comparison picker, beside how changes show. */
   comparison: boolean;
-  /** Code's bar over the history, with its way to the full graph. */
   historyBar: boolean;
 };
 

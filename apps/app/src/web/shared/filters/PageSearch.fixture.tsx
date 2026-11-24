@@ -101,7 +101,6 @@ const runs: GithubRun[] = [
   },
 ];
 
-/** The cache the pages show, with nothing fetched; `stack` adds a two-part stack. */
 export const pageSearchClient = (stack?: string | null) => {
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
   const shown = [...pulls];

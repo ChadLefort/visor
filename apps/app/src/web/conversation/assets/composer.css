@@ -451,11 +451,6 @@
   outline-color: var(--purple);
 }
 
-/*
- * A phone's composer is one slim row at rest (`data-compact`); in use (`data-typing`), or when its
- * model can't run, it opens out with the field on top and the chips under it, which scroll sideways
- * and fade at an end only while there's more past it.
- */
 @media (--phone) {
   .composer-wrap[data-compact] .composer {
     display: flex;
@@ -536,7 +531,6 @@
     padding-left: var(--space-4);
   }
 
-  /* A 44px target around a smaller circle, which sits the same gap in from the pill's top, bottom and end. */
   .composer-row :is(.composer-more, .composer-record, .send-button) {
     display: grid;
     flex-shrink: 0;
@@ -739,7 +733,6 @@
     flex-wrap: nowrap;
   }
 
-  /* A long link's title shortens to fit the row, so scrolling to it shows it whole. */
   .composer-chips .new-chat-links .filter-chip {
     max-width: 100cqi;
   }

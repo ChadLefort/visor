@@ -17,7 +17,7 @@ import { browserTimeZone } from '@/web/shared/time-zone';
 /** What a fixture's Needs you is made from; anything left out answers with nothing. */
 export type NeedsSources = {
   dashboard: Dashboard;
-  /** Pending, the answer waits on it a moment and then says it's still loading, as the server's does. */
+  /** While pending, the answer says it's still loading, as the server's does. */
   linked?: LinkedNeedsNow | Promise<LinkedNeedsNow>;
   pulls?: GithubPulls;
   issues?: JiraIssue[];
@@ -46,7 +46,6 @@ const readNeeds = (
 
 type Sources = () => NeedsSources | Promise<NeedsSources>;
 
-// How often the stream reads its sources again, as the server does after each commit.
 const STREAM_TICK_MS = 100;
 
 const encoder = new TextEncoder();
@@ -99,7 +98,6 @@ const streamNeeds = (sources: Sources, timeZone: string | null) => {
   );
 };
 
-/** Answers `GET /api/needs` and its stream with the server's own rules over `sources`, leaving other requests alone. */
 export const answerNeeds = async (request: Request, sources: Sources) => {
   const url = new URL(request.url);
   const timeZone = url.searchParams.get('timeZone');
@@ -113,7 +111,6 @@ export const answerNeeds = async (request: Request, sources: Sources) => {
   return Response.json(await readNeeds(await sources(), timeZone));
 };
 
-/** Gives every Needs you read the server's answer over `sources` from the start, for a render that can't wait for a request. */
 export const seedNeeds = async (client: QueryClient, sources: NeedsSources) =>
   client.setQueryDefaults(NEEDS_KEY, {
     initialData: await readNeeds(sources, browserTimeZone()),

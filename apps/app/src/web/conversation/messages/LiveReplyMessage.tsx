@@ -44,8 +44,7 @@ const useCursorEnd = (done: boolean, cursor: boolean) => {
   return gone;
 };
 
-// The head keeps the same text as the reply grows, so only the tail renders again; both share one
-// body, so the gap between them is the finished reply's.
+// The head keeps its text as the reply grows, so only the tail renders again.
 const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, cursor, children }) => {
   const ended = Boolean(children);
   const { shown, still, run } = useRevealedText(text, fresh, ended);

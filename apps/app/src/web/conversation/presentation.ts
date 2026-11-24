@@ -308,7 +308,6 @@ const placeAttachments = (messages: Message[]) => {
 const answers = (message: Message) =>
   assistantText(message) || (message.role === 'tool' && !message.error && standsAlone(message));
 
-/** A notice under the owner's latest message once its turn ended or was stopped with nothing written back. */
 export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Message[] => {
   if (!settled) return activity;
 

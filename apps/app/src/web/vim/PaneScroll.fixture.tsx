@@ -76,7 +76,6 @@ const Fixture = () => {
   useVimNavigation();
 
   return (
-    // The details panel's width and limits, as the app shell sets them.
     <div
       className="app-shell"
       data-app-shell

@@ -23,8 +23,6 @@ const TREE_STATUS: Record<GitFileChange['change'], TreeStatus> = {
 
 type Entry = { side: GitSide; change: GitFileChange };
 
-// Each side is a top folder of one tree, so both scroll together and take one set of keys. A
-// comparison has one side, so its files start at the repository's own folders.
 const entries = (status: Pick<GitStatus, 'staged' | 'unstaged'>, compared: boolean) => {
   const all = new Map<string, Entry>();
 
@@ -59,8 +57,6 @@ const placeOf = (path: string, files: Map<string, Entry>, compared: boolean) => 
   } as const;
 };
 
-// A clicked row keeps the tree's focus without the keyboard's ring, as the app's other controls do.
-// In a narrow tree, line counts that don't fit end in an ellipsis rather than lose their start.
 const ROW_CSS = `
   [data-type='item'][data-item-focused='true']:not(:focus-visible)::before {
     outline: none;
@@ -77,7 +73,6 @@ const ROW_CSS = `
 
 type ChangeTreeProps = {
   status: Pick<GitStatus, 'staged' | 'unstaged'>;
-  /** Left out where the files only compare, whose menu only opens and copies. */
   run?: (action: GitAction) => unknown;
   onOpen: (path: string, side: GitSide) => void;
   compared?: string;

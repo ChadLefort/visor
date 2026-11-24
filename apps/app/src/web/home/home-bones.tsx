@@ -9,8 +9,7 @@ import {
   useHomeCardSize,
 } from './home-card-size';
 
-// Bones the cards that load on their own share with Home's skeleton. Nothing here draws an icon, so
-// those cards' chunks don't change which pages Lucide's icons load with.
+// Draws no icon, so cards sharing it don't change which pages Lucide's icons load with.
 
 // A card that's loaded holds a few bones while one source catches up.
 const ALONE_ROWS = 3;

@@ -20,7 +20,6 @@
   outline: none;
 }
 
-/* The details scroll in the panel's height, as their skeleton does. */
 .run-panel-body > .evidence-panel {
   flex: 1;
   min-height: 0;

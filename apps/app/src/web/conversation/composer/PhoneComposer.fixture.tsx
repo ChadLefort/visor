@@ -130,7 +130,6 @@ const chats = [
 const shown = { ...dashboard, chats };
 
 client.setQueryData(DASHBOARD_KEY, shown);
-// Needs you as the server lists it, so the navigation sheet has the two unseen chats.
 await seedNeeds(client, cachedNeedsSources(client));
 
 // `?long` has a transcript long enough to scroll.

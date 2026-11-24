@@ -8,9 +8,7 @@ import {
   test,
 } from '@visor/testing/browser.fixture';
 
-// The draft, merge, ordering and unavailable flows are in PullReady.test.tsx. Chrome keeps how the
-// menu and sidebar button fit, the phone sheets driven by touch, where keyboard focus lands in the
-// menu, and what a tap shows while GitHub is still working.
+// The draft, merge, ordering and unavailable flows are in PullReady.test.tsx.
 const detail = (): GithubPullDetail => ({
   pull: {
     repository: 'fixture/ready',
@@ -54,7 +52,6 @@ const OPEN_STATUS = 'button[aria-label="Status: Open. Change status"]';
 const SIDEBAR = '.page-aside .button';
 const READY_ITEM = '[role="menuitem"][data-key="ready"]';
 
-/** Opens the pull with a fake GitHub whose ready and draft changes wait for `fail` or `succeed`, and whose rereads wait for `refresh`. */
 const fixture = async (page: Page, openFixture: OpenFixture, data = detail()) => {
   const writes: string[] = [];
   const initialDraft = data.pull.draft;

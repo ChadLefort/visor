@@ -49,7 +49,6 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   );
 };
 
-// The pane is in the desktop window, so only this computer's own page there offers it.
 const LinkedPane: FC<SwitchProps> = (props) =>
   useOwnWindow() ? <LinkedPaneSwitch {...props} /> : null;
 

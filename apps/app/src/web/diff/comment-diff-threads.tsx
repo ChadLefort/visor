@@ -72,7 +72,6 @@ export const useDiffComments = (
   scope: DiffScope,
 ) => placeComments({ files, scope }, useFolderComments(folder));
 
-/** The comments as marked lines, for an app that opens them in its own sheets. */
 export const markedThreads = ({ sent, agent }: DiffComments): DiffThread[] =>
   [...sent, ...agent].map(({ card, spot }) => ({ id: card.comment.id, ...spot }));
 

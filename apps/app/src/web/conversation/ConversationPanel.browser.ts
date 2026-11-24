@@ -14,7 +14,6 @@ const tab = (page: Page, name: string) => panel(page).getByRole('tab', { name, e
 
 const details = (page: Page) => page.getByRole('button', { name: /run details$/ });
 
-// The toolbar folds Git into More when the conversation is narrow, as it is beside the panel here.
 const pressGit = async (page: Page) => {
   const button = page.getByRole('button', { name: 'Git', exact: true });
 

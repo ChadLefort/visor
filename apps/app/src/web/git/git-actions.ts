@@ -17,7 +17,6 @@ type Asking =
   | { kind: 'preview'; action: GitAction; preview: GitPreview }
   | { kind: 'agent'; request: GitActionRequest; message: string };
 
-/** Runs Git actions the server's way: a preview, then the action with its token, and Undo in the toast when history moved. */
 export const useGitActions = (target: GitTarget) => {
   const client = useQueryClient();
   const calls = gitCalls(target);
@@ -50,13 +49,10 @@ export const useGitActions = (target: GitTarget) => {
     else if (result.outcome === 'refused' && result.reason === 'confirm')
       void preview(request.action);
     else if (result.outcome === 'failed') toast.error(result.message, { detail: result.output });
-    // The panel's banner keeps the stop in view, so its toast passes rather than outlasting it.
     else if (result.outcome === 'stopped') toast.info(result.message);
     else toast.warning(result.message);
   };
 
-  // In place, a refusal the caller can answer itself (an agent working, or a preview to take again)
-  // comes back to it instead of opening a dialog.
   const act = async (request: GitActionRequest, inPlace = false) => {
     setPending(true);
 
@@ -80,7 +76,6 @@ export const useGitActions = (target: GitTarget) => {
     try {
       const answer = await calls.preview(action);
 
-      // Nothing failed: Git says why it won't, like a branch that already has it all.
       if (answer.refused && !answer.alternatives.length)
         toast.info(answer.summary, { detail: answer.refused });
       else setAsking({ kind: 'preview', action, preview: answer });
@@ -110,7 +105,6 @@ export const useGitActions = (target: GitTarget) => {
       calls.preview(action).catch((error: unknown) => {
         toast.error("Couldn't check what it would do", { error });
       }),
-    /** Runs an action previewed in place; its refusals for a working agent or a stale preview come back to answer in place. */
     confirmed: (action: GitAction, confirm: string | undefined, override = false) =>
       act({ action, ...(confirm ? { confirm } : {}), override }, true),
     dialogs: { asking, pending, close: () => setAsking(undefined), confirm, run },

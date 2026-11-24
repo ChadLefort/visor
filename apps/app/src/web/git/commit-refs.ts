@@ -45,7 +45,6 @@ const flush = async (conversation: string) => {
   await Promise.all(batches.map((batch) => answer(conversation, batch, waiting)));
 };
 
-// Every id a render names joins one request a moment later, so a long chat asks once, not per id.
 const resolveLater = (conversation: string, hash: string) =>
   new Promise<GitResolvedCommit>((resolve, reject) => {
     const waiting = asked.get(conversation) ?? new Map<string, Waiting[]>();
@@ -58,13 +57,11 @@ const resolveLater = (conversation: string, hash: string) =>
     waiting.set(hash, [...(waiting.get(hash) ?? []), { resolve, reject }]);
   });
 
-/** A commit's id never moves, so it's kept; one that names nothing is asked again on a reload. */
 export const commitRefQuery = (conversation: string, hash: string) =>
   queryOptions({
     queryKey: ['git-commit-refs', conversation, hash],
     queryFn: () => resolveLater(conversation, hash),
     staleTime: Infinity,
     retry: false,
-    // A read that failed isn't asked again for each message that names the id.
     retryOnMount: false,
   });

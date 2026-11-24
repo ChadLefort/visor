@@ -1,5 +1,3 @@
-/* An author's picture over their monogram, tinted in the colour the server gave them (the
-   wrapper's text colour, which the monogram's background and text take). */
 .git-avatar {
   display: inline-grid;
   flex-shrink: 0;

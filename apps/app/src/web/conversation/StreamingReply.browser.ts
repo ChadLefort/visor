@@ -100,10 +100,7 @@ test('a reply that lands whole as the stored message, with nothing streamed, sti
   await expectRevealed(page, 1);
 });
 
-/**
- * Lands the stored message once more than `at` characters show, so the turn ends partway through
- * the reveal however slow the run. Watches the kept paragraph meanwhile: drawn again, it would jump.
- */
+/** Lands the stored message once more than `at` characters show, however slow the run. */
 const landsPartway = (page: Page, at: number, text: string) =>
   page.evaluate(
     ([shownBefore, whole]) =>
@@ -174,8 +171,6 @@ test.describe('with motion reduced', () => {
   });
 });
 
-// The cursor and what it follows, read in the page: the end of the text before it, which the typing
-// run's span holds while it types, or the element before it, and its block.
 const cursorPlace = (page: Page) =>
   page.evaluate(() => {
     const cursors = document.querySelectorAll('main .stream-cursor');

@@ -1,12 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-// The editor opens in the colors that came with the file rather than plain until the browser's own
-// Shiki answers. No worker is served here, so the browser's never does: any color is the server's.
+// No Shiki worker is served here, so any color in the editor came from the server.
 
 const FOLDER = '/repo/test-chambers';
 
-// `theme` stands for colors worked out before this device's theme changed.
 const serve = async (page: Page, theme?: string) => {
   await fakeBackend(page, (request) => {
     const { pathname, searchParams } = new URL(request.url);

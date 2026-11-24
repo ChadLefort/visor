@@ -27,7 +27,6 @@ const useDriving = (driven: number | undefined) => {
 
 type PaneHostProps = { driven?: number };
 
-/** Whose agent uses this pane on this computer, lit while its agent drives it. */
 export const PaneHost: FC<PaneHostProps> = ({ driven }) => {
   const instance = windowInstance();
   const name = windowName();

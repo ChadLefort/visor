@@ -1,4 +1,3 @@
-/** Ref callback setting `data-more-before` and `data-more-after` as a row scrolls sideways, resizes or changes. */
 export const markScrollEdges = (row: HTMLElement | null) => {
   if (!row) return;
 

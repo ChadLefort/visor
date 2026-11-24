@@ -19,16 +19,11 @@ const visibilityLabel = (open: boolean, shown: boolean) => {
 
 export const hideBrowser = (ticketKey: string) => setSidePaneOpen('browser', ticketKey, false);
 
-/**
- * Whether the ticket's browser shows. Hiding keeps its page, sign-ins and scroll, since the view
- * lives on offscreen; only the pane's Close starts the next one fresh. Either stays put away, even
- * after the agent opens a page in it, until the owner shows or opens it again.
- */
+/** Hiding keeps the page and sign-ins, since the view lives offscreen; only Close starts fresh. */
 export const useBrowserVisibility = (
   ticketKey: string,
   browser?: { id: string },
 ): SidePaneVisibility => {
-  // A pane on another computer can be refused there, and the server says why.
   const action = useTicketAction(ticketKey, { toastFailures: true });
   const open = useSidePaneOpen('browser', ticketKey) !== false;
   const shown = Boolean(browser) && open;
@@ -45,7 +40,6 @@ export const useBrowserVisibility = (
   };
 };
 
-/** The globe on another instance's page while this computer doesn't lend it the pane. */
 export const LEND_PANE: SidePaneVisibility = {
   shown: false,
   label: 'Open browser',

@@ -59,7 +59,6 @@ const useChips = ({ links, typed }: CaptureLinksProps) => {
   return { chips, conversations, ticket };
 };
 
-// Each kind's chip names its kind, so a ticket key and a chat key can't be taken for each other.
 const removed = (links: CapturedLinks, id: string, ticket?: string): CapturedLinks => {
   const colon = id.indexOf(':');
   const kind = id.slice(0, colon);
@@ -86,7 +85,6 @@ const picked = (links: CapturedLinks, choice: LinkChoice): CapturedLinks => {
   return choice.kind === 'url' ? { ...links, urls: [...links.urls, choice.url] } : links;
 };
 
-/** What a todo being written links, as chips inside quick capture with the same Link menu as the details. Events link once the todo exists. Linking starts nothing. */
 export const CaptureLinks: FC<CaptureLinksProps> = (props) => {
   const { links, disabled, onChange } = props;
   const { chips, conversations, ticket } = useChips(props);

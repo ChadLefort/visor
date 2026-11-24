@@ -41,7 +41,6 @@ const Weather: FC<{ connected: boolean }> = ({ connected }) => {
 type SummaryProps = {
   needs: number;
   next?: string;
-  /** What needs the owner or their calendars are still coming, so it can't say yet. */
   loading: boolean;
 };
 
@@ -63,7 +62,6 @@ const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
     <p
       ref={rememberSummaryLines}
       className="home-summary"
-      // What it knows so far keeps the lines it last took, so the rest coming in moves nothing.
       style={loading ? { minHeight: `${lines}lh` } : undefined}
     >
       {needs > 0 && <ShieldCheck size={18} aria-hidden="true" />}
@@ -72,10 +70,6 @@ const Summary: FC<SummaryProps> = ({ needs, next, loading }) => {
   );
 };
 
-/**
- * Under the new chat's greeting: weather, a line on the day and the cards picked in Customize Home.
- * The skeleton holds the heights Home last showed so a visit like the last one doesn't jump.
- */
 export const HomeOverview: FC = () => {
   const { data, isPending } = useDashboard();
   const sources = useHomeSources(data);

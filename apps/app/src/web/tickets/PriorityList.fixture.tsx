@@ -80,10 +80,6 @@ const search = new URLSearchParams(location.search);
 const HERE = { url: 'https://here.example.test', name: 'MacBook' };
 const STUDIO = { url: 'https://studio.example.test', name: 'Studio' };
 
-/**
- * With `runs`: Studio's orchestrator, a chat that took on stages, still working, with one run on Studio
- * and one here, which waits on the owner, as Studio sends it.
- */
 const ORCHESTRATOR_KEY = 'chat-f8ff6bcc-1d2e-4f3a-9b8c-0123456789ab';
 
 const orchestrator: LinkedItem = {
@@ -115,7 +111,6 @@ const orchestrator: LinkedItem = {
   ],
 };
 
-/** With `runs` too: a Jira ticket on Studio that waits on the owner there, its one run folded away. */
 const studioTicket: LinkedItem = {
   key: 'TEST-1042',
   summary: 'Approve the payments provider migration plan',
@@ -140,7 +135,6 @@ const runHere: Ticket = {
 
 const STUDIO_RUN = { ...STUDIO, key: 'chat-note-studio', path: '/chat/chat-note-studio' };
 
-/** With `local`: a local task here with two runs on Studio, one of them waiting on the owner. */
 const localTask: Ticket = {
   ...generalTicket,
   summary: 'Check the staging deploy',

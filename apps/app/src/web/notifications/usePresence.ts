@@ -15,7 +15,6 @@ const PAGE = crypto.randomUUID();
 // otherwise keep that instance quiet on the phone too.
 const inDesktopWindow = () => window.top === window && inDesktopApp();
 
-/** Tells the server what this page shows, so the phone isn't pushed about it. */
 export const usePresence = () => {
   const [key] = useSelectedTicket();
   // Behind another instance's frame, the conversation here isn't what's being looked at.

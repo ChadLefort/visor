@@ -7,5 +7,4 @@ export type MarkdownAddition = {
   components: (shown: MarkdownComponents) => MarkdownComponents;
 };
 
-/** Markdown inside draws with this too, once its text has finished arriving. */
 export const MarkdownMore = createContext<MarkdownAddition | undefined>(undefined);

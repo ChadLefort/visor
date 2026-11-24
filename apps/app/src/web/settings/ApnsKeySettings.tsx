@@ -20,7 +20,6 @@ const useApnsKeyForm = () => {
 
   const form = useForm({
     ...draftForm(EMPTY, keyProblem),
-    // The key is never shown again, so a saved draft starts over empty; a refused one stays.
     onSubmit: async ({ value, formApi }) => {
       await save.mutateAsync(ApnsKeySchema.parse(value));
       resetDraft(formApi);
@@ -157,7 +156,6 @@ const saveLabel = (saving: boolean, saved: boolean) => {
   return saved ? 'Replace key' : 'Save key';
 };
 
-/** The APNs signing key for iPhone notifications; Visor keeps it secret and only says whether one is saved. */
 export const ApnsKeySettings: FC = () => {
   const push = usePush();
   const saved = push.data?.apns === true;

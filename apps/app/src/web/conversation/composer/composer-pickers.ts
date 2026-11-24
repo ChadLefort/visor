@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 
 type SheetState = { isOpen: boolean; onOpenChange: (open: boolean) => void };
 
-/** Something + opens a sheet of its own for, like linking or where a new chat works. */
 export type ComposerPicker = {
   id: string;
   label: string;

@@ -49,7 +49,6 @@ type DiffActions = {
   sendReview: () => void;
 };
 
-/** A conversation's diff as the iPhone app hosts it: its sheets for comments, its tree for files, its menu for the comparison. */
 export const phoneDiff = (
   client: QueryClient,
   key: string,
@@ -109,7 +108,6 @@ export const phoneDiff = (
         }),
       }),
     handle: view.handle,
-    /** Sending the review, which the app's own button asks for in place of the page's footer. */
     handleReview: review.handle,
     showReview: (drafts: number) => host.report({ type: 'review', drafts }),
     serve: () => host.serve(served),

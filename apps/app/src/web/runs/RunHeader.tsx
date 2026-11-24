@@ -68,7 +68,6 @@ const currentStage = (ticket: Ticket) => {
 
 type Switcher = { onOpen: () => void; unseen: number };
 
-/** Focus mode and phones drop the run header, so this heading names the item and its stage. */
 export const RunTitle = ({ ticket, switcher }: { ticket: Ticket; switcher?: Switcher }) => {
   const summary = (
     <span title={ticket.summary} data-run-title={ticket.key}>

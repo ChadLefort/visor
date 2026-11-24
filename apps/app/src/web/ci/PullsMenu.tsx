@@ -102,11 +102,6 @@ const usePullActions = (onRemove: (url: string) => void) => {
   };
 };
 
-/**
- * A conversation's pull requests when it has several, from its header: each opens its page, and
- * ones linked by hand come off again. A finished stacked part stays, since it's the conversation's
- * history. "+ Link" links another.
- */
 export const PullsMenu: FC<{ ticket: Ticket; onRemove: (url: string) => void }> = ({
   ticket,
   onRemove,

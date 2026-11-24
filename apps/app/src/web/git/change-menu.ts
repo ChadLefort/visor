@@ -9,7 +9,6 @@ type ChangePlace = {
   side: GitSide;
   paths: string[];
   file?: string;
-  /** The file's or folder's path, to copy; a whole side has none. */
   path?: string;
 };
 

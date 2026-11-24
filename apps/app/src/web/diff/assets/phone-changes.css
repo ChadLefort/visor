@@ -5,7 +5,6 @@
   overflow: hidden;
 }
 
-/* A line's threads open in the app's sheets, so the line only marks them. */
 .phone-changes .review-line-thread {
   padding: 4px 8px;
 }

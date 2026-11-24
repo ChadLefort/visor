@@ -26,13 +26,11 @@ export const settingsFixture: SettingsSnapshot = {
   },
 };
 
-/** Settings whose default board has a lane for every step up to release, so every handoff shows. */
 export const deliverySettingsFixture: SettingsSnapshot = {
   ...settingsFixture,
   settings: { ...settingsFixture.settings, jiraBoard: DELIVERY_BOARD },
 };
 
-/** What `/api/calendar/calendars` answers: one calendar of each source, and a source that failed. */
 export const calendarsFixture = {
   calendars: [
     { key: 'pi', source: 'pi', name: 'Visor', writable: true, hidden: false },

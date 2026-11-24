@@ -15,7 +15,6 @@ import {
   settingsRoutes,
 } from './Settings.fixture';
 
-/** Renders Settings at `at` in a Mac window whose menus it records; `desktop` adds to that window's bridge. */
 export const renderSettings = async (
   at: string,
   handleRequest: RenderOptions['handleRequest'],
@@ -53,7 +52,6 @@ export const renderSettings = async (
     return found;
   };
 
-  // Waits for it to show, as the page renders after the event that brings it.
   const clickText = async (selector: string, text: string) =>
     view.user.click(await waitFor(() => byText(selector, text)));
 

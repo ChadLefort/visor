@@ -450,7 +450,7 @@
   display: none;
 }
 
-/* On phones a sheet is a full drawer: the status bar takes its colour, since iOS paints it with the page background. */
+/* iOS paints the status bar with the page background, so an open sheet colors it. */
 @media (--phone) {
   /* As specific as the Code view's colour above, and later, so it wins while open. */
   :root:has(.side-sheet-overlay[data-rac]) {

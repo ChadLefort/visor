@@ -38,7 +38,6 @@ const rect = (page: Page, selector: string) =>
     return { x, width, right };
   });
 
-// Where the diff's heading starts its text, past the rail and the window's buttons.
 const headingStart = (page: Page) =>
   page
     .locator('.diff-heading')
@@ -74,7 +73,6 @@ test('keeps the single rail interactive inside an expanded diff modal and closes
   );
 });
 
-// How strong a region draws, through every opacity above it, as the Vim dim lowers it.
 const strength = (region: Locator) =>
   region.evaluate((element) => {
     let value = 1;
@@ -240,7 +238,6 @@ test('keeps the sidebar clear of the Mac window buttons beside its rail, expande
 }) => {
   const sidebar = page.locator('.desktop-ticket-sidebar');
 
-  // Leaving zen places the buttons again, now that the test watches where they go.
   await button(page, 'Conversation zen').click();
   await button(page, 'Conversation zen').click();
   await expect(frameButtons(page)).toHaveAttribute('data-frame-buttons', 'rail');

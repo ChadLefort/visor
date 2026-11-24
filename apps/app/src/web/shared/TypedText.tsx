@@ -13,10 +13,7 @@ type TypedTextProps = {
   still?: boolean;
 };
 
-/**
- * Types out a letter at a time in thin monospace with the accent's block caret, like the launch
- * video's outro. The caret blinks twice after the last letter, then goes, unless `keepCaret`.
- */
+/** Types a letter at a time, like the launch video's outro. */
 export const TypedText: FC<TypedTextProps> = ({
   text,
   as: Tag = 'p',

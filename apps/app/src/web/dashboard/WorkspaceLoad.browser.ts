@@ -156,8 +156,6 @@ for (const first of ['dashboard', 'linked'] as const)
       reads[first].resolve();
       await landed;
 
-      // Needs you is asked once the dashboard is here. The server answers with this instance's rows
-      // while the linked instances are still read, and bones hold the rest's places.
       if (first === 'dashboard') {
         await expect(page.locator('.sidebar-priority [role="row"]').first()).toBeAttached();
       } else {

@@ -13,7 +13,6 @@ import { GitWindow } from './GitWindow';
 
 type ChatGitProps = {
   ticketKey: string;
-  /** Whether the conversation has a checkout yet; a ticket has none until Visor makes its worktree. */
   checkout: boolean;
   tab: GitPanelTab;
   onTab: (tab: GitPanelTab) => void;

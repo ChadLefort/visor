@@ -15,7 +15,6 @@ export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, s
   const width = useSidebarWidth('details');
 
   return (
-    // Code's view keeps its own keys; Git beside it moves as the page does.
     <div
       className="git-side"
       style={{ '--git-side-width': `${width}px` } as CSSProperties}

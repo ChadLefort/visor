@@ -23,7 +23,6 @@ import { VisorInUse } from './VisorInUse';
 import './assets/settings.css';
 
 type ProjectSettingsProps = SettingsGroupProps & {
-  /** Setup has no page to edit a project on, so it leaves the edit action out. */
   editable?: boolean;
 };
 
@@ -65,7 +64,6 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...
       <ProjectList projects={shown} editable={editable} />
       <VisorInUse />
       <RefusedProjects />
-      {/* Setup has no linked instances yet to send it work. */}
       {editable && <CloneFolder {...settings} />}
     </fieldset>
   );
@@ -73,8 +71,6 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...
 
 const repositories = hc<RepositoriesApp>('/api');
 
-// Room for the names of visor's providers. While visor is asked, a bone holds it, and a shorter name
-// keeps all of it, so a row whose path wraps around the badge keeps its lines as the name lands.
 const PROVIDER_CHARS = 8;
 
 const ProviderBadge: FC<{ provider?: { id: string }; pending: boolean }> = ({
@@ -97,7 +93,6 @@ const ProviderBadge: FC<{ provider?: { id: string }; pending: boolean }> = ({
   ) : null;
 };
 
-/** The provider visor picks for each project; asking visor costs a run each, so only Settings does. */
 const useProjectProviders = (projects: readonly Project[]) => {
   const providers = useQuery({
     queryKey: ['repositories', 'providers', projects.map(({ path }) => path)],
@@ -213,7 +208,6 @@ const RefusedRow: FC<{ project: RefusedProject; onRemove: () => void }> = ({
   </li>
 );
 
-/** Stored projects the folder rules refuse; each says why, for the owner to remove it. */
 const RefusedProjects: FC = () => {
   const refused = useDashboardPart((dashboard) => dashboard.refusedProjects ?? []).data ?? [];
   const chats = useDashboardPart((dashboard) => dashboard.chats ?? []).data ?? [];

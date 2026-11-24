@@ -24,8 +24,6 @@ type SettingsDraftProps = {
   children: ReactNode;
 };
 
-// Moving between sections keeps the draft, so only leaving Settings asks first. A theme being edited
-// lives on its own page, so leaving that page asks too.
 export const SettingsDraft: FC<SettingsDraftProps> = ({
   snapshot,
   session,
@@ -37,7 +35,6 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
   const { value, dirty, changedElsewhere, saving, saved, error, change, cancel, submit } = editor;
   const pending = usePendingSettings();
   const [editingTheme, setEditingTheme] = useState(false);
-  // A page that keeps its edit through moves within it, like opening another of its files.
   const [keptInPage, setKeptInPage] = useState(false);
   const stopTheme = () => setEditingTheme(false);
   const unsaved = dirty || editingTheme;
@@ -52,8 +49,6 @@ export const SettingsDraft: FC<SettingsDraftProps> = ({
   });
 
   const props: SectionProps = {
-    // What's saved now with the draft's edits over it, even while a clash keeps the draft on an
-    // older revision, and the switches on their way over that.
     value: pending.reduce(applySettingChange, draftOver(value, editor.baseline, snapshot.settings)),
     onChange: change,
     disabled: saving,
@@ -168,7 +163,6 @@ type SaveBarProps = {
   saving: boolean;
   switching: boolean;
   dirty: boolean;
-  /** The fields with changes, by label, when every one has one; else the bar says just that. */
   unsaved: readonly string[];
   saved: boolean;
   error: string | false | null | undefined;

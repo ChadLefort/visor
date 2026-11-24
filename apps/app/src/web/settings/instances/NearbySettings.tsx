@@ -14,7 +14,6 @@ import { usePairing, useStartPairing } from './pairing-hooks';
 import { PairingDialog } from './PairingDialog';
 import { useNearby } from './sharing-hooks';
 
-// Nearby is for linking the owner's other computers, so there's usually one to list.
 const USUAL_NEARBY = 1;
 
 const NONE_NEARBY = 'No other Visors on this network';
@@ -85,7 +84,6 @@ export const NearbySettings: FC = () => {
   const [linking, setLinking] = useState<Nearby>();
   const start = useStartPairing();
   const nearby = useNearby();
-  // A linked Visor already has its row in Linked instances.
   const unlinked = nearby.data?.filter((instance) => !instance.linked);
   const allLinked = Boolean(nearby.data?.length) && unlinked?.length === 0;
 

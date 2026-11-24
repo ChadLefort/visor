@@ -46,18 +46,9 @@ type WebviewElement = HTMLElement & {
   ) => void;
 };
 
-/**
- * The tab whose page opened a popup, the id of the window handle that page holds for it, and the
- * frames it had then.
- */
 type PopupOpener = { tab: string; handle: string; frames: OpenerFrame[] };
 
-/**
- * A native view, showing one of a ticket's tabs or free for the next one. Electrobun fixes a view's
- * preload and profile when it makes the view, so a popup view, whose pages get a `window.opener`
- * with its opener's frames, only ever shows popups from openers with those frames, and a view never
- * shows a tab from another profile, as when a general chat is given a folder.
- */
+// Electrobun fixes a view's preload and profile when it makes it, so reuse needs both to match.
 type Slot = {
   element: WebviewElement;
   preload: string;
@@ -68,11 +59,7 @@ type Slot = {
   link?: PopupOpener;
 };
 
-/**
- * A ticket's views. Removing an embedded CEF view can close the whole window, so views are created
- * outside React, never removed, and parked offscreen with a blank page when no tab needs them. The
- * backend starts a reused view's history again once it finds the next tab's page.
- */
+// Removing an embedded CEF view can close the whole window, so views are only parked offscreen.
 type TicketViews = {
   slots: Slot[];
   active?: string;
@@ -83,18 +70,13 @@ type TicketViews = {
 
 const views = new Map<string, TicketViews>();
 
-/** The servers the last sync saw, for a new tab's start page. */
 let latestServers: StartServer[] = [];
 
 const PARKED = { left: '-20000px', top: '0px', width: '1280px', height: '800px' };
 
 const park = (element: WebviewElement) => Object.assign(element.style, PARKED);
 
-/**
- * What gets cut out of the native view so it shows on top. A modal's whole backdrop is cut out too,
- * found by the viewport size React Aria's ModalOverlay sets on it, since the native view can't be
- * dimmed and would otherwise stay bright over the blur.
- */
+// The native view can't be dimmed, so a modal's backdrop is cut out too, found by its viewport size.
 const MASKS =
   '[data-placement],[role="tooltip"],[role="dialog"],[role="alertdialog"],[role="menu"],[data-rac][style*="--visual-viewport-height"]';
 
@@ -107,15 +89,11 @@ const syncAll = () => {
 const masked = (node: Node) =>
   node instanceof HTMLElement ? [node, ...node.querySelectorAll<HTMLElement>(MASKS)] : [];
 
-// Electrobun only resends mask regions when the view moves, so overlays that open over a still
-// view (tooltips, menus, dialogs) force a sync to be cut out of it. They can grow after opening,
-// like a dialog whose screenshot loads, so their size is watched too. A sheet that slides in is
-// measured part way off screen, and moving doesn't resize it, so the end of any animation or
-// transition syncs again.
+// Electrobun only resends mask regions when the view moves, so overlays opening over it force a sync.
 let overlays: MutationObserver | undefined;
 let resizes: ResizeObserver | undefined;
 
-// The animated element can be an overlay, sit inside one, or hold one, like a sheet's dialog.
+// A sheet that slides in is measured part way off screen, so the end of its animation syncs again.
 const settled = ({ target }: Event) => {
   if (target instanceof Element && (target.closest(MASKS) ?? target.querySelector(MASKS)))
     syncAll();
@@ -140,11 +118,7 @@ const watchOverlays = () => {
   document.addEventListener('transitionend', settled, true);
 };
 
-// A view belongs to the window, not to this page, so one showing as the page reloads, or the window
-// switches instance, stays drawn over the next page where it was, out of that page's reach.
-// Electrobun sends a frame only from its own timer, which a leaving page never runs again, so every
-// view sends its parked frame itself. One parked just before may not have sent it yet, so a view
-// already parked here sends it too.
+// Views outlive a leaving page, and Electrobun's frame timer won't run again, so send it here.
 const parkShown = () => {
   for (const { element } of allSlots()) park(element);
 
@@ -167,8 +141,7 @@ const unveil = (element: WebviewElement) => {
   element.toggleTransparent(false);
 };
 
-// Chrome paints white between pages, so a view goes unseen while it navigates and the pane's own
-// background, in the theme, shows instead: until the page loads, or a moment at most.
+// Chrome paints white between pages, so a navigating view goes transparent and the pane shows.
 const watchLoads = (element: WebviewElement) => {
   element.on('dom-ready', ({ detail }) => {
     if (typeof detail !== 'string' || detail.startsWith('about:')) return;
@@ -189,31 +162,16 @@ const watchLoads = (element: WebviewElement) => {
   });
 };
 
-// Only the Electrobun desktop window defines the tag; a normal browser has no inline pane.
 const desktopBrowserTag = () =>
   typeof customElements !== 'undefined' && Boolean(customElements.get('electrobun-webview'));
 
-/**
- * Whether this page draws the pane: this computer's own page always, and another instance's only
- * once the host says where this computer is, so that instance's backend can reach it over the link.
- */
 export const desktopBrowserSupport = (elsewhere: boolean, paneHost: string | undefined) =>
   desktopBrowserTag() && (!elsewhere || paneHost !== undefined);
 
-/**
- * Whether this page draws a conversation's pane: another instance's page only in a partition this
- * computer made for that instance's chat, and this computer's own page in any other, since a chat
- * of its own whose pane is on another computer is drawn there.
- */
+/** Linked-partition chats draw on another instance's page, every other on this computer's. */
 export const drawsHere = (browser: Ticket['browser'], elsewhere: boolean) =>
   (browser?.partition !== undefined && LINKED_PARTITION.test(browser.partition)) === elsewhere;
 
-/**
- * What a view's page can ask of the pane: a link that wants a new window opens a new tab, a
- * page's `window.open` opens a popup tab linked to it, and window.close() closes its tab. A
- * popup's message to a frame of its opener goes to the backend, which answers with the frame's
- * reply, or nothing.
- */
 export type ViewHandlers = {
   newWindow: (key: string, url: string, opener?: PopupOpener) => void;
   close: (key: string, tab: string) => void;
@@ -249,7 +207,6 @@ const tabSlot = (key: string, tab: string) => findSlot(key, (slot) => slot.tab =
 const popupOf = (key: string, opener: string, handle: string) =>
   findSlot(key, ({ link }) => link?.tab === opener && link.handle === handle);
 
-/** A relayed message waiting for its sender's page to confirm it, by the token it was given. */
 type Check = { element: WebviewElement; deliver: () => void; timer: ReturnType<typeof setTimeout> };
 
 const checks = new Map<string, Check>();
@@ -280,10 +237,7 @@ const finish = (token: string, confirmed: boolean) => {
   }
 };
 
-/**
- * Delivers a page's message once the page in its view confirms it sent it. Any page can call the
- * host bridge itself, so the origin a message reports counts only when its document confirms it.
- */
+// Any page can call the host bridge itself, so a message counts only once its document confirms it.
 const relay = (from: Slot, message: RelayedMessage, deliver: () => void) => {
   const token = crypto.randomUUID().replaceAll('-', '');
 
@@ -321,7 +275,6 @@ const closeTab = (key: string, slot: Slot, handlers: ViewHandlers) => {
 
 type Opening = Extract<PageMessage, { type: 'visor:window-open' }>;
 
-// A popup the pane couldn't open reads as closed, as a blocked one would soon after.
 const openPopup = (
   key: string,
   opener: Slot,
@@ -334,23 +287,13 @@ const openPopup = (
   if (!popupOf(key, tab, id)) opener.element.executeJavascript(popupClosedScript(id));
 };
 
-// Each delivery holds a DevTools connection, so a popup has one in flight and the rest are dropped.
-// Firebase's handler sends one at a time and retries.
+// Each delivery holds a DevTools connection, so a popup has one in flight; Firebase retries the rest.
 const sending = new Set<WebviewElement>();
 
-/**
- * How long a message has, from reaching the pane to its answer, confirmation included. Firebase's
- * handler gives up 3 s after the preload's acknowledgement, which is sent as the message leaves the
- * page, and sends again; a delivery still running is cancelled just before, so the retry gets
- * through.
- */
+// Firebase's handler resends 3 s after the preload's acknowledgement, so cancel just before.
 const FRAME_MS = 2800;
 
-/**
- * Sends a popup page's message to a frame of its opener, only when the frame has the page's own
- * origin and the page confirms it sent it from there. The backend checks both origins again with
- * Chrome before it delivers, and the reply goes back only to the page that sent it.
- */
+// The backend checks both origins again with Chrome before it delivers.
 const toFrame = (key: string, slot: Slot, message: FrameMessage, handlers: ViewHandlers) => {
   const { link, tab, element } = slot;
   const frame = link?.frames[message.frame];
@@ -399,8 +342,6 @@ const toFrame = (key: string, slot: Slot, message: FrameMessage, handlers: ViewH
   });
 };
 
-// Messages pass only between a popup and the page whose window.open made it, and only to the
-// origin the sender named.
 const receive = (
   key: string,
   element: WebviewElement,
@@ -494,12 +435,7 @@ const create = (
 
 const theme = () => startTheme(getComputedStyle(document.documentElement));
 
-/**
- * Electrobun makes the first view in a saved profile before Chrome has opened that profile, gets
- * no browser back and keeps the view anyway, blank for good: the backend never finds its start
- * page. Later views in the profile are fine, so a slot whose view hasn't loaded its page in time
- * gets a new view, over the same place. The dead one is parked, as views are never removed.
- */
+// Electrobun's first view in a saved profile can start before Chrome opens it and stay blank.
 const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
   let tries = 0;
 
@@ -524,12 +460,9 @@ const replaceDead = (key: string, slot: Slot, handlers: ViewHandlers) => {
   setTimeout(check, LOAD_CHECK_MS);
 };
 
-// What a start page shows, so a change to the servers or the theme redraws it.
 const startKey = (servers: StartServer[]) =>
   [theme(), ...servers.map((server) => server.url)].join(' ');
 
-// The tab's view, reusing a free one with the same preload and profile before making another. A
-// ticket's tabs open once a sync has said which profile is its.
 const assign = (
   key: string,
   tab: string,
@@ -574,11 +507,7 @@ const TAB_PRELOAD = viewPreload();
 
 const MAX_POPUP_VIEWS = 4;
 
-/**
- * The frames a popup's view can carry. Views are never removed and each frame list needs a view of
- * its own, so past a few a page opening popups over and over gets one with none, where its
- * messages to frames go nowhere.
- */
+// Views are never removed and each frame list needs its own, so past a few, popups get none.
 const popupFrames = (ticket: TicketViews, frames: OpenerFrame[]) => {
   const preload = viewPreload(frames);
 
@@ -621,11 +550,7 @@ const free = (key: string, ticket: TicketViews, browser: BrowserTabs | undefined
   if (!browser) Object.assign(ticket, { active: undefined, browserId: undefined });
 };
 
-/**
- * The profile a ticket's views use. On another instance's page it's the partition this computer
- * made for that instance's chat. At home a board can't name one, and no ticket's own profile may
- * pass for a linked one.
- */
+// At home no ticket's own profile may pass for a linked one.
 const viewProfile = (ticket: Ticket, folders: ReadonlySet<string>, elsewhere: boolean) => {
   if (!drawsHere(ticket.browser, elsewhere)) return undefined;
 
@@ -636,10 +561,6 @@ const viewProfile = (ticket: Ticket, folders: ReadonlySet<string>, elsewhere: bo
   return LINKED_PARTITION.test(profile) ? undefined : profile;
 };
 
-/**
- * `gone` is what the backend's board says no longer exists; until it has answered, no
- * conversation's profile is cleared. `elsewhere` is another instance's page.
- */
 export const syncDesktopBrowsers = (
   tickets: Ticket[],
   servers: StartServer[],
@@ -672,7 +593,6 @@ export const syncDesktopBrowsers = (
 
       const slot = assign(key, tab.id, servers, handlers);
 
-      // A tab still on its start page shows the servers running now, in the theme on now.
       if (slot && !tab.url && slot.start !== startKey(servers)) {
         slot.element.loadHTML(startPage(tab.id, servers, theme()));
         slot.start = startKey(servers);
@@ -684,11 +604,10 @@ export const syncDesktopBrowsers = (
 
   for (const [key, ticket] of views) free(key, ticket, wanted.get(key));
 
-  // That instance's keys and projects aren't this computer's, so nothing here is its to clear.
+  // Another instance's keys and projects aren't this computer's to clear.
   if (!elsewhere) dropBrowserProfiles(gone, new Set(wanted.keys()), folders);
 };
 
-/** Clears the profile that other tickets and chats in the project share, and reloads its pages. */
 export const signOutDesktopBrowser = (key: string) => {
   const profile = views.get(key)?.profile;
 
@@ -699,10 +618,7 @@ export const signOutDesktopBrowser = (key: string) => {
   for (const slot of allSlots()) if (slot.profile === profile && slot.tab) slot.element.reload();
 };
 
-/**
- * A new tab's view, shown at once while the backend learns about it. A tab a page opened is one
- * that page's window.close() can close, and one its `window.open` made is linked to it as a popup.
- */
+/** A new tab's view, shown at once while the backend learns about it. */
 export const openDesktopTab = (
   key: string,
   browserId: string,
@@ -746,19 +662,14 @@ const activeSlot = (key: string) => {
 export const desktopBrowserView = (key: string, tab?: string) =>
   tab ? views.get(key)?.slots.find((slot) => slot.tab === tab)?.element : activeSlot(key)?.element;
 
-// The slot's place while it shows. Electrobun drops a frame with no area and leaves the view where
-// it was, so a slot that's hidden, as Suspense hides a pane, or already gone parks the view.
+// Electrobun drops a frame with no area and leaves the view in place, so a hidden slot must park it.
 const shownRect = (slot?: HTMLElement) => {
   const rect = slot?.getBoundingClientRect();
 
   return rect && rect.width > 0 && rect.height > 0 ? rect : undefined;
 };
 
-/**
- * Puts a tab's view over the pane's slot and parks the rest; no slot, or one that isn't showing,
- * parks them all. The pane says which tab it shows, so a refresh that hasn't caught up can't swap
- * the view under it.
- */
+// The pane says which tab it shows, so a stale refresh can't swap the view under it.
 export const placeDesktopBrowser = (key: string, slot?: HTMLElement, tab?: string) => {
   const active = tab
     ? views.get(key)?.slots.find((candidate) => candidate.tab === tab)
@@ -779,11 +690,7 @@ export const placeDesktopBrowser = (key: string, slot?: HTMLElement, tab?: strin
   });
 };
 
-/**
- * Keeps a tab's view over the pane's slot as it moves, until the returned cleanup parks it. A
- * column opening beside the slot, like the device panel's, or the sidebar folding moves it without
- * resizing it, so the `columns` around it are watched too.
- */
+// A column opening or the sidebar folding moves the slot without resizing it, so watch `columns`.
 export const followDesktopSlot = (
   key: string,
   slot: HTMLElement,

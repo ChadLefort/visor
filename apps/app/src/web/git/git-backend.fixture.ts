@@ -48,7 +48,7 @@ const SHARED = {
 
 const AVATARS = '/api/git/avatar/';
 
-// Doug's picture is gone from GitHub, so his rows keep their monogram; everyone else's loads.
+// Doug's picture 404s, so his rows keep their monogram.
 const avatarImage = (key: string) =>
   key === 'u5002'
     ? new Response(null, { status: 404 })
@@ -62,7 +62,6 @@ export const fixtureStatus = (overrides: Partial<GitStatus> = {}, stopped = fals
   ...overrides,
 });
 
-/** The server's answer for the filters asked: a SHA search, a TEST-433 focus, or Chell's commits. Other searches find nothing. */
 const smallGraph = (url: URL) => {
   const query = url.searchParams.get('query');
 
@@ -164,7 +163,6 @@ const preview = (action: GitAction): GitPreview =>
     alternatives: [],
   };
 
-/** The chat's diff against a commit, for any length of its id, refused for one the checkout lacks. */
 const compared = (url: URL) => {
   const scope = DiffScopeSchema.parse(url.searchParams.get('scope') ?? 'working');
   const id = isDiffScope(scope) ? scopeCommit(scope) : undefined;
@@ -181,7 +179,6 @@ const compared = (url: URL) => {
 
 type GitBackendOptions = {
   huge?: boolean;
-  /** The first page asked for by cursor answers 409, as when the refs moved. */
   expireCursor?: boolean;
   stopped?: boolean;
   status?: Partial<GitStatus>;
@@ -198,7 +195,6 @@ const moved = (status: GitStatus, from: 'staged' | 'unstaged', paths: string[]) 
   };
 };
 
-/** The Git routes as the server answers them; `requests` keeps every preview, action, undo and ask, and `graphPages` every page served. */
 export const gitBackend = ({
   huge = false,
   expireCursor = false,

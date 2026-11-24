@@ -25,7 +25,6 @@ type LinkPickerProps = LinkSearchProps & {
   placement: PopoverProps['placement'];
 };
 
-/** A dashed "+ Link" that searches whatever its place can link, and stays open while each row links or unlinks. */
 export const LinkPicker: FC<LinkPickerProps> = ({
   isDisabled,
   className,

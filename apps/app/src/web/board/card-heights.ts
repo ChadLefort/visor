@@ -4,7 +4,6 @@ import { observeEach, sizeOf } from '@/web/shared/element-size';
 
 const CARD = '[data-board-card]';
 
-/** Reports each column's card heights as they change, so the next visit's card bones are as tall. */
 export const useCardHeights = (
   board: RefObject<HTMLElement | null>,
   keep: (heights: number[][]) => void,

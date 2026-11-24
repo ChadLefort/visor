@@ -3,7 +3,6 @@ import type { KeyboardEvent } from 'react';
 
 const MOVES: Record<string, string> = { j: 'ArrowDown', k: 'ArrowUp' };
 
-/** In Code, Vim leaves a scope view's keys to the view, so Git's lists take `j` and `k` as arrows. Elsewhere Vim moves through their rows. */
 export const useRowKeys = () => {
   const vim = useVimPreference();
 

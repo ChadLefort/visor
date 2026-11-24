@@ -32,7 +32,6 @@ export const linkedRowKey = (item: RemoteItem) => `${item.instance.url}:${item.k
 const remotePath = (item: RemoteItem) =>
   TICKET_KINDS[item.kind ?? 'coding'].route.replace('$key', encodeURIComponent(item.key));
 
-/** Opens the chat on another instance that waits on the owner, or says false when it doesn't answer. */
 export const openRemoteWaiting = ({ instance, chat }: RemoteWaiting) =>
   switchInstance(instance.url, `/chat/${encodeURIComponent(chat.key)}`, instance.name);
 
@@ -40,7 +39,6 @@ export const openRemoteWaiting = ({ instance, chat }: RemoteWaiting) =>
 const waitingThere = (item: RemoteItem, linked: (url: string) => boolean) =>
   item.remoteWaiting && linked(item.remoteWaiting.instance.url) ? item.remoteWaiting : undefined;
 
-/** Opens a linked instance's item there, or the chat on another linked instance it waits on; false when it doesn't answer. */
 export const openRemote = (item: RemoteItem, linked: (url: string) => boolean) => {
   const waiting = waitingThere(item, linked);
 
@@ -53,7 +51,6 @@ export const openRemote = (item: RemoteItem, linked: (url: string) => boolean) =
 export const remoteInstanceName = (item: RemoteItem, linked: (url: string) => boolean) =>
   (waitingThere(item, linked) ?? item).instance.name;
 
-/** Opens an item where the sidebar opens it. `unanswered` names an instance that didn't answer, for `InstanceUnanswered`. */
 export const useOpenAttention = () => {
   const [, select] = useSelectedTicket();
   const instance = useOpenOnInstance();
@@ -71,7 +68,6 @@ export const useOpenAttention = () => {
   return { ...instance, open };
 };
 
-/** What it waits on the owner for, in Needs you's words, or what it's doing. */
 export const attentionState = (item: AttentionItem) => {
   if (needsOwner(item)) return waitingWords(item);
 

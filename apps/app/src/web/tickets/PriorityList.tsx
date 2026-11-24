@@ -25,9 +25,7 @@ import { NeedsYouRow } from './NeedsYouRow';
 import { TicketItem } from './TicketItem';
 
 type PriorityListProps = {
-  /** Needs you in its order, or undefined to leave it out. */
   needs?: Need[];
-  /** What's working here and on linked instances, or undefined to leave it out. */
   working?: Need[];
   /** What the owner put aside, for Show dismissed. */
   dismissed?: NeedDismissal[];
@@ -35,10 +33,7 @@ type PriorityListProps = {
   selected: string;
   onSelect: (key: string) => void;
   onNavigate?: () => void;
-  /**
-   * Needs you as it last settled, while a read it lists from is still coming: bones hold the rows
-   * and buttons that haven't landed yet, so reads answering in any order move nothing below it.
-   */
+  /** Needs you as it last settled, held while a read it lists from is still coming, so bones keep the rows and buttons in place. */
   pending?: NeedsShape;
 };
 
@@ -73,7 +68,6 @@ const Pending: FC<PendingProps> = ({ pending, shown, more, dismissed }) => {
 const holds = (pending?: NeedsShape) =>
   Boolean(pending && (pending.rows || pending.more || pending.dismissed));
 
-// Only this instance's own conversations can be picked; the rest open where they live.
 const isLocal = (row: Need) => row.kind === 'item' && !isRemote(row.item);
 
 type RowProps = { row: Need; project?: Project } & Pick<
@@ -208,10 +202,7 @@ export const LocalRow: FC<LocalRowProps> = ({
     />
   );
 
-/**
- * A chat whose chat on another instance waits on the owner opens that one. When that instance
- * doesn't answer, the row says so and opens its own conversation here instead.
- */
+/** When the other instance doesn't answer, the row says so and opens its own conversation here. */
 const PriorityRow: FC<LocalRowProps> = ({ item, onSelect, ...row }) => {
   const { unanswered, open } = useOpenOnInstance();
   const waiting = item.remoteWaiting;

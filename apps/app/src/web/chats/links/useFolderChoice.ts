@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { checkFolder } from './folders';
 import type { Place } from './useNewChatLinks';
 
-/** Makes a typed or picked folder the chat's place by its real path. A refusal shows until the place changes or the owner chooses again. */
 export const useFolderChoice = (onChange: (place: Place) => void) => {
   const [typing, setTyping] = useState(false);
   const [error, setError] = useState<string>();

@@ -181,7 +181,6 @@ const EventChip: FC<ChatPlanningProps & { event: PlanningEvent }> = ({ chat, lin
 };
 
 export const ChatPlanningChips: FC<ChatPlanningProps> = ({ chat, links }) => {
-  // A linked todo the dashboard doesn't carry, as one done long ago, is asked about by id.
   const todos = useTodosWith(
     useDashboardPart(({ todos }) => todos ?? []).data,
     links.planning?.todos.map(({ id }) => id) ?? [],

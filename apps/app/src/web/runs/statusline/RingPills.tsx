@@ -44,7 +44,6 @@ type RingPillProps = OpenState & {
   children: ReactNode;
 };
 
-/** A phone composer's ring chip; wider, the status line shows segments instead. */
 const RingPill = ({
   className,
   label,
@@ -94,7 +93,6 @@ export const ContextRing = ({ ticketKey, context, ...open }: ContextRingProps) =
 
 type UsageRingProps = { usage?: ProviderUsageSnapshot };
 
-/** The account's fullest usage window, or an Anthropic account's extra usage spend. */
 export const UsageRing = ({ usage }: UsageRingProps) => {
   const primary = usage?.primary;
   const percent = primary?.percentage ?? null;

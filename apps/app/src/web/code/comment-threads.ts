@@ -75,10 +75,6 @@ export const threadOf = (
   return { ...(resolved ? { resolved } : {}), replies };
 };
 
-/**
- * Whether the owner can answer in a thread: it's still open and has a conversation to answer in, and
- * it's the agent's comment or the agent has answered the owner's.
- */
 export const takesReply = (by: ThreadReply['by'], thread: CommentThread, conversation: boolean) =>
   conversation &&
   !thread.resolved &&

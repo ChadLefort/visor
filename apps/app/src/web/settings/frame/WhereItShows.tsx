@@ -104,7 +104,6 @@ const TRUST = {
   certificate: 'trusts one certificate',
 } as const;
 
-// Like "YHK AEEZO · app 2.0.2 · trusts Visor's authority · paired Nov 12".
 const details = ({ model, app, trust, pairedAt }: FrameDevice) =>
   [model, app && `app ${app}`, trust && TRUST[trust], `paired ${shortDay(pairedAt)}`].filter(
     (part): part is string => Boolean(part),
@@ -125,7 +124,6 @@ const PairedFrame: FC<{ device: FrameDevice; layout: FrameLayout }> = ({ device,
           <span className="sp-dot" data-online={device.online ? '' : undefined} />
           {status(device, layout)}
         </div>
-        {/* Each part stays whole, so a narrow column wraps between them. */}
         <div className="sp-mono sp-details">
           {details(device).map((part, index) => (
             <Fragment key={part}>
@@ -170,7 +168,6 @@ const PairedFrame: FC<{ device: FrameDevice; layout: FrameLayout }> = ({ device,
   );
 };
 
-/** Any signed-in browser, which is always somewhere the frame shows. */
 export const Browser: FC = () => {
   const { copied, copy } = useCopy();
 

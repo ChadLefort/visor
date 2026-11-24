@@ -36,7 +36,6 @@ const ids = new WeakMap<HTMLElement, number>();
 
 let made = 0;
 
-// Each view's page is a page of its own in the test, known by the view's id.
 const idOf = (view: HTMLElement) => {
   const known = ids.get(view);
 
@@ -64,7 +63,6 @@ Object.assign(slot.style, {
 });
 document.body.append(slot);
 
-// A conversation's workspace: the conversation, then the browser's column holding its slot.
 const workspace = Object.assign(document.createElement('div'), { className: 'run-workspace' });
 
 Object.assign(workspace.style, {

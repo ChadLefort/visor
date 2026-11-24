@@ -15,8 +15,6 @@ import { usePicker } from './usePicker';
 import { desktopBrowserView, followDesktopSlot } from './views';
 import './assets/browser.css';
 
-// Keeps the shown tab's native view over the slot as it moves, and a switched tab moves over at
-// once. The workspace's columns resizing, like the device panel's, moves it too.
 const usePlacement = (ticketKey: string, tab: string) => {
   const slot = useRef<HTMLDivElement>(null);
   const { workspace } = useSidePaneLayout();

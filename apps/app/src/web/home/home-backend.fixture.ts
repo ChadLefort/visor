@@ -232,7 +232,7 @@ const forecastFixture = (now: number): FrameForecast => ({
   })),
 });
 
-/** Home's backend: six tickets, a briefing, a meeting in an hour and two todos. Holds the dashboard until `held` settles and linked answers until `linkedHeld` does. */
+/** Six tickets, a briefing, a meeting in an hour and two todos. */
 export const homeBackend = ({
   homeAssistant = false,
   weather = true,
@@ -274,7 +274,6 @@ export const homeBackend = ({
   off?: ViewId[];
   /** What Beszel has, or that it isn't set up. */
   servers?: ServersOverview;
-  /** PROJ-1 asks a long question and PROJ-2 has a long blocker, as Needs you words them. */
   wordy?: boolean;
 } = {}) => {
   const seeded = seed(Date.now(), homeAssistant, todos && !quiet, extra);

@@ -86,7 +86,6 @@ test('a pull whose branches diverged offers the rebase and merge the server sugg
   const confirm = page.getByRole('alertdialog', { name: 'Pull?' });
 
   await expect(confirm.getByText(/have both moved on/)).toBeVisible();
-  // Pull can't run, so what the server offers in its place is the next step.
   await expect(confirm.getByRole('button', { name: 'Pull', exact: true })).toHaveCount(0);
   await expect(confirm.getByRole('button', { name: 'Rebase onto upstream' })).toHaveClass(
     /button-primary/,
@@ -171,7 +170,6 @@ test("a row's ⋯ opens its menu: stage actions in the working tree, only open a
   openFixture,
 }) => {
   await open(page, openFixture);
-  // A whole side has no one path to copy.
   expect(await rowMenu(page, 'Unstaged/')).toEqual(['Stage', 'Discard changes']);
   expect(await rowMenu(page, 'Unstaged/index.html')).toEqual([
     'Open diff',

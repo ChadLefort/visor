@@ -22,7 +22,6 @@ const tabsBackend = () => {
     if (url.pathname === '/api/code/file') {
       const path = url.searchParams.get('path') ?? '';
 
-      // As the server refuses a file that's gone, which is what closes its tab.
       if (gone.has(path))
         return Response.json(
           { error: 'That file is not in this folder, or Git ignores it.', code: 'invalid-request' },

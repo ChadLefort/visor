@@ -17,7 +17,6 @@ type Open = { at: Point; title: string; stage: Stage };
 
 type Actions = Pick<GitActions, 'check' | 'confirmed'>;
 
-/** The graph's one popover: the actions on offer, then the server's preview of the chosen one, to confirm or cancel in place. */
 export const useGraphOffers = (actions: Actions | undefined) => {
   const [open, setOpen] = useState<Open>();
 
@@ -26,7 +25,6 @@ export const useGraphOffers = (actions: Actions | undefined) => {
 
     const preview = await actions?.check(action);
 
-    // A popover closed or moved on meanwhile keeps what it shows now.
     setOpen((now) => {
       if (now?.stage.kind !== 'checking' || now.stage.action !== action) return now;
 
@@ -34,8 +32,6 @@ export const useGraphOffers = (actions: Actions | undefined) => {
     });
   };
 
-  // Runs it, staying open while it does. An agent working there asks to run anyway, and a preview
-  // the checkout moved past is taken again.
   const confirm = async (at: Open, action: GitAction, preview: GitPreview, override: boolean) => {
     setOpen({ ...at, stage: { kind: 'running', action } });
 

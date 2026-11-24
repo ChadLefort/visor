@@ -91,11 +91,6 @@ const saveExternalReminder = async (
   return Response.json({ id: input.id, reminder: input.reminder });
 };
 
-/**
- * The calendar's backend for `options`: it reads Visor's events with Home Assistant's and Google's
- * as asked, and saves events, reminders, chats and crons, recording each. `reviseEvent` changes the
- * event elsewhere, as another window would.
- */
 export const calendarBackend = (options: CalendarBackendOptions = {}) => {
   let reads = 0;
   let current = fixtureEvent;

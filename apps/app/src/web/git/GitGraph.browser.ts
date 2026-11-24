@@ -109,8 +109,7 @@ const posted = (backend: ReturnType<typeof gitBackend>, path: string) =>
 const graphQueries = (backend: ReturnType<typeof gitBackend>) =>
   backend.graphPages.map((search) => new URLSearchParams(search));
 
-// How far a label's ring reaches past what the rows around it show: an outline adds its width and
-// offset; a border or inset shadow stays in the label's box. Nothing drawn past a clipping row shows.
+// An outline draws outside the label's box; a border or inset shadow stays inside it.
 const clippedRing = (pill: Locator) =>
   pill.evaluate((element) => {
     const style = getComputedStyle(element);
@@ -160,7 +159,6 @@ test('a branch dropped on another opens its actions beside the target, previews 
   const { backend, graph } = await openGraph(page, openFixture);
   const target = label(graph, 'TEST-433-sign-in-copy');
 
-  // Held over the target, its ring shows whole inside the row that clips its overflow.
   await drag(page, label(graph, 'TEST-431-add-greeting-banner'), target, async () => {
     await expect(target).toHaveAttribute('data-drop-target');
     expect(await clippedRing(target)).toBeLessThan(0.5);

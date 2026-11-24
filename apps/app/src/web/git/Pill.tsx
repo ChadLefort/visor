@@ -36,8 +36,7 @@ const usePillDrops = (pill: LabelPill) => {
   const ref = useRef<HTMLButtonElement>(null);
   const preview = useRef(null);
   const options = graph?.dragging ? pillDrops(pill, graph.dragging, graph.status) : [];
-  // Where the hint goes, above the label, while a drag is over it. It's drawn outside the rows,
-  // which clip what overflows them and place fixed children against themselves.
+  // Drawn outside the rows: they clip overflow and contain fixed children.
   const [over, setOver] = useState<Point>();
   const pressed = useRef(false);
 
@@ -83,14 +82,11 @@ const usePillDrops = (pill: LabelPill) => {
     props: {
       ...dragProps,
       ...dropProps,
-      // The row is a drag of its own, its commit; a pill's drag is its branch alone.
       onDragStart: (event: DragEvent<HTMLButtonElement>) => {
         event.stopPropagation();
         dragProps.onDragStart?.(event);
       },
-      // React Aria starts a keyboard drag as Enter comes up. Only an Enter pressed here counts, not
-      // the one that dropped another drag on this label. The row takes Enter's keydown, so it's
-      // noted on the way down.
+      // React Aria starts a keyboard drag on Enter keyup, so only an Enter pressed down here counts.
       onKeyDownCapture: (event: KeyboardEvent<HTMLButtonElement>) => {
         dragProps.onKeyDownCapture?.(event);
 

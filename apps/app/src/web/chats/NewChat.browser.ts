@@ -112,7 +112,6 @@ const assertSheetCleanup = async (page: Page) => {
 const openModel = async (page: Page) => {
   const model = page.locator('[aria-label^="Model (applies"]');
 
-  // A phone's composer shows its chips once it's in use.
   await page.locator('.cm-content').focus();
   await expect(model).toBeVisible();
   await model.focus();
@@ -244,7 +243,6 @@ test.describe('on a phone', () => {
 
       const ring = page.getByRole('button', { name: 'Weekly usage 100%' });
 
-      // It's among the chips the composer shows in use, in their row that scrolls sideways.
       await page.locator('.composer-wrap .cm-content').tap();
       await ring.scrollIntoViewIfNeeded();
       await expect(ring).toBeInViewport({ ratio: 0.99 });
@@ -466,11 +464,9 @@ test.describe('the Link row', () => {
     }) => {
       await fakeNewChatBackend(page);
 
-      // A todo linked from its "Do with an agent" shows in the chips once the composer opens.
       await navigate(page, openFixture, `?link=${PLAN}`, 390, 844);
       await page.locator('.composer-wrap .cm-content').tap();
       await expect(page.locator('.composer-wrap .composer-chips')).toBeVisible();
-      // The links follow the model in the chips' row, which scrolls sideways to them.
       await linkChip(page, 'Plan the release').scrollIntoViewIfNeeded();
       await expect(linkChip(page, 'Plan the release')).toBeInViewport();
       await expectOnlyInLinkRow(page, 'Plan the release');
@@ -771,8 +767,6 @@ const fakeProjectChat = async (page: Page) => {
 const whereChip = (page: Page, label: string) =>
   page.getByRole('button', { name: `Where Visor edits: ${label}` });
 
-// The chips that show, each whole once scrolled to; a phone's sit in the composer's row of chips,
-// which scrolls sideways, and its "+ Link" is under the composer's + instead.
 const chipsFit = (page: Page) =>
   page.locator('.new-chat-links .filter-chip').evaluateAll((chips) =>
     chips
@@ -938,7 +932,6 @@ test.describe('choosing a folder outside projects', () => {
       });
       await navigate(page, openFixture, '', width, height);
 
-      // A phone keeps the folder under the composer's +.
       if (width < 500) {
         await page.getByRole('button', { name: 'Message options' }).click();
         await sheetSettled(page);

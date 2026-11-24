@@ -9,7 +9,6 @@ export const GitPageSearchSchema = searchSchema({
   path: param(z.string()),
   // Spelled out, so the route tree doesn't bring every Git schema into the first load.
   side: param(z.enum(['staged', 'unstaged'] as const satisfies typeof GIT_SIDES)),
-  // The server checks what these name; a bad one only shows its error.
   id: param(z.string()),
 });
 

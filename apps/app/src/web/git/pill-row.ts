@@ -4,7 +4,6 @@ const ORDER: Record<GitPill['kind'], number> = { head: 0, branch: 1, remote: 2, 
 
 const SHOWN = 2;
 
-/** A row's labels in the iPhone's order: HEAD, local branches, remote ones, then tags, cut to two with the rest named for "+N". */
 export const rowPills = (pills: readonly GitPill[]) => {
   const ordered = pills.toSorted((a, b) => ORDER[a.kind] - ORDER[b.kind]);
 

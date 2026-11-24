@@ -6,11 +6,7 @@ export type TodoResult = { id: string; title: string; dueAt?: string };
 
 export type ChatResult = Pick<Ticket, 'key' | 'summary' | 'repository' | 'updatedAt'>;
 
-/**
- * What a place lets you link. Tickets and pull requests (`work`, with `pulls: false` for tickets
- * alone), events, this instance's projects and a typed web link (`web`) the picker finds itself;
- * todos and chats come from the place, which knows which it can take.
- */
+/** What a place lets you link. Todos and chats come from the place, which knows which it can take; `pulls: false` leaves pull requests out of `work`. */
 export type LinkOffer = {
   work?: boolean;
   pulls?: boolean;
@@ -72,7 +68,7 @@ export const linkNoun = (offer: LinkOffer) =>
     'and',
   );
 
-/** The search field's prompt. A phone fits two kinds; with more, the title above already names them. */
+/** A phone fits two kinds in the prompt; with more, the title above already names them. */
 export const linkPrompt = (offer: LinkOffer) =>
   offered(offer).length > 2 ? 'Search' : `Search ${linkNoun(offer)}`;
 

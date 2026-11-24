@@ -70,10 +70,6 @@ export const phoneComments = (
   open: (ids) => tell({ type: 'open', ids: [...ids] }),
 });
 
-/**
- * The folder's conversations to send a comment to, the diff's own first, as the web's diff sends to
- * it. Its snapshot names it, which the diff has read before it has lines to pick.
- */
 const conversationsFor = (client: QueryClient, folder: string, key: string) => {
   const own = client.getQueryData(snapshotOptions(key).queryKey)?.ticket;
 
@@ -104,10 +100,6 @@ export const diffComposing = (
   conversations: conversationsFor(client, folder, key),
 });
 
-/**
- * The message a comment or a reply goes as, the web's own, for the app to send. A new comment on a
- * diff goes as the diff's own comments do, naming its side.
- */
 const commentMessage = (input: unknown) => {
   const { path, first, last, text, note, whole, replyTo, oldSide, scope } =
     PhoneInputs.message.parse(input);

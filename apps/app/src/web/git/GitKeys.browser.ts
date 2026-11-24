@@ -5,7 +5,6 @@ import { gitBackend } from './git-backend.fixture';
 
 const landed = (page: Page) => page.locator('[data-vim-landed]');
 
-// Dimmed, as everything around the pane a pane key landed in is.
 const dims = (page: Page, selector: string) =>
   expect
     .poll(() =>
@@ -25,7 +24,6 @@ const openChat = async (page: Page, openFixture: OpenFixture) => {
   await expect(page.locator('.composer .cm-content')).toBeVisible();
 };
 
-// Leader and pane keys come from the conversation, away from the message box.
 const leave = async (page: Page) => {
   await page.locator('.timeline').click({ position: { x: 20, y: 20 } });
   await page.keyboard.press('Escape');
@@ -160,7 +158,6 @@ test('in the Git window, Ctrl+H/L walk the files, the diff and Git beside them, 
   await page.keyboard.type(' wg');
   await expect(side.locator('.git-panel-head')).toHaveAttribute('data-vim-landed');
 
-  // Left of Git, by layout rather than back where Ctrl+L came from, is the diff.
   await page.keyboard.press('Control+h');
   await expect(diff).toHaveAttribute('data-vim-landed');
 });

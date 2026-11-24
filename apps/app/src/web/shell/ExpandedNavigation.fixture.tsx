@@ -99,7 +99,6 @@ viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1';
 document.head.append(viewport);
 
-// A test turns Vim on for the moves between the expanded view's panes.
 Object.assign(window, { setVimMode });
 
 const Fixture = () => {

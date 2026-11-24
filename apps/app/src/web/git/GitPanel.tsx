@@ -34,11 +34,8 @@ type GitPanelProps = {
   onOpenCommit: (row: GitGraphRow) => void;
   onOpenGraph?: () => void;
   selectedCommit?: string;
-  /** In place of the working tree's changes, like a conversation's diff against main. */
   changes?: ReactNode;
-  /** Above the changes, beside how they show, like a conversation's choice of comparison. */
   changesBar?: ReactNode;
-  /** Opens the conversation Visor was asked in, for a panel with none of its own, like a Code folder's. */
   onAsked?: (key: string) => void;
 };
 
@@ -163,7 +160,6 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) =>
       {status.data && (
         <header className="git-panel-head" {...jump}>
           <BranchRow status={status.data} run={actions.run} />
-          {/* Committing by hand happens under the changes, so it goes there from History. */}
           <GitMenu
             status={status.data}
             run={actions.run}

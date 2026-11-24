@@ -12,9 +12,7 @@ import { watchFolderChanges } from './folder-changes';
 import { OpenInPi } from './OpenInPi';
 import { SideChats } from './SideChats';
 
-// Comments and previews bring the Markdown renderer and editor, so their code waits for the Code
-// view, whose route loads it with the page (`preloadEditorHost`), rather than coming with the
-// workspace.
+// Comments and previews bring the Markdown renderer, so the Code route preloads them.
 const CommentEditor = preloadable(() =>
   import('./EditorHostParts').then((module) => module.CommentEditor),
 );
@@ -45,10 +43,6 @@ export const preloadEditorHost = async () => {
   ]);
 };
 
-/**
- * How the editor asks in a folder. A comment sent now calls `onSent` with the conversation it went
- * to, which the app uses to show it, where the answer comes.
- */
 export const sessionAgent = (
   client: QueryClient,
   folder: string,

@@ -13,7 +13,6 @@ export const inDesktopApp = () => desktopBridge() !== undefined;
 const hasBackendControls = (bridge: DesktopBrowserBridge | undefined) =>
   Boolean(bridge?.restartBackend);
 
-/** Whether this page is another instance's, shown in this computer's desktop window. */
 export const onAnotherInstance = () => {
   const bridge = desktopBridge();
 

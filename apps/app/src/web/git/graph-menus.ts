@@ -155,7 +155,6 @@ export const commitMenu = (
   ];
 };
 
-/** HEAD has no menu of its own. */
 export const pillMenu = (pill: GitPill, menu: Menu): ContextMenuSections => {
   const { status } = menu.graph;
 

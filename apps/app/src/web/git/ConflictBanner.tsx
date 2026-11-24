@@ -3,7 +3,6 @@ import { Button } from '@visor/ui/controls';
 import { Sparkles, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 
-// A rebase names what it goes onto; the others name what they bring in.
 const VERBS: Record<GitOperation['kind'], { verb: string; onto: string }> = {
   rebase: { verb: 'Rebasing', onto: ' onto' },
   merge: { verb: 'Merging', onto: '' },

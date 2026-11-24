@@ -35,7 +35,6 @@
 }
 
 .git-graph[data-variant='table'] {
-  /* At least as wide as its heading, however few lanes the graph has or has read so far. */
   --git-graph-columns: max(var(--git-graph-width), 3rem) minmax(0, 1fr) 11rem 5rem 5rem;
 }
 
@@ -43,7 +42,6 @@
   grid-template-columns: var(--git-graph-columns);
 }
 
-/* Beside Code's sidebar and Git, the author narrows to their avatar, so the subject keeps room. */
 @container git-graph-view (max-width: 720px) {
   .git-graph[data-variant='table'] {
     --git-graph-columns: max(var(--git-graph-width), 3rem) minmax(0, 1fr) 1.5rem 3.5rem 4.5rem;
@@ -172,13 +170,11 @@ button.git-pill:focus-visible {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* While something drags, each label it can land on says so, drawn inside its own box since its row clips anything past it. */
 .git-pill[data-drop-valid] {
   border-style: dashed;
   border-color: var(--accent-border);
 }
 
-/* Over the focus ring a keyboard drag also draws, since it names what dropping here does. */
 button.git-pill[data-drop-target] {
   outline: none;
   border-style: solid;
@@ -339,7 +335,6 @@ button.git-pill[data-drop-target] {
   font-size: var(--text-xs);
 }
 
-/* The dialog spaces its parts as its paragraphs are; the popover's own gap spaces them there. */
 .confirm-modal .git-preview-list {
   margin-bottom: var(--space-4);
 }
@@ -365,8 +360,6 @@ button.git-pill[data-drop-target] {
   min-height: 0;
 }
 
-/* React Aria marks the tabs' frame focus-visible while a control in it has focus, which draws its
-   own ring, so the frame draws none around the whole panel. */
 .git-panel-frame[data-focus-visible] {
   outline: none;
 }
@@ -389,7 +382,6 @@ button.git-pill[data-drop-target] {
   outline: none;
 }
 
-/* The branch, under the tabs, as tall as the hunk bar beside it in the Git window, so the rows line up. */
 .git-panel-head {
   display: flex;
   align-items: center;
@@ -426,7 +418,7 @@ button.git-pill[data-drop-target] {
   flex-shrink: 0;
 }
 
-/* React Aria marks the picker focus-visible as well as its button; the button draws the one ring. */
+/* React Aria marks the picker focus-visible as well as its button, which draws the ring. */
 .git-scope[data-focus-visible] {
   outline: none;
 }
@@ -483,7 +475,6 @@ button.git-pill[data-drop-target] {
   font-size: var(--text-xs);
 }
 
-/* As lazygit colours them: commits to push green, commits to pull the warning colour, none muted. */
 .git-distance-count {
   display: inline-flex;
   align-items: center;
@@ -709,7 +700,6 @@ button.git-pill[data-drop-target] {
   overflow-wrap: anywhere;
 }
 
-/* Ask Visor on a row of its own over Continue and Abort, so the three never wrap unevenly. */
 .git-conflict-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -806,7 +796,6 @@ button.git-pill[data-drop-target] {
   grid-template-columns: 20px minmax(0, 1fr) 16px;
 }
 
-/* A commit takes two lines, so a long list scans by message and the rest stays quiet. */
 .run-actions-menu.git-picker-list .git-commit-option {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-1) var(--space-3);
@@ -904,7 +893,6 @@ button.git-pill[data-drop-target] {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  /* The bar's height, as the Git panel's tabs beside it have. */
   min-height: var(--bar-height);
   padding: 0 var(--space-3);
   border-bottom: 1px solid var(--border);
@@ -947,7 +935,6 @@ button.git-pill[data-drop-target] {
   overflow: auto;
 }
 
-/* The bar's height, as the Git panel's branch row beside it has. */
 .git-hunk-bar {
   display: flex;
   align-items: center;
@@ -1135,7 +1122,6 @@ button.git-pill[data-drop-target] {
   text-overflow: ellipsis;
 }
 
-/* The author's name gives way first; the avatar's initials still say who. */
 .git-graph-meta > .git-graph-name {
   flex: 0 100 auto;
 }
@@ -1144,7 +1130,6 @@ button.git-pill[data-drop-target] {
   flex-shrink: 0;
 }
 
-/* Labels give way before the author and date do, and in the table before the subject. */
 :is(.git-graph-meta, .git-graph[data-variant='table'] .git-graph-subject)
   > .git-pill:not([data-kind='head'], [data-kind='more']) {
   flex-shrink: 1;
@@ -1191,7 +1176,6 @@ button.git-pill[data-drop-target] {
   justify-content: center;
 }
 
-/* The first file sits under a commit's header as closely as the loaded diff draws it. */
 .git-commit-header + .diff-skeleton-files {
   padding-top: var(--space-2);
 }

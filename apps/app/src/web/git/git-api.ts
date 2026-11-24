@@ -38,7 +38,6 @@ const read = <T>(route: Route<T>, target: GitTarget, query?: Query, signal?: Abo
 const send = <T>(route: Route<T>, target: GitTarget, body: unknown) =>
   post(address(route.path, target), route.answer, body);
 
-/** Every read about one checkout starts with this, so an action refreshes them all at once. */
 const gitKey = (target: GitTarget) =>
   ['git', 'key' in target ? `key:${target.key}` : `folder:${target.folder}`] as const;
 
@@ -46,7 +45,6 @@ const POLL_MS = 4000;
 
 const FAILING_POLL_MS = 30_000;
 
-/** Polled every few seconds so agent edits land everywhere. A failing poll with nothing to show keeps the skeleton over its error, so a status that never loaded waits for Try again. */
 export const statusQuery = (target: GitTarget) =>
   queryOptions({
     queryKey: [...gitKey(target), 'status'],
@@ -71,7 +69,6 @@ export const commitQuery = (target: GitTarget, id: string) =>
   queryOptions({
     queryKey: [...gitKey(target), 'commit', id],
     queryFn: ({ signal }) => read(GIT_ROUTES.commit, target, { id }, signal),
-    // A commit never changes.
     staleTime: Infinity,
   });
 
@@ -112,7 +109,6 @@ export const authorsQuery = (target: GitTarget, query = '') =>
     getNextPageParam: (page) => page.cursor ?? undefined,
   });
 
-/** The graph's cursor is gone or its refs moved: it starts again from its first page. */
 export const graphStartsOver = (error: unknown) =>
   error instanceof ApiError && error.status === 409;
 

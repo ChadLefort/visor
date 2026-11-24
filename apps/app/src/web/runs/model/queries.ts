@@ -44,7 +44,7 @@ const AgentPickSchema = z.object({
 
 type AgentPick = z.infer<typeof AgentPickSchema>;
 
-/** The chat's choice laid over what it runs on; the context window is the model's, and other providers' limits go until the chat reports its own. */
+/** The chat's choice over what it runs on; other providers' limits go until the chat reports its own. */
 const withChoice = (
   { providerUsage, ...agent }: AgentStatus,
   { model, thinkingLevel, fast }: Pick<AgentPick, 'model' | 'thinkingLevel' | 'fast'>,
@@ -68,8 +68,7 @@ const pickFailure = ({ kind, model, thinkingLevel, fast }: AgentPick) => {
   return `turn fast mode ${fast ? 'on' : 'off'}`;
 };
 
-/** Picks model, thinking level and fast mode at once, taking a refused pick back with a toast.
- * `show` lays pending picks over what the chat reported so live updates can't undo them. */
+/** `show` lays pending picks over what the chat reported so live updates can't undo them. */
 export const useAgentPicks = (key: string) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['agent-settings', key],
@@ -156,7 +155,6 @@ const applyFavorites = (favorites: readonly string[], changes: readonly Favorite
 const signedOut = (client: QueryClient) =>
   client.getQueryData<Session>(SESSION_KEY)?.authenticated === false;
 
-/** Writes the favorites into every cached model list, in each list's own shape. */
 const writeFavorites = async (client: QueryClient, favorites: readonly string[]) => {
   const starred = new Set(favorites);
 
@@ -190,7 +188,6 @@ const writeFavorites = async (client: QueryClient, favorites: readonly string[])
     });
 };
 
-/** Stars and unstars models, taking a star back with a toast if the server refuses it. */
 export const useModelFavorites = (
   key: string | undefined,
   preferences?: ModelPickerPreferences,

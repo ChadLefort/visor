@@ -147,7 +147,6 @@ const Editor = () => {
   );
 };
 
-// `?phone` hosts the editor as the iPhone app does, with what the page tells the app kept here.
 const { told: toPhone, host: phoneHost } = recordingPhone();
 const phone = asked.has('phone');
 

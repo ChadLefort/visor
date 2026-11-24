@@ -348,9 +348,7 @@ const ConversationHeading = ({
   );
 };
 
-// Messages already there when the conversation opened just show; later ones animate in. By id,
-// since a long conversation only loads its latest messages and so stops growing in length, and
-// older ones come in above the first one there.
+// A long conversation only loads its latest messages, so ids rather than length say which are new.
 const useNewMessages = (activity: Activity) => {
   const [opened] = useState(() => ({
     ids: new Set(activity.map((message) => message.id)),
@@ -494,9 +492,7 @@ const pendingText = ({ text, images }: PendingMessage) => {
   return images === 1 ? '1 image' : `${images} images`;
 };
 
-// Messages sent while Visor works go in at its next tool boundary, and each can be taken back until
-// then. A subagent Visor waits on holds them until it reports; one from Discord or the heartbeat
-// waits for the turn to end.
+// Sent mid-turn, these go in at Visor's next tool boundary and can be taken back until then.
 const PendingMessages = ({ pending, agents, action, withdraw }: PendingMessagesProps) => {
   const busy = action.isPending || withdraw.isPending;
   const subagent = agents.find((agent) => agent.status === 'running' && !agent.background);

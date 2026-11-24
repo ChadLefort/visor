@@ -10,7 +10,7 @@ import {
 
 import { offlineCsp, offlineHtml } from './offline-page';
 
-/** Icon sizes to the mark's width in each. 180 is the iPhone home screen icon, which iOS only rounds, so its sphere fills about four fifths; the maskable others keep it inside the central circle. */
+/** Icon size to mark width. iOS only rounds the 180 home screen icon, so its sphere fills more; the maskable ones stay in the central circle. */
 export const ICON_MARKS = { 180: TOUCH_ICON_MARK, 192: 128, 512: 448 } as const;
 
 export const manifest = {

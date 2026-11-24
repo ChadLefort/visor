@@ -3,7 +3,6 @@ import { createContext } from 'react';
 
 import type { Dragged, GraphOption } from './graph-drops';
 
-/** Where on screen a popover opens, as a pointer or an element's lower left corner gives it. */
 export type Point = { x: number; y: number };
 
 export const pointOf = (element: Element | null): Point => {

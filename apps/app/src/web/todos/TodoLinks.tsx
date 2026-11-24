@@ -100,11 +100,7 @@ const useLinkChips = ({ draft, todo, onOpen }: TodoLinksProps) => {
   return { chips, values, keys, urls, events };
 };
 
-/**
- * Everything the todo links as chips, and the Link menu that adds more. One ticket and one project say
- * what Start runs, and a new pick replaces them. Events are kept on the event, so they change at once;
- * the rest saves with the todo.
- */
+/** One ticket and one project say what Start runs, and a new pick replaces them. Events save on the event at once; the rest saves with the todo. */
 export const TodoLinks: FC<TodoLinksProps> = (props) => {
   const { draft, todo } = props;
   const { form, disabled, conversations } = draft;

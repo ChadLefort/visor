@@ -30,10 +30,8 @@ type DiffViewerProps = {
   file?: string;
   fullScreen?: boolean;
   phone?: PhoneDiff;
-  /** The comparison, when the Git window's panel picks it too. */
   scope?: DiffScope;
   onScope?: (scope: DiffScope) => void;
-  /** What picks the comparison in place of the segments, like the Git window's dropdown. */
   scopePicker?: ReactNode;
 };
 

@@ -244,7 +244,6 @@ type NewChatActions = Pick<CommandActions, 'setThinking' | 'toggleVim' | 'runSki
   setMode?: (mode: 'folder' | 'worktree') => void;
 };
 
-/** What works before the chat exists: no turn yet to stop or add todos to. */
 export const newChatCommands = (
   model: { thinkingLevels: ThinkingLevel[] } | undefined,
   thinking: ThinkingLevel | undefined,

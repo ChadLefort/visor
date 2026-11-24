@@ -81,7 +81,6 @@ test('the stages keep the canvas above their form from the first frame, while it
   page,
   openFixture,
 }) => {
-  // Every frame from the first: whether the form sits beside a list or below the canvas's frame.
   await page.addInitScript(() => {
     const seen = new Set<string>();
 
@@ -172,16 +171,12 @@ const MODELS = ['anthropic', 'openai', 'github-copilot'].map((provider) => ({
   thinkingLevels: ['off', 'high'],
 }));
 
-// Each section that waits on a read of its own, what that read answers, and what shows once it has.
 const SECTIONS: {
   section: string;
-  /** Tells the cases of one section apart. */
   name?: string;
   answers: Record<string, unknown>;
   loaded: string;
-  /** What its lists held when they last loaded, which their bones remember. */
   counts?: Record<string, number>;
-  /** Where its fixture's rows wrap as the demo's don't, only the bench checks a phone. */
   widths?: readonly number[];
 }[] = [
   {
@@ -298,7 +293,6 @@ const SECTIONS: {
       '/api/models/available': { models: MODELS, workspace: { path: null, branch: null } },
     },
     loaded: 'Every model, including ones openai adds later.',
-    // Each provider's line wraps on a phone by the length of its name, which its bones can't know.
     widths: [1440],
   },
   {
@@ -345,7 +339,6 @@ const pageTitle = (page: Page) =>
     }),
   );
 
-// Settings itself loading, with every other read held: the section's own bones come after.
 const openWhileSettingsLoad = async (
   page: Page,
   openFixture: Parameters<typeof openSettings>[1],

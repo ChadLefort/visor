@@ -12,7 +12,6 @@ import type { GitSide } from './git-api';
 type ChangeRowProps = {
   side: GitSide;
   change: GitFileChange;
-  /** Left out where the files only compare, with nothing to stage. */
   run?: (action: GitAction) => unknown;
   onOpen: (path: string, side: GitSide) => void;
 };

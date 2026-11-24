@@ -52,10 +52,7 @@ const useOnline = (enabled: boolean) =>
     refetchInterval: 30_000,
   });
 
-/**
- * The desktop app knows every instance; a browser's server list leaves out that server, so it's added by
- * the name Settings gives it or its host name. Reopening the last one and opening a notice use this list so they never wait on a check.
- */
+/** A browser's server list leaves out its own server, so it's added by the name Settings gives it or its host name. */
 const listedChoices = (
   listed: readonly Instance[],
   own:
@@ -94,7 +91,7 @@ export const useListedInstances = (): InstanceChoice[] => {
   return listed.length ? choices : [];
 };
 
-/** Opening one that doesn't answer leaves the window on a page that never loads, so only this computer's, the current one and those that answered can be selected. */
+/** An instance that doesn't answer would leave the window on a page that never loads. */
 export const useInstanceAvailability = () => {
   const listed = useListedInstances();
   const client = useQueryClient();
@@ -130,9 +127,7 @@ export const useInstanceAvailability = () => {
   };
 };
 
-// Asked again right before leaving, so one that went down since the last check isn't opened. This
-// computer's own and the current one need no asking, and a framed page leaves it to the app around
-// it, so going back home is never held up.
+// Asked again right before leaving, so one that went down since the last check isn't opened. This computer's own, the current one and a framed page skip it.
 const answers = async (url: string) => {
   if (url === window.location.origin || isLoopbackHost(new URL(url).hostname)) return true;
 
@@ -147,9 +142,7 @@ const answers = async (url: string) => {
   }
 };
 
-// A linked instance opens signed in, at a one-time page this one asks it for, which then goes on to
-// `next`. Any other, this computer's own and one that won't sign in open at `next` directly, which
-// asks for the password if it needs to.
+// A linked instance opens signed in, at a one-time page this one asks it for.
 const openingPage = async (url: string, next: string) => {
   if (url === window.location.origin || isLoopbackHost(new URL(url).hostname)) return next;
 
@@ -164,10 +157,7 @@ const openingPage = async (url: string, next: string) => {
 
 const homeOf = <T>(instances: readonly T[]) => instances[0];
 
-/**
- * Which of the desktop window's instances a linked one is. The others know this Mac by the address
- * it shares, but the window reaches it on loopback, so it goes by the name it gave them.
- */
+/** The window reaches this Mac on loopback while the others know it by its shared address, so it goes by its name. */
 export const desktopInstanceUrl = (
   instances: readonly Pick<Instance, 'name' | 'url'>[],
   url: string,
@@ -180,10 +170,7 @@ export const desktopInstanceUrl = (
   return home && home.name === name ? home.url : undefined;
 };
 
-/**
- * A linked instance's `name` lets the desktop app recognize itself. From a frame, `openHere` opens `next`,
- * which reloads the app unless the caller can route in place.
- */
+/** From a frame, `openHere` opens `next`, which reloads the app unless the caller can route in place. */
 export const switchInstance = async (
   address: string,
   next = '/',

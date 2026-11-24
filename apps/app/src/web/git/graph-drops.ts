@@ -16,7 +16,6 @@ const ownSteps = (rows: readonly GitGraphRow[]): Rewrite['steps'] =>
 const rewrite = (status: GitStatus, steps: Rewrite['steps']): Rewrite | undefined =>
   status.forkPoint ? { kind: 'rewrite', base: status.forkPoint, steps } : undefined;
 
-/** Moves one of the branch's own commits above or below another, as the graph shows them, newest at the top. */
 export const reorderCommit = (
   rows: readonly GitGraphRow[],
   status: GitStatus,
@@ -106,7 +105,6 @@ export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): G
   ];
 };
 
-/** What dropping a row on another offers: its branch, else its commit, dropped on the other row's branch label. */
 export const rowDrops = (moving: GitGraphRow, target: GitGraphRow, status: GitStatus) => {
   const onto = target.pills.find((pill) => pill.kind === 'branch');
   const branch = moving.pills.find((pill) => pill.kind === 'branch');

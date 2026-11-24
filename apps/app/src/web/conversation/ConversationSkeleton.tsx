@@ -147,10 +147,7 @@ type StageSkeletonProps = {
   progress?: number;
 };
 
-// A ticket's stage banner, with the button that starts it, and its folded checklist and agents.
-// Which of them a run has depends on where it stands, so these hold the room the run took last time
-// on this device, or for one never shown here, the usual one: waiting on the owner to start its
-// next stage, with a checklist and its agents.
+// Which of these a run has depends on where it stands, so they hold the room it took last time.
 const StageSkeleton = ({ stage, progress }: StageSkeletonProps) => (
   <>
     {stage !== 0 && (
@@ -322,11 +319,6 @@ export const ConversationSkeleton = ({ label, chat, title }: ConversationSkeleto
   </>
 );
 
-/**
- * The links at the header's end: as many as the run showed last time on this device, each as wide.
- * For a run never shown here, a chat's "Link", and a Jira ticket's chip with its key and a bone for
- * where it stands. Anything else has none to hold room for until it loads.
- */
 const LinksSkeleton = ({ chat }: { chat?: boolean }) => {
   const { key }: { key?: string } = useParams({ strict: false });
   const links = useRunShape(chat)?.links;

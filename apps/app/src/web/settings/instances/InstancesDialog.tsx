@@ -4,7 +4,6 @@ import { Dialog, ModalOverlay } from 'react-aria-components';
 
 type InstancesDialogProps = {
   isOpen?: boolean;
-  /** Pressing outside or Esc closes it, as its own last button does. */
   onClose: () => void;
   className: string;
   'aria-label'?: string;

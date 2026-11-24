@@ -14,7 +14,6 @@ import { HOME_GAP, HOME_ROW, HOME_WIDE, type HomeCardSize } from './home-card-si
 // Before the grid is measured, as in a test without layout: Home's widest.
 const UNMEASURED = 1200;
 
-/** Rows a hidden card's box covered with no card shown there close up. Only what's drawn moves. */
 const closeUp = (shown: readonly HomeBox[], hidden: readonly HomeCard[]) => {
   const empty = new Set(
     hidden.flatMap((card) => {
@@ -33,7 +32,6 @@ const closeUp = (shown: readonly HomeBox[], hidden: readonly HomeCard[]) => {
   return (row: number) => [...empty].filter((gone) => gone < row).length;
 };
 
-/** Wide, a card takes its box on 12 columns; narrower, it takes the whole width at its phone height. */
 const homeLayout = (cards: readonly HomeCard[], hidden: readonly HomeCard[], measured: number) => {
   const width = measured || UNMEASURED;
   const wide = width >= HOME_WIDE;

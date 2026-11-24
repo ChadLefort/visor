@@ -5,7 +5,6 @@ import { LinkOpener } from '@/web/shared/markdown/link-opener';
 
 import { switchInstance, useListedInstances } from './useInstances';
 
-/** Switches to a linked instance the way the switcher does, rather than the browser opening it as another site. */
 export const InstanceLinks: FC<{ children: ReactNode }> = ({ children }) => {
   const instances = useListedInstances();
 

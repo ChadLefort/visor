@@ -4,7 +4,6 @@ export const LANE_WIDTH = 16;
 
 export const laneX = (lane: number) => lane * LANE_WIDTH + LANE_WIDTH / 2;
 
-/** A segment as an SVG path in a row `height` tall: straight down its lane, or an S curve to the other lane within its half. */
 export const segmentPath = ({ from, to, half }: GitSegment, height: number) => {
   const top = half === 'top' ? 0 : height / 2;
   const bottom = top + height / 2;

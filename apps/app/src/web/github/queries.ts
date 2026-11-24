@@ -20,7 +20,6 @@ export const pullParam = (repository: string, number: number) => ({
 
 const pull = github.pulls[':owner'][':name'][':number'];
 
-// gh reads cost a process each, so lists refresh every minute.
 export const pullsOptions = queryOptions({
   queryKey: ['github', 'pulls'],
   queryFn: ({ signal }) => call(github.pulls.$get({ query: {} }, { init: { signal } })),
@@ -50,7 +49,6 @@ export const searchPullsOptions = (query: string) =>
     placeholderData: keepPreviousData,
   });
 
-/** GitHub's suggestions until a search, then whoever matches; kept a few minutes since a repository's people change rarely. */
 export const reviewerCandidatesOptions = (repository: string, number: number, query: string) =>
   queryOptions({
     queryKey: ['github', 'reviewer-candidates', repository, number, query],
@@ -87,7 +85,6 @@ export const ticketPullsOptions = (ticket: string) =>
     refetchInterval: 120_000,
   });
 
-/** After a change to a pull request: it, the lists it shows in, its linked tickets and Needs you. */
 export const invalidatePull = (client: QueryClient, repository: string, number: number) =>
   Promise.all([
     client.invalidateQueries({ queryKey: pullOptions(repository, number).queryKey }),
@@ -97,7 +94,6 @@ export const invalidatePull = (client: QueryClient, repository: string, number: 
     client.invalidateQueries({ queryKey: NEEDS_KEY }),
   ]);
 
-// The repository's labels change rarely, so the picker reads them again only after ten minutes.
 export const labelsOptions = (repository: string) =>
   queryOptions({
     queryKey: ['github', 'labels', repository],
@@ -145,9 +141,7 @@ export const logOptions = (repository: string, job: number) =>
     staleTime: Infinity,
   });
 
-// The pull request's patch, parsed into files the diff browser can show. `version` is when the pull
-// request last changed, so a push reads the diff again while the old one stays on screen. The
-// parser loads with the diff, so pages that only list pull requests skip the diff renderer.
+// The parser loads with the diff, so pages that only list pull requests skip the diff renderer.
 export const pullDiffOptions = (repository: string, number: number, version?: string) =>
   queryOptions({
     queryKey: ['github', 'diff', repository, number, version],

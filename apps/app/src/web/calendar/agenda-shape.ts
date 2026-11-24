@@ -21,7 +21,6 @@ const MOST_ROWS = 10;
 export const useAgendaBones = () =>
   useStore(agendaShape, (state) => state.rows).slice(0, MOST_ROWS);
 
-/** Keeps the first day's event heights from `list` as they change, so the next visit's bones match. */
 export const useRememberAgenda = (list: RefObject<HTMLElement | null>, events: string) => {
   useEffect(() => {
     const element = list.current;

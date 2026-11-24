@@ -1,4 +1,3 @@
-/* Expanded, the browser takes the conversation's place. */
 .run-workspace[data-side-panes='expanded'] > .conversation-panel {
   display: none;
 }
@@ -7,9 +6,7 @@
   container: browser-pane / inline-size;
 }
 
-/* Tabs along the top, like a browser's: the open one joins the toolbar below it, covering the
-   line drawn along the bottom (a border would sit outside the scrolling row, under the tab). The
-   group sits out of the layout, so each tab and its close button are neighbors in one row. */
+/* The open tab covers the line along the bottom; a border would sit under it, outside the scroll. */
 .browser-tabs {
   display: flex;
   align-items: flex-end;
@@ -160,7 +157,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Lit while the other instance's agent drives the pane. */
 .browser-pane-host[data-driving] {
   background: var(--warning-soft);
 }

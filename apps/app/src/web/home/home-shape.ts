@@ -2,13 +2,9 @@ import { hasFields, isBoolean, latest, persistedStore } from '@visor/ui/state/pe
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
-/**
- * The lines under Home's greeting as they last showed on this device, so its skeleton takes the same
- * room. Stacked cards keep their heights in remembered-heights.
- */
+/** The lines under Home's greeting as last shown on this device, for the skeleton to match. */
 type HomeShape = {
   weather: boolean;
-  /** Lines the summary took, 0 with nothing to say. */
   summary: number;
 };
 
@@ -19,7 +15,6 @@ export const MOST_LINES = 3;
 const isLines = (value: unknown) =>
   typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MOST_LINES;
 
-// Until Home has shown once, a line of summary and no weather, as most homes show.
 const shape = persistedStore<HomeShape>({
   key: 'visor:home:shape',
   defaults: { weather: false, summary: 1 },
@@ -48,10 +43,7 @@ export const useRememberNoSummary = (empty: boolean) => {
   }, [empty]);
 };
 
-/**
- * Keeps how many lines `summary` wraps to, and again whenever its size changes, like when the web
- * font lands or the window narrows. A ref callback.
- */
+/** A ref callback that keeps how many lines `summary` wraps to, again whenever its size changes. */
 export const rememberSummaryLines = (summary: HTMLElement | null) => {
   if (!summary) return;
 

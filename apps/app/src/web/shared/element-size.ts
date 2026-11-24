@@ -2,11 +2,7 @@ export const isHeights = (value: unknown): value is number[] =>
   Array.isArray(value) &&
   value.every((height) => typeof height === 'number' && Number.isFinite(height) && height >= 0);
 
-/**
- * How tall, or wide, `element` is laid out, which a transform partway through an animation doesn't
- * change, to the hundredth of a pixel: whole pixels would add up a rounding at every row, and bones
- * laid one after another would end a pixel or two off.
- */
+/** Layout size to the hundredth of a pixel, unaffected by an animation's transform; whole pixels would add up rounding across rows. */
 export const sizeOf = (element: Element, side: 'height' | 'width' = 'height') => {
   const laid = Number.parseFloat(getComputedStyle(element)[side]);
   const size = Number.isFinite(laid) ? laid : element.getBoundingClientRect()[side];

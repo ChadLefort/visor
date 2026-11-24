@@ -1,9 +1,6 @@
 import { createContext, type RefCallback } from 'react';
 
-/**
- * Where a streaming reply's cursor goes, as a character the parser keeps as text and the streaming
- * components draw as the cursor. A private use character, so no reply has one of its own.
- */
+/** A private use character, so no reply has one of its own. */
 export const CURSOR_MARK = String.fromCharCode(0xe000);
 
 const BLOCK_MARKER = /^\s*([-*+]|\d+[.)]|#{1,6}|>)$/;
@@ -13,10 +10,7 @@ export const TABLE_DIVIDER = /^(?=.*\|)\s*\|?\s*:?-+:?\s*(\|\s*:?-*:?\s*)*\|?\s*
 // A fence, a rule or underline, or a table's divider line stops being one with anything else on it.
 const STRUCTURE = [/^\s*(`{3,}|~{3,})/, /^\s*(-{2,}|={2,}|\*{3,}|_{3,})\s*$/, TABLE_DIVIDER];
 
-/**
- * `text` with the cursor right after its last word, inside whatever block that word is in, or
- * `undefined` where a mark would change what the text means, like on a fence or a table divider.
- */
+/** `text` with the cursor after its last word, or `undefined` where a mark would change what the text means. */
 export const withCursor = (text: string) => {
   const trailing = /\s*$/.exec(text)?.[0] ?? '';
   const body = text.slice(0, text.length - trailing.length);
@@ -32,11 +26,7 @@ export const withCursor = (text: string) => {
 
 export const withoutCursor = (text: string) => text.replace(CURSOR_MARK, '');
 
-/**
- * Where a typing reply adds the letters it types between renders: an element holding the text
- * before the cursor's mark, so they show before the cursor without the reply drawing again
- * (`useRevealedText`).
- */
+/** Gives a typing reply the element holding the text before the cursor (`useRevealedText`). */
 export const StreamRun = createContext<
   ((before: string) => RefCallback<HTMLSpanElement>) | undefined
 >(undefined);

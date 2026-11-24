@@ -22,7 +22,6 @@ export const SettingsPage: FC = () => (
 
 type SettingsWorkspaceProps = { session: Session };
 
-/** On a phone `/settings` is the list and a section opens over it. */
 const SettingsWorkspace: FC<SettingsWorkspaceProps> = ({ session }) => {
   const settings = useSettings();
   const { sections } = useVisibleSections();
@@ -70,7 +69,6 @@ const SettingsWorkspace: FC<SettingsWorkspaceProps> = ({ session }) => {
             {searching && (
               <SettingsResults sections={sections} query={query} onOpen={() => setQuery('')} />
             )}
-            {/* Kept while searching, so a theme being edited isn't lost to a look around. */}
             <div className="settings-outlet" hidden={searching}>
               <Outlet />
             </div>
@@ -81,7 +79,6 @@ const SettingsWorkspace: FC<SettingsWorkspaceProps> = ({ session }) => {
   );
 };
 
-/** `/settings`: the list on a phone, and the first section anywhere else. */
 export const SettingsIndex: FC = () => {
   const phone = useIsMobile();
   const [first] = useVisibleSections().sections;

@@ -70,7 +70,6 @@ export const useAddPhone = () =>
     queryKey: [...SHARING_KEY, 'phone'],
     queryFn: () => call(sharing.phone.$post()),
     gcTime: 0,
-    // The code is good until the server says; a minute short of that, the dialog makes another.
     staleTime: (query) =>
       Math.max(0, (query.state.data?.until ?? 0) - query.state.dataUpdatedAt - 60_000),
     retry: false,

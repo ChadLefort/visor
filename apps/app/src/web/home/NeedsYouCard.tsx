@@ -33,7 +33,6 @@ import { NeedsYouBones } from './HomeSkeleton';
 
 type RowBodyProps = { title: ReactNode; detail: (string | false | undefined)[] };
 
-// Detail sits beside the title when both fit, else on a second line.
 const RowBody: FC<RowBodyProps> = ({ title, detail }) => {
   const parts = detail.filter((part): part is string => !!part);
 
@@ -111,7 +110,6 @@ type Dismiss = (item: NeedsYouItem, mode: NeedDismissalMode) => void;
 
 type HandoffRowProps = { need: NeedsYouItem; onDismiss: Dismiss };
 
-// A linked instance's row ends with its mark and opens there.
 const HandoffRow: FC<HandoffRowProps> = ({ need, onDismiss }) => {
   const { open, opening, unanswered } = useOpenNeed();
   const openMenu = useContextMenu();
@@ -170,7 +168,6 @@ const NeedRow: FC<NeedRowProps> = ({ need, dashboard, onDismiss }) =>
 
 type Leaving = { id: string; index: number };
 
-/** A dismissed row leaves once its write lands; focus goes to the row in its place, else the one before, else the empty line. */
 const useKeepFocus = (shown: Need[]) => {
   const list = useRef<HTMLUListElement>(null);
   const empty = useRef<HTMLDivElement>(null);

@@ -129,7 +129,6 @@ const RepositoryPulls: FC<RepositoryPullsProps> = ({ group, repository, number, 
   </section>
 );
 
-/** The repositories as this list last showed them, each with the room its pull requests took; never seen here, a few rows. */
 const GithubListSkeleton: FC = () => {
   const sections = useListsShape('github');
 

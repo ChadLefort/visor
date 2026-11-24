@@ -5,8 +5,6 @@ import { useStore } from 'zustand';
 
 import { observeEach, sizeOf } from '@/web/shared/element-size';
 
-// A pull request's conversation as it last showed on this device, so the next visit's skeleton lands in place: its cards, sections and heights.
-
 const AsideSectionSchema = z.object({
   title: z.string(),
   height: z.number(),
@@ -50,7 +48,6 @@ const remember = (shape: PullShape) => {
 export const pullKey = (owner: string, repo: string, number: string) =>
   `${owner}/${repo}#${number}`;
 
-/** The conversation as this pull request last showed it, or the latest one's, which is closer than a guess. */
 export const useRememberedPull = (pull: string): Omit<PullShape, 'pull'> | undefined =>
   useStore(pullShapes, ({ pulls }) => pulls.find((item) => item.pull === pull) ?? pulls[0]);
 
@@ -67,7 +64,6 @@ const asideOf = (aside: Element) =>
 const feedOf = (feed: Element) =>
   [...feed.querySelectorAll(':scope > .feed-card:not(.feed-composer)')].map(heightOf);
 
-/** Keeps `element`'s shape as it shows, and again whenever a part arrives or changes height. */
 export const useRememberPull = (
   element: RefObject<HTMLElement | null>,
   pull: string,

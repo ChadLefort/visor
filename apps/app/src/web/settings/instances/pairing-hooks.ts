@@ -11,7 +11,6 @@ const pairing = hc<LinkApp>('/api').link.pairing;
 
 const PAIRING_KEY = [...LINK_KEY, 'pairing'] as const;
 
-/** Polled while a pairing is going, so the other side's answer shows within moments. */
 export const usePairing = () =>
   useQuery({
     queryKey: PAIRING_KEY,

@@ -24,7 +24,6 @@ const client = new QueryClient({ defaultOptions: { queries: { retry: false } } }
 
 client.setQueryData(DASHBOARD_KEY, dashboard);
 
-// A reply in TEST-431 naming a commit plainly and in backticks, and an id its checkout doesn't have.
 const Reply = () => (
   <main id="main-content">
     <MarkdownMore value={commitMarkdown('TEST-431')}>

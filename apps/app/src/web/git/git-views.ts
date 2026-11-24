@@ -1,11 +1,11 @@
 import type { GitSide } from './git-api';
 
-/** Git's views as Code opens them in tabs, by a path no file has: files are relative, these start with a slash. */
 export type GitView =
   | { kind: 'graph' }
   | { kind: 'commit'; id: string }
   | { kind: 'change'; side: GitSide; path: string };
 
+// Code's file paths are relative, so the leading slash keeps these apart.
 const ROOT = '/git/';
 
 export const gitViewPath = (view: GitView) => {
@@ -45,7 +45,6 @@ export const gitTabLabel = (path: string) => {
   };
 };
 
-/** Whether a view lists files of its own for Code's sidebar: a commit or a change does, the graph doesn't. */
 export const hasFiles = (path: string) => {
   const kind = parseGitView(path)?.kind;
 

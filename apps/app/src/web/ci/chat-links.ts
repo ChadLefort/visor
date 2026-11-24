@@ -78,10 +78,6 @@ const changeName = (change: ChatLinkChange) => {
   return repo ? `${repo}#${number}` : change.url;
 };
 
-/**
- * A running chat's ticket and pull requests, each change shown at once and sent behind it, and
- * rolled back with a toast if the backend refuses it.
- */
 export const useChatLinkChanges = (ticket: Ticket) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['chat-links', ticket.key],

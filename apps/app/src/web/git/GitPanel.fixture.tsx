@@ -26,7 +26,6 @@ import { GitView } from './GitView';
 const search = new URLSearchParams(location.search);
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-// `?vim` turns on Vim navigation, mounted as the app's root mounts it.
 if (search.has('vim')) setVimMode(true);
 
 const opened: string[] = [];

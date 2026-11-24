@@ -18,8 +18,6 @@ import type { usePicker } from './usePicker';
 import { desktopBrowserView, signOutDesktopBrowser } from './views';
 import { hideBrowser } from './visibility';
 
-// Tickets and chats in one project share their sign-ins, so signing out in one signs out all. A
-// linked pane's are that chat's alone.
 const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked }) => {
   const [confirming, setConfirming] = useState(false);
 
@@ -83,7 +81,6 @@ type BrowserToolsProps = {
   ticketKey: string;
   tab: string;
   url: string;
-  /** Another instance's chat's pane on this computer, which picking can't reach yet. */
   linked: boolean;
   picker: ReturnType<typeof usePicker>;
   expanded: boolean;
@@ -101,12 +98,10 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
 }) => {
   const close = useTicketAction(ticketKey);
   const view = () => desktopBrowserView(ticketKey, tab);
-  // The desktop app hands another site's window.open to the default browser, which plays the
-  // H.264 and AAC media the pane's Chromium build can't. Visor's own pages stay here, so they can't go.
+  // Another site's window.open goes to the default browser, since the pane can't play H.264 and AAC.
   const external = /^https?:/.test(url) && new URL(url).origin !== location.origin;
 
-  // Tooltips open upward: below, they'd sit over the native page, which can only leave a square
-  // hole for them, so their rounded corners would show the app behind it.
+  // Tooltips open upward: below, the native page leaves only a square hole for them.
   return (
     <>
       {!linked && <PickerTools picker={picker} />}
@@ -134,7 +129,6 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
       >
         {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
       </IconButton>
-      {/* Hiding keeps the page; closing ends this browser, and the next one is still signed in. */}
       <IconButton
         placement="top"
         label="Close browser"

@@ -263,7 +263,6 @@ const Shared: FC<{ view: SharingView }> = ({ view }) => (
   </>
 );
 
-// Only the Mac the page is open on can ask its own keychain.
 const onThisMachine = () =>
   typeof location !== 'undefined' &&
   (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
@@ -273,7 +272,6 @@ const failed = (enabled: boolean) => ({
     toast.error(enabled ? "Couldn't share on this network" : "Couldn't stop sharing", { error }),
 });
 
-// Up top while it's needed: until this Mac trusts Visor's authority, its browsers warn.
 const TrustNotice: FC = () => {
   const trust = useTrustOnThisMac();
 
@@ -306,7 +304,6 @@ const useSharedShape = (view: SharingView | undefined) => {
   return { shared, wasShared, hadPhones };
 };
 
-/** Saves as it goes, since the listener lives in the backend rather than in the settings draft. */
 export const SharingSettings: FC = () => {
   const title = useId();
   const sharing = useSharing();
@@ -353,7 +350,6 @@ export const SharingSettings: FC = () => {
           <span className="switch-track" aria-hidden="true" />
         </Switch>
       </div>
-      {/* One line either way, so the section keeps its height as it loads. */}
       <p className="settings-section-description">
         {view?.available === false
           ? 'Only the Visor app and a backend started with backend:start can share.'

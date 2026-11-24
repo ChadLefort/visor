@@ -1,9 +1,6 @@
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
-/**
- * An `EventSource` for happy-dom, which has none: it reads its stream through `fetch`, so the
- * test's backend answers it. A stream that ends or fails closes, as Safari's does.
- */
+/** happy-dom has no `EventSource`; this reads through `fetch` and closes when the stream ends or fails, as Safari's does. */
 class FetchedSource extends EventTarget {
   static readonly CONNECTING = 0;
   static readonly OPEN = 1;

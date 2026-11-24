@@ -12,7 +12,6 @@ type GitViewProps = {
   target: GitTarget;
   path: string;
   onOpen: (path: string) => void;
-  /** Where a commit's files are listed outside it, as Code's sidebar does. */
   outsideTree?: OutsideTree;
   onAsked?: (key: string) => void;
 };

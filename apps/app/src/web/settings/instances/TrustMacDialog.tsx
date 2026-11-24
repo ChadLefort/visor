@@ -29,7 +29,6 @@ const POINTS = [
   },
 ];
 
-/** Says what's about to happen before macOS asks for the owner's password or Touch ID. */
 export const TrustMacDialog: FC<TrustMacDialogProps> = ({ isOpen, onNotNow, onContinue }) => (
   <InstancesDialog isOpen={isOpen} onClose={onNotNow} className="settings-trust-dialog">
     <Heading slot="title">Let this Mac trust Visor's certificates</Heading>

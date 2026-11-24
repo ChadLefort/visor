@@ -99,12 +99,10 @@ export type DiffThread = {
   content?: ReactNode;
 };
 
-/** An app that draws comments and lists the files itself, like the iPhone app's sheets. */
 export type DiffSurface = {
   compose?: (folder: string, comment: CodeComment) => void;
   open?: (ids: readonly string[]) => void;
   pick: (name: string | undefined) => void;
-  /** What the app's picks do while the diff is up. What it returns lets go of them. */
   handle: (actions: {
     showFile: (name: string) => void;
     reveal: (id: string) => void;
@@ -132,7 +130,6 @@ type DiffBrowserProps = {
   trailing?: ReactNode;
   /** Errors, loading and context between the toolbar and the files. */
   notices?: ReactNode;
-  /** Context before the first file that scrolls away with the files, like a commit's message. */
   lead?: ReactNode;
   empty?: ReactNode;
   ready: boolean;
@@ -141,9 +138,7 @@ type DiffBrowserProps = {
   sendNow?: DiffSendNow;
   /** Covering the window, where the sidebar's toggle hides its file tree instead, as Code's does. */
   fullScreen?: boolean;
-  /** An app that shows the comments, the files and the controls itself, in place of the page's. */
   surface?: DiffSurface;
-  /** A tree of the files outside the diff, like Code's sidebar, which Files shows and hides. */
   outsideTree?: OutsideTree;
 };
 
@@ -386,7 +381,6 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
           path={selected?.name}
         />
       )}
-      {/* A skeleton among them takes the tree's width, so the files land where its bones were. */}
       <div style={{ display: 'contents', '--diff-tree-width': `${tree.width}px` } as CSSProperties}>
         {notices}
       </div>

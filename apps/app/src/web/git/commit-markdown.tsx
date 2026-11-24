@@ -60,7 +60,6 @@ const withIds = (conversation: string, code: Code): FC<CodeProps> => {
 
 const made = new Map<string, MarkdownAddition>();
 
-/** Each conversation's components are made once, so its messages keep them across renders. */
 export const commitMarkdown = (conversation: string): MarkdownAddition => {
   const known = made.get(conversation);
 

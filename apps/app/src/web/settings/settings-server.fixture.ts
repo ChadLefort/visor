@@ -6,10 +6,6 @@ import { settingsFixture } from './fixtures.test-utils';
 
 type Answer = { refuse?: string };
 
-/**
- * Settings kept in memory as the backend keeps them: a save from a stale revision is refused as
- * changed elsewhere. `hold` keeps each save waiting until the test releases it.
- */
 export const fakeSettings = (
   initial: SettingsSnapshot = settingsFixture,
   settingsFile: SettingsFile = { path: '/fixture/config.json' },
@@ -55,7 +51,6 @@ export const fakeSettings = (
     handleRequest,
     saves,
     snapshot: () => snapshot,
-    /** Another device's save, which moves the revision under the page. */
     saveElsewhere: (settings: Partial<SettingsSnapshot['settings']>) => {
       snapshot = {
         ...snapshot,

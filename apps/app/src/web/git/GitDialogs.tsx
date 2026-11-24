@@ -8,7 +8,6 @@ import type { GitActions } from './git-actions';
 
 type ListProps = { label: string; items: readonly string[] | undefined };
 
-// A path or a commit shows in code's face; a sentence, like what a stash carries, reads as prose.
 const isCode = (item: string) => !/\s/.test(item) || /^[a-f0-9]{7,} /.test(item);
 
 const PreviewList: FC<ListProps> = ({ label, items }) =>

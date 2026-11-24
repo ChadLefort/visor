@@ -5,7 +5,6 @@ declare module '@tanstack/react-query' {
     /** The settings a query reads, so saving a change to any of them reads the query again. */
     queryMeta: {
       settings?: readonly (keyof SettingsValues)[];
-      /** It reads which pull requests conversations link, so a change to those reads it again. */
       links?: true;
     };
   }

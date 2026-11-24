@@ -14,14 +14,13 @@ export const runPanelTab = persistedStore<{ tab: RunPanelTab }>({
     typeof value === 'object' && value !== null && 'tab' in value && isTab(value.tab),
 });
 
-/** The tab to show for a press of `tab`'s button: Git's keeps whichever of its tabs was open. */
+/** Git's button keeps whichever of its tabs was open. */
 export const tabFor = (tab: RunPanelTab, current: RunPanelTab) =>
   tab !== 'details' && current !== 'details' ? current : tab;
 
 export type RunPanelControl = {
   open: boolean;
   tab: RunPanelTab;
-  /** Opens the panel on `tab`, or closes it when that tab's button is pressed while it shows. */
   toggle: (tab: RunPanelTab) => void;
   show: (tab: RunPanelTab) => void;
 };

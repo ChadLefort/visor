@@ -53,8 +53,6 @@ export const CommitPicker: FC<CommitPickerProps> = ({
   const [search, setSearch] = useState('');
   const [term] = useDebouncedValue(search.trim(), { wait: 200 });
 
-  // This branch's own history, without main's newer commits or its upstream's, which the server
-  // searches by id, message or author, however far back the match is.
   const filters = {
     ...(branch ? { focus: branch, others: 'hide' as const } : {}),
     ...(term ? { query: term } : {}),
@@ -71,7 +69,6 @@ export const CommitPicker: FC<CommitPickerProps> = ({
     if (commits.hasNextPage && !commits.isFetchingNextPage) void commits.fetchNextPage();
   });
 
-  // A match pages deep reads history until its row comes, as the graph's search does.
   useEffect(() => {
     if (unread) more();
   }, [unread, loaded.length]);

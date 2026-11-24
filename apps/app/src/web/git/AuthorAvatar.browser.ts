@@ -27,7 +27,6 @@ test("History shows each author's picture, and keeps their monogram when there i
   await expect(chell.locator('img')).toHaveAttribute('src', '/api/git/avatar/u5001');
   await expect(chell.locator('img')).toHaveAttribute('data-loaded', 'true');
 
-  // Doug's is a 404, so the image goes and his initials stay.
   const doug = panel(page).getByRole('row', { name: /TEST-426: Dim the lights/ });
 
   await expect(doug.locator('img')).toHaveCount(0);

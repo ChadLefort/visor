@@ -31,11 +31,7 @@ const focusFree = (gone: Restoring, grid: string) => {
   return !active || active === document.body || (gone.waiting === true && active === heading(grid));
 };
 
-/**
- * A restored entry leaves the list, taking focus with it: focus goes to the dismissed row now in its
- * place, else the one before, else the restored row. A restored row can come with the server's next
- * answer, so until then focus waits on Needs you's heading.
- */
+/** Keeps focus after a restore: on the dismissed row in its place, else the one before, else the restored row. */
 const useKeepFocus = (dismissed: NeedDismissal[], handoffs: NeedsYouItem[], grid: string) => {
   const list = useRef<HTMLDivElement>(null);
   const restoring = useRef<Restoring>(undefined);
@@ -87,7 +83,6 @@ type DismissedNeedProps = {
   onRestore: () => void;
 };
 
-// Laid out as Needs you's own rows are, muted, with how long it's hidden where the reason goes.
 const DismissedNeed: FC<DismissedNeedProps> = ({ dismissal, restoreHint, onRestore }) => {
   const openMenu = useContextMenu();
   const { kind, label, title, subject } = dismissal;

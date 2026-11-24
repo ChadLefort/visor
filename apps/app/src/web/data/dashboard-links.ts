@@ -7,7 +7,6 @@ const DASHBOARD_HASH = hashKey(DASHBOARD_KEY);
 
 const linkedOf = (dashboard: Dashboard) => [...linkedPullUrls(dashboard)].toSorted().join('\n');
 
-/** Reads again every query whose `meta.links` reads the pull requests conversations link, when the dashboard's links change. */
 export const watchDashboardLinks = (client: QueryClient) => {
   let seen: string | undefined;
 
