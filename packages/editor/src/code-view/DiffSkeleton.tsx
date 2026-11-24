@@ -1,5 +1,5 @@
 import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import './assets/diff.css';
 
@@ -67,16 +67,31 @@ const FileSkeleton: FC<{ index: number; lines: number }> = ({ index, lines }) =>
   </section>
 );
 
+type DiffSkeletonProps = {
+  label: string;
+  /** The changed-file tree beside the files, unless the page lists them somewhere else. */
+  tree?: boolean;
+  /** What the loaded diff shows above its files, like a commit's header. */
+  lead?: ReactNode;
+};
+
 /** A diff on its way: the changed-file tree beside each file's header and lines. */
-export const DiffSkeleton: FC<{ label: string }> = ({ label }) => (
-  <div className="diff-content diff-skeleton" {...skeleton(label)}>
-    <div className="diff-file-tree-pane">
-      <TreeSkeleton />
-    </div>
-    <span />
-    <div className="diff-skeleton-files">
-      <FileSkeleton index={0} lines={10} />
-      <FileSkeleton index={1} lines={6} />
+export const DiffSkeleton: FC<DiffSkeletonProps> = ({ label, tree = true, lead }) => (
+  <div className="diff-content diff-skeleton" data-tree={tree || undefined} {...skeleton(label)}>
+    {tree && (
+      <>
+        <div className="diff-file-tree-pane">
+          <TreeSkeleton />
+        </div>
+        <span />
+      </>
+    )}
+    <div className="diff-skeleton-main">
+      {lead}
+      <div className="diff-skeleton-files">
+        <FileSkeleton index={0} lines={10} />
+        <FileSkeleton index={1} lines={6} />
+      </div>
     </div>
   </div>
 );

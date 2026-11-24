@@ -486,6 +486,18 @@ diffs-container.edit-diff {
   padding-right: var(--space-3);
 }
 
+/* Without the tree, the files take the whole width, as the page that lists them elsewhere does. */
+.diff-skeleton:not([data-tree]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.diff-skeleton-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
 .diff-skeleton-files {
   display: flex;
   flex-direction: column;
@@ -537,7 +549,7 @@ diffs-container.edit-diff {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .diff-skeleton > :not(.diff-skeleton-files) {
+  .diff-skeleton > :not(.diff-skeleton-main) {
     display: none;
   }
 }

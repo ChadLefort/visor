@@ -1,7 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { hasRepository, type Ticket } from '@visor/shared/types';
-import { Loading } from '@visor/ui/ui';
 import { type FC, lazy, Suspense, use } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
@@ -51,7 +50,8 @@ export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => 
       {coding &&
         (['changes', 'history'] as const).map((id) => (
           <TabPanel key={id} id={id} className="run-panel-body git-panel-body">
-            <Suspense fallback={<Loading label="Reading Git" />}>
+            {/* Git's own skeleton shows once its code is in; drawing it here would carry Git's bones in every chat's first load. */}
+            <Suspense fallback={null}>
               <ChatGit
                 ticketKey={ticket.key}
                 checkout={hasCheckout(ticket)}

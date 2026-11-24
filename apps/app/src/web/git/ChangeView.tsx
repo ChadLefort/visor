@@ -1,6 +1,5 @@
 import { PatchDiff, WorkerPoolContextProvider } from '@pierre/diffs/react';
 import { useQuery } from '@tanstack/react-query';
-import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import { HIGHLIGHT_OPTIONS, WORKER_OPTIONS } from '@visor/editor/code-view/pierre';
 import { WorkerSyntaxTheme } from '@visor/editor/code-view/worker';
 import type { GitAction, GitHunk, GitTarget } from '@visor/shared/git';
@@ -18,6 +17,7 @@ import { ToolbarEnd } from '@/web/diff/toolbar-end';
 import { useGitActions } from './git-actions';
 import { fileDiffQuery, type GitSide } from './git-api';
 import { GitDialogs } from './GitDialogs';
+import { HunkBones } from './GitViewBones';
 import { hunkPatches } from './hunk-patches';
 import '@visor/editor/code-view/assets/diff.css';
 import './assets/git.css';
@@ -165,7 +165,7 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, ho
         />
       )}
       <div className="git-change-hunks" tabIndex={-1} {...{ [VIM.pane]: true, [VIM.scroll]: true }}>
-        {diff.isPending && <DiffSkeleton label="Reading the diff" />}
+        {diff.isPending && <HunkBones />}
         {diff.error && (
           <ErrorNotice retry={() => void diff.refetch()}>{errorText(diff.error)}</ErrorNotice>
         )}

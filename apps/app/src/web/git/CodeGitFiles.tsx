@@ -4,6 +4,7 @@ import { CodeTreeContext } from '@visor/editor/browser/code-tree';
 import type { EditorGit } from '@visor/editor/host';
 import type { GitFileChange } from '@visor/shared/git';
 import { IconButton } from '@visor/ui/controls';
+import { Bone } from '@visor/ui/Skeleton';
 import { ArrowLeft } from 'lucide-react';
 import { type FC, use } from 'react';
 import { createStore, useStore } from 'zustand';
@@ -13,6 +14,7 @@ import type { OutsideTree } from '@/web/diff/DiffBrowser';
 import { ChangeTree } from './ChangeTree';
 import { commitQuery, statusQuery } from './git-api';
 import { gitViewPath, parseGitView } from './git-views';
+import { TreeBones } from './GitSkeletons';
 import { GitView } from './GitView';
 
 // The file picked in a commit's tab, by the tab, which its diff and Code's sidebar both follow.
@@ -23,15 +25,23 @@ const pick = (path: string, name: string) =>
     picked[path] === name ? {} : { picked: { ...picked, [path]: name } },
   );
 
-type HeaderProps = { title: string; count: number; onBack: () => void };
+/** `count` is left out until the files are read, which a bone stands in for. */
+type HeaderProps = { title: string; count?: number; onBack: () => void };
 
 const FilesHeader: FC<HeaderProps> = ({ title, count, onBack }) => (
   <div className="git-files-header">
     <IconButton label="Back to the project's files" onPress={onBack}>
       <ArrowLeft size={16} />
     </IconButton>
-    <span>
-      {title} · {count === 1 ? '1 file' : `${count} files`}
+    <span className="git-files-title">
+      {title} ·{' '}
+      {count === undefined ? (
+        <Bone width="6ch" className="git-files-count-bone" />
+      ) : count === 1 ? (
+        '1 file'
+      ) : (
+        `${count} files`
+      )}
     </span>
   </div>
 );
@@ -48,13 +58,17 @@ const CommitFiles: FC<{ folder: string; path: string; id: string; onBack: () => 
 
   return (
     <>
-      <FilesHeader title={title} count={files.length} onBack={onBack} />
-      <ChangeTree
-        key={files.map((file) => file.path).join('\n')}
-        status={{ staged: [], unstaged: files }}
-        compared={title}
-        onOpen={(name) => pick(path, name)}
-      />
+      <FilesHeader title={title} count={commit.data?.files.length} onBack={onBack} />
+      {commit.isPending ? (
+        <TreeBones rows={3} label="Reading the commit" />
+      ) : (
+        <ChangeTree
+          key={files.map((file) => file.path).join('\n')}
+          status={{ staged: [], unstaged: files }}
+          compared={title}
+          onOpen={(name) => pick(path, name)}
+        />
+      )}
     </>
   );
 };
@@ -71,14 +85,18 @@ const ChangeFiles: FC<{ folder: string; onOpen: (path: string) => void; onBack: 
     <>
       <FilesHeader
         title="Changes"
-        count={changes.staged.length + changes.unstaged.length}
+        count={status.data && changes.staged.length + changes.unstaged.length}
         onBack={onBack}
       />
-      <ChangeTree
-        key={[...changes.staged, '|', ...changes.unstaged].map(String).join('\n')}
-        status={changes}
-        onOpen={(name, side) => onOpen(gitViewPath({ kind: 'change', side, path: name }))}
-      />
+      {status.isPending ? (
+        <TreeBones rows={3} />
+      ) : (
+        <ChangeTree
+          key={[...changes.staged, '|', ...changes.unstaged].map(String).join('\n')}
+          status={changes}
+          onOpen={(name, side) => onOpen(gitViewPath({ kind: 'change', side, path: name }))}
+        />
+      )}
     </>
   );
 };

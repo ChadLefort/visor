@@ -4,6 +4,7 @@ import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import type { DiffScope } from '@visor/shared/types';
 import { Button, Segment } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
+import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { GitBranch, RefreshCw } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -188,7 +189,15 @@ const DiffNotices: FC<DiffNoticesProps> = ({ query, data, scope }) => (
         <QueryErrorNotice query={query} />
       </div>
     )}
-    {query.isPending && <DiffSkeleton label="Reading workspace changes" />}
+    {query.isPending && (
+      <>
+        {/* The line naming the branch and what it's compared with, as tall as it will be. */}
+        <div className="diff-description" aria-hidden="true">
+          <Bone width={220} />
+        </div>
+        <DiffSkeleton label="Reading workspace changes" />
+      </>
+    )}
     {data && !data.available && (
       <div className="diff-notice">
         <h3>Diff unavailable</h3>

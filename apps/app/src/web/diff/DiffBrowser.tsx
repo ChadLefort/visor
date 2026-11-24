@@ -401,7 +401,10 @@ export const DiffBrowser: FC<DiffBrowserProps> = ({
           path={selected?.name}
         />
       )}
-      {notices}
+      {/* A skeleton among them takes the tree's width, so the files land where its bones were. */}
+      <div style={{ display: 'contents', '--diff-tree-width': `${tree.width}px` } as CSSProperties}>
+        {notices}
+      </div>
       {ready && selected && (
         <DiffContent
           view={view}

@@ -3,7 +3,6 @@ import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Loading } from '@visor/ui/ui';
 import { Network } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
@@ -15,6 +14,7 @@ import { ConflictBanner } from './ConflictBanner';
 import { type GitActions, useGitActions } from './git-actions';
 import { type GitSide, statusQuery } from './git-api';
 import { GitDialogs } from './GitDialogs';
+import { GitTabBones } from './GitSkeletons';
 import { GraphRows } from './GraphRows';
 import { PanelFooter } from './PanelFooter';
 import { useRowKeys } from './row-keys';
@@ -156,7 +156,13 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) =>
         </div>
       )}
       {status.data && tab === 'changes' && <ChangesBar leading={changesBar} />}
-      {status.isPending && <Loading label="Reading Git" />}
+      {status.isPending && (
+        <GitTabBones
+          tab={tab}
+          comparison={Boolean(changesBar)}
+          historyBar={Boolean(props.onOpenGraph)}
+        />
+      )}
       {status.error && !status.data && (
         <ErrorNotice retry={() => void status.refetch()}>{errorText(status.error)}</ErrorNotice>
       )}

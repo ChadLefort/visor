@@ -15,6 +15,7 @@ import { useReviewDraft } from '@/web/shared/review/draft';
 
 import { askVisor } from './ask-visor';
 import { commitFileQuery, commitQuery } from './git-api';
+import { CommitHeaderBones } from './GitViewBones';
 import { Pill } from './Pill';
 import './assets/git.css';
 
@@ -131,6 +132,7 @@ export const CommitView: FC<CommitViewProps> = ({
 }) => {
   const commit = useQuery(commitQuery(target, id));
   const ask = askVisor(target, onAsked);
+  const narrow = useIsMobile();
   const review = useReviewDraft(`commit:${id}`);
 
   const patches = useQueries({
@@ -163,7 +165,13 @@ export const CommitView: FC<CommitViewProps> = ({
         }
         notices={
           <>
-            {!ready && !commit.error && <DiffSkeleton label="Reading the commit" />}
+            {!ready && !commit.error && (
+              <DiffSkeleton
+                label="Reading the commit"
+                tree={!surface && !outsideTree}
+                lead={<CommitHeaderBones open={!surface && !narrow} hosted={Boolean(surface)} />}
+              />
+            )}
             {commit.error && (
               <ErrorNotice retry={() => void commit.refetch()}>
                 {errorText(commit.error)}

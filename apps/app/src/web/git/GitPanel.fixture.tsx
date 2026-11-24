@@ -15,6 +15,7 @@ import '@visor/ui/assets/styles/components.css';
 
 import { ScopeChanges } from './ChangesTab';
 import { ChatGitPanel } from './ChatGitPanel';
+import { CodeGitFiles } from './CodeGitFiles';
 import { gitViewPath } from './git-views';
 import { GitPanel } from './GitPanel';
 import { GitView } from './GitView';
@@ -95,7 +96,19 @@ const ScopePanel = () => (
   </aside>
 );
 
-const PANELS = { chat: ChatPanel, scope: ScopePanel };
+// A view's files in Code's sidebar, `?view` naming the view.
+const FilesPanel = () => (
+  <aside aria-label="Files" style={{ display: 'flex', flexDirection: 'column', width: 260 }}>
+    <CodeGitFiles
+      folder="/repo"
+      path={search.get('view') ?? ''}
+      onOpen={(path) => opened.push(path)}
+      onBack={() => opened.push('back')}
+    />
+  </aside>
+);
+
+const PANELS = { chat: ChatPanel, scope: ScopePanel, files: FilesPanel };
 
 const Fixture = () => {
   const Panel = PANELS[search.get('panel') as keyof typeof PANELS] ?? CodePanel;

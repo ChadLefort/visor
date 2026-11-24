@@ -4,8 +4,7 @@ import type { DiffScope } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Loading } from '@visor/ui/ui';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, GitCommitHorizontal } from 'lucide-react';
 import type { FC } from 'react';
 import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 
@@ -15,7 +14,9 @@ import { useWorkspaceDiff } from '@/web/diff/useWorkspaceDiff';
 import { ScopeChanges } from './ChangesTab';
 import type { GitSide } from './git-api';
 import type { GitView } from './git-views';
+import { GitEmpty } from './GitEmpty';
 import { GitPanel, type GitPanelTab, GitTab } from './GitPanel';
+import { TreeBones } from './GitSkeletons';
 
 /** What a chat's Git window shows in its middle: a comparison's diff, or one of Git's views. */
 export type ChatGitView = { kind: 'diff'; scope: DiffScope; file?: string } | GitView;
@@ -74,10 +75,18 @@ const asChange = (file: FileDiffMetadata): GitFileChange => ({
 const ScopeFiles: FC<ScopeFilesProps> = ({ ticketKey, scope, onOpen }) => {
   const diff = useWorkspaceDiff(ticketKey, scope);
 
-  if (diff.isPending) return <Loading label="Reading the diff" />;
+  if (diff.isPending) return <TreeBones label="Reading the diff" />;
 
   if (diff.error)
     return <ErrorNotice retry={() => void diff.refetch()}>{errorText(diff.error)}</ErrorNotice>;
+
+  // A comparison the checkout can't make, like one against a base branch it never recorded.
+  if (diff.data && !diff.data.snapshot.available)
+    return (
+      <GitEmpty icon={GitCommitHorizontal} title="Can't compare">
+        <p>{diff.data.snapshot.reason}</p>
+      </GitEmpty>
+    );
 
   return (
     <ScopeChanges

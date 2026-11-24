@@ -4,7 +4,6 @@ import { errorText } from '@visor/ui/api';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Loading } from '@visor/ui/ui';
 import { GripVertical } from 'lucide-react';
 import {
   type CSSProperties,
@@ -31,6 +30,7 @@ import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 import { askVisor } from './ask-visor';
 import type { GitActions } from './git-actions';
 import { type GraphFilters, graphQuery, graphStartsOver } from './git-api';
+import { GraphRowBones } from './GitSkeletons';
 import { LANE_WIDTH } from './graph-cell';
 import {
   GraphContext,
@@ -42,14 +42,12 @@ import {
 import { COMMIT_TYPE, type Dragged, joinDrops, reorderCommit } from './graph-drops';
 import { commitMenu } from './graph-menus';
 import { useGraphOffers } from './graph-offers';
-import { type GraphVariant, variantFilters } from './graph-variant';
+import { type GraphVariant, ROW_HEIGHT, variantFilters } from './graph-variant';
 import { GraphActionPopover } from './GraphActionPopover';
 import { GraphCell } from './GraphCell';
 import { RowPills } from './Pill';
 
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
-
-const ROW_HEIGHT: Record<GraphVariant, number> = { panel: 58, table: 40 };
 
 const useGraphPages = (
   target: GitTarget,
@@ -343,11 +341,12 @@ const GraphColumns: FC = () => (
 type GraphEmptyProps = {
   graph: ReturnType<typeof useGraphPages>['graph'];
   filters: GraphFilters;
+  variant: GraphVariant;
 };
 
 // No rows yet: still reading, a read that failed, or a history or filter with nothing in it.
-const GraphEmpty: FC<GraphEmptyProps> = ({ graph, filters }) => {
-  if (graph.isPending) return <Loading label="Reading the history" />;
+const GraphEmpty: FC<GraphEmptyProps> = ({ graph, filters, variant }) => {
+  if (graph.isPending) return <GraphRowBones variant={variant} />;
 
   if (graph.error)
     return <ErrorNotice retry={() => void graph.refetch()}>{errorText(graph.error)}</ErrorNotice>;
@@ -389,11 +388,6 @@ export const GraphRows: FC<GraphRowsProps> = ({
         style={{ '--git-graph-width': `${lanes * LANE_WIDTH}px` } as CSSProperties}
       >
         {variant === 'table' && <GraphColumns />}
-        {hidden > 0 && (
-          <p className="git-graph-overflow">
-            +{hidden} {hidden === 1 ? 'branch' : 'branches'} folded into the last lane
-          </p>
-        )}
         <Virtualizer layout={ListLayout} layoutOptions={{ rowHeight: ROW_HEIGHT[variant] }}>
           <GridList
             ref={list}
@@ -405,7 +399,9 @@ export const GraphRows: FC<GraphRowsProps> = ({
               if (row) onOpen(row);
             }}
             dragAndDropHooks={dragAndDropHooks}
-            renderEmptyState={() => <GraphEmpty graph={graph} filters={filters} />}
+            renderEmptyState={() => (
+              <GraphEmpty graph={graph} filters={filters} variant={variant} />
+            )}
           >
             <Collection
               items={rows}
@@ -434,6 +430,12 @@ export const GraphRows: FC<GraphRowsProps> = ({
             />
           </GridList>
         </Virtualizer>
+        {/* Under the rows, so a page that folds branches never pushes them down. */}
+        {hidden > 0 && (
+          <p className="git-graph-overflow">
+            +{hidden} {hidden === 1 ? 'branch' : 'branches'} folded into the last lane
+          </p>
+        )}
         {context.popover && <GraphActionPopover state={context.popover} />}
       </div>
     </GraphContext>
