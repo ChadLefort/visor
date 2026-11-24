@@ -59,6 +59,7 @@ import { createDevices } from '@/server/devices/service';
 import { createDiscordReplies } from '@/server/discord/replies';
 import { openDiscord } from '@/server/discord/runtime';
 import { type DiscordService } from '@/server/discord/service';
+import { createErrorReports } from '@/server/error-reports/runtime';
 import { checkOwnerFolder } from '@/server/folders/owner-folders';
 import { readFrameChat } from '@/server/frame/chat';
 import { openFrame } from '@/server/frame/runtime';
@@ -691,6 +692,7 @@ const openApplicationCore = async (
   const { opened, late } = lateServices;
 
   const openedWith: OpenedWith = { options, readSettings, modelState, late };
+  const errorReports = createErrorReports(settings);
 
   const services = await timeStartupAsync('services', () =>
     prepareServices(options, readSettings, modelState, late),
@@ -743,6 +745,7 @@ const openApplicationCore = async (
     uploads,
     removeChat,
     settings,
+    errorReports,
   };
 };
 
@@ -1005,7 +1008,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 type ApplicationParts = ReturnType<typeof createApplicationParts>;
 
 const closeApplication = async (
-  { tools, workspaces, harness, discord, homeAssistant, beszel }: ApplicationCore,
+  { tools, workspaces, harness, discord, homeAssistant, beszel, errorReports }: ApplicationCore,
   parts: ApplicationParts,
 ) => {
   parts.commits.stop();
@@ -1020,6 +1023,7 @@ const closeApplication = async (
 
   const closed = await Promise.allSettled([
     discord.close(),
+    errorReports.close(),
     parts.push.close(),
     parts.link.close(),
     parts.ticketCi.close(),
@@ -1411,6 +1415,7 @@ export const openApplication = async (options: ApplicationOptions) => {
       ...opened,
       frame,
       lentPanes: parts.lentPanes,
+      errorReports: core.errorReports,
       needs,
       git,
       close: () => {

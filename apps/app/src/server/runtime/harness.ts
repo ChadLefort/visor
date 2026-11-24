@@ -75,7 +75,7 @@ export const openHarness = async (
         const logger = getLogger(['visor', 'durable']);
 
         if (!task) {
-          logger.error('Pi Durable reported {type}.', { type: report.kind });
+          logger.error('Pi Durable reported {type}.', { type: report.kind, error: report.error });
 
           return;
         }
@@ -84,6 +84,7 @@ export const openHarness = async (
           type: report.kind,
           kind: task.kind,
           id: task.id,
+          error: report.error,
         });
       },
     },

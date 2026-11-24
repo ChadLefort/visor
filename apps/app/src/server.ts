@@ -7,6 +7,8 @@ import { pageHeaders } from '@/lib/http/response.server';
 import { withNonce } from '@/lib/nonce.server';
 import { getRuntime, getRuntimeConfig } from '@/lib/runtime.server';
 import { isApiPath, rejectUntrustedRequest } from '@/server/auth/request-policy';
+import { currentBuild } from '@/server/error-reports/runtime';
+import { sentryOrigin } from '@/server/error-reports/status';
 import { framePageResponse } from '@/server/frame/page';
 import { FRAME_PAGE_ROOT } from '@/server/frame/page-root';
 import { pwaResponse } from '@/web/pwa/routes.server';
@@ -69,7 +71,12 @@ const respond = async (request: Request, options: EntryOptions) => {
     handler.fetch(request, { ...options, context: { ...options?.context, nonce } }),
   );
 
-  const headers = pageHeaders(response.headers, nonce, await framingInstances(response.headers));
+  const headers = pageHeaders(
+    response.headers,
+    nonce,
+    await framingInstances(response.headers),
+    sentryOrigin(currentBuild().release),
+  );
 
   return new Response(response.body, {
     status: response.status,
