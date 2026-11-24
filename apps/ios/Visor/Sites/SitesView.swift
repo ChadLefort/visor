@@ -179,7 +179,7 @@ struct SiteRow: View {
 
   // The address only once: an untitled site's row already goes by it.
   private var detail: String {
-    let local = URL(string: site.localUrl).map { ($0.host() ?? "") + ($0.port.map { ":\($0)" } ?? "") }
+    let local = URL(string: site.localUrl)?.hostAndPort
 
     return [site.owner?.label, local ?? site.localUrl].compactMap(\.self).filter { $0 != site.shownTitle }
       .joined(separator: " · ")

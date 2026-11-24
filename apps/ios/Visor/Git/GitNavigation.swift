@@ -7,12 +7,11 @@ enum GitMode: CaseIterable, Hashable {
 
 struct GitModePicker: View {
   @Binding var mode: GitMode
-  let modes: [GitMode]
   let git: GitModel
 
   var body: some View {
     Picker("Show", selection: $mode) {
-      ForEach(modes, id: \.self) { mode in
+      ForEach(GitMode.allCases, id: \.self) { mode in
         Text(title(mode)).tag(mode)
       }
     }

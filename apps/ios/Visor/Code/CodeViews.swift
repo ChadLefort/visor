@@ -61,7 +61,7 @@ struct FolderView: View {
     .navigationTitle(folder.name)
     .navigationSubtitle(folder.detail ?? "")
     .navigationBarTitleDisplayMode(.inline)
-    .pinnedBar(.top) { GitModePicker(mode: $mode, modes: GitMode.allCases, git: git) }
+    .pinnedBar(.top) { GitModePicker(mode: $mode, git: git) }
     .pinnedBar(.bottom, inset: false) {
       if mode == .changes {
         GitActionBar {

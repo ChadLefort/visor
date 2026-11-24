@@ -10,7 +10,7 @@ enum SiteLog {
 
   // The host and path only: a mirror's address carries a ticket.
   private static func place(_ url: URL?) -> String {
-    url.map { "\($0.host() ?? "")\($0.port.map { ":\($0)" } ?? "")\($0.path())" } ?? "-"
+    url.map { $0.hostAndPort + $0.path() } ?? "-"
   }
 
   static func step(_ name: String, _ url: URL?) {

@@ -218,7 +218,7 @@ private struct SiteTitle: View {
   private var shown: String {
     guard let address = browser.address else { return "" }
 
-    return (address.host() ?? "") + (address.port.map { ":\($0)" } ?? "") + address.path()
+    return address.hostAndPort + address.path()
   }
 }
 

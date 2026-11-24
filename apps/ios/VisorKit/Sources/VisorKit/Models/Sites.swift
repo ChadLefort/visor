@@ -168,6 +168,9 @@ extension Site {
 }
 
 extension URL {
+  /// The host and any port, as a site's address reads without its scheme.
+  public var hostAndPort: String { (host() ?? "") + (port.map { ":\($0)" } ?? "") }
+
   /// This address at another one's page: its path, query and fragment, with this one's query first.
   /// What this one's query names replaces the page's, so a site's fresh ticket takes the place of the
   /// one an older address carried instead of joining it.
