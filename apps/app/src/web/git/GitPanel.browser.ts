@@ -304,11 +304,49 @@ test('a clean checkout says so in a line, links its history, and offers no commi
 
   await expect(panel(page).getByRole('heading', { name: 'No changes' })).toBeVisible();
   await expect(panel(page).getByRole('button', { name: /Ask Visor to commit/ })).toHaveCount(0);
-  await expect(panel(page).getByRole('button', { name: 'More Git actions' })).toBeVisible();
+  // Its actions sit beside the branch, with no empty footer or layout switch for no files.
+  await expect(
+    panel(page).locator('.git-panel-head').getByRole('button', { name: 'More Git actions' }),
+  ).toBeVisible();
+  await expect(panel(page).locator('.git-panel-footer')).toHaveCount(0);
+  await expect(panel(page).getByRole('group', { name: 'Show changes as' })).toHaveCount(0);
 
   await panel(page).getByRole('button', { name: 'View history' }).click();
   await expect(panel(page).getByRole('tab', { name: 'History' })).toHaveAttribute(
     'aria-selected',
     'true',
   );
+});
+
+test("Code's Git panel resizes as the chat's panel does, and both keep the width", async ({
+  page,
+  openFixture,
+}) => {
+  await fakeBackend(page, gitBackend().handle);
+  await openFixture(new URL('./CodeGitResize.fixture.tsx', import.meta.url));
+
+  const side = page.locator('.git-side');
+  const handle = page.getByRole('separator', { name: 'Resize details sidebar' });
+  const chat = page.getByRole('status', { name: 'Chat panel width' });
+
+  await expect(side).toBeVisible();
+
+  const before = (await side.boundingBox())?.width ?? 0;
+  const grip = await handle.boundingBox();
+
+  expect(Math.round(before)).toBe(Number(await chat.textContent()));
+  await page.mouse.move((grip?.x ?? 0) + 4, (grip?.y ?? 0) + 200);
+  await page.mouse.down();
+  await page.mouse.move((grip?.x ?? 0) - 96, (grip?.y ?? 0) + 200, { steps: 5 });
+  await page.mouse.up();
+
+  await expect
+    .poll(async () => Math.round((await side.boundingBox())?.width ?? 0))
+    .toBe(Math.round(before) + 100);
+  await expect(chat).toHaveText(String(Math.round(before) + 100));
+
+  await page.reload();
+  await expect
+    .poll(async () => Math.round((await side.boundingBox())?.width ?? 0))
+    .toBe(Math.round(before) + 100);
 });

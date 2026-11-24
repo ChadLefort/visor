@@ -379,6 +379,10 @@ button.git-pill:focus-visible {
   border-bottom: 1px solid var(--border);
 }
 
+.git-panel-head > .icon-button {
+  flex-shrink: 0;
+}
+
 .git-branch-row {
   display: flex;
   flex: 1;
@@ -1008,8 +1012,8 @@ button.git-pill:focus-visible {
   margin-left: auto;
 }
 
-/* Git beside the diff, as wide as the conversation's panel, which it resizes with. */
-.git-window-side {
+/* Git beside the diff or the code, as wide as the conversation's panel, which it resizes with. */
+.git-side {
   position: relative;
   display: flex;
   flex-shrink: 0;
@@ -1017,7 +1021,7 @@ button.git-pill:focus-visible {
   min-height: 0;
 }
 
-.git-window-side > .git-panel {
+.git-side > .git-panel {
   width: 100%;
 }
 

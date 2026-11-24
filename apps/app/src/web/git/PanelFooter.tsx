@@ -11,7 +11,7 @@ import {
   Sparkles,
   Undo2,
 } from 'lucide-react';
-import { type FC, useState } from 'react';
+import type { FC } from 'react';
 import {
   Label,
   Menu,
@@ -72,22 +72,23 @@ const CommitForm: FC<CommitFormProps> = ({ count, run, onDone }) => {
   );
 };
 
-type FooterMenuProps = {
+type GitMenuProps = {
   status: GitStatus;
   run: (action: GitAction) => Promise<unknown>;
   onCommit: () => void;
 };
 
-const FooterMenu: FC<FooterMenuProps> = ({ status, run, onCommit }) => {
+/** Git's actions for the checkout, beside its branch: commit by hand, pull, push, rebase, discard. */
+export const GitMenu: FC<GitMenuProps> = ({ status, run, onCommit }) => {
   const { branch, upstream, defaultBranch, remotes } = status;
   const remote = upstream?.name.split('/')[0] ?? remotes[0];
 
   return (
     <MenuTrigger>
-      <IconButton label="More Git actions" placement="top">
+      <IconButton label="More Git actions">
         <Ellipsis size={16} />
       </IconButton>
-      <Popover className="popover" placement="top end">
+      <Popover className="popover" placement="bottom end">
         <Menu aria-label="Git actions" className="menu">
           <MenuItem
             id="commit"
@@ -155,28 +156,35 @@ type PanelFooterProps = {
   status: GitStatus;
   run: (action: GitAction) => Promise<unknown>;
   onAsk: () => void;
+  /** Committing by hand, which the menu beside the branch starts. */
+  committing: boolean;
+  onCommitting: (committing: boolean) => void;
 };
 
-/** Asking Visor to commit comes first; committing by hand, and the rest, wait in the menu. */
-export const PanelFooter: FC<PanelFooterProps> = ({ status, run, onAsk }) => {
-  const [committing, setCommitting] = useState(false);
+/**
+ * What there is to commit, under the changes: asking Visor first, or the message being written. With
+ * nothing to commit, or a stop to resolve first, there's no footer.
+ */
+export const PanelFooter: FC<PanelFooterProps> = ({
+  status,
+  run,
+  onAsk,
+  committing,
+  onCommitting,
+}) => {
   const changed = status.staged.length + status.unstaged.length;
 
   if (committing)
-    return (
-      <CommitForm count={status.staged.length} run={run} onDone={() => setCommitting(false)} />
-    );
+    return <CommitForm count={status.staged.length} run={run} onDone={() => onCommitting(false)} />;
+
+  if (!changed || status.operation) return null;
 
   return (
     <footer className="git-panel-footer">
-      {/* Stopped on conflicts, the banner's way out comes first. */}
-      {changed > 0 && !status.operation && (
-        <Button className="button button-primary" onPress={onAsk}>
-          <Sparkles size={15} aria-hidden="true" />
-          Ask Visor to commit
-        </Button>
-      )}
-      <FooterMenu status={status} run={run} onCommit={() => setCommitting(true)} />
+      <Button className="button button-primary" onPress={onAsk}>
+        <Sparkles size={15} aria-hidden="true" />
+        Ask Visor to commit
+      </Button>
     </footer>
   );
 };

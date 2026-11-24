@@ -91,10 +91,10 @@
   inset: -3px 0;
 }
 
-.code-panes > .diff-tree-resize[data-axis='y']:hover,
-.code-panes > .diff-tree-resize[data-axis='y'][data-dragging],
-.code-panes > .diff-tree-resize[data-axis='y']:focus-visible {
-  border-top-color: var(--accent);
+.code-panes > .diff-tree-resize[data-axis='y']::before {
+  inset: -1px 0 auto;
+  width: auto;
+  height: 2px;
 }
 
 /* As Vim dims a window's status line once the cursor's in the other. */

@@ -202,7 +202,7 @@ export const GitWindow: FC<GitWindowProps> = ({
               </div>
               {!isMobile && panelShown && (
                 <div
-                  className="git-window-side"
+                  className="git-side"
                   style={{ '--git-side-width': `${sideWidth}px` } as CSSProperties}
                 >
                   <SidebarResize side="details" />

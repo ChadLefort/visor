@@ -324,11 +324,19 @@ diffs-container.edit-diff {
   inset: 0 -3px;
 }
 
-.diff-tree-resize:hover,
-.diff-tree-resize[data-dragging],
-.diff-tree-resize:focus-visible {
-  background: var(--accent-soft);
-  border-left-color: var(--accent);
+/* As the app's side panels show theirs: a 2px accent line where the border was. */
+.diff-tree-resize::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: -1px;
+  width: 2px;
+}
+
+.diff-tree-resize:hover::before,
+.diff-tree-resize[data-dragging]::before,
+.diff-tree-resize:focus-visible::before {
+  background: var(--accent);
 }
 
 .diff-tree-toggle {

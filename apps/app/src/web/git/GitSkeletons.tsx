@@ -27,6 +27,7 @@ const BranchBones: FC = () => (
       </span>
       <Bone width={36} className="bone-text-sm" />
     </span>
+    <IconSlot />
   </div>
 );
 
@@ -60,11 +61,10 @@ export const TreeBones: FC<{ rows?: number; label?: string }> = ({
   </div>
 );
 
-/** The footer's Ask Visor to commit and its menu. */
+/** The footer's Ask Visor to commit. */
 const FooterBones: FC = () => (
   <div className="git-panel-footer">
     <Bone width={168} height="var(--control-height)" className="bone-box" />
-    <IconSlot />
   </div>
 );
 

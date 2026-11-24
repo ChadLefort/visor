@@ -4,7 +4,7 @@ import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { Network } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
+import { type FC, type ReactNode, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { askVisor } from './ask-visor';
@@ -16,7 +16,7 @@ import { type GitSide, statusQuery } from './git-api';
 import { GitDialogs } from './GitDialogs';
 import { GitTabBones } from './GitSkeletons';
 import { GraphRows } from './GraphRows';
-import { PanelFooter } from './PanelFooter';
+import { GitMenu, PanelFooter } from './PanelFooter';
 import { useRowKeys } from './row-keys';
 import './assets/git.css';
 
@@ -43,6 +43,8 @@ type PanelBodyProps = Omit<GitPanelProps, 'tab' | 'onTab'> & {
   status: GitStatus;
   actions: GitActions;
   onTab: (tab: GitPanelTab) => void;
+  committing: boolean;
+  onCommitting: (committing: boolean) => void;
 };
 
 const ChangesBody: FC<PanelBodyProps> = ({
@@ -53,6 +55,8 @@ const ChangesBody: FC<PanelBodyProps> = ({
   onTab,
   changes,
   onAsked,
+  committing,
+  onCommitting,
 }) => {
   const ask = askVisor(target, onAsked);
 
@@ -84,6 +88,8 @@ const ChangesBody: FC<PanelBodyProps> = ({
           status={status}
           run={actions.run}
           onAsk={() => void ask({ intent: 'commit' })}
+          committing={committing}
+          onCommitting={onCommitting}
         />
       )}
     </>
@@ -134,15 +140,31 @@ type GitTabProps = Omit<GitPanelProps, 'tab'> & { tab: GitPanelTab };
 export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) => {
   const status = useGitStatus(props.target);
   const actions = useGitActions(props.target);
+  const [committing, setCommitting] = useState(false);
+  const body = { ...props, actions, onTab, committing, onCommitting: setCommitting };
 
   return (
     <>
       {status.data && (
         <div className="git-panel-head">
           <BranchRow status={status.data} run={actions.run} />
+          {/* Committing by hand happens under the changes, so it goes there from History. */}
+          <GitMenu
+            status={status.data}
+            run={actions.run}
+            onCommit={() => {
+              onTab('changes');
+              setCommitting(true);
+            }}
+          />
         </div>
       )}
-      {status.data && tab === 'changes' && <ChangesBar leading={changesBar} />}
+      {/* With nothing changed and nothing to compare, there's nothing to show a tree or list of. */}
+      {status.data &&
+        tab === 'changes' &&
+        (changesBar || status.data.staged.length + status.data.unstaged.length > 0) && (
+          <ChangesBar leading={changesBar} />
+        )}
       {status.isPending && (
         <GitTabBones
           tab={tab}
@@ -155,9 +177,9 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) =>
       )}
       {status.data &&
         (tab === 'changes' ? (
-          <ChangesBody {...props} status={status.data} actions={actions} onTab={onTab} />
+          <ChangesBody {...body} status={status.data} />
         ) : (
-          <HistoryBody {...props} status={status.data} actions={actions} onTab={onTab} />
+          <HistoryBody {...body} status={status.data} />
         ))}
       <GitDialogs {...actions.dialogs} />
     </>
