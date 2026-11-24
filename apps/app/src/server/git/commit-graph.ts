@@ -51,9 +51,10 @@ export const startCommitGraph = async (git: Git, now = Date.now()) => {
     gitPath(git, 'objects/info/commit-graphs/commit-graph-chain'),
   ]);
 
-  if (writing || now - (started.get(repository) ?? -Infinity) < DAY_MS) return undefined;
+  const present = (await exists(single)) || (await exists(chain));
 
-  if ((await exists(single)) || (await exists(chain))) return undefined;
+  // Nothing may wait between this check and taking the slot, or two starts could both write.
+  if (writing || present || now - (started.get(repository) ?? -Infinity) < DAY_MS) return undefined;
 
   started.set(repository, now);
 

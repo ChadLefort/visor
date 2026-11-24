@@ -44,13 +44,12 @@ test('a repository with no commit-graph gets one written, at most once a day', a
 
 test('only one commit-graph is written at a time', async () => {
   const [one, two] = await Promise.all([makeRepo(), makeRepo()]);
-  const first = startCommitGraph(gitIn(one.path));
-  const second = await startCommitGraph(gitIn(two.path));
 
-  await first;
-  expect(second).toBeUndefined();
-  expect(await graphFile(one.path).exists()).toBe(true);
-  expect(await graphFile(two.path).exists()).toBe(false);
+  await Promise.all([startCommitGraph(gitIn(one.path)), startCommitGraph(gitIn(two.path))]);
+
+  const written = await Promise.all([graphFile(one.path).exists(), graphFile(two.path).exists()]);
+
+  expect(written.filter(Boolean)).toHaveLength(1);
 });
 
 test("the graph's first page starts the write and answers without waiting for it", async () => {
