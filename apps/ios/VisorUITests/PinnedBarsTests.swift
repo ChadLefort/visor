@@ -14,9 +14,10 @@ final class PinnedBarsTests: DemoTestCase {
   private func scrolledUnder(_ bar: XCUIElement, _ name: String, title: String? = nil) {
     XCTAssertTrue(bar.waitForExistence(timeout: 20), "\(name) has no bar")
 
+    shot("title-blur-\(name)-rest")
+
     if let title { XCTAssertTrue(readsAtRest(title, above: bar), "\(name)'s title \(title) is blurred or hidden") }
 
-    shot("title-blur-\(name)-rest")
     app.swipeUp(velocity: .slow)
     shot("title-blur-\(name)-scrolled")
     XCTAssertTrue(bar.frame.minY > 0 && bar.frame.maxY < app.frame.maxY, "\(name)'s bar scrolled away")
@@ -46,16 +47,22 @@ final class PinnedBarsTests: DemoTestCase {
 
     context.draw(cropped, in: CGRect(x: 0, y: 0, width: cropped.width, height: cropped.height))
 
-    // The steepest step in the green channel between neighbours: glyphs drawn crisp jump most of the
-    // way from the text to the background in a pixel, blurred ones take many.
-    let steepest = (0..<cropped.height).flatMap { row in
-      (1..<cropped.width).map { column in
-        abs(
-          Int(pixels[(row * cropped.width + column) * 4 + 1]) - Int(pixels[(row * cropped.width + column - 1) * 4 + 1]))
-      }
-    }.max()
+    let green = (0..<cropped.width * cropped.height).map { Int(pixels[$0 * 4 + 1]) }
 
-    return (steepest ?? 0) > 96
+    guard let darkest = green.min(), let lightest = green.max(), lightest - darkest >= 64 else { return false }
+
+    // Glyphs drawn crisp go most of the way from the text to the background between neighbouring
+    // pixels, along every stem; blurred ones take many pixels to. Measured against the crop's own
+    // range, so a dim theme and a light one ask the same.
+    let steep = (lightest - darkest) * 6 / 10
+    let edges = (0..<cropped.height).reduce(0) { count, row in
+      count
+        + (1..<cropped.width).count {
+          abs(green[row * cropped.width + $0] - green[row * cropped.width + $0 - 1]) >= steep
+        }
+    }
+
+    return edges >= 8
   }
 
   private func eachTheme(_ body: (_ arguments: [String], _ name: String) -> Void) {
