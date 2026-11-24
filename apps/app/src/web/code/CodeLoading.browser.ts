@@ -102,7 +102,7 @@ for (const [width, isMobile] of [
 
         const [pane, lastRow] = await Promise.all([
           page.locator('.code-tree-pane').boundingBox(),
-          page.locator('.code-tree-skeleton-row').last().boundingBox(),
+          page.locator('.tree-skeleton-row').last().boundingBox(),
         ]);
 
         // The tree's rows run the sidebar's whole height, as a project's would.
@@ -166,7 +166,7 @@ const editorBoxes = (page: Page) =>
 
     // The first line's number, in the skeleton or in CodeMirror's gutter.
     const first = document.querySelector(
-      '.code-editor-skeleton-number, .cm-lineNumbers .cm-gutterElement:not([style*="visibility"])',
+      '.code-line-skeleton-number, .cm-lineNumbers .cm-gutterElement:not([style*="visibility"])',
     );
 
     return [...parts.map((selector) => box(document.querySelector(selector))), box(first)?.[1]];
@@ -193,11 +193,14 @@ test.describe('at 1440px', () => {
 
       // Its lines run to the status line, not twenty lines down.
       const [lines, status] = await Promise.all([
-        page.locator('.code-editor-skeleton-lines').boundingBox(),
+        page.locator('.code-lines-skeleton[data-fill]').boundingBox(),
         page.locator('.code-status').boundingBox(),
       ]);
 
-      const lastLine = await page.locator('.code-editor-skeleton-line').last().boundingBox();
+      const lastLine = await page
+        .locator('.code-lines-skeleton[data-fill] .code-line-skeleton')
+        .last()
+        .boundingBox();
 
       expect((lastLine?.y ?? 0) + (lastLine?.height ?? 0)).toBeGreaterThanOrEqual(status?.y ?? 0);
       expect(lines?.height).toBeGreaterThan(600);

@@ -265,3 +265,40 @@ test('Ctrl+J and Ctrl+K in the normal prompt step through the results', async ({
   await expect.poll(path).toBe(first);
   await expect(page.locator('.finder-prompt input:focus')).toHaveCount(1);
 });
+
+test("A preview that's still reading its file holds the preview's place, with no editor bars around it", async ({
+  page,
+}) => {
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+
+  // Registered after the project's routes, so it's asked first, and hands the file on once released.
+  await fakeBackend(page, async (request) => {
+    if (new URL(request.url).pathname === '/api/code/file') await held;
+
+    return undefined;
+  });
+
+  const preview = page.locator('.finder-preview');
+
+  // The path line, and where the file's lines start under it.
+  const places = () =>
+    preview.evaluate((element) =>
+      ['.finder-preview-path', '.code-file'].map((selector) =>
+        Math.round(element.querySelector(selector)?.getBoundingClientRect().top ?? -1),
+      ),
+    );
+
+  try {
+    await startReplace(page, 'name: bob', 'name: carol');
+    await expect(preview.getByRole('status', { name: 'Opening the file' })).toBeAttached();
+    await expect(preview.locator('.symbol-breadcrumbs, .code-status')).toHaveCount(0);
+
+    const loading = await places();
+
+    release();
+    await expect(preview.getByRole('status', { name: 'Opening the file' })).toHaveCount(0);
+    expect(await places()).toEqual(loading);
+  } finally {
+    release();
+  }
+});

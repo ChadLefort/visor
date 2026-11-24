@@ -12,7 +12,7 @@ import { OpenInEditor } from '../open-in/OpenInEditor';
 import { codeLargeFileOptions, shownCodeFileOptions } from '../queries';
 import { editorSettings } from '../settings/store';
 import { CodeImage } from './CodeImage';
-import { CodeFileSkeleton } from './CodeSkeleton';
+import { CodeFileSkeleton, PreviewLinesSkeleton } from './CodeSkeleton';
 
 // Pierre loads with the first preview, keeping it out of the main bundle.
 const CodePreview = lazy(() =>
@@ -44,7 +44,7 @@ export const CodeFile: FC<CodeFileProps> = (props) => {
 const CodeFileText: FC<CodeFileProps> = ({ folder, path, line, editor, autoFocus, onCursor }) => {
   const file = useQuery(shownCodeFileOptions(folder, path));
 
-  if (file.isPending) return <CodeFileSkeleton label="Opening the file" />;
+  if (file.isPending) return <CodeFileSkeleton label="Opening the file" editor={editor} />;
 
   if (!file.data)
     return (
@@ -116,7 +116,7 @@ const FileWithoutText: FC<FileWithoutTextProps> = ({
     );
 
   // While the next file loads this is still the last one.
-  if (isPlaceholder) return <CodeFileSkeleton label="Opening the file" />;
+  if (isPlaceholder) return <CodeFileSkeleton label="Opening the file" editor />;
 
   // The rest of a big file, which only the editor can hold, and it's a lot to send for a preview.
   return (
@@ -146,7 +146,7 @@ const LargeCodeFile: FC<LargeCodeFileProps> = ({
 }) => {
   const file = useQuery(codeLargeFileOptions(folder, path, stamp));
 
-  if (file.isPending) return <CodeFileSkeleton label="Opening the file" />;
+  if (file.isPending) return <CodeFileSkeleton label="Opening the file" editor />;
 
   if (!file.data)
     return (
@@ -230,7 +230,16 @@ const ReadableCodeFile: FC<ReadableCodeFileProps> = ({
         />
       </div>
     )}
-    <Suspense fallback={<CodeFileSkeleton label="Loading the code view" />}>
+    {/* Under the actions row a preview already shows, so only its lines. */}
+    <Suspense
+      fallback={
+        editor ? (
+          <CodeFileSkeleton label="Loading the code view" editor />
+        ) : (
+          <PreviewLinesSkeleton label="Loading the code view" />
+        )
+      }
+    >
       <FileSurface
         folder={folder}
         file={file}
@@ -254,7 +263,7 @@ const FileSurface: FC<FileSurfaceProps> = ({ folder, file, isPlaceholder, editor
 
   // While the next file loads this is still the last one, and it might be from another folder, so
   // it mustn't open under this one's name.
-  if (editor && isPlaceholder) return <CodeFileSkeleton label="Opening the file" />;
+  if (editor && isPlaceholder) return <CodeFileSkeleton label="Opening the file" editor />;
 
   // Commenting doesn't depend on editing, so with editing off this is the same editor, read-only.
   if (editor)

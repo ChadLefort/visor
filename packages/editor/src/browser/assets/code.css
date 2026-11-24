@@ -599,58 +599,12 @@
   }
 }
 
-/* A file on its way, in CodeMirror's face, line height and gutter, filling the editor. */
-.code-editor-skeleton-lines {
-  flex: 1;
-  padding: 4px 0;
+.code-file-skeleton {
   overflow: hidden;
-  font: 14px / 23px var(--mono);
-}
-
-.code-editor-skeleton-line {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
-  align-items: center;
-  height: 23px;
-  padding-right: var(--space-3);
-}
-
-.code-editor-skeleton-line > :last-child {
-  display: flex;
-  min-width: 0;
-  padding-left: 6px;
-}
-
-.code-editor-skeleton-number {
-  padding-right: 38px;
-  color: var(--dim);
-  text-align: right;
 }
 
 .code-status > .code-editor-skeleton-facts {
   margin-left: auto;
-}
-
-/* The project's tree on its way, in Pierre's row height, inset and indent. */
-.code-tree-skeleton {
-  flex: 1;
-  padding: 6px var(--space-4);
-  overflow: hidden;
-  font: 14px var(--mono);
-}
-
-.code-tree-skeleton-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-}
-
-.code-tree-skeleton-chevron {
-  display: flex;
-  flex-shrink: 0;
-  justify-content: center;
-  width: 16px;
 }
 
 .file-editor-read-only {

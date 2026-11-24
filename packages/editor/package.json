@@ -10,6 +10,7 @@
     "./browser/memory": "./src/browser/memory.ts",
     "./browser/search": "./src/browser/search.ts",
     "./code-view/DiffSkeleton": "./src/code-view/DiffSkeleton.tsx",
+    "./code-view/CodeLinesSkeleton": "./src/code-view/CodeLinesSkeleton.tsx",
     "./code-view/TreeResize": "./src/code-view/TreeResize.tsx",
     "./code-view/assets/diff.css": "./src/code-view/assets/diff.css",
     "./code-view/assets/review-selection.css": "./src/code-view/assets/review-selection.css",

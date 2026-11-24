@@ -1,4 +1,4 @@
-import { CodeLinesSkeleton } from '@visor/editor/code-view/DiffSkeleton';
+import { CodeLinesSkeleton } from '@visor/editor/code-view/CodeLinesSkeleton';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
 

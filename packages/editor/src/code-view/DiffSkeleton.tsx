@@ -1,59 +1,9 @@
-import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
+import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import type { FC, ReactNode } from 'react';
 
+import { CodeLinesSkeleton } from './CodeLinesSkeleton';
+import { TreeSkeleton } from './TreeSkeleton';
 import './assets/diff.css';
-
-// A folder and its files, by depth, like the changed-file tree.
-const TREE = [0, 1, 2, 1, 2, 2];
-
-/** The file tree beside a diff or the code: folders and files stepping in by depth. */
-export const TreeSkeleton: FC = () => (
-  <div className="tree-skeleton">
-    {TREE.map((depth, index) => (
-      <div
-        // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Static skeleton rows.
-        key={index}
-        className="tree-skeleton-row"
-        style={{ ...wave(index), paddingLeft: `${12 + depth * 20}px` }}
-      >
-        <Bone width={14} height={14} className="bone-icon" />
-        <Bone width={`${60 - depth * 10}%`} />
-      </div>
-    ))}
-  </div>
-);
-
-// Code lines by indent and length, so the block reads as code rather than prose.
-const CODE = [
-  [0, 46],
-  [0, 0],
-  [0, 62],
-  [1, 48],
-  [1, 70],
-  [2, 38],
-  [1, 22],
-  [0, 8],
-  [0, 0],
-  [0, 54],
-];
-
-/** Lines of code with their numbers, in the code view's face and line height. */
-export const CodeLinesSkeleton: FC<{ lines?: number }> = ({ lines = CODE.length }) => (
-  <div className="code-lines-skeleton">
-    {range(lines).map((line) => {
-      const [indent = 0, width = 0] = CODE[line % CODE.length] ?? [];
-
-      return (
-        <div key={line} className="code-line-skeleton" style={wave(line)}>
-          <span className="code-line-skeleton-number">{line + 1}</span>
-          <span className="code-line-skeleton-text" style={{ paddingLeft: `${indent * 2}ch` }}>
-            {width > 0 && <Bone width={`${width}%`} />}
-          </span>
-        </div>
-      );
-    })}
-  </div>
-);
 
 const FileSkeleton: FC<{ index: number; lines: number }> = ({ index, lines }) => (
   <section className="diff-file-skeleton" style={wave(index * 4)}>
@@ -81,7 +31,7 @@ export const DiffSkeleton: FC<DiffSkeletonProps> = ({ label, tree = true, lead }
     {tree && (
       <>
         <div className="diff-file-tree-pane">
-          <TreeSkeleton />
+          <TreeSkeleton rows={6} />
         </div>
         <span />
       </>
