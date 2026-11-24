@@ -90,7 +90,7 @@ struct TerminalComposer: View {
     switch chosen {
     case .camera: takingPhoto = true
     case .photos: choosingPhotos = true
-    case .file, .link, nil: break
+    case .file, .link, .folder, nil: break
     }
 
     chosen = nil

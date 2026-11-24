@@ -12,6 +12,7 @@ struct NewChatComposer: View {
   @State private var links = NewChatDraft()
   @State private var linking = false
   @State private var attaching = false
+  @State private var choosingFolder = false
   @State private var images: [ImageAttachment] = []
   @State private var files: [UploadedFile] = []
   @State private var picking = false
@@ -51,9 +52,13 @@ struct NewChatComposer: View {
       isEnabled: app.compose != nil
     )
     .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy, value: app.compose != nil)
-    .attachmentPickers($attaching, images: $images, files: $files, client: app.client, link: { linking = true }) {
+    .attachmentPickers(
+      $attaching, images: $images, files: $files, client: app.client, link: { linking = true },
+      folder: (folder?.name, { choosingFolder = true })
+    ) {
       focused = true
     }
+    .sheet(isPresented: $choosingFolder, onDismiss: { focused = true }) { folderPicker }
     .sheet(isPresented: $linking, onDismiss: { focused = true }) {
       LinkPicker(offer: .own(app.dashboard?.todos ?? []), client: app.client, rules: links.rules) { choice, set in
         links.change(choice, set: set)
@@ -77,14 +82,13 @@ struct NewChatComposer: View {
 
   private var chips: some View {
     ComposerChips {
-      Menu {
-        Button("No folder") { folder = nil }
-
-        ForEach(app.dashboard?.projects ?? []) { project in
-          Button(project.name) { folder = project }
+      if let chosen = folder {
+        Button {
+          folder = nil
+        } label: {
+          ChipLabel(chosen.name, systemImage: "xmark", active: true)
         }
-      } label: {
-        ChipLabel(folder?.name ?? "No folder", systemImage: "folder", active: folder != nil)
+        .accessibilityLabel("Remove folder \(chosen.name)")
       }
 
       ForEach(files) { file in
@@ -112,6 +116,26 @@ struct NewChatComposer: View {
       }
       .accessibilityLabel(current.map { "Model \($0.name), thinking \(thinking.rawValue)" } ?? "Choose a model")
     }
+  }
+
+  private var folderPicker: some View {
+    NavigationStack {
+      List {
+        Button("No folder") { pick(nil) }
+
+        ForEach(app.dashboard?.projects ?? []) { project in
+          Button(project.name) { pick(project) }
+        }
+      }
+      .navigationTitle("Folder")
+      .navigationBarTitleDisplayMode(.inline)
+    }
+    .presentationDetents([.medium, .large])
+  }
+
+  private func pick(_ project: Project?) {
+    folder = project
+    choosingFolder = false
   }
 
   private var current: ModelOption? { model ?? app.catalog.defaultModel }

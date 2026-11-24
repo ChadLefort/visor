@@ -4,9 +4,11 @@ import SwiftUI
 import VisorKit
 
 struct AttachmentSheet: View {
-  enum Choice { case camera, photos, file, link }
+  enum Choice { case camera, photos, file, link, folder }
 
   var choices: Set<Choice> = [.camera, .photos, .file, .link]
+  /// The folder a new chat starts in, for a sheet that offers to change it.
+  var folder: String?
   let choose: (Choice) -> Void
 
   var body: some View {
@@ -29,6 +31,12 @@ struct AttachmentSheet: View {
         if choices.contains(.link) {
           Section {
             option("Link", detail: "A ticket, pull request, todo or event", systemImage: "link") { choose(.link) }
+          }
+        }
+
+        if choices.contains(.folder) {
+          Section {
+            option("Folder", detail: folder ?? "No folder", systemImage: "folder") { choose(.folder) }
           }
         }
       }
@@ -277,10 +285,12 @@ extension View {
   /// `images` and `files`, then calls `added`; a link, which `link` opens.
   func attachmentPickers(
     _ attaching: Binding<Bool>, images: Binding<[ImageAttachment]>, files: Binding<[UploadedFile]>,
-    client: VisorClient?, link: @escaping () -> Void, added: @escaping () -> Void = {}
+    client: VisorClient?, link: @escaping () -> Void, folder: (name: String?, pick: () -> Void)? = nil,
+    added: @escaping () -> Void = {}
   ) -> some View {
     modifier(
-      AttachmentPickers(attaching: attaching, images: images, files: files, client: client, link: link, added: added))
+      AttachmentPickers(
+        attaching: attaching, images: images, files: files, client: client, link: link, folder: folder, added: added))
   }
 }
 
@@ -291,6 +301,7 @@ private struct AttachmentPickers: ViewModifier {
   @Binding var files: [UploadedFile]
   let client: VisorClient?
   let link: () -> Void
+  let folder: (name: String?, pick: () -> Void)?
   let added: () -> Void
   @State private var chosen: AttachmentSheet.Choice?
   @State private var picked: [PhotosPickerItem] = []
@@ -302,7 +313,10 @@ private struct AttachmentPickers: ViewModifier {
     content
       // The picker opens once this sheet has gone, since one sheet can't open over another.
       .sheet(isPresented: $attaching, onDismiss: openChosen) {
-        AttachmentSheet { choice in
+        AttachmentSheet(
+          choices: folder == nil ? [.camera, .photos, .file, .link] : [.camera, .photos, .file, .link, .folder],
+          folder: folder?.name
+        ) { choice in
           chosen = choice
           attaching = false
         }
@@ -343,6 +357,7 @@ private struct AttachmentPickers: ViewModifier {
     case .photos: choosingPhotos = true
     case .file: choosingFiles = true
     case .link: link()
+    case .folder: folder?.pick()
     case nil: break
     }
 
