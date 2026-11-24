@@ -22,7 +22,14 @@ import '@visor/ui/assets/styles/components.css';
 // stand-in for the app's navigation sheet on a phone.
 const App = () => {
   const folders = useQuery(codeFoldersOptions);
-  const [search, setSearch] = useState<CodeViewSearch>({});
+
+  // `?file` opens on that file, as a link to it would.
+  const [search, setSearch] = useState<CodeViewSearch>(() => {
+    const file = new URLSearchParams(location.search).get('file');
+
+    return file ? { file } : {};
+  });
+
   const isMobile = useIsMobile();
 
   return (
