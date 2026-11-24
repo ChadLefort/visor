@@ -12,6 +12,17 @@ public enum MediaKind: String, Sendable, CaseIterable {
   }
 }
 
+extension MediaKind {
+  /// A clip's length as a player writes it: "0:07", "12:30" or "1:02:03".
+  public static func clock(_ seconds: Double) -> String {
+    let total = seconds.isFinite ? max(0, Int(seconds.rounded())) : 0
+    let (hours, minutes, rest) = (total / 3600, total % 3600 / 60, total % 60)
+
+    return hours > 0
+      ? String(format: "%d:%02d:%02d", hours, minutes, rest) : String(format: "%d:%02d", minutes, rest)
+  }
+}
+
 extension UploadedFile.Listed {
   public var kind: MediaKind { MediaKind(name: name) }
 

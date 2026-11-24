@@ -68,6 +68,8 @@ struct ComposerCard<Chips: View>: View {
   let canSend: Bool
   var working = false
   let attach: () -> Void
+  /// What's attached, in the card's top row.
+  var tray: AttachmentTray?
   /// The model, rings and the like, in the card's bottom row as the web's composer has them.
   let chips: Chips?
   let send: () -> Void
@@ -78,6 +80,8 @@ struct ComposerCard<Chips: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
+      if let tray { tray.padding(.top, 4) }
+
       TextField(
         placeholder, text: $text, selection: $selection, prompt: Text(placeholder).foregroundStyle(Palette.dim),
         axis: .vertical
@@ -91,7 +95,7 @@ struct ComposerCard<Chips: View>: View {
         fieldWidth = $0
       }
       .padding(.horizontal, 6)
-      .padding(.top, 12)
+      .padding(.top, tray == nil ? 12 : 4)
       .padding(.bottom, 4)
       // Focusing sets the caret for the first time, which isn't the owner moving it.
       .onChange(of: selection) { before, _ in
@@ -155,11 +159,12 @@ struct ComposerCard<Chips: View>: View {
 extension ComposerCard where Chips == EmptyView {
   init(
     text: Binding<String>, focused: FocusState<Bool>.Binding, placeholder: String, mode: ComposerMode = .message,
-    dictation: Dictation, canSend: Bool, attach: @escaping () -> Void, send: @escaping () -> Void
+    dictation: Dictation, canSend: Bool, attach: @escaping () -> Void, tray: AttachmentTray? = nil,
+    send: @escaping () -> Void
   ) {
     self.init(
       text: text, focused: focused, placeholder: placeholder, mode: mode, dictation: dictation, canSend: canSend,
-      attach: attach, chips: nil, send: send)
+      attach: attach, tray: tray, chips: nil, send: send)
   }
 }
 

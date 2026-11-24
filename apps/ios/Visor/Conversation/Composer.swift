@@ -147,8 +147,6 @@ struct Composer: View {
       }
     }
 
-    if !images.isEmpty { AttachedImages(images: $images) }
-
     if !files.isEmpty {
       ComposerChips {
         ForEach(files) { file in
@@ -168,8 +166,16 @@ struct Composer: View {
 
     return ComposerCard(
       text: $text, focused: focused, placeholder: placeholder, mode: shell ? .shell : .message, dictation: dictation,
-      canSend: canSend, working: model.working, attach: { attaching = true },
+      canSend: canSend, working: model.working, attach: { attaching = true }, tray: tray,
       chips: shell || model.agent != nil ? chips : nil, send: submit, stop: model.stopTurn)
+  }
+
+  private var tray: AttachmentTray? {
+    guard !images.isEmpty else { return nil }
+
+    return AttachmentTray(
+      items: images.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
+      remove: { images.remove(at: $0) })
   }
 
   @ViewBuilder private var chips: some View {

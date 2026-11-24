@@ -11,6 +11,16 @@ import Testing
   #expect(MediaKind(name: "README") == .document)
 }
 
+@Test func aClipsLengthReadsAsAPlayerWritesIt() {
+  #expect(MediaKind.clock(0) == "0:00")
+  #expect(MediaKind.clock(7.4) == "0:07")
+  #expect(MediaKind.clock(59.6) == "1:00")
+  #expect(MediaKind.clock(750) == "12:30")
+  #expect(MediaKind.clock(3723) == "1:02:03")
+  #expect(MediaKind.clock(-3) == "0:00")
+  #expect(MediaKind.clock(.nan) == "0:00")
+}
+
 @Test func onlyPicturesOnThisMachineLoad() {
   #expect(LocalImage.source("/tmp/front door+1.png") == "/api/local-image?path=%2Ftmp%2Ffront%20door%2B1.png")
   #expect(LocalImage.source("file:///tmp/a%20b.jpg") == "/api/local-image?path=%2Ftmp%2Fa%20b.jpg")
