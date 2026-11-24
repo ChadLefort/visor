@@ -1,7 +1,7 @@
-// Two fixture sites for the iPhone app's site browser: a signed-in web client and the API it calls
-// at its own address on the computer, a `.localhost` name a phone can't reach, as a client behind a
-// dev proxy does. The API lets in only the client's own origin, with credentials, and signs the page
-// in with a JSON post and a cookie of its own, which takes a preflight.
+// Two fixture sites for the iPhone app's site browser: a signed-in web client and its API at a
+// `.localhost` address a phone can't reach, as behind a dev proxy. The API lets in only the
+// client's origin, with credentials, and signs the page in with a JSON post and a cookie, which
+// takes a preflight.
 import type { DevServer } from '@/server/browser/dev-servers';
 
 const SESSION = 'chamber-session';

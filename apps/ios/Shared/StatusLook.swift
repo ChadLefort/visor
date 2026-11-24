@@ -24,9 +24,8 @@ struct SurfaceColors {
       teal: Palette.teal, track: Palette.panelDark, button: Palette.panelLight, onAccent: Palette.onAccent)
   }
 
-  /// For what's drawn on black: the Dynamic Island, which stays black on every theme, and StandBy. A
-  /// dark theme's own colours read there; a light theme's text and muted are dark, so they give way to
-  /// One Dark's, and its hues are lifted toward white.
+  /// For what's drawn on black (Dynamic Island, StandBy): a light theme's dark text and muted give
+  /// way to One Dark's, and hues are lifted toward white.
   static var onBlack: SurfaceColors {
     let light = ThemeStore.shared.theme.light
     let lifted = { (color: Color) in light ? color.mix(with: .white, by: 0.45) : color }

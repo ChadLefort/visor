@@ -325,6 +325,7 @@ public struct ProviderUsage: Decodable, Sendable, Hashable {
   public let state: String
   public let providerId: String?
   public let account: Account?
+  /// None from a Visor too old to say.
   public let primary: Meter?
 
   /// Whether Visor can read this provider's usage at all.

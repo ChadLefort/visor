@@ -3,6 +3,7 @@ import Foundation
 public struct Site: Codable, Sendable, Hashable, Identifiable {
   public let id: String
   public let title: String
+  /// Nil once it stopped.
   public let address: URL?
   /// Its address on Visor's computer, like `http://localhost:5173`, which the phone shows but can't reach.
   public let localUrl: String
@@ -35,6 +36,7 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
   /// apps/app/src/server/sites/mirror.ts.
   static let ticket = "visor-site-ticket"
 
+  /// Never carries a sign-in ticket.
   public func shareable(_ page: URL) -> URL {
     var clean = page
 
@@ -95,7 +97,7 @@ extension Site {
       || Self.isPrivateIPv4(host)
   }
 
-  private static func isPrivateIPv4(_ host: String) -> Bool {
+  static func isPrivateIPv4(_ host: String) -> Bool {
     let parts = host.split(separator: ".", omittingEmptySubsequences: false)
     // Each part a plain number, as the server's URL parser leaves one: no leading zero, at most 255.
     let numbers = parts.compactMap { part -> Int? in
@@ -124,9 +126,8 @@ extension Site {
       id: id, title: title, address: address, localUrl: localUrl, running: running, icon: icon, owner: owner)
   }
 
-  /// Where the phone opens `url` when it's on one of these sites, at the address the phone reaches it by
-  /// or at its own address on Visor's computer: the site's address now, ticket and all, at `url`'s
-  /// page. Nil for anything else, which opens as it is.
+  /// Where the phone opens `url` when it's on one of these sites, at its own or Visor's address,
+  /// with the site's current ticket. Nil for anything else.
   public static func listed(_ url: URL, in sites: [Site]) -> (site: Site, address: URL)? {
     for site in sites where site.running {
       guard let address = site.address else { continue }
@@ -159,9 +160,8 @@ extension URL {
   /// The host and any port, as a site's address reads without its scheme.
   public var hostAndPort: String { (host() ?? "") + (port.map { ":\($0)" } ?? "") }
 
-  /// This address at another one's page: its path, query and fragment, with this one's query first.
-  /// What this one's query names replaces the page's, so a site's fresh ticket takes the place of the
-  /// one an older address carried instead of joining it.
+  /// This address at another one's page: its path, query and fragment, with this one's query first;
+  /// this one's query replaces the page's, so a fresh ticket replaces an older one.
   public func page(of url: URL) -> URL {
     guard
       var parts = URLComponents(url: self, resolvingAgainstBaseURL: false),
@@ -265,6 +265,7 @@ public struct RecentSite: Codable, Sendable, Hashable, Identifiable {
 }
 
 extension [RecentSite] {
+  /// Never an API or another Visor; one not known yet lists unless its page is another Visor's.
   public var apps: [Site] { filter { $0.kind == .app || ($0.kind == nil && !$0.site.isVisor) }.map(\.site) }
 }
 

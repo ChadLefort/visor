@@ -40,6 +40,7 @@ public struct HomeWeather: Decodable, Sendable, Hashable {
 }
 
 extension VisorClient {
+  /// Nil while Home Assistant isn't set up.
   public func weather() async throws -> HomeWeather? {
     nonisolated struct Reading: Decodable { let weather: HomeWeather? }
 

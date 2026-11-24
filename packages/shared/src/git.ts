@@ -29,6 +29,7 @@ export const GIT_CHANGES = [
   'conflicted',
 ] as const;
 
+/** Line counts are missing for binary and untracked files. */
 export const GitFileChangeSchema = z.object({
   path: z.string(),
   oldPath: z.optional(z.string()),
@@ -61,7 +62,9 @@ export const GitOperationSchema = z.object({
 export type GitOperation = z.infer<typeof GitOperationSchema>;
 
 export const GitStatusSchema = z.object({
+  /** Null when HEAD is detached. */
   branch: z.nullable(z.string()),
+  /** Null before the first commit. */
   head: z.nullable(z.string()),
   /** The repository's default branch: origin's, else a local main or master. */
   defaultBranch: z.nullable(z.string()),
@@ -430,6 +433,7 @@ export const GitActionResultSchema = z.discriminatedUnion('outcome', [
 
 export type GitActionResult = z.infer<typeof GitActionResultSchema>;
 
+/** A missing side means the ref didn't exist then. */
 export const GitRefMoveSchema = z.object({
   ref: z.string(),
   before: z.optional(z.string()),

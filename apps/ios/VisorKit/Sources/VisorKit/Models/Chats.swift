@@ -168,6 +168,7 @@ extension VisorClient {
     return try await get("/api/tools", as: Tools.self).gh
   }
 
+  /// Answers 404 until a photo is set.
   public func profilePhoto() async throws -> Data { try await download("/api/profile/photo") }
 
   public func usage() async throws -> [ProviderUsage] { try await get("/api/usage") }

@@ -5,9 +5,8 @@ import { join } from 'node:path';
 
 import config from '../electrobun.config';
 
-// The stage builds the window from a copy of the workspace whose node_modules link back to the
-// checkout, so a package bundled into the window's code would carry the checkout's path in Bun's
-// comment naming its source. Packages the window needs stay external, as the config declares.
+// The stage's workspace copy links node_modules to the checkout, so a bundled package would carry
+// the checkout's path into Bun's source comment.
 test("the window's code bundles no installed package", async () => {
   const outdir = await mkdtemp(join(tmpdir(), 'visor-window-bundle-'));
 

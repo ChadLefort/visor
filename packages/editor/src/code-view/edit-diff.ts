@@ -32,9 +32,9 @@ const readablePatch = (patch: string | undefined) => {
 const lines = (text: string) => (text.endsWith('\n') ? text : `${text}\n`);
 
 /**
- * The diffs an edit draws, as Pierre takes them, the same on the server that colors them and in the
- * page that shows them: the tool's patch, with the file's own line numbers, or for failed edits and
- * calls made before patches were kept, each replacement's text against what it wrote.
+ * The diffs an edit draws, the same on the server that colors them and in the page that shows
+ * them: the tool's patch, or each replacement's text for failed edits and calls made before
+ * patches were kept.
  */
 export const editDiffViews = ({ path, edits, patch, theme, themeType }: EditDiffInput) => {
   const syntax = { theme, themeType };

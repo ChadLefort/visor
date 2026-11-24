@@ -44,6 +44,7 @@ public struct GitOperation: Decodable, Sendable, Hashable {
 }
 
 public struct GitStatus: Decodable, Sendable, Hashable {
+  /// Nil when HEAD is detached.
   public let branch: String?
   public let head: String?
   public let defaultBranch: String?
@@ -384,6 +385,7 @@ extension VisorClient {
     try await git(\.ask, target, body: GitAskBody(intent: intent, commit: commit))
   }
 
+  /// Up to 50 hashes at once.
   public func gitResolve(_ target: GitTarget, _ hashes: [String]) async throws -> GitResolved {
     nonisolated struct Body: Encodable { let hashes: [String] }
 

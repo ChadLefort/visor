@@ -92,8 +92,6 @@ type Start = Awaited<ReturnType<typeof start>>;
 
 const fastest = (starts: Start[], key: keyof Start) => Math.min(...starts.map((each) => each[key]));
 
-/**
- */
 const startsInNewHome = async (port: number, later: number) => {
   // A short path, since the profile's control socket must fit the system's limit.
   const scratch = await realpath(await mkdtemp('/tmp/visor-bench-backend-'));
@@ -112,9 +110,8 @@ const startsInNewHome = async (port: number, later: number) => {
 };
 
 /**
- * The backend's cold start: first starts, each in a new home, and later starts in one of them. The
- * fastest of each is the start, since other work on the machine, like files not read since the
- * build, only ever slows one.
+ * The backend's cold start: first starts in new homes and later starts in one of them. The fastest
+ * of each counts, since other work only slows a start.
  */
 export const measureBackend = async (): Promise<Metric[]> => {
   const port = freePort();

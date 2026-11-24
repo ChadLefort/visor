@@ -63,8 +63,8 @@ const amountOf = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
 
 /**
- * Extra usage's spend this month against its monthly limit, in the account's currency. Anthropic
- * counts both in the currency's minor units, so they're scaled by its decimal places.
+ * Extra usage's spend this month against its monthly limit, in the account's currency; Anthropic
+ * counts both in minor units.
  */
 const extraUsageAmount = (
   bucket: Record<string, unknown>,
@@ -122,8 +122,8 @@ const utilizationOf = (bucket: Record<string, unknown>) =>
     : null;
 
 /**
- * The plan's windows, and extra usage while it's switched on, with what it has cost, which gives
- * its share when Anthropic leaves that out.
+ * The plan's windows, and extra usage while it's on, whose cost gives its share when Anthropic
+ * leaves that out.
  */
 const extractAnthropicBuckets = (data: Record<string, unknown>) => {
   const buckets: AnthropicBucket[] = [];

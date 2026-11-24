@@ -41,8 +41,8 @@ export const apiHeaders = createMiddleware(async (c, next) => {
 
 /**
  * Expected route errors return their public status and message. An unexpected one answers a fixed
- * message and logs its kind and where it came from, never its message, which can hold a query's
- * parameters. A native failure, like a spawn's, names itself by its code and call instead.
+ * message and logs only its kind and origin, since its message can hold query parameters; a native
+ * failure names itself by code and call.
  */
 export const failure: ErrorHandler = (error, c) => {
   const { status, ...response } = publicFailure(error);

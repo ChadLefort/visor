@@ -1,7 +1,6 @@
 /**
- * Moves this realm's clock `offset` ms from the real one, still ticking with it: `Date.now()`,
- * `new Date()` and `Date()` read the moved time, and a date made from a given time is that time.
- * It refers to nothing outside itself, so a page can run it as an init script too.
+ * Moves this realm's clock `offset` ms from the real one, still ticking. Refers to nothing outside
+ * itself, so a page can run it as an init script.
  */
 export const moveClock = (offset: number) => {
   const RealDate = globalThis.Date;

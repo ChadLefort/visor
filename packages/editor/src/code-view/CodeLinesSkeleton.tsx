@@ -43,8 +43,8 @@ const CODE: readonly (readonly [number, number])[] = [
 ];
 
 /**
- * Lines of code with their numbers in the code view's face. `lines` of them, or, in the editor's
- * line height and gutter, as many as fill the window.
+ * Lines of code with numbers in the code view's face: `lines` of them, or as many as fill the
+ * window.
  */
 export const CodeLinesSkeleton: FC<{ lines?: number }> = ({ lines }) => (
   <div className="code-lines-skeleton" data-fill={lines === undefined || undefined}>

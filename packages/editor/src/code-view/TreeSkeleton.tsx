@@ -36,8 +36,8 @@ const TREE: readonly (readonly [number, boolean, number])[] = [
 ];
 
 /**
- * A file tree on its way: folders and their files a few levels deep, at the tree's row height and
- * indent. `rows` of them, or as many as fill the window.
+ * A file tree on its way, at the tree's row height and indent: `rows` of them, or as many as fill
+ * the window.
  */
 export const TreeSkeleton: FC<{ rows?: number }> = ({ rows = rowsToFill(TREE_ROW) }) => (
   <div className="tree-skeleton">

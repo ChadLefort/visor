@@ -3,9 +3,9 @@ import Foundation
 import Network
 import Observation
 
-/// Another Visor sharing on this network, as its Bonjour advert describes it, read as `foundFrom` in
-/// `packages/shared/src/sharing-adverts.ts` reads one. Nothing here is trusted: signing in checks the
-/// address, and its certificate authority against `caHash`.
+/// Another Visor sharing on this network, as its Bonjour advert describes it (`foundFrom` in
+/// `packages/shared/src/sharing-adverts.ts`). Nothing here is trusted: signing in checks the
+/// address and the CA against `caHash`.
 public struct NearbyVisor: Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String

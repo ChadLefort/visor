@@ -6,8 +6,8 @@ import {
 import * as z from 'zod/mini';
 
 /**
- * How long a reported nonce stays burned, and how long a flood keeps the host quiet. It outlasts
- * the backend's wait, so no check still waiting can hear from a second view.
+ * How long a reported nonce stays burned and a flood keeps the host quiet; it outlasts the
+ * backend's wait, so no waiting check hears from a second view.
  */
 export const PANE_SEEN_KEEP_MS = PANE_CHECK_WAIT_MS + 7000;
 
@@ -71,8 +71,8 @@ const createReporter = (report: (seen: PaneSeen) => Promise<void>) => {
 };
 
 /**
- * The views the window has made and the check addresses they try. Only the first view a nonce is
- * seen from is reported, with the partition the view was made with.
+ * The views the window has made and the check addresses they try; only the first view a nonce is
+ * seen from is reported.
  */
 export const createPaneViews = ({
   home,

@@ -281,8 +281,6 @@ const PROVIDER_ICONS: ProviderMark[] = [
   { match: /^pi$/, name: 'Pi', sample: 'pi', Icon: PiIcon },
 ];
 
-/**
- */
 export const PROVIDER_MARKS = PROVIDER_ICONS.map(({ match, name, sample }) => ({
   pattern: match.source,
   name,

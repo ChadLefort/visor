@@ -1,5 +1,4 @@
-/// The rail as Settings, Sidebar arranges it, ported from `packages/shared/src/views.ts`: the web's
-/// views and the phone's own places in the owner's order, split into groups by dividers.
+/// The rail as Settings, Sidebar arranges it, ported from `packages/shared/src/views.ts`;
 /// `rail.fixtures.json` holds both to the same cases.
 public enum Rail {
   /// A view as the rail lists it: always on when it's locked, and offered only where what it reads is.

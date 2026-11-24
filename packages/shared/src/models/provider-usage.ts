@@ -106,8 +106,6 @@ export const PROVIDER_USAGE_LABELS = {
 /** The most limits one account reports. */
 export const PROVIDER_USAGE_MAX_LIMITS = 32;
 
-/**
- */
 export const PROVIDER_USAGE_CREDENTIAL_SOURCES = [
   'pi-oauth',
   'claude-code',

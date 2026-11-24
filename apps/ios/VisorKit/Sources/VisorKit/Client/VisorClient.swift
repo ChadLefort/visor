@@ -420,9 +420,8 @@ struct SharingAuthority: Decodable {
 }
 
 extension VisorClient {
-  /// The authority behind this Visor's and its linked group's LAN certificates, asked over this
-  /// signed-in connection, for a phone that signed in through an address it trusts already. A linked
-  /// instance's LAN address and the sites Visor mirrors carry certificates only it vouches for.
+  /// The authority behind the LAN certificates of this Visor and its linked group, for a phone
+  /// signed in through an address it already trusts.
   public func groupAuthority() async throws -> Data? {
     try await get("/api/sharing/authority", as: SharingAuthority.self).verified()
   }

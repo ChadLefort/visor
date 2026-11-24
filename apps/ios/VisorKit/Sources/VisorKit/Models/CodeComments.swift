@@ -13,9 +13,8 @@ public struct CodeConversation: Codable, Sendable, Hashable, Identifiable {
   }
 }
 
-/// A comment thread in the editor or a diff, as its page reports it (`code/phone-comments.ts`):
-/// one the owner sent, or one the agent left, with what's been said under it since. The page names
-/// it and says whether the owner can answer in it.
+/// A comment thread in the editor or a diff, as its page reports it (`code/phone-comments.ts`): the
+/// owner's or the agent's, with what's been said under it.
 public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
   public struct Reply: Decodable, Sendable, Hashable, Identifiable {
     public let id: String

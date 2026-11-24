@@ -253,9 +253,8 @@ export const iosContract = () =>
       reviewerStates: GithubReviewerSchema.shape.state.options,
       pullReviews: PULL_REVIEWS,
       shimmer: WORKING_SHIMMER,
-      // What the app reads for itself before any Visor answers: the badges a nearby one may advertise,
-      // the buttons on each kind of notification the server sends, and where generate_image says it
-      // saved a picture.
+      // What the app reads for itself before any Visor answers: nearby badges, notification
+      // buttons, and where generate_image says it saved a picture.
       instanceIcons: INSTANCE_ICONS,
       notifications: { actions: APNS_ACTIONS, categories: APNS_CATEGORIES },
       savedImage: pattern(SAVED_IMAGE),

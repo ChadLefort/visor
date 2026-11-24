@@ -7,9 +7,9 @@ import type { RemoteImage } from '@/server/images/remote-image';
 
 const SECRET = 'demo-avatar-secret';
 
-// GitHub accounts, with made-up ids, for the demo's authors: Chell and Doug have pictures and Cave
-// has none, so the Git panel shows both a picture and a monogram. Their commits keep their emails,
-// so the demo history's ids stay what the web's and the iPhone's tests name.
+// GitHub accounts with made-up ids: Chell and Doug have pictures and Cave has none, so the Git
+// panel shows both a picture and a monogram. Commits keep their emails so the history's ids stay
+// what the web's and the iPhone's tests name.
 const ACCOUNTS = {
   'chell.johnson@aperture.example': 'u5001',
   'doug.rattmann@aperture.example': 'u5002',
@@ -72,9 +72,8 @@ const facePng = (account: number) => {
 };
 
 /**
- * The Git panel's author pictures for the demo, which never reaches GitHub: what GitHub would have
- * said about its authors, a secret to hash their emails under, and a drawn face for any account on
- * GitHub's avatar host, the same colour for the same account.
+ * The Git panel's author pictures for the demo, which never reaches GitHub: GitHub's answers, a
+ * secret to hash emails under, and a drawn face for any avatar-host account.
  */
 export const demoGitAvatars = () => ({
   secret: createMemorySecretRows({ 'git-avatars': SECRET })('git-avatars'),

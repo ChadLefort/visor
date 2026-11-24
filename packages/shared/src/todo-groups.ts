@@ -43,10 +43,8 @@ export const groupTodos = <T extends Groupable>(
 };
 
 /**
- * The todo a move goes before in the whole list, from a drop beside a row in one group. A drop
- * after a group's last row lands before whatever follows it in the list, so other groups keep their
- * order. Undefined when the todo would stay where it is, like a drop beside itself, so nothing is
- * sent.
+ * The todo a move goes before in the whole list, from a drop beside a row in one group. Undefined
+ * when the todo would stay where it is, so nothing is sent.
  */
 export const moveTarget = (
   order: readonly string[],

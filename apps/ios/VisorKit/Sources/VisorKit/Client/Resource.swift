@@ -1,10 +1,9 @@
 import Foundation
 import Observation
 
-/// Something a screen reads from Visor: what it read, why it couldn't, and reading it again, now, after
-/// a pause in typing or on an interval. A read that fails keeps what was shown, and one that's
-/// cancelled, like a screen that closed, changes nothing. Its problem shows on the screen, never as an
-/// alert, so a poll stays quiet.
+/// What a screen reads from Visor: the value, why it couldn't, and reading again after a typing
+/// pause or on an interval. A failed read keeps what was shown, a cancelled one changes nothing,
+/// and problems show on the screen, never as an alert.
 @MainActor
 @Observable
 public final class Resource<Value> {

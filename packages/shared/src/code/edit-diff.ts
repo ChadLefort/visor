@@ -6,8 +6,8 @@ import { SCHEMES, SYNTAX_THEMES } from '../appearance/themes';
 export const MAX_EDIT_DIFF_LENGTH = 100_000;
 
 /**
- * A Write or Edit call's diff as a conversation shows it, to draw in the viewer's theme: the tool's
- * patch when it kept one, else each replacement's text before and after.
+ * A Write or Edit call's diff, to draw in the viewer's theme: the tool's patch when it kept one,
+ * else each replacement's text.
  */
 export const EditDiffInputSchema = z.object({
   path: z.string().check(z.maxLength(4096)),
