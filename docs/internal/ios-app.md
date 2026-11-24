@@ -82,6 +82,14 @@ Keep Xcode's derived data outside the checkout while the demo runs, or its dev s
 - What Siri says is built in `VisorKit/Models/Siri.swift` and tested in `SiriTests.swift`. Spotlight's index (`Visor/Siri/Entities.swift`, `SpotlightIndex`) follows this phone's own Visor and empties on sign-out.
 - **Not done:** on-screen awareness, tool intents for the Siri AI preview (adding any takes App Shortcuts away from Siri) and `.system.searchInApp`.
 
+## Error reports
+
+- **Sentry's Cocoa SDK is linked into the app target only**, not VisorKit or the share extension, whose memory is tight. It's the one package the app takes from outside, since a crash reporter has to run in the process that crashes.
+- **Visor decides.** `GET /api/error-reports` answers `unavailable`, `blocked` (naming `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING`), `off` or `on` with the iPhone's address, and the app never reads its own environment or keeps an address. The switch in Settings, Error reports saves the `errorReports` setting through the same save as any switch, then asks again.
+- **The app remembers the last `on`** in `AppPreferences.errorReportsTarget`, and `ErrorReporting.resume()` starts Sentry from it at launch, so a crash while launching is reported. Any other answer closes Sentry and forgets it. Without an answer the app never starts it.
+- **Crashes and errors only.** `ErrorReporting.start` turns off sessions, performance tracing, app hangs, network tracking, failed-request capture, MetricKit, swizzling, breadcrumbs, screenshots and view hierarchies, and sends no personal data. There's no Swift scrub, because nothing is attached that needs one.
+- **Server failures are the one error it reports itself.** `VisorClient` calls `serverFailed` for an answer of 500 or more, with the status and the first part of its path, like `tickets`, and nothing that came back.
+
 ## Notifications and the Live Activity
 
 - **APNs goes through `node:http2`** (`apps/app/src/server/push/apns.ts`), since Bun's `fetch` doesn't speak HTTP/2 and fails with `Malformed_HTTP_Response`. The owner enters the `.p8` key, Key ID and Team ID in Settings, Notifications; `GET /api/push` only says `apns: true`. Tokens Apple answers 410 or `BadDeviceToken` for are dropped.

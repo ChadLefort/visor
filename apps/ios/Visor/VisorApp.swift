@@ -13,6 +13,7 @@ struct VisorApp: App {
     Fonts.styleTitles()
     Chrome.styleSegments()
     VisorIntents.handler = IntentHandler()
+    ErrorReporting.resume()
   }
 
   var body: some Scene {
@@ -29,6 +30,8 @@ struct VisorApp: App {
           #if DEBUG
             if DemoMode.server != nil { return }
           #endif
+
+          if let status = try? await app.client?.errorReports() { ErrorReporting.apply(status) }
 
           await Notifications.requestPermission()
           Notifications.watchActivityTokens(app)

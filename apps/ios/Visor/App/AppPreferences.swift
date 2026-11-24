@@ -20,4 +20,6 @@ enum AppPreferences {
   static let openFolders = "codeOpenFolders"
   /// The linked Visor on screen when the app last closed, by its address, which the app comes back to.
   static let shownInstance = "shownInstance"
+  /// The last answer Visor gave about error reports, kept so a crash while the app launches can still be reported.
+  static let errorReportsTarget = "errorReportsTarget"
 }

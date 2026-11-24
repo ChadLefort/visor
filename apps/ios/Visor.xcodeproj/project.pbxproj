@@ -14,6 +14,7 @@
 		5A1E00000000000000000052 /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000053 /* VisorKit */; };
 		5A1E00000000000000000051 /* VisorShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A1E00000000000000000050 /* VisorShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A1E0000000000000000006E /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E0000000000000000006D /* SnapshotTesting */; };
+		5A1E00000000000000000082 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000081 /* Sentry */; };
 		5A1E00000000000000000070 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = 5A1E0000000000000000006F /* Fixtures */; };
 /* End PBXBuildFile section */
 
@@ -163,6 +164,7 @@
 			files = (
 				5A1E0000000000000000000E /* VisorKit in Frameworks */,
 				5A1E00000000000000000040 /* TerminalCore in Frameworks */,
+				5A1E00000000000000000082 /* Sentry in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -253,6 +255,7 @@
 			packageProductDependencies = (
 				5A1E00000000000000000012 /* VisorKit */,
 				5A1E00000000000000000041 /* TerminalCore */,
+				5A1E00000000000000000081 /* Sentry */,
 			);
 			productName = Visor;
 			productReference = 5A1E00000000000000000006 /* Visor.app */;
@@ -393,6 +396,7 @@
 				5A1E00000000000000000023 /* XCLocalSwiftPackageReference "VisorKit" */,
 				5A1E00000000000000000042 /* XCLocalSwiftPackageReference "GhosttyVT" */,
 				5A1E0000000000000000006C /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
+				5A1E00000000000000000080 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 5A1E00000000000000000005 /* Products */;
@@ -881,6 +885,14 @@
 				version = 1.19.7;
 			};
 		};
+		5A1E00000000000000000080 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa";
+			requirement = {
+				kind = exactVersion;
+				version = 9.35.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -905,6 +917,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5A1E0000000000000000006C /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
 			productName = SnapshotTesting;
+		};
+		5A1E00000000000000000081 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A1E00000000000000000080 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

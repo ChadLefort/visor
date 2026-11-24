@@ -55,6 +55,17 @@ Packages are TypeScript source with no build step. Each has a README.
 - Only [`owned-store.ts`](../../apps/app/src/server/database/owned-store.ts) opens the app's SQLite file and holds its lock. Use Drizzle for app tables. Raw SQL is for migrations, connection setup and backups. Follow the [migration workflow](testing.md#database-migrations).
 - Reach Pi Durable's tables only through its APIs. Register tools and prompt sections in `apps/app/src/server/runtime/application.ts`. Seldom-used tools are deferred behind `tool_search`, with a prompt section saying they exist.
 
+### Error reports
+
+Reports are opt in and go to Sentry. [`apps/app/src/server/error-reports`](../../apps/app/src/server/error-reports) owns the decision, and `@visor/shared/error-reports` owns what clients are told and the scrub every report goes through.
+
+- `status.ts` is the one place that decides. The `errorReports` setting (local, unset is off) turns reports on, and `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` set to anything but empty, `0` or `false` turn them off whatever it says. `addresses.ts` holds Visor's own Sentry addresses for the server, web and iOS, which only a release build (a described build like `0.1.0 (abc123)`) uses. `VISOR_SENTRY_DSN_SERVER`, `_WEB` and `_IOS` replace them, and a run from source uses only those. Tests and development set none, so nothing sends.
+- `GET /api/error-reports` tells web and iOS `unavailable`, `blocked` (naming the variable), `off` or `on` with their own address. They never read the variables or keep an address. The page's `connect-src` names the web address's origin whenever reports could be on, so turning them on needs no reload.
+- Sentry's code loads only in `reporter.ts` and `web/error-reports/reporter.ts`, through a dynamic import once the answer is `on`, so a user who never opts in never loads it. The caller of `apply` names the loader, which keeps the Sentry import out of the Mac window's bundle. Don't import `@sentry/*` anywhere else.
+- Errors only: no tracing, profiling, sessions or breadcrumbs, no default integrations, and `beforeSend` runs `scrubReport`, which drops the request, user, machine name and breadcrumbs, masks home folder paths and secrets, and cuts messages short.
+- To report from a new place on the server, call `logger.error` or `logger.fatal` and put the `Error` in a property, like `{ error }`. The log sink sends the record's template and that `Error` only, never the message with its values filled in. Keep the `Error` out of the template if its message can hold content. Pi Durable's `onReport` and the API's error handler do this. In the web app, add a capture point in `web/error-reports/apply.ts`.
+- The iPhone app starts Sentry from the same answer. See [the iOS notes](ios-app.md#error-reports).
+
 ### Processes and safety
 
 - `Bun.spawn` and `Bun.which` default to Visor's startup environment and miss what the owner's shell loads later. Run commands through [`processes/capture.ts`](../../apps/app/src/server/processes/capture.ts) or pass `env: process.env`, and resolve executables with `Bun.which(name, { PATH: searchPath() })`.
