@@ -32,14 +32,7 @@ public struct SiteLoadFailure: Equatable, Sendable {
   public static func isLocal(_ host: String) -> Bool {
     let host = host.lowercased()
 
-    if host.hasSuffix(".local") { return true }
-
-    let parts = host.split(separator: ".").compactMap { Int($0) }
-
-    guard parts.count == 4 else { return false }
-
-    return parts[0] == 10 || (parts[0] == 172 && (16...31).contains(parts[1])) || (parts[0] == 192 && parts[1] == 168)
-      || (parts[0] == 169 && parts[1] == 254)
+    return host.hasSuffix(".local") || Site.isPrivateIPv4(host)
   }
 
   // With Local Network off, iOS turns a connection away before it leaves the phone: the path says
