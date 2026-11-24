@@ -26,6 +26,8 @@ const extras = (request: Request) => {
 
   if (pathname === '/api/capabilities') return Response.json(capabilities);
 
+  if (pathname === '/api/error-reports') return Response.json({ state: 'off' });
+
   return pathname.startsWith('/api/')
     ? Response.json({ error: 'Not here' }, { status: 404 })
     : undefined;
@@ -89,6 +91,13 @@ const CONTROLS: Control[] = [
     name: /^Brave/,
     on: false,
     failure: "Couldn't change the web search provider",
+  },
+  {
+    page: 'advanced',
+    role: 'switch',
+    name: /^Send error reports/,
+    on: false,
+    failure: "Couldn't turn on error reports",
   },
   {
     page: 'workflow',

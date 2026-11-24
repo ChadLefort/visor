@@ -58,6 +58,11 @@ const Devtools = import.meta.env.DEV
   ? lazy(() => import('@/web/devtools/Devtools').then((module) => ({ default: module.Devtools })))
   : undefined;
 
+// Its chunk loads after the page does, and fetches the SDK only once the server says reports are on.
+const ErrorReports = lazy(() =>
+  import('@/web/error-reports/ErrorReports').then((module) => ({ default: module.ErrorReports })),
+);
+
 // End-to-end tests wait for this before they click: effects run once React has hydrated the page.
 const markHydrated = () => {
   document.documentElement.dataset.hydrated = '';
@@ -92,6 +97,11 @@ const RootPage = () => {
         <TooltipInset value={tooltipInset}>
           <QueryClientProvider client={queryClient}>
             <ExtensionReceiver />
+            <ClientOnly>
+              <Suspense>
+                <ErrorReports />
+              </Suspense>
+            </ClientOnly>
             <ContextMenuProvider desktop={desktop}>
               {/* At the root so Settings, outside the workspace, walks history the same way. */}
               <DesktopHistory />
