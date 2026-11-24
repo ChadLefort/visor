@@ -1,7 +1,8 @@
+import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import type { GitTarget } from '@visor/shared/git';
 import { Input } from '@visor/ui/controls';
-import type { FC, RefObject } from 'react';
+import { type FC, type RefObject, useEffect, useEffectEvent, useState } from 'react';
 import {
   Autocomplete,
   Dialog,
@@ -11,7 +12,6 @@ import {
   Popover,
   SearchField,
   Text,
-  useFilter,
 } from 'react-aria-components';
 
 import { graphQuery, statusQuery } from './git-api';
@@ -33,11 +33,31 @@ export const CommitPicker: FC<CommitPickerProps> = ({
   onPick,
 }) => {
   const branch = useQuery(statusQuery(target)).data?.branch;
-  // This branch's own history, without main's newer commits or its upstream's.
-  const filters = branch ? { focus: branch, others: 'hide' as const } : {};
+  const [search, setSearch] = useState('');
+  const [term] = useDebouncedValue(search.trim(), { wait: 200 });
+
+  // This branch's own history, without main's newer commits or its upstream's, which the server
+  // searches by id, message or author, however far back the match is.
+  const filters = {
+    ...(branch ? { focus: branch, others: 'hide' as const } : {}),
+    ...(term ? { query: term } : {}),
+  };
+
   const commits = useInfiniteQuery({ ...graphQuery(target, filters), enabled: isOpen });
-  const rows = (commits.data?.pages ?? []).flatMap((page) => page.rows);
-  const { contains } = useFilter({ sensitivity: 'base' });
+  const pages = commits.data?.pages ?? [];
+  const loaded = pages.flatMap((page) => page.rows);
+  const found = term ? pages[0]?.search : undefined;
+  const rows = found ? found.matches.flatMap(({ row }) => loaded[row] ?? []) : loaded;
+  const unread = found?.matches.some(({ row }) => row >= loaded.length) ?? false;
+
+  const more = useEffectEvent(() => {
+    if (commits.hasNextPage && !commits.isFetchingNextPage) void commits.fetchNextPage();
+  });
+
+  // A match pages deep reads history until its row comes, as the graph's search does.
+  useEffect(() => {
+    if (unread) more();
+  }, [unread, loaded.length]);
 
   return (
     <Popover
@@ -48,7 +68,7 @@ export const CommitPicker: FC<CommitPickerProps> = ({
       className="run-actions-popover git-picker"
     >
       <Dialog aria-label="Compare against a commit" className="picker-dialog">
-        <Autocomplete filter={contains}>
+        <Autocomplete inputValue={search} onInputChange={setSearch}>
           <SearchField className="picker-search field-ring" aria-label="Search commits" autoFocus>
             <Input noPasswordManager placeholder="Search by SHA, message or author" />
           </SearchField>
@@ -58,7 +78,7 @@ export const CommitPicker: FC<CommitPickerProps> = ({
             onAction={(id) => onPick(String(id))}
             renderEmptyState={() => (
               <p className="picker-note">
-                {commits.isPending ? 'Reading commits…' : 'No commit matches.'}
+                {commits.isPending || unread ? 'Reading commits…' : 'No commit matches.'}
               </p>
             )}
           >
@@ -66,7 +86,7 @@ export const CommitPicker: FC<CommitPickerProps> = ({
               <ListBoxItem
                 key={row.id}
                 id={row.id}
-                textValue={`${row.short} ${row.subject} ${row.author.name}`}
+                textValue={`${row.id} ${row.subject} ${row.author.name}`}
                 className="git-commit-option"
               >
                 <span className="mono">{row.short}</span>
@@ -75,7 +95,9 @@ export const CommitPicker: FC<CommitPickerProps> = ({
               </ListBoxItem>
             ))}
             <ListBoxLoadMoreItem
-              onLoadMore={commits.hasNextPage ? () => void commits.fetchNextPage() : undefined}
+              onLoadMore={
+                commits.hasNextPage && !found ? () => void commits.fetchNextPage() : undefined
+              }
               isLoading={commits.isFetchingNextPage}
             />
           </ListBox>

@@ -330,17 +330,28 @@ test('the working diff reads every kind of file, in the checkout or a worktree, 
   expect(detached.started).toHaveLength(5);
 });
 
-test('against a commit, from that commit to the working tree; an id the checkout lacks is refused', async () => {
+test('against a commit, from that very commit to the working tree; an id the checkout lacks is refused', async () => {
   const repo = await stackedRepo();
-  const one = git(repo, 'rev-parse', '--short', 'PROJ-1-part-one');
+
+  // A commit off main that HEAD doesn't have, so where it meets HEAD isn't the commit itself.
+  git(repo, 'checkout', '-q', '-b', 'side', 'main');
+  await commit(repo, 'side.txt');
+  git(repo, 'checkout', '-q', 'PROJ-1-part-two');
+
+  const side = git(repo, 'rev-parse', 'side');
 
   await writeFile(join(repo, 'two.txt'), 'two, edited\n');
 
-  const diff = await readWorkspaceDiff(ticket(repo), commitScope(one));
+  const diff = await readWorkspaceDiff(ticket(repo), commitScope(side.slice(0, 9)));
 
-  expect(diff).toMatchObject({ available: true, scope: `commit:${one}` });
-  expect(diff.available && diff.base).toBe(git(repo, 'rev-parse', 'PROJ-1-part-one'));
-  expect(changed(diff)).toEqual(['two.txt']);
+  expect(diff).toMatchObject({ available: true, scope: `commit:${side.slice(0, 9)}`, base: side });
+  expect(changed(diff)).toEqual(['one.txt', 'two.txt']);
+
+  const patch = diff.available ? diff.patch : '';
+
+  // HEAD lacks the side commit's file, and the working tree's uncommitted edit is in.
+  expect(patch).toContain('--- a/side.txt\n+++ /dev/null');
+  expect(patch).toContain('+two, edited');
 
   expect(await readWorkspaceDiff(ticket(repo), commitScope('0123456789abc'))).toEqual({
     available: false,

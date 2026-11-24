@@ -1,8 +1,6 @@
 import { isNamedScope, scopeCommit } from '@visor/shared/diff-scopes';
 import { type DiffScope, type NamedDiffScope } from '@visor/shared/types';
 
-export const SCOPES: NamedDiffScope[] = ['working', 'branch', 'base'];
-
 export const DEFAULT_SCOPE: DiffScope = 'working';
 
 // Phones show the short label so the scopes, Files and Refresh share one row.

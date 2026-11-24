@@ -1,6 +1,6 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { QueryClient } from '@tanstack/react-query';
-import { isDiffScope } from '@visor/shared/diff-scopes';
+import { DIFF_SCOPES, isDiffScope } from '@visor/shared/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
 
 import { diffComposing, phoneCommentMethods, phoneThreads } from '@/web/code/phone-comments';
@@ -16,7 +16,7 @@ import { refreshDashboard } from '@/web/data/update-dashboard';
 
 import type { DiffComments } from './comment-diff-threads';
 import type { DiffSurface } from './DiffBrowser';
-import { DEFAULT_SCOPE, SCOPE_LABELS, SCOPES } from './scopes';
+import { DEFAULT_SCOPE, SCOPE_LABELS } from './scopes';
 
 type Changes = Omit<Extract<PhoneMessage, { type: 'changes' }>, 'type'>;
 
@@ -63,7 +63,7 @@ export const phoneDiff = (
   const review = held<Pick<DiffActions, 'sendReview'>>();
   let changes: Changes = {
     scope: DEFAULT_SCOPE,
-    scopes: SCOPES.map((id) => ({ id, label: SCOPE_LABELS[id].full })),
+    scopes: DIFF_SCOPES.map((id) => ({ id, label: SCOPE_LABELS[id].full })),
     files: [],
   };
 

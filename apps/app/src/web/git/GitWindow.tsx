@@ -24,6 +24,7 @@ import { ChatGitPanel, type ChatGitView } from './ChatGitPanel';
 import { CommitView } from './CommitView';
 import { CompareWithWorkingTree } from './compare-context';
 import { GraphView } from './GraphView';
+import { ScopePicker } from './ScopePicker';
 import '@visor/editor/code-view/assets/diff.css';
 import './assets/git.css';
 
@@ -46,6 +47,13 @@ const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
         fullScreen={fullScreen}
         scope={view.scope}
         onScope={(scope) => onView({ kind: 'diff', scope })}
+        scopePicker={
+          <ScopePicker
+            ticketKey={ticketKey}
+            scope={view.scope}
+            onScope={(scope) => onView({ kind: 'diff', scope })}
+          />
+        }
       />
     );
 

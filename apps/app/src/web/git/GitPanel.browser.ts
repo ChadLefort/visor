@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
 import { gitBackend } from './git-backend.fixture';
+import { hugeCommit } from './git-graph.fixture';
 
 const open = async (
   page: Page,
@@ -365,7 +366,8 @@ test('Against a commit picks one by search, shows its changes to read, and names
   const picker = page.getByRole('dialog', { name: 'Compare against a commit' });
 
   await expect(picker.getByRole('searchbox', { name: 'Search commits' })).toBeFocused();
-  await page.keyboard.type('81458c8');
+  // A whole id, pasted, finds it as its short one would.
+  await page.keyboard.type('81458c876d2f68388097650e47fcf4f15fa402c5');
   // Named by its message, with its id beside it.
   await expect(picker.getByRole('option')).toHaveCount(1);
   await expect(picker.getByRole('option')).toContainText('81458c8');
@@ -408,4 +410,24 @@ test("History's Compare with working tree opens Changes against that commit", as
   );
   await expect(panel(page).getByRole('button', { name: /Against 81458c8/ })).toBeVisible();
   await expect(page.locator('[data-item-path="src/banner.ts"]')).toBeVisible();
+});
+
+test("Against a commit finds one pages back by the server's search, reading history until it comes", async ({
+  page,
+  openFixture,
+}) => {
+  const backend = await open(page, openFixture, '?panel=chat', { huge: true });
+  const deep = hugeCommit(650);
+
+  await panel(page)
+    .getByRole('button', { name: /Working tree/ })
+    .click();
+  await page.getByRole('option', { name: 'Against a commit…' }).click();
+  await page.keyboard.type(deep.id);
+
+  const picker = page.getByRole('dialog', { name: 'Compare against a commit' });
+
+  await expect(picker.getByRole('option')).toHaveCount(1);
+  await expect(picker.getByRole('option')).toContainText(deep.id.slice(0, 7));
+  expect(backend.graphPages.some((search) => search.includes(`query=${deep.id}`))).toBe(true);
 });

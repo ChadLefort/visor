@@ -1,14 +1,14 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import { isNamedScope } from '@visor/shared/diff-scopes';
+import { DIFF_SCOPES, isNamedScope } from '@visor/shared/diff-scopes';
 import { type DiffScope, type NamedDiffScope } from '@visor/shared/types';
 import { Button, Segment } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { GitBranch, RefreshCw } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { type FC, type ReactNode, useState } from 'react';
 import { RadioGroup } from 'react-aria-components';
 
 import { sendToConversation } from '@/web/code/ask-agent';
@@ -20,7 +20,7 @@ import { useDiffComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';
 import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
-import { DEFAULT_SCOPE, scopeLabels, SCOPES } from './scopes';
+import { DEFAULT_SCOPE, SCOPE_LABELS, scopeLabels } from './scopes';
 import { usePhoneReview, useSendReview } from './send-review';
 import { useDiffThreads } from './useDiffThreads';
 import { useWorkspaceDiff } from './useWorkspaceDiff';
@@ -34,6 +34,8 @@ type DiffViewerProps = {
   /** The comparison, when the Git window's panel picks it too. */
   scope?: DiffScope;
   onScope?: (scope: DiffScope) => void;
+  /** What picks the comparison in place of the segments, like the Git window's dropdown. */
+  scopePicker?: ReactNode;
 };
 
 type WorkspaceDiff = ReturnType<typeof useWorkspaceDiff>;
@@ -45,6 +47,7 @@ export const DiffViewer: FC<DiffViewerProps> = ({
   file,
   fullScreen,
   phone,
+  scopePicker,
   ...picked
 }) => {
   const [own, setOwn] = useState(DEFAULT_SCOPE);
@@ -107,7 +110,9 @@ export const DiffViewer: FC<DiffViewerProps> = ({
           },
         }}
         ready={data?.available === true}
-        toolbar={<DiffScopeControls scope={scope} onScope={setScope} query={query} />}
+        toolbar={
+          <DiffScopeControls scope={scope} onScope={setScope} query={query} picker={scopePicker} />
+        }
         notices={<DiffNotices query={query} data={data} scope={scope} />}
         empty={
           data?.available && (
@@ -151,46 +156,47 @@ type DiffScopeControlsProps = {
   scope: DiffScope;
   onScope: (scope: DiffScope) => void;
   query: WorkspaceDiff;
+  picker?: ReactNode;
 };
 
-// A commit the Git panel compares against shows beside the named comparisons while it's picked.
-const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query }) => {
-  const shown: DiffScope[] = isNamedScope(scope) ? SCOPES : [...SCOPES, scope];
-
-  return (
-    <>
+// The named comparisons side by side, unless a picker that also takes a commit stands in for them.
+const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query, picker }) => (
+  <>
+    {picker ?? (
       <RadioGroup
         className="diff-tabs"
         aria-label="Compare changes"
         value={scope}
-        onChange={(value) => onScope(shown.find((option) => option === value) ?? DEFAULT_SCOPE)}
+        onChange={(value) =>
+          onScope(DIFF_SCOPES.find((option) => option === value) ?? DEFAULT_SCOPE)
+        }
       >
-        {shown.map((value) => (
+        {DIFF_SCOPES.map((value) => (
           <Segment
             key={value}
             className="diff-scope-option"
             value={value}
-            aria-label={scopeLabels(value).full}
+            aria-label={SCOPE_LABELS[value].full}
           >
-            <span className="diff-label">{scopeLabels(value).full}</span>
-            <span className="diff-label-short">{scopeLabels(value).short}</span>
+            <span className="diff-label">{SCOPE_LABELS[value].full}</span>
+            <span className="diff-label-short">{SCOPE_LABELS[value].short}</span>
           </Segment>
         ))}
       </RadioGroup>
-      <Button
-        className="button button-quiet diff-refresh"
-        onPress={() => {
-          void query.refetch();
-        }}
-        isDisabled={query.isFetching}
-        aria-label="Refresh diff"
-      >
-        <RefreshCw size={17} className={query.isFetching ? 'spin' : undefined} />
-        <span className="diff-label">Refresh</span>
-      </Button>
-    </>
-  );
-};
+    )}
+    <Button
+      className="button button-quiet diff-refresh"
+      onPress={() => {
+        void query.refetch();
+      }}
+      isDisabled={query.isFetching}
+      aria-label="Refresh diff"
+    >
+      <RefreshCw size={17} className={query.isFetching ? 'spin' : undefined} />
+      <span className="diff-label">Refresh</span>
+    </Button>
+  </>
+);
 
 type DiffNoticesProps = {
   query: WorkspaceDiff;
