@@ -110,3 +110,14 @@ private func action(_ body: JSONValue) throws -> RexAction {
   #expect(RexAction.popup("yazi").keyName == "popup:yazi")
   #expect(RexAction.command(.splitRight).keyName == "split-right")
 }
+
+@Test func picksTheSideOfARowNearestTheFinger() {
+  let row = CGSize(width: 360, height: 60)
+
+  #expect(RexDropSide(nearest: CGPoint(x: 20, y: 30), in: row) == .left)
+  #expect(RexDropSide(nearest: CGPoint(x: 340, y: 30), in: row) == .right)
+  // Measured as fractions, so a wide row's top and bottom halves aren't lost to its sides.
+  #expect(RexDropSide(nearest: CGPoint(x: 180, y: 5), in: row) == .top)
+  #expect(RexDropSide(nearest: CGPoint(x: 180, y: 55), in: row) == .bottom)
+  #expect(RexDropSide(nearest: CGPoint(x: 100, y: 30), in: .zero) == .left)
+}

@@ -68,24 +68,42 @@ final class RexListDrag {
   func dropped() { drops += 1 }
 }
 
+/// A row a dragged pane can land on: a tab, to split with the pane it shows, or a session, for a tab of
+/// its own.
+enum RexDropTarget {
+  case tab(RexSessions.Window, session: String)
+  case session(RexSessions.Session)
+
+  /// What `pane` does if let go at `point` in a row of `size`, if this row takes it.
+  func move(of pane: RexPaneDrag, at point: CGPoint, in size: CGSize) -> RexDropMove? {
+    switch self {
+    case .tab(let window, let session):
+      pane.anchor(in: window, of: session).map { .split(anchor: $0, side: RexDropSide(nearest: point, in: size)) }
+    case .session(let session):
+      pane.breaksOut(of: session) ? .breakOut : nil
+    }
+  }
+}
+
+enum RexDropMove: Equatable {
+  case split(anchor: String, side: RexDropSide)
+  case breakOut
+}
+
 extension View {
   /// Lets a pane, or a tab holding just one, be held and dragged onto another tab of its session. A
-  /// short hold still opens the row's menu. Its accessibility actions do the same as the drops.
+  /// hold that moves at once drags it; one held still opens the row's menu, whose moves do the same as
+  /// the drops, as its accessibility actions do.
   func rexPaneDraggable(
     _ pane: RexPaneDrag, title: String, window: RexSessions.Window, session: RexSessions.Session, drag: RexListDrag
   ) -> some View {
     modifier(RexPaneDraggable(pane: pane, title: title, window: window, session: session, drag: drag))
   }
 
-  /// A tab that takes a dragged pane of its session into a split with the pane it shows, on the side
-  /// of the row the pane is over.
-  func rexTabDrop(_ window: RexSessions.Window, in session: String, drag: RexListDrag) -> some View {
-    modifier(RexTabDrop(window: window, session: session, drag: drag))
-  }
-
-  /// A session's row, which takes a pane from one of its split tabs into a tab of its own.
-  func rexBreakOutDrop(_ session: RexSessions.Session, drag: RexListDrag) -> some View {
-    modifier(RexBreakOutDrop(session: session, drag: drag))
+  /// A row a dragged pane can land on, which shows where it would go, and what it would do, while the
+  /// pane is over it.
+  func rexDropRow(_ target: RexDropTarget, drag: RexListDrag) -> some View {
+    modifier(RexDropRow(target: target, drag: drag))
   }
 }
 
@@ -138,6 +156,7 @@ private struct RexPaneDraggable: ViewModifier {
         }
         .padding(10)
         .background(Palette.panel, in: .rect(cornerRadius: 12))
+        .contentShape(.dragPreview, .rect(cornerRadius: 12))
       }
       .onDragSessionUpdated { session in
         switch session.phase {
@@ -172,13 +191,14 @@ private struct RexPaneDraggable: ViewModifier {
   }
 }
 
-private struct RexTabDrop: ViewModifier {
+private struct RexDropRow: ViewModifier {
   @Environment(AppModel.self) private var app
-  let window: RexSessions.Window
-  let session: String
+  let target: RexDropTarget
   let drag: RexListDrag
   @State private var size = CGSize.zero
-  @State private var side: RexDropSide?
+  @State private var move: RexDropMove?
+  /// Which half of the row the finger is in, for the label to stay clear of the pane under it.
+  @State private var trailing = false
 
   func body(content: Content) -> some View {
     content
@@ -187,92 +207,93 @@ private struct RexTabDrop: ViewModifier {
       } action: {
         size = $0
       }
-      .overlay { if let side { RexDropHalf(side: side) } }
+      .overlay { if let move { RexDropMark(move: move, clear: trailing ? .leading : .trailing) } }
+      .dropDestination(for: RexPaneDrag.self) { items, dropping in
+        move = nil
+
+        guard let pane = items.first, let landing = target.move(of: pane, at: dropping.location, in: size) else {
+          return
+        }
+
+        drag.dropped()
+
+        switch landing {
+        case .split(let anchor, let side): app.rexMove(pane, onto: anchor, side: side)
+        case .breakOut: app.rexBreakOut(pane)
+        }
+      }
+      // Outside the drop destination, which is how it hears that destination's session.
       .onDropSessionUpdated { dropping in
         switch dropping.phase {
         case .entering, .active:
-          side = takes ? Self.side(at: dropping.location, in: size) : nil
-        default: side = nil
+          let now = drag.dragging.flatMap { target.move(of: $0, at: dropping.location, in: size) }
+
+          if now != move { move = now }
+          if (dropping.location.x > size.width / 2) != trailing { trailing.toggle() }
+        default: move = nil
         }
       }
-      .dropDestination(for: RexPaneDrag.self) { items, dropping in
-        let at = Self.side(at: dropping.location, in: size)
-
-        side = nil
-
-        guard let pane = items.first, let anchor = pane.anchor(in: window, of: session) else { return }
-
-        drag.dropped()
-        app.rexMove(pane, onto: anchor, side: at)
-      }
-  }
-
-  /// Whether the pane being dragged can drop here. A drag the list didn't see start may still be one.
-  private var takes: Bool { drag.dragging.map { $0.anchor(in: window, of: session) != nil } ?? true }
-
-  /// The edge of the row nearest the finger, measured as fractions so a wide row still has a top half.
-  static func side(at point: CGPoint, in size: CGSize) -> RexDropSide {
-    let x = size.width > 0 ? point.x / size.width : 0.5
-    let y = size.height > 0 ? point.y / size.height : 0.5
-    let edges: [(RexDropSide, Double)] = [(.left, x), (.right, 1 - x), (.top, y), (.bottom, 1 - y)]
-
-    return edges.min { $0.1 < $1.1 }?.0 ?? .right
   }
 }
 
-/// The half of a tab a dropped pane would take.
-private struct RexDropHalf: View {
-  let side: RexDropSide
+/// The part of a row a dropped pane would take, and what it would do: a half of a tab, or a whole
+/// session, with a label saying so at the end of the row `clear` of the finger and the pane it holds.
+private struct RexDropMark: View {
+  let move: RexDropMove
+  let clear: HorizontalAlignment
 
   var body: some View {
     GeometryReader { geometry in
-      let size = geometry.size
-      let half =
-        switch side {
-        case .left: CGRect(x: 0, y: 0, width: size.width / 2, height: size.height)
-        case .right: CGRect(x: size.width / 2, y: 0, width: size.width / 2, height: size.height)
-        case .top: CGRect(x: 0, y: 0, width: size.width, height: size.height / 2)
-        case .bottom: CGRect(x: 0, y: size.height / 2, width: size.width, height: size.height / 2)
-        }
+      let area = area(in: geometry.size)
 
       RoundedRectangle(cornerRadius: 10)
         .fill(Palette.accent.opacity(0.22))
         .stroke(Palette.accent, lineWidth: 1.5)
-        .frame(width: half.width, height: half.height)
-        .offset(x: half.minX, y: half.minY)
+        .frame(width: area.width, height: area.height)
+        .offset(x: area.minX, y: area.minY)
+    }
+    .padding(3)
+    .overlay(alignment: Alignment(horizontal: clear, vertical: .center)) {
+      Text(label)
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Palette.onAccent)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(Palette.accent, in: .capsule)
+        .fixedSize()
+        .padding(.horizontal, 12)
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
+
+  private var label: String {
+    switch move {
+    case .split(_, let side): "Split \(side.place)"
+    case .breakOut: "Own tab"
+    }
+  }
+
+  private func area(in size: CGSize) -> CGRect {
+    guard case .split(_, let side) = move else { return CGRect(origin: .zero, size: size) }
+
+    return switch side {
+    case .left: CGRect(x: 0, y: 0, width: size.width / 2, height: size.height)
+    case .right: CGRect(x: size.width / 2, y: 0, width: size.width / 2, height: size.height)
+    case .top: CGRect(x: 0, y: 0, width: size.width, height: size.height / 2)
+    case .bottom: CGRect(x: 0, y: size.height / 2, width: size.width, height: size.height / 2)
+    }
+  }
 }
 
-private struct RexBreakOutDrop: ViewModifier {
-  @Environment(AppModel.self) private var app
-  let session: RexSessions.Session
-  let drag: RexListDrag
-  @State private var hovering = false
-
-  func body(content: Content) -> some View {
-    content
-      .overlay {
-        if hovering {
-          RoundedRectangle(cornerRadius: 10).fill(Palette.accent.opacity(0.22)).stroke(Palette.accent, lineWidth: 1.5)
-            .allowsHitTesting(false)
-        }
-      }
-      .onDropSessionUpdated { dropping in
-        switch dropping.phase {
-        case .entering, .active: hovering = drag.dragging.map { $0.breaksOut(of: session) } ?? true
-        default: hovering = false
-        }
-      }
-      .dropDestination(for: RexPaneDrag.self) { items, _ in
-        hovering = false
-
-        guard let pane = items.first, pane.breaksOut(of: session) else { return }
-
-        drag.dropped()
-        app.rexBreakOut(pane)
-      }
+extension RexDropSide {
+  /// Where the pane goes, as the drop's label says it.
+  fileprivate var place: String {
+    switch self {
+    case .left: "left"
+    case .right: "right"
+    case .top: "above"
+    case .bottom: "below"
+    }
   }
 }

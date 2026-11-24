@@ -213,6 +213,16 @@ public enum RexAction: Sendable, Equatable {
 /// The side of a pane another is dropped on, which the dropped one takes in their split.
 public enum RexDropSide: String, Encodable, Sendable, CaseIterable {
   case left, right, top, bottom
+
+  /// The edge of a row of `size` nearest `point` in it, measured as fractions so a wide row still has
+  /// a top half.
+  public init(nearest point: CGPoint, in size: CGSize) {
+    let x = size.width > 0 ? point.x / size.width : 0.5
+    let y = size.height > 0 ? point.y / size.height : 0.5
+    let edges: [(RexDropSide, Double)] = [(.left, x), (.right, 1 - x), (.top, y), (.bottom, 1 - y)]
+
+    self = edges.min { $0.1 < $1.1 }?.0 ?? .right
+  }
 }
 
 /// The actions that take nothing but the pane on screen, in the order the snippets panel shows them.
