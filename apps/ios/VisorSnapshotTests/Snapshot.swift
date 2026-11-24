@@ -39,6 +39,7 @@ func assertLook(
 
   assertSnapshot(
     of: view.frame(width: screen ? nil : scene.screen.bounds.width).background(Palette.bg)
+      // SwiftUI's own setter, which reads as the system's Reduce Motion everywhere under it.
       .environment(\._accessibilityReduceMotion, true),
     // Glass and materials draw only in a real window. Glass also antialiases a few pixels differently
     // from run to run, a little past swift-snapshot-testing's usual 0.98, so a pixel may differ by a

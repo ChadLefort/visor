@@ -186,6 +186,7 @@ test("a linked computer's pane that never appears falls back to Chrome as this o
   const resolver = resolverFor(
     noWindow,
     panes,
+    // Nothing listens on port 1, so the Chrome open fails without reaching a real browser.
     async () => ({ chromeEndpoint: 'http://127.0.0.1:1' }),
     vault,
   );

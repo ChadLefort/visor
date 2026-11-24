@@ -23,6 +23,7 @@ export const useSendReview = ({ ticketKey, folder, summary }: ReviewTarget) => {
   const client = useQueryClient();
 
   return useMutation({
+    // What's sent is passed along, so a comment added while it goes isn't taken for sent.
     mutationFn: (sent: SentReview) =>
       call(
         conversation.messages.$post({
@@ -34,6 +35,7 @@ export const useSendReview = ({ ticketKey, folder, summary }: ReviewTarget) => {
       markFeedbackSent(folder, { key: ticketKey, summary }, { review: sent });
       void refreshDashboard(client, { conversation: ticketKey, streamed: true });
     },
+    // The review stays here. No Try again: one that went would go twice.
     onError: (error) => toast.error("Couldn't send the review", { error }),
   });
 };

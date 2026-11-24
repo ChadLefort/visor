@@ -63,6 +63,7 @@
   cursor: pointer;
 }
 
+/* Lucide's commit mark, drawn by the stylesheet so a conversation's first load carries no icon for it. */
 .git-commit-chip::before {
   content: '';
   flex-shrink: 0;

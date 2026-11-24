@@ -67,6 +67,23 @@ const renderSidebar = async (
   return html;
 };
 
+it('uses the shared sidebar density from the dashboard', async () => {
+  const appearance = { theme: 'one-dark', custom: [], sidebarDensity: 'compact' } as const;
+
+  const compact = await renderSidebar('/', {
+    ...dashboard,
+    appearance: { ...appearance, custom: [] },
+  });
+
+  const comfortable = await renderSidebar('/', {
+    ...dashboard,
+    appearance: { ...appearance, custom: [], sidebarDensity: 'comfortable' },
+  });
+
+  expect(compact).toContain('data-cards="compact"');
+  expect(comfortable).not.toContain('data-cards="compact"');
+});
+
 it("counts the todos due today on the rail's Todos button", async () => {
   const day = 86_400_000;
 

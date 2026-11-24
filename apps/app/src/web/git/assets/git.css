@@ -361,6 +361,8 @@ button.git-pill[data-drop-target] {
   min-height: 0;
 }
 
+/* React Aria marks the tabs' frame focus-visible while a control in it has focus, which draws its
+   own ring, so the frame draws none around the whole panel. */
 .git-panel-frame[data-focus-visible] {
   outline: none;
 }

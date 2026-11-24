@@ -112,6 +112,7 @@ export const BranchPicker: FC<BranchPickerProps> = ({ target, selected, onChange
         className="run-actions-menu git-picker-list"
         selectionMode="multiple"
         selectionBehavior="toggle"
+        // Esc closes the picker; React Aria would clear every pick first.
         escapeKeyBehavior="none"
         selectedKeys={shown.filter((each) => chosen.has(each.name)).map(keyOf)}
         onSelectionChange={(keys) => {

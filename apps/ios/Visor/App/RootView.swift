@@ -96,6 +96,7 @@ struct AppStack: View {
     // indicator, or those strips would show the slide-out's colour; the slide-out keeps clear of them
     // by the window's own insets.
     .ignoresSafeArea()
+    // Outside what ignores the safe area, so it stays above the keyboard.
     .overlay { NewChatComposer() }
     .background(Palette.panelDark.ignoresSafeArea())
     .fullScreenCover(

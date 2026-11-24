@@ -284,6 +284,7 @@ export const openMirror = (
   };
 
   const signIn = (request: Request, url: URL, ticket: string) => {
+    // A redeemed ticket leaves the address, so a reload or a copied link never carries it.
     url.searchParams.delete(TICKET);
 
     const clean = `${mirror.origin}${url.pathname}${url.search}`;
