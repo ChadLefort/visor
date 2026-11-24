@@ -3,11 +3,12 @@ import { Button } from '@visor/ui/controls';
 import { Sparkles, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 
-const VERBS: Record<GitOperation['kind'], string> = {
-  rebase: 'Rebasing',
-  merge: 'Merging',
-  'cherry-pick': 'Cherry-picking',
-  revert: 'Reverting',
+// A rebase names what it goes onto; the others name what they bring in.
+const VERBS: Record<GitOperation['kind'], { verb: string; onto: string }> = {
+  rebase: { verb: 'Rebasing', onto: ' onto' },
+  merge: { verb: 'Merging', onto: '' },
+  'cherry-pick': { verb: 'Cherry-picking', onto: '' },
+  revert: { verb: 'Reverting', onto: '' },
 };
 
 type ConflictBannerProps = {
@@ -27,8 +28,13 @@ export const ConflictBanner: FC<ConflictBannerProps> = ({ operation, run, onAsk,
       <p>
         <TriangleAlert size={15} aria-hidden="true" />
         <span>
-          {VERBS[kind]}
-          {onto && <code> {onto}</code>}
+          {VERBS[kind].verb}
+          {onto && (
+            <>
+              {VERBS[kind].onto}
+              <code> {onto}</code>
+            </>
+          )}
           {step && total ? ` (step ${step} of ${total})` : ''}
           {count
             ? ` stopped on ${count} ${count === 1 ? 'conflict' : 'conflicts'}. Resolve them, then continue.`

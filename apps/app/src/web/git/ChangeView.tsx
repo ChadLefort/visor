@@ -128,7 +128,8 @@ const ChangeBar: FC<ChangeBarProps> = ({
     <span className="mono git-view-path" title={path}>
       {path}
     </span>
-    <Choice label="Side" value={side} choices={SIDES} onChange={onSide} />
+    {/* A conflicted file has no staged side until it's marked resolved. */}
+    {!conflicted && <Choice label="Side" value={side} choices={SIDES} onChange={onSide} />}
     <Choice label="Diff layout" value={layout} choices={LAYOUTS} onChange={onLayout} />
     <Button
       className="button"
