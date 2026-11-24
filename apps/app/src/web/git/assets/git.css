@@ -590,9 +590,10 @@ button.git-pill[data-drop-target] {
   outline: none;
 }
 
+/* The file tree's icon for the file, then its name and folder, as the tree's rows show them. */
 .git-change-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto 1.2rem;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto 1.2rem;
   align-items: center;
   gap: var(--space-2);
   min-height: 32px;

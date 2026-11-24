@@ -1,3 +1,4 @@
+import { FileTypeIcon } from '@visor/editor/tree/FileTypeIcon';
 import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button, IconButton } from '@visor/ui/controls';
@@ -23,6 +24,7 @@ const ChangeRow: FC<ChangeRowProps> = ({ side, change, run, onOpen }) => {
 
   return (
     <>
+      <FileTypeIcon path={change.path} />
       <span className="git-change-name" data-change={change.change}>
         {name}
         {folder && <small>{folder}</small>}
