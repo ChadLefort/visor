@@ -129,8 +129,7 @@ public struct AgentSettings: Encodable, Sendable, Hashable {
 private struct OutgoingMessage: Encodable {
   let content: String
   let images: [ImageAttachment]?
-  // The synthesized encoding reads it, which SwiftLint's analyzer can't see.
-  // swiftlint:disable:next unused_declaration
+  // swiftlint:disable:next unused_declaration - the synthesized encoding reads it, which the analyzer can't see
   let requestId = UUID().uuidString
 }
 

@@ -9,6 +9,10 @@ only_rules:
   - function_body_length
   - todo
   - type_body_length
+  # A disable command must name rules that exist and fire there, and say why.
+  - superfluous_disable_command
+  - blanket_disable_command
+  - invalid_swiftlint_command
   - custom_rules
 
 # SwiftLint's unused_import reports imports a file needs, like Foundation for `exp`, so it's left out.
@@ -34,3 +38,8 @@ custom_rules:
     regex: '\b(print|debugPrint|dump|NSLog)\('
     match_kinds: identifier
     message: Log with os.Logger, or show the problem where the owner can see it.
+  disable_needs_reason:
+    name: Disable needs a reason
+    regex: 'swiftlint:disable(:next|:this|:previous)?\b(?![^\n]* - \S)'
+    match_kinds: comment
+    message: Say why after the rules, like swiftlint:disable:next force_cast - the reason.
