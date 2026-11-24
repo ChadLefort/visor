@@ -156,7 +156,7 @@ struct TerminalsView: View {
       RexPaneDrag(session: session.id, block: pane.id), title: pane.name(number), window: window, session: session,
       drag: drag
     )
-    .contextMenu { RexMoveItems(pane: RexPaneDrag(session: session.id, block: pane.id), session: session) }
+    .rexPaneMenu(pane, in: session)
     .accessibilityLabel("Pane \(pane.name(number))")
   }
 

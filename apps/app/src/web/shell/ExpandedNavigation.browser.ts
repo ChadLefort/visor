@@ -282,3 +282,15 @@ test('shows GitHub repository/PR navigation with scoped local search and filters
   await backendCaughtUp(page);
   expect(requests.filter((url) => url.includes('/api/github/'))).toEqual([]);
 });
+
+test('on a phone the Git window fills the screen and keeps its close button in view', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[aria-label="Git"]').click();
+  await expect(page.locator('.diff-overlay-expanded')).toBeAttached();
+  await expect(page.locator('[aria-label="Restore Git size"]')).toHaveCount(0);
+  await expect(page.locator('[aria-label="Close Git"]')).toBeInViewport({ ratio: 1 });
+  await page.locator('[aria-label="Close Git"]').click();
+  await expect(page.locator('.diff-overlay')).toHaveCount(0);
+});

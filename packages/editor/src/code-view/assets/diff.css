@@ -34,8 +34,14 @@
 }
 
 .diff-heading > .diff-window-actions {
+  flex-shrink: 0;
   align-items: center;
   gap: 4px;
+}
+
+/* A long name ellipsizes rather than pushing the window's buttons off a phone's screen. */
+.diff-heading > div:first-child {
+  min-width: 0;
 }
 
 .diff-dialog {

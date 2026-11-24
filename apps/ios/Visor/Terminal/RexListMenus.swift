@@ -9,6 +9,11 @@ extension View {
   }
 
   func visorShellMenu(_ id: String) -> some View { modifier(VisorShellMenu(id: id)) }
+
+  /// A pane of a split tab: what its tab's menu offers, for this pane.
+  func rexPaneMenu(_ pane: RexSessions.Pane, in session: RexSessions.Session) -> some View {
+    modifier(RexPaneMenu(pane: pane, session: session))
+  }
 }
 
 extension AppModel {
@@ -156,4 +161,37 @@ private struct VisorShellMenu: ViewModifier {
 
 extension String {
   fileprivate var trimmed: String { trimmingCharacters(in: .whitespaces) }
+}
+
+private struct RexPaneMenu: ViewModifier {
+  @Environment(AppModel.self) private var app
+  let pane: RexSessions.Pane
+  let session: RexSessions.Session
+
+  func body(content: Content) -> some View {
+    content
+      .contextMenu {
+        Section {
+          Button("Open", systemImage: "arrow.up.forward.square") {
+            app.path.append(.rexTerminal(session: session.id, block: pane.id))
+          }
+        }
+
+        Section {
+          ForEach([RexCommand.splitRight, .splitDown], id: \.self) { split in
+            Button(split == .splitRight ? "Split right" : "Split down", systemImage: split.symbol) {
+              app.rexAct("Couldn't split the pane", session: session.id, block: pane.id, .command(split))
+            }
+          }
+        }
+
+        Section { RexMoveItems(pane: RexPaneDrag(session: session.id, block: pane.id), session: session) }
+
+        Section {
+          Button("Close pane", systemImage: RexCommand.close.symbol, role: .destructive) {
+            app.rexAct("Couldn't close the pane", session: session.id, block: pane.id, .command(.close))
+          }
+        }
+      }
+  }
 }

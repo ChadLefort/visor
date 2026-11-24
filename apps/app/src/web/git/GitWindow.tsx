@@ -102,7 +102,8 @@ const PanelToggle: FC<{ shown: boolean }> = ({ shown }) => (
 type WindowHeadingProps = {
   ticketKey: string;
   expanded: boolean;
-  onExpanded: (expanded: boolean) => void;
+  /** Absent on a phone, where the window always fills the screen. */
+  onExpanded?: (expanded: boolean) => void;
 };
 
 const WindowHeading: FC<WindowHeadingProps> = ({ ticketKey, expanded, onExpanded }) => {
@@ -117,15 +118,17 @@ const WindowHeading: FC<WindowHeadingProps> = ({ ticketKey, expanded, onExpanded
         </span>
       </div>
       <div className="diff-window-actions">
-        <IconButton
-          label={expanded ? 'Restore Git size' : 'Expand Git'}
-          aria-pressed={expanded}
-          onPress={(event) =>
-            morph(event.target.closest('.diff-modal'), () => onExpanded(!expanded))
-          }
-        >
-          {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-        </IconButton>
+        {onExpanded && (
+          <IconButton
+            label={expanded ? 'Restore Git size' : 'Expand Git'}
+            aria-pressed={expanded}
+            onPress={(event) =>
+              morph(event.target.closest('.diff-modal'), () => onExpanded(!expanded))
+            }
+          >
+            {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+          </IconButton>
+        )}
         <IconButton label="Close Git" slot="close">
           <X size={18} />
         </IconButton>
@@ -211,8 +214,9 @@ export const GitWindow: FC<GitWindowProps> = ({
   view,
   onView,
 }) => {
-  const [expanded, setExpanded] = useState(true);
+  const [chosen, setExpanded] = useState(true);
   const isMobile = useIsMobile();
+  const expanded = chosen || isMobile;
 
   const [tab, setTab] = useState<WindowTab>(view.kind === 'commit' ? 'history' : 'changes');
 
@@ -236,7 +240,11 @@ export const GitWindow: FC<GitWindowProps> = ({
         <Dialog className="diff-dialog diff-window" data-diff-window {...{ [VIM.window]: true }}>
           <ExpandedRail active={expanded} onNavigate={() => setOpen(false)} />
           <div className="expanded-view-content">
-            <WindowHeading ticketKey={ticketKey} expanded={expanded} onExpanded={setExpanded} />
+            <WindowHeading
+              ticketKey={ticketKey}
+              expanded={expanded}
+              onExpanded={isMobile ? undefined : setExpanded}
+            />
             <CompareWithWorkingTree
               value={(id) => {
                 onView({ kind: 'diff', scope: commitScope(id) });

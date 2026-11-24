@@ -135,15 +135,11 @@ const FolderControls: FC<FolderControlsProps> = ({ folders, folder, onFolder, gi
   );
 };
 
-// The panel's tab is in the address, so a link opens Code with Git showing.
-// Phones show the tree or the code, as with the symbol map; the panel would take the code's width.
-const useGitPanel = (
-  search: CodeViewSearch,
-  navigate: (change: CodeViewSearch) => void,
-  isMobile: boolean,
-) => {
+// The panel's tab is in the address, so a link opens Code with Git showing. A phone shows it in
+// the code's place, as it does the tree.
+const useGitPanel = (search: CodeViewSearch, navigate: (change: CodeViewSearch) => void) => {
   const host = useEditorHost();
-  const git = isMobile ? undefined : host.git;
+  const git = host.git;
   const toggle = () => navigate({ git: search.git ? undefined : 'changes' });
 
   useCommands(
@@ -457,7 +453,7 @@ const useCodeBrowser = (
   return {
     ...props,
     ...files,
-    ...useGitPanel(search, props.navigate, files.isMobile),
+    ...useGitPanel(search, props.navigate),
     file,
     panes,
     onKeyDownCapture,
@@ -658,7 +654,12 @@ const CodeGitPanel: FC<CodeGitPanelProps> = ({ code, folder, tab }) => {
           folder={folder}
           tab={tab}
           onTab={(next) => code.navigate({ git: next })}
-          onOpen={code.open}
+          onOpen={(...open: Parameters<typeof code.open>) => {
+            // A phone shows Git in the code's place, so a file opened from it brings the code back.
+            if (code.isMobile) code.navigate({ git: undefined });
+
+            code.open(...open);
+          }}
           showing={code.file}
         />
       </Suspense>
@@ -680,8 +681,10 @@ const useSidebarFiles = (file: string | undefined) => {
 
 const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane, codePane }) => {
   const { commitNavigation } = useEditorLayout();
-  const { search, isMobile, showTree, treeWidth, setTreeWidth, file, open, inApp } = code;
+  const { search, isMobile, treeWidth, setTreeWidth, file, open, inApp } = code;
   const sidebar = useSidebarFiles(file);
+  const gitAlone = isMobile && Boolean(code.gitTab);
+  const showTree = code.showTree && !gitAlone;
 
   return (
     <CodeTreeContext value={{ shown: showTree, toggle: () => code.toggleTree(!showTree) }}>
@@ -728,7 +731,9 @@ const CodeContent: FC<CodeContentProps> = ({ code, folder, data, pane, treePane,
           <TreeResize width={treeWidth} onResize={setTreeWidth} onResizeEnd={commitNavigation} />
         )}
         <div className="code-main">
-          <CodeFilePane code={code} folder={folder} data={data} pane={pane} codePane={codePane} />
+          {!gitAlone && (
+            <CodeFilePane code={code} folder={folder} data={data} pane={pane} codePane={codePane} />
+          )}
           {code.symbolsOpen && <SymbolMap panel={code.symbolPanel} />}
           {code.gitTab && <CodeGitPanel code={code} folder={folder} tab={code.gitTab} />}
         </div>
