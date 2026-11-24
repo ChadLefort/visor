@@ -294,6 +294,9 @@ test('over https the session cookie is host-only, secure and kept to these sites
       'ec',
       '-pkeyopt',
       'ec_paramgen_curve:P-256',
+      // macOS's LibreSSL writes the curve's parameters out in full, which Bun's BoringSSL can't read.
+      '-pkeyopt',
+      'ec_param_enc:named_curve',
       '-nodes',
       '-days',
       '1',
