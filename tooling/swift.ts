@@ -7,7 +7,7 @@ import { join, relative } from 'node:path';
 
 import { SKIPPED } from './check-output';
 import { git, ROOT } from './repo';
-import { analyzeSwift, fetchSwiftLint, lintSwift } from './swiftlint';
+import { type AnalyzedModule, analyzeSwift, fetchSwiftLint, lintSwift } from './swiftlint';
 import {
   appWarnings,
   GHOSTTY_PACKAGE as GHOSTTY,
@@ -82,6 +82,16 @@ const lint = async () => {
 
 const compilerOutput = /: (error|warning|note):/;
 
+/** A failed build's compiler errors, or the end of its log for a failure outside the compiler. */
+const showBuildFailure = (log: string, what: string) => {
+  const lines = log.split('\n');
+  // The compiler colours its words even into a pipe.
+  const diagnostics = lines.filter((line) => compilerOutput.test(Bun.stripANSI(line)));
+
+  console.log((diagnostics.length ? diagnostics : lines.slice(-30)).join('\n'));
+  console.log(`${what} didn't build.`);
+};
+
 /**
  * Builds a package and its tests from scratch, runs the tests, then SwiftLint's analyzer rule. A
  * fresh build is what makes the verbose log name every file's compiler arguments for the analyzer.
@@ -95,13 +105,7 @@ const testPackage = async (path: string) => {
     const log = `${built.stdout.toString()}\n${built.stderr.toString()}`;
 
     if (built.exitCode !== 0) {
-      const lines = log.split('\n');
-      // The compiler colours its words even into a pipe.
-      const diagnostics = lines.filter((line) => compilerOutput.test(Bun.stripANSI(line)));
-
-      // A failure outside the compiler, like a package that won't resolve, ends the log instead.
-      console.log((diagnostics.length ? diagnostics : lines.slice(-30)).join('\n'));
-      console.log(`${path} didn't build.`);
+      showBuildFailure(log, path);
 
       return built.exitCode ?? 1;
     }
@@ -117,7 +121,10 @@ const testPackage = async (path: string) => {
 
     await Bun.write(`${scratch}/build.log`, log);
 
-    const files = (await swiftFiles([path])).map((file) => join(ROOT, file));
+    // The manifest builds nothing into the package, so the analyzer can't read it.
+    const files = (await swiftFiles([path]))
+      .filter((file) => !file.endsWith('/Package.swift'))
+      .map((file) => join(ROOT, file));
 
     return (
       run(['xcrun', 'swift', 'test', '--skip-build', ...build]) ||
@@ -128,9 +135,12 @@ const testPackage = async (path: string) => {
   }
 };
 
-// The app's targets with Swift of their own. VisorKit and the terminal package are analyzed with
-// their tests.
-const APP_MODULES = ['Visor', 'VisorWidgets', 'VisorShare', 'VisorUITests', 'VisorSnapshotTests'];
+// SwiftPM builds and analyzes these with their tests; the app's modules are the rest of the Swift.
+const PACKAGES = [`${IOS}/VisorKit`, GHOSTTY];
+
+const isAppSwift = (file: string) =>
+  file.startsWith(`${ROOT}/${IOS}/`) &&
+  !PACKAGES.some((path) => file.startsWith(`${ROOT}/${path}/`));
 
 // The UI tests are in the Visor scheme and the snapshot tests in their own. libghostty-vt is built
 // for arm64 alone, and nothing here runs, so it builds for any arm64 simulator, unsigned.
@@ -174,11 +184,7 @@ const testApp = async () => {
       log += built.log;
 
       if (built.exitCode !== 0) {
-        const lines = built.log.split('\n');
-        const diagnostics = lines.filter((line) => compilerOutput.test(Bun.stripANSI(line)));
-
-        console.log((diagnostics.length ? diagnostics : lines.slice(-30)).join('\n'));
-        console.log(`The ${scheme} scheme didn't build.`);
+        showBuildFailure(built.log, `The ${scheme} scheme`);
 
         return built.exitCode;
       }
@@ -193,33 +199,57 @@ const testApp = async () => {
       return 1;
     }
 
-    return await analyzeSwift(
-      await Promise.all(APP_MODULES.map((name) => appModule(name, log, scratch))),
-    );
+    const modules = await appModules(log, scratch);
+    const built = new Set(modules.flatMap(({ files }) => files));
+
+    const unbuilt = (await swiftFiles(IOS_SWIFT_FOLDERS.filter((path) => !PACKAGES.includes(path))))
+      .map((file) => join(ROOT, file))
+      .filter((file) => !built.has(file));
+
+    if (unbuilt.length) {
+      console.log(unbuilt.map((file) => relative(ROOT, file)).join('\n'));
+      console.log("These files aren't in any target the build logged, so nothing checks them.");
+
+      return 1;
+    }
+
+    return await analyzeSwift(modules);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 };
 
-/** A module's Swift files and its compiler call, which names them in a file list beside the build. */
-const appModule = async (name: string, log: string, scratch: string) => {
-  const call = log
-    .split('\n')
-    .find(
-      (line) => line.includes('builtin-SwiftDriver') && line.includes(` -module-name ${name} `),
-    );
+/**
+ * Each module the build compiled app Swift into, with its compiler call, which names its files in a
+ * file list beside the build.
+ */
+const appModules = async (log: string, scratch: string) => {
+  const calls = new Map<string, string>();
 
-  const list = call?.match(/ @(\S+\.SwiftFileList)/)?.[1];
+  for (const line of log.split('\n')) {
+    const name = line.includes('builtin-SwiftDriver')
+      ? line.match(/ -module-name (\S+) /)?.[1]
+      : undefined;
 
-  if (!call || !list) throw new Error(`The build logged no compiler call for ${name}.`);
+    if (name && !calls.has(name)) calls.set(name, line);
+  }
 
-  const files = (await Bun.file(list).text())
-    .split('\n')
-    .filter((file) => file.startsWith(`${ROOT}/${IOS}/`));
+  const modules: AnalyzedModule[] = [];
 
-  await Bun.write(`${scratch}/${name}.log`, `${call}\n`);
+  for (const [name, call] of calls) {
+    const list = call.match(/ @(\S+\.SwiftFileList)/)?.[1];
 
-  return { files, log: `${scratch}/${name}.log` };
+    if (!list) throw new Error(`${name}'s compiler call names no file list.`);
+
+    const files = (await Bun.file(list).text()).split('\n').filter(isAppSwift);
+
+    if (!files.length) continue;
+
+    await Bun.write(`${scratch}/${name}.log`, `${call}\n`);
+    modules.push({ files, log: `${scratch}/${name}.log` });
+  }
+
+  return modules;
 };
 
 // VisorKit's and the terminal's tests run on this Mac, then the app builds for a simulator.
@@ -228,10 +258,10 @@ const test = async () => {
 
   if (!existsSync(`${ROOT}/${GHOSTTY}/ghostty-vt.xcframework`)) {
     console.log(
-      `${GHOSTTY} and the app ${SKIPPED} run bun run ios:ghostty to build libghostty-vt first.`,
+      `The terminal package and the app need ${GHOSTTY}/ghostty-vt.xcframework, which git ignores. Run bun run ios:ghostty to build it.`,
     );
 
-    return kit;
+    return 1;
   }
 
   return kit || (await testPackage(GHOSTTY)) || (await testApp());

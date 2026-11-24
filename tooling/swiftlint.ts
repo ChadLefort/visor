@@ -53,7 +53,7 @@ export const fetchSwiftLint = async () => {
   return BINARY;
 };
 
-const swiftlint = async (args: string[], stdout: 'inherit' | 'pipe' = 'inherit') => {
+const swiftlint = async (args: string[], output: 'inherit' | 'pipe' = 'inherit') => {
   let binary: string;
 
   try {
@@ -67,11 +67,14 @@ const swiftlint = async (args: string[], stdout: 'inherit' | 'pipe' = 'inherit')
     return undefined;
   }
 
-  return Bun.spawnSync([binary, ...args, '--strict', '--quiet', '--config', CONFIG], {
+  // Piped output keeps SwiftLint's summary, which counts the files it read.
+  const quiet = output === 'inherit' ? ['--quiet'] : [];
+
+  return Bun.spawnSync([binary, ...args, '--strict', ...quiet, '--config', CONFIG], {
     cwd: ROOT,
     env: xcodeEnv(),
-    stdout,
-    stderr: 'inherit',
+    stdout: output,
+    stderr: output,
   });
 };
 
@@ -110,6 +113,12 @@ export const analyzeSwift = async (modules: AnalyzedModule[]) => {
   const reported = new Map<string, number>();
 
   for (const { files, log } of modules) {
+    if (!files.length) {
+      console.log(`${log} names no Swift files to analyze.`);
+
+      return 1;
+    }
+
     for (const file of files) builtInto.set(file, (builtInto.get(file) ?? 0) + 1);
 
     const ran = await swiftlint(
@@ -120,9 +129,17 @@ export const analyzeSwift = async (modules: AnalyzedModule[]) => {
     if (!ran) return 1;
 
     const findings = Findings.safeParse(readJson(ran.stdout?.toString() ?? ''));
+    const read = Number(ran.stderr?.toString().match(/ in (\d+) files?\./)?.[1] ?? 0);
 
     if (!findings.success) {
+      console.log(ran.stderr?.toString());
       console.log(`SwiftLint's analyzer failed for ${log}.`);
+
+      return 1;
+    }
+
+    if (read !== files.length) {
+      console.log(`SwiftLint's analyzer read ${read} of ${files.length} files with ${log}.`);
 
       return 1;
     }

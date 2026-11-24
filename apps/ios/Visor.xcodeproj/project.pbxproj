@@ -109,13 +109,6 @@
 			);
 			target = 5A1E0000000000000000005A /* VisorShare */;
 		};
-		5A1E00000000000000000062 /* Exceptions for "VisorSnapshotTests" folder in "VisorSnapshotTests" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				__Snapshots__,
-			);
-			target = 5A1E00000000000000000063 /* VisorSnapshotTests */;
-		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -158,9 +151,6 @@
 		};
 		5A1E00000000000000000061 /* VisorSnapshotTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				5A1E00000000000000000062 /* Exceptions for "VisorSnapshotTests" folder in "VisorSnapshotTests" target */,
-			);
 			path = VisorSnapshotTests;
 			sourceTree = "<group>";
 		};

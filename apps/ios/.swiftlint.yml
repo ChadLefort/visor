@@ -47,6 +47,7 @@ custom_rules:
     message: Log with os.Logger, or show the problem where the owner can see it.
   disable_needs_reason:
     name: Disable needs a reason
-    regex: 'swiftlint:disable(:next|:this|:previous)?\b(?![^\n]* - \S)'
+    # Only the one-line forms, with the rules, a dash and a reason of 10 characters or more.
+    regex: 'swiftlint:disable(?!:(next|this|previous)( [a-z_]+)+ - \S[^\n]{9,})'
     match_kinds: comment
-    message: Say why after the rules, like swiftlint:disable:next force_cast - the reason.
+    message: Disable one line with swiftlint:disable:next or :this, then the rules, a dash and why.
