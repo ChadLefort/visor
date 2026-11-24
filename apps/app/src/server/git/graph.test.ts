@@ -2,8 +2,6 @@ import { afterEach, beforeAll, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { GitGraphPage, GitGraphRow } from '@visor/shared/git';
-
 import { commitGraphSettled } from './commit-graph';
 import { readGraph } from './graph';
 import { writeHistory } from './history.fixture';
@@ -18,11 +16,15 @@ afterEach(commitGraphSettled);
 
 afterEach(removeRepos);
 
+type Page = Awaited<ReturnType<typeof readGraph>>;
+
+type Row = Page['rows'][number];
+
 const graphOf = (path: string, query: Partial<Parameters<typeof readGraph>[1]> = {}) =>
   readGraph(gitIn(path), { scope: 'all', lanes: 12, remotes: true, others: 'dim', ...query });
 
 const allPages = async (path: string, lanes = 12) => {
-  const pages: GitGraphPage[] = [await graphOf(path, { lanes })];
+  const pages: Page[] = [await graphOf(path, { lanes })];
 
   while (pages.at(-1)?.cursor)
     pages.push(await graphOf(path, { lanes, cursor: pages.at(-1)?.cursor ?? '' }));
@@ -31,7 +33,7 @@ const allPages = async (path: string, lanes = 12) => {
 };
 
 // Where each row's lines leave its bottom edge, and where the next row's enter its top.
-const edges = (row: GitGraphRow, half: 'top' | 'bottom') =>
+const edges = (row: Row, half: 'top' | 'bottom') =>
   [
     ...new Set(
       row.segments.filter((s) => s.half === half).map((s) => (half === 'top' ? s.from : s.to)),

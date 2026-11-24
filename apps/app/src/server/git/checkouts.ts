@@ -8,6 +8,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { workCheckout } from '@/server/workspaces/diff';
 
+import type { GitAvatars } from './avatars';
 import type { GitDependencies } from './service';
 import { moveToTrash } from './trash';
 
@@ -33,6 +34,7 @@ const canonical = (path: string) => realpath(path).catch(() => path);
 export const gitDependencies = (
   sources: GitSources,
   passes: string,
+  avatars: GitAvatars,
   trash = moveToTrash,
 ): GitDependencies => ({
   checkoutOf: async (target: GitTarget) => {
@@ -83,4 +85,5 @@ export const gitDependencies = (
   },
   passes,
   trash,
+  avatars,
 });

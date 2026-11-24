@@ -8,9 +8,12 @@ import { commitScope } from '@visor/shared/diff-scopes';
 import type { GitTarget } from '@visor/shared/git';
 import { type TicketState } from '@visor/shared/types';
 
+import { createAvatars } from '@/server/git/avatars';
 import { createGit } from '@/server/git/service';
 import { readWorkspaceDiff } from '@/server/workspaces/diff';
 
+import { demoAvatarRows } from './avatars';
+import { createDemoGithub } from './github';
 import { createDemoRepository } from './workspace';
 
 export const GIT_FIXTURES = resolve(
@@ -181,6 +184,11 @@ const panelAt = (root: string, worktree: string, agents: string[], prompts: stri
       return key ?? 'chat-1';
     },
     passes: join(root, 'passes'),
+    avatars: createAvatars({
+      rows: demoAvatarRows(),
+      github: createDemoGithub({}),
+      folder: join(root, 'avatars'),
+    }),
     // A throwaway repository's discards needn't be kept.
     trash: async (paths) => {
       await Promise.all(paths.map((path) => rm(path, { force: true })));

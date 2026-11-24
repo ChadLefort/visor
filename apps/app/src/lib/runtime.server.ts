@@ -17,6 +17,7 @@ import { assertPasswordForBinding } from '@/server/auth/service';
 import type { OwnedStore } from '@/server/database/owned-store';
 import { sharedProfilePaths } from '@/server/database/profile-paths';
 import { createSecretRows } from '@/server/database/secret-rows';
+import { createAvatarRows } from '@/server/git/avatar-rows';
 import { checkInstances } from '@/server/instances/check';
 import { ownerJira } from '@/server/jira/owner-jira';
 import { refreshLoginAgent } from '@/server/local-backend/background-route';
@@ -317,6 +318,7 @@ const openRuntimeApplication = async (
     signal,
     settings,
     secrets: createSecretRows(store),
+    gitAvatars: { rows: createAvatarRows(store) },
     owner: auth.owner,
     linkedProfile: { fields: auth.linkedFields(), issueClaim: auth.issueLinkedClaim },
     backendRestart,

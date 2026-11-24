@@ -113,6 +113,17 @@ export const chosenModels = sqliteTable(
   () => [check('durable_model_visibility_singleton', sql`singleton = 1`)],
 );
 
+/**
+ * Whose picture a commit's author email has on GitHub, found once and kept for a while: the key of
+ * the picture the Git panel serves, or none when GitHub has no account for it. The email itself is
+ * never stored, only its hash.
+ */
+export const gitAvatars = sqliteTable('durable_git_avatar', {
+  emailHash: text('email_hash').primaryKey(),
+  key: text('key'),
+  checkedAt: integer('checked_at', { mode: 'timestamp_ms' }).notNull(),
+});
+
 export const deviceBinding = sqliteTable(
   'durable_local_device',
   {

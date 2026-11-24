@@ -1,0 +1,70 @@
+[
+  {
+    "email": "583231+octocat@users.noreply.github.com",
+    "key": "u583231"
+  },
+  {
+    "email": "583231+OctoCat@users.noreply.github.com",
+    "key": "u583231"
+  },
+  {
+    "email": "49699333+dependabot[bot]@users.noreply.github.com",
+    "key": "u49699333"
+  },
+  {
+    "email": "octocat@users.noreply.github.com",
+    "key": "l-octocat"
+  },
+  {
+    "email": "OctoCat@Users.Noreply.GitHub.com",
+    "key": "l-octocat"
+  },
+  {
+    "email": "dependabot[bot]@users.noreply.github.com",
+    "key": null
+  },
+  {
+    "email": "0+octocat@users.noreply.github.com",
+    "key": null
+  },
+  {
+    "email": "1234567890123+octocat@users.noreply.github.com",
+    "key": null
+  },
+  {
+    "email": "583231+octo/cat@users.noreply.github.com",
+    "key": null
+  },
+  {
+    "email": "583231+octocat@users.noreply.github.com.example.com",
+    "key": null
+  },
+  {
+    "email": "octocat@users.noreply.github.com.example.com",
+    "key": null
+  },
+  {
+    "email": "octocat@evil-users.noreply.github.com",
+    "key": null
+  },
+  {
+    "email": "octocat@noreply.github.com",
+    "key": null
+  },
+  {
+    "email": "noreply@github.com",
+    "key": null
+  },
+  {
+    "email": "chell.johnson@aperture.example",
+    "key": null
+  },
+  {
+    "email": "-octocat@users.noreply.github.com",
+    "key": null
+  },
+  {
+    "email": "",
+    "key": null
+  }
+]

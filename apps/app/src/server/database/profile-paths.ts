@@ -28,6 +28,8 @@ export const profileFolders = (root: string) => ({
   ownerPhoto: join(root, 'owner-photo'),
   /** One-use passes that let the owner's Git panel push the default branch from a worktree. */
   pushPasses: join(root, 'push-passes'),
+  /** The author pictures the Git panel serves, fetched from GitHub once a week. */
+  gitAvatars: join(root, 'git-avatars'),
 });
 
 export const profilePaths = (database: string) => profileFolders(dirname(database));

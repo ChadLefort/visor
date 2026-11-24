@@ -12,6 +12,7 @@ import { type DeployJson } from '@/server/deploy/deploy';
 import { type Devices } from '@/server/devices/service';
 import type { DiscordGateway } from '@/server/discord/gateway';
 import { type FrameLan } from '@/server/frame/pairing';
+import type { AvatarDependencies } from '@/server/git/avatars';
 import { type GhCommand } from '@/server/github/commands';
 import { type GithubFetch } from '@/server/github/rest';
 import { type GwsRunner } from '@/server/google/gws';
@@ -40,6 +41,8 @@ export type ApplicationOptions = {
   settings: SettingsRepository;
   /** Where connectors keep their tokens. */
   secrets: SecretRows;
+  /** Git's author pictures: where GitHub's answers are kept, which the demo and tests keep in memory. */
+  gitAvatars?: Partial<Pick<AvatarDependencies, 'rows' | 'loadImage'>>;
   /** The Harness's storage; without it, the profile's own. */
   storage?: Storage;
   modelOptions?: ApplicationModelsOptions;

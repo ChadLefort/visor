@@ -120,6 +120,32 @@ export type GitFileDiff = z.infer<typeof GitFileDiffSchema>;
 
 export const GitPersonSchema = z.object({ name: z.string(), email: z.string() });
 
+/** The graph's lane palette, in the order lines take it; each is a theme palette colour. */
+export const GIT_LANE_COLORS = [
+  'blue',
+  'green',
+  'orange',
+  'purple',
+  'teal',
+  'yellow',
+  'red',
+  'cyan',
+] as const satisfies readonly PaletteKey[];
+
+export type GitLaneColor = (typeof GIT_LANE_COLORS)[number];
+
+/**
+ * A commit's author as Visor draws them: `avatar` is the path of their picture on this Visor, once
+ * it has found one, to load as it is; without one, `tone` colours their monogram.
+ */
+export const GitAuthorPersonSchema = z.object({
+  ...GitPersonSchema.shape,
+  avatar: z.nullable(z.string()),
+  tone: z.enum(GIT_LANE_COLORS),
+});
+
+export type GitAuthorPerson = z.infer<typeof GitAuthorPersonSchema>;
+
 export const GIT_PILLS = ['head', 'branch', 'remote', 'tag'] as const;
 
 /** A label on a commit. `current` marks the checked-out branch. */
@@ -137,27 +163,13 @@ export const GitCommitSummarySchema = z.object({
   short: z.string(),
   parents: z.array(z.string()),
   subject: z.string(),
-  author: GitPersonSchema,
+  author: GitAuthorPersonSchema,
   /** When it was authored, as an ISO date. */
   date: z.string(),
   pills: z.array(GitPillSchema),
 });
 
 export type GitCommitSummary = z.infer<typeof GitCommitSummarySchema>;
-
-/** The graph's lane palette, in the order lines take it; each is a theme palette colour. */
-export const GIT_LANE_COLORS = [
-  'blue',
-  'green',
-  'orange',
-  'purple',
-  'teal',
-  'yellow',
-  'red',
-  'cyan',
-] as const satisfies readonly PaletteKey[];
-
-export type GitLaneColor = (typeof GIT_LANE_COLORS)[number];
 
 /** The most lanes a graph page draws, and how many it draws when a client doesn't say. */
 export const GIT_MAX_LANES = 50;
@@ -307,7 +319,7 @@ export const GitRefsPageSchema = z.object({
 export type GitRefsPage = z.infer<typeof GitRefsPageSchema>;
 
 /** Someone who authored commits on any branch, remote branch or tag, most commits first. */
-export const GitAuthorSchema = z.object({ ...GitPersonSchema.shape, commits: z.number() });
+export const GitAuthorSchema = z.object({ ...GitAuthorPersonSchema.shape, commits: z.number() });
 
 export type GitAuthor = z.infer<typeof GitAuthorSchema>;
 

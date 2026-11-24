@@ -15,6 +15,7 @@ import { RequestError } from '@visor/shared/responses';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 
 import { authorsPage } from './authors';
+import type { GitAvatars } from './avatars';
 import { confirms, confirmToken } from './confirm';
 import { readCommit, readCommitFile, readFileDiff } from './diffs';
 import { readGraph } from './graph';
@@ -49,6 +50,8 @@ export type GitDependencies = {
   passes: string;
   /** Moves files, by absolute path, to the system's Trash. */
   trash: (paths: readonly string[]) => Promise<void>;
+  /** Authors' pictures, which the panel's answers carry and its avatar route serves. */
+  avatars: GitAvatars;
 };
 
 const PLANNERS: { [K in GitAction['kind']]: Planner<Extract<GitAction, { kind: K }>> } = {
@@ -137,8 +140,17 @@ const createReads = (dependencies: GitDependencies) => {
     },
     file: async (target: GitTarget, path: string, side: 'staged' | 'unstaged') =>
       readFileDiff((await open(target)).git, path, side),
-    graph: async (target: GitTarget, query: GitGraphQuery) =>
-      readGraph((await open(target)).git, query),
+    graph: async (target: GitTarget, query: GitGraphQuery) => {
+      const { git } = await open(target);
+      const page = await readGraph(git, query);
+
+      const picture = await dependencies.avatars.pictures(
+        git,
+        page.rows.map(({ author, id }) => ({ ...author, commit: id })),
+      );
+
+      return { ...page, rows: page.rows.map((row) => ({ ...row, author: picture(row.author) })) };
+    },
     refs: async (target: GitTarget, query: Parameters<typeof refsPage>[2]) => {
       const { git } = await open(target);
 
@@ -147,9 +159,25 @@ const createReads = (dependencies: GitDependencies) => {
     authors: async (target: GitTarget, query: Parameters<typeof authorsPage>[2]) => {
       const { git } = await open(target);
 
-      return authorsPage(git, await readRefs(git), query);
+      const page = await authorsPage(git, await readRefs(git), query);
+      const picture = await dependencies.avatars.pictures(git, page.authors);
+
+      return {
+        ...page,
+        authors: page.authors.map(({ commits, ...author }) => ({ ...picture(author), commits })),
+      };
     },
-    commit: async (target: GitTarget, id: string) => readCommit((await open(target)).git, id),
+    commit: async (target: GitTarget, id: string) => {
+      const { git } = await open(target);
+      const commit = await readCommit(git, id);
+
+      const picture = await dependencies.avatars.pictures(git, [
+        { ...commit.author, commit: commit.id },
+      ]);
+
+      return { ...commit, author: picture(commit.author) };
+    },
+    avatar: (key: string) => dependencies.avatars.image(key),
     resolve: async (target: GitTarget, hashes: readonly string[]) =>
       resolveCommits((await open(target)).git, hashes),
     commitFile: async (target: GitTarget, id: string, path: string) =>

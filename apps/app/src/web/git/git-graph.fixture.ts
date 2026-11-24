@@ -130,10 +130,20 @@ const hex = (index: number) => {
 /** The commit index an id of the huge repository was made from. */
 export const hugeIndex = (id: string) => Number.parseInt(id.slice(-8), 16);
 
-const AUTHORS = [
-  { name: 'Chell Johnson', email: 'chell.johnson@aperture.example' },
-  { name: 'Doug Rattmann', email: 'doug.rattmann@aperture.example' },
-  { name: 'Cave Johnson', email: 'cave.johnson@aperture.example' },
+const AUTHORS: FixtureCommit['author'][] = [
+  {
+    name: 'Chell Johnson',
+    email: 'chell.johnson@aperture.example',
+    avatar: '/api/git/avatar/u5001',
+    tone: 'cyan',
+  },
+  {
+    name: 'Doug Rattmann',
+    email: 'doug.rattmann@aperture.example',
+    avatar: '/api/git/avatar/u5002',
+    tone: 'red',
+  },
+  { name: 'Cave Johnson', email: 'cave.johnson@aperture.example', avatar: null, tone: 'blue' },
 ];
 
 /** The huge repository's branch count: each is a line of history that never ends. */
@@ -164,7 +174,12 @@ export const hugeCommit = (index: number): FixtureCommit => {
     short: hex(index).slice(0, 7),
     parents,
     subject: `${hugeBranch(branch)}: Test chamber step ${HUGE_COMMITS - index}`,
-    author: AUTHORS[index % AUTHORS.length] ?? { name: 'Chell Johnson', email: '' },
+    author: AUTHORS[index % AUTHORS.length] ?? {
+      name: 'Chell Johnson',
+      email: '',
+      avatar: null,
+      tone: 'blue',
+    },
     date: new Date(Date.UTC(2026, 10, 22) - index * 600_000).toISOString(),
     pills:
       index < HUGE_BRANCHES

@@ -10,7 +10,7 @@ const row = (id: string, own: boolean): GitGraphRow => ({
   short: id.slice(0, 7),
   parents: [],
   subject: id,
-  author: { name: 'Chell', email: '' },
+  author: { name: 'Chell', email: '', avatar: null, tone: 'blue' },
   date: '2026-11-22T00:00:00.000Z',
   pills: [],
   lane: 0,

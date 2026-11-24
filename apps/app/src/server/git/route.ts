@@ -1,9 +1,12 @@
 import { GIT_API_ROOT, GIT_ROUTES, GitTargetSchema } from '@visor/shared/git';
 import { parseRequest } from '@visor/shared/responses';
 import { Hono } from 'hono';
+import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, queryOf } from '@/lib/http/middleware.server';
+import { type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
+import { remoteImageResponse } from '@/server/images/remote-image';
 
+import { AVATAR_KEY } from './avatar-keys';
 import type { GitService } from './service';
 
 const at = (route: { path: string }) => route.path.slice(GIT_API_ROOT.length);
@@ -36,6 +39,10 @@ const {
 export const createGitRoutes = (git: GitService) =>
   new Hono<ApiEnv>()
     .get(at(status), async (c) => c.json(await git.status(targetOf(c.req.query()))))
+    // An author's picture, loaded by an <img>, which can't name a checkout. Unknown keys are 404s.
+    .get('/avatar/:key', paramOf(z.object({ key: z.string().regex(AVATAR_KEY) })), async (c) =>
+      remoteImageResponse(await git.avatar(c.req.valid('param').key)),
+    )
     .get(at(file), queryOf(file.query), async (c) => {
       const { path, side } = c.req.valid('query');
 

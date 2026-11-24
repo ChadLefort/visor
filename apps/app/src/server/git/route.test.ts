@@ -7,6 +7,7 @@ import { GIT_ROUTES } from '@visor/shared/git';
 import { createApiHandler } from '@/server/api';
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
+import type { RemoteImage } from '@/server/images/remote-image';
 import { openApplication } from '@/server/runtime/application';
 import { createFixtureModels } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
@@ -27,7 +28,7 @@ afterEach(async () => {
 });
 
 // The whole app, signed in, with a project whose checkout has a branch and a change to stage.
-const signedIn = async () => {
+const signedIn = async (loadImage?: (url: string) => Promise<RemoteImage | undefined>) => {
   const { path } = await makeRepo();
 
   gitAt(path, 'switch', '-q', '-c', 'feature');
@@ -43,6 +44,7 @@ const signedIn = async () => {
     secrets: createMemorySecretRows(),
     storage: new MemoryStorage(),
     modelOptions: createFixtureModels().options,
+    gitAvatars: { loadImage },
     home: dirname(path),
   });
 
@@ -184,4 +186,70 @@ it('asks Visor to explain a commit by its short id and subject', async () => {
   const chat = await (await request(`/api/tickets/${key}`)).json();
 
   expect(chat.ticket.description).toBe(`Explain commit ${commit.slice(0, 7)} Feature work`);
+});
+
+const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+
+it("carries each author's picture on the graph, the commit and the author list, and serves it", async () => {
+  const fetched: string[] = [];
+
+  const { path, request } = await signedIn(async (url) => {
+    fetched.push(url);
+
+    return { bytes: PNG.buffer, type: 'image/png' };
+  });
+
+  const folder = `folder=${encodeURIComponent(path)}`;
+
+  gitAt(
+    path,
+    'commit',
+    '-q',
+    '--allow-empty',
+    '--author=Doug Rattmann <5002+doug-rattmann@users.noreply.github.com>',
+    '-m',
+    'Clean chamber 07',
+  );
+
+  const doug = {
+    name: 'Doug Rattmann',
+    email: '5002+doug-rattmann@users.noreply.github.com',
+    avatar: '/api/git/avatar/u5002',
+  };
+
+  const owner = { name: 'Owner', email: 'owner@example.com', avatar: null };
+  const graph = await (await request(`${GIT_ROUTES.graph.path}?${folder}`)).json();
+
+  expect(graph.rows[0].author).toMatchObject(doug);
+  expect(graph.rows.at(-1).author).toMatchObject(owner);
+  expect(graph.rows[0].author.tone).not.toBeUndefined();
+
+  const commit = await (
+    await request(`${GIT_ROUTES.commit.path}?${folder}&id=${graph.rows[0].id}`)
+  ).json();
+
+  expect(commit.author).toMatchObject(doug);
+
+  const authors = await (await request(`${GIT_ROUTES.authors.path}?${folder}`)).json();
+
+  expect(authors.authors).toMatchObject([
+    { ...owner, commits: 2 },
+    { ...doug, commits: 1 },
+  ]);
+
+  const picture = await request(doug.avatar);
+
+  expect(picture.status).toBe(200);
+  expect(picture.headers.get('content-type')).toBe('image/png');
+  expect(picture.headers.get('cache-control')).toBe('private, max-age=86400');
+  expect(new Uint8Array(await picture.arrayBuffer())).toEqual(PNG);
+  expect(fetched).toEqual(['https://avatars.githubusercontent.com/u/5002?s=64']);
+});
+
+it('answers 404 for a picture that does not exist or a key that is no picture at all', async () => {
+  const { request } = await signedIn(async () => undefined);
+
+  expect((await request('/api/git/avatar/u5003')).status).toBe(404);
+  expect((await request('/api/git/avatar/not-a-key')).status).toBe(404);
+  expect((await request('/api/git/avatar/..%2F..%2Fsecret')).status).toBe(404);
 });

@@ -1,19 +1,20 @@
-import type { GitAuthor, GitAuthorsPage } from '@visor/shared/git';
-
 import type { RefMap } from './refs';
 import type { Git } from './run';
 
 const PAGE = 50;
 const KEPT = 8;
 
+/** An author with the oldest commit of theirs, which is likeliest to be pushed, for GitHub to name. */
+type Counted = { name: string; email: string; commits: number; commit: string };
+
 /** Each repository's authors, by its checkout and refs, so a page or a search reads Git once. */
-const lists = new Map<string, Promise<GitAuthor[]>>();
+const lists = new Map<string, Promise<Counted[]>>();
 
 // Counted by email, as the graph's author filter matches them, under the newest name each used.
 const readAuthors = async (git: Git, refs: RefMap) => {
   const listed = await git.read([
     'log',
-    '--format=%an%x1f%ae',
+    '--format=%an%x1f%ae%x1f%H',
     '--branches',
     '--tags',
     '--remotes',
@@ -21,19 +22,21 @@ const readAuthors = async (git: Git, refs: RefMap) => {
     '--',
   ]);
 
-  const authors = new Map<string, GitAuthor>();
+  const authors = new Map<string, Counted>();
 
   for (const line of listed.split('\n')) {
-    const [name, email] = line.split('\x1f');
+    const [name, email, commit] = line.split('\x1f');
 
-    if (email === undefined) continue;
+    if (email === undefined || commit === undefined) continue;
 
     const key = email.toLowerCase();
     const known = authors.get(key);
 
     authors.set(
       key,
-      known ? { ...known, commits: known.commits + 1 } : { name, email, commits: 1 },
+      known
+        ? { ...known, commits: known.commits + 1, commit }
+        : { name, email, commits: 1, commit },
     );
   }
 
@@ -64,7 +67,7 @@ export const authorsPage = async (
   git: Git,
   refs: RefMap,
   { query, cursor }: { query: string; cursor?: string },
-): Promise<GitAuthorsPage> => {
+) => {
   const wanted = query.toLowerCase();
 
   const matching = (await authorsOf(git, refs)).filter(

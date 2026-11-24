@@ -2,9 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import {
   GIT_LANE_COLORS,
   GIT_SEARCH_MATCHES,
-  type GitGraphPage,
   type GitGraphQuery,
-  type GitGraphRow,
   type GitGraphSearch,
 } from '@visor/shared/git';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -255,7 +253,7 @@ const dimmer = (settings: Settings) => {
  * One page of history, newest first, laid out with lanes that carry on from the page before. The
  * first page needs no cursor; each page's `cursor` asks for the next.
  */
-export const readGraph = async (git: Git, query: GitGraphQuery): Promise<GitGraphPage> => {
+export const readGraph = async (git: Git, query: GitGraphQuery) => {
   const { cursor, ...asked } = query;
   const refs = await readRefs(git);
   const key = `${git.checkout}\0${refs.fingerprint}`;
@@ -285,7 +283,7 @@ export const readGraph = async (git: Git, query: GitGraphQuery): Promise<GitGrap
   const dim = dimmer(settings);
   const flat = isFlat(settings);
 
-  const rows: GitGraphRow[] = page.map((commit) => {
+  const rows = page.map((commit) => {
     const { focused, ...laid } = flat
       ? { lane: 0, color: GIT_LANE_COLORS[0], segments: [], hidden: 0, focused: false }
       : layOut(state, commit, settings.lanes);

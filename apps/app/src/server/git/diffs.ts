@@ -1,4 +1,4 @@
-import type { GitCommit, GitFileChange, GitFileDiff, GitHunk } from '@visor/shared/git';
+import type { GitFileChange, GitFileDiff, GitHunk } from '@visor/shared/git';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
 import { filterOverrides } from '@/server/processes/git';
@@ -170,7 +170,7 @@ const baseOf = async (git: Git, parents: string[]) =>
   parents[0] ?? (await git.read(['hash-object', '-t', 'tree', '--stdin'], { input: '' })).trim();
 
 /** A commit with its files against its first parent. */
-export const readCommit = async (git: Git, id: string): Promise<GitCommit> => {
+export const readCommit = async (git: Git, id: string) => {
   const fields = await readCommitFields(git, id);
   const base = await baseOf(git, fields.parents);
 

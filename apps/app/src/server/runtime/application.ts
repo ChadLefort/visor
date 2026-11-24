@@ -62,6 +62,8 @@ import { type DiscordService } from '@/server/discord/service';
 import { checkOwnerFolder } from '@/server/folders/owner-folders';
 import { readFrameChat } from '@/server/frame/chat';
 import { openFrame } from '@/server/frame/runtime';
+import { createMemoryAvatarRows } from '@/server/git/avatar-rows';
+import { createAvatars } from '@/server/git/avatars';
 import { gitDependencies } from '@/server/git/checkouts';
 import { createGit } from '@/server/git/service';
 import { readJobLog } from '@/server/github/rest';
@@ -1372,9 +1374,16 @@ export const openApplication = async (options: ApplicationOptions) => {
 
     const needs = openNeeds(opened, core.integrations.ghInstalled);
 
-    const git = createGit(
-      gitDependencies(opened, profilePaths(options.config.database).pushPasses, options.trash),
-    );
+    const profile = profilePaths(options.config.database);
+
+    const avatars = createAvatars({
+      rows: options.gitAvatars?.rows ?? createMemoryAvatarRows(),
+      github: core.integrations.githubFetch,
+      folder: profile.gitAvatars,
+      loadImage: options.gitAvatars?.loadImage,
+    });
+
+    const git = createGit(gitDependencies(opened, profile.pushPasses, avatars, options.trash));
 
     lateServices.opened.needs = needs;
 
