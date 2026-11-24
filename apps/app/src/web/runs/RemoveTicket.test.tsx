@@ -12,7 +12,6 @@ import { RemoveTicket } from './RemoveTicket';
 
 const chat: Ticket = { ...generalTicket, key: 'chat-1', kind: 'chat', summary: 'Fix the header' };
 
-// What the server answers when visor couldn't stop the chat's dev servers.
 const refusal =
   "Visor couldn't stop the dev servers in /work/fix-header. Visor couldn't run the visor CLI. They may still be running: run visor ports to list them and visor kill with a port to stop one. Try again to remove it anyway.";
 

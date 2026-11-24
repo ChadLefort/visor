@@ -40,7 +40,6 @@ const location = () => one('.app-shell').dataset.location ?? '';
 const search = (name: string) => new URL(location(), 'http://fixture').searchParams.get(name);
 const waitText = (text: string) => waitFor(() => expect(document.body.textContent).toContain(text));
 
-// A desktop calendar on 15 April 2030 unless `date` says otherwise.
 const openCalendar = async ({ date, view, ...options }: CalendarOptions = {}) => {
   const backend = calendarBackend(options);
   const query = new URLSearchParams({ date: date ?? '2030-04-15', ...(view ? { view } : {}) });
@@ -52,7 +51,6 @@ const openCalendar = async ({ date, view, ...options }: CalendarOptions = {}) =>
     route: `/calendar?${query}`,
     routes: calendarRoutes,
     handleRequest: backend.handleRequest,
-    // The calendar reads its days in UTC, as the Chrome test's page does.
     timeZone: 'UTC',
   });
 
@@ -60,7 +58,6 @@ const openCalendar = async ({ date, view, ...options }: CalendarOptions = {}) =>
 
   const { user } = view_;
 
-  // A button by its text or label, as the Chrome test's clicks found them.
   const clickText = (text: string) =>
     user.click(
       find(
@@ -513,7 +510,6 @@ it('a Google event shows in the month and opens read-only, with a link back to G
   const page = await openCalendar({ google: true, date: '2030-04-18' });
 
   await waitText('Quarterly review');
-  // The owner's calendar shows in the color Google gives it.
   await waitFor(() =>
     expect(
       document
@@ -538,7 +534,6 @@ it('a Google event shows in the month and opens read-only, with a link back to G
     editable: 0,
   });
 
-  // An invite's HTML keeps its link, shows where it goes, and loses its script and handler.
   const description = one('.home-event-modal .rich-text');
 
   expect([
@@ -551,7 +546,6 @@ it('a Google event shows in the month and opens read-only, with a link back to G
     'noopener noreferrer nofollow',
   ]);
 
-  // Keyboard focus shows the full address in the tooltip.
   await page.press('Tab');
   act(() => description.querySelector('a')?.focus());
   await waitFor(() =>
@@ -560,7 +554,6 @@ it('a Google event shows in the month and opens read-only, with a link back to G
     ),
   );
 
-  // The agent's prompt gets the invite as plain text, its link written out.
   await page.agent();
   await page.choose('General chat');
   await waitFor(() => expect(location()).toStartWith('/chat?'));

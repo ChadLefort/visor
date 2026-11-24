@@ -11,7 +11,6 @@ import { keepBrowserProfile, projectProfile } from './profiles';
 import {
   desktopBrowserSupport,
   desktopBrowserView,
-  drawsHere,
   forgetDesktopTab,
   openDesktopTab,
   signOutDesktopBrowser,
@@ -41,7 +40,6 @@ const { FakeWebview } = defineFakeWebview({
 
 let tickets = 0;
 
-// A desktop bridge that notes the profiles it clears.
 const homeBridge = (cleared: string[]) => ({
   clearBrowser: (name: string) => cleared.push(name),
 });
@@ -59,7 +57,6 @@ const open = () => {
   const closed: string[] = [];
   const frames: BrowserFrameInput[] = [];
   const popups: string[] = [];
-  // The backend's answers, each given when the test says.
   const answers: (() => void)[] = [];
 
   const handlers: ViewHandlers = {
@@ -169,7 +166,6 @@ it("keeps every sign-in when one answer says too many of this device's conversat
   syncDesktopBrowsers([], [], handlers, [], { ...gone(...keys), of: 10 }, false);
   expect(cleared).toEqual([]);
 
-  // One really removed still goes.
   const [removed = ''] = keys;
 
   syncDesktopBrowsers([], [], handlers, [], { ...gone(removed), of: 10 }, false);
@@ -248,12 +244,10 @@ it("shares one profile across a project's tickets and chats, cleared once the pr
     profile,
   ]);
 
-  // Removing a ticket keeps the project's sign-ins for the rest of it.
   syncDesktopBrowsers([chat], [], handlers, [project], gone(), false);
   syncDesktopBrowsers([], [], handlers, [project], gone(), false);
   expect(cleared).not.toContain(profile);
 
-  // Removing the project clears them, once.
   syncDesktopBrowsers([], [], handlers, [], gone(), false);
   syncDesktopBrowsers([], [], handlers, [], gone(), false);
   expect(cleared.filter((name) => name === profile)).toHaveLength(1);
@@ -343,7 +337,6 @@ const AUTH = 'https://auth.test';
 const FRAME = `${AUTH}/__/auth/iframe?apiKey=key&appName=app`;
 const DOC = 'd'.repeat(32);
 
-/** The first tab's page opens a popup to the auth origin, with a frame there and one elsewhere. */
 const openPopup = () => {
   const opened = open();
   const { key, popups } = opened;
@@ -444,7 +437,6 @@ it("delivers a popup page's message to its opener's frame once the page confirms
     },
   ]);
 
-  // The frame's reply goes back to the page that sent it, at its origin.
   answers.shift()?.();
   await waitFor(() =>
     expect(scripts.get(popup)?.at(-1)).toContain(
@@ -464,7 +456,6 @@ it('sends one frame message from a popup at a time, dropping the rest', async ()
   expect(frames).toHaveLength(1);
   expect(scripts.get(popup)?.filter((script) => script.includes(', undefined, '))).toHaveLength(2);
 
-  // Once the first is answered, the next goes through.
   answers.shift()?.();
   await waitFor(() =>
     expect(scripts.get(popup)?.some((script) => script.includes('{"status":"done"}'))).toBe(true),
@@ -575,17 +566,13 @@ it("lets Firebase's retry through when an answer is late, counting from the prel
   expect(frames).toHaveLength(2);
 });
 
-it("offers the pane on another instance's page only once this computer says where it is", () => {
+it("offers the pane on this computer's own page without a host's address", () => {
   expect(desktopBrowserSupport(false, undefined)).toBe(true);
-
-  // That instance's backend reaches the pane over the link, so it needs this computer's address.
-  expect(desktopBrowserSupport(true, undefined)).toBe(false);
-  expect(desktopBrowserSupport(true, 'https://mac.example.test')).toBe(true);
 });
 
 const LINKED = 'persist:visor-linked-0123456789abcdef-fedcba9876543210';
 
-it("draws another instance's pane in the partition its board names, and nothing without one", () => {
+it("draws another instance's pane in the partition its board names, and nothing without one, clearing none of this computer's profiles", () => {
   const cleared: string[] = [];
 
   restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
@@ -602,7 +589,6 @@ it("draws another instance's pane in the partition its board names, and nothing 
 
   const plain = { ...generalTicket, key: `PROJ-${++tickets}`, browser };
 
-  // A board can't point a view at one of this computer's own profiles.
   const own = {
     ...plain,
     key: `PROJ-${++tickets}`,
@@ -615,20 +601,9 @@ it("draws another instance's pane in the partition its board names, and nothing 
   expect(desktopBrowserView(plain.key, 'tab')).toBeUndefined();
   expect(desktopBrowserView(own.key, 'tab')).toBeUndefined();
 
-  // Nothing of this computer's is cleared from that instance's page, whatever its board says.
   keepBrowserProfile(plain.key, `persist:visor-${plain.key.toLowerCase()}`);
   syncDesktopBrowsers([], [], handlers, [], gone(plain.key, linked.key), true);
   expect(cleared).toEqual([]);
-});
-
-it("draws a pane on another instance's page only in a linked partition, and at home any other", () => {
-  const browser = { id: 'tab', url: '' };
-
-  expect(drawsHere({ ...browser, partition: LINKED }, true)).toBe(true);
-  expect(drawsHere(browser, true)).toBe(false);
-  expect(drawsHere({ ...browser, partition: 'persist:visor-_general' }, true)).toBe(false);
-  expect(drawsHere(browser, false)).toBe(true);
-  expect(drawsHere({ ...browser, partition: LINKED }, false)).toBe(false);
 });
 
 it("never clears a linked pane's profile as a gone conversation's own", () => {

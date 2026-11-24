@@ -61,7 +61,6 @@ test('on another instance, that chat is still one row saying who is waiting, and
 
   const instance = { url: 'https://macbook.example.test', name: 'MacBook' };
 
-  // Seen on MacBook, so nothing but the wait keeps it in Needs you.
   const item = {
     key: 'chat-1',
     summary: 'Fix the login bug',
@@ -73,7 +72,6 @@ test('on another instance, that chat is still one row saying who is waiting, and
   } satisfies RemoteItem;
 
   expect(priorityItems({ tickets: [item] }).waiting).toEqual([item]);
-  // The row's mark names MacBook, so its words don't.
   expect(attentionDetail(item)).toBe('GLaDOS asks a question');
 
   const opened: string[] = [];
@@ -81,8 +79,6 @@ test('on another instance, that chat is still one row saying who is waiting, and
   // A desktop window that knows neither instance opens the page in the browser.
   page.window = { visorDesktop: { instances: [] }, open: (url: string) => opened.push(url) };
 
-  // GLaDOS is linked here, so the question opens there; one named by an address that isn't opens
-  // the chat on its own instance instead.
   expect(await openRemote(item, (url) => url === remoteWaiting.instance.url)).toBe(true);
   expect(await openRemote(item, () => false)).toBe(true);
   expect(opened).toEqual([

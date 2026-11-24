@@ -54,7 +54,6 @@ it('infers an icon from whole words in a calendar name, plurals included', () =>
   ]);
 });
 
-// Leaves a color as it is, for the cases about which color wins.
 const asIs = (color: string) => color;
 
 const themed = (id: string) => {
@@ -89,7 +88,6 @@ it("keeps every calendar's icons and dots readable on every surface of every bui
   const failures = BUILT_IN_THEMES.flatMap((theme) => {
     const palette = readablePalette(theme);
 
-    // Theme swatches draw from the readable palette; Google's colors go through readableColor.
     const colors = [
       ...CALENDAR_COLORS.map((color) => [color, swatch(palette, color)] as const),
       ...['#9fe1e7', '#f691b2', '#7986cb', '#ffffff', '#000000'].map(

@@ -17,7 +17,6 @@ import { homeBackend, MINUTE, noonZone, SERVERS } from './home-backend.fixture';
 import { HomeProviders, homeRoutes, HomeShell } from './Home.fixture';
 
 type Options = NonNullable<Parameters<typeof homeBackend>[0]> & {
-  /** The dashboard and Needs you are already in the cache, as when coming back to Home. */
   cached?: boolean;
   shown?: number;
 };
@@ -26,13 +25,11 @@ const open = async ({ cached = false, ...options }: Options = {}) => {
   const backend = homeBackend(options);
   const queryClient = testQueryClient();
 
-  // The settings the app opened with, which Home reads its cards from until the dashboard lands.
   queryClient.setQueryData(SETTINGS_KEY, {
     ...settingsFixture,
     settings: { ...settingsFixture.settings, homeCards: options.cards },
   });
 
-  // The sidebar follows Needs you on every page, so its answer is there whenever the dashboard is.
   if (cached) await seedNeeds(queryClient, { dashboard: backend.current(), linked: [] });
 
   const view = await renderWebComponent(
@@ -76,7 +73,6 @@ const open = async ({ cached = false, ...options }: Options = {}) => {
 
 const region = (name: string) => screen.getByRole('region', { name });
 
-// Each card's line for having nothing, which none may say before its sources have answered.
 const EMPTY = { needs: 'All clear', today: 'Free for the rest of today', todos: 'Nothing to do' };
 
 const needsRows = () => [...document.querySelectorAll('.home-card:first-child .home-rows > li')];
@@ -201,7 +197,6 @@ it('holds the cards with a skeleton while the dashboard loads, announcing only t
     expect(
       [...document.querySelectorAll('.home-card h2')].map((title) => title.textContent),
     ).toEqual(['Needs you', 'Today', 'Todos']);
-    // Bones are hidden from assistive tech, so only the one "Loading Home" is announced.
     expect(
       [...document.querySelectorAll('.bone')].every((bone) => bone.closest('[aria-hidden="true"]')),
     ).toBe(true);
@@ -513,7 +508,6 @@ const needsAt = async (box: Pick<HomeCard, 'w' | 'h'>) => {
 };
 
 it('lists as many rows as fit its size, with the rest behind All, and all of them when they fit', async () => {
-  // Three rows hold one title over its detail, one row only the header, and nine all six.
   expect(await needsAt({ w: 4, h: 3 })).toEqual({ rows: 1, all: 'All 6' });
   expect(await needsAt({ w: 12, h: 1 })).toEqual({ rows: 0, all: 'All 6' });
   expect(await needsAt({ w: 6, h: 9 })).toEqual({ rows: 6, all: undefined });
@@ -593,7 +587,6 @@ it('closes up the rows a card hidden with its view leaves empty, but not a hole 
     ],
   });
 
-  // The clock still holds the top row, so only the row under it, which nothing shows in, closes.
   expect(laidOut()).toEqual([
     ['Clock', '1 / 7 / span 2 / span 6'],
     ['Needs you', '3 / 1 / span 6 / span 6'],

@@ -17,7 +17,6 @@ import { keepBrowserProfile } from './profiles';
 import { desktopBrowserView } from './views';
 import { defineFakeWebview } from './webview.fixture';
 
-// The desktop window's tag, whose views' pages never load here.
 defineFakeWebview();
 
 // A chat in a folder outside any project, so its browser has a profile of its own.
@@ -79,7 +78,6 @@ const renderSync = async (answer: Answer) => {
   return { cleared, asked, queryClient };
 };
 
-// The answer has come and the sync has run with it.
 const settled = async (queryClient: ReturnType<typeof testQueryClient>) => {
   await waitFor(() =>
     expect(
@@ -130,7 +128,6 @@ it('clears nothing while the board has not answered, or when asking fails', asyn
   }
 });
 
-// Whether this page offers the pane, and where the host says this computer is.
 const Offered = () => {
   const { desktop, paneHost } = useDesktopBrowser();
 

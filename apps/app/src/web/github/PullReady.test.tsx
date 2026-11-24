@@ -61,8 +61,6 @@ const LISTS = [
   ['github', 'ticket', 'FIX-1'],
 ];
 
-// GitHub as the page sees it: each status change waits for the test to answer it, in turn, and while
-// `holdReads` is on so does each read of the pull, answering with what GitHub had when it started.
 const backend = (data: GithubPullDetail) => {
   const writes: string[] = [];
   const held: ((outcome: 'ok' | 'fail') => void)[] = [];
@@ -304,7 +302,6 @@ it('a merge refreshes the lists and tickets the pull shows in', async () => {
   expect(f.writes).toEqual(['/api/github/pulls/fixture/ready/1/merge']);
 });
 
-// Below it in the stack: #9, open, on main.
 const stacked = (status: GithubMergeStatus) => {
   const data = detail();
 

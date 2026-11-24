@@ -67,7 +67,6 @@ it('types forward a letter at a time, through whole words only, until all of it 
   for (const [index, frame] of frames.entries())
     expect(frame.shown).toBeGreaterThanOrEqual(frames[index - 1]?.shown ?? 0);
 
-  // A few letters a frame at most, never a whole word like "companion" at once.
   const steps = frames.slice(1).map((frame, index) => frame.shown - (frames[index]?.shown ?? 0));
 
   expect(Math.max(...steps)).toBeLessThan('companion'.length / 1.5);
@@ -77,7 +76,7 @@ it('types a burst the base pace can keep within a second at the base pace', () =
   const text = WORDS;
   const { ms } = play(startReveal(text, 0), whole(text), { ended: always });
 
-  // 13 words at 16 a second: what the options page's T2 typed at the pace the owner picked there.
+  // 13 words at 16 a second.
   expect(BASE_PACE).toBe(16);
   expect(ms).toBeGreaterThanOrEqual(780);
   expect(ms).toBeLessThanOrEqual(880);
@@ -116,8 +115,7 @@ it('speeds up smoothly to keep a faster stream no more than its deadline behind'
   expect(Math.max(...paces)).toBeGreaterThan(30);
   expect(Math.max(...paces)).toBeLessThanOrEqual(MAX_PACE);
 
-  // No frame moves it more than a tenth of the way from the base to the most, even the last
-  // words, which the deadline hurries a little.
+  // No frame moves the pace more than a tenth of the way from the base to the most.
   for (const [index, pace] of paces.entries())
     expect(Math.abs(pace - (paces[index - 1] ?? BASE_PACE))).toBeLessThan(
       (MAX_PACE - BASE_PACE) / 10,

@@ -72,7 +72,6 @@ const replaceField = () => screen.getByRole<HTMLInputElement>('textbox', { name:
 
 const dialog = () => screen.queryByRole('alertdialog');
 
-// The project is a real folder with a real index, so a setup that fails partway closes it too.
 const open = async (options: Options) => {
   const project = await finderProject(options.files ?? {});
 
@@ -109,7 +108,6 @@ const openIn = async (project: Project, { editingOff = false }: Options) => {
   const { user } = view;
 
   // The whole search in one input event: typing into React Aria's Autocomplete crashes React here.
-  // Done once that search has finished.
   const search = async (query: string) => {
     const field = searchField();
 
@@ -121,8 +119,7 @@ const openIn = async (project: Project, { editingOff = false }: Options) => {
     });
   };
 
-  // Replace waits for what it would change to land, so Enter goes once the button is ready, as a
-  // person would see it, rather than on rows or a count that may still be the last query's.
+  // Rows and the count may still be the last query's, so Enter waits for the button.
   const pressReplace = async () => {
     await waitFor(() =>
       expect(one<HTMLButtonElement>('.finder-prompt .button-primary').disabled).toBe(false),

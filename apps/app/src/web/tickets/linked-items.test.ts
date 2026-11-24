@@ -31,10 +31,8 @@ test('a linked chat waiting elsewhere stays waiting, but opens only on an instan
 
   if (!den || !elsewhere) throw new Error('Both items should be listed.');
 
-  // Both still wait on the owner and say where; only where opening goes differs.
   expect(elsewhere.remoteWaiting?.instance.url).toBe('https://elsewhere.test');
   expect(remoteInstanceName(den, linked)).toBe('Somewhere');
   expect(remoteInstanceName(elsewhere, linked)).toBe('Studio');
-  // Not knowing the link yet is the same as not linked.
   expect(remoteInstanceName(den, () => false)).toBe('Studio');
 });

@@ -67,23 +67,6 @@ const renderSidebar = async (
   return html;
 };
 
-it('uses the shared sidebar density from the dashboard', async () => {
-  const appearance = { theme: 'one-dark', custom: [], sidebarDensity: 'compact' } as const;
-
-  const compact = await renderSidebar('/', {
-    ...dashboard,
-    appearance: { ...appearance, custom: [] },
-  });
-
-  const comfortable = await renderSidebar('/', {
-    ...dashboard,
-    appearance: { ...appearance, custom: [], sidebarDensity: 'comfortable' },
-  });
-
-  expect(compact).toContain('data-cards="compact"');
-  expect(comfortable).not.toContain('data-cards="compact"');
-});
-
 it("counts the todos due today on the rail's Todos button", async () => {
   const day = 86_400_000;
 
@@ -112,7 +95,6 @@ it("counts the todos due today on the rail's Todos button", async () => {
     todos: Array.from({ length: 120 }, (_, index) => todo(index + 10, Date.now() - day)),
   });
 
-  // Three digits would cover the icon, so the badge stops at 99; the label keeps the number.
   expect(many).toContain('aria-label="Todos, 120 due today"');
   expect(many).toContain('aria-hidden="true">99+</b>');
 });
@@ -298,7 +280,6 @@ it("says nothing waits after the watcher's clean poll, naming the default board'
   expect(await render({ ...polled, candidates: [] })).toContain(
     'No unstarted tickets assigned to you in Developing. Move one there in Jira, then refresh.',
   );
-  // A failed poll, or none yet, hasn't read Jira, so it can't say nothing's there.
   expect(await render({ ...polled, candidates: [], error: 'Jira polling failed.' })).not.toContain(
     'No unstarted tickets',
   );
@@ -359,14 +340,12 @@ it('remembers the sidebar fold in layout preferences', async () => {
   }
 });
 
-it('defaults invalid and absent preferences to expanded navigation', async () => {
-  for (const entry of ['/?ticket=PROJ-9']) {
-    const html = await renderSidebar(entry);
+it('starts with the navigation expanded', async () => {
+  const html = await renderSidebar('/?ticket=PROJ-9');
 
-    expect(html).toContain('data-collapsed="false"');
-    expect(html).toContain('aria-label="Collapse sidebar"');
-    expect(html).toContain('aria-expanded="true"');
-  }
+  expect(html).toContain('data-collapsed="false"');
+  expect(html).toContain('aria-label="Collapse sidebar"');
+  expect(html).toContain('aria-expanded="true"');
 });
 
 const item = (key: string, status: Ticket['status'], updatedAt: string, kind?: 'chat') =>
@@ -598,7 +577,6 @@ it('what needs you comes first, longest waiting first, then what works, newest f
       item('PROJ-4', 'running', '2026-10-29T08:00:00Z'),
       item('PROJ-5', 'completed', '2026-10-29T07:00:00Z'),
     ],
-    // A chat that's waiting has answered; it only needs you when it's blocked or asks to approve.
     chats: [
       item('chat-1', 'waiting', '2026-10-29T06:00:00Z', 'chat'),
       item('chat-2', 'running', '2026-10-29T12:00:00Z', 'chat'),

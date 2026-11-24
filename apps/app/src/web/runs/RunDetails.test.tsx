@@ -55,52 +55,6 @@ test.each([
   expect(html.includes('Open on phone')).toBe(offered);
 });
 
-// Results name their stages as the ticket does, one gone from the workflow too, never by id.
-test('stage results name their stages, and where the work went back to', async () => {
-  const snapshot = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
-  const at = '2026-01-01T00:00:00Z';
-
-  Object.assign(snapshot.ticket, {
-    kind: 'coding',
-    stage: 'stage-k3x9q2ab',
-    stages: [
-      { id: 'plan', name: 'Plan it' },
-      { id: 'stage-k3x9q2ab', name: 'Accessibility review' },
-    ],
-    results: [
-      { stage: 'plan', outcome: 'completed', summary: 'Planned.', recordedAt: at },
-      { stage: 'old-step', outcome: 'skipped', summary: 'Removed.', recordedAt: at },
-      {
-        stage: 'stage-k3x9q2ab',
-        outcome: 'returned',
-        summary: 'Rework.',
-        recordedAt: at,
-        returnedTo: 'plan',
-      },
-    ],
-  });
-
-  const root = createRootRoute({ component: () => <EvidencePanel snapshot={snapshot} /> });
-
-  const router = createRouter({
-    routeTree: root,
-    history: createMemoryHistory({ initialEntries: ['/'] }),
-  });
-
-  await router.load();
-
-  const html = renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>,
-  );
-
-  expect(html).toContain('Plan it');
-  expect(html).toContain('Old step');
-  expect(html).toContain('Accessibility review → Plan it');
-  expect(html).not.toContain('stage-k3x9q2ab');
-});
-
 const renderPanel = async (ticket: object) => {
   const snapshot = activitySnapshot('waiting', '2026-01-01T00:00:00Z');
 
@@ -121,6 +75,35 @@ const renderPanel = async (ticket: object) => {
     </QueryClientProvider>,
   );
 };
+
+test('stage results name their stages, and where the work went back to', async () => {
+  const at = '2026-01-01T00:00:00Z';
+
+  const html = await renderPanel({
+    kind: 'coding',
+    stage: 'stage-k3x9q2ab',
+    stages: [
+      { id: 'plan', name: 'Plan it' },
+      { id: 'stage-k3x9q2ab', name: 'Accessibility review' },
+    ],
+    results: [
+      { stage: 'plan', outcome: 'completed', summary: 'Planned.', recordedAt: at },
+      { stage: 'old-step', outcome: 'skipped', summary: 'Removed.', recordedAt: at },
+      {
+        stage: 'stage-k3x9q2ab',
+        outcome: 'returned',
+        summary: 'Rework.',
+        recordedAt: at,
+        returnedTo: 'plan',
+      },
+    ],
+  });
+
+  expect(html).toContain('Plan it');
+  expect(html).toContain('Old step');
+  expect(html).toContain('Accessibility review → Plan it');
+  expect(html).not.toContain('stage-k3x9q2ab');
+});
 
 test("a chat's linked tickets open in the app", async () => {
   const html = await renderPanel({

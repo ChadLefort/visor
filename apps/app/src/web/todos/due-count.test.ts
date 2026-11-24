@@ -49,7 +49,6 @@ it('counts a repeating todo by the occurrence it shows, once', () => {
 
   const repeat = { kind: 'weekly', days: [0, 1, 2, 3, 4, 5, 6], times: ['09:00'] } as const;
 
-  // Today's occurrence, and another series whose next one is the day after tomorrow.
   const series = [
     { id: 'today', dueAt: '2030-04-15T13:00:00.000Z', timeZone: 'America/New_York', repeat },
     { id: 'later', dueAt: '2030-04-17T13:00:00.000Z', timeZone: 'America/New_York', repeat },

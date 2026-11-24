@@ -87,7 +87,7 @@ type Backend = {
   hold: boolean;
   /** Answers with a server error. */
   fail: boolean;
-  /** What the linked instances have on now, and the Needs you rows they share; pending, the server says it's still loading. */
+  /** What the linked instances have on now and the Needs you rows they share; pending reads as still loading. */
   linked: LinkedNeedsNow | Promise<LinkedNeedsNow>;
   /** Holds every answer, and the stream's, until this settles. */
   gate?: Promise<void>;
@@ -95,9 +95,8 @@ type Backend = {
   slowRead?: Promise<void>;
 };
 
-// Answers Needs you and its stream from whatever the dashboard holds as they read it, as `state`
-// says, and keeps the dismissals a write sends. `reads` are the page's own GET requests.
-// `dashboard: null` leaves the page without its dashboard until the test gives it one.
+// Answers from the dashboard as it stands when read, and keeps the dismissals a write sends.
+// `reads` are the page's own GET requests; `dashboard: null` withholds the page's dashboard.
 const renderNeeds = async ({
   dashboard: page = dashboard,
   ...start
@@ -170,7 +169,6 @@ const renderNeeds = async ({
   if (page && !state.gate && !state.slowRead && !(state.linked instanceof Promise))
     await waitFor(() => expect(shown().loading).toBe(false));
 
-  // Once every read so far has its answer, late ones included.
   const served = () => Promise.all(answered);
 
   return { ...view, reads, state, served };
@@ -208,7 +206,6 @@ it("lists the server's rows as the lists read them, asked in this browser's time
   expect(rows.waiting).not.toContain('local-running');
   expect(rows.remote).toEqual(['remote-approval']);
   expect(rows.handoffs).toContain(jiraHandoff);
-  // The agents' rows here, then the linked instance's, then the handoffs.
   expect(rows.all).toEqual([
     ...rows.attention,
     'https://fixture.invalid:remote-approval',
@@ -234,7 +231,6 @@ it('takes a snoozed, archived or dismissed row away before the server answers ag
     }));
   });
 
-  // The server's answer to the change never comes, so only the cached dashboard can take them away.
   await waitFor(() => expect(shown().waiting).not.toContain('local-approval'));
   expect(shown().waiting).not.toContain('local-blocked');
 
@@ -263,7 +259,6 @@ it("a read that left before a change doesn't undo what the stream sent after it"
   const { queryClient, reads, served } = await renderNeeds({ slowRead: slow.promise });
 
   await waitFor(() => expect(reads).toHaveLength(1));
-  // Only the server's rows can add one, so only a late answer from before could take it away.
   act(() => {
     updateDashboard(queryClient, (current) => ({
       ...current,
@@ -299,7 +294,6 @@ it("keeps the last answer when Needs you can't be read, and isn't loading once i
 it("lists nothing until this page's dashboard is here, then every row at once", async () => {
   const { queryClient } = await renderNeeds({ dashboard: null });
 
-  // The linked instance and the handoffs could show on the server's word alone; they wait.
   await waitFor(() =>
     expect(queryClient.getQueriesData({ queryKey: NEEDS_KEY })[0]?.[1]).toBeTruthy(),
   );
@@ -319,10 +313,9 @@ it("lists nothing until this page's dashboard is here, then every row at once", 
   );
 });
 
-it('settles with no rows when the first read fails', async () => {
+it('settles with no rows, so no chat leaves the other lists, when the first read fails', async () => {
   await renderNeeds({ fail: true });
 
-  // With no rows to show them in, the chats that need the owner stay in the other lists.
   expect(shown()).toMatchObject({ all: [], attention: [], loading: false });
 });
 

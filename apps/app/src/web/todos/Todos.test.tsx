@@ -22,7 +22,6 @@ import { todo } from './todo.fixture';
 import { todosBackend, type TodosSeed } from './todos-backend.fixture';
 import { todosRoutes, TodosShell } from './Todos.fixture';
 
-// Rows, or a line saying why there are none: nothing due, the filters, or no answer for states.
 const SHOWN = '.todo-row, .todos-filtered-empty, .todo-group-empty, .todos-states-failed';
 
 const open = async (search = '', seed: TodosSeed = {}, shown = SHOWN) => {
@@ -66,7 +65,6 @@ const open = async (search = '', seed: TodosSeed = {}, shown = SHOWN) => {
   const click = (target: string | Element) =>
     view.user.click(typeof target === 'string' ? control(target) : target);
 
-  // A plain menu's item, or a link picker's row, which checks what it links.
   const menuItem = (text: string) =>
     waitFor(() => {
       const found = [...document.querySelectorAll('[role^="menuitem"]')].find((item) =>
@@ -113,7 +111,6 @@ it('complete and reopen are revision-checked and move the row between groups', a
   const page = await open();
 
   await page.click(page.query('[aria-label^="Complete "]'));
-  // Completed todos fold away under a count until the owner opens them.
   await waitFor(() => page.query('[aria-controls="todos-completed"]'));
 
   const status = () => page.query('.todos-list [role="status"]').textContent;
@@ -164,7 +161,6 @@ it('the row opens the editor, and repeat and link edits save without starting wo
   fireEvent.input(await screen.findByRole('searchbox', { name: /^Search events/ }), {
     target: { value: 'https://github.com/example/repo/pull/42' },
   });
-  // Picking it adds it, without saving the todo.
   await page.click(await page.menuItem('Link https://github.com/example/repo/pull/42'));
   await screen.findByRole('button', { name: 'Remove link to github.com' });
   // Esc closes the picker, which stays open while it links, once its search is empty.
@@ -227,7 +223,6 @@ it('agent work starts only from Start or a schedule, the schedule starting off',
   expect(due.pathname).toBe('/calendar');
   expect(due.searchParams.get('date')).toBe('2099-07-14');
   await waitFor(() => page.query('.item-agent'));
-  // Start, beside the text, is how a todo starts work: no chat or task item besides it.
   expect(screen.queryByRole('button', { name: 'Do with an agent' })).toBeNull();
   await page.click('More ways to do it');
   expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
@@ -263,7 +258,6 @@ it('a todo started as a workflow on another instance names it and opens Todos th
   const chip = await screen.findByRole('button', { name: 'Open Todos on GLaDOS' });
 
   expect(chip.textContent).toBe('Task on GLaDOS');
-  // Its Start here is refused, with the reason beside it, so a press never asks the server.
   expect(
     (await screen.findByRole('button', { name: 'Start task' })).getAttribute('aria-disabled'),
   ).toBe('true');
@@ -290,7 +284,6 @@ it('a remote instance that does not answer says so in the warning tone, and an u
     unanswered: true,
   });
 
-  // The instance's name comes last, so it's what a narrow row cuts short.
   const chip = await screen.findByRole('button', {
     name: 'Open Todos on pi-portal.example.com',
   });
@@ -346,7 +339,6 @@ it('a keyboard drag reorders rows within their group', async () => {
   const page = await open('', { todos: [item('a'), item('b'), item('c')] });
   const focused = () => document.activeElement;
 
-  // Down the rows to the last one, then left to its drag handle, as a keyboard user would.
   act(() => page.query('.todo-row').focus());
   await page.user.keyboard('{ArrowDown}{ArrowDown}');
   await waitFor(() => expect(focused()?.textContent).toContain('Todo c'));
@@ -382,7 +374,6 @@ it('a keyboard drag dropped where the row already is sends nothing and says noth
   await page.user.keyboard('{Enter}');
   await waitFor(() => expect(focused()?.closest('.todo-drop-indicator')).not.toBeNull());
 
-  // A keyboard drag starts on the gap the row already fills.
   expect(focused()?.getAttribute('aria-label')).toBe('Insert between Todo b and Todo c');
   await page.user.keyboard('{Enter}');
   await waitFor(() => expect(focused()?.closest('.todo-drop-indicator')).toBeNull());
@@ -458,7 +449,6 @@ it('rows show their chats live, offer to check off once they finish, and show th
 
   expect(within(chat).getByRole('img').getAttribute('aria-label')).toBe('Running');
 
-  // The running chat's todo waits; the finished one's offers, and neither completes itself.
   const offers = document.querySelectorAll('.todo-chip[data-tone="accent"]');
 
   expect(offers).toHaveLength(1);
@@ -493,7 +483,6 @@ it('a row redraws its chat when only the chat changes', async () => {
   await waitFor(() => page.query('[aria-label="Open Drafting"]'));
   expect(document.querySelector('.todo-chip[data-tone="accent"]')).toBeNull();
 
-  // The todos stay as they were, so only the chat's own change can redraw the row.
   seed.dashboard = { chats: [{ ...running, summary: 'Drafted', status: 'waiting' }] };
   act(() => page.queryClient.setQueryData(DASHBOARD_KEY, page.current()));
 
@@ -574,7 +563,6 @@ it('a schedule made from a repeating todo shows on its next occurrence, its firs
     expect(document.querySelector('.item-agent')?.textContent).toContain('Morning briefing'),
   );
 
-  // A new schedule names the series, and its context reads as the occurrence open now.
   await page.click('More ways to do it');
   await page.click(await page.menuItem('Do on a schedule'));
   await waitFor(() =>
@@ -637,7 +625,6 @@ it('opens a todo done long ago by its address, and reopening it brings it back t
     olderDone: [old],
   });
 
-  // The editor opens on it, its title in the title field.
   await waitFor(() =>
     expect(
       [...page.query('.form-modal').querySelectorAll<HTMLInputElement>('input, textarea')].map(
@@ -850,7 +837,6 @@ it('choices beside Start save on the todo and start nothing', async () => {
   if (!chat) throw new Error('Chat is missing.');
 
   await page.click(chat);
-  // The details' Start says so at once; the row's waits for the save.
   expect(await screen.findAllByRole('button', { name: 'Start chat' })).toHaveLength(1);
   expect(page.requests).toEqual([]);
   await page.click('Save');
@@ -885,7 +871,6 @@ it("says text an agent wrote goes as written while an edit keeps its words, and 
 
   expect(await screen.findByText('Sent as written')).toBeTruthy();
 
-  // Spacing alone keeps the agent's words, so the server still sends them as written.
   const field = await waitFor(() => titleField(page, 'Plan it'));
 
   await page.user.clear(field);
@@ -896,7 +881,6 @@ it("says text an agent wrote goes as written while an edit keeps its words, and 
   await act(() => page.router.navigate({ to: '/todos', search: { todo: agents.id } }));
   expect(await screen.findByText('Sent as written')).toBeTruthy();
 
-  // New words are the owner's: the line goes at once, and stays gone once the server says so.
   const again = await waitFor(() => titleField(page, 'Plan  it'));
 
   await page.user.clear(again);
@@ -1020,7 +1004,6 @@ it("the details' Start sends the revision its label was read at, so a todo chang
   const page = await open(`?todo=${chatTodo.id}`, { todos: [chatTodo], dashboard: { projects } });
   const bar = await waitFor(() => page.query('.form-modal'));
 
-  // A sync links a project while the details are open; the draft still shows the chat.
   page.changeBehind({ ...chatTodo, project: '/repos/visor', revision: 1 });
   await act(() => page.queryClient.setQueryData(DASHBOARD_KEY, page.current()));
   await page.click(within(bar).getByRole('button', { name: 'Start chat' }));
@@ -1081,7 +1064,6 @@ it('a todo just captured offers Start at once, and where its work stands is read
   reads.hold = later.promise;
   await page.user.type(capture(), 'Water the plants');
   await page.click('Add todo');
-  // The todo already there has its Start, and the new one has its own before the answer.
   await waitFor(() =>
     expect(screen.getAllByRole('button', { name: 'Start chat' })).toHaveLength(2),
   );
@@ -1113,14 +1095,12 @@ it('a refused Start stays in the tab order, described by its reason, and a press
 // starts without them.
 afterEach(() => {
   filters.setState({ lists: {} });
-  // No press may still hold the Starts once a test is done; the moment after one is let go.
   expect(startHolder()).toBeUndefined();
   releaseStarts();
 });
 
 const SITE = '/repos/site';
 
-// A todo on visor, one on site, a ticket whose Jira project starts in visor, and general ones.
 const backlog = {
   todos: [
     item('a', { title: 'Split the bundle', project: '/repos/visor' }),
@@ -1146,7 +1126,6 @@ const headings = () =>
     (heading) => heading.textContent,
   );
 
-// The menu's options: the states, the projects and General, picked with the menu left open.
 const pick = async (name: string) => {
   const found = (await screen.findAllByRole('menuitemcheckbox')).find(
     (option) => option.querySelector('[slot=label]')?.textContent === name,
@@ -1210,7 +1189,6 @@ it("groups by project by name, a ticket under its ticket's project, No project l
   expect(rowTitles('visor')).toEqual(['Split the bundle', 'Fix the login loop']);
   expect(rowTitles('No project')).toEqual(['Water the plants', 'Find a backup schedule']);
   expect(searchOf(page)).toMatchObject({ group: 'project' });
-  // Rows still drag, each placing its todo in the one order every view reads.
   expect(screen.getByRole('button', { name: 'Drag Fix the login loop' })).toBeTruthy();
 });
 
@@ -1314,7 +1292,6 @@ it('Completed follows the search and project picks, without a count it cannot kn
   await waitFor(() => expect(toggle().textContent).toBe('Completed'));
   await page.click(toggle());
   await waitFor(() => expect(rowTitles('Completed')).toEqual(['Water the lawn']));
-  // The state filter leaves them, since only open todos have a state.
   await page.click(filterButton());
   await page.click(await pick('Not started'));
   await waitFor(() => expect(titles()).toEqual(['Water the plants', 'Water the lawn']));
@@ -1334,12 +1311,10 @@ it('under a state filter a Start holds every other Start, and rows stay put as s
   const other = screen.getByRole('button', { name: 'Start chat' });
 
   await page.click(screen.getByRole('button', { name: 'Start in site' }));
-  // While the press is going the other Starts wait, drawn as their placeholder, and take no press.
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Start chat' })).toBeNull());
   await page.click(other.isConnected ? other : page.query('.todo-start-waiting'));
   expect(startPaths(page)).toEqual(['/start']);
 
-  // Where the work stands changes under the filter, as a Start or the next answer says.
   act(() =>
     page.queryClient.setQueryData(PROGRESS_KEY, {
       items: { [item('b').id]: { state: 'in-progress', key: 'chat-1' } },
@@ -1539,7 +1514,6 @@ it("draws each project with its own icon and colour, and each group's count besi
 
   expect(chip('visor')?.dataset.colored).toBe('true');
   expect(chip('visor')?.style.getPropertyValue('--project-color')).toBe('var(--teal)');
-  // A project with no colour of its own stays a plain chip.
   expect(chip('site')?.dataset.colored).toBeUndefined();
 });
 
@@ -1562,7 +1536,6 @@ it('a ticket chip taken off in capture leaves the new todo unlinked, and nothing
 // Stops the clock, so a hold lasts however slow the run is, until the test moves it on.
 const freeze = () => setSystemTime(new Date());
 
-// Moves the clock on past every hold, as waiting that long would.
 const later = (ms: number) => setSystemTime(new Date(Date.now() + ms));
 
 afterEach(() => setSystemTime());
@@ -1573,7 +1546,6 @@ it('a refused Start holds the other Starts for a second, then one press sends on
 
   if (!first || !second) throw new Error('Both rows should offer Start.');
 
-  // The other Start waits while the press goes, and is drawn again once it's let go.
   const other = () => screen.getAllByRole('button', { name: 'Start chat' })[1] ?? second;
 
   freeze();
@@ -1595,7 +1567,6 @@ it('a row joining above holds every Start for a moment, whatever brought it', as
   const start = await screen.findByRole('button', { name: 'Start chat' });
   const list = [item('c'), item('a')];
 
-  // A todo synced in from elsewhere lands above the row under the pointer.
   freeze();
   act(() => page.queryClient.setQueryData(DASHBOARD_KEY, { ...page.current(), todos: list }));
   await waitFor(() => expect(titles()).toEqual(['Todo c', 'Todo a']));
@@ -1612,7 +1583,6 @@ it('under a state filter, a todo captured or synced in joins once its state is k
 
   await waitFor(() => expect(titles()).toEqual(['Write the launch post', 'Water the plants']));
 
-  // One synced in from another device, whose state the next answer brings.
   page.changeBehind(item('f', { title: 'Renew the domain' }));
   await act(() => page.queryClient.refetchQueries({ queryKey: DASHBOARD_KEY }));
   await act(() => page.queryClient.refetchQueries({ queryKey: PROGRESS_KEY }));
@@ -1630,7 +1600,6 @@ it('between a Start answering and its chat opening, rows stay put and other Star
   let reads = 0;
   let progressReads = 0;
 
-  // The first planning read answers; the one the Start's settling waits for is held.
   const page = await open('?state=not-started', {
     ...backlog,
     work: { ...backlog.work, [item('b').id]: { state: 'not-started' } },
@@ -1695,7 +1664,6 @@ it('work going on another instance says where, and unknown there offers no Start
     },
   });
 
-  // The words, then the instance's mark; the chip's name still says where in full.
   const chip = await screen.findByRole('button', { name: /^Needs you on GLaDOS/ });
 
   expect(chip.textContent).toStartWith('Needs you');
@@ -1712,7 +1680,6 @@ it('work finished on another instance offers Start again, as work not started he
     work: { [item('d').id]: { state: 'finished', key: 'chat-1', on: glados } },
   });
 
-  // Only a run here opens from this Start, so it names what it starts, not the finished run.
   expect(await screen.findByRole('button', { name: 'Start chat' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Open the finished run' })).toBeNull();
   await page.click(filterButton());
@@ -1724,7 +1691,6 @@ it('says text goes as written on another instance chosen, even when the owner wr
 
   await open(`?todo=${mine.id}`, { todos: [mine], link: linkedToGlados });
 
-  // The instance by its badge and full name.
   const literal = await screen.findByRole('button', { name: 'Sent as written on GLaDOS' });
 
   expect(literal.querySelector('.instance-name > span:last-child')?.textContent).toBe('GLaDOS');

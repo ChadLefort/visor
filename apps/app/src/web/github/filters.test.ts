@@ -97,7 +97,6 @@ describe('GitHub sidebar', () => {
     expect(shown('', [], 'example/api#3')).toEqual([2, 3]);
     expect(shown('#', [])).toEqual([1, 2, 3]);
     expect(shown('', ['attention'])).toEqual([1]);
-    // The menu still counts every PR, so a filter can bring the covered ones back.
     expect(githubSidebar(data, undefined, '', [], covered).total).toBe(3);
   });
 

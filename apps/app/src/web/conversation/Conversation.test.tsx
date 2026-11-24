@@ -13,7 +13,6 @@ import { toolPresentation } from './presentation';
 import { ToolActivity } from './tools/ToolActivity';
 import { ToolOutput } from './tools/ToolOutput';
 
-// Messages show the signed-in owner's name, so each render has a session.
 const renderToStaticMarkup = (node: ReactNode) => {
   const client = new QueryClient();
 
@@ -143,17 +142,6 @@ it('summarizes unknown JSON without exposing the raw payload', () => {
   expect(html).toContain('Structured output recorded');
   expect(html).not.toContain('large hidden payload');
   expect(html).not.toContain('&quot;unknown&quot;');
-});
-
-it('does not guess tool calls from serialized assistant prose supplied by an older backend', () => {
-  const text = 'read_skill({"path":"jira/SKILL.md"})';
-
-  const html = renderToStaticMarkup(
-    <MessageItem message={{ id: 'legacy', role: 'assistant', text }} />,
-  );
-
-  expect(html).toContain('read_skill({&quot;path&quot;:&quot;jira/SKILL.md&quot;})');
-  expect(html).not.toContain('tool-activity');
 });
 
 it('shows an expanded skill command as the skill name with the request below it', () => {

@@ -10,7 +10,6 @@ const REPLY = 'The cake is a lie, and the companion cube knows it. ';
 const LIVE = { key: 'reply-1', fresh: true };
 const shown = () => document.querySelector('.message-partial .markdown-body')?.textContent ?? '';
 
-// Every length the reply showed until the stored message took over, read as the page changed.
 const watchLengths = () => {
   const lengths: number[] = [];
 

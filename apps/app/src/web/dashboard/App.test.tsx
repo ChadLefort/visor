@@ -99,7 +99,6 @@ const renderApp = async (path: string, ticket?: Ticket, sidebar?: Dashboard['sid
   }
 };
 
-// What's inside the div whose opening tag holds `marker`, up to its own closing tag.
 const insideDiv = (html: string, marker: string) => {
   const start = html.lastIndexOf('<div', html.indexOf(marker));
   let depth = 0;

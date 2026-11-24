@@ -16,7 +16,6 @@ const found = (short: string) => ({
   subject: `Commit ${short}`,
 });
 
-// A conversation whose checkout has said what each id names already, so nothing is asked.
 const rendered = (text: string) => {
   const client = new QueryClient();
 

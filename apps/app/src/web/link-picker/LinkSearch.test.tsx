@@ -147,7 +147,6 @@ it('offers a typed or pasted http or https link, and only one the todo could kee
 
   search('https://example.com/linked');
 
-  // What's linked already is checked, and picking it again takes it off.
   const linked = await within(menu).findByRole('menuitemcheckbox', {
     name: /Link https:\/\/example.com\/linked/,
   });
@@ -191,7 +190,6 @@ it("lists every pull request a typed Jira key names, in any case, from the ticke
 
   search('proj-5011');
 
-  // All ten, past the eight a search shows.
   await waitFor(() =>
     expect(within(menu).getAllByRole('menuitemcheckbox', { name: /bookshop#13/ })).toHaveLength(10),
   );
@@ -227,7 +225,6 @@ it('picks one of a kind a place holds one of, and keeps locked and full rows as 
   expect(page.chosen).toEqual([{ kind: 'project', path: '/repos/visor', name: 'visor' }]);
   expect(page.unlinked).toEqual([]);
 
-  // A full kind still takes off what it has, and adds nothing more.
   search('https://example.com/kept');
   await page.user.click(await within(menu).findByRole('menuitemcheckbox', { name: /kept/ }));
   expect(page.unlinked).toEqual([{ kind: 'url', url: 'https://example.com/kept' }]);

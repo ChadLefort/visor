@@ -19,7 +19,6 @@ const browser = {
 
 type PaneProps = { host?: NonNullable<Ticket['browser']>['host'] };
 
-// The pane as the board shows it, with a button standing in for the agent's next tool call.
 const Pane: FC<PaneProps> = ({ host }) => {
   const [driven, setDriven] = useState(1000);
 
@@ -63,7 +62,6 @@ it('says whose pane it is on keyboard focus and on a press', async () => {
   act(() => host.blur());
   await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
 
-  // A touch has no hover, so a press opens it.
   await user.pointer({ keys: '[TouchA]', target: host });
   expect((await screen.findByRole('tooltip')).textContent).toMatch(EXPLAINED);
 });

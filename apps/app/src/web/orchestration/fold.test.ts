@@ -58,7 +58,6 @@ test('a run never shows a row of its own while the conversation that started it 
     ({ key }) => key,
   );
 
-  // The orchestrator shows once, in Needs you for its waiting run, and its runs fold under it.
   expect(shown).toEqual(['loader']);
   expect(pins).toEqual([]);
 
@@ -91,7 +90,6 @@ test("a run here folds under its orchestrator's row from another instance, once 
 
   const quiet = { ...run, key: 'note-quiet', status: 'completed' as const };
 
-  // Working lists the running one; the Chat list, the quiet one unless it's left out.
   const listed = (linked: Parameters<typeof sidebarItems>[2]) => {
     const { priority, excluded } = sidebarItems(dashboard([run, quiet]), 'chat', linked);
 
@@ -103,13 +101,10 @@ test("a run here folds under its orchestrator's row from another instance, once 
     runs: [{ instance: { key: 'note-here' } }, { instance: { key: 'note-quiet' } }],
   };
 
-  // While the row shows and names them, they're under that row and nowhere else.
   expect(listed([named])).toEqual({ working: [], chat: false });
-  // Not named yet, or no row, as when that instance isn't answering, they keep their own.
   expect(listed([row(false)])).toEqual({ working: ['note-here'], chat: true });
   expect(listed([])).toEqual({ working: ['note-here'], chat: true });
 
-  // A snoozed row folds them too, as Snoozed shows it with its runs.
   expect(listed(linkedRows({ waiting: [], working: [], snoozed: [named] }))).toEqual({
     working: [],
     chat: false,
@@ -117,16 +112,13 @@ test("a run here folds under its orchestrator's row from another instance, once 
 });
 
 test("a run keeps its own row in a view that doesn't show its orchestrator's", () => {
-  // A chat that staged its work: its runs are tickets, which only the Tickets views list.
   const orchestrator = chat('loader', { lane: 'split' });
   const run = chat('tests', { kind: 'coding', runOf, status: 'stopped' });
   const items = { ...dashboard([orchestrator]), tickets: [run] };
 
   expect(sidebarItems(items, 'conversation').excluded.has('tests')).toBe(false);
-  // Recent shows the chat, so the run folds under it there.
   expect(sidebarItems(items, 'chat').excluded.has('tests')).toBe(true);
 
-  // Working shows the orchestrator in every view, and its runs with it.
   const working = { ...items, chats: [{ ...orchestrator, status: 'running' as const }] };
 
   expect(sidebarItems(working, 'conversation').excluded.has('tests')).toBe(true);
@@ -160,7 +152,6 @@ test('runs show while one waits or is open, until the owner says otherwise', () 
   expect(runsUnfolded({ chosen: true, waiting: false, runs, open: '' })).toBe(true);
 });
 
-// On the run's own instance, a split from another instance shows in the project the run works in.
 test('a split from another instance goes in the project its run here works in, and folds the run', () => {
   const mac = { url: 'https://mac.example.test' };
   const runOf = { key: 'chat-split', summary: 'Split it', instance: { ...mac, name: 'Mac' } };
@@ -176,10 +167,8 @@ test('a split from another instance goes in the project its run here works in, a
   const other = { key: 'chat-other', instance: mac, runs: [{ instance: { key: 'chat-loose' } }] };
   const splits = projectSplits([split, other], [run, loose]);
 
-  // A run outside every project keeps its own row.
   expect(splits).toEqual([{ row: split, repository: '/work/homelab' }]);
   expect(projectSplits([split], [{ ...run, archivedAt: '2026-11-13T00:00:00.000Z' }])).toEqual([]);
-  // A split that doesn't list the run yet leaves the run its own row.
   expect(projectSplits([{ ...split, runs: [] }], [run])).toEqual([]);
 
   const { excluded } = sidebarItems(dashboard([run, loose]), 'projects', [split]);

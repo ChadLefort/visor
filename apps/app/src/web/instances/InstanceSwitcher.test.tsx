@@ -157,7 +157,6 @@ it('keeps the switcher available without an offline banner', () => {
     ...snapshot,
     settings: { ...snapshot.settings, instances: [{ name: 'Tower', url: tower }] },
   });
-  // Tower hasn't answered, so there's nothing to switch to yet.
   client.setQueryData(['instances', 'status'], { [tower]: false });
   expect(render(client)).not.toContain('Can’t reach Tower');
   expect(render(client)).not.toContain('disabled');

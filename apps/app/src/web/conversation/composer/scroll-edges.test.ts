@@ -5,7 +5,7 @@ import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { markScrollEdges } from './scroll-edges';
 
-// A row 100px wide over `content` px of chips, scrolled to its start.
+// happy-dom does no layout, so the row's geometry is set by hand.
 const row = (content = 300) => {
   const element = document.createElement('div');
 

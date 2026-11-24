@@ -47,7 +47,6 @@ const conversation = (key: string, summary: string): Ticket => ({
 const hosted = () => {
   const client = new QueryClient();
 
-  // The diff's own conversation isn't on the dashboard, as when it's archived; its snapshot names it.
   client.setQueryData(DASHBOARD_KEY, { tickets: [conversation('TEST-1', 'Another')], chats: [] });
   client.setQueryData(snapshotKey('TEST-2'), {
     ticket: conversation('TEST-2', 'This diff'),

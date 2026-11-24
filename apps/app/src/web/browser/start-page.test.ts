@@ -85,7 +85,7 @@ test('the page takes the theme on now, and only plain color values from it', () 
   expect(startPage('tab-1', [], theme)).toContain(`<style>${theme}`);
 });
 
-test('proxied servers and localhost ones sit on tabs, the proxied first', () => {
+test('proxied servers and localhost ones sit on tabs, the proxied first, and one kind alone needs none', () => {
   const proxied = { url: 'http://proj-1.app.shop.localhost/', title: 'Shop' };
   const local = { url: 'http://localhost:5173/', title: 'Store' };
   const html = startPage('tab-1', [local, proxied], '');
@@ -98,7 +98,6 @@ test('proxied servers and localhost ones sit on tabs, the proxied first', () => 
     /<ul class="proxied"><li><a href="http:\/\/proj-1\.app\.shop\.localhost\/">/,
   );
 
-  // One kind alone needs no tabs.
   expect(startPage('tab-1', [local], '')).not.toContain('<input');
   expect(startPage('tab-1', [proxied], '')).not.toContain('<input');
 });

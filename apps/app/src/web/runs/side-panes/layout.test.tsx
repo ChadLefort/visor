@@ -43,7 +43,6 @@ test("the run lets go of its workspace when it's gone, and takes the new one whe
   expect(screen.getByRole('status').textContent).toBe('held');
 });
 
-// The globe in a chat's toolbar, on another instance's page in this computer's window.
 const Globe = () => {
   const { browserVisibility } = useSidePanes({
     ticketKey: 'PROJ-1',

@@ -44,7 +44,6 @@ it('a switch saves only its own setting, and a typed change waiting for Save the
   expect(page.settings.saves[0]?.settings.automaticRunsPaused).toBe(true);
   expect(page.settings.saves[0]?.settings.botChatRetentionDays).toBe(2);
 
-  // The draft moved onto the new revision: it still holds the typed change and isn't stale.
   expect(status()).toBe('Unsaved: Keep bot chats (days)');
   expect(document.body.textContent).not.toContain('Settings changed elsewhere');
 
@@ -64,7 +63,6 @@ it('quick flips show at once and end on the last, one save after another', async
   await page.user.click(page.pause);
   await page.user.click(page.pause);
 
-  // Every flip shows before any answer, and the saves go one at a time.
   expect(page.pause.checked).toBe(true);
   await waitFor(() => expect(page.settings.waiting()).toBe(1));
 

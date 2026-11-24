@@ -62,7 +62,6 @@ it('lists each run with its state and details, and stops one that still works', 
   expect(screen.getByRole('link', { name: 'Port the chamber fixtures, studio' })).toBeTruthy();
   expect(screen.getByRole('link', { name: 'Remove the old cache, Handed back' })).toBeTruthy();
 
-  // A run that handed back has nothing left to stop.
   const handedBack = aria.createTester('Menu', {
     root: screen.getByRole('button', { name: 'More for Remove the old cache' }),
   });
@@ -116,7 +115,6 @@ it("draws a run's report under its title with the way to open it", async () => {
   await waitFor(() => expect(router.state.location.pathname).toEndWith('/chat-tests'));
 });
 
-// A chat's runs: one still implementing, and two that stopped after Validate with branches.
 const chatRuns: Run[] = [
   {
     key: 'chat-api',
@@ -177,7 +175,6 @@ it("lists a chat's runs with their workflow and where they stop, and carries one
     screen.getByRole('link', { name: 'Change the web, Default · stopped after Validate' }),
   ).toBeTruthy();
 
-  // A run still working can't carry on yet.
   const working = aria.createTester('Menu', {
     root: screen.getByRole('button', { name: 'More for Change the API' }),
   });
@@ -200,7 +197,6 @@ it("lists a chat's runs with their workflow and where they stop, and carries one
 
   const dialog = await screen.findByRole('alertdialog', { name: 'Carry on Change the web' });
 
-  // Its last stage, unless the owner picks an earlier one.
   expect(within(dialog).getByRole('button', { name: /Carry on to/ }).textContent).toContain(
     'Babysit',
   );
@@ -283,7 +279,6 @@ it("shows a run on another instance with that instance's badge, and its full nam
   const row = link.closest('.run-panel-row');
 
   expect(row?.querySelector('.run-panel-detail')?.textContent).toBe('Studio · Handed back');
-  // The badge follows the status, before the title; no short-name mark ends the row.
   expect(row?.querySelector('.instance-badge')?.nextElementSibling?.className).toBe(
     'run-panel-text',
   );

@@ -21,7 +21,6 @@ const row = (id: string, own: boolean): GitGraphRow => ({
   dim: false,
 });
 
-// Newest first, as the graph draws them: c is the branch's newest commit, a its oldest.
 const rows = [row('c', true), row('b', true), row('a', true), row('main', false)];
 const status = fixtureStatus({ forkPoint: 'main' });
 
@@ -90,7 +89,7 @@ test("a row dropped on a row with a branch offers what its branch would on that 
   ]);
 });
 
-test('a row with no branch offers its commit, and a row with no branch takes nothing', () => {
+test('a row with no branch drops its commit on a branch row as a cherry-pick, and no row takes a drop onto a row with no branch', () => {
   const main = { ...row('main', false), pills: [{ kind: 'branch', name: 'main' }] } as GitGraphRow;
 
   expect(rowDrops(row('b', true), main, status).options.map(({ action }) => action)).toEqual([

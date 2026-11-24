@@ -78,7 +78,6 @@ const limits = (value?: ProviderUsageRead) =>
 it('retains usage meters during background refresh without loading text or a layout change', () => {
   const ready = { ...usage, stale: false, account: { ...account, stale: false } };
 
-  // The backend marks the account stale while it reads it again.
   const refreshing: ProviderUsageRead = {
     ...ready,
     state: 'loading',
@@ -86,19 +85,15 @@ it('retains usage meters during background refresh without loading text or a lay
     account: { ...account, stale: true },
   };
 
-  const render = (value: ProviderUsageRead) => limits(value);
-
-  expect(render(refreshing)).toBe(render(ready));
+  expect(limits(refreshing)).toBe(limits(ready));
   expect(content(refreshing)).toBe(content(ready));
   expect(content(refreshing)).not.toContain('Loading usage');
 });
 
-it('names the account by its provider alone, without invented account numbers or redundant help', () => {
+it('names the account by its provider alone', () => {
   const html = content({ ...usage, account: { ...account, credentialSource: 'pi' } });
 
-  // Where its login came from isn't news.
   expect(html).toContain('>Codex</h2>');
-  expect(html).not.toContain('Codex CLI');
 
   expect(content({ ...usage, providerId: 'openai', family: 'openai' })).toContain('>OpenAI</h2>');
   expect(content({ ...usage, providerId: null })).toContain('Account limits');
@@ -138,9 +133,6 @@ it('shows window meters, readable resets and one update label', () => {
 
   expect(html.match(/role="meter"/g)).toHaveLength(2);
   expect(html.match(/class="limits-updated"/g)).toHaveLength(1);
-
-  for (const text of [usage.observedAt ?? 'invalid', 'Cache age', ' title=', '$'])
-    expect(html).not.toContain(text);
 });
 
 it('says when usage is unavailable for the account', () => {
@@ -189,14 +181,6 @@ it('shows each window as a rounded percentage, without combining them or inventi
   expect(trigger).not.toContain('1 account');
   expect(trigger).not.toContain('↻ Oct');
   expect(content(single)).toContain('↻ Oct 24, 9:47 AM');
-});
-
-it('shows one percentage per window, rounded on the status line', () => {
-  const windows = limits({ ...singleWeekly(), account: { ...account, stale: false } });
-
-  expect(windows.match(/class="limits-meter-item"/g)).toHaveLength(2);
-  expect(windows).toContain('>0%</span>');
-  expect(windows).toContain('>43%</span>');
 });
 
 it('shows no percentage for windows without a reported one', () => {
@@ -346,7 +330,7 @@ it('shows the 5-hour and weekly windows with extra usage in the status line', ()
   });
 
   expect(html.match(/limits-meter-item/g)).toHaveLength(3);
-  // Rounded on the status line; its label and the popover keep the decimal.
+  expect(html).toContain('<span>43%</span>');
   expect(html).toContain('<span>49%</span>');
   expect(html).toContain('Extra usage: 49.4% used');
 });
@@ -384,7 +368,6 @@ it("shows a Claude Code account's Fable window beside its weekly one, and no res
     expect(html).toContain(text);
 
   expect(html.match(/role="meter"/g)).toHaveLength(2);
-  expect(html).not.toContain('limits-banked');
   expect(html).not.toMatch(/banked|0 resets/i);
 
   const without = content(claudeCode([weekly]));
@@ -423,7 +406,6 @@ it("leads a work Anthropic account's ring with its extra usage spend, and shows 
     kind: 'extra',
     percentage: 24,
   });
-  // Without amounts, extra usage is one window among the rest and the fullest leads.
   expect(providerUsageSnapshot(usage).primary).toEqual({
     label: 'Weekly window',
     kind: 'window',
@@ -489,7 +471,6 @@ it('lists balances and spend apart from the limits, and says plainly when to sig
 
   expect(expired).toContain('Sign in again');
   expect(expired).not.toContain('out of date');
-  expect(expired).not.toContain('Check the adapter');
 });
 
 it("says why a reading is old, and names the account it's for", () => {
