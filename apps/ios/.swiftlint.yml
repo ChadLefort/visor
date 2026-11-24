@@ -19,6 +19,13 @@ only_rules:
 analyzer_rules:
   - unused_declaration
 
+unused_declaration:
+  # Skips what conforms to these, which nothing in Swift names: SwiftUI runs previews on their own
+  # (SwiftLint's default), and the system finds open intents in the metadata Xcode extracts.
+  related_usrs_to_skip:
+    - s:7SwiftUI15PreviewProviderP
+    - s:10AppIntents10OpenIntentP
+
 cyclomatic_complexity:
   warning: 35
 

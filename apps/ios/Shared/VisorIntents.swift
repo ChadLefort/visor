@@ -21,7 +21,7 @@ enum VisorIntents {
 /// A control's intent runs in the widget extension unless it opens the app, so this one does.
 struct TalkToVisorIntent: AppIntent {
   static let title: LocalizedStringResource = "Talk to Visor"
-  static let description = IntentDescription("Opens Sentinel and starts listening.")
+  static let description: IntentDescription? = IntentDescription("Opens Sentinel and starts listening.")
   static let openAppWhenRun = true
 
   @MainActor
@@ -38,7 +38,8 @@ struct TalkToVisorIntent: AppIntent {
 // app, where the mic and the voice are.
 struct AskVisorIntent: AudioRecordingIntent, LiveActivityIntent {
   static let title: LocalizedStringResource = "Ask Visor"
-  static let description = IntentDescription("Listens and answers out loud, with Sentinel in the Dynamic Island.")
+  static let description: IntentDescription? = IntentDescription(
+    "Listens and answers out loud, with Sentinel in the Dynamic Island.")
 
   @MainActor
   func perform() async throws -> some IntentResult {
@@ -51,7 +52,7 @@ struct AskVisorIntent: AudioRecordingIntent, LiveActivityIntent {
 /// Opens what's waiting on the owner.
 struct OpenNeedsYouIntent: AppIntent {
   static let title: LocalizedStringResource = "Open Needs you"
-  static let description = IntentDescription("Opens what's waiting on you.")
+  static let description: IntentDescription? = IntentDescription("Opens what's waiting on you.")
 
   func perform() async throws -> some IntentResult & OpensIntent {
     .result(opensIntent: OpenURLIntent(DeepLink.needs.url))

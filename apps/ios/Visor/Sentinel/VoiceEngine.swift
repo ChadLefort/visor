@@ -157,17 +157,19 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     try engine.start()
   }
 
-  private func soundArrives(within wait: Duration) async -> Bool {
-    let until = ContinuousClock.now + wait
+  #if !targetEnvironment(simulator)
+    private func soundArrives(within wait: Duration) async -> Bool {
+      let until = ContinuousClock.now + wait
 
-    while ContinuousClock.now < until {
-      if lock.withLock({ sounded }) { return true }
+      while ContinuousClock.now < until {
+        if lock.withLock({ sounded }) { return true }
 
-      try? await Task.sleep(for: .milliseconds(50))
+        try? await Task.sleep(for: .milliseconds(50))
+      }
+
+      return lock.withLock { sounded }
     }
-
-    return lock.withLock { sounded }
-  }
+  #endif
 
   /// What the owner said, and starts listening for what comes next.
   func take() -> String {

@@ -3,6 +3,7 @@ import VisorKit
 
 @main
 struct VisorApp: App {
+  // swiftlint:disable:next unused_declaration - SwiftUI makes the delegate and calls it through the adaptor
   @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   @State private var app = AppModel.shared
   @Environment(\.scenePhase) private var scenePhase

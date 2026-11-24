@@ -61,8 +61,11 @@ extension Snapshots {
 
 /// The conversation's composer with the state its screen would hold, open as when the owner writes.
 private struct ComposerHost: View {
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var text = ""
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State var open: Bool
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var images: [ImageAttachment] = []
   @FocusState private var focused: Bool
 

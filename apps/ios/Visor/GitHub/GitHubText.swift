@@ -29,6 +29,7 @@ struct GitHubText: View {
     let summary: String
     let sections: [GitHubHTML.Section]
     let images: ImagePolicy
+    // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
     @State var expanded: Bool
 
     var body: some View {

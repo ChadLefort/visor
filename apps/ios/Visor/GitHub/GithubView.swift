@@ -249,6 +249,7 @@ private struct PullLink: View {
 /// work, and opened, each part with its place in the stack, top first, down to the branch it targets.
 private struct StackRows: View {
   let stack: PullStackGroup
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var expanded: Bool
 
   init(stack: PullStackGroup) {

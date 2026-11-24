@@ -8,7 +8,8 @@ import VisorKit
 /// snippet with their main action and Open.
 struct NeedsYouIntent: AppIntent {
   static let title: LocalizedStringResource = "What Needs You"
-  static let description = IntentDescription("Says what's waiting on you in Visor, with Approve and Open.")
+  static let description: IntentDescription? = IntentDescription(
+    "Says what's waiting on you in Visor, with Approve and Open.")
   static let allowedExecutionTargets: IntentExecutionTargets = .main
   static let supportedModes: IntentModes = .background
 
@@ -37,7 +38,7 @@ struct NeedsSnippetIntent: SnippetIntent {
 /// "Start a Visor chat": asks what about, then starts it as the new chat composer does.
 struct StartChatIntent: AppIntent {
   static let title: LocalizedStringResource = "Start a Visor Chat"
-  static let description = IntentDescription("Starts a chat in Visor about what you say.")
+  static let description: IntentDescription? = IntentDescription("Starts a chat in Visor about what you say.")
   static let allowedExecutionTargets: IntentExecutionTargets = .main
   static let supportedModes: IntentModes = .background
 
@@ -59,7 +60,8 @@ struct StartChatIntent: AppIntent {
 /// "How's TEST-428 doing?": its stage, what it's doing and what it waits on.
 struct ConversationStatusIntent: AppIntent {
   static let title: LocalizedStringResource = "Check a Visor Conversation"
-  static let description = IntentDescription("Says a ticket's or chat's stage, what it's doing and what it waits on.")
+  static let description: IntentDescription? = IntentDescription(
+    "Says a ticket's or chat's stage, what it's doing and what it waits on.")
   static let allowedExecutionTargets: IntentExecutionTargets = .main
   static let supportedModes: IntentModes = .background
 
@@ -76,7 +78,8 @@ struct ConversationStatusIntent: AppIntent {
 /// "Approve TEST-428": starts the stage Needs you offers to start, after Face ID and a yes.
 struct ApproveConversationIntent: AppIntent {
   static let title: LocalizedStringResource = "Approve in Visor"
-  static let description = IntentDescription("Approves the stage a ticket waits on, as Needs you's Approve does.")
+  static let description: IntentDescription? = IntentDescription(
+    "Approves the stage a ticket waits on, as Needs you's Approve does.")
   static let allowedExecutionTargets: IntentExecutionTargets = .main
   static let supportedModes: IntentModes = .background
   // Approving starts work that changes code, so the phone unlocks first.

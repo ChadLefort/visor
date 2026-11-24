@@ -518,5 +518,6 @@ struct NewChatRequest: Equatable {
 /// composer again.
 struct ReplyRequest: Equatable {
   let key: String
+  // swiftlint:disable:next unused_declaration - the synthesized == compares it, so each request is a new one
   let ask = UUID()
 }
