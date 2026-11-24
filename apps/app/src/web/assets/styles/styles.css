@@ -1044,8 +1044,10 @@ button.summary-badge[data-pressed] {
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 
+/* An outline, so the open tab's underline stays under it. */
 .panel-tabs [role='tab'][data-focus-visible] {
-  box-shadow: inset 0 0 0 2px var(--focus-ring);
+  outline: var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .panel-tabs > .bone {

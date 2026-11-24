@@ -58,6 +58,10 @@ test('Ctrl+L from a chat lands in its Git, dimming the conversation, and Ctrl+J/
   await expect(panel(page).locator('.panel-tabs')).toHaveAttribute('data-vim-landed');
   await page.keyboard.press('L');
   await expect(tab(page, 'History')).toHaveAttribute('aria-selected', 'true');
+  // The open tab keeps its accent underline while focus moves with it.
+  expect(await tab(page, 'History').evaluate((el) => getComputedStyle(el).boxShadow)).toContain(
+    '0px -2px 0px',
+  );
 
   await page.keyboard.press('Control+j');
   await expect(panel(page).locator('.git-panel-head')).toHaveAttribute('data-vim-landed');
