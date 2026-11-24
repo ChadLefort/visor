@@ -9,7 +9,6 @@ const logger = getLogger(['visor', 'git', 'commit-graph']);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WRITE_TIMEOUT_MS = 30 * 60 * 1000;
 
-/** When each repository, by its common Git folder, last had a commit-graph write started. */
 const started = new Map<string, number>();
 let writing: Promise<void> | undefined;
 
@@ -34,14 +33,9 @@ const write = async (git: Git, repository: string) => {
     logger.debug('No commit-graph for {repository}: {error}', { repository, error: result.stderr });
 };
 
-/** The write under way, if one is, for whatever must wait until none is. */
 export const commitGraphSettled = () => writing ?? Promise.resolve();
 
-/**
- * Starts writing the checkout's repository a commit-graph, which Git reads history from far faster,
- * when it has none: at most once a day for each repository, and one at a time. It changes no
- * history, and the graph reads on without it meanwhile. Gives the write, when one started.
- */
+/** Starts a commit-graph write, which Git reads history from far faster: once a day per repository. */
 export const startCommitGraph = async (git: Git, now = Date.now()) => {
   if (writing) return undefined;
 

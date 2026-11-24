@@ -31,14 +31,12 @@ export const createSettingsFeature = (
     tools: { applySettings: Applies['apply'] };
     promptCache: Applies;
     readSettings: ReadSettings;
-    /** Whether this backend can share on the home network. */
     sharing: boolean;
   },
   changed: () => void,
   /** Checks the values a save changes, and gives what to save. */
   check: (next: SettingsValues, current: SettingsValues) => Promise<SettingsValues>,
 ) => {
-  // A save here and an edit of config.json, by hand or by a git pull, apply the same way.
   settings.watch((saved) => {
     tools.applySettings(saved);
     promptCache.apply(saved);

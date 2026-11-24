@@ -48,7 +48,6 @@ const openApp = async () => {
   return app;
 };
 
-// An app on a real profile, whose appearance lives in its config.json.
 const openProfileApp = async () => {
   const owner = await createAuthFixture();
 

@@ -880,8 +880,6 @@ const ownerFolderRules = (options: ApplicationOptions) => () => ({
   profile: profilePaths(options.config.database).root,
 });
 
-// The phone's sites: the dev servers by the conversations that started them, mirrored where it
-// reaches Visor.
 const sitesOf = (core: ApplicationCore, dashboard: () => Promise<Dashboard>) =>
   createSites({
     devServers: core.browser.devServers,

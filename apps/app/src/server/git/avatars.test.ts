@@ -49,7 +49,6 @@ test('every key a noreply address gives is one the route serves', () => {
 
 type Answer = { author: { login: string; avatar_url: string } | null } | 'gone';
 
-/** GitHub's commit list for a repository, answering each commit as `answers` say, and noting each ask. */
 const fakeGithub = (answers: Record<string, Answer>, asked: string[] = []) => {
   const github: GithubFetch = async (path) => {
     const [, repository = '', sha = ''] =
@@ -290,7 +289,6 @@ test("an author is looked up by their oldest commit in the page, and by another 
     folder,
   });
 
-  // A page lists the newest first; the newest, unpushed ones are what GitHub doesn't have.
   const page = ['new', 'middle', 'old'].map((commit) => ({ ...SIGHTING, commit }));
 
   await avatars.pictures(git, page);
@@ -381,7 +379,6 @@ test("serves a picture from GitHub's avatar host once, then from disk until the 
   await ageImages(folder);
 
   expect((await avatars.image('u5001'))?.type).toBe('image/jpeg');
-  // The picture's new type replaces the old file rather than being shadowed by it.
   expect((await avatars.image('u5001'))?.type).toBe('image/jpeg');
   expect(urls).toHaveLength(2);
 });
@@ -448,12 +445,10 @@ test('a picture GitHub failed to give is not asked for again with every request,
   await avatars.image('u5001');
   await ageImages(folder);
 
-  // The week-old picture is served while GitHub is down, and GitHub is left alone for a while.
   expect(await avatars.image('u5001')).toEqual(PNG);
   expect(await avatars.image('u5001')).toEqual(PNG);
   expect(urls).toHaveLength(2);
 
-  // A key GitHub has nothing for is remembered as having none.
   expect(await avatars.image('u9')).toBeUndefined();
   expect(await avatars.image('u9')).toBeUndefined();
   expect(urls).toHaveLength(3);
@@ -494,13 +489,11 @@ test('keeps what GitHub said about an email in the database, by its hash, never 
   expect(Object.keys(stored[0] ?? {})).toEqual(['email_hash', 'key', 'checked_at']);
   expect(JSON.stringify(stored)).not.toMatch(/chell|aperture/i);
 
-  // Not the plain hash of the email, which a list of guessed emails could be checked against.
   const hash = (stored[0] as { email_hash: string }).email_hash;
 
   expect(hash).toMatch(/^[0-9a-f]{64}$/);
   expect(hash).not.toBe(createHash('sha256').update(SIGHTING.email).digest('hex'));
 
-  // The profile keeps its secret, so a restarted app finds the same rows.
   const restarted = createAvatars(deps);
 
   expect((await restarted.pictures(git, [SIGHTING]))(SIGHTING).avatar).toBe(

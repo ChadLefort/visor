@@ -5,14 +5,11 @@ import type { Git, GitResult } from '../run';
 import { gitWords } from '../run';
 import { readOperation } from '../status';
 
-/** What a planner reads: the checkout, where it stands and its refs. */
 export type PlanContext = {
   git: Git;
   status: GitStatus;
   refs: RefMap;
-  /** The profile folder of the owner's push passes. */
   passes: string;
-  /** Moves files, by absolute path, to the system's Trash. */
   trash: (paths: readonly string[]) => Promise<void>;
 };
 
@@ -36,7 +33,6 @@ const nothing = async (): Promise<GitActionResult> => ({
   message: 'Nothing to do.',
 });
 
-/** A plan that can't run, saying why. */
 export const refusal = (
   summary: string,
   refused: string,
@@ -63,10 +59,7 @@ export const plan = (fields: Pick<Plan, 'summary' | 'run'> & Partial<Plan>): Pla
   ...fields,
 });
 
-/**
- * How a Git command that may stop on conflicts went: done, stopped with the operation waiting, or
- * failed in Git's own words, like a hook's refusal.
- */
+/** How a Git command that may stop on conflicts went: done, waiting on the operation, or failed in Git's words. */
 export const outcome = async (
   context: PlanContext,
   result: GitResult,
@@ -93,11 +86,9 @@ export const outcome = async (
 export const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
-/** A local branch by name. */
 export const localBranch = (refs: RefMap, name: string): RefEntry | undefined =>
   refs.refs.find((ref) => ref.kind === 'branch' && ref.name === name);
 
-/** Whether a tracked file has changes, staged or not, that a rebase or rewrite would trip on. */
 export const dirty = ({ staged, unstaged }: GitStatus) =>
   staged.length > 0 || unstaged.some((file) => file.change !== 'untracked');
 
@@ -107,7 +98,6 @@ export const isAncestor = async (git: Git, commit: string, of: string) =>
 export const count = async (git: Git, ...range: string[]) =>
   Number((await git.read(['rev-list', '--count', ...range, '--'])).trim());
 
-/** Each commit in a range as "<short> <subject>", newest first, up to `limit`. */
 export const commitLines = async (git: Git, range: string[], limit = 50) =>
   (await git.read(['log', `--max-count=${limit}`, '--format=%h %s', ...range, '--']))
     .split('\n')
@@ -140,6 +130,5 @@ export const mergeConflicts = async (git: Git, ours: string, theirs: string, bas
   return undefined;
 };
 
-/** Moves a branch only if it's still where the plan found it. */
 export const moveBranch = (git: Git, ref: string, to: string, from: string, message: string) =>
   git.run(['update-ref', '--create-reflog', '-m', message, ref, to, from], { timeout: 15_000 });

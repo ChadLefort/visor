@@ -5,7 +5,6 @@ import { fetchImage, remoteImageResponse } from '@/server/images/remote-image';
 
 import type { Sites } from './sites';
 
-/** The owner's sites and their icons. */
 export const createSiteRoutes = (sites: Sites) =>
   new Hono<ApiEnv>()
     .get('/sites', async (c) => c.json(await sites.list(c.req.raw.signal)))

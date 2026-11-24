@@ -9,11 +9,8 @@ import { avahiFound, browsedNames, lookedUpPairs } from './browse';
 
 const logger = getLogger(['visor', 'sharing', 'mdns']);
 
-/** What this instance tells the network about itself, besides its name's address. */
 export type Advert = {
-  /** Its own id, which tells it apart from the rest whatever they're called. */
   id: string;
-  /** The service name others list, the instance's name, which Bonjour may number if taken. */
   name: string;
   hostname: string;
   address: string;
@@ -37,7 +34,6 @@ export type MdnsTools = {
   platform: string;
   run: Run;
   which: (name: string) => string | undefined;
-  /** Stops this user's processes whose command line matches `pattern`. */
   stopMatching: (pattern: string) => void;
 };
 
@@ -112,10 +108,6 @@ const stopStale = (pattern: string) => {
   }
 };
 
-/**
- * The Bonjour publisher of this instance's network name and HTTPS service, which sharing on a Mac
- * waits on before it says it's advertising. A stale one from a backend that died goes first.
- */
 export const bonjourPublisher = (hostname: string, port: number, address: string) => ({
   command: [DNS_SD, '-P', 'Visor', HTTPS_SERVICE, 'local.', String(port), hostname, address],
   stopStale: () => stopStale(`^${DNS_SD} -P Visor `),
@@ -206,11 +198,6 @@ const avahi = ({ platform, run, which, stopMatching }: MdnsTools) => {
   };
 };
 
-/**
- * This machine's mDNS, chosen once for its platform: Bonjour's `dns-sd` on a Mac and Avahi
- * elsewhere. It answers who holds a name, which Visors advertise nearby, and how this one
- * advertises itself.
- */
 export const mdnsFor = (tools: MdnsTools = systemTools()) =>
   tools.platform === 'darwin' ? bonjour(tools) : avahi(tools);
 

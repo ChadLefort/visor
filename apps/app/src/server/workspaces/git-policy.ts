@@ -8,10 +8,6 @@ export const PUSH_HOOKS = 'visor-hooks';
 
 const ask = (args: readonly string[]) => captureGit(args, { timeout: 10_000 });
 
-/**
- * The branch the repository's work merges into, as a ref to compare against and by its name here:
- * origin's default, else a local main or master.
- */
 export const defaultBranch = async (repository: string) => {
   const origin = await ask([
     '-C',

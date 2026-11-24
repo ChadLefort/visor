@@ -25,10 +25,7 @@ const SECTIONS = new Set(['version', 'settings', 'appearance']);
 
 const EMPTY_CONFIG = `{\n  "version": ${VERSION}\n}\n`;
 
-/**
- * A problem with a settings file, at the line and column it starts when it has one. `file` is set
- * when it isn't config.json. It never holds the file's text.
- */
+/** A problem with a settings file, at its line and column when it has one. Never holds the file's text. */
 export class ConfigFileError extends Error {
   constructor(
     message: string,
@@ -46,7 +43,6 @@ const position = (text: string, offset: number) => {
   return { line: lines.length, column: (lines.at(-1)?.length ?? 0) + 1 };
 };
 
-/** A problem at the value `path` names, or at the start of the file when it isn't there. */
 export const problemAt = (text: string, path: JSONPath, message: string) => {
   const tree = parseTree(text);
   const node = tree && findNodeAtLocation(tree, path);
@@ -69,7 +65,6 @@ const syntaxProblem = (text: string, { error, offset }: ParseError) => {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** A settings file's JSON, or the problem at the line where it stops reading. */
 export const parseSettingsJson = (text: string): unknown => {
   const errors: ParseError[] = [];
   const value: unknown = parse(text, errors, { allowTrailingComma: true });
@@ -133,10 +128,7 @@ const editsFor = (text: string, path: JSONPath, value: unknown) => {
   });
 };
 
-/**
- * Changes only the keys of `section` whose values differ between `before` and `after`, so the
- * owner's comments, order and other keys stay as they wrote them. A key `after` lacks is removed.
- */
+/** Changes only the keys of `section` whose values differ, so the owner's comments, order and other keys stay. */
 export const patchConfig = (
   text: string,
   section: 'settings' | 'appearance',
@@ -150,7 +142,6 @@ export const patchConfig = (
       text.trim() ? text : EMPTY_CONFIG,
     );
 
-/** Whether a file is the one an earlier read saw. */
 const sameFile = (left: Stats, right: Stats) =>
   left.dev === right.dev &&
   left.ino === right.ino &&
@@ -175,7 +166,6 @@ const configTarget = async (path: string, uid: number) => {
   return { target, file };
 };
 
-/** The file's text and identity, or nothing when there's no config.json. */
 export const readConfigFile = async (path: string, uid: number) => {
   const located = await configTarget(path, uid).catch(async (error: unknown) => {
     // Only a missing config.json is none; a link to a file that's gone is a problem to show.

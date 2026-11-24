@@ -151,10 +151,6 @@ export const captureBytes = async (
   }
 };
 
-/**
- * Runs a command to the end like `captureBytes`, handing `each` its stdout one record at a time, as
- * `separator` ends them, so output of any size is read without being kept. `stdout` stays empty.
- */
 export const captureRecords = async (
   command: readonly string[],
   separator: string,
@@ -187,7 +183,6 @@ export const captureRecords = async (
 
   const decoder = new TextDecoder();
 
-  // A record split across chunks waits for the rest of it.
   const read = async () => {
     let rest = '';
 

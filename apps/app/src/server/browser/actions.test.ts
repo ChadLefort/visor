@@ -66,7 +66,6 @@ test('a page that goes away stops waiting, and the look still answers the next o
   expect(looks).toBe(1);
 });
 
-// A chat in Cake's page in the Mac's window, with no window of Cake's own.
 const relayedActions = (answer: (call: PaneCall) => unknown) => {
   const { panes, calls, signals } = relayedPanesFixture(answer);
   const own = { window: false, tabs: [] as string[], opened: [] as string[] };

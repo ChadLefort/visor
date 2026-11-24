@@ -20,7 +20,6 @@ const HUNK = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/;
 
 type Parsed = { head: string; hunks: (GitHunk & { text: string })[]; binary: boolean };
 
-/** A one-file patch's header and hunks. A hunk's id stays the same while its text does. */
 const parseHunks = (path: string, patch: string): Parsed => {
   const lines = patch.split('\n');
   const first = lines.findIndex((line) => line.startsWith('@@'));
@@ -57,7 +56,7 @@ const parseHunks = (path: string, patch: string): Parsed => {
 const isUntracked = async (git: Git, path: string) =>
   (await git.read(['ls-files', '--others', '--exclude-standard', '-z', '--', path])).length > 0;
 
-/** A file's staged or unstaged diff. An untracked file reads as all added. */
+/** An untracked file reads as all added. */
 const readFilePatch = async (git: Git, path: string, side: 'staged' | 'unstaged') => {
   const overrides = filterOverrides(await git.read(['config', '--null', '--name-only', '--list']));
 
@@ -102,7 +101,6 @@ const answer = (path: string, patch: string): GitFileDiff => {
 export const readFileDiff = async (git: Git, path: string, side: 'staged' | 'unstaged') =>
   answer(path, await readFilePatch(git, path, side));
 
-/** One hunk as a patch of its own, for `git apply`, or undefined once it's no longer there. */
 export const hunkPatch = async (
   git: Git,
   path: string,
@@ -169,7 +167,6 @@ const readCommitFields = async (git: Git, id: string) => {
 const baseOf = async (git: Git, parents: string[]) =>
   parents[0] ?? (await git.read(['hash-object', '-t', 'tree', '--stdin'], { input: '' })).trim();
 
-/** A commit with its files against its first parent. */
 export const readCommit = async (git: Git, id: string) => {
   const fields = await readCommitFields(git, id);
   const base = await baseOf(git, fields.parents);
@@ -189,7 +186,6 @@ export const readCommit = async (git: Git, id: string) => {
   };
 };
 
-/** One file of a commit, against its first parent, followed across a rename. */
 export const readCommitFile = async (git: Git, id: string, path: string) => {
   const commit = await readCommit(git, id);
   const file = commit.files.find((each) => each.path === path);

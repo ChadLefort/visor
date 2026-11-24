@@ -32,6 +32,5 @@ test('starts home, in one of the owner’s projects, or where a shell works, and
   expect(await agents.launch('pi', { kind: 'here' }, 'home')).toEqual({
     launch: { line: 'pi\r', folder: '/Users/owner/notes' },
   });
-  // A Rex pane has its own folder, which the tab takes.
   expect(await agents.launch('pi', { kind: 'here' })).toEqual({ launch: { line: 'pi\r' } });
 });

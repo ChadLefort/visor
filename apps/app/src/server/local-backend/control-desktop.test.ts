@@ -11,7 +11,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// What the desktop app asks of its backend over the control socket.
 const fixture = async (desktop: Partial<Parameters<typeof startBackendControl>[0]>) => {
   const root = await realpath(await mkdtemp('/tmp/pbl-'));
   const database = join(root, 'state.sqlite');

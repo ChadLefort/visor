@@ -29,7 +29,6 @@ const INCOMING_MS = 3 * 60_000;
 const OUTGOING_MS = 5 * 60_000;
 const REQUESTS_PER_MINUTE = 20;
 
-/** The largest pairing step either side sends or answers. */
 export const PAIRING_BODY_BYTES = 32_768;
 
 type Own = { name: string; color?: string; icon?: string };

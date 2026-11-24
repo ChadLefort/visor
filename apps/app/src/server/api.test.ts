@@ -232,7 +232,6 @@ it('reads GitHub and Jira again for Needs you after a write through Visor', asyn
     throw new Error('Nothing answers in this test.');
   };
 
-  // Both views are offered, so Needs you reads them; Jira itself never answers.
   const { app, request, login } = await start(undefined, {
     gh: offline,
     jiraRest: { request: offline, site: offline, avatar: offline, attachment: offline },
@@ -272,7 +271,6 @@ it('reads GitHub and Jira again for Needs you after a write through Visor', asyn
   expect(pulls).toHaveBeenCalledTimes(pullReads + 1);
   expect(issues).toHaveBeenCalledTimes(issueReads);
 
-  // Reading GitHub isn't a write, so Needs you keeps what it has.
   await request('/api/github/pulls', cookie);
 
   const afterRead = pulls.mock.calls.length;
@@ -280,7 +278,6 @@ it('reads GitHub and Jira again for Needs you after a write through Visor', asyn
   await needs();
   expect(pulls).toHaveBeenCalledTimes(afterRead);
 
-  // The move fails, and Needs you still reads Jira again, in case some of it landed.
   await request('/api/jira/issues/PROJ-1/transitions', cookie, 'POST', { id: '31' });
   await needs();
   expect(issues).toHaveBeenCalledTimes(issueReads + 1);

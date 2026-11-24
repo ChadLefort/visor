@@ -11,7 +11,6 @@ export class BrowserRefusal extends Error {
   }
 }
 
-/** A reply that won't fit the link's limit for it. */
 export const replyTooLarge = () =>
   new BrowserRefusal('The reply is too large for the link.', {
     code: 'refused',

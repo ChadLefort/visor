@@ -128,7 +128,6 @@ export const createConversationViews = (
 
       return readWorkspaceDiff(ticket, scope, workspace?.baseCommit);
     },
-    /** The checkout the conversation works in, for its Git panel. */
     checkout: async (key: string) => {
       const conversation = await engine.conversationFor(key);
 

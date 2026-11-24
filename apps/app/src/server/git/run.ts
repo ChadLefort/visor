@@ -11,7 +11,6 @@ export type GitRun = { env?: Record<string, string>; input?: string; timeout?: n
 
 export type GitResult = Awaited<ReturnType<typeof captureGit>>;
 
-/** Git's own words for why a command failed, for the owner to read. */
 export const gitWords = (result: Pick<GitResult, 'stdout' | 'stderr'>) =>
   `${result.stderr}${result.stdout}`.trim();
 
@@ -48,7 +47,6 @@ export const gitIn = (checkout: string) => {
     throw failed(result);
   };
 
-  /** Reads output too big to keep, like a whole history's, one record at a time. */
   const scan = async (
     args: readonly string[],
     separator: string,
@@ -63,7 +61,6 @@ export const gitIn = (checkout: string) => {
     if (!result.ok) throw failed(result);
   };
 
-  /** The commit a name resolves to, or undefined when it names none. */
   const commitOf = async (name: string) => {
     const result = await run(
       ['rev-parse', '--verify', '--quiet', '--end-of-options', `${name}^{commit}`],

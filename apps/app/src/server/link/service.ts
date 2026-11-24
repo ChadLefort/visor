@@ -531,7 +531,6 @@ const peerIdentity = (state: LinkState) => ({
 
     return found ? publicMember(found) : undefined;
   },
-  /** The linked instance a call comes from, with the hash of the key it brought. */
   keyedCaller: (headers: Headers) => {
     const found = callerOf(state, headers);
 

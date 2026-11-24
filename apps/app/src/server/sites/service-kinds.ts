@@ -13,10 +13,6 @@ type Service = Pick<ManagedService, 'id' | 'kind'>;
 
 type Catalogue = (sourceRepo: string, signal: AbortSignal) => Promise<Service[]>;
 
-/**
- * Each managed service's kind across the repositories given, from visor's catalogue of each. An id
- * two catalogues disagree on has no kind, and a catalogue that fails or is slow adds nothing.
- */
 export const createServiceKinds = (catalogue: Catalogue) => {
   const kept = createPromiseCache<string, Service[]>({
     ttlMs: KEPT_MS,

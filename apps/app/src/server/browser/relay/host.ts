@@ -40,16 +40,13 @@ type PaneInput<O extends PaneOperation> = z.output<(typeof PANE_OPERATIONS)[O]['
 type PaneAnswer<O extends PaneOperation> = { reply: PaneResponse<O> } | { refusal: PaneRefusal };
 
 type Options = {
-  /** This computer's CEF, where the window's panes are. */
   endpoint: string;
-  /** This backend's own origin, which the desktop host watches for check addresses. */
   origin: string;
   readSettings: () => Promise<Pick<SettingsValues, 'linkedBrowserPane'>>;
   link: Pick<LinkService, 'view'>;
   checkWaitMs?: number;
 };
 
-/** A linked instance the route has authenticated, by its address and its key's hash. */
 type Caller = { url: string; keyHash: string };
 
 type Owner = Caller & { key: string; conversation: string };
@@ -138,7 +135,6 @@ const browserOf = ({ registry }: Panes, owner: Owner) => {
     browser && {
       id: browser.id,
       url: browser.url,
-      // A tab that moved to this computer's own pages keeps its address and title here.
       tabs: browser.tabs.map(({ id, url, title }) =>
         offThisComputer(url) ? { id, url, title } : { id, url: '', title: '' },
       ),
@@ -241,18 +237,12 @@ const turnedDown = (operation: PaneOperation, error: unknown) => {
   return refusal;
 };
 
-/**
- * This computer's browser pane, for linked instances' chats shown in its window. Each member's
- * chats get panes of their own, which it reaches only once the desktop host says a target is a view
- * made in that chat's partition.
- */
 export const createLentPanes = ({ checkWaitMs = PANE_CHECK_WAIT_MS, ...options }: Options) => {
   const checks = createPaneChecks({ origin: options.origin, waitMs: checkWaitMs });
   const panes = createPanes(options.endpoint, checks);
   const lends = async () => (await options.readSettings()).linkedBrowserPane === true;
 
   return {
-    /** Runs one operation for a caller the route has authenticated. */
     serve: async <O extends PaneOperation>(
       operation: O,
       caller: Caller,
@@ -278,7 +268,6 @@ export const createLentPanes = ({ checkWaitMs = PANE_CHECK_WAIT_MS, ...options }
         return { refusal: turnedDown(operation, error) };
       }
     },
-    /** Where this instance is in the link while it lends its pane, for other pages to send theirs. */
     address: async () => {
       if (!(await lends())) return undefined;
 

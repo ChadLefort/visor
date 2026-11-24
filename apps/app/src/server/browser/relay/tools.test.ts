@@ -19,7 +19,6 @@ import { ItemDoc } from '@/server/workflow/documents';
 
 import { MAC, paneBrowser, type PaneCall, PNG, relayedPanesFixture } from './link.fixture';
 
-// What the agent hears for an address on the pane's computer, whichever side turns it down.
 const ADDRESS =
   "The pane on the other computer opens only web addresses, not that computer's files or its loopback addresses, so nothing happened.";
 
@@ -50,7 +49,6 @@ const fakeDevices = () => {
   return { asked, devices: () => devices };
 };
 
-// A chat with no window of its own, whose pane is on the Mac.
 const relayedTools = (answer: (call: PaneCall) => unknown) => {
   const { panes, calls } = relayedPanesFixture(answer);
   const { asked, devices } = fakeDevices();
@@ -268,7 +266,6 @@ test("a JPEG past the PNG's size bound is turned down before it's decoded", asyn
   }
 });
 
-// Every argument any of the tools takes, naming a page of the chat's.
 const PAGE_ARGS = {
   screen: 'page:T1',
   node: 'e1',
@@ -294,7 +291,6 @@ const DEVICES_ONLY = 'That screen is a browser page, and this tool works on devi
 const NO_CREDENTIALS =
   "This chat's browser is the pane on Mac, and Visor never fills credentials on another computer. Close that pane, or ask the owner to sign in there.";
 
-// What every chat's tools refuse for a page on the pane's computer.
 const REFUSED_EVERYWHERE = {
   screen_swipe: DEVICES_ONLY,
   screen_press: DEVICES_ONLY,

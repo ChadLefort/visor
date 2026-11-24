@@ -27,7 +27,6 @@ type EngineInput = {
   redeemLinked?: (claim: string) => boolean;
 };
 
-/** What Visor's own cookie names start with, after any `__Secure-` prefix and before a dot. */
 export const AUTH_COOKIE_PREFIX = 'visor';
 
 const bootstrapEndpoint = (input: EngineInput) =>

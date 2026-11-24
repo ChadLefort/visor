@@ -11,7 +11,6 @@ import type { GitService } from './service';
 
 const at = (route: { path: string }) => route.path.slice(GIT_API_ROOT.length);
 
-// Every route names its checkout in the query, beside what the route itself reads there.
 const targetOf = (query: Record<string, string>) =>
   parseRequest(
     GitTargetSchema,
@@ -35,7 +34,6 @@ const {
   resolve,
 } = GIT_ROUTES;
 
-/** The Git panel's routes, mounted at GIT_API_ROOT. */
 export const createGitRoutes = (git: GitService) =>
   new Hono<ApiEnv>()
     .get(at(status), async (c) => c.json(await git.status(targetOf(c.req.query()))))

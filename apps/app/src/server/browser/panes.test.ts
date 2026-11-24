@@ -7,7 +7,6 @@ type Own = Parameters<typeof createChatPanes>[0];
 
 const ownBrowser = { ...paneBrowser('own-tab'), partition: undefined };
 
-// This instance's window, open or not, with a pane of its own for chat 9.
 const ownWindow = (open: boolean) =>
   ({
     available: () => open,
@@ -26,7 +25,6 @@ test("a chat's pane goes to another computer only when it's there already, or th
 
   const own = createChatPanes(ownWindow(true), linked);
 
-  // This instance's own window keeps chats that aren't on another computer.
   expect(own.place('8')).toBeUndefined();
   expect(own.place('7')?.host).toEqual({ url: STUDIO, name: 'Studio' });
   expect(createChatPanes(ownWindow(false), linked).place('8')?.host).toEqual({

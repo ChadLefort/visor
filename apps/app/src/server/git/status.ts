@@ -48,7 +48,6 @@ type Entries = {
   conflicts: string[];
 };
 
-// `# branch.*` headers: HEAD's commit and branch, and how far it is from its upstream.
 const readHeader = (entries: Entries, fields: string[], upstream: { name?: string }) => {
   const [header, ...value] = fields;
 
@@ -63,7 +62,6 @@ const readHeader = (entries: Entries, fields: string[], upstream: { name?: strin
     };
 };
 
-// An ordinary or renamed path's record: X is the index's change, Y the working tree's.
 const readChanged = (entries: Entries, kind: string, fields: string[], oldPath?: string) => {
   const [xy] = fields;
   const path = fields.slice(kind === '1' ? 7 : 8).join(' ');
@@ -115,7 +113,6 @@ const text = (path: string) =>
     () => '',
   );
 
-// The first branch pointing at a commit, else the commit's short id.
 const nameOf = async (git: Git, commit: string) => {
   if (!commit) return undefined;
 
@@ -131,7 +128,6 @@ const nameOf = async (git: Git, commit: string) => {
   return names.split('\n')[0] || commit.slice(0, 7);
 };
 
-/** The rebase, merge, cherry-pick or revert waiting in the checkout, if one is. */
 export const readOperation = async (
   git: Git,
   conflicts: string[],
@@ -168,7 +164,6 @@ export const readOperation = async (
   return null;
 };
 
-// How far the branch is from the default branch, and where it left it.
 const fromDefault = async (git: Git, branch: string | null, head: string | null) => {
   const main = await defaultBranch(git.checkout);
 
@@ -190,7 +185,6 @@ const fromDefault = async (git: Git, branch: string | null, head: string | null)
   };
 };
 
-/** Where the checkout stands, its staged and unstaged files, and who's working in it. */
 export const readStatus = async (git: Git, agents: string[]): Promise<GitStatus> => {
   const overrides = filterOverrides(await git.read(['config', '--null', '--name-only', '--list']));
 

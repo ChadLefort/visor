@@ -47,7 +47,6 @@ export const idleSatellite = (live: Pick<HomeAssistantLive, 'entities'>) => {
  * What the home's voice satellites are doing, from Home Assistant's `assist_satellite` states, with
  * the words Visor's voice route last heard and spoke. A new listen clears them.
  */
-// What the frame shows: the active satellite's phase and the words of the latest exchange.
 const voiceSnapshot = (
   live: HomeAssistantLive,
   exchange: VoiceExchange | undefined,

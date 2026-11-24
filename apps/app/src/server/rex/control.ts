@@ -35,12 +35,10 @@ type Pending = { resolve: (payload: unknown) => void; reject: (error: Error) => 
 
 export type RexControl = {
   call: <T>(method: string, payload: unknown, schema: z.ZodMiniType<T>) => Promise<T>;
-  /** Makes a session this connection's, as Rex wants before it acts on one. */
   attach: (session: string) => Promise<unknown>;
   close: () => void;
 };
 
-/** Calls one of a terminal block's own methods, like writing to it. */
 export const callTerminal = <T>(
   control: RexControl,
   method: (typeof TERMINAL)['process' | 'title' | 'write' | 'resize'],
@@ -130,7 +128,6 @@ const connect = (socket: string) =>
     });
   });
 
-/** A control connection, attached to `session` when one is given. */
 export const openControl = async (socket: string, session?: string) => {
   const control = await connect(socket);
 

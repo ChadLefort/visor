@@ -37,11 +37,9 @@ type ApplicationLinkInput = FeatureContext &
     | 'holdAuthority'
     | 'about'
   > & {
-    /** The profile folder, where the Mac app keeps its window's look. */
     folder: string;
     settings: SettingsRepository;
     profile?: LinkedProfile;
-    /** Hears whether this instance is linked to another, as it starts and each time the group changes. */
     onLinked?: (linked: boolean) => void;
   };
 

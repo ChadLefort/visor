@@ -117,7 +117,6 @@ const SWIPE_STEPS = 12;
 // A finger moves over time, so a swipe's points go a frame apart rather than all at once.
 const SWIPE_STEP_MS = 16;
 
-// The points a finger passes on its way from one to the other, its first touch not among them.
 const swipeMoves = (from: ScreenPoint, to: ScreenPoint): DeviceInput[] =>
   Array.from({ length: SWIPE_STEPS }, (_, index) => {
     const part = (index + 1) / SWIPE_STEPS;

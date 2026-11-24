@@ -43,11 +43,9 @@ export const filterOverrides = (configKeys: string) => {
   ]);
 };
 
-/** `env` adds to the environment Git gets, like one command's GIT_REFLOG_ACTION. */
 export const captureGit = (args: readonly string[], { env, ...options }: CaptureOptions) =>
   capture(gitCommand(args), { ...options, env: { ...gitEnvironment(), ...env } });
 
-/** `captureRecords` for Git, as `captureGit` runs it. */
 export const captureGitRecords = (
   args: readonly string[],
   separator: string,

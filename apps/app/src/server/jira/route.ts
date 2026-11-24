@@ -59,7 +59,6 @@ export const createJiraImageRoutes = ({ jira }: Panels) =>
       image(() => jira().attachment(c.req.valid('param').id, c.req.raw.signal)),
     );
 
-/** `wrote` hears each write, which can change the issues Needs you reads. */
 export const createJiraRoutes = (panels: Panels, wrote: () => void) => {
   const { jira, jiraBoards: boards } = panels;
 

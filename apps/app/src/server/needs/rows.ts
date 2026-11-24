@@ -58,17 +58,12 @@ const needSources = ({ dashboard, clock, pulls, jira, issues, board }: OwnInput)
   calendar: calendarInput(dashboard, clock),
 });
 
-// This instance's own handoffs, reminders and alerts, less those an agent's row already stands for.
 const ownNeeds = (input: OwnInput, shown: ReadonlySet<string>) => [
   ...modelNeeds(input.dashboard.modelAvailability?.fallbacks),
   ...serverNeeds(input.dashboard.servers),
   ...needsYouItems({ ...needSources(input), shown }),
 ];
 
-/**
- * This instance's own rows for its linked instances, without its conversations, which they already
- * hear about, and without those dismissed here.
- */
 export const sharedNeeds = (input: OwnInput) => {
   const { dashboard, clock } = input;
   const shown = new Set(priorityItems(dashboard, clock.now).waiting.map(({ key }) => key));
@@ -189,7 +184,6 @@ export const needDismissals = (input: DismissalsInput) => {
 
 type Action = Pick<NeedAction, 'id' | 'label' | 'primary'>;
 
-// The client snoozes for NEED_SNOOZE_SECONDS, which the label names.
 const SNOOZE: Action = { id: NEED_ACTIONS.snooze, label: 'Snooze 1 hr' };
 const DISMISS: Action = { id: NEED_ACTIONS.dismiss, label: 'Dismiss' };
 // Room for a snooze beside the answers, within the four actions a need may offer.
@@ -290,10 +284,6 @@ const needView = (source: NeedEntry, answers: string[], max: number): NeedView =
   };
 };
 
-/**
- * Needs you as `needRows` lists it, each row worded within `max` with the answers its question
- * offers, for a client that draws its own rows from Visor's words, like the frame.
- */
 export const needViews = (input: NeedsInput, answers: (ticket: Ticket) => string[], max: number) =>
   needRows(input).map((entry) => {
     const offered = entry.kind === 'item' ? offeredBy(entry.item, answers(entry.item)) : [];

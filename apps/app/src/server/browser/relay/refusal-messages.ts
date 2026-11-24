@@ -20,7 +20,6 @@ const REASONS = {
     'That element number is from an older snapshot of the page, so nothing happened. Take a fresh screen_snapshot and use its number.',
 } satisfies Record<Exclude<Reason, 'too-large'>, string>;
 
-/** What the agent hears when the host turned it down, in Visor's words, never the host's. */
 export const agentMessage = (refusal: PaneRefusal, host: string, operation: PaneOperation) => {
   switch (refusal.code) {
     case 'off':
@@ -38,7 +37,6 @@ export const agentMessage = (refusal: PaneRefusal, host: string, operation: Pane
   }
 };
 
-/** What the owner hears when the pane didn't do what they asked from this instance's page. */
 export const ownerMessage = (refusal: PaneRefusal) => {
   if (refusal.code === 'off')
     return "The other computer doesn't let linked instances use its browser pane yet. Turn that on in its Settings, Browser.";

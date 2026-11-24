@@ -32,8 +32,6 @@ const fixture = (origin = 'http://127.0.0.1:3141', tickets: Ticket[] = []) => {
   return { sites, stopAll: () => (running = []), signal: AbortSignal.timeout(5000) };
 };
 
-// A phone holds no session on the Visor that lists the site when it views it as a linked instance,
-// or none the mirror's host would get: the address alone signs it in, once, and then the cookie does.
 const openListed = async (address: string) => {
   const signIn = await fetch(address, { redirect: 'manual' });
   const cookie = signIn.headers.get('set-cookie')?.split(';')[0] ?? '';
@@ -132,8 +130,6 @@ test('the phone opens sites where it reaches Visor, its LAN name when sharing is
   sites.close();
 });
 
-// A client and the API it calls on an origin of its own, which lets in only the client's origin, with
-// credentials, and signs in with a cookie of its own.
 const client = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response('client') });
 const clientOrigin = `http://localhost:${client.port}`;
 

@@ -180,7 +180,6 @@ const visorAnswers = (manifest: Response) =>
 
 test('leaves out another Visor on a port or behind the proxy, by its manifest, not its title alone', async () => {
   const signal = new AbortController().signal;
-  // Nothing listens here, so the page's icon doesn't load.
   const port = { port: 45_999, command: 'bun', host: '127.0.0.1' };
   const manifest = () => Response.json({ name: 'Visor', short_name: 'Visor', start_url: '/' });
 
@@ -189,7 +188,6 @@ test('leaves out another Visor on a port or behind the proxy, by its manifest, n
     await probeRoute({ host: 'visor.aperture.localhost' }, signal, visorAnswers(manifest())),
   ).toBeUndefined();
 
-  // A site that only shares the name stays.
   const namesake = visorAnswers(new Response('Not found', { status: 404 }));
 
   expect(await probePort(port, signal, namesake)).toMatchObject({ port: 45_999, title: 'Visor' });

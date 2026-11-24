@@ -10,21 +10,17 @@ import type { AvatarRows } from './avatar-rows';
 
 const logger = getLogger(['visor', 'git', 'avatars']);
 
-// How long emails GitHub couldn't answer for are left alone, and every lookup waits after GitHub
-// refuses or can't be reached, so a signed-out gh or a rate limit isn't asked again with each page.
+// A signed-out gh or a rate limit holds every lookup back, so it isn't retried with each page.
 const RETRY_MS = 10 * 60 * 1000;
 const LOOKUPS_AT_ONCE = 3;
 
-/** Someone a commit names, and one of the commits they wrote, which GitHub can say who wrote. */
 export type Sighting = { name: string; email: string; commit: string };
 
-/** An email to look up, by hash, and commits of theirs to try, likeliest to be pushed first. */
 export type Lookup = { hash: string; commits: string[] };
 
 // GitHub refusing a read, or being unreachable, is the same for every other email.
 class GithubUnavailable extends Error {}
 
-// The repository a checkout's origin is on GitHub, as OWNER/REPO.
 const githubRepository = async (checkout: string) => {
   const identity = await repositoryIdentity(checkout);
 
@@ -40,12 +36,7 @@ const githubRepository = async (checkout: string) => {
 
 type Job = Lookup & { repository: Promise<string | undefined> };
 
-/**
- * Asks GitHub in the background who wrote commits, once per email, with a few reads at a time for
- * every request together: its answer, even that it has no account, is kept for a week. An email
- * GitHub couldn't answer for waits a few minutes, and a refusal or failure to reach it holds back
- * every lookup that long.
- */
+/** Looks up who wrote commits in the background, once per email, a few reads at a time. */
 export const createAvatarLookups = ({
   rows,
   github,
@@ -87,7 +78,6 @@ export const createAvatarLookups = ({
     return isRecord(author) ? keyOfAccount(text(author.login), text(author.avatar_url)) : null;
   };
 
-  // Another commit of theirs is tried when GitHub can't say about one.
   const lookUp = async ({ hash, commits, repository }: Job) => {
     const named = await repository;
 
@@ -139,7 +129,6 @@ export const createAvatarLookups = ({
   };
 
   return {
-    /** Queues these emails, unless one is queued, under way or waiting after a failure. */
     fill: (checkout: string, wanted: Lookup[]) => {
       if (Date.now() < pausedUntil) return;
 
@@ -156,7 +145,6 @@ export const createAvatarLookups = ({
 
       pump();
     },
-    /** Settles once the lookups started so far have. */
     idle: async () => {
       while (running.size) await Promise.all(running);
     },

@@ -2,14 +2,11 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 
 const TICKET_MS = 60_000;
 
-/** How long a device stays signed in to a site after redeeming its ticket. */
 export const SITE_SESSION_MS = 12 * 60 * 60_000;
 
 /**
- * What lets a device into the mirrored sites without Visor's own session: a ticket in the address the
- * site list hands out, redeemed once at that site's mirror for a session the mirrors keep in a cookie
- * of their own. The session opens every mirror of this Visor, so a site can call its API on another.
- * Both are signed with a key that lives as long as this Visor runs, as its mirrors do.
+ * Lets a device into the mirrored sites without Visor's own session: a ticket in the address the site
+ * list hands out, redeemed once at that site's mirror for a session cookie shared by every mirror.
  */
 export const createSiteTickets = (now = Date.now) => {
   const key = randomBytes(32);
@@ -37,7 +34,6 @@ export const createSiteTickets = (now = Date.now) => {
 
   return {
     issue: (id: string) => signed('ticket', id, now() + TICKET_MS, randomUUID()),
-    /** Whether a ticket for this site is genuine, unexpired and unused, using it up when it is. */
     redeem: (id: string, ticket: string) => {
       const valid = check('ticket', id, ticket);
 

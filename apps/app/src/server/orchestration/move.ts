@@ -87,7 +87,6 @@ const refuseMoving = (run: StoredRun) => {
 
 type SplitRuns = { runs: StoredRun[]; used: string[] };
 
-// Starts a run's move on its split, the line its new run takes included.
 const recordMove = (split: SplitRuns, key: string, move: NonNullable<StoredRun['move']>) => {
   const stored = split.runs.find((each) => each.key === key);
 
@@ -100,7 +99,6 @@ const recordMove = (split: SplitRuns, key: string, move: NonNullable<StoredRun['
   split.used.push(move.line);
 };
 
-// Calls off a move that never began, giving back the line it took.
 const forgetMove = (split: SplitRuns, key: string, line: string) => {
   const stored = split.runs.find((each) => each.key === key);
 

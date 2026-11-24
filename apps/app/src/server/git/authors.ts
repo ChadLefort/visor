@@ -4,17 +4,11 @@ import type { Git } from './run';
 const PAGE = 50;
 const KEPT = 8;
 
-/**
- * An author with when they last committed, and their oldest commit, which is likeliest to be
- * pushed, for GitHub to name.
- */
 type Listed = { name: string; email: string; latest: number; commit: string };
 
 /** Each repository's authors, by its checkout and refs, so a page or a search reads Git once. */
 const lists = new Map<string, Promise<Listed[]>>();
 
-// Listed by email, as the graph's author filter matches them, under the name of their latest commit,
-// the most recently active first.
 const readAuthors = async (git: Git, refs: RefMap) => {
   const listed = await git.read([
     'log',
@@ -67,7 +61,6 @@ const authorsOf = (git: Git, refs: RefMap) => {
   return found;
 };
 
-/** One page of the authors whose name or email holds `query`, latest commit first. */
 export const authorsPage = async (
   git: Git,
   refs: RefMap,

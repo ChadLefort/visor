@@ -33,7 +33,6 @@ test('deleting a branch with commits nowhere else lists them, and undo brings th
   expect(gitAt(path, 'branch', '--list', 'spike')).toBe('');
   expect(gitAt(path, 'for-each-ref', '--format=%(objectname)', 'refs/visor/deleted')).toBe(tip);
 
-  // Visor's own refs stay out of the branch list.
   expect(
     (await panel.git.refs(folder, { kind: 'branch', query: '' })).refs.map((ref) => ref.name),
   ).toEqual(['main']);

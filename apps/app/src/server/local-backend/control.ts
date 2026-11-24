@@ -89,9 +89,7 @@ type OwnerInput = {
   launchTiming?: (timing: LaunchTiming) => void;
   /** Checks this instance and the linked ones, for `backend-cli instances`. */
   instances?: () => Promise<InstancesReport>;
-  /** This instance's address in the link while linked instances may use its browser pane. */
   paneHost?: () => Promise<string | undefined>;
-  /** Which view the desktop host saw try a check address. */
   paneSeen?: (seen: PaneSeen) => void;
 };
 

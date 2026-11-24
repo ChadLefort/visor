@@ -71,7 +71,6 @@ const COOKIE_SECONDS = 400 * 24 * 60 * 60;
 const STREAM_BACKLOG = 1024 * 1024;
 const MAX_IN_FLIGHT = 32;
 
-// The largest layout the schema allows, with room for the idle cards and the other settings.
 const SETTINGS_BYTES =
   FRAME_TABS_MAX * FRAME_PAGES_MAX * FRAME_PAGE_CARDS_MAX * FRAME_CARD_BYTES + 65_536;
 

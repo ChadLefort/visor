@@ -3,7 +3,6 @@ export const API_REVISION = 14;
 
 export const CONTROL = { path: '/api/control', subprotocol: 'rex.control.v1' } as const;
 
-/** The data endpoint, where a terminal block streams its output. */
 export const DATA = {
   path: '/api/data',
   subprotocol: 'rex.data.terminal.v1',
@@ -18,10 +17,8 @@ export const DATA = {
   nonceOffset: 24,
 } as const;
 
-/** What Visor says it is in the control hello. */
 export const CLIENT = { kind: 'app', platform: 'other', name: 'Visor', version: '1' } as const;
 
-/** Rex's terminal blocks: the creator a view names them by, the flavor a new one takes, and its calls. */
 export const TERMINAL = {
   creator: 'com.superlogical.terminal',
   shell: 'com.superlogical.terminal.shell',

@@ -7,24 +7,16 @@ import { createPromiseCache } from '@/server/cache/promises';
 
 import type { NeedsService } from './service';
 
-/** What Needs you's stream needs from the API. */
 export type NeedsStreamContext = ViewStreams & {
-  /** The commit count that moves whenever the dashboard may have changed. */
   commits: () => number;
-  /** Whether a stream's request still has a session; checked before each send. */
   authenticated: (request: Request) => Promise<boolean>;
-  /** Releases a request's admission once its stream ends. */
   finish: (request: Request) => (() => void) | undefined;
 };
 
 // About one tick, so every page and phone in one time zone reads once between them.
 const SHARED_READ_MS = 750;
 
-/**
- * Needs you as server-sent events: read again once the dashboard commits, and every few seconds
- * for what comes with the clock, linked instances, GitHub and Jira, which answer from their own
- * caches. Only a change is sent.
- */
+/** Needs you as server-sent events: read again once the dashboard commits, and every few seconds for what comes with the clock. Only a change is sent. */
 const needsEvents = (
   needs: NeedsService,
   { commits, authenticated, finish, ...streams }: NeedsStreamContext,
@@ -45,7 +37,6 @@ const needsEvents = (
   };
 };
 
-/** Needs you, as the sidebar lists it, for the web app and the iPhone app alike, and as it changes. */
 export const createNeedsRoutes = (needs: NeedsService, stream: NeedsStreamContext) => {
   const events = needsEvents(needs, stream);
 

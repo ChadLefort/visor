@@ -133,7 +133,6 @@ it('hands over each record of output bigger than any buffer whole, across chunks
   const records: string[] = [];
   let last = '';
 
-  // 300,000 NUL-ended records of 70 bytes: about 21 MB, more than a captured read keeps.
   const result = await captureRecords(
     [
       process.execPath,

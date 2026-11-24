@@ -22,10 +22,7 @@ const questionOptions = (input: unknown) =>
       )
     : [];
 
-/**
- * The answers the agent offered at the end of its turn, from `ask_question` or `suggest_replies`,
- * until the owner sends another message. Picking one sends it as the owner's reply, as the app does.
- */
+/** The answers the agent offered at the end of its turn, until the owner sends another message. Picking one sends it as the owner's reply. */
 export const offeredAnswers = (messages: readonly Message[]): string[] => {
   const message = messages.findLast(
     (item) =>
@@ -44,7 +41,6 @@ export const offeredAnswers = (messages: readonly Message[]): string[] => {
     : (readSuggestedReplies(input)?.replies ?? []);
 };
 
-// The answers a question offered, read from its messages once for each time the conversation changed.
 export const createAnswerCache = (messages: (key: string) => Promise<readonly Message[]>) => {
   const held = new Map<string, { at: string; answers: Promise<string[]> }>();
 

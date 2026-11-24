@@ -346,7 +346,6 @@ const grepLines = (
   };
 };
 
-// A file of the folder's own, not one through a link, which the index wouldn't list either.
 const onDisk = async (folder: string, path: string) => {
   if (!isCodePath(path)) return false;
 

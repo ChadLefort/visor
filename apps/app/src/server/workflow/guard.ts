@@ -365,8 +365,6 @@ const toolEffect = (call: ToolHookCall) => {
 const explained = (block: string, refused: string | undefined) =>
   refused ? `${block} ${refused}` : block;
 
-// Why a stage task can't change files now: its stage waits on the owner, it has no repository, or
-// its stage doesn't allow changes.
 const stageMutationBlock = (
   item: Pick<Ticket, 'kind' | 'stage' | 'status' | 'lane'>,
   workflow: WorkflowConfig,

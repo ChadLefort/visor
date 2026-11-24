@@ -221,7 +221,6 @@ const screenshotTool = (scope: Scope, relay?: PaneRelay) =>
     },
   });
 
-// Opens the address in the conversation's own browser on this computer.
 const openOwned = async (config: BrowserConfig, url: string, signal?: AbortSignal) => {
   browserEndpoint(config);
 
@@ -343,7 +342,6 @@ const typeTool = (scope: Scope, relay?: PaneRelay) =>
     },
   });
 
-// A chat whose pane is on another computer sends its pages' operations there with `relay`.
 const createScopedBrowserTools = (
   settings: BrowserConfig,
   state: ScopeState,

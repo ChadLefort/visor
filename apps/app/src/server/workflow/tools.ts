@@ -362,7 +362,6 @@ const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context
     item.workspaceRuntime = runtime;
   }, context);
 
-// The item works in the prepared worktree from now on, its agent too.
 const recordWorkspace = async (
   tx: Tx,
   id: ConversationId,

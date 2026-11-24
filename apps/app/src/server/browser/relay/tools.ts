@@ -31,7 +31,6 @@ export const credentialsRefused = (relay: PaneRelay) =>
     `This chat's browser is the pane on ${relay.host.name}, and Visor never fills credentials on another computer. Close that pane, or ask the owner to sign in there.`,
   );
 
-/** The chat's pages on the pane's computer, and this machine's devices. */
 export const relayedList = async (scope: Scope, relay: PaneRelay, signal?: AbortSignal) => {
   const { pages } = await relay.run('list', {}, signal).catch((error: unknown) => {
     if (error instanceof PaneMissing) return { pages: [] };
@@ -51,7 +50,6 @@ export const relayedList = async (scope: Scope, relay: PaneRelay, signal?: Abort
 
 type TextOperation = 'navigate' | 'snapshot' | 'click' | 'type';
 
-/** A page operation on the pane's computer that answers with text for the agent. */
 export const relayedText = async <O extends TextOperation>(
   relay: PaneRelay,
   operation: O,
@@ -84,7 +82,6 @@ type Shot = {
   context: Context;
 };
 
-/** A page's screenshot from the pane's computer, saved here at the size it came when asked. */
 export const relayedScreenshot = async (
   relay: PaneRelay,
   { scope, screen, path, api, context }: Shot,

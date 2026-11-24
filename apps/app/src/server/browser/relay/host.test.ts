@@ -50,7 +50,6 @@ const setup = ({ on = true } = {}) => {
 
   const cake = callerOf(CAKE);
 
-  // The window mounts a view for the tab Cake's board shows, as Cake's page does.
   const opened = async (
     partition: string | null = linkedPartition(CAKE, 'chat-a'),
     url: string | undefined = SITE,
@@ -120,7 +119,6 @@ test("a view in the chat's own partition is admitted once, and every page operat
   expect(shot).toMatchObject({ mimeType: 'image/png', width: 1, height: 1 });
   expect(shot.image.startsWith('iVBORw0KGgo')).toBe(true);
 
-  // A second open reuses the admitted view without asking the host again.
   reply(await host.serve('open', cake, { conversation: 'chat-a', url: SITE }, signal()));
   expect(pane.checks).toEqual([view.id]);
 });
@@ -174,7 +172,6 @@ test('only the first report for a nonce, made while the backend waits, counts', 
 
   expect((await twice.opened()).answer).toEqual({ refusal: { code: 'pane-missing' } });
 
-  // Nobody waits for this one, so nothing happens.
   twice.host.seen({ nonce: '0'.repeat(32), view: 1, partition: linkedPartition(CAKE, 'chat-a') });
 });
 

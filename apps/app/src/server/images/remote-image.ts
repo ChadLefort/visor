@@ -32,7 +32,6 @@ export const readImageResponse = async (
   return bytes && { bytes: bytes.buffer, type };
 };
 
-/** An outside image as the app serves it, or a 404 without one. */
 export const remoteImageResponse = (image: RemoteImage | undefined) =>
   image
     ? new Response(image.bytes, {

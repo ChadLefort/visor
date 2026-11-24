@@ -91,7 +91,6 @@ const createParts = (options: SharingServiceOptions) => {
 
   return {
     platform: tools?.platform ?? process.platform,
-    /** Whether this backend has a LAN listener to share with, for as long as it runs. */
     available: Boolean(options.control),
     mdns,
     own: options.own,
@@ -99,7 +98,6 @@ const createParts = (options: SharingServiceOptions) => {
     bootstrap: createBootstrap({
       listen: options.listenBootstrap,
       now: options.now,
-      // In turn with the other changes to the prefs, so two phones set up at once both count.
       onSetUp: () => {
         void serial(async () => {
           const saved = await prefs.read();
@@ -134,7 +132,6 @@ const createParts = (options: SharingServiceOptions) => {
 
 type Parts = ReturnType<typeof createParts>;
 
-/** Where phones and other instances reach this one, as Settings shows it and the advert sends it. */
 const reachedAt = <Url extends string | undefined>(
   parts: Parts,
   saved: Prefs,

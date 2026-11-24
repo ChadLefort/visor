@@ -8,16 +8,8 @@ import { SITE_SESSION_MS, type SiteTickets } from './tickets';
 
 const logger = getLogger(['visor', 'sites', 'mirror']);
 
-/**
- * Where Visor mirrors sites: the address it listens on, the name a phone reaches it by there, and
- * the certificate for that name when it serves https.
- */
 export type SiteHost = { address: string; hostname: string; tls?: { cert: string; key: string } };
 
-/**
- * Where this Visor's sites are, both ways: each mirror's origin by every local origin of the site it
- * serves, and each site's own origin by its mirror's.
- */
 export type SiteOrigins = {
   mirrors: ReadonlyMap<string, string>;
   locals: ReadonlyMap<string, string>;
@@ -46,7 +38,6 @@ const siteCookies = (cookie: string) =>
     .map((part) => part.trim())
     .join('; ');
 
-// An address on one of the mirrors, at the site's own origin, or as it was when it's on none.
 const swapOrigin = (value: string, origins: ReadonlyMap<string, string>) => {
   const { origin } = URL.parse(value) ?? {};
   const swapped = origin && value.startsWith(origin) ? origins.get(origin) : undefined;
@@ -158,7 +149,6 @@ type Message = string | Uint8Array<ArrayBuffer>;
 
 type Relay = { url: string; protocols: string[]; upstream?: WebSocket; waiting: Message[] };
 
-// A dev server's live reload, carried both ways; whichever side closes closes the other.
 const websocket = {
   open: (socket: ServerWebSocket<Relay>) => {
     const { data } = socket;
@@ -278,11 +268,6 @@ const isPreflight = (request: Request, origins: SiteOrigins) =>
   request.headers.has('access-control-request-method') &&
   origins.locals.has(request.headers.get('origin') ?? '');
 
-/**
- * Serves a site's dev server at `localUrl` on the host, to devices that opened one of Visor's sites
- * from its list: an address carries a ticket the mirror redeems once for the session all the mirrors
- * share.
- */
 export const openMirror = (
   host: SiteHost,
   { id, port, localUrl }: Opened,
@@ -298,7 +283,6 @@ export const openMirror = (
     return session !== undefined && tickets.admits(session);
   };
 
-  // A redeemed ticket leaves the address, so a reload or a copied link never carries it.
   const signIn = (request: Request, url: URL, ticket: string) => {
     url.searchParams.delete(TICKET);
 
@@ -355,7 +339,6 @@ export const openMirror = (
 
   return {
     origin: mirror.origin,
-    /** Where a device opens the site, with a fresh ticket that signs it in there. */
     address: () => `${mirror.origin}/?${TICKET}=${tickets.issue(id)}`,
     stop: () => listener.stop(true),
   };

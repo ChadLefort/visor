@@ -33,24 +33,14 @@ import { resolveCommits } from './resolve';
 import { gitIn } from './run';
 import { readStatus } from './status';
 
-/** A checkout the panel works on, and the conversation it belongs to, when one does. */
 export type GitCheckout = { path: string; key?: string };
 
 export type GitDependencies = {
-  /** The checkout a conversation key or a Code folder names; throws for one that names none. */
   checkoutOf: (target: GitTarget) => Promise<GitCheckout>;
-  /** Conversations whose agent is working in the checkout now. */
   agentsIn: (checkout: string) => Promise<string[]>;
-  /**
-   * Sends the conversation the prompt, or starts the owner a chat in the checkout when it has none,
-   * and gives its key.
-   */
   ask: (checkout: GitCheckout, prompt: string, owner: OwnerPrincipal) => Promise<string>;
-  /** The profile folder of the owner's push passes. */
   passes: string;
-  /** Moves files, by absolute path, to the system's Trash. */
   trash: (paths: readonly string[]) => Promise<void>;
-  /** Authors' pictures, which the panel's answers carry and its avatar route serves. */
   avatars: GitAvatars;
 };
 
@@ -78,7 +68,6 @@ const PLANNERS: { [K in GitAction['kind']]: Planner<Extract<GitAction, { kind: K
 const planFor = <A extends GitAction>(context: PlanContext, action: A): Promise<Plan> =>
   (PLANNERS[action.kind] as Planner<A>)(context, action);
 
-// What a confirm vouches for: this action, here, against the state its preview read.
 const subjectOf = (checkout: string, action: GitAction, plan: Plan) =>
   JSON.stringify([checkout, action, plan.state, plan.lost]);
 
@@ -104,7 +93,6 @@ const opener = (dependencies: GitDependencies) => async (target: GitTarget) => {
   return { checkout, git: gitIn(checkout.path) };
 };
 
-// What a planner reads, for an action on the target's checkout.
 const contextOf = async (dependencies: GitDependencies, target: GitTarget) => {
   const { checkout, git } = await opener(dependencies)(target);
 
@@ -125,7 +113,6 @@ const contextOf = async (dependencies: GitDependencies, target: GitTarget) => {
   };
 };
 
-// Branches other worktrees have checked out, which undo leaves alone.
 const elsewhere = (refs: PlanContext['refs']) =>
   new Map(refs.refs.flatMap((ref) => (ref.worktree ? [[ref.ref, ref.worktree] as const] : [])));
 
@@ -264,7 +251,6 @@ const undo = async (
   return runUndo(context, entry);
 };
 
-// A commit by its short id and subject, as the owner sees it in the history.
 const explaining = async (git: PlanContext['git'], id: string) => {
   const [short = id.slice(0, 7), subject = ''] = (
     await git.read(['show', '--no-patch', '--format=%h%x00%s', id])
@@ -287,7 +273,6 @@ const PROMPTS = {
   },
 };
 
-/** The Git panel: reads, previews, actions and undo on one checkout at a time. */
 export const createGit = (dependencies: GitDependencies) => ({
   ...createReads(dependencies),
   preview: (target: GitTarget, action: GitAction) => preview(dependencies, target, action),

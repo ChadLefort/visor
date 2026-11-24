@@ -41,7 +41,6 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   /** A sandboxed conversation's browser stays on the web, since Chrome could read hidden files. */
   sandboxed?: boolean;
   owned?: OwnedPages;
-  /** A linked instance drives this pane, so it stays off this computer's files and loopback. */
   relayed?: true;
   /** The agent's Vaultwarden logins, in chats without a project. */
   vault?: Vault;
@@ -104,11 +103,9 @@ const MUTATION_RESULTS = {
   'new-password': 'filled new password',
 } as const;
 
-/** Why a pane on another computer turned an address down, before it was sent or once it arrived. */
 export const ADDRESS_REFUSED =
   "The pane on the other computer opens only web addresses, not that computer's files or its loopback addresses, so nothing happened.";
 
-/** A web address that isn't this computer's own, the only kind a linked instance's pane reaches. */
 export const offThisComputer = (value: string) => {
   const url = URL.parse(value);
 
@@ -238,7 +235,6 @@ export const REFUSALS = {
     'That input takes a date, a choice, a file or another value that isn’t typed text, so nothing was filled. Use the page’s own controls with screen_click.',
 } as const satisfies Record<PanePageRefusal, string>;
 
-/** The page refused an action, for one of REFUSALS' reasons when it named one. */
 export class Refused extends BrowserRefusal {
   constructor(message: string, reason?: PanePageRefusal) {
     super(message, reason ? { code: 'refused', reason } : { code: 'failed' });
@@ -428,10 +424,7 @@ export const timedStep = async <T>(tool: string, work: () => Promise<T>, url: st
   }
 };
 
-/**
- * Navigates one of the conversation's pages, forgetting what was seen on it even when the address
- * is refused; neither where it was nor where it goes may be refused.
- */
+/** Navigates one of the conversation's pages, forgetting what was seen on it even when the address is refused. */
 export const navigatePage = async (
   { config, observations }: Pick<Scope, 'config' | 'observations'>,
   pageId: string,

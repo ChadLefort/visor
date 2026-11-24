@@ -79,7 +79,6 @@ test('a stream reading every few seconds asks GitHub, Jira and linked instances 
     }),
   );
 
-  // A minute of the stream's five-second rereads.
   for (let tick = 0; tick < 12; tick += 1) {
     await needs.read();
     now += 5_000;

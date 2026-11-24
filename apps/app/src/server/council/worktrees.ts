@@ -96,7 +96,6 @@ export type WorkerWorktree = {
   setupFiles: readonly string[];
   /** A folder for the files made along the way. */
   scratch: string;
-  /** The profile folder of the owner's push passes, for the worktree's hook. */
   passes: string;
 };
 

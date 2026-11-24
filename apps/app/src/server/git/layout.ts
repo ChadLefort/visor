@@ -78,11 +78,7 @@ const drawn = (lines: Line[], column: (lane: number) => number) => {
   return [...seen.values()];
 };
 
-/**
- * Lays out one commit below the rows before it, moving `state` on to the next row. A merge's
- * other parents open lanes of their own; a first parent another lane already waits for joins it in
- * the lower of the two lanes.
- */
+/** Lays out one commit below the rows before it, moving `state` on. A merge's other parents open lanes; a first parent another lane waits for joins that lane. */
 export const layOut = (
   state: LaneState,
   commit: { id: string; parents: readonly string[] },

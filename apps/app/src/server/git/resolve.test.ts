@@ -10,7 +10,6 @@ beforeAll(() => {
 
 afterEach(removeRepos);
 
-// Empty commits, one after another, as fast-import writes them: the same ones every run.
 const manyCommits = (path: string, count: number) => {
   const stream = Array.from({ length: count }, (_, index) => {
     const message = `Commit ${index}\n`;

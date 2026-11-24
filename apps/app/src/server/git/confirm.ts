@@ -7,7 +7,6 @@ const LIFETIME_MS = 10 * 60_000;
 const sign = (expires: number, subject: string) =>
   new Bun.CryptoHasher('sha256', KEY).update(`${expires}\n${subject}`).digest('base64url');
 
-/** A preview's token for an action, good while `subject`, the state it was shown, stays the same. */
 export const confirmToken = (subject: string, now = Date.now()) => {
   const expires = now + LIFETIME_MS;
 

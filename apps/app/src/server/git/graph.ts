@@ -26,11 +26,7 @@ type Settings = Omit<GitGraphQuery, 'cursor'>;
 
 type Cursor = { key: string; settings: Settings; offset: number; state: LaneState };
 
-/**
- * The lane state where each page ended, by an id the page hands out. A layout needs every commit
- * before its page, and with 2,000 refs the open lanes are too many to carry in a URL, so they stay
- * here, the oldest dropped first.
- */
+// Lane state where each page ended. 2,000 refs' open lanes are too many for a URL, so they stay here.
 const cursors = new Map<string, Cursor>();
 
 const keep = (cursor: Cursor) => {
@@ -106,7 +102,6 @@ const scopeTips = async (git: Git, refs: RefMap, { scope, remotes }: Settings) =
   };
 };
 
-// The checked-out branch's commits since it left the default branch.
 const ownCommits = async (git: Git, refs: RefMap) => {
   const main = await defaultBranch(git.checkout);
   const current = refs.refs.find((ref) => ref.current);
@@ -128,7 +123,6 @@ const ownCommits = async (git: Git, refs: RefMap) => {
 const isFlat = (settings: Settings) =>
   settings.others === 'hide' && listOf(settings.author).length > 0;
 
-// Which commits, in which order, the rows are: the same for a page and for a search over them all.
 // An author matches by the exact email in its brackets, taken as a fixed string.
 const walkArgs = (from: Walk, settings: Settings) => [
   ...(isFlat(settings)
@@ -142,10 +136,6 @@ const walkArgs = (from: Walk, settings: Settings) => [
 
 const HASH = /^[\da-f]{4,64}$/i;
 
-/**
- * The commits the query finds among all the graph's rows, not only a page's: by an id prefix, by
- * author name or email, or by message, in row order.
- */
 const search = async (
   git: Git,
   from: Walk,
@@ -158,8 +148,6 @@ const search = async (
   const hash = HASH.test(query) ? wanted : undefined;
 
   const byMessage = new Set<string>();
-  // Each row's id, and whether its id or author already matches: the whole history in one pass,
-  // beside the message search, keeping ids only.
   const rows: string[] = [];
   const byPerson = new Set<number>();
 
@@ -231,7 +219,6 @@ const readCommits = async (git: Git, from: Walk, settings: Settings, offset: num
     });
 };
 
-// The focused branches' commits, where a layout's walk down their history starts.
 const focusedTips = (refs: RefMap, settings: Settings) =>
   settings.others === 'dim'
     ? named(refs, listOf(settings.focus)).flatMap(
@@ -239,7 +226,6 @@ const focusedTips = (refs: RefMap, settings: Settings) =>
       )
     : [];
 
-// Faded: outside the focused history, or by an author not picked, while the rest is dimmed.
 const dimmer = (settings: Settings) => {
   const focus = settings.others === 'dim' && listOf(settings.focus).length > 0;
   const authors = new Set(listOf(settings.author).map((email) => email.toLowerCase()));
@@ -249,10 +235,7 @@ const dimmer = (settings: Settings) => {
     (focus && !focused) || (byAuthor && !authors.has(email.toLowerCase()));
 };
 
-/**
- * One page of history, newest first, laid out with lanes that carry on from the page before. The
- * first page needs no cursor; each page's `cursor` asks for the next.
- */
+/** One page of history, newest first. The first page needs no cursor; each `cursor` asks for the next. */
 export const readGraph = async (git: Git, query: GitGraphQuery) => {
   const { cursor, ...asked } = query;
   const refs = await readRefs(git);

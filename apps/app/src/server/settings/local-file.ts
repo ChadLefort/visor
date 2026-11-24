@@ -19,10 +19,7 @@ const settingsOf = (text: string) => {
   return value.settings;
 };
 
-/**
- * This machine's own settings, which dotfiles leave alone; none before the profile has them. A
- * problem names local.json, and the line when it has one.
- */
+/** This machine's own settings, which dotfiles leave alone. A problem names local.json. */
 export const readLocalFile = async (root: string, uid: number) => {
   const path = join(root, LOCAL_FILE);
 

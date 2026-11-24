@@ -23,7 +23,6 @@ const service = (read: NeedsService['read']): NeedsService => ({
   forget: () => {},
 });
 
-// Mounts the routes over a stream context the test steers: its commit count and its session.
 const mount = (needs: NeedsService, { signedIn = true } = {}) => {
   let commits = 0;
   const finished: string[] = [];
@@ -50,7 +49,6 @@ const mount = (needs: NeedsService, { signedIn = true } = {}) => {
   };
 };
 
-// The server-sent events on a response, one at a time, until it ends.
 const listen = (response: Response) => {
   const reader = response.body?.getReader();
   const decoder = new TextDecoder();

@@ -1,4 +1,3 @@
-/** How long one that didn't answer waits before it's asked again, whether anyone polls or not. */
 export const AWAY_RETRY_MS = 30_000;
 
 type AwayOptions = {

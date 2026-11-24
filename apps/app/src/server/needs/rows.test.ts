@@ -203,7 +203,6 @@ describe('Needs you on the server', () => {
   });
 });
 
-// A handoff Studio lists for itself and shares, as the service marks it with Studio.
 const fromStudio = (fields: Partial<NeedsYouItem> = {}): NeedsYouItem => ({
   id: 'jira:PROJ-9:ready-for-qa',
   kind: 'jira',
@@ -273,7 +272,6 @@ describe("linked instances' own rows", () => {
     const found = ids(
       input({
         shared: [
-          // The pull request this instance's own row is about, as Studio words it.
           fromStudio({
             id: 'pull:PROJ-1:feedback',
             kind: 'pull',

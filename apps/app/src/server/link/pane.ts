@@ -11,7 +11,6 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { memberCall } from './member-call';
 import type { LinkState } from './trade';
 
-/** The computer with the pane turned an operation down; nothing in it comes from a page. */
 export class PaneRefusedError extends Error {
   readonly refusal: PaneRefusal;
 

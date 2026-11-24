@@ -231,7 +231,6 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
         readSources(dependencies, reads, dashboard),
       ]);
 
-      // Linked instances too, so a row one of them lists isn't taken as gone while it's away.
       const loaded = read.loaded && peersAnswered(peers);
 
       const input = {

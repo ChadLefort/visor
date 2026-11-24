@@ -333,7 +333,6 @@ test('the working diff reads every kind of file, in the checkout or a worktree, 
 test('against a commit, from that very commit to the working tree; an id the checkout lacks is refused', async () => {
   const repo = await stackedRepo();
 
-  // A commit off main that HEAD doesn't have, so where it meets HEAD isn't the commit itself.
   git(repo, 'checkout', '-q', '-b', 'side', 'main');
   await commit(repo, 'side.txt');
   git(repo, 'checkout', '-q', 'PROJ-1-part-two');
@@ -349,7 +348,6 @@ test('against a commit, from that very commit to the working tree; an id the che
 
   const patch = diff.available ? diff.patch : '';
 
-  // HEAD lacks the side commit's file, and the working tree's uncommitted edit is in.
   expect(patch).toContain('--- a/side.txt\n+++ /dev/null');
   expect(patch).toContain('+two, edited');
 

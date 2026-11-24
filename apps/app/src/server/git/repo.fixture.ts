@@ -24,7 +24,6 @@ export const removeRepos = async () => {
   await Promise.all(made.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 };
 
-/** Runs git in a folder, giving its output, and throws with git's words when it fails. */
 export const gitAt = (path: string, ...args: string[]) => {
   const result = Bun.spawnSync(['git', '-C', path, '-c', 'commit.gpgsign=false', ...args], {
     env: { ...process.env, ...IDENTITY },
@@ -42,7 +41,6 @@ export const writeIn = async (path: string, file: string, content: string) => {
   await writeFile(join(path, file), content);
 };
 
-/** Commits files on the checked-out branch, and gives the commit. */
 export const commitIn = async (path: string, message: string, files: Record<string, string>) => {
   for (const [file, content] of Object.entries(files)) await writeIn(path, file, content);
 
@@ -52,7 +50,6 @@ export const commitIn = async (path: string, message: string, files: Record<stri
   return gitAt(path, 'rev-parse', 'HEAD');
 };
 
-/** A repository on main with one commit, in a folder of its own that `removeRepos` takes away. */
 export const makeRepo = async (files: Record<string, string> = { 'README.md': 'hello\n' }) => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-git-')));
   const path = join(root, 'repo');
@@ -65,10 +62,6 @@ export const makeRepo = async (files: Record<string, string> = { 'README.md': 'h
   return { root, path };
 };
 
-/**
- * The Git panel on folders named directly. `agents` are the conversations working there, and
- * `asked` records what Ask Visor sent.
- */
 export const gitPanel = (passes: string, agents: string[] = []) => {
   const asked: { path: string; prompt: string }[] = [];
   // A stand-in for the system's Trash beside the passes, which a test must never reach.
@@ -102,7 +95,6 @@ export const gitPanel = (passes: string, agents: string[] = []) => {
     },
   });
 
-  /** Previews an action, then runs it with the preview's confirm. */
   const confirmed = async (folder: string, action: GitAction): Promise<GitActionResult> => {
     const { confirm } = await git.preview({ folder }, action);
 

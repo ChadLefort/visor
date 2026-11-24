@@ -27,7 +27,6 @@ export type LanSharingResource = {
   fingerprint: string;
   close: () => Promise<void>;
   status: () => 'starting' | 'advertising' | 'failed' | 'closed';
-  /** Where a phone reaches sites Visor mirrors: this listener's address, name and certificate. */
   siteHost: () => SiteHost;
 };
 

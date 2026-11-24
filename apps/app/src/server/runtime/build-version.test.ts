@@ -28,7 +28,6 @@ const git = (folder: string, ...args: string[]) =>
     {
       stdout: 'pipe',
       stderr: 'ignore',
-      // The owner's own git config and hooks stay out of it.
       env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' },
     },
   )

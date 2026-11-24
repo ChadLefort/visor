@@ -25,7 +25,6 @@ type TerminalFolders = {
   agents: Pick<AgentLauncher, 'installed' | 'start'>;
 };
 
-/** Which kind of terminal an id names, which decides where it starts; none for one that isn't. */
 const kindOf = (id: string) => {
   if (id === 'home') return 'home';
 
@@ -44,7 +43,6 @@ const directory = async (
   switch (kindOf(id)) {
     case 'home':
       return homeDirectory();
-    // An agent's terminal starts where it was asked to, and only while it runs.
     case 'agent':
       return terminals.folder(id);
     case 'code':

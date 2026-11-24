@@ -84,7 +84,6 @@ test('both sides show the same code, and Studio joins Lab Mac once both owners c
   expect(prompt?.code).toBe(started.outgoing?.code);
   expect(studio.calls.notes[0]).toContain(prompt?.code?.slice(0, 3) ?? 'no code');
 
-  // Studio's owner confirms first; nothing moves until Lab Mac's owner does too.
   await studio.pairing.confirm(prompt?.id ?? '');
   expect(studio.calls.joined).toHaveLength(0);
 
@@ -94,7 +93,6 @@ test('both sides show the same code, and Studio joins Lab Mac once both owners c
   expect(studio.calls.adopted).toEqual([LAB]);
   expect(studio.pairing.view().incoming?.state).toBe('linked');
 
-  // Lab Mac's side reads linked once Studio shows up in its group.
   lab.members.push({ url: STUDIO });
   expect(lab.pairing.view().outgoing?.state).toBe('linked');
 });
@@ -119,7 +117,6 @@ test("the other side's refusal reaches the owner, or why it couldn't be asked", 
 test("a device in between can't make the codes match", async () => {
   const { lab, studio, toStudio } = pair();
 
-  // It answers Lab Mac with its own authority in place of Studio's.
   toStudio.tamper = (body) =>
     body && typeof body === 'object' && 'ca' in body ? { ...body, ca: otherCa } : body;
 

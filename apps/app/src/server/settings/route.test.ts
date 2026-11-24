@@ -17,8 +17,6 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-// The settings feature over a repository, applying nothing and checking nothing, as on a backend
-// that can't share.
 const actionsOver = (settings: SettingsRepository, sharing = false) =>
   createSettingsFeature(
     {

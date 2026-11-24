@@ -19,7 +19,6 @@ beforeAll(() => {
 
 afterEach(removeRepos);
 
-// main and a feature branch that both changed shared.txt since they parted.
 const parted = async (conflicting: boolean) => {
   const { root, path } = await makeRepo({ 'shared.txt': 'start\n' });
 
@@ -78,7 +77,6 @@ test('a rebase preview counts the commits and names what would conflict, then th
 
   expect(status.operation).toMatchObject({ kind: 'rebase', onto: 'main', step: 2, total: 2 });
 
-  // The conflicted file reads against HEAD, its markers as added lines, in hunks that number.
   const conflicted = await panel.git.file(folder, 'shared.txt', 'unstaged');
 
   expect(conflicted.patch).toContain('+<<<<<<< ');
@@ -140,7 +138,6 @@ test('a branch no worktree has checked out takes a merge, fast-forward or copy w
   const { path, panel } = await parted(false);
   const folder = { folder: path };
 
-  // From feature's checkout: merge feature into main, which isn't checked out anywhere.
   const merged = await panel.git.action(folder, {
     action: { kind: 'merge', branch: 'feature', into: 'main' },
     override: false,

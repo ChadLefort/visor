@@ -15,7 +15,6 @@ export const createPanelRoutes = ({
   linked = new Set(),
 }: {
   panels: Panels;
-  /** The pull requests conversations point at. */
   linked?: ReadonlySet<string>;
 }) =>
   new Hono<ApiEnv>()

@@ -50,7 +50,6 @@ test('a request the contract turns down never leaves', async () => {
   ).rejects.toMatchObject({ issues: [expect.objectContaining({ path: ['screen'] })] });
   expect(f.requests).toEqual([]);
 
-  // The same call for a screen the contract allows goes out.
   expect(
     await paneRequest(f.state, REMOTE, 'snapshot', { conversation: '7', screen: 'T1' }),
   ).toEqual({ text: 'page' });

@@ -133,10 +133,6 @@ const logRefusal = (type: ApnsMessage['type'], response: { status: number; reaso
     });
 };
 
-/**
- * Sends pushes through APNs with token-based authentication, making a new provider token every 50
- * minutes, or sooner when Apple says the last one expired or the key changed.
- */
 export const createApnsSender = (transport: ApnsTransport, now = () => Date.now()) => {
   let cached: { key: ApnsKey; issuedAt: number; token: string } | undefined;
 

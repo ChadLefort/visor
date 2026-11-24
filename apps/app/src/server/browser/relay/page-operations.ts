@@ -24,14 +24,12 @@ import { sizedScreenshot } from '@/server/images/screenshot';
 const textOf = ({ output }: { output: { text: string }[] }) =>
   output.map((item) => item.text).join('\n');
 
-// What a click or a fill did, which the tools hand the model as a JSON string.
 const outcomeOf = (result: { output: { text: string }[] }) => {
   const outcome: unknown = JSON.parse(textOf(result));
 
   return typeof outcome === 'string' ? outcome : textOf(result);
 };
 
-/** The page tools' steps, run for a linked instance on one of its own panes here. */
 export const listPages = async (
   scope: Scope,
   _input: PaneRequest<'list'>,

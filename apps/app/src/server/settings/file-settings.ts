@@ -115,7 +115,6 @@ const saveAppearance = async (
   return load();
 };
 
-// Who hears changes, told once per change wherever it came from: a save here or an edit of the files.
 const createListeners = (place: SettingsPlace, settle: () => Promise<void>) => {
   const settingsListeners = new Set<(values: SettingsValues) => void>();
   const appearanceListeners = new Set<() => void>();
@@ -160,10 +159,8 @@ const createListeners = (place: SettingsPlace, settle: () => Promise<void>) => {
 };
 
 /**
- * The one owner of the owner's settings files: config.json, which follows them to each machine
- * and may be a stow link into their dotfiles, and local.json, which stays on this one. It notices
- * edits made outside Visor, keeps the last values that read while the file doesn't, and patches
- * only what a save changes.
+ * The one owner of config.json, which follows the owner to each machine and may be a stow link, and
+ * local.json, which stays here. It notices outside edits and patches only what a save changes.
  */
 export const openSettingsFiles = async (store: Pick<OwnedStore, 'db' | 'path' | 'access'>) => {
   const root = dirname(store.path);
@@ -183,25 +180,18 @@ export const openSettingsFiles = async (store: Pick<OwnedStore, 'db' | 'path' | 
 
       return { revision, settings: structuredClone(settings), projectsFolder };
     },
-    /** Saves settings made against `revision`, each in its own file. */
     write: async (revision: number, values: SettingsValues) => {
       listeners.notify(await run(() => saveSettings(place, load, revision, values)));
     },
-    /** Hears the saved settings after each change. Returns what stops it. */
     watch: listeners.settings,
     appearance: {
       read: async () => structuredClone((await run(load)).appearance),
-      /** Saves what `change` makes of the current appearance, in one step with reading it. */
       update: async (change: (current: Appearance) => Appearance) =>
         structuredClone(
           listeners.notify(await run(() => saveAppearance(place, load, change))).appearance,
         ),
-      /** Hears each change to the appearance. Returns what stops it. */
       watch: listeners.appearance,
-      /**
-       * Puts an appearance from before it lived in config.json there, unless the file already has
-       * one. True once the file holds the appearance, so the old copy can go.
-       */
+      /** Moves an appearance from before it lived in config.json there, unless the file has one. True once the file holds it. */
       adopt: async (appearance: Appearance) => {
         const current = await run(async () => {
           const read = await load();

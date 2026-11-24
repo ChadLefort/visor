@@ -39,7 +39,6 @@ export type ProfileInput = {
   /** The authority's certificate, DER. */
   der: Uint8Array;
   fingerprint: string;
-  /** What iOS shows the profile and the certificate as, like "Visor on Lab Mac". */
   label: string;
   /** Where the home screen's Visor opens, the instance's HTTPS address. */
   url: string;

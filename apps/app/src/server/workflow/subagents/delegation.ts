@@ -403,7 +403,6 @@ const DELEGATE_PARAMETERS = obj({
   ),
 });
 
-// A delegate only reads while its item's stage holds changes back.
 const stageReadOnly = async (item: StoredItem | undefined, sources: AgentSources) =>
   Boolean(
     item &&

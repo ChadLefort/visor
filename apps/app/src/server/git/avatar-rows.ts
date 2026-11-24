@@ -3,10 +3,8 @@ import { inArray } from 'drizzle-orm';
 import type { OwnedStore } from '@/server/database/owned-store';
 import { gitAvatars } from '@/server/database/schema';
 
-/** How long what GitHub said about an email, and a picture it served, are kept. */
 export const REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** What GitHub said about one author email, by the email's hash: a picture's key, or none. */
 export type AvatarRow = { emailHash: string; key: string | null; checkedAt: Date };
 
 export type AvatarRows = {
@@ -14,7 +12,6 @@ export type AvatarRows = {
   write: (row: AvatarRow) => Promise<void>;
 };
 
-/** The author emails GitHub has been asked about, kept in the database. */
 export const createAvatarRows = ({
   db,
   access,
@@ -41,7 +38,6 @@ export const createAvatarRows = ({
     }),
 });
 
-/** The same rows for tests and the demo, gone when the process ends. */
 export const createMemoryAvatarRows = (initial: readonly AvatarRow[] = []): AvatarRows => {
   const rows = new Map(initial.map((row) => [row.emailHash, row]));
 

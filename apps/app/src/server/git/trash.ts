@@ -7,7 +7,6 @@ const COMMANDS: Partial<Record<NodeJS.Platform, string[]>> = {
   linux: ['/usr/bin/gio', 'trash', '--'],
 };
 
-/** Moves files, by absolute path, to the Trash; throws with the tool's words when it can't. */
 export const moveToTrash = async (paths: readonly string[]) => {
   const command = COMMANDS[process.platform];
 

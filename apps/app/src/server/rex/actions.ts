@@ -35,10 +35,8 @@ const PerformedSchema = z.object({
   ),
 });
 
-/** The connection an action runs on, attached to the session it acts on. */
 type Context = { control: RexControl; session: string };
 
-/** One of Rex's own keymap actions, and the arguments that tell it apart from its siblings. */
 export type KeyMatch = { action: string; args?: object };
 
 const view = ({ control, session }: Context) =>
@@ -48,7 +46,6 @@ const shell = (cwd?: string) => ({
   block: { flavor: TERMINAL.shell, ...(cwd ? { options: { cwd } } : {}) },
 });
 
-// A new pane or tab starts where the pane it came from is working, as it does on the Mac.
 const shellBeside = async ({ control, session }: Context, block: string | undefined) => {
   if (!block) return shell();
 
@@ -70,7 +67,6 @@ const shellBeside = async ({ control, session }: Context, block: string | undefi
   return shell(process?.foreground?.cwd);
 };
 
-/** Types into a terminal as if on its keyboard. */
 export const typeInto = ({ control, session }: Context, block: string, data: string) =>
   callTerminal(control, TERMINAL.write, { session, block }, { data }, AnySchema);
 
@@ -81,7 +77,6 @@ const focus = (session: string, block: string | null | undefined): RexActionResu
 const focusedNow = async (context: Context) =>
   focus(context.session, focusedOf(await view(context)));
 
-/** The new pane Rex named, or the one it focused when its answer left the new one out. */
 const created = (context: Context, block: string | null | undefined) =>
   block ? focus(context.session, block) : focusedNow(context);
 
@@ -202,7 +197,6 @@ const configAction = async (
   return focusedNow({ ...context, session: target });
 };
 
-/** How a drop on a side of a pane divides it, as `session.move_block` takes it. */
 const SIDES = {
   left: { direction: 'horizontal', side: 'before' },
   right: { direction: 'horizontal', side: 'after' },
@@ -287,12 +281,10 @@ const breakOut = async (context: Context, block: string) => {
 type ActionOf<N extends RexActionName> = Extract<RexAction, { action: N }>;
 
 type Entry<N extends RexActionName> = {
-  /** The owner's keymap binding that does the same on the Mac, whose keys the phone shows. */
   keys?: KeyMatch;
   run: (context: Context, action: ActionOf<N>, launch?: AgentLaunch) => Promise<RexActionResult>;
 };
 
-/** Every phone action: the Rex key it stands for, and the calls that do it. */
 export const REX_ACTIONS: { [N in RexActionName]: Entry<N> } = {
   'split-right': {
     keys: { action: 'pane.split', args: { direction: 'right' } },

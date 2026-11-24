@@ -797,8 +797,6 @@ test('a pull request detail orders the conversation and leaves out empty reviews
   ]);
   expect(detail.editable).toBe(true);
   expect(detail.authorAvatar).toBe('https://avatars.githubusercontent.com/u/9?v=4');
-  // Photos only from GitHub's avatar host, only the repository's own people are collaborators,
-  // and a workflow's report starts folded unless there's nothing in it to fold.
   expect(
     detail.comments.map((comment) => [
       comment.author,

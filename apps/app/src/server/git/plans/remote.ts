@@ -27,7 +27,6 @@ const remoteOf = async (context: PlanContext, branch: string) =>
 const fetchUpstream = async (context: PlanContext, remote: string) =>
   context.git.run(['fetch', '--quiet', '--end-of-options', remote], { timeout: FETCH_TIMEOUT_MS });
 
-/** Brings the upstream's commits in, only when the branch can fast-forward to them. */
 export const pull: Planner<Kind<'pull'>> = async (context) => {
   const { branch, upstream } = context.status;
 

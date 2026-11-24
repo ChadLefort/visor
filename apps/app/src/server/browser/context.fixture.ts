@@ -10,7 +10,6 @@ export const owner = 1 as ConversationId;
 
 const servers: { stop: (force: boolean) => unknown }[] = [];
 
-/** Stops every fake Chrome a test started. */
 export const stopFakeChromes = async () => {
   for (const server of servers.splice(0)) await server.stop(true);
 };

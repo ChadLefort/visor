@@ -1,21 +1,14 @@
-/**
- * Writes made-up history into a fresh repository through git fast-import, fast enough for 100,000
- * commits: `lines` long-lived branches that commit side by side and merge back into main now and
- * then, `branches` more branch names and `tags` tags at commits spread through it. The same
- * sizes always give the same repository.
- */
+/** Writes made-up history through git fast-import, fast enough for 100,000 commits. The same sizes always give the same repository. */
 export type HistoryShape = {
   commits: number;
   lines: number;
   branches: number;
   tags: number;
-  /** Merge a line back into main once every this many commits. */
   mergeEvery: number;
 };
 
 const START = Date.UTC(2020, 0, 1) / 1000;
 
-// A small deterministic generator, so a shape always makes the same history.
 const random = (seed: number) => () => {
   seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
 
@@ -36,7 +29,6 @@ const commitBlock = (ref: string, mark: number, at: number, message: string, par
     data(`${mark}\n`),
   ].join('');
 
-/** The fast-import stream for a shape. */
 const historyStream = ({ commits, lines, branches, tags, mergeEvery }: HistoryShape) => {
   const next = random(commits + lines);
   const parts: string[] = [commitBlock('refs/heads/main', 1, 0, 'Start', [])];
@@ -47,7 +39,6 @@ const historyStream = ({ commits, lines, branches, tags, mergeEvery }: HistorySh
     const line = Math.floor(next() * (lines + 1)) - 1;
 
     if (line < 0 || mark % mergeEvery === 0) {
-      // Lines take turns merging, so each stays open across the others' merges, as busy teams do.
       const merged = Math.floor(mark / mergeEvery) % lines;
       const from = mark % mergeEvery === 0 ? tips[merged] : undefined;
 
@@ -76,7 +67,6 @@ const historyStream = ({ commits, lines, branches, tags, mergeEvery }: HistorySh
   return parts.join('');
 };
 
-/** Fills a new repository at `path` with the shape's history, checked out on main. */
 export const writeHistory = async (path: string, shape: HistoryShape) => {
   const run = (args: string[], stdin?: Blob) => {
     const result = Bun.spawnSync(['git', '-C', path, ...args], {

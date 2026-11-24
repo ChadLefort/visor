@@ -42,13 +42,11 @@ export type ActivityRun = {
  */
 export type ActivityContent = {
   runs: ActivityRun[];
-  /** Every run running and every one waiting on the owner, though `runs` holds at most `LIVE_ACTIVITY_LIMITS.runs`. */
   running: number;
   needs: number;
   detail: string;
 };
 
-/** What a conversation is doing as the Live Activity shows it, as `ActivityStatus` in the iPhone app. */
 const activityStatus = (ticket: Ticket): RunStatus => {
   if (
     ticket.status === 'running' ||

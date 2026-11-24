@@ -74,7 +74,6 @@ export const createAgentLauncher = ({
   return {
     installed,
     launch,
-    /** A new Visor shell that starts the agent, which the phone opens by its id as any shell. */
     start: async (terminals: Terminals, { agent, place, from }: StartAgent) => {
       const read = await launch(agent, place, from);
 

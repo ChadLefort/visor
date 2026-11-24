@@ -95,7 +95,6 @@ export const createGithubImageRoutes = (panels: Panels) =>
     )
     .get('/github/avatar', (c) => githubAvatar(c.req.raw, c.req.query('u') ?? ''));
 
-/** The pull requests a conversation points at, which the lists mark. */
 type LinkedPulls = () => Promise<ReadonlySet<string>>;
 
 const listedPulls = async (
@@ -265,10 +264,6 @@ const createGithubCiRoutes = ({ github }: Panels) =>
       return c.json(ok);
     });
 
-/**
- * `wrote` hears each write, which can change what Needs you reads of a pull request, and
- * `linkedPulls` reads which ones conversations point at.
- */
 export const createGithubRoutes = (panels: Panels, wrote: () => void, linkedPulls: LinkedPulls) =>
   new Hono<ApiEnv>()
     .onError(panelFailure(GITHUB_READ_FAILED))

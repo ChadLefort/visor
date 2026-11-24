@@ -29,7 +29,6 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-// The check route is mounted before sign-in, so a pane's check needs no session.
 test('the check address answers a cross-site navigation with no session', async () => {
   const local = await createLocalFixture();
 

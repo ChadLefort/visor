@@ -113,7 +113,6 @@ test("takes the terminal once, at the phone's latest size, while it's read", asy
   const stop = bridge.follow(rex.session, rex.block, { part: () => resolve(), ended: () => {} });
 
   await started;
-  // The second size comes while the first is still taking the terminal.
   bridge.fit(rex.session, rex.block, { cols: 44, rows: 30 });
   bridge.fit(rex.session, rex.block, { cols: 44, rows: 18 });
 

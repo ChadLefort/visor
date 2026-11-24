@@ -27,7 +27,6 @@ afterEach(async () => {
   await removeRepos();
 });
 
-// The whole app, signed in, with a project whose checkout has a branch and a change to stage.
 const signedIn = async (loadImage?: (url: string) => Promise<RemoteImage | undefined>) => {
   const { path } = await makeRepo();
 
@@ -258,7 +257,6 @@ it('answers 404 without asking GitHub for a key that is no picture, and for one 
 
   expect(fetched).toEqual([]);
 
-  // A key that could be a picture is asked for once, and a 404 is remembered for a while.
   expect((await request('/api/git/avatar/u5003')).status).toBe(404);
   expect((await request('/api/git/avatar/u5003')).status).toBe(404);
   expect(fetched).toEqual(['https://avatars.githubusercontent.com/u/5003?s=64']);

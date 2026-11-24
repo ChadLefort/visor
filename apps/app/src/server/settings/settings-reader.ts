@@ -36,7 +36,6 @@ const logger = getLogger(['visor', 'backend', 'settings']);
 export const CONFIG = 'config.json';
 export const LOCAL = 'local.json';
 
-/** Where the files are and whose they must be. */
 export type SettingsPlace = {
   store: Pick<OwnedStore, 'db'>;
   root: string;
@@ -49,7 +48,6 @@ type Values = { settings: SettingsValues; appearance: Appearance };
 export type Loaded = Values & {
   stamp: string;
   revision: number;
-  /** config.json as it read; none while it has a problem, since a file that doesn't read can't be patched. */
   file?: { text: string; stats?: Stats; contents: ConfigContents };
   problem?: ConfigFileError;
   projectsFolder?: string;
@@ -58,7 +56,6 @@ export type Loaded = Values & {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-// What changes when one of the files does: the link itself, the file it points at, and local.json.
 const stampOf = async (root: string) => {
   const read = async (look: typeof stat, path: string) => {
     const info = await look(path).catch(() => undefined);
@@ -85,7 +82,6 @@ const issuePath = (cause: unknown): string[] => {
   return Array.isArray(path) ? path.map(String) : [];
 };
 
-// The settings and appearance a file gives on top of this machine's own, or the problem in it.
 const valuesOf = (contents: ConfigContents, text: string, local: Record<string, unknown>) => {
   const stored = (() => {
     try {
@@ -129,7 +125,6 @@ const rowOf = (store: SettingsPlace['store']) => {
   return row;
 };
 
-// The last values that read, which the row keeps so a file broken before a restart still has them.
 const savedValues = (value: string) => {
   try {
     const saved = z.safeParse(RowSchema, JSON.parse(value));
@@ -148,7 +143,6 @@ export const describe = (config: string, problem: ConfigFileError): SettingsFile
   },
 });
 
-// The last values that read, with this machine's own from local.json when that still reads.
 const lastGood = (
   saved: { settings?: unknown; appearance?: unknown } | undefined,
   local: Record<string, unknown> | undefined,
@@ -272,10 +266,6 @@ const readFiles = async (place: SettingsPlace, previous: Loaded | undefined): Pr
   }
 };
 
-/**
- * Reads the settings files when they've changed since the last read, keeping the last values that
- * read while config.json doesn't, and the revision that moves when the settings do.
- */
 export const createSettingsReader = (place: SettingsPlace) => {
   let loaded: Loaded | undefined;
 

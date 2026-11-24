@@ -41,8 +41,6 @@ const where = (branch: RefEntry) =>
 
 type Replay = Kind<'rebase'> | Kind<'rewrite'>;
 
-// Whether the branch can change history here: it must be the checked-out one, with nothing waiting,
-// and changed tracked files only when they're to be stashed around it.
 const checkedOutProblem = ({ status }: PlanContext, action: Replay) => {
   if (!status.branch) return 'Check out a branch first.';
 
@@ -51,7 +49,6 @@ const checkedOutProblem = ({ status }: PlanContext, action: Replay) => {
   return dirty(status) && !action.autostash ? DIRTY : undefined;
 };
 
-// A replay refused for changed files can stash them around itself instead.
 const refuseReplay = (action: Replay, summary: string, problem: string) =>
   refusal(
     summary,
@@ -85,7 +82,6 @@ const replayOutcome = async (
     : finished;
 };
 
-// Commits the branch already pushed that a rewrite would give new ids.
 const pushedAmong = async (context: PlanContext, base: string) => {
   const { upstream } = context.status;
 
@@ -142,7 +138,6 @@ export const rebase: Planner<Kind<'rebase'>> = async (context, action) => {
   });
 };
 
-// A branch no worktree has checked out moves by ref, once its new commit is made without one.
 const moveElsewhere =
   (
     context: PlanContext,
@@ -298,7 +293,6 @@ export const merge: Planner<Kind<'merge'>> = async (context, { branch: name, int
   });
 };
 
-// A commit's message and author, for its copy on another branch.
 const copyOf = async (context: PlanContext, commit: string, onto: string) => {
   const [parent, name, email, date, ...body] = (
     await context.git.read(['log', '-1', '--format=%P%x1f%an%x1f%ae%x1f%aI%x1f%B', commit])
@@ -316,7 +310,6 @@ const copyOf = async (context: PlanContext, commit: string, onto: string) => {
   return { commit: made.trim(), conflicts: [] };
 };
 
-// Copies the commits one by one onto the branch's tip without a checkout, as cherry-pick would.
 const copyAll = async (context: PlanContext, commits: string[], onto: string) => {
   let tip = onto;
 

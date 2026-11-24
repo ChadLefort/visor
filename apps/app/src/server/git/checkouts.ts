@@ -12,7 +12,6 @@ import type { GitAvatars } from './avatars';
 import type { GitDependencies } from './service';
 import { moveToTrash } from './trash';
 
-/** What the Git panel reaches in the rest of Visor. */
 type GitSources = {
   code: { allowed: (folder: string) => Promise<boolean> };
   conversations: {
@@ -30,7 +29,6 @@ type GitSources = {
 
 const canonical = (path: string) => realpath(path).catch(() => path);
 
-/** Wires the Git panel to conversations, Code's folders and the dashboard. */
 export const gitDependencies = (
   sources: GitSources,
   passes: string,

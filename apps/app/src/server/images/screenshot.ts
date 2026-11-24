@@ -24,7 +24,6 @@ export const chatSizedImage = async (
   });
 };
 
-/** A prepared image as a tool's result. */
 export const imageResult = ({
   mimeType,
   data,
@@ -41,14 +40,10 @@ const failure = (message: string): ToolExecutionResult => ({
 /** The size of the image a screenshot's result shows, which is what a model points into. */
 export type ShownSize = { width: number; height: number };
 
-/** Whether an untrusted image's size keeps its decoded memory bounded. */
 export const decodable = ({ width, height }: ShownSize) =>
   width > 0 && height > 0 && width <= 16384 && height <= 16384 && width * height <= 16_777_216;
 
-/**
- * A JPEG's size from its frame header, read without decoding it, or undefined when no header comes
- * before the image data. Segments are skipped by their stated length, as a decoder does.
- */
+/** A JPEG's size from its frame header, without decoding it. Undefined when no header comes before the image data. */
 export const jpegSize = (bytes: Buffer): ShownSize | undefined => {
   let at = 2;
 

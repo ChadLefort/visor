@@ -35,7 +35,6 @@ type Registry = {
   browsers: Map<string, Entry>;
   favicons: LRUCache<string, true>;
   admit?: Admit;
-  /** The targets each owner's admit took, which a view keeps since it never changes partition. */
   admitted: Map<string, Set<string>>;
 };
 

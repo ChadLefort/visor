@@ -17,10 +17,6 @@ type FakeView = {
 
 type Report = (view: FakeView, nonce: string) => void;
 
-/**
- * This Mac's CEF with a desktop host beside it: a view sent to a check address is reported to
- * `seen` with the partition it was made with, unless a test changes how the host reports.
- */
 export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
   const views: FakeView[] = [];
   const checks: string[] = [];
@@ -29,9 +25,7 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
   const behaviour = {
     report: ((view, nonce) =>
       seen({ nonce, view: view.view, partition: view.partition })) as Report,
-    // What a check's Page.navigate answers once the host has reported, or an error for a CDP failure.
     checkAnswer: { errorText: 'net::ERR_ABORTED' } as Record<string, unknown> | 'error',
-    // What the page's own check answers to a click or a fill.
     answer: 'done',
     screenshot: PNG,
   };
@@ -119,7 +113,6 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
     checks,
     commands,
     behaviour,
-    /** What the window does when a board shows a tab: a view in `partition`, on its start page. */
     mount: (tab: string, partition: string | null) => {
       const view = {
         id: `view-${views.length + 1}`,
@@ -138,7 +131,6 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
   };
 };
 
-/** A link with this Mac, Cake and the Studio, each calling with its own key. */
 export const fakeLink = () => {
   const keys = new Map([
     [CAKE, `pil_${'c'.repeat(43)}`],

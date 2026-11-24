@@ -12,7 +12,6 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 };
 
-// How long a picture GitHub couldn't give is left alone, serving the old one or none meanwhile.
 const RETRY_MS = 10 * 60 * 1000;
 const MAX_HELD = 1000;
 
@@ -45,17 +44,13 @@ const saveImage = async (folder: string, key: string, { bytes, type }: RemoteIma
 };
 
 export type AvatarImageDependencies = {
-  /** Where the pictures it served are kept, so GitHub's isn't asked again for a week. */
   folder: string;
-  /** Fetches a picture from GitHub's avatar host; the demo serves its own. */
   loadImage?: (url: string, signal: AbortSignal) => Promise<RemoteImage | undefined>;
 };
 
-/** Pictures' bytes: kept in a folder for a week, and fetched from GitHub the first time. */
 export const createAvatarImages = ({ folder, loadImage = fetchImage }: AvatarImageDependencies) => {
   const loading = new Map<string, Promise<RemoteImage | undefined>>();
-  // Pictures GitHub just failed to give, until when, so a stale one or a missing key doesn't wait
-  // on GitHub with every request.
+  // Recent failures, so a request doesn't wait on GitHub again.
   const held = new Map<string, number>();
 
   const load = async (key: string) => {

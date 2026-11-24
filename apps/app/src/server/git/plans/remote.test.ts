@@ -13,7 +13,6 @@ beforeAll(() => {
 
 afterEach(removeRepos);
 
-// A checkout of origin's main, and another clone that pushes to origin behind its back.
 const withOrigin = async () => {
   const { root, path } = await makeRepo();
   const origin = join(root, 'origin.git');
@@ -67,7 +66,6 @@ test("the owner's push of the default branch from a Visor worktree names its com
   gitAt(worktree, 'switch', '-q', 'main');
   await commitIn(worktree, 'Ship it', { 'ship.txt': 'x\n' });
 
-  // Git as an agent runs it, without a pass, is still refused.
   expect(() => gitAt(worktree, 'push', 'origin', 'main')).toThrow(
     'Visor never pushes the default branch',
   );

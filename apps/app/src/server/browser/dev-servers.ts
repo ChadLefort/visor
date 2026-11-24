@@ -12,24 +12,15 @@ import { fetchImage } from '@/server/images/remote-image';
 import { capture } from '@/server/processes/capture';
 import { BOOTSTRAP_PORT } from '@/server/sharing/bootstrap';
 
-/**
- * A web server listening on this machine, like a project's dev server. `icon` is the page's favicon
- * when it loads.
- */
 export type DevServer = {
   port: number;
   url: string;
   title: string;
   command: string;
   icon?: string;
-  /** The managed workspace service a proxy route reaches, like `teacher-api`. */
   service?: string;
 };
 
-/**
- * Visor's own ports: the backend, the demo, the phone's first plain HTTP page, and the desktop app's
- * browser debugging.
- */
 const SKIPPED = new Set([BACKEND_PORT, DEMO_PORT, BOOTSTRAP_PORT, 9222, 9433]);
 
 /** Apps pick random ports from here; dev servers use fixed ones below it. */
@@ -149,9 +140,8 @@ const VisorManifestSchema = z.object({
 });
 
 /**
- * Another Visor on this machine, like an agent's demo or a backend built from another checkout,
- * which isn't a site of the owner's: its page looks like one, and it answers with Visor's app
- * manifest, which every Visor serves before anyone signs in. The title alone could be anyone's.
+ * Another Visor here, like an agent's demo, isn't a site of the owner's. It serves Visor's app
+ * manifest before sign-in, which tells it apart; a title alone could be anyone's.
  */
 const isVisor = async (
   { url, title }: { url: string; title: string },
@@ -176,10 +166,6 @@ const isVisor = async (
   }
 };
 
-/**
- * A local port's server when it serves a page to open; an API, a database, a socket that doesn't
- * speak HTTP, or another Visor drops out.
- */
 export const probePort = async (
   { port, command, host }: Listening,
   signal: AbortSignal,
@@ -274,10 +260,6 @@ const ProxyDataSchema = z.object({
 
 type ProxyData = z.infer<typeof ProxyDataSchema>;
 
-/**
- * A name the managed proxy routes. `port` is the local port behind it, for a server on this machine,
- * and `service` the workspace service it reaches, when visor named the route.
- */
 export type ProxyRoute = { host: string; port?: number; service?: string };
 
 // Workspace routes match one `.localhost` name each. A rule that matches more has no single address

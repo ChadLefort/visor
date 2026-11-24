@@ -66,7 +66,6 @@ const instance = async ({
 const issuedBy = (certificate: string, authority: string) =>
   new X509Certificate(certificate).checkIssued(new X509Certificate(authority));
 
-// Studio leads and holds the group's authority while it serves the owner's own certificate files.
 const studioHolding = async () => {
   const ref: { held?: GroupAuthority } = {};
 

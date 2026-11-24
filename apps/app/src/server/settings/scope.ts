@@ -14,7 +14,6 @@ const SCOPES = {
   host: 'local',
   port: 'local',
   origin: 'local',
-  // Absolute folders, which differ between machines.
   jiraProjects: 'local',
   jiraWorkflows: 'portable',
   skillsRoot: 'local',
@@ -44,7 +43,6 @@ const SCOPES = {
   disabledMcpServers: 'portable',
   webSearchProvider: 'portable',
   webFetchProvider: 'portable',
-  // Each instance's own badge, and the others the link service lists from here.
   instanceName: 'local',
   instanceColor: 'local',
   instanceIcon: 'local',
@@ -65,7 +63,6 @@ const SCOPES = {
 export const isLocalSetting = (key: string) =>
   Object.hasOwn(SCOPES, key) && SCOPES[key as SettingId] === 'local';
 
-/** The settings, split into what goes in config.json and what stays in local.json. */
 export const splitSettings = (values: Record<string, unknown>) => {
   const entries = Object.entries(values).filter(([, value]) => value !== undefined);
 

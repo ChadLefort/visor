@@ -135,7 +135,6 @@ export const discard: Planner<Kind<'discard'>> = async (context, action) => {
     ? await context.git.read(['diff', '--no-ext-diff', '--', ...tracked])
     : '';
 
-  // A file Git never saw goes to the Trash, so it can be put back from there.
   return plan({
     summary,
     destructive: tracked.length > 0,

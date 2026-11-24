@@ -329,10 +329,6 @@ export const linkedWorktree = async (repository: string, key: string) => {
 export const chatCheckout = async (repository: string, linkedTicket?: { key: string }) =>
   (linkedTicket && (await linkedWorktree(repository, linkedTicket.key))) || repository;
 
-/**
- * The checkout a conversation works in: its worktree, or for a chat in a folder, that folder's
- * checkout or its linked ticket's worktree. Undefined before a ticket has its worktree.
- */
 export const workCheckout = async (
   ticket: Pick<TicketState, 'kind' | 'workspace' | 'repository' | 'linkedTicket'>,
 ) => {

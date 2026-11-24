@@ -31,7 +31,6 @@ const post = (body: unknown, headers: Record<string, string> = {}) =>
     body: JSON.stringify(body),
   });
 
-// The runs laid back over the text, their colors as the editor reads them.
 const runsOver = (text: string, highlight: CodeHighlight) => {
   const { lines } = seedOf(highlight);
 
@@ -59,7 +58,6 @@ test("colors a file's lines by its path, in the owner's theme, as compact runs",
   expect(highlight.background).toMatch(/^#[\da-f]{6}$/i);
   expect(highlight.lines[1]).toEqual([]);
   expect(runs.map((line) => line.map(({ text }) => text).join(''))).toEqual(SOURCE.split('\n'));
-  // The keywords share a color of their own.
   expect(runs[0]?.[0]?.text).toBe('import');
   expect(runs[2]?.[0]).toEqual({ text: 'export', color: runs[0]?.[0]?.color });
   expect(runs[0]?.[0]?.color).not.toBe(highlight.colors[0]);
@@ -133,7 +131,6 @@ test('a named language wins, and anything unknown is plain text in the foregroun
 
   expect(named.language).toBe('sql');
   expect(plain.language).toBe('text');
-  // One run, in the foreground, the palette's first color.
   expect(plain.colors).toHaveLength(1);
   expect(plain.lines).toEqual([[[10, 0]]]);
 });
@@ -149,7 +146,6 @@ test('refuses text past the limit and themes Visor has no colors for', async () 
 });
 
 test('colors a large file in slices, so other work goes on meanwhile', async () => {
-  // Loaded first, so only the coloring itself is left to wait on.
   await highlightCode(highlightTarget({ text: SOURCE, path: 'warm.ts', theme: 'dark-plus' }));
 
   let colored = false;
@@ -173,7 +169,6 @@ test('a string that runs across slices stays a string', async () => {
 
   const colorOf = (line: number) => colors[lines[line]?.[0]?.[1] ?? 0];
 
-  // Long past the first slice, it's still in the string's color, not the foreground.
   expect(colorOf(1)).not.toBe(colors[0]);
   expect(colorOf(1999)).toBe(colorOf(1));
 });

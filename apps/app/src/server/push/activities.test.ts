@@ -93,7 +93,6 @@ it('names the waiting run in the start alert, or else the first', () => {
       attributes: {},
       event: 'start',
       'content-state': content,
-      // The Swift type the phone decodes the activity as.
       'attributes-type': 'VisorActivityAttributes',
       alert: { title: 'Work on TEST-1', body: 'Implement' },
     },

@@ -115,7 +115,6 @@ export const openHomeAssistant = (
     owner?: OwnerPrincipal;
     lanAddress?: () => LanAddress | undefined;
     changed: () => void;
-    /** The owner's appearance, whose theme Voice PE light rings follow. */
     appearance: SettingsRepository['appearance'];
   },
 ) => {

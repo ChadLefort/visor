@@ -18,7 +18,6 @@ type MemberCall = {
 
 const changed = () => new WorkflowControlError('unavailable', 'The linked instance changed.');
 
-/** Posts to a currently linked member, signed, and reads its bounded reply while it stays linked. */
 export const memberCall = async (
   state: LinkState,
   url: string,

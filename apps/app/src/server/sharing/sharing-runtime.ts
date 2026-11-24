@@ -176,7 +176,6 @@ export const createSharingRuntime = (input: RuntimeInput) => {
   const state: RuntimeState = { stopping: false, serial: createSerial() };
   const status = () => runtimeStatus(state);
 
-  // Sharing with the owner's certificate files may leave the name out.
   const share = (options: SharingOptions) => {
     const validated = { ...options, hostname: options.hostname ?? DEFAULT_HOSTNAME };
 

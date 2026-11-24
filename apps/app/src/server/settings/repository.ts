@@ -23,7 +23,6 @@ import {
 import { createSettingsFiles, openSettingsFiles, type SettingsFiles } from './file-settings';
 import { defaultSettings, parseSettings } from './settings';
 
-/** The settings as the profile holds them, without what this backend adds about itself. */
 export type SavedSnapshot = Omit<SettingsSnapshot, 'sharing'>;
 
 export type SettingsRepository = {
@@ -35,9 +34,7 @@ export type SettingsRepository = {
   retiredProjectsFolder: () => Promise<string | undefined>;
   watch: SettingsFiles['watch'];
   appearance: SettingsFiles['appearance'];
-  /** Where config.json is, and what's wrong with it while it doesn't read. */
   file: () => Promise<SettingsFile>;
-  /** Stops watching the files. */
   close: () => void;
 };
 
@@ -92,10 +89,7 @@ export const createSettingsRepository = async (
   };
 };
 
-/**
- * Seeds a new profile: its settings files and the row that tracks their revision, which keeps the
- * last values that read once the files are first opened.
- */
+/** Seeds a new profile: its settings files and the row that tracks their revision. */
 export const initializeSettings = async (
   store: Pick<OwnedStore, 'db' | 'path'>,
   initial?: SettingsValues,

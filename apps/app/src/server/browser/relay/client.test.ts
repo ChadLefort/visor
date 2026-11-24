@@ -34,7 +34,6 @@ test('a chat goes to the newest window, and stays on its computer while that win
   expect(await panes.open('7', 'https://example.com/', signal())).toBe('T1');
   expect(calls.map((call) => call.url)).toEqual([STUDIO]);
 
-  // A window opened later doesn't take a chat that already has a pane.
   const again = panes.connect(MAC);
 
   expect(panes.placement('7')).toEqual({ url: STUDIO, name: 'Studio' });
@@ -125,7 +124,6 @@ test("closing a chat's pane forgets it even when the computer doesn't answer", a
   await panes.stop('7');
   expect(panes.get('7')).toBeUndefined();
 
-  // A computer that leaves the link keeps nothing of this instance's.
   await panes.open('8', undefined, signal());
 
   if (link.view.linked) link.view.members = link.view.members.filter((item) => item.url !== MAC);
@@ -147,7 +145,6 @@ test("a pane still opening is asked about, so this instance's page can draw it b
 
   const open = panes.open('7', 'https://example.com/', signal());
 
-  // The computer hasn't made the pane yet, and the open goes on.
   await panes.refresh(signal());
   expect(panes.placed('7')).toBe(true);
 

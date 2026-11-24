@@ -21,11 +21,8 @@ type Conversations = {
 type SitesOptions = {
   devServers: (signal: AbortSignal) => Promise<DevServer[]>;
   dashboard: () => Promise<Conversations>;
-  /** This Visor's own origin, whose port a site never is, and where sites go without LAN sharing. */
   origin: string;
-  /** Where the phone reaches Visor while LAN sharing is on. */
   lan?: () => SiteHost | undefined;
-  /** The kinds of the managed services the repositories given run, for the proxy's routes. */
   serviceKinds?: (repos: Iterable<string>) => Promise<ServiceKinds>;
 };
 
@@ -64,10 +61,6 @@ const repositoriesOf = (conversations: Conversations, items: Ticket[]) => [
   ...items.flatMap(({ repository }) => (repository ? [repository] : [])),
 ];
 
-/**
- * The sites the owner can open, and every server running mirrored where the phone reaches Visor, APIs
- * too, which the list leaves out but their clients call. The mirrors keep in step with each look.
- */
 export const createSites = ({
   devServers,
   dashboard,
@@ -100,7 +93,6 @@ export const createSites = ({
     }
   };
 
-  // A stopped server's mirror goes, and every one moves when the phone's way to Visor does.
   const mirrorAll = (host: SiteHost) => {
     for (const [id, { host: at, localUrl }] of mirrors)
       if (servers.get(id)?.url !== localUrl || !Bun.deepEquals(at, host)) stop(id);
@@ -129,7 +121,6 @@ export const createSites = ({
   };
 
   return {
-    /** The sites to list, and where each server's local origins are mirrored, for a page's calls. */
     list: async (signal: AbortSignal) => {
       const { found, apis, items } = await look(signal);
 
@@ -139,7 +130,6 @@ export const createSites = ({
         origins: Object.fromEntries(origins.mirrors),
       };
     },
-    /** A site's server from the latest look, looking again when that one didn't list it. */
     server: async (id: string, signal: AbortSignal) =>
       servers.get(id) ?? (await look(signal)).running.find((server) => siteId(server.url) === id),
     close: () => {

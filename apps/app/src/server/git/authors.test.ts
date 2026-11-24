@@ -26,7 +26,6 @@ test('authors are listed by their latest commit, not by how many they made', asy
   const git = gitIn(path);
   const page = await authorsPage(git, await readRefs(git), { query: '' });
 
-  // The repository's own first commit, by the test owner, is made now; the rest follow it.
   expect(page.authors.map(({ email }) => email).slice(1)).toEqual([
     'chell@aperture.example',
     'cave@aperture.example',

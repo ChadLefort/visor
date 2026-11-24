@@ -9,7 +9,6 @@ export const STUDIO = 'https://studio.example';
 
 export const PARTITION = 'persist:visor-linked-0123456789abcdef-0123456789abcdef';
 
-/** A 1 by 1 PNG, as base64. */
 export const PNG =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
 
@@ -23,10 +22,8 @@ export const paneBrowser = (id = '0b5e8f4e-3c1a-4d2b-9f6e-7a8b9c0d1e2f') => ({
 
 export type PaneCall = { url: string; operation: PaneOperation; body: unknown };
 
-/** Cake's relayed panes, with the Mac and the Studio linked, and every call answered by the test. */
 export const relayedPanesFixture = (answer: (call: PaneCall) => unknown = () => ({})) => {
   const calls: PaneCall[] = [];
-  // The signal each call came with, beside it, since most tests compare the calls whole.
   const signals: (AbortSignal | undefined)[] = [];
 
   const link: { view: LinkView } = {

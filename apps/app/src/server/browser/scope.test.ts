@@ -16,7 +16,6 @@ import { resolveBrowserScope } from './scope';
 
 const vault = {} as Vault;
 
-// The resolver over this instance's own panes and linked computers' ones, as the app builds it.
 const resolverFor = (
   desktopBrowsers: DesktopBrowsers,
   relayedPanes: RelayedPanes,
@@ -120,7 +119,6 @@ const noWindow = {
   get: () => undefined,
 } as unknown as DesktopBrowsers;
 
-// A general chat's scope, which has no project to take a workspace from.
 const scopeFor = (
   desktopBrowsers: DesktopBrowsers,
   relayedPanes: RelayedPanes,
@@ -172,7 +170,6 @@ test("a chat with a pane on another computer stays there even once this instance
   const scope = await scopeFor(noWindow, panes, settings);
 
   expect(await scope.relay?.open('https://example.com/')).toBe('T1');
-  // The link waits as long as the open's contract says, with no deadline of this instance's own.
   expect(signals).toEqual([undefined]);
   expect((await scopeFor(ownWindow, panes, settings)).relay?.host.name).toBe('Mac');
 });
@@ -186,7 +183,6 @@ test("a linked computer's pane that never appears falls back to Chrome as this o
 
   panes.connect(MAC);
 
-  // Nothing listens on port 1, so the Chrome open fails without reaching a real browser.
   const resolver = resolverFor(
     noWindow,
     panes,

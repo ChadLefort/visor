@@ -23,7 +23,6 @@ type ActionContext = {
   dashboard: () => Promise<Dashboard>;
   /** Needs you as the frame shows it, with these answers for the conversations asking. */
   needs: (dashboard: Dashboard, answers: Answers) => TodayNeed[];
-  /** The answers a conversation offers as it is now. */
   answers: (ticket: Ticket) => Promise<string[]>;
   now: () => number;
   timeZone: () => string;

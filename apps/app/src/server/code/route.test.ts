@@ -136,7 +136,6 @@ it("reads a file with its colors in the theme the page names, and refuses one Vi
   const { repository, request, cookie } = await fixture();
   const file = `/api/code/file?folder=${encodeURIComponent(repository)}&path=src%2Fapp.ts`;
 
-  // Colored once already, as a file opened before is, so the read can't miss its wait.
   await request('/api/code/highlight', cookie, {
     method: 'POST',
     body: JSON.stringify({

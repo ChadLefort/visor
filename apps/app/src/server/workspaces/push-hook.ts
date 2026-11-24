@@ -124,10 +124,6 @@ export const installPushHook = async (worktree: string, passes: string) => {
   await git(worktree, ['config', '--worktree', 'core.hooksPath', folder]);
 };
 
-/**
- * Lets one push the owner asked for from the Git panel through the pre-push hook's default-branch
- * check: its `env` goes to that push alone, and `release` removes the pass if the hook didn't.
- */
 export const ownerPushPass = async (passes: string) => {
   const pass = new Bun.CryptoHasher('sha256')
     .update(crypto.getRandomValues(new Uint8Array(32)))

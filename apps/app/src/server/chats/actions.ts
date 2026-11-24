@@ -250,8 +250,6 @@ const startingLinks = (links: ItemLinks) => {
   };
 };
 
-// What a new chat opens with: where it starts, what it links, its first message, and the workflow
-// and council that message names, which a chat from another surface or a literal one never does.
 const chatOpening = async (
   options: ChatActionOptions,
   { content, ...input }: Omit<StartingChat, 'planningSource'>,
@@ -283,8 +281,6 @@ const chatOpening = async (
   return { linked, place, message, workflow, council };
 };
 
-// What follows once the chat exists: the stages its workflow starts, its council's proposal, and
-// its pull request's ticket.
 const followUp = async (
   options: ChatActionOptions,
   started: Ticket,

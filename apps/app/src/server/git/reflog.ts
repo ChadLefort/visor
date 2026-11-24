@@ -26,7 +26,6 @@ export const tag = (kind: string, summary: string): Tag => {
   return { id, message, env: { GIT_REFLOG_ACTION: message } };
 };
 
-/** When an id was made, as `tag` writes them. */
 export const tagTime = (id: string) => parseInt(id.slice(0, 8), 36);
 
 const ZERO = /^0+$/;

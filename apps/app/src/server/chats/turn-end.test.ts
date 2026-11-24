@@ -48,11 +48,9 @@ test('the owner is asked by an open question or suggested replies', () => {
   ];
 
   expect(ownerQuestion([asked, report])).toBe('Which one?');
-  // The question heads the replies; an offer from before it was asked for lists them.
   expect(ownerQuestion(offer('a', false, 'Force push now?'))).toBe('Force push now?');
   expect(ownerQuestion(offer('a'))).toBe('Suggested replies: Force push · Wait');
   expect(ownerQuestion([...offer('a'), { id: '4', role: 'user', text: 'Wait' }])).toBeUndefined();
-  // The buttons go with any message after them, so the chat no longer waits on them.
   expect(ownerQuestion([...offer('a'), report])).toBeUndefined();
   expect(ownerQuestion(offer('a', true))).toBeUndefined();
   expect(ownerQuestion([{ id: '1', role: 'assistant', text: 'Done.' }])).toBeUndefined();

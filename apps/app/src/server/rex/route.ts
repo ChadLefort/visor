@@ -72,10 +72,6 @@ const rexFailed = (c: Context<ApiEnv>, error: unknown) =>
 
 type Uses = { rex: RexBridge; agents: AgentLauncher };
 
-/**
- * Runs what Rex is asked to do, with the agent it starts found first, so the agent's line and
- * folder come from the same launcher as a Visor shell's.
- */
 const withAgent = async (
   c: Context<ApiEnv>,
   { agents }: Uses,

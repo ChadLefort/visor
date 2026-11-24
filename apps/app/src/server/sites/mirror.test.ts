@@ -13,7 +13,6 @@ type Seen = { url: string; method: string; headers: Headers; body: string };
 
 const seen: Seen[] = [];
 
-// The dev server echoes what it got, signs in with cookies, redirects absolutely and talks live reload.
 const site = Bun.serve<undefined>({
   hostname: '127.0.0.1',
   port: 0,
@@ -58,7 +57,6 @@ const signing = { tickets, origins: () => origins };
 const mirror = openMirror(HERE, { id: 'board', port: site.port ?? 0, localUrl }, signing);
 const { origin } = mirror;
 
-// A second site on the same host, whose ticket is no good at the first.
 const other = openMirror(HERE, { id: 'other', port: site.port ?? 0, localUrl }, signing);
 
 origins = {
@@ -75,7 +73,6 @@ afterAll(async () => {
 const visit = (address: string, cookie = '') =>
   fetch(address, { redirect: 'manual', headers: cookie ? { cookie } : {} });
 
-// Opens the address the site list gives, as a device would, for the session cookie it sets.
 const signIn = async (address = mirror.address()) => {
   const response = await visit(address);
 

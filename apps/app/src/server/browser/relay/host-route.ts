@@ -11,7 +11,6 @@ import type { LentPanes } from './host';
 
 type Link = Parameters<typeof linked>[0] & Pick<LinkService, 'keyedCaller'>;
 
-/** A linked instance's calls on this computer's browser pane; the table is the allowlist. */
 export const createPaneLinkedRoutes = (lent: Pick<LentPanes, 'serve'>, link: Link) => {
   const app = new Hono<PublicEnv>()
     .use('*', noQuery('Linked pane operations take no URL parameters.'))

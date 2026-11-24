@@ -585,7 +585,6 @@ describe('the frame API', () => {
     const asked: string[] = [];
     let answer: () => Promise<typeof chat> = async () => chat;
 
-    // The link to Lab Mac, stood in for: what it has on, and its frame's view of a chat.
     Object.assign(f.app.link, {
       linkedNow: async () => [{ instance, items: [] }],
       frameChatOn: async (url: string, key: string) => {

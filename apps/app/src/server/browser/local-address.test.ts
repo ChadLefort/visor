@@ -26,7 +26,6 @@ test.each([
   expect(isThisComputer(hostname(address))).toBe(true);
 });
 
-// Including names that only look local.
 test.each([
   'https://example.com/',
   'http://127.example.com/',

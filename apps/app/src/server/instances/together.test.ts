@@ -98,7 +98,6 @@ const transport = (async (input: string | URL | Request, init?: BunFetchRequestI
   return fetch(url, { ...init, unix, tls: init?.tls ?? { ca: world.publicRoots } });
 }) as typeof fetch;
 
-// A chat handed over, or how one went, is heard and answered as the instance's chats would.
 const heard = (node: Node, path: string) => (headers: Headers, body: unknown) => {
   const from = node.link.caller(headers)?.url;
 
@@ -109,7 +108,6 @@ const heard = (node: Node, path: string) => (headers: Headers, body: unknown) =>
   return path === LINK_CHAT_PATH ? { key: `chat-on-${node.name}` } : { ok: true };
 };
 
-// The routes a linked instance reaches, as the server mounts them, over this node's own pieces.
 const handle = (node: Node) => {
   const app = {
     link: {
@@ -289,7 +287,6 @@ const publicAddress = async (node: Node, host: string) => {
   await serve(node, host, { cert, key: await Bun.file(made.key).text() });
 };
 
-// Studio: its own certificate files on the LAN, and its proxy's public address for the group.
 const studioInstance = async () => {
   const studio = await instance('Studio', 'https://studio.example.test', 'visor-studio.local');
   const tls = join(studio.root, 'credentials', 'tls');
@@ -301,7 +298,6 @@ const studioInstance = async () => {
   return studio;
 };
 
-// Lab Mac: linked at its proxy's public address, sharing as visor-lab-mac.local with Visor's certificate.
 const labInstance = async () => {
   const lab = await instance('Lab Mac', 'https://lab.example.test', 'visor-lab-mac.local');
 
@@ -371,7 +367,6 @@ test('Mac Mini links with Lab Mac by a matching code and joins the same authorit
   expect(incoming?.code).toBe(started.outgoing?.code);
   await mini.pairing.confirm(incoming?.id ?? '');
   await lab.pairing.confirm(started.outgoing?.id ?? '');
-  // Studio hears of Mac Mini from Lab Mac, then signs Mac Mini's certificate on its next look.
   await lab.link.fire();
   await mini.sharing.resume();
 
@@ -385,7 +380,6 @@ test('Mac Mini links with Lab Mac by a matching code and joins the same authorit
 test('the group syncs through the leader and each instance answers now, restart and sign-in', async () => {
   const { studio, lab, mini } = nodes;
 
-  // Mac Mini trades with Studio, the leader, and Studio with both Macs.
   mini.values.name = 'Chell';
   await mini.link.fire();
   await studio.link.fire();
@@ -477,7 +471,6 @@ test("a frame pinned to the group's authority accepts Studio's certificate once 
   const group = studio.link.groupAuthority()?.certificate ?? '';
   const [handedOut] = await studio.sharing.frameAuthorities();
 
-  // While the owner's files serve, Studio already hands its frame the group's authority.
   expect((await studio.sharing.view()).certificate).toBe('own');
   expect(handedOut).toBe(group);
 

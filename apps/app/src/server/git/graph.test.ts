@@ -32,7 +32,6 @@ const allPages = async (path: string, lanes = 12) => {
   return pages;
 };
 
-// Where each row's lines leave its bottom edge, and where the next row's enter its top.
 const edges = (row: Row, half: 'top' | 'bottom') =>
   [
     ...new Set(
@@ -182,7 +181,6 @@ test('a search finds commits by id prefix, author or message on any page, and le
       matches: [{ id: rows[0].id, row: 0 }],
     });
 
-  // Hex-looking words that are no commit's id find nothing, and don't fail.
   expect((await graphOf(path, { query: 'cafe' })).search?.total).toBe(0);
 
   const page = await graphOf(path, { cursor: byHash.cursor ?? '' });

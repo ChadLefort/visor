@@ -315,11 +315,9 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
   expect(await closed).toContain('Stream consumer is too slow');
 });
 
-// Which pane a dashboard stream's window opens: this instance's own, the named computer's, or none.
 const windowOf = async (query: string) => {
   const own = { windows: 0 };
 
-  // This instance's own window registry, as far as a stream's window reaches it.
   const desktopBrowsers = {
     connect: () => {
       own.windows += 1;
@@ -360,7 +358,6 @@ const windowOf = async (query: string) => {
   return { own: desktopBrowsers.available(), linked: relayedPanes.available() };
 };
 
-// The query the page's stream asks with.
 const queryOf = (window: Parameters<typeof dashboardEventsPath>[0]) =>
   dashboardEventsPath(window).slice(dashboardEventsPath().length);
 
@@ -371,7 +368,6 @@ test("another computer's window names that computer, and never counts as this in
     [queryOf('own'), { own: true, linked: false }],
     [queryOf({ paneHost: MAC }), { own: false, linked: true }],
     [`?${new URLSearchParams({ paneHost: MAC })}`, { own: false, linked: true }],
-    // A window that names a computer badly is still not this instance's own.
     ['?desktop=1&paneHost=not%20an%20address', { own: false, linked: false }],
     [
       `?${new URLSearchParams({ desktop: '1', paneHost: `${MAC}/${'x'.repeat(2048)}` })}`,

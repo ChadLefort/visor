@@ -16,7 +16,6 @@ export type RefEntry = {
   ref: string;
   kind: Kind;
   name: string;
-  /** The commit it names, through an annotated tag. */
   target: string;
   date: number;
   current: boolean;
@@ -37,7 +36,6 @@ const FORMAT =
 const sameFolder = async (a: string, b: string) =>
   (await realpath(a).catch(() => a)) === (await realpath(b).catch(() => b));
 
-/** Every branch, remote branch and tag, newest first. */
 export const readRefs = async (git: Git): Promise<RefMap> => {
   const [listed, head] = await Promise.all([
     git.read(['for-each-ref', `--format=${FORMAT}`, 'refs/heads', 'refs/remotes', 'refs/tags']),
@@ -77,7 +75,6 @@ const PILL_KINDS: Record<Kind, GitPill['kind']> = {
   tag: 'tag',
 };
 
-/** Each commit's labels: HEAD, then branches, remote branches and tags. */
 export const pillsByCommit = ({ head, refs }: RefMap) => {
   const pills = new Map<string, GitPill[]>();
 
@@ -124,7 +121,6 @@ const upstreams = async (git: Git, branches: RefEntry[]) => {
   );
 };
 
-/** One page of one kind of ref whose name holds `query`, newest first. */
 export const refsPage = async (
   git: Git,
   map: RefMap,

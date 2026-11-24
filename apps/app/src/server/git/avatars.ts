@@ -15,18 +15,14 @@ import type { Git } from './run';
 export type AvatarDependencies = AvatarImageDependencies & {
   rows: AvatarRows;
   github: GithubFetch;
-  /** The profile's own secret for hashing emails, made the first time it's read. */
   secret: SecretRow;
 };
 
-// The most commits of one author tried, when GitHub can't say about the first.
 const COMMITS_TRIED = 3;
 
 /**
- * Authors' pictures. Git answers at once with what's known, and an email GitHub hasn't been asked
- * about, or not for a week, is looked up in the background for the next answer. A GitHub noreply
- * address needs no lookup; any other is found through the commit it signed, on repositories whose
- * origin is on GitHub.
+ * Authors' pictures. Git answers at once with what's known; an email GitHub hasn't been asked about
+ * is looked up in the background. A noreply address needs no lookup.
  */
 export const createAvatars = ({ rows, github, secret, ...images }: AvatarDependencies) => {
   const lookups = createAvatarLookups({ rows, github });
@@ -44,14 +40,9 @@ export const createAvatars = ({ rows, github, secret, ...images }: AvatarDepende
   });
 
   return {
-    /**
-     * Each author's picture and monogram colour, for the checkout's commits. Unknown emails are
-     * looked up in the background and show once they're found.
-     */
     pictures: async (git: Git, sightings: readonly Sighting[]) => {
       const key = await secretOf();
       const hashed = (email: string) => hashOf(key, email);
-      // Each email's commits as the page lists them, newest first.
       const emails = new Map<string, string[]>();
 
       for (const { email, commit } of sightings)

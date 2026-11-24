@@ -37,7 +37,6 @@ test('a line keeps its colour down the graph, and a new line takes the next one'
 test('lanes past the cap fold into its last column, which counts what it holds', () => {
   const state = emptyLanes();
 
-  // Four tips side by side, each with a parent of its own.
   const tips = ['a', 'b', 'c', 'd'].map((id) =>
     layOut(state, { id, parents: [`${id}-parent`] }, 3),
   );

@@ -25,7 +25,6 @@ const recent = new LRUCache<string, string[]>({
 const length = ({ edits, patch }: EditDiffInput) =>
   patch?.length ?? edits.reduce((sum, edit) => sum + edit.before.length + edit.after.length, 0);
 
-/** An edit's diffs drawn in the viewer's theme as the page draws them, or none for a long one. */
 const editDiffHtml = async (input: EditDiffInput) => {
   if (length(input) > MAX_EDIT_DIFF_LENGTH) return undefined;
 
@@ -41,10 +40,8 @@ const editDiffHtml = async (input: EditDiffInput) => {
   return html;
 };
 
-// The edits, their characters each escaped as JSON may, and room for the rest of the body.
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
-/** `POST /code/edit-diff` draws a conversation's edit diff. Its text is only colored, never logged. */
 export const createEditDiffRoutes = () =>
   new Hono<ApiEnv>().post(
     EDITOR_API_PATHS.editDiff,

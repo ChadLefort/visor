@@ -4,16 +4,12 @@ import * as z from 'zod';
 
 import { certificateError } from './tls-errors';
 
-/** How long another instance has to answer a call. */
 export const PEER_CALL_MS = 10_000;
 
-/** How long another instance has for a quick question the owner waits on, like whether it's up. */
 export const BRIEF_CALL_MS = 2500;
 
-/** Fetches from another instance, with what the caller trusts for it. */
 export type PeerFetch = (url: string, init: BunFetchRequestInit) => Promise<Response>;
 
-/** Why another instance couldn't be reached: a certificate this one doesn't trust, or no answer. */
 const unreachable = (url: string, error: unknown) => {
   const host = new URL(url).host;
   const code = certificateError(error);
@@ -28,7 +24,6 @@ const unreachable = (url: string, error: unknown) => {
 
 type PostOptions = Pick<BunFetchRequestInit, 'redirect' | 'tls'> & { limit: number };
 
-/** Posts JSON to another instance; its reply reads as undefined unless it's JSON within `limit`. */
 export const postToPeer = async (
   fetcher: PeerFetch,
   url: string,
@@ -56,7 +51,6 @@ export const postToPeer = async (
 // Shown to the owner, from an instance that may not be trusted yet.
 const PeerErrorSchema = z.object({ error: z.string().max(300) });
 
-/** What another instance said was wrong with a call, or that it didn't take it. */
 export const peerRefusal = (url: string, value: unknown) =>
   PeerErrorSchema.safeParse(value).data?.error ??
   `${new URL(url).host} didn't take the link request.`;

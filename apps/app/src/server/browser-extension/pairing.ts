@@ -68,7 +68,6 @@ const decodedCode = (code: string) => {
   }
 };
 
-// A new pairing past the limit takes a revoked one's place; with none revoked, there's no room.
 const makeRoom = (pairings: State['pairings']) => {
   if (pairings.length < EXTENSION_LIMITS.pairings) return;
 

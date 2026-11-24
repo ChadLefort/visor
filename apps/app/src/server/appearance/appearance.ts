@@ -13,7 +13,6 @@ import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import type { SettingsRepository } from '@/server/settings/repository';
 
-/** The owner's themes, sidebar layout and message sides, kept in config.json. */
 type AppearanceStore = SettingsRepository['appearance'];
 
 export const parseAppearanceInput = (input: unknown) =>
@@ -49,7 +48,6 @@ export const readActiveTheme = async (store: Pick<AppearanceStore, 'read'>) => {
   return { id: theme.id, name: theme.name, scheme: theme.scheme, tokens: themeTokens(theme) };
 };
 
-// Where the appearance lived before config.json held it.
 const RetiredAppearanceDoc = defineDoc<Appearance>({
   kind: 'durable.appearance',
   version: 1,
@@ -57,10 +55,7 @@ const RetiredAppearanceDoc = defineDoc<Appearance>({
   initial: () => DEFAULT_APPEARANCE,
 });
 
-/**
- * Moves an appearance the profile's documents still hold into config.json, once, then drops the
- * document. A file that already has one, like a stowed file from another machine, keeps its own.
- */
+/** Moves an appearance the profile's documents still hold into config.json, once. A file that already has one keeps its own. */
 export const moveAppearanceToFile = async (
   { harness, root, context }: FeatureContext,
   store: AppearanceStore,

@@ -30,7 +30,6 @@ import { fakePane } from './pane.fixture';
 const SITE = 'https://example.com/form';
 const KEYS: Record<string, string> = { [MAC]: newKey(), [CAKE]: newKey() };
 
-// The Mac leads, so it can remove Cake.
 const GROUP = {
   master: MAC,
   members: [
@@ -78,10 +77,6 @@ const openedScreen = (messages: Message[]) => {
   return opened && (JSON.parse(said(opened)) as { screen: string }).screen;
 };
 
-/**
- * Loads the screen tools once, then calls the ones the owner's message names, in order, on the
- * page the chat opened last.
- */
 const agent = (context: Context) => {
   if (!declaresTools(context)) return fauxAssistantMessage('Pane');
 
@@ -115,7 +110,6 @@ type Pane = ReturnType<typeof fakePane>;
 const realFetch = fetch;
 const peers = new Map<string, (request: Request) => Promise<Response>>();
 
-// Link calls go to the instance at that address; loopback reaches the fake CDP and Chrome.
 const routePeers = () =>
   spyOn(globalThis, 'fetch').mockImplementation(
     Object.assign(
@@ -142,7 +136,6 @@ const routePeers = () =>
     ),
   );
 
-// Each instance's desktop browsers are told where its CEF is once its origin is known.
 const openInstance = async (
   self: string,
   change: Partial<SettingsValues>,
@@ -189,9 +182,8 @@ const openInstance = async (
 };
 
 /**
- * The Mac, with its window's CEF and desktop host faked, answering at its link address; and Cake,
- * whose page is open in the Mac's window, with a chat. Cake has no window of its own, and nothing
- * serves its address, so it never hears the Mac remove it.
+ * The Mac with its window's CEF and desktop host faked, and Cake, whose page is open in the Mac's
+ * window. Nothing serves Cake's address, so it never hears the Mac remove it.
  */
 const setup = async ({ on = true, chrome = false } = {}) => {
   routePeers();
@@ -238,11 +230,9 @@ const setup = async ({ on = true, chrome = false } = {}) => {
       disabledTools: [TOOL_NAMES.codemode],
       ...(chromes[0] ? { chromeEndpoint: chromes[0].endpoint } : {}),
     },
-    // Nothing listens here, so Cake never reaches a real pane.
     () => 'http://127.0.0.1:1',
   );
 
-  // The Mac's window shows Cake's page, whose dashboard stream names the Mac.
   const release = cake.app.browser.connectWindow({ paneHost: MAC });
 
   cleanups.push(() => release?.());
@@ -253,7 +243,6 @@ const setup = async ({ on = true, chrome = false } = {}) => {
   return { mac: mac.app, cake: cake.app, pane, chrome: chromes[0]?.state, startChat };
 };
 
-// A tool result's text blocks, which the chat keeps as JSON.
 const resultText = (text: string) =>
   (JSON.parse(text) as { text?: string }[]).map((block) => block.text ?? '').join('\n');
 
@@ -269,8 +258,6 @@ const transcript = async (app: Application, key: string) =>
 const boardBrowser = async (app: Application, key: string) =>
   (await app.dashboard()).chats?.find((chat) => chat.key === key)?.browser;
 
-// What the Mac's window does once Cake's board shows the chat's pane: makes a view for its tab, in
-// the partition the board names.
 const showPane = async (app: Application, pane: Pane, key: string) => {
   const browser = await eventually(() => boardBrowser(app, key), {
     message: "Cake's board never showed the pane.",
@@ -295,7 +282,6 @@ test("Cake's chat drives the Mac's pane with its own tools, until the Mac remove
   expect(view.url).toBe(SITE);
   expect(pane.checks).toEqual([view.id]);
 
-  // The run reaches the board as a new stamp, with the pane's partition and the Mac's name.
   const shown = await boardBrowser(cake, key);
 
   expect(shown).toMatchObject({ partition: view.partition, host: { name: 'Mac' } });

@@ -11,7 +11,6 @@ const mappedIpv4 = (host: string) => {
   return [high >> 8, high & 255, low >> 8, low & 255].join('.');
 };
 
-/** Whether a hostname URL has already normalised names this computer, by name or by address. */
 export const isThisComputer = (hostname: string) => {
   const host = hostname.replace(/\.$/, '');
   const ipv4 = mappedIpv4(host);

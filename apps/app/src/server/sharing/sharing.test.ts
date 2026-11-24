@@ -469,7 +469,6 @@ it("refuses a site Visor mirrors on another port, though the owner's cookie ride
 
   await f.start();
 
-  // What a dev page at https://visor.local:5173 sends to Visor's own port.
   const mirrored = {
     origin: 'https://visor.local:5173',
     'sec-fetch-site': 'same-site',

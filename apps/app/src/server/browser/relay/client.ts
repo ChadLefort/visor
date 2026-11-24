@@ -21,10 +21,8 @@ type PaneLink = Pick<LinkService, 'view' | 'paneRequest'>;
 
 type PaneBrowser = PaneResponse<'open'>['browser'];
 
-/** A chat's pane on another computer: which one, and the last that computer said of it. */
 type Placed = { host: string; browser?: PaneBrowser };
 
-/** The operations a tool sends for a page. */
 export type PageOperation = {
   [O in PaneOperation]: (typeof PANE_OPERATIONS)[O]['kind'] extends 'page' ? O : never;
 }[PaneOperation];
@@ -42,7 +40,6 @@ type Panes = {
   member: (url: string) => LinkMember | undefined;
 };
 
-// The computers whose windows show this instance, one entry per open dashboard stream, oldest first.
 const paneWindows = (member: Panes['member']) => {
   const hosts: string[] = [];
 
@@ -85,7 +82,6 @@ const request = async <O extends PaneOperation>(
   }
 };
 
-// What the host answered, unless the chat's pane changed while it was asked.
 const remember = (
   placed: Panes['placed'],
   conversation: string,
@@ -98,7 +94,6 @@ const remember = (
   else placed.delete(conversation);
 };
 
-// A computer that stopped lending its pane, or lost it, has none of this instance's panes now.
 const noPanes = (error: unknown): PaneResponse<'state'> => {
   if (
     error instanceof PaneRefusedError &&
@@ -132,7 +127,6 @@ const refreshHost = async (
   }
 };
 
-// Asks each computer about the panes it has for this instance's chats; never fails.
 const refreshPanes = async (panes: Panes, signal: AbortSignal) => {
   const byHost = new Map<string, string[]>();
 
@@ -154,7 +148,6 @@ const refreshPanes = async (panes: Panes, signal: AbortSignal) => {
   );
 };
 
-// Shows the chat's pane on the host, then opens the address in it; answers the page's screen.
 const openPane = async (
   panes: Panes,
   host: string,
@@ -202,7 +195,6 @@ const changeTab = async (
   remember(panes.placed, conversation, entry, browser);
 };
 
-// Forgets the chat's pane here even when its computer doesn't answer.
 const closePane = async ({ link, placed }: Panes, conversation: string) => {
   const entry = placed.get(conversation);
 
@@ -225,7 +217,6 @@ const memberOf = (link: () => PaneLink) => (url: string) => {
     : undefined;
 };
 
-// The chat's pane as the board shows it, with the computer it's on.
 const shownPane = ({ placed, member }: Panes, conversation: string) => {
   const entry = placed.get(conversation);
   const name = entry?.browser && member(entry.host)?.name;
@@ -233,11 +224,7 @@ const shownPane = ({ placed, member }: Panes, conversation: string) => {
   return entry?.browser && name !== undefined ? { ...entry.browser, host: { name } } : undefined;
 };
 
-/**
- * Browser panes on other linked computers whose windows show this instance's page. Each window's
- * dashboard stream names its computer while it's open, and a chat's pane stays on the computer it
- * opened on while that window is connected.
- */
+/** Browser panes on linked computers whose windows show this instance; a chat's pane stays on the computer it opened on while that window is connected. */
 export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
   const driven = new Map<string, number>();
   const member = memberOf(link);
@@ -263,9 +250,7 @@ export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
   return {
     connect: windows.connect,
     available: () => windows.newest() !== undefined,
-    /** Whether the chat has a pane on another computer, or one opening there. */
     placed: (conversation: string) => placed.has(conversation),
-    /** The computer the chat's pane is on, or goes to. */
     placement: (conversation: string): PaneHost | undefined => {
       const url = hostFor(conversation);
       const name = url && member(url)?.name;
@@ -285,7 +270,6 @@ export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
       driven.delete(conversation);
       await closePane(panes, conversation);
     },
-    /** Shares a look that's still out; never fails. */
     refresh: (signal: AbortSignal) =>
       (refreshing ??= refreshPanes(panes, signal).finally(() => {
         refreshing = undefined;
@@ -295,7 +279,6 @@ export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
       run: async (operation, body, signal) => {
         driven.set(conversation, Date.now());
 
-        // Every page operation's request names the chat; the body is the rest of it.
         const named = { ...body, conversation } as PaneRequest<typeof operation>;
 
         return request(panes, host.url, operation, named, signal);
@@ -313,10 +296,8 @@ export const createRelayedPanes = ({ link }: { link: () => PaneLink }) => {
 
 export type RelayedPanes = ReturnType<typeof createRelayedPanes>;
 
-/** A page operation's request, which the relay names the chat in. */
 export type PageRequest<O extends PageOperation> = Omit<PaneRequest<O>, 'conversation'>;
 
-/** What a chat's tools reach a pane on another computer through. */
 export type PaneRelay = {
   host: PaneHost;
   run: <O extends PageOperation>(

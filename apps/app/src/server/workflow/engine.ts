@@ -203,7 +203,6 @@ const admissionInstructions = (input: Admission, splits: boolean) => {
     : {};
 };
 
-// Visor takes plain text, or text followed by image blocks.
 const userContent = (text: string, images: ImageAttachment[] = []) =>
   images.length
     ? [...textBlocks(text), ...images.map((image) => ({ type: 'image' as const, ...image }))]

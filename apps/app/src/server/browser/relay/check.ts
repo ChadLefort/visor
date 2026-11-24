@@ -5,10 +5,6 @@ import { PANE_CHECK_WAIT_MS, paneCheckUrl, type PaneSeen } from '@visor/shared/b
 import { connect } from '@/server/browser/cdp';
 import type { Target } from '@/server/browser/desktop';
 
-/**
- * Tells which view a CDP target is: the target is sent to a one-time check address, and the
- * desktop host reports the first view it saw try it, with the partition that view was made with.
- */
 export const createPaneChecks = ({
   origin,
   waitMs = PANE_CHECK_WAIT_MS,

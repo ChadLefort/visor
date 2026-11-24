@@ -58,7 +58,6 @@ export const watchSettingsFiles = (
     );
   };
 
-  // The profile folder at once, so nothing changed there from here on is missed.
   watchFolder(root);
   void follow().catch(failed('watched'));
 

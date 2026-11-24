@@ -180,7 +180,6 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
  * Stop and moves, the watcher that brings each run's reports back, and the runs other instances
  * start here.
  */
-// What the owner does to a split, each change answered with the split as it is now.
 const splitActions = (dependencies: SplitDependencies, moving: MoveDependencies) => ({
   readSplit: (key: string) => readSplit(dependencies, key),
   editSplit: (key: string, input: EditSplit) => editSplit(dependencies, key, input),

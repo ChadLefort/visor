@@ -17,7 +17,6 @@ const REQUESTS_PER_MINUTE = 120;
 /** What a phone gets: only public material, the authority's certificate and where Visor is. */
 export type PhoneMaterial = {
   name: string;
-  /** What iOS shows the profile as, like "Visor on Lab Mac". */
   label: string;
   /** Visor's HTTPS address. */
   url: string;

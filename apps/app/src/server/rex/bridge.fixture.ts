@@ -64,7 +64,6 @@ const VIEW = {
   ],
 };
 
-// A session just made, with the one shell it started with.
 const NEW_VIEW = {
   session_id: NEW_SESSION,
   label: 'tidal-steppe',
@@ -125,10 +124,6 @@ type Payload = {
   block_id?: string;
 };
 
-/**
- * `sparse` answers as a Rex server may: with no sessions and the keys it can leave out left out, like
- * the new blocks' ids.
- */
 const respond = (written: string[], method: string, payload: Payload, sparse: boolean) => {
   switch (method) {
     case 'session.list':
@@ -224,10 +219,6 @@ const data = (socket: Socket, raw: Uint8Array) => {
   );
 };
 
-/**
- * A stand-in Rex server on a temporary socket: one session with one shell that prints hello.
- * `failing` names a method it refuses.
- */
 export const rexFixture = async ({
   sparse = false,
   failing,

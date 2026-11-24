@@ -231,7 +231,6 @@ test('a linked instance the group knows by its proxy address can rename, and its
     linkedAddress: 'https://lab.home.example',
   });
 
-  // Settings shows the address the advert sends: the group's, then the owner's own.
   const advertised = () =>
     spawned
       .at(-1)

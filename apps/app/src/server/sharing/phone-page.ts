@@ -14,16 +14,13 @@ export const AUTHORITY_PATH = '/phone/ca.der';
 
 export type PhonePage = {
   platform: 'ios' | 'android';
-  /** The instance's name, like Lab Mac. */
   name: string;
   /** Where Visor opens once the phone trusts it. */
   url: string;
   code: string;
   /** The authority's SHA-256 as lowercase hex, for the iPhone app to check what it pins. */
   fingerprint: string;
-  /** Where the iPhone app downloads the authority, on this plain HTTP server. */
   authorityUrl: string;
-  /** The certificate's file name on Android, like visor-lab.crt. */
   fileName: string;
   nonce: string;
 };

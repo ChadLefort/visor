@@ -350,7 +350,6 @@ const settingsView = async (
  * The Beszel connector: its settings, and its systems read every minute for the Servers page, the
  * frame and Needs you. The token stays on the server; pages get numbers only.
  */
-// Every system Beszel last read, each with its CPU over the range, and the busiest containers.
 const serversOverview = async (
   poller: Poller,
   ranges: ReturnType<typeof createRangeReads>,

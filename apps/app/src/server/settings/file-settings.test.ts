@@ -196,7 +196,6 @@ test('a broken edit keeps the last good settings, says where it is, and refuses 
   });
   await expect(repository.appearance.update((current) => current)).rejects.toThrow('line 4');
 
-  // A restart while it's still broken starts from the same values.
   expect((await (await f.open()).read()).settings).toEqual(good.settings);
 
   await writeFile(f.path, JSON.stringify({ version: 2, settings: { botChatRetentionDays: 6 } }));

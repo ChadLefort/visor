@@ -41,7 +41,6 @@ export type ApplicationOptions = {
   settings: SettingsRepository;
   /** Where connectors keep their tokens. */
   secrets: SecretRows;
-  /** Git's author pictures: where GitHub's answers are kept, which the demo and tests keep in memory. */
   gitAvatars?: Partial<Pick<AvatarDependencies, 'rows' | 'loadImage' | 'secret'>>;
   /** The Harness's storage; without it, the profile's own. */
   storage?: Storage;
@@ -107,9 +106,7 @@ export type ApplicationOptions = {
   lanAddress?: () => LanAddress | undefined;
   /** Where a wall frame reaches Visor by IP while LAN sharing is on. */
   frameLan?: () => FrameLan | undefined;
-  /** The backend's LAN listener, which the demo has too; development servers and tests have none. */
   sharing?: SharingControl;
-  /** Asks the network for other Visors and who holds a name; the demo passes a fixed list. */
   mdnsTools?: MdnsTools;
   /** Whisper and Piper, speaking in the owner's chosen voice; tests pass one with fake tools. */
   speech?: (chosenVoice: () => Promise<VoiceId>) => Speech;
@@ -117,10 +114,7 @@ export type ApplicationOptions = {
   setup?: SetupOptions;
   /** Simulators and emulators; tests pass one with fixture tools. */
   devices?: Devices;
-  /** The web servers on this computer; the demo passes its fixture sites. */
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
-  /** Where Git's discarded files go: the system's Trash, or for the demo a folder of its own. */
   trash?: (paths: readonly string[]) => Promise<void>;
-  /** Where the phone reaches Visor while LAN sharing is on, where its sites are mirrored. */
   siteHost?: () => SiteHost | undefined;
 };

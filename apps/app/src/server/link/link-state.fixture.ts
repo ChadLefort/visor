@@ -8,7 +8,6 @@ import type { LinkState } from './trade';
 export const LOCAL = 'https://local.example';
 export const REMOTE = 'https://remote.example';
 
-/** This instance linked with one other, whose calls go to a fake `fetch` the test answers. */
 export const linkedState = (
   answer: () => Response = () => Response.json({ conversations: [], receivers: [] }),
 ) => {
