@@ -1,9 +1,9 @@
 {
   "contractVersion": 2,
-  "sha": "9808a6df3e304d7416a050becf2f3f75d61f5347",
+  "sha": "360bbdf17db8d3fcf6bd65b85722c47e38ee3acc",
   "dirty": false,
-  "sourceFingerprint": "4f6bedb67ab3bfac4d9d4cbe1d913cd8765064a0b85172a8d5daea85c79bbdc0",
-  "date": "2026-11-23T10:47:30.146Z",
+  "sourceFingerprint": "beca2e6c9e8ffc22a84f4989221d3dbd9055ff295f542e4cd8e51af188c05501",
+  "date": "2026-11-24T08:31:19.677Z",
   "machine": {
     "host": "local",
     "platform": "darwin",
@@ -13,51 +13,51 @@
     "memoryGB": 18,
     "os": "darwin 27.2.0 arm64",
     "bun": "1.4.6",
-    "load": 12.43994140625
+    "load": 40.34619140625
   },
-  "durationMs": 659936,
+  "durationMs": 658792,
   "runs": 3,
   "metrics": [
     {
       "name": "micro: git: lay out a 200-row page across 60 lanes",
       "kind": "micro",
-      "value": 3199.0420000001905,
+      "value": 3259.541999999783,
       "unit": "µs"
     },
     {
       "name": "micro: dashboard: ordered todos (60)",
       "kind": "micro",
-      "value": 743.5839999998279,
+      "value": 738.4590000001481,
       "unit": "µs"
     },
     {
       "name": "micro: code: empty folders in a 3,000-folder tree",
       "kind": "micro",
-      "value": 274799.9584999998,
+      "value": 273117.5835000031,
       "unit": "µs"
     },
     {
       "name": "micro: calendar: merge sources (month)",
       "kind": "micro",
-      "value": 3397.312500001135,
+      "value": 3415.791999999783,
       "unit": "µs"
     },
     {
       "name": "micro: needs-you: items with calendar",
       "kind": "micro",
-      "value": 190.416000004916,
+      "value": 189.83400000070105,
       "unit": "µs"
     },
     {
       "name": "micro: needs-you: calendar needs",
       "kind": "micro",
-      "value": 28.582999999343883,
+      "value": 29.583999999886146,
       "unit": "µs"
     },
     {
       "name": "micro: mentions: message intent",
       "kind": "micro",
-      "value": 3.6669999972218648,
+      "value": 3.6249999975552782,
       "unit": "µs"
     },
     {
@@ -75,151 +75,151 @@
     {
       "name": "endpoint: dashboard",
       "kind": "endpoint",
-      "value": 1.4905210000001716,
+      "value": 1.5665000000001328,
       "unit": "ms"
     },
     {
       "name": "endpoint: dashboard after a change",
       "kind": "endpoint",
-      "value": 1.4945625000009386,
+      "value": 1.4900204999985363,
       "unit": "ms"
     },
     {
       "name": "endpoint: dashboard full reread",
       "kind": "endpoint",
-      "value": 4.945041000000174,
+      "value": 4.913332999999966,
       "unit": "ms"
     },
     {
       "name": "endpoint: archived page (50 rows)",
       "kind": "endpoint",
-      "value": 2.1065419999995356,
+      "value": 2.1281040000003486,
       "unit": "ms"
     },
     {
       "name": "endpoint: conversation open (300 turns)",
       "kind": "endpoint",
-      "value": 0.5266039999996792,
+      "value": 0.5116870000001654,
       "unit": "ms"
     },
     {
       "name": "endpoint: conversation open after a commit (300 turns)",
       "kind": "endpoint",
-      "value": 0.9846879999995508,
+      "value": 0.990041499999279,
       "unit": "ms"
     },
     {
       "name": "endpoint: conversation settings (300 turns)",
       "kind": "endpoint",
-      "value": 0.26922950000061974,
+      "value": 0.27483349999965867,
       "unit": "ms"
     },
     {
       "name": "endpoint: send message (300 turns)",
       "kind": "endpoint",
-      "value": 1.1018334999998842,
+      "value": 1.2192090000000917,
       "unit": "ms"
     },
     {
       "name": "endpoint: rename chat",
       "kind": "endpoint",
-      "value": 0.3844374999998763,
+      "value": 0.4048334999999952,
       "unit": "ms"
     },
     {
       "name": "endpoint: pin",
       "kind": "endpoint",
-      "value": 0.23349949999919772,
+      "value": 0.2414165000009234,
       "unit": "ms"
     },
     {
       "name": "endpoint: archive",
       "kind": "endpoint",
-      "value": 0.3418329999994967,
+      "value": 0.3586875000000873,
       "unit": "ms"
     },
     {
       "name": "endpoint: snooze",
       "kind": "endpoint",
-      "value": 0.34264600000005885,
+      "value": 0.36704150000014124,
       "unit": "ms"
     },
     {
       "name": "endpoint: clear notice",
       "kind": "endpoint",
-      "value": 1.2768335000000661,
+      "value": 1.3383329999999205,
       "unit": "ms"
     },
     {
       "name": "endpoint: todo check off",
       "kind": "endpoint",
-      "value": 0.4177919999999631,
+      "value": 0.4216040000001158,
       "unit": "ms"
     },
     {
       "name": "endpoint: todo list (300)",
       "kind": "endpoint",
-      "value": 0.6610625000002983,
+      "value": 0.6895830000003116,
       "unit": "ms"
     },
     {
       "name": "endpoint: code folders",
       "kind": "endpoint",
-      "value": 0.25925050000023475,
+      "value": 0.24999999999931788,
       "unit": "ms"
     },
     {
       "name": "endpoint: code highlight (1,000 lines)",
       "kind": "endpoint",
-      "value": 77.87687499999902,
+      "value": 78.38054150000016,
       "unit": "ms"
     },
     {
       "name": "endpoint: model list",
       "kind": "endpoint",
-      "value": 0.15464550000024246,
+      "value": 0.15014600000040446,
       "unit": "ms"
     },
     {
       "name": "endpoint: instances (one away)",
       "kind": "endpoint",
-      "value": 0.13329149999935908,
+      "value": 0.12716650000038499,
       "unit": "ms"
     },
     {
       "name": "endpoint: settings",
       "kind": "endpoint",
-      "value": 0.16270850000000792,
+      "value": 0.14981249999982538,
       "unit": "ms"
     },
     {
       "name": "frame: first idle paint",
       "kind": "frame paint",
-      "value": 144.1000000089407,
+      "value": 141.59999999403954,
       "unit": "ms"
     },
     {
       "name": "frame: first photo",
       "kind": "frame paint",
-      "value": 121.29999999701977,
+      "value": 118.59999999403954,
       "unit": "ms"
     },
     {
       "name": "frame: tap to click",
       "kind": "frame tap",
-      "value": 6.899999991059303,
+      "value": 6.699999988079071,
       "unit": "ms"
     },
     {
       "name": "frame: tap to commit",
       "kind": "frame tap",
-      "value": 13.899999991059303,
+      "value": 12.900000005960464,
       "unit": "ms"
     },
     {
       "name": "frame: tap to today",
       "kind": "frame tap",
-      "value": 46.29999999701977,
+      "value": 45.19999998807907,
       "unit": "ms"
     },
     {
@@ -243,85 +243,85 @@
     {
       "name": "frame: idle today update",
       "kind": "frame idle",
-      "value": 9.6455,
+      "value": 9.365200000000002,
       "unit": "ms"
     },
     {
       "name": "frame: idle home update",
       "kind": "frame idle",
-      "value": 1.1906799999999993,
+      "value": 1.1287600000000004,
       "unit": "ms"
     },
     {
       "name": "frame: idle minute tick",
       "kind": "frame idle",
-      "value": 43.17599999999999,
+      "value": 45.68399999999998,
       "unit": "ms"
     },
     {
       "name": "bundle: /chat js",
       "kind": "bundle",
-      "value": 2161041,
+      "value": 2167501,
       "unit": "B"
     },
     {
       "name": "bundle: /chat css",
       "kind": "bundle",
-      "value": 239089,
+      "value": 244003,
       "unit": "B"
     },
     {
       "name": "bundle: /development/$key js",
       "kind": "bundle",
-      "value": 2161041,
+      "value": 2167501,
       "unit": "B"
     },
     {
       "name": "bundle: /development/$key css",
       "kind": "bundle",
-      "value": 239089,
+      "value": 244003,
       "unit": "B"
     },
     {
       "name": "bundle: /calendar js",
       "kind": "bundle",
-      "value": 2349209,
+      "value": 2354415,
       "unit": "B"
     },
     {
       "name": "bundle: /calendar css",
       "kind": "bundle",
-      "value": 294575,
+      "value": 299281,
       "unit": "B"
     },
     {
       "name": "bundle: /settings js",
       "kind": "bundle",
-      "value": 1537466,
+      "value": 1545567,
       "unit": "B"
     },
     {
       "name": "bundle: /settings css",
       "kind": "bundle",
-      "value": 142833,
+      "value": 143220,
       "unit": "B"
     },
     {
       "name": "bundle: /code js",
       "kind": "bundle",
-      "value": 2962835,
+      "value": 2971031,
       "unit": "B"
     },
     {
       "name": "bundle: /code css",
       "kind": "bundle",
-      "value": 244706,
+      "value": 246189,
       "unit": "B"
     },
     {
       "name": "bundle: chunk index",
       "kind": "bundle",
-      "value": 499516,
+      "value": 499857,
       "unit": "B",
       "optional": true
     },
@@ -349,7 +349,7 @@
     {
       "name": "bundle: chunk _workspace",
       "kind": "bundle",
-      "value": 274620,
+      "value": 277089,
       "unit": "B",
       "optional": true
     },
@@ -370,7 +370,7 @@
     {
       "name": "bundle: chunk tree-css",
       "kind": "bundle",
-      "value": 202616,
+      "value": 200071,
       "unit": "B",
       "optional": true
     },
@@ -391,235 +391,235 @@
     {
       "name": "bundle: total js",
       "kind": "bundle",
-      "value": 12351180,
+      "value": 12434938,
       "unit": "B"
     },
     {
       "name": "bundle: total css",
       "kind": "bundle",
-      "value": 583771,
+      "value": 594272,
       "unit": "B"
     },
     {
       "name": "visor: --version",
       "kind": "visor",
-      "value": 22.927167000001646,
+      "value": 23.122000000003027,
       "unit": "ms"
     },
     {
       "name": "visor: managed services",
       "kind": "visor",
-      "value": 21.910207999986596,
+      "value": 22.10191699999268,
       "unit": "ms"
     },
     {
       "name": "backend: first start",
       "kind": "backend",
-      "value": 726.6777500000026,
+      "value": 741.5797909999965,
       "unit": "ms"
     },
     {
       "name": "backend: start",
       "kind": "backend",
-      "value": 561.1202499999927,
+      "value": 567.5791249999893,
       "unit": "ms"
     },
     {
       "name": "backend: first page",
       "kind": "backend",
-      "value": 117.48475000000326,
+      "value": 118.17304200000945,
       "unit": "ms"
     },
     {
       "name": "server: demo rss after seeding",
       "kind": "rss",
-      "value": 248170008,
+      "value": 236946944,
       "unit": "B"
     },
     {
       "name": "server: /api/dashboard p50",
       "kind": "server",
-      "value": 1.2586245000056806,
+      "value": 1.250645500003884,
       "unit": "ms"
     },
     {
       "name": "server: /api/dashboard p90",
       "kind": "server tail",
-      "value": 1.5978038000044763,
+      "value": 1.955183099997521,
       "unit": "ms"
     },
     {
       "name": "server: /api/calendar/sources p50",
       "kind": "server",
-      "value": 0.5990624999976717,
+      "value": 0.5852709999962826,
       "unit": "ms"
     },
     {
       "name": "server: /api/calendar/sources p90",
       "kind": "server tail",
-      "value": 0.659920899993449,
+      "value": 0.6671833999906085,
       "unit": "ms"
     },
     {
       "name": "server: conversation open p50",
       "kind": "server",
-      "value": 0.9297714999993332,
+      "value": 0.961687000002712,
       "unit": "ms"
     },
     {
       "name": "server: conversation open p90",
       "kind": "server tail",
-      "value": 1.1600207999974372,
+      "value": 1.125608100001409,
       "unit": "ms"
     },
     {
       "name": "render: /chat first byte",
       "kind": "render",
-      "value": 1.424958500007051,
+      "value": 1.5607915000000503,
       "unit": "ms"
     },
     {
       "name": "render: /chat html",
       "kind": "render",
-      "value": 1.4273335000034422,
+      "value": 1.566500000000815,
       "unit": "ms"
     },
     {
       "name": "render: /development/$key first byte",
       "kind": "render",
-      "value": 1.5122915000029025,
+      "value": 1.5795005000036326,
       "unit": "ms"
     },
     {
       "name": "render: /development/$key html",
       "kind": "render",
-      "value": 1.5128955000036513,
+      "value": 1.5838755000004312,
       "unit": "ms"
     },
     {
       "name": "render: /calendar first byte",
       "kind": "render",
-      "value": 1.4410419999985606,
+      "value": 1.5065414999990026,
       "unit": "ms"
     },
     {
       "name": "render: /calendar html",
       "kind": "render",
-      "value": 1.44233350000286,
+      "value": 1.5081040000004577,
       "unit": "ms"
     },
     {
       "name": "render: /settings first byte",
       "kind": "render",
-      "value": 1.0910829999993439,
+      "value": 1.149895500006096,
       "unit": "ms"
     },
     {
       "name": "render: /settings html",
       "kind": "render",
-      "value": 1.0918955000015558,
+      "value": 1.151958000002196,
       "unit": "ms"
     },
     {
       "name": "render: /code first byte",
       "kind": "render",
-      "value": 1.4765209999968647,
+      "value": 1.4872494999945047,
       "unit": "ms"
     },
     {
       "name": "render: /code html",
       "kind": "render",
-      "value": 1.4773124999992433,
+      "value": 1.4882289999950444,
       "unit": "ms"
     },
     {
       "name": "load: /chat lcp",
       "kind": "lcp",
-      "value": 264,
+      "value": 252,
       "unit": "ms"
     },
     {
       "name": "load: /chat script",
       "kind": "script",
-      "value": 166.115,
+      "value": 160.14700000000002,
       "unit": "ms"
     },
     {
       "name": "load: /chat blocking time",
       "kind": "blocking",
-      "value": 33,
+      "value": 20,
       "unit": "ms"
     },
     {
       "name": "load: /chat dom nodes",
       "kind": "dom nodes",
-      "value": 1122,
+      "value": 1126,
       "unit": "count"
     },
     {
       "name": "load: /chat js heap",
       "kind": "heap",
-      "value": 17203740,
+      "value": 17308660,
       "unit": "B"
     },
     {
       "name": "load: /development/$key lcp",
       "kind": "lcp",
-      "value": 332,
+      "value": 328,
       "unit": "ms"
     },
     {
       "name": "load: /development/$key script",
       "kind": "script",
-      "value": 200.654,
+      "value": 193.05700000000002,
       "unit": "ms"
     },
     {
       "name": "load: /development/$key blocking time",
       "kind": "blocking",
-      "value": 70,
+      "value": 61,
       "unit": "ms"
     },
     {
       "name": "load: /development/$key dom nodes",
       "kind": "dom nodes",
-      "value": 2326,
+      "value": 2340,
       "unit": "count"
     },
     {
       "name": "load: /development/$key js heap",
       "kind": "heap",
-      "value": 19163460,
+      "value": 19308236,
       "unit": "B"
     },
     {
       "name": "load: /calendar lcp",
       "kind": "lcp",
-      "value": 288,
+      "value": 300,
       "unit": "ms"
     },
     {
       "name": "load: /calendar script",
       "kind": "script",
-      "value": 173.97299999999998,
+      "value": 170.901,
       "unit": "ms"
     },
     {
       "name": "load: /calendar blocking time",
       "kind": "blocking",
-      "value": 38,
+      "value": 29,
       "unit": "ms"
     },
     {
       "name": "load: /calendar dom nodes",
       "kind": "dom nodes",
-      "value": 2151,
+      "value": 2155,
       "unit": "count"
     },
     {
       "name": "load: /calendar js heap",
       "kind": "heap",
-      "value": 17590944,
+      "value": 17683268,
       "unit": "B"
     },
     {
@@ -631,7 +631,7 @@
     {
       "name": "load: /settings script",
       "kind": "script",
-      "value": 90.31,
+      "value": 91.53999999999999,
       "unit": "ms"
     },
     {
@@ -643,13 +643,13 @@
     {
       "name": "load: /settings dom nodes",
       "kind": "dom nodes",
-      "value": 498,
+      "value": 501,
       "unit": "count"
     },
     {
       "name": "load: /settings js heap",
       "kind": "heap",
-      "value": 8889804,
+      "value": 9192924,
       "unit": "B"
     },
     {
@@ -661,31 +661,31 @@
     {
       "name": "load: /code script",
       "kind": "script",
-      "value": 178.123,
+      "value": 176.814,
       "unit": "ms"
     },
     {
       "name": "load: /code blocking time",
       "kind": "blocking",
-      "value": 8,
+      "value": 2,
       "unit": "ms"
     },
     {
       "name": "load: /code dom nodes",
       "kind": "dom nodes",
-      "value": 1974,
+      "value": 1981,
       "unit": "count"
     },
     {
       "name": "load: /code js heap",
       "kind": "heap",
-      "value": 18054356,
+      "value": 18211568,
       "unit": "B"
     },
     {
       "name": "load: js heap growth over 10 rounds",
       "kind": "heap",
-      "value": 6171668,
+      "value": 6216700,
       "unit": "B"
     },
     {
@@ -697,7 +697,7 @@
     {
       "name": "shift: new chat wide first visit",
       "kind": "shift",
-      "value": 7.104117924907762e-7,
+      "value": 0.00005607322421202133,
       "unit": "score"
     },
     {
@@ -709,7 +709,7 @@
     {
       "name": "shift: new chat laptop first visit",
       "kind": "shift",
-      "value": 0.000003556616512345679,
+      "value": 0.00028072585117669755,
       "unit": "score"
     },
     {
@@ -733,7 +733,7 @@
     {
       "name": "shift: new chat wide return visit",
       "kind": "shift",
-      "value": 0.00006348994339375476,
+      "value": 7.104117924907762e-7,
       "unit": "score"
     },
     {
@@ -745,7 +745,7 @@
     {
       "name": "shift: new chat laptop return visit",
       "kind": "shift",
-      "value": 0.000003556616512345679,
+      "value": 0.00028072585117669755,
       "unit": "score"
     },
     {
@@ -841,7 +841,7 @@
     {
       "name": "shift: ticket wide first visit",
       "kind": "shift",
-      "value": 0.001992557925030684,
+      "value": 0.0022596820906875406,
       "unit": "score"
     },
     {
@@ -853,7 +853,7 @@
     {
       "name": "shift: ticket laptop first visit",
       "kind": "shift",
-      "value": 0.004166172993559242,
+      "value": 0.003585739859959062,
       "unit": "score"
     },
     {
@@ -877,7 +877,7 @@
     {
       "name": "shift: ticket wide return visit",
       "kind": "shift",
-      "value": 0.0027329140495206826,
+      "value": 0.0021288809811475552,
       "unit": "score"
     },
     {
@@ -889,7 +889,7 @@
     {
       "name": "shift: ticket laptop return visit",
       "kind": "shift",
-      "value": 0.0077360514657814645,
+      "value": 0.003585739859959062,
       "unit": "score"
     },
     {
@@ -913,7 +913,7 @@
     {
       "name": "shift: development wide first visit",
       "kind": "shift",
-      "value": 0.0003733461476472382,
+      "value": 0.0004626107941427854,
       "unit": "score"
     },
     {
@@ -925,7 +925,7 @@
     {
       "name": "shift: development laptop first visit",
       "kind": "shift",
-      "value": 0.0018691258894890264,
+      "value": 0.002362043734996571,
       "unit": "score"
     },
     {
@@ -985,7 +985,7 @@
     {
       "name": "shift: jira board wide first visit",
       "kind": "shift",
-      "value": 0.0004374076648226255,
+      "value": 0.00006911734799237909,
       "unit": "score"
     },
     {
@@ -997,7 +997,7 @@
     {
       "name": "shift: jira board laptop first visit",
       "kind": "shift",
-      "value": 0.0021843136132008744,
+      "value": 0.002189844453285751,
       "unit": "score"
     },
     {
@@ -1009,7 +1009,7 @@
     {
       "name": "shift: jira board phone first visit",
       "kind": "shift",
-      "value": 0,
+      "value": 0.000020560737974991923,
       "unit": "score"
     },
     {
@@ -1033,7 +1033,7 @@
     {
       "name": "shift: jira board laptop return visit",
       "kind": "shift",
-      "value": 0.0022025973682377404,
+      "value": 0.0003460301528742284,
       "unit": "score"
     },
     {
@@ -1177,7 +1177,7 @@
     {
       "name": "shift: jira issue laptop return visit",
       "kind": "shift",
-      "value": 0.0003460301528742284,
+      "value": 0.00034049931278935184,
       "unit": "score"
     },
     {
@@ -1681,7 +1681,7 @@
     {
       "name": "shift: github actions run laptop return visit",
       "kind": "shift",
-      "value": 0.000003556616512345679,
+      "value": 0.0038418942047244724,
       "unit": "score"
     },
     {
@@ -2077,7 +2077,7 @@
     {
       "name": "shift: calendar laptop first visit",
       "kind": "shift",
-      "value": 0.00005104381001371742,
+      "value": 0.00018722002529149518,
       "unit": "score"
     },
     {
@@ -2101,7 +2101,7 @@
     {
       "name": "shift: calendar wide return visit",
       "kind": "shift",
-      "value": 0.0002491230867346939,
+      "value": 0.0014690767339829928,
       "unit": "score"
     },
     {
@@ -2113,7 +2113,7 @@
     {
       "name": "shift: calendar laptop return visit",
       "kind": "shift",
-      "value": 0.00005104381001371742,
+      "value": 0.00018722002529149518,
       "unit": "score"
     },
     {
@@ -3793,7 +3793,7 @@
     {
       "name": "shift: settings projects wide first visit",
       "kind": "shift",
-      "value": 0.0000019668105012065725,
+      "value": 9.421317971224191e-7,
       "unit": "score"
     },
     {
@@ -3805,7 +3805,7 @@
     {
       "name": "shift: settings projects laptop first visit",
       "kind": "shift",
-      "value": 0.000009632921676740397,
+      "value": 0.0000047167031035665295,
       "unit": "score"
     },
     {
@@ -3829,7 +3829,7 @@
     {
       "name": "shift: settings projects wide return visit",
       "kind": "shift",
-      "value": 0.0000019668105012065725,
+      "value": 0.0000010246787040841533,
       "unit": "score"
     },
     {
@@ -3841,7 +3841,7 @@
     {
       "name": "shift: settings projects laptop return visit",
       "kind": "shift",
-      "value": 0.0000047167031035665295,
+      "value": 0.000009632921676740397,
       "unit": "score"
     },
     {
@@ -4519,7 +4519,7 @@
     {
       "name": "stream: long reply bytes",
       "kind": "stream bytes",
-      "value": 16436,
+      "value": 16404,
       "unit": "B"
     },
     {
@@ -4531,19 +4531,19 @@
     {
       "name": "stream: long reply react commits",
       "kind": "commits",
-      "value": 82,
+      "value": 81,
       "unit": "count"
     },
     {
       "name": "stream: long reply react commits/s",
       "kind": "commit rate",
-      "value": 23.49914993680401,
+      "value": 23.3435379908232,
       "unit": "/s"
     },
     {
       "name": "stream: demo rss after streaming",
       "kind": "rss",
-      "value": 356550528,
+      "value": 324175792,
       "unit": "B"
     },
     {
@@ -4555,7 +4555,7 @@
     {
       "name": "idle: conversation bytes/min",
       "kind": "stream bytes",
-      "value": 11724,
+      "value": 11595,
       "unit": "B"
     }
   ]
