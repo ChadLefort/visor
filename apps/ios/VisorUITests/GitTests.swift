@@ -288,6 +288,72 @@ final class GitTests: DemoTestCase {
     shot("git-ios-chat-asked")
   }
 
+  /// Opens More until its Compare list has `label`, which it gets once the page says what it shows.
+  private func openCompare(showing label: String) -> Bool {
+    let item = app.buttons[label]
+
+    for _ in 0..<10 {
+      app.buttons["More"].firstMatch.tap()
+
+      if item.waitForExistence(timeout: 3) { return true }
+
+      // Closes the menu to open it again.
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).tap()
+    }
+
+    return false
+  }
+
+  /// Changes compares against a commit picked from the sheet, or from History's menu, and the menu names it.
+  func testCompareAgainstACommit() {
+    app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
+    app.launch()
+
+    app.buttons["Git"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
+    app.buttons["More"].firstMatch.tap()
+
+    let against = app.buttons["Against a commit…"]
+
+    XCTAssertTrue(against.waitForExistence(timeout: 5), "The compare menu has no Against a commit")
+    against.tap()
+
+    let commits = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'compare-commit:'"))
+
+    XCTAssertTrue(commits.firstMatch.waitForExistence(timeout: 15), "The sheet lists no commits")
+    shot("git-ios-compare-sheet")
+
+    // The second row, since the first may be the current commit.
+    let picked = commits.element(boundBy: 1)
+    let short = String(picked.identifier.dropFirst("compare-commit:".count))
+
+    picked.tap()
+    XCTAssertTrue(openCompare(showing: "Against \(short)"), "The compare menu never named Against \(short)")
+    app.buttons["Against \(short)"].tap()
+    app.buttons["Files"].firstMatch.tap()
+    XCTAssertTrue(app.navigationBars["Files"].waitForExistence(timeout: 10), "No tree of the changed files")
+    shot("git-ios-compare-files")
+    app.buttons["Close"].firstMatch.tap()
+
+    // History's menu compares the working tree with its commit, and opens Changes on it.
+    show("History", in: "conversation-panel-tab")
+
+    let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).element(boundBy: 2)
+    let other = String(row.identifier.dropFirst("commit:".count))
+
+    XCTAssertTrue(row.waitForExistence(timeout: 15))
+    row.press(forDuration: 1)
+    app.buttons["Compare with working tree"].tap()
+    XCTAssertTrue(
+      waitUntil(
+        app.segmentedControls["conversation-panel-tab"].buttons.matching(
+          NSPredicate(format: "label BEGINSWITH 'Changes'")
+        ).firstMatch, "isSelected == true"))
+    XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60))
+    XCTAssertTrue(openCompare(showing: "Against \(other)"), "History's compare never named Against \(other)")
+    shot("git-ios-compare-history")
+  }
+
   /// The conversation's panel is one screen: Details opens it on its tab, Git on Changes, and its
   /// switch moves between them.
   func testConversationPanel() {

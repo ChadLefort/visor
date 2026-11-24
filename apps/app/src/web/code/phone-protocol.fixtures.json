@@ -172,6 +172,42 @@
       "active": "src/cart.ts"
     },
     {
+      "type": "changes",
+      "scope": "commit:81458c8",
+      "scopes": [
+        { "id": "working", "label": "Working tree" },
+        { "id": "branch", "label": "Against main" },
+        { "id": "base", "label": "Against base" },
+        { "id": "commit:81458c8", "label": "Against 81458c8" }
+      ],
+      "files": [
+        {
+          "path": "index.html",
+          "change": "modified",
+          "added": 1,
+          "removed": 1
+        },
+        {
+          "path": "src/banner.ts",
+          "change": "added",
+          "added": 1,
+          "removed": 0
+        }
+      ]
+    },
+    {
+      "type": "changes",
+      "scope": "commit:0123456789abc",
+      "scopes": [
+        { "id": "working", "label": "Working tree" },
+        { "id": "branch", "label": "Against main" },
+        { "id": "base", "label": "Against base" },
+        { "id": "commit:0123456789abc", "label": "Against 0123456" }
+      ],
+      "files": [],
+      "unavailable": "0123456789abc isn't a commit in this checkout."
+    },
+    {
       "type": "commit",
       "id": "4ab2f90c1d2e3f405162738495a6b7c8d9e0f1a2",
       "files": [

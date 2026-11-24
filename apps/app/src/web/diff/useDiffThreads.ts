@@ -9,6 +9,8 @@ type DiffState = {
   folder: string | undefined;
   scope: DiffScope;
   files: readonly FileDiffMetadata[];
+  /** Why the server can't make this comparison, when it can't. */
+  unavailable: string | undefined;
   comments: DiffComments;
   setScope: (scope: DiffScope) => void;
   refetch: () => Promise<unknown>;
@@ -19,7 +21,7 @@ type DiffState = {
  * hears what the diff shows, and can compare another way or read it again.
  */
 export const useDiffThreads = (phone: PhoneDiff | undefined, state: DiffState) => {
-  const { folder, scope, files, comments, setScope, refetch } = state;
+  const { folder, scope, files, unavailable, comments, setScope, refetch } = state;
   const refresh = useEffectEvent(() => refetch());
 
   useEffect(
@@ -27,7 +29,7 @@ export const useDiffThreads = (phone: PhoneDiff | undefined, state: DiffState) =
     [phone, setScope],
   );
 
-  useEffect(() => phone?.show(scope, files), [phone, scope, files]);
+  useEffect(() => phone?.show(scope, files, unavailable), [phone, scope, files, unavailable]);
 
   // The comments are placed anew each render; the app only hears what changed.
   useEffect(() => {

@@ -32,6 +32,8 @@ final class EditorBridge {
   var gitFile: GitFileReport?
   /// The diff's review comments not sent yet.
   var drafts = 0
+  /// A comparison to make once the page has loaded and says what it shows.
+  @ObservationIgnored private var comparing: String?
   #if DEBUG
     var logs: [String] = []
   #endif
@@ -70,7 +72,7 @@ final class EditorBridge {
 
       tabs = report.tabs
       active = report.active
-    case .changes(let report): changes = report
+    case .changes(let report): received(report)
     case .commit(let report): commit = report
     case .gitFile(let report): gitFile = report
     case .review(let drafts): self.drafts = drafts
@@ -83,6 +85,15 @@ final class EditorBridge {
 
   func run(_ command: EditorCommand) {
     Task { _ = try? await call(.run, command.rawValue) }
+  }
+
+  private func received(_ report: DiffChangesReport) {
+    changes = report
+
+    guard let scope = comparing else { return }
+
+    comparing = nil
+    if report.scope != scope { compare(scope) }
   }
 
   private func received(_ report: CodeCommentReport) {
@@ -108,6 +119,12 @@ final class EditorBridge {
   /// Compares a diff another way.
   func compare(_ scope: String) {
     Task { _ = try? await call(.scope, scope) }
+  }
+
+  /// Compares the diff another way once its page, still to load, has said what it shows: it only
+  /// answers `scope` after that.
+  func compareOnceLoaded(_ scope: String) {
+    comparing = scope
   }
 
   /// Shows a file's staged or unstaged diff.

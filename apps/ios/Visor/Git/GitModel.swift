@@ -18,7 +18,7 @@ final class GitModel {
   /// The page being read, which a change of filters cancels so its answer for the old ones is dropped.
   private var reading: Task<GitGraphPage, any Error>?
   /// What the history searches for and narrows to; changing it reads the history again.
-  private(set) var filters = GitHistoryFilters()
+  private(set) var filters: GitHistoryFilters
   /// The authors picked, by name for their chips.
   private(set) var authors: [GitAuthor] = []
   /// What the search found, and which of its matches is current.
@@ -67,7 +67,10 @@ final class GitModel {
     let entry: String?
   }
 
-  init(target: GitTarget) { self.target = target }
+  init(target: GitTarget, filters: GitHistoryFilters = .init()) {
+    self.target = target
+    self.filters = filters
+  }
 
   func refresh(_ client: VisorClient?) async {
     await status.load(client) { [target] in try await $0.gitStatus(target) }

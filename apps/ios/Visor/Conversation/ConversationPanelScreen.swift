@@ -29,6 +29,7 @@ struct ConversationPanelScreen: View {
   @State private var diff: EditorBridge
   @State private var git: GitModel
   @State private var picking = false
+  @State private var comparing = false
   @State private var sending = false
   private let coding: Bool
 
@@ -50,7 +51,8 @@ struct ConversationPanelScreen: View {
       case .details:
         if let ticket = model.ticket { TicketDetailsView(ticket: ticket) } else { ProgressView() }
       case .changes: changes
-      case .history: GitHistoryList(git: git, client: model.client) { git.opening = .commit($0) }
+      case .history:
+        GitHistoryList(git: git, client: model.client, compare: compareWithWorkingTree) { git.opening = .commit($0) }
       }
     }
     .screenBackground()
@@ -102,10 +104,7 @@ struct ConversationPanelScreen: View {
         if tab != .details {
           Menu("More", systemImage: "ellipsis") {
             if tab == .changes, let changes = diff.changes {
-              Picker("Compare", selection: Binding(get: { changes.scope }, set: { diff.compare($0) })) {
-                ForEach(changes.scopes) { Text($0.label).tag($0.id) }
-              }
-              .pickerStyle(.inline)
+              CompareMenuItems(changes: changes, compare: diff.compare) { comparing = true }
             }
 
             GitMenuItems(git: git, client: model.client)
@@ -118,12 +117,23 @@ struct ConversationPanelScreen: View {
         ChangedFilesSheet(files: changes.files, current: changes.active, pick: diff.showFile)
       }
     }
+    .sheet(isPresented: $comparing) {
+      CommitPickerSheet(
+        target: git.target, branch: git.status.value?.branch, client: model.client
+      ) { diff.compare(DiffChangesReport.commitScope($0.id)) }
+    }
     .commentSheets(diff)
     .gitPrompts(git, client: model.client, isActive: git.opening == nil)
     .gitDestinations(git, client: model.client)
     .task {
       if coding { await git.refresh(model.client) }
     }
+  }
+
+  /// Shows Changes against a commit, which its page makes once it has loaded.
+  private func compareWithWorkingTree(_ row: GitGraphRow) {
+    diff.compareOnceLoaded(DiffChangesReport.commitScope(row.id))
+    stored = ConversationTab.changes.rawValue
   }
 
   private var changesTitle: String {
@@ -142,6 +152,8 @@ struct ConversationPanelScreen: View {
       if let problem = diff.problem {
         ContentUnavailableView(
           "Can't show the changes", systemImage: "exclamationmark.triangle", description: Text(problem))
+      } else if let reason = diff.changes?.unavailable {
+        ContentUnavailableView("Can't compare", systemImage: "arrow.left.arrow.right", description: Text(reason))
       }
     }
     .bridgeProbes(diff)

@@ -116,6 +116,8 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     /** The comparisons to pick from, in order, as the web names them. */
     scopes: z.array(z.object({ id: DiffScopeSchema, label: z.string() })),
     files: z.array(ChangedFileSchema),
+    /** Why the server can't make the comparison, as it says. */
+    unavailable: z.optional(z.string()),
     active: z.optional(z.string()),
   }),
   /** A commit's id and the files it changed, with the one picked last. */

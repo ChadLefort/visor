@@ -37,6 +37,8 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
   case .changes(let report):
     #expect(report.scope == raw["scope"]?.string)
     #expect(report.scopes.map(\.id) == each(raw, "scopes", "id"))
+    #expect(report.scopes.map(\.label) == each(raw, "scopes", "label"))
+    #expect(report.unavailable == raw["unavailable"]?.string)
     #expect(report.files.map(\.path) == each(raw, "files", "path"))
     #expect(report.files.map(\.change) == each(raw, "files", "change"))
     #expect(report.files.map(\.from) == raw["files"]?.array?.map { $0["from"]?.string })
@@ -51,6 +53,41 @@ func readsEveryMessageThePagePosts(_ raw: JSONValue) throws {
   case .review(let drafts): #expect(Double(drafts) == raw["drafts"]?.number)
   case .log(let text): #expect(text == raw["text"]?.string)
   }
+}
+
+/// The page's report of a comparison against a commit, for the answer the server gave for `scope`.
+private func changes(for scope: String) throws -> DiffChangesReport {
+  let raw = try protocolCases().messages.first { $0["type"]?.string == "changes" && $0["scope"]?.string == scope }
+  let report = try JSONDecoder().decode(EditorMessage.self, from: JSONEncoder().encode(raw))
+
+  guard case .changes(let changes) = report else {
+    throw DecodingError.typeMismatch(EditorMessage.self, .init(codingPath: [], debugDescription: "Not changes"))
+  }
+
+  return changes
+}
+
+@Test func comparesAgainstTheCommitTheServerAnswered() throws {
+  let compare = try sharedFixture("packages/shared/src/git.fixtures.json", as: JSONValue.self)["compare"]
+  let scope = try #require(compare?["scope"]?.string)
+  let report = try changes(for: scope)
+
+  #expect(DiffChangesReport.commitScope("81458c8") == scope)
+  #expect(compare?["answer"]?["scope"]?.string == report.scope)
+  #expect(report.scopes.last?.id == scope)
+  #expect(report.scopes.last?.label == "Against 81458c8")
+  #expect(report.unavailable == nil)
+}
+
+@Test func showsWhyTheServerCannotCompareAgainstACommitItLacks() throws {
+  let missing = try sharedFixture("packages/shared/src/git.fixtures.json", as: JSONValue.self)["compare"]?["missing"]
+  let scope = try #require(missing?["scope"]?.string)
+  let report = try changes(for: scope)
+
+  #expect(DiffChangesReport.commitScope("0123456789abc") == scope)
+  #expect(missing?["answer"]?["available"] == .bool(false))
+  #expect(report.unavailable == missing?["answer"]?["reason"]?.string)
+  #expect(report.files.isEmpty)
 }
 
 @Test func callsOnlyThePagesMethodsAndCommands() throws {

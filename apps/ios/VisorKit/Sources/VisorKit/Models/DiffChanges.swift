@@ -15,7 +15,7 @@ public protocol ChangedFile: Identifiable, Sendable {
 /// ones to pick from, and the files it changed, for the app's bar and its changed files' tree.
 public struct DiffChangesReport: Decodable, Sendable, Hashable {
   public struct Scope: Decodable, Sendable, Hashable, Identifiable {
-    /// working, branch or base.
+    /// working, branch, base or `commit:<id>`.
     public let id: String
     public let label: String
   }
@@ -34,8 +34,13 @@ public struct DiffChangesReport: Decodable, Sendable, Hashable {
   public let scope: String
   public let scopes: [Scope]
   public let files: [File]
+  /// Why the server can't make the comparison, in its words.
+  public let unavailable: String?
   /// The file picked last.
   public let active: String?
+
+  /// The comparison from a commit to the working tree.
+  public static func commitScope(_ id: String) -> String { "commit:\(id)" }
 }
 
 /// A commit's page as it reports itself (`code/phone-protocol.ts`): the files the commit changed and

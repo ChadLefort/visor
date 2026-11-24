@@ -6,6 +6,8 @@ import VisorKit
 struct GitHistoryList: View {
   let git: GitModel
   let client: VisorClient?
+  /// Compares the working tree with a commit, where the screen shows comparisons.
+  var compare: ((GitGraphRow) -> Void)?
   let open: (GitGraphRow) -> Void
 
   var body: some View {
@@ -25,7 +27,7 @@ struct GitHistoryList: View {
             .buttonStyle(.plain)
             .listRowInsets(EdgeInsets(top: 0, leading: 12, bottom: 0, trailing: 16))
             .listRowBackground(background(row))
-            .contextMenu { GitFocusItems(git: git, row: row, client: client) }
+            .contextMenu { GitFocusItems(git: git, row: row, client: client, compare: compare) }
             .onAppear { if row == git.history.last { Task { await git.readHistory(client) } } }
             .accessibilityIdentifier("commit:\(row.short)")
           }
@@ -73,13 +75,19 @@ struct GitHistoryList: View {
   }
 }
 
-/// Focus or Unfocus for each branch a commit is labelled with.
+/// A commit's menu: comparing the working tree with it where the screen offers that, Focus or Unfocus
+/// for each branch it's labelled with, and copying its ID.
 struct GitFocusItems: View {
   let git: GitModel
   let row: GitGraphRow
   let client: VisorClient?
+  var compare: ((GitGraphRow) -> Void)?
 
   var body: some View {
+    if let compare {
+      Button("Compare with working tree", systemImage: "arrow.left.arrow.right") { compare(row) }
+    }
+
     ForEach(row.pills.filter { $0.kind == "branch" || $0.kind == "remote" }, id: \.name) { pill in
       let focused = git.filters.focus.contains(pill.name)
 

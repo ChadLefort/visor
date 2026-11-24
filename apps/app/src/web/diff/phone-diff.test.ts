@@ -80,6 +80,34 @@ test('lists each changed file with how it changed and how many lines came and we
   ]);
 });
 
+test('offers the commit it compares against beside the named comparisons, and says when it cannot', () => {
+  const { told, diff } = hosted();
+
+  diff.show('commit:81458c8', []);
+  diff.show('commit:0123456789abc', [], "0123456789abc isn't a commit in this checkout.");
+  diff.show('working', []);
+
+  const [picked, missing, named] = told.map((item) => PhoneMessageSchema.parse(item));
+
+  expect(picked).toMatchObject({
+    type: 'changes',
+    scope: 'commit:81458c8',
+    scopes: [
+      { id: 'working', label: 'Working tree' },
+      { id: 'branch', label: 'Against main' },
+      { id: 'base', label: 'Against its base branch' },
+      { id: 'commit:81458c8', label: 'Against 81458c8' },
+    ],
+  });
+
+  expect(picked).not.toHaveProperty('unavailable');
+  expect(missing).toMatchObject({ unavailable: "0123456789abc isn't a commit in this checkout." });
+  expect(named).toMatchObject({
+    scopes: expect.arrayContaining([{ id: 'working', label: 'Working tree' }]),
+  });
+  expect(named).not.toHaveProperty('unavailable');
+});
+
 test("asks the app to write a comment on old lines, to this diff's conversation first", () => {
   const { told, diff } = hosted();
 

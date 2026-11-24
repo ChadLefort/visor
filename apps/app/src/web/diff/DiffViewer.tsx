@@ -67,6 +67,7 @@ export const DiffViewer: FC<DiffViewerProps> = ({
     folder,
     scope,
     files,
+    unavailable: data?.available === false ? data.reason : undefined,
     comments,
     setScope,
     refetch: query.refetch,

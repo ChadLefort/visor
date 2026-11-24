@@ -1,6 +1,6 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import type { QueryClient } from '@tanstack/react-query';
-import { DIFF_SCOPES, isDiffScope } from '@visor/shared/diff-scopes';
+import { isDiffScope, scopeOptions } from '@visor/shared/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
 
 import { diffComposing, phoneCommentMethods, phoneThreads } from '@/web/code/phone-comments';
@@ -16,7 +16,7 @@ import { refreshDashboard } from '@/web/data/update-dashboard';
 
 import type { DiffComments } from './comment-diff-threads';
 import type { DiffSurface } from './DiffBrowser';
-import { DEFAULT_SCOPE, SCOPE_LABELS } from './scopes';
+import { DEFAULT_SCOPE, scopeLabels } from './scopes';
 
 type Changes = Omit<Extract<PhoneMessage, { type: 'changes' }>, 'type'>;
 
@@ -29,6 +29,9 @@ const CHANGE: Record<FileDiffMetadata['type'], ChangedFile['change']> = {
   'rename-pure': 'renamed',
   'rename-changed': 'renamed',
 };
+
+const scopeChoices = (scope: DiffScope) =>
+  scopeOptions(scope).map((id) => ({ id, label: scopeLabels(id).full }));
 
 /** A changed file as the app's tree shows it: how it changed and how many lines came and went. */
 export const changedFile = (file: FileDiffMetadata): ChangedFile => ({
@@ -63,7 +66,7 @@ export const phoneDiff = (
   const review = held<Pick<DiffActions, 'sendReview'>>();
   let changes: Changes = {
     scope: DEFAULT_SCOPE,
-    scopes: DIFF_SCOPES.map((id) => ({ id, label: SCOPE_LABELS[id].full })),
+    scopes: scopeChoices(DEFAULT_SCOPE),
     files: [],
   };
 
@@ -95,9 +98,14 @@ export const phoneDiff = (
 
   return {
     surface,
-    /** The comparison and the files it changed, each time they change. */
-    show: (scope: DiffScope, files: readonly FileDiffMetadata[]) =>
-      showChanges({ scope, files: files.map(changedFile) }),
+    /** The comparison, the ones to pick from and the files it changed, each time they change. */
+    show: (scope: DiffScope, files: readonly FileDiffMetadata[], unavailable?: string) =>
+      showChanges({
+        scope,
+        scopes: scopeChoices(scope),
+        files: files.map(changedFile),
+        unavailable,
+      }),
     /** The threads on the diff's lines, each time they change. */
     showComments: (folder: string, { sent, agent }: DiffComments) =>
       host.report({
