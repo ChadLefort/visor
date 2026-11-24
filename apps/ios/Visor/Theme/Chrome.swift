@@ -103,9 +103,8 @@ extension View {
         content
       }
     }
-    // A switch on top gets the hard edge, so text scrolled under it doesn't read through; a composer
-    // at the bottom keeps the soft fade.
-    .scrollEdgeEffectStyle(edge == .top ? .hard : .soft, for: edge == .top ? .top : .bottom)
+    // The soft edge: a hard one on top would cover the navigation bar's large title and blur it.
+    .scrollEdgeEffectStyle(.soft, for: edge == .top ? .top : .bottom)
   }
 
   /// A screen's background, run on under the keyboard, whose rounded corners show what's behind them.
