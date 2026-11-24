@@ -5,7 +5,7 @@ import type { Ticket } from '@visor/shared/types';
 
 import { type DevServer, proxyRoutes } from '@/server/browser/dev-servers';
 
-import { apiIds, listSites, shownServers, siteId } from './list';
+import { apiIds, listSites, shownServers } from './list';
 import { createServiceKinds } from './service-kinds';
 
 const server = (url: string, port: number, title = ''): DevServer => ({
@@ -19,12 +19,6 @@ const item = (fields: Partial<Ticket>) =>
   ({ key: 'PROJ-12', summary: 'Checkout keeps the cart', ...fields }) as Ticket;
 
 const mirrored = (id: string) => `https://visor.local:${id.length + 50000}/`;
-
-test('a site goes by its proxy name, or by its port on any loopback address', () => {
-  expect(siteId('http://web.proj-12.shop.localhost/')).toBe('web.proj-12.shop.localhost');
-  expect(siteId('http://127.0.0.1:5173')).toBe('localhost-5173');
-  expect(siteId('http://[::1]:5173/')).toBe(siteId('http://localhost:5173/'));
-});
 
 test('a running server says which conversation started it, by its proxy name or its port', () => {
   const owner = item({

@@ -297,7 +297,11 @@ try {
       beszelFetch: demoBeszel.fetch,
       gws: demoGoogle.gws,
       devices: createDemoDevices(),
-      devServers: async () => sites.servers,
+      devServers: async () => {
+        await Bun.sleep(options.slowSites);
+
+        return sites.servers;
+      },
       trash: async (paths) => {
         // Git's discarded files go to the demo's own folder, never the owner's Trash.
         await mkdir(join(root, 'trash'), { recursive: true });

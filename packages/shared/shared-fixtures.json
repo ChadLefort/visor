@@ -23,6 +23,7 @@
   "packages/shared/src/rail.fixtures.json",
   "packages/shared/src/rex-actions.fixtures.json",
   "packages/shared/src/sharing-adverts.fixtures.json",
+  "packages/shared/src/site-rules.fixtures.json",
   "packages/shared/src/sites.fixtures.json",
   "packages/shared/src/snapshot-patch.fixtures.json",
   "packages/shared/src/snooze.fixtures.json",

@@ -147,7 +147,13 @@ export const startDemoSites = () => {
       command: 'bun',
       icon: `http://localhost:${app.port}/favicon.svg`,
     },
-    { port: api.port ?? 0, url: `${apiUrl}/`, title: 'Chamber API', command: 'bun' },
+    {
+      port: api.port ?? 0,
+      url: `${apiUrl}/`,
+      title: 'Chamber API',
+      command: 'bun',
+      service: 'chamber-api',
+    },
   ];
 
   return {

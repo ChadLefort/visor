@@ -24,6 +24,7 @@ struct Contract: Decodable, Sendable {
   let heartbeat: HeartbeatLimits
   let levels: Levels
   let visorService: String
+  let visorTitle: String
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String
   let rail: RailContract

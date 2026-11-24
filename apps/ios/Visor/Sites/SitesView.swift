@@ -7,6 +7,7 @@ struct SitesView: View {
   @Environment(AppModel.self) private var app
   @State private var typed = ""
   @State private var unreadable = false
+  @State private var clearing = false
 
   var body: some View {
     List {
@@ -23,31 +24,30 @@ struct SitesView: View {
       }
       .listRowBackground(Palette.panel)
 
-      if !app.sites.running.isEmpty {
-        Section("Running now") {
-          ForEach(app.sites.running) { SiteLink(site: $0, running: true) }
-        }
-        .listRowBackground(Palette.panel)
-      }
+      if app.sites.read.loading {
+        SitesGhost()
+      } else {
+        if app.sites.read.value == nil { unreachable }
 
-      if !app.sites.stopped.isEmpty {
-        Section("Recently open") {
-          ForEach(app.sites.stopped) { SiteLink(site: $0, running: false) }
+        if !app.sites.running.isEmpty {
+          Section("Running now") {
+            ForEach(app.sites.running) { SiteLink(site: $0, running: true) }
+          }
+          .listRowBackground(Palette.panel)
         }
-        .listRowBackground(Palette.panel)
+
+        if !app.sites.stopped.isEmpty { recent }
       }
     }
     .listScreen()
     .navigationTitle("Browser")
     .toolbarTitleDisplayMode(.large)
     .overlay {
-      if app.sites.read.value?.sites.isEmpty == true, app.sites.recents.isEmpty {
+      if app.sites.read.value != nil, app.sites.running.isEmpty, app.sites.stopped.isEmpty {
         ContentUnavailableView(
           "No sites running", systemImage: "globe",
           description: Text(
             "Dev servers Visor finds on its computer show here. Type an address to open any other site."))
-      } else {
-        ResourceStatus(resource: app.sites.read, failure: "Can't read the sites")
       }
     }
     .task { await app.sites.load(app.client) }
@@ -58,6 +58,56 @@ struct SitesView: View {
         Button("New page", systemImage: "plus") { app.openNewPage() }.tint(Palette.text)
       }
     }
+  }
+
+  // Only the sites opened lately, which never include an API or another Visor, show without an answer.
+  private var unreachable: some View {
+    Section {
+      Button {
+        Task { await app.sites.load(app.client) }
+      } label: {
+        HStack {
+          Label("Couldn't reach Visor", systemImage: "exclamationmark.triangle").foregroundStyle(Palette.muted)
+          Spacer()
+          Text("Retry").foregroundStyle(Palette.accent)
+        }
+        .font(.subheadline)
+      }
+      .accessibilityLabel("Couldn't reach Visor, Retry")
+    }
+    .listRowBackground(Palette.panel)
+  }
+
+  private var recent: some View {
+    let removable = app.sites.removable
+
+    return Section {
+      ForEach(app.sites.stopped) { site in
+        SiteLink(site: site, running: false)
+          .swipeActions {
+            if removable.contains(site.id) {
+              Button("Remove", systemImage: "trash", role: .destructive) { app.sites.forget(site) }.tint(Palette.red)
+            }
+          }
+      }
+    } header: {
+      HStack {
+        Text("Recently open")
+        Spacer()
+
+        if app.sites.stopped.contains(where: { removable.contains($0.id) }) {
+          Button("Clear") { clearing = true }
+            .buttonStyle(.borderless)
+            .tint(Palette.accent)
+            .confirmationDialog("Clear the sites opened lately?", isPresented: $clearing, titleVisibility: .visible) {
+              Button("Clear", role: .destructive) { app.sites.forget() }
+            } message: {
+              Text("Sites a conversation started still show while Visor lists them.")
+            }
+        }
+      }
+    }
+    .listRowBackground(Palette.panel)
   }
 
   private func openTyped() {
@@ -88,6 +138,20 @@ private struct SiteLink: View {
   }
 }
 
+/// The list on its way: a section shaped like the sites', at their rows' height.
+struct SitesGhost: View {
+  var body: some View {
+    Section {
+      ForEach(Array(GhostSamples.sites.enumerated()), id: \.offset) { index, site in
+        SiteRow(site: site, running: true).ghostRow(index, label: "Loading sites")
+      }
+    } header: {
+      Text("Running now").ghost()
+    }
+    .listRowBackground(Palette.panel)
+  }
+}
+
 /// A site as the lists show it: whether it runs, its title, and its conversation and own address.
 struct SiteRow: View {
   let site: Site
@@ -109,10 +173,12 @@ struct SiteRow: View {
     }
   }
 
+  // The address only once: an untitled site's row already goes by it.
   private var detail: String {
     let local = URL(string: site.localUrl).map { ($0.host() ?? "") + ($0.port.map { ":\($0)" } ?? "") }
 
-    return [site.owner?.label, local ?? site.localUrl].compactMap(\.self).joined(separator: " · ")
+    return [site.owner?.label, local ?? site.localUrl].compactMap(\.self).filter { $0 != site.shownTitle }
+      .joined(separator: " · ")
   }
 }
 

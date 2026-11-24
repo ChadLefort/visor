@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { LOOPBACK_HOSTS } from './network';
+
 /**
  * A web server on the owner's computer. `address` is where a phone opens it while it runs, at a port
  * Visor mirrors on its network name or a phone mode client's own; `localUrl` is its address on the
@@ -41,3 +43,52 @@ export const SitesSchema = z.object({
   apis: z.array(z.string()),
   origins: z.record(z.string(), z.url({ protocol: /^https?$/ })),
 });
+
+/**
+ * A site's id, from any of its addresses: its proxy name, or `localhost-<port>` for one on a port,
+ * so it can stand as a hostname.
+ */
+export const siteId = (address: string) => {
+  const url = URL.parse(address);
+
+  if (!url) return undefined;
+
+  return LOOPBACK_HOSTS.includes(url.hostname)
+    ? `localhost-${url.port || (url.protocol === 'https:' ? 443 : 80)}`
+    : url.hostname;
+};
+
+/** The title every Visor's page has, an agent's demo or another checkout's backend too. */
+export const VISOR_TITLE = 'Visor';
+
+const isPrivateIPv4 = (host: string) => {
+  const parts = host.split('.');
+
+  if (parts.length !== 4 || !parts.every((part) => /^\d+$/.test(part))) return false;
+
+  const [first, second] = parts.map(Number);
+
+  return (
+    first === 10 ||
+    (first === 172 && second >= 16 && second <= 31) ||
+    (first === 192 && second === 168) ||
+    (first === 169 && second === 254)
+  );
+};
+
+// This computer or a name or private address on its network, where another Visor would run.
+const isLocalHost = (host: string) =>
+  LOOPBACK_HOSTS.includes(host) ||
+  host.endsWith('.localhost') ||
+  host.endsWith('.local') ||
+  isPrivateIPv4(host);
+
+/**
+ * Whether a page looks like another Visor's: titled Visor at a local or private network address. The
+ * server also asks it for Visor's app manifest; a phone keeps only what it saw.
+ */
+export const isVisorPage = (title: string, address: string) => {
+  const host = URL.parse(address)?.hostname.toLowerCase();
+
+  return title === VISOR_TITLE && host !== undefined && isLocalHost(host);
+};

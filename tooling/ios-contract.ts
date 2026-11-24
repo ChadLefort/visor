@@ -70,6 +70,7 @@ import {
   SUGGESTED,
 } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
+import { VISOR_TITLE } from '@visor/shared/sites';
 import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/snooze';
 import { VOICE_MARKER } from '@visor/shared/speech';
@@ -181,15 +182,19 @@ const heartbeat = () => ({
   defaults: HEARTBEAT_DEFAULTS,
 });
 
+// Each tool's catalogue entry, with only what the app shows.
+const tools = () =>
+  Object.fromEntries(
+    Object.entries(TOOL_CATALOG).map(([name, info]) => [
+      name,
+      Object.fromEntries(Object.entries(info).filter(([key]) => SHOWN.includes(key))),
+    ]),
+  );
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
-      tools: Object.fromEntries(
-        Object.entries(TOOL_CATALOG).map(([name, info]) => [
-          name,
-          Object.fromEntries(Object.entries(info).filter(([key]) => SHOWN.includes(key))),
-        ]),
-      ),
+      tools: tools(),
       renamed: Object.fromEntries(SAVED_TOOL_NAMES),
       sentinel: sentinel(),
       providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
@@ -217,6 +222,7 @@ export const iosContract = () =>
       // The usage and context rings' colour thresholds.
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
       visorService: VISOR_SERVICE,
+      visorTitle: VISOR_TITLE,
       themes: BUILT_IN_THEMES.map((theme) => ({
         id: theme.id,
         name: theme.name,

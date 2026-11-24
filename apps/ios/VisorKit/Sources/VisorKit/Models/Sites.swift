@@ -84,6 +84,24 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
 }
 
 extension Site {
+  /// The id Visor gives the site at `address`: its proxy name, or `localhost-<port>` for one on a
+  /// port, `siteId` in packages/shared/src/sites.ts.
+  public static func id(of address: String) -> String? {
+    guard let url = URL(string: address), let host = url.host()?.lowercased() else { return nil }
+
+    return loopback.contains(host) ? "localhost-\(url.port ?? (url.scheme == "https" ? 443 : 80))" : host
+  }
+
+  /// Whether its page looks like another Visor's, an agent's demo say: titled Visor at a local or
+  /// private network address, `isVisorPage` in packages/shared/src/sites.ts.
+  public var isVisor: Bool {
+    guard title == Contract.shared.visorTitle, let host = URL(string: localUrl)?.host()?.lowercased() else {
+      return false
+    }
+
+    return Self.loopback.contains(host) || host.hasSuffix(".localhost") || SiteLoadFailure.isLocal(host)
+  }
+
   /// What a row calls it: its page's title, or its host where it has none.
   public var shownTitle: String {
     guard title.isEmpty else { return title }
@@ -189,6 +207,61 @@ extension VisorClient {
   }
 }
 
+/// What Visor knew a site the phone opened to be: a site to open again, an API, or another Visor.
+public enum SiteKind: String, Codable, Sendable {
+  case app, api, visor
+
+  /// What `site` is by Visor's answer. Without one only another Visor is known, by its page.
+  public static func of(_ site: Site, in list: SiteList?) -> SiteKind? {
+    if site.isVisor { return .visor }
+
+    guard let list else { return nil }
+
+    let ids = [site.id] + (Site.id(of: site.localUrl).map { [$0] } ?? [])
+
+    return ids.contains(where: list.apis.contains) ? .api : .app
+  }
+}
+
+/// A site this iPhone opened, with what Visor knew it to be; no kind until an answer said.
+public struct RecentSite: Codable, Sendable, Hashable, Identifiable {
+  public let site: Site
+  public let kind: SiteKind?
+
+  public var id: String { site.id }
+
+  public init(site: Site, kind: SiteKind?) {
+    self.site = site
+    self.kind = kind
+  }
+
+  // Saved beside the site's own fields, so a list saved before kinds still reads.
+  enum CodingKeys: String, CodingKey { case kind }
+
+  public init(from decoder: any Decoder) throws {
+    site = try Site(from: decoder)
+    kind = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(SiteKind.self, forKey: .kind)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    try site.encode(to: encoder)
+
+    var container = encoder.container(keyedBy: CodingKeys.self)
+
+    try container.encodeIfPresent(kind, forKey: .kind)
+  }
+
+  // An API or another Visor stays hidden, even once Visor no longer knows it.
+  fileprivate func known(as kind: SiteKind?) -> SiteKind? {
+    self.kind == .api || self.kind == .visor ? self.kind : kind ?? self.kind
+  }
+}
+
+extension [RecentSite] {
+  /// The ones to list: those Visor knew as sites, never an API, another Visor, or one not yet known.
+  public var apps: [Site] { filter { $0.kind == .app }.map(\.site) }
+}
+
 /// The sites this iPhone opened lately, newest first, each as it was last seen.
 public struct SiteRecents {
   static let limit = 20
@@ -202,19 +275,36 @@ public struct SiteRecents {
   }
 
   // A list this build can't read starts again empty; the next site opened saves over it.
-  public func load() -> [Site] {
-    defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([Site].self, from: $0) } ?? []
+  public func load() -> [RecentSite] {
+    defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([RecentSite].self, from: $0) } ?? []
+  }
+
+  /// Puts `site` first as `kind`, which may be nil before Visor answers.
+  @discardableResult
+  public func remember(_ site: Site, as kind: SiteKind?) -> [RecentSite] {
+    let saved = load()
+    let known = saved.first { $0.id == site.id }.map { $0.known(as: kind) } ?? kind
+
+    return save([RecentSite(site: site, kind: known)] + saved.filter { $0.id != site.id })
+  }
+
+  /// Gives each site the kind `list` says, so the ones it knows as APIs or other Visors go for good.
+  @discardableResult
+  public func classify(with list: SiteList) -> [RecentSite] {
+    save(load().map { RecentSite(site: $0.site, kind: $0.known(as: SiteKind.of($0.site, in: list))) })
   }
 
   @discardableResult
-  public func remember(_ site: Site) -> [Site] {
-    let sites = Array(([site] + load().filter { $0.id != site.id }).prefix(Self.limit))
-
-    // Strings, URLs and flags always encode.
-    if let data = try? JSONEncoder().encode(sites) { defaults.set(data, forKey: key) }
-
-    return sites
-  }
+  public func forget(_ id: String) -> [RecentSite] { save(load().filter { $0.id != id }) }
 
   public func forget() { defaults.removeObject(forKey: key) }
+
+  private func save(_ sites: [RecentSite]) -> [RecentSite] {
+    let kept = Array(sites.prefix(Self.limit))
+
+    // Strings, URLs and flags always encode.
+    if let data = try? JSONEncoder().encode(kept) { defaults.set(data, forKey: key) }
+
+    return kept
+  }
 }

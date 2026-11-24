@@ -5049,6 +5049,7 @@
     }
   },
   "visorService": "_visor._tcp",
+  "visorTitle": "Visor",
   "themes": [
     {
       "id": "one-dark",

@@ -9,6 +9,8 @@ enum Demo {
   static let server = environment["VISOR_SERVER"] ?? "http://127.0.0.1:3142"
   /// `VISOR_WRITABLE_DEMO=1` says the demo is the tests' own, so the tests that write may run.
   static let writable = environment["VISOR_WRITABLE_DEMO"] == "1"
+  /// `VISOR_SLOW_SITES=1` says the demo answers the site list late, with `--slow-sites`.
+  static let slowSites = environment["VISOR_SLOW_SITES"] == "1"
   /// The folder `shot` saves screenshots in, which also turns on the screenshot walk.
   static let shots = environment["VISOR_SHOTS"]
 }

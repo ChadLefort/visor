@@ -1,11 +1,12 @@
 import { getLogger } from '@logtape/logtape';
 import { conversationsOf } from '@visor/shared/dashboard';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
+import { siteId } from '@visor/shared/sites';
 import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '@/server/browser/dev-servers';
 
-import { apiIds, listSites, type ServiceKinds, shownServers, siteId } from './list';
+import { apiIds, listSites, type ServiceKinds, shownServers } from './list';
 import { type Mirror, openMirror, type SiteHost, type SiteOrigins } from './mirror';
 import { createSiteTickets } from './tickets';
 

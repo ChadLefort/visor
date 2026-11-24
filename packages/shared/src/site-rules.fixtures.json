@@ -1,0 +1,109 @@
+{
+  "ids": [
+    {
+      "address": "http://web.proj-12.shop.localhost/",
+      "id": "web.proj-12.shop.localhost"
+    },
+    {
+      "address": "http://api.proj-12.shop.localhost:8080/v1",
+      "id": "api.proj-12.shop.localhost"
+    },
+    {
+      "address": "http://127.0.0.1:5173",
+      "id": "localhost-5173"
+    },
+    {
+      "address": "http://[::1]:5173/",
+      "id": "localhost-5173"
+    },
+    {
+      "address": "https://localhost/",
+      "id": "localhost-443"
+    },
+    {
+      "address": "http://localhost/",
+      "id": "localhost-80"
+    },
+    {
+      "address": "https://qa.example.com/login",
+      "id": "qa.example.com"
+    }
+  ],
+  "visorPages": [
+    {
+      "title": "Visor",
+      "address": "http://localhost:3332/",
+      "visor": true
+    },
+    {
+      "title": "Visor",
+      "address": "http://127.0.0.1:3322/",
+      "visor": true
+    },
+    {
+      "title": "Visor",
+      "address": "http://[::1]:3142/",
+      "visor": true
+    },
+    {
+      "title": "Visor",
+      "address": "http://proxy.visor.localhost/",
+      "visor": true
+    },
+    {
+      "title": "Visor",
+      "address": "https://visor-lab.local:3141/",
+      "visor": true
+    },
+    {
+      "title": "Visor",
+      "address": "http://192.168.1.20:3322/",
+      "visor": true
+    },
+    {
+      "title": "Visor",
+      "address": "http://10.0.1.20:3141/",
+      "visor": true
+    },
+    {
+      "title": "Visor",
+      "address": "http://172.20.0.5:3141/",
+      "visor": true
+    },
+    {
+      "title": "Visor",
+      "address": "https://visor.example.com/",
+      "visor": false
+    },
+    {
+      "title": "Visor",
+      "address": "http://172.32.0.5:3141/",
+      "visor": false
+    },
+    {
+      "title": "Visor",
+      "address": "http://203.0.113.20/",
+      "visor": false
+    },
+    {
+      "title": "Visor",
+      "address": "http://169.254.10.20:3141/",
+      "visor": true
+    },
+    {
+      "title": "Visor docs",
+      "address": "http://localhost:4400/",
+      "visor": false
+    },
+    {
+      "title": "visor",
+      "address": "http://localhost:4400/",
+      "visor": false
+    },
+    {
+      "title": "",
+      "address": "http://localhost:3332/",
+      "visor": false
+    }
+  ]
+}

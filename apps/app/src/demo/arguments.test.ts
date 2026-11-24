@@ -35,6 +35,7 @@ test('reads the demo options, with 3142 as the default port', () => {
     port: 3142,
     now: undefined,
     clock: undefined,
+    slowSites: 0,
   });
   expect(
     demoArguments([
@@ -46,6 +47,8 @@ test('reads the demo options, with 3142 as the default port', () => {
       '--no-chrome',
       '--port',
       '3150',
+      '--slow-sites',
+      '4000',
     ]),
   ).toEqual({
     help: false,
@@ -58,6 +61,7 @@ test('reads the demo options, with 3142 as the default port', () => {
     port: 3150,
     now: undefined,
     clock: undefined,
+    slowSites: 4000,
   });
   expect(demoArguments(['--now', '2026-03-02T09:30:00Z']).now).toBe(
     Date.parse('2026-03-02T09:30:00Z'),
@@ -73,6 +77,8 @@ test('reads the demo options, with 3142 as the default port', () => {
   expect(() => demoArguments(['--port', 'abc'])).toThrow('The port must be a number');
   expect(() => demoArguments(['--port', '65536'])).toThrow('The port must be a number');
   expect(demoArguments(['--port', '0']).port).toBe(0);
+  expect(() => demoArguments(['--slow-sites', 'soon'])).toThrow('The site list delay must be');
+  expect(() => demoArguments(['--slow-sites', '1.5'])).toThrow('The site list delay must be');
 });
 
 test('help prints the usage and unknown flags fail with it, without starting a demo', async () => {

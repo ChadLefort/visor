@@ -169,12 +169,16 @@ private struct SiteStart: View {
 
   var body: some View {
     List {
-      if !app.sites.running.isEmpty {
-        Section("Running now") { rows(app.sites.running, running: true) }
-      }
+      if app.sites.read.loading {
+        SitesGhost()
+      } else {
+        if !app.sites.running.isEmpty {
+          Section("Running now") { rows(app.sites.running, running: true) }
+        }
 
-      if !app.sites.stopped.isEmpty {
-        Section("Recently open") { rows(app.sites.stopped, running: false) }
+        if !app.sites.stopped.isEmpty {
+          Section("Recently open") { rows(app.sites.stopped, running: false) }
+        }
       }
     }
     .listScreen()

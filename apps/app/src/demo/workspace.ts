@@ -431,7 +431,8 @@ export const demoRepositoryProvider: RepositoryProvider = async () => ({
 
 // Git worktrees without visor. The demo never starts dev servers.
 export const demoManagedCli = (): ManagedCli => ({
-  services: async () => [],
+  // The demo's dev servers' API, which the phone's site list leaves out.
+  services: async () => [{ id: 'chamber-api', kind: 'api', dependencies: [], setupFiles: [] }],
   prepare: async ({ sourceRepo, root, name, branch }) => {
     const workspace = join(root, name);
 

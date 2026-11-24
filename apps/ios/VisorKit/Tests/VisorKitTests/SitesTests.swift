@@ -146,19 +146,123 @@ func refusesWhatIsNotAWebAddress(_ text: String) {
 }
 
 @Test func recentsKeepTheNewestFirstOnceEach() throws {
-  let defaults = try #require(UserDefaults(suiteName: "sites-\(UUID().uuidString)"))
-  let recents = SiteRecents(defaults: defaults, key: "recents")
+  let recents = try freshRecents()
   let sites = (0..<(SiteRecents.limit + 2)).compactMap { Site.typed("site\($0).example.com") }
 
-  for site in sites { recents.remember(site) }
+  for site in sites { recents.remember(site, as: .app) }
 
-  recents.remember(sites[5])
+  recents.remember(sites[5], as: .app)
 
-  let kept = recents.load()
+  let kept = recents.load().apps
 
   #expect(kept.count == SiteRecents.limit)
   #expect(kept.first == sites[5])
   #expect(kept.filter { $0 == sites[5] }.count == 1)
   #expect(kept[1] == sites.last)
   #expect(!kept.contains(sites[0]))
+}
+
+private func freshRecents() throws -> SiteRecents {
+  SiteRecents(defaults: try #require(UserDefaults(suiteName: "sites-\(UUID().uuidString)")), key: "recents")
+}
+
+private struct SiteRules: Decodable {
+  struct Id: Decodable { let address, id: String }
+  struct VisorPage: Decodable {
+    let title, address: String
+    let visor: Bool
+  }
+
+  let ids: [Id]
+  let visorPages: [VisorPage]
+}
+
+// The server reads the same cases in packages/shared/src/sites.test.ts.
+@Test func knowsASiteByItsAddressAndAnotherVisorByItsPageAsTheServerDoes() throws {
+  let rules = try sharedFixture("packages/shared/src/site-rules.fixtures.json", as: SiteRules.self)
+
+  for rule in rules.ids { #expect(Site.id(of: rule.address) == rule.id, "\(rule.address)") }
+
+  for page in rules.visorPages {
+    let site = Site(id: page.address, title: page.title, address: nil, localUrl: page.address, running: false)
+
+    #expect(site.isVisor == page.visor, "\(page.title) at \(page.address)")
+  }
+}
+
+// What an iPhone saved before kinds: an API opened by its address, as a link opens one Visor doesn't
+// list, two agents' demos, and two sites.
+private let savedBeforeKinds = #"""
+  [
+    {"id":"http://api.proj-12.shop.localhost/","title":"api.proj-12.shop.localhost","address":"http://api.proj-12.shop.localhost/","localUrl":"http://api.proj-12.shop.localhost/","running":false},
+    {"id":"http://localhost:3332/","title":"Visor","address":"http://localhost:3332/","localUrl":"http://localhost:3332/","running":false},
+    {"id":"http://192.168.1.20:3322/","title":"Visor","address":"http://192.168.1.20:3322/","localUrl":"http://192.168.1.20:3322/","running":false},
+    {"id":"localhost-4400","title":"Aperture docs","localUrl":"http://localhost:4400/","running":false},
+    {"id":"https://visor.example.com/","title":"Visor","address":"https://visor.example.com/","localUrl":"https://visor.example.com/","running":false}
+  ]
+  """#
+
+@Test func recentsSavedBeforeKindsShowOnlyOnceVisorSaysWhatTheyAre() throws {
+  let defaults = try #require(UserDefaults(suiteName: "sites-\(UUID().uuidString)"))
+  let recents = SiteRecents(defaults: defaults, key: "recents")
+  let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
+
+  defaults.set(Data(savedBeforeKinds.utf8), forKey: "recents")
+
+  // Read, but none known yet, so a failed answer lists none of them.
+  #expect(recents.load().count == 5)
+  #expect(recents.load().apps.isEmpty)
+
+  let shown = recents.classify(with: list).apps.map(\.id)
+
+  #expect(shown == ["localhost-4400", "https://visor.example.com/"])
+  #expect(recents.load().apps.map(\.id) == shown)
+}
+
+@Test func anAPIOrAnotherVisorStaysHiddenOnceKnownEvenWhenVisorForgetsIt() throws {
+  let recents = try freshRecents()
+  let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
+  let forgotten = try JSONDecoder().decode(SiteList.self, from: Data(#"{"sites":[]}"#.utf8))
+  let api = try #require(Site.typed("http://api.proj-9.shop.localhost/orders"))
+  let demo = try #require(Site.typed("localhost:3332")).titled("Visor")
+
+  #expect(SiteKind.of(api, in: list) == .api)
+  #expect(SiteKind.of(api, in: nil) == nil)
+  #expect(SiteKind.of(demo, in: nil) == .visor)
+
+  recents.remember(api, as: SiteKind.of(api, in: list))
+  recents.remember(demo, as: SiteKind.of(demo, in: nil))
+  recents.classify(with: forgotten)
+  recents.remember(api, as: SiteKind.of(api, in: forgotten))
+
+  #expect(recents.load().apps.isEmpty)
+  #expect(recents.load().map(\.kind) == [.api, .visor])
+}
+
+@Test func aSiteOpenedBeforeVisorAnswersShowsOnceItDoes() throws {
+  let recents = try freshRecents()
+  let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
+  let docs = try #require(Site.typed("localhost:4400"))
+
+  recents.remember(docs, as: SiteKind.of(docs, in: nil))
+  #expect(recents.load().apps.isEmpty)
+
+  // A title arriving without an answer keeps what an earlier answer said.
+  recents.classify(with: list)
+  recents.remember(docs.titled("Aperture docs"), as: nil)
+
+  #expect(recents.load().apps.map(\.shownTitle) == ["Aperture docs"])
+}
+
+@Test func forgetsOneRecentOrAll() throws {
+  let recents = try freshRecents()
+  let sites = ["a.example.com", "b.example.com"].compactMap(Site.typed)
+
+  for site in sites { recents.remember(site, as: .app) }
+
+  #expect(recents.forget(sites[1].id).apps == [sites[0]])
+
+  recents.forget()
+
+  #expect(recents.load().isEmpty)
 }

@@ -27,6 +27,8 @@ Options:
   --clock TIME   Run the demo's clock from this ISO time, and seed around it.
   --linked       Link a stand-in second Visor, GLaDOS, that hand-offs report back from.
   --no-jira      Leave Jira intake off, so nothing polls in the background.
+  --slow-sites MS
+                 Answer the phone's site list MS milliseconds late, to see it load.
   -h, --help     Show this help.`;
 
 const isoTime = (value: string | undefined) => {
@@ -51,6 +53,7 @@ export const demoArguments = (args: string[]) => {
       linked: { type: 'boolean' },
       'no-jira': { type: 'boolean' },
       'no-chrome': { type: 'boolean' },
+      'slow-sites': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
     },
     invalid: 'Invalid demo options.',
@@ -64,6 +67,11 @@ export const demoArguments = (args: string[]) => {
   if (port !== 0 && !PortSchema.safeParse(port).success)
     throw new Error('The port must be a number from 0 to 65535.');
 
+  const slowSites = Number(values['slow-sites'] ?? 0);
+
+  if (!Number.isInteger(slowSites) || slowSites < 0)
+    throw new Error('The site list delay must be a whole number of milliseconds.');
+
   return {
     help: false,
     open: !values['no-open'],
@@ -75,5 +83,6 @@ export const demoArguments = (args: string[]) => {
     port,
     now: isoTime(values.now),
     clock: isoTime(values.clock),
+    slowSites,
   } as const;
 };

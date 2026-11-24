@@ -3,6 +3,7 @@
 // checked over HTTP.
 
 import { PROXY_DASHBOARD_HOST, proxyRouteService } from '@visor/shared/managed-services';
+import { isVisorPage, VISOR_TITLE } from '@visor/shared/sites';
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import * as z from 'zod/mini';
 
@@ -142,15 +143,21 @@ const describePage = async (response: Response, url: string, signal: AbortSignal
   return { url, title: pageTitle(html), ...(loads ? { icon } : {}) };
 };
 
-const VisorManifestSchema = z.object({ name: z.literal('Visor'), short_name: z.literal('Visor') });
+const VisorManifestSchema = z.object({
+  name: z.literal(VISOR_TITLE),
+  short_name: z.literal(VISOR_TITLE),
+});
 
 /**
  * Another Visor on this machine, like an agent's demo or a backend built from another checkout,
- * which isn't a site of the owner's: its page is titled Visor, and it answers with Visor's app
+ * which isn't a site of the owner's: its page looks like one, and it answers with Visor's app
  * manifest, which every Visor serves before anyone signs in. The title alone could be anyone's.
  */
-const isVisor = async (title: string, ask: (path: string) => Promise<Response>) => {
-  if (title !== 'Visor') return false;
+const isVisor = async (
+  { url, title }: { url: string; title: string },
+  ask: (path: string) => Promise<Response>,
+) => {
+  if (!isVisorPage(title, url)) return false;
 
   try {
     const response = await ask('/manifest.webmanifest');
@@ -193,7 +200,7 @@ export const probePort = async (
 
     const page = await describePage(response, `http://localhost:${port}/`, signal);
 
-    if (await isVisor(page.title, ask)) return undefined;
+    if (await isVisor(page, ask)) return undefined;
 
     return { port, command, ...page };
   } catch {
@@ -353,8 +360,7 @@ export const probeRoute = async (
 
     const page = await describePage(response, `http://${host}/`, signal);
 
-    if (await isVisor(page.title, (path) => askProxy(host, path, signal, request)))
-      return undefined;
+    if (await isVisor(page, (path) => askProxy(host, path, signal, request))) return undefined;
 
     return { port: 80, command: 'traefik', ...(service ? { service } : {}), ...page };
   } catch {

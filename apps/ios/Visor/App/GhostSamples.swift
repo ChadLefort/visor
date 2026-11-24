@@ -20,6 +20,12 @@ enum GhostSamples {
   /// A line of text as long as a row's title.
   static func line(_ index: Int) -> String { summaries[index % summaries.count] }
 
+  static let sites: [Site] = ["Bookshop", "Shop on the phone", "Chamber board"].enumerated().map { index, title in
+    Site(
+      id: "ghost-\(index)", title: title, address: URL(string: "http://localhost"),
+      localUrl: "http://localhost:\(5173 + index)/", running: true)
+  }
+
   static let tickets: [Ticket] = decode(
     summaries.enumerated().map { index, summary in
       let kind = index.isMultiple(of: 3) ? "coding" : "chat"

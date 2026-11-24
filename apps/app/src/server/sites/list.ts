@@ -1,23 +1,8 @@
 import type { ManagedService } from '@visor/shared/managed-services';
-import { LOOPBACK_HOSTS } from '@visor/shared/network';
-import type { Site } from '@visor/shared/sites';
+import { type Site, siteId } from '@visor/shared/sites';
 import type { Ticket } from '@visor/shared/types';
 
 import type { DevServer } from '@/server/browser/dev-servers';
-
-/**
- * A site's id, from any of its addresses: its proxy name, or `localhost-<port>` for one on a port,
- * so it can stand as a hostname.
- */
-export const siteId = (address: string) => {
-  const url = URL.parse(address);
-
-  if (!url) return undefined;
-
-  return LOOPBACK_HOSTS.includes(url.hostname)
-    ? `localhost-${url.port || (url.protocol === 'https:' ? 443 : 80)}`
-    : url.hostname;
-};
 
 const portOf = (address: string) => Number(URL.parse(address)?.port);
 

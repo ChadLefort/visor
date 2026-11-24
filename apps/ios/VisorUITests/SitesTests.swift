@@ -144,6 +144,78 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
   }
 
+  // Until Visor answers, the list is a ghost of its rows, not the sites opened lately on their own.
+  // Then it lists the sites without the demo's API, and never another Visor opened by its address.
+  func testListLoadsAsAGhostAndNeverShowsAnAPIOrAnotherVisor() throws {
+    try XCTSkipUnless(Demo.slowSites, "It needs a demo started with --slow-sites and TEST_RUNNER_VISOR_SLOW_SITES=1.")
+    visit("visor://browser")
+
+    XCTAssertTrue(labelled("Loading sites").waitForExistence(timeout: 10))
+    XCTAssertFalse(app.staticTexts["Recently open"].exists)
+    shot("browser-list-loading")
+
+    XCTAssertTrue(row("Enrichment Center").waitForExistence(timeout: 30))
+    XCTAssertFalse(row("Chamber API").exists)
+    shot("browser-list-loaded")
+
+    open(Demo.server)
+    // The page's title, Visor, comes with its first content.
+    XCTAssertTrue(waitUntil(timeout: 20) { self.page.staticTexts.count > 0 })
+    app.navigationBars.buttons.firstMatch.tap()
+
+    XCTAssertTrue(row("Enrichment Center").waitForExistence(timeout: 10))
+    XCTAssertFalse(row("Visor").exists)
+    XCTAssertFalse(row(try XCTUnwrap(URL(string: Demo.server)?.host())).exists)
+  }
+
+  // A site opened lately goes with a swipe, and Clear takes them all once asked.
+  func testRemovesSitesOpenedLately() {
+    visit("visor://browser")
+    XCTAssertTrue(row("Enrichment Center").waitForExistence(timeout: 30))
+
+    open("http://localhost:9/")
+    app.navigationBars.buttons.firstMatch.tap()
+
+    let recent = row("localhost")
+
+    XCTAssertTrue(recent.waitForExistence(timeout: 10))
+    recent.swipeLeft()
+    shot("browser-list-swipe")
+    app.buttons["Remove"].tap()
+    XCTAssertTrue(waitUntil { !recent.exists })
+
+    open("http://localhost:9/")
+    app.navigationBars.buttons.firstMatch.tap()
+    XCTAssertTrue(recent.waitForExistence(timeout: 10))
+
+    let header = app.buttons["Clear"]
+    let headerFrame = header.frame
+
+    header.tap()
+
+    // The dialog's Clear, beside the header's.
+    let clears = app.buttons.matching(NSPredicate(format: "label == 'Clear'"))
+    let confirm = { clears.allElementsBoundByIndex.first { $0.frame != headerFrame } }
+
+    XCTAssertTrue(waitUntil { confirm()?.isHittable == true })
+    shot("browser-list-clear")
+    confirm()?.tap()
+    XCTAssertTrue(waitUntil { !recent.exists })
+  }
+
+  private func row(_ title: String) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(title),")).firstMatch
+  }
+
+  private func open(_ address: String) {
+    let field = app.textFields["Address"]
+
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    field.tap()
+    field.typeText("\(address)\n")
+    XCTAssertTrue(app.textFields["Address"].waitForNonExistence(timeout: 10))
+  }
+
   // The page writes what it read under a heading of its own.
   private func reading(_ heading: String) -> String {
     let labels = page.staticTexts.allElementsBoundByIndex.map { $0.label }
