@@ -142,8 +142,9 @@ const respond = (written: string[], method: string, payload: Payload, sparse: bo
     case TERMINAL.process:
       return { foreground: { cwd: '/work/visor' } };
     case 'session.new_split':
-    case 'session.new_window':
       return sparse ? { revision: 2 } : { block_ids: [NEW], split_ids: [], revision: 2 };
+    case 'session.new_window':
+      return sparse ? { revision: 2 } : { window_id: 'window:3', block_ids: [NEW], revision: 2 };
     case 'client.action':
       return payload.action === 'session_new_numbered'
         ? { client_actions: [{ action: 'session.select', args: { session_id: OTHER_SESSION } }] }
@@ -159,9 +160,9 @@ const respond = (written: string[], method: string, payload: Payload, sparse: bo
   }
 };
 
-type Recorded = { written: string[]; calls: Call[]; sparse: boolean };
+type Recorded = { written: string[]; calls: Call[]; sparse: boolean; failing?: string };
 
-const control = (socket: Socket, raw: string, { written, calls, sparse }: Recorded) => {
+const control = (socket: Socket, raw: string, { written, calls, sparse, failing }: Recorded) => {
   const message = JSON.parse(raw);
 
   if (message.type === 'hello')
@@ -174,6 +175,15 @@ const control = (socket: Socket, raw: string, { written, calls, sparse }: Record
   const { session_id } = message.payload ?? {};
 
   if (message.method === 'session.attach') socket.data.attached.add(session_id);
+
+  if (message.method === failing)
+    return socket.send(
+      JSON.stringify({
+        type: 'response',
+        id: message.id,
+        error: { code: 'internal', message: 'fixture failure' },
+      }),
+    );
 
   // Rex shows a session only to a connection attached to it.
   if (message.method === 'session.view' && !socket.data.attached.has(session_id))
@@ -207,8 +217,14 @@ const data = (socket: Socket, raw: Uint8Array) => {
   );
 };
 
-/** A stand-in Rex server on a temporary socket: one session with one shell that prints hello. */
-export const rexFixture = async ({ sparse = false } = {}) => {
+/**
+ * A stand-in Rex server on a temporary socket: one session with one shell that prints hello.
+ * `failing` names a method it refuses.
+ */
+export const rexFixture = async ({
+  sparse = false,
+  failing,
+}: { sparse?: boolean; failing?: string } = {}) => {
   const folder = await mkdtemp(join(tmpdir(), 'rex-fixture-'));
   const socket = join(folder, 'server.sock');
   const written: string[] = [];
@@ -231,7 +247,7 @@ export const rexFixture = async ({ sparse = false } = {}) => {
       message: (ws, raw) => {
         if (ws.data.path === DATA.path)
           data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
-        else control(ws, String(raw), { written, calls, sparse });
+        else control(ws, String(raw), { written, calls, sparse, failing });
       },
     },
   });

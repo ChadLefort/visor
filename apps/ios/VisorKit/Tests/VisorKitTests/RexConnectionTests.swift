@@ -82,6 +82,13 @@ private func action(_ body: JSONValue) throws -> RexAction {
   case "close-window": return .closeWindow(try #require(body["window"]?.string))
   case "rename-window":
     return .renameWindow(try #require(body["window"]?.string), label: try #require(body["label"]?.string))
+  case "move-pane":
+    let side = try #require(body["side"]?.string)
+
+    return .movePane(
+      try #require(body["block"]?.string), onto: try #require(body["target"]?.string),
+      side: try #require(RexDropSide(rawValue: side)))
+  case "break-out": return .breakOut(try #require(body["block"]?.string))
   default: return .command(try #require(RexCommand(rawValue: name)))
   }
 }

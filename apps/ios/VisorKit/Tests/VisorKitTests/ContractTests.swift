@@ -104,6 +104,8 @@ private func inkCases() throws -> InkCases {
   let carrying: [RexAction] = [
     .goToTab(1), .popup("lazygit"), .newAgent(agent: "pi", place: .home), .closeSession, .renameSession("work"),
     .closeWindow("window:1"), .renameWindow("window:1", label: "build"),
+    .movePane("block:a", onto: "block:b", side: .left),
+    .breakOut("block:a"),
   ]
   let names = RexCommand.allCases.map { RexAction.command($0).name } + carrying.map(\.name)
 

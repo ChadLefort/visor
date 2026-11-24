@@ -4875,6 +4875,8 @@
       "rename-session",
       "close-window",
       "rename-window",
+      "move-pane",
+      "break-out",
       "new-agent"
     ],
     "fromPalette": {

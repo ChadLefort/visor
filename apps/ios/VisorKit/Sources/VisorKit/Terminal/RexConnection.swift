@@ -145,6 +145,10 @@ public enum RexAction: Sendable, Equatable {
   case closeWindow(String)
   /// A new name for a window, by its id.
   case renameWindow(String, label: String)
+  /// A pane moves into a split beside another, on the side of it the pane was dropped on.
+  case movePane(String, onto: String, side: RexDropSide)
+  /// A pane leaves its tab's split for a tab of its own.
+  case breakOut(String)
 
   /// Its name on the wire.
   public var name: String {
@@ -157,6 +161,8 @@ public enum RexAction: Sendable, Equatable {
     case .renameSession: "rename-session"
     case .closeWindow: "close-window"
     case .renameWindow: "rename-window"
+    case .movePane: "move-pane"
+    case .breakOut: "break-out"
     }
   }
 
@@ -179,6 +185,8 @@ public enum RexAction: Sendable, Equatable {
       var place: AgentPlace?
       var window: String?
       var label: String?
+      var target: String?
+      var side: RexDropSide?
     }
 
     switch self {
@@ -190,8 +198,16 @@ public enum RexAction: Sendable, Equatable {
     case .renameSession(let label): return Request(action: name, label: label)
     case .closeWindow(let window): return Request(action: name, window: window)
     case .renameWindow(let window, let label): return Request(action: name, window: window, label: label)
+    case .movePane(let pane, let target, let side):
+      return Request(action: name, block: pane, target: target, side: side)
+    case .breakOut(let pane): return Request(action: name, block: pane)
     }
   }
+}
+
+/// The side of a pane another is dropped on, which the dropped one takes in their split.
+public enum RexDropSide: String, Encodable, Sendable, CaseIterable {
+  case left, right, top, bottom
 }
 
 /// The actions that take nothing but the pane on screen, in the order the snippets panel shows them.

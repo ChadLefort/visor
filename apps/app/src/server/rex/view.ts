@@ -141,6 +141,32 @@ export const windowOf = (view: View, block: string) =>
     ),
   );
 
+/**
+ * Where a block sits in its window's layout: the split it's one side of, named by a block on the
+ * other side as `session.move_block` takes an anchor. None for a block alone in its layer.
+ */
+export const placeOf = (window: Window, block: string) => {
+  const find = (value: unknown): Place | undefined => {
+    const split = node(value)?.split;
+
+    if (!split) return undefined;
+
+    for (const side of ['before', 'after'] as const) {
+      const other = side === 'before' ? split.after : split.before;
+      const anchor = side === 'before' ? leaves(other)[0]?.block : leaves(other).at(-1)?.block;
+
+      if (node(split[side])?.block_id === block && anchor)
+        return { anchor, direction: split.direction, side, ratio: split.ratio };
+    }
+
+    return find(split.before) ?? find(split.after);
+  };
+
+  return (window.layers ?? []).map((layer) => find(layer.layout)).find(Boolean);
+};
+
+type Place = { anchor: string; direction: string; side: 'before' | 'after'; ratio: number };
+
 /** How many panes a node spans across a direction, so each gets an even share. */
 const span = (value: unknown, direction: string): number => {
   const at = node(value);

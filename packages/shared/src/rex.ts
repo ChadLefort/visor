@@ -91,6 +91,15 @@ export const RexActionSchema = z.discriminatedUnion('action', [
   /** A window goes, with every pane in it. */
   z.object({ action: z.literal('close-window'), window }),
   z.object({ action: z.literal('rename-window'), window, label }),
+  /** A pane moves into a split beside `target`, on the side of it the pane was dropped on. */
+  z.object({
+    action: z.literal('move-pane'),
+    block: RexBlockIdSchema,
+    target: RexBlockIdSchema,
+    side: z.enum(['left', 'right', 'top', 'bottom']),
+  }),
+  /** A pane leaves its tab's split for a tab of its own. */
+  z.object({ action: z.literal('break-out'), block: RexBlockIdSchema }),
   /** The agent a new tab runs, and where it starts; `here` is where the pane is working. */
   z.object({
     action: z.literal('new-agent'),

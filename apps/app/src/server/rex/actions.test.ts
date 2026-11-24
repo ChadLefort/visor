@@ -174,3 +174,91 @@ test('renames a session, and closes it on a connection attached to it, leaving n
   expect(methods.lastIndexOf('session.attach')).toBeLessThan(methods.indexOf('session.destroy'));
   expect(rex.called('session.destroy')).toEqual([{ session_id: rex.session }]);
 });
+
+test('moves a pane into a split on the side of the pane it was dropped on', async () => {
+  await using rex = await rexFixture();
+  const bridge = createRexBridge(rex.socket);
+
+  expect(
+    await bridge.act(rex.session, {
+      action: 'move-pane',
+      block: rex.tab,
+      target: rex.block,
+      side: 'top',
+    }),
+  ).toEqual({ focus: { session: rex.session, block: rex.tab } });
+  await bridge.act(rex.session, {
+    action: 'move-pane',
+    block: rex.tab,
+    target: rex.block,
+    side: 'right',
+  });
+
+  expect(rex.called('session.move_block')).toEqual([
+    {
+      session_id: rex.session,
+      block_id: rex.tab,
+      anchor_block_id: rex.block,
+      direction: 'vertical',
+      side: 'before',
+    },
+    expect.objectContaining({ direction: 'horizontal', side: 'after' }),
+  ]);
+});
+
+test('breaks a pane out to its own tab through a stand-in shell that then closes', async () => {
+  await using rex = await rexFixture();
+
+  expect(
+    await createRexBridge(rex.socket).act(rex.session, { action: 'break-out', block: rex.beside }),
+  ).toEqual({ focus: { session: rex.session, block: rex.beside } });
+  expect(rex.called('session.new_window')).toEqual([expect.objectContaining({ focus: false })]);
+  expect(rex.called('session.move_block')).toEqual([
+    { session_id: rex.session, block_id: rex.beside, anchor_block_id: rex.created },
+  ]);
+  expect(rex.called('block.close')).toEqual([{ session_id: rex.session, block_id: rex.created }]);
+});
+
+test('leaves a pane that is already alone in its tab where it is', async () => {
+  await using rex = await rexFixture();
+
+  await createRexBridge(rex.socket).act(rex.session, { action: 'break-out', block: rex.tab });
+
+  expect(rex.called('session.new_window')).toEqual([]);
+});
+
+test('puts the pane back and closes the new tab when the stand-in shell won’t close', async () => {
+  await using rex = await rexFixture({ failing: 'block.close' });
+
+  await expect(
+    createRexBridge(rex.socket).act(rex.session, { action: 'break-out', block: rex.beside }),
+  ).rejects.toThrow('fixture failure');
+
+  expect(rex.called('session.move_block')).toEqual([
+    expect.objectContaining({ block_id: rex.beside, anchor_block_id: rex.created }),
+    {
+      session_id: rex.session,
+      block_id: rex.beside,
+      anchor_block_id: rex.block,
+      direction: 'horizontal',
+      side: 'after',
+      ratio: 0.7,
+    },
+  ]);
+  expect(rex.called('session.close_window')).toEqual([
+    { session_id: rex.session, window_id: 'window:3' },
+  ]);
+});
+
+test('closes the new tab when the pane can’t move into it', async () => {
+  await using rex = await rexFixture({ failing: 'session.move_block' });
+
+  await expect(
+    createRexBridge(rex.socket).act(rex.session, { action: 'break-out', block: rex.beside }),
+  ).rejects.toThrow('fixture failure');
+
+  expect(rex.called('session.close_window')).toEqual([
+    { session_id: rex.session, window_id: 'window:3' },
+  ]);
+  expect(rex.called('block.close')).toEqual([]);
+});

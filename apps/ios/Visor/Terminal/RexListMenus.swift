@@ -119,6 +119,10 @@ private struct RexWindowMenu: ViewModifier {
           }
         }
 
+        if window.panes.count == 1, let only = window.panes.first {
+          Section { RexMoveItems(pane: RexPaneDrag(session: session.id, block: only.id), session: session) }
+        }
+
         Section {
           Button("Close window", systemImage: RexCommand.close.symbol, role: .destructive) {
             app.rexAct("Couldn't close the window", session: session.id, .closeWindow(window.id))

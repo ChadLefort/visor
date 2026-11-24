@@ -4,9 +4,9 @@ import * as z from 'zod/mini';
 
 import type { AgentLaunch } from '@/server/terminals/agents';
 
-import { AnySchema, callTerminal, type RexControl, rexFailure } from './control';
+import { AnySchema, callTerminal, type RexControl, RexError, rexFailure } from './control';
 import { TERMINAL } from './protocol';
-import { balanced, focusedOf, ViewSchema, windowOf } from './view';
+import { balanced, focusedOf, placeOf, ViewSchema, windowOf } from './view';
 
 const logger = getLogger(['visor', 'rex']);
 
@@ -18,6 +18,11 @@ const ProcessSchema = z.object({
 const blockIds = z.optional(z.nullable(z.array(z.nullable(z.string()))));
 
 const CreatedSchema = z.object({ block_ids: blockIds });
+
+const WindowCreatedSchema = z.object({
+  window_id: z.optional(z.nullable(z.string())),
+  block_ids: blockIds,
+});
 
 const SessionCreatedSchema = z.object({
   session_id: z.string(),
@@ -197,6 +202,88 @@ const configAction = async (
   return focusedNow({ ...context, session: target });
 };
 
+/** How a drop on a side of a pane divides it, as `session.move_block` takes it. */
+const SIDES = {
+  left: { direction: 'horizontal', side: 'before' },
+  right: { direction: 'horizontal', side: 'after' },
+  top: { direction: 'vertical', side: 'before' },
+  bottom: { direction: 'vertical', side: 'after' },
+} as const;
+
+type Beside = { direction?: string; side?: 'before' | 'after'; ratio?: number };
+
+const moveBeside = (context: Context, block: string, anchor: string, beside: Beside = {}) =>
+  context.control.call(
+    'session.move_block',
+    { session_id: context.session, block_id: block, anchor_block_id: anchor, ...beside },
+    AnySchema,
+  );
+
+/** Runs an undo after a failed step, which can only say it failed too: the step's error is the one told. */
+const undo = async (what: string, step: () => Promise<unknown>) => {
+  await step().catch((error: unknown) => {
+    logger.warn('A Rex pane move failed, and so did undoing it ({what}): {code}', {
+      what,
+      code: rexFailure(error).code,
+    });
+  });
+};
+
+/**
+ * A pane in a split becomes a tab of its own. Rex has no server call for it (Rex.app's own action
+ * isn't on a headless server), so a stand-in shell holds a new tab while the pane moves in beside
+ * it, then closes. A failed step undoes the ones before it.
+ */
+const breakOut = async (context: Context, block: string) => {
+  const from = windowOf(await view(context), block);
+  const place = from ? placeOf(from, block) : undefined;
+
+  if (!place) return focus(context.session, block);
+
+  const { window_id, block_ids } = await context.control.call(
+    'session.new_window',
+    { session_id: context.session, layout: shell(), focus: false },
+    WindowCreatedSchema,
+  );
+
+  const standIn = block_ids?.[0];
+
+  const closeTab = () =>
+    context.control.call(
+      'session.close_window',
+      { session_id: context.session, window_id },
+      AnySchema,
+    );
+
+  try {
+    if (!standIn) throw new RexError('unexpected', "Rex didn't name the new tab's shell.");
+
+    await moveBeside(context, block, standIn);
+  } catch (error) {
+    if (window_id) await undo('closing the new tab', closeTab);
+
+    throw error;
+  }
+
+  try {
+    await onBlock(context, 'block.close', standIn);
+  } catch (error) {
+    await undo('moving the pane back', () =>
+      moveBeside(context, block, place.anchor, {
+        direction: place.direction,
+        side: place.side,
+        ratio: place.ratio,
+      }),
+    );
+
+    if (window_id) await undo('closing the new tab', closeTab);
+
+    throw error;
+  }
+
+  return focus(context.session, block);
+};
+
 type ActionOf<N extends RexActionName> = Extract<RexAction, { action: N }>;
 
 type Entry<N extends RexActionName> = {
@@ -306,6 +393,14 @@ export const REX_ACTIONS: { [N in RexActionName]: Entry<N> } = {
       return focusedNow(context);
     },
   },
+  'move-pane': {
+    run: async (context, { block, target, side }) => {
+      await moveBeside(context, block, target, SIDES[side]);
+
+      return focus(context.session, block);
+    },
+  },
+  'break-out': { run: (context, { block }) => breakOut(context, block) },
   'new-agent': {
     run: (context, { block }, launch) =>
       launch ? newAgentTab(context, block, launch) : Promise.resolve(focus(context.session, block)),

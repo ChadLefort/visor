@@ -19,6 +19,8 @@ test('refuses an action without the field it needs', () => {
     { action: 'new-agent', place: { kind: 'home' } },
     { action: 'format-disk' },
     { action: 'close-window' },
+    { action: 'move-pane', block, target: block, side: 'middle' },
+    { action: 'break-out' },
     { action: 'close-window', window: 'session:1' },
     { action: 'rename-window', window: 'window:1' },
     { action: 'rename-session', label: 'x'.repeat(129) },
