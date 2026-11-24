@@ -109,9 +109,10 @@ final class ConversationTests: DemoTestCase {
 
     let send = app.buttons["Send"]
 
-    XCTAssertTrue(send.waitForExistence(timeout: 15))
+    // A reply another test started in this demo shows Stop until it's done.
+    XCTAssertTrue(send.waitForExistence(timeout: 60))
     send.tap()
-    XCTAssertTrue(app.staticTexts["build.log"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Open build.log"].waitForExistence(timeout: 10))
     shot("tour-file-chip")
   }
 

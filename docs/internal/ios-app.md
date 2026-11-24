@@ -25,6 +25,7 @@ UI tests (`apps/ios/VisorUITests`, one class per feature on `DemoTestCase`) run 
 - `TEST_RUNNER_VISOR_SERVER` names another Visor, and `TEST_RUNNER_VISOR_WRITABLE_DEMO=1` says it's the tests' own, so the writing tests run.
 - `TEST_RUNNER_VISOR_SHOTS=<folder>` saves every test's screenshots and runs `ScreenshotWalk`, a tool for the screens tests don't reach.
 - `TEST_RUNNER_VISOR_SIRI_TOUR=1` runs `SiriTour`, which needs a writable demo and iOS 27.2's `AppIntentsTesting` (weak linked, so it skips on older simulators).
+- `LinkedInstanceTests` need the demo started with `--linked`, which gives it a linked instance to switch to.
 - The share tests drive Safari's and Photos' share sheets, so open a page with `xcrun simctl openurl` and add a photo with `xcrun simctl addmedia` first. `OnDevice` runs only on a phone, against its owner's Visor.
 
 Keep Xcode's derived data outside the checkout while the demo runs, or its dev server reloads on every build.
