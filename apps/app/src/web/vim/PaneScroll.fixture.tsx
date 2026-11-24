@@ -13,15 +13,17 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router';
+import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import { Button } from '@visor/ui/controls';
 import { setKeybindings } from '@visor/ui/keys/keymap';
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
 import { Conversation } from '@/web/conversation/Conversation';
 import { setVimMode } from '@/web/keys/vim-preference';
 import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { DETAILS_LIMITS } from '@/web/preferences/sidebar-widths';
 import { DashboardSearchSchema } from '@/web/router/search';
 import { EvidencePanel } from '@/web/runs/RunDetails';
 import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
@@ -74,7 +76,17 @@ const Fixture = () => {
   useVimNavigation();
 
   return (
-    <div className="app-shell" data-app-shell>
+    // The details panel's width and limits, as the app shell sets them.
+    <div
+      className="app-shell"
+      data-app-shell
+      style={
+        {
+          '--run-details-width': `${SIDEBAR_LIMITS.details.default}px`,
+          ...DETAILS_LIMITS,
+        } as CSSProperties
+      }
+    >
       <aside style={{ width: 180, flexShrink: 0 }}>
         <nav {...{ [VIM.pane]: true }} {...{ [VIM.list]: true }}>
           <Button {...{ [VIM.item]: true }}>Chat one</Button>
