@@ -179,7 +179,7 @@ struct TerminalsView: View {
 }
 
 /// The corner radius of the list's cards, which a lifted row keeps.
-private let cardCorner: CGFloat = 22
+let cardCorner: CGFloat = 22
 
 /// A section of the terminal list: a heading over a rounded card of rows, with a line between rows.
 private struct TerminalCard<Content: View>: View {

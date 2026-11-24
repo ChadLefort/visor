@@ -246,13 +246,14 @@ private struct RexDropMark: View {
     GeometryReader { geometry in
       let area = area(in: geometry.size)
 
-      RoundedRectangle(cornerRadius: 10)
+      // Inset and concentric with the card, whose clip would cut a tighter corner on its first row.
+      RoundedRectangle(cornerRadius: cardCorner - dropInset)
         .fill(Palette.accent.opacity(0.22))
-        .stroke(Palette.accent, lineWidth: 1.5)
+        .strokeBorder(Palette.accent, lineWidth: 1.5)
         .frame(width: area.width, height: area.height)
         .offset(x: area.minX, y: area.minY)
     }
-    .padding(3)
+    .padding(dropInset)
     .overlay(alignment: Alignment(horizontal: clear, vertical: .center)) {
       Text(label)
         .font(.caption.weight(.semibold))
@@ -297,3 +298,6 @@ extension RexDropSide {
     }
   }
 }
+
+/// How far a drop mark sits inside its row.
+private let dropInset: CGFloat = 4
