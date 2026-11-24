@@ -100,7 +100,7 @@ test('the model picker', async ({ page }) => {
 
   const picker = page.getByRole('dialog', { name: 'Model' });
 
-  await expect(picker.getByRole('status')).toHaveText('4 of 4 models');
+  await expect(picker.getByRole('status')).toHaveText('6 of 6 models');
   await capturePart(picker, 'one-dark-model-picker.png');
 });
 

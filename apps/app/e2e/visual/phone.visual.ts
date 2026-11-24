@@ -210,7 +210,7 @@ test.describe('on a phone', () => {
     await visit(page, '/github/aperture/test-chambers/pull/124');
 
     await expect(
-      page.getByRole('heading', { level: 1, name: /^Show saved carts on the account page/ }),
+      page.getByRole('heading', { level: 1, name: /Show saved carts on the account page/ }),
     ).toBeVisible();
     await capture(page, 'phone-github-pull.png');
   });

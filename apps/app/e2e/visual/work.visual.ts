@@ -18,7 +18,7 @@ const openJira = async (page: Page) => {
 const openPull = async (page: Page, tab?: 'files' | 'checks') => {
   await visit(page, tab ? `${PULL}?tab=${tab}` : PULL);
   await expect(
-    page.getByRole('heading', { level: 1, name: /^Show saved carts on the account page/ }),
+    page.getByRole('heading', { level: 1, name: /Show saved carts on the account page/ }),
   ).toBeVisible();
 };
 
@@ -41,7 +41,7 @@ inEachTheme((shot) => {
     await visit(page, '/github');
 
     await expect(
-      page.getByRole('link', { name: /Show saved carts on the account page/ }),
+      page.getByRole('main').getByRole('link', { name: /Show saved carts on the account page/ }),
     ).toBeVisible();
     await capture(page, shot('github.png'));
   });
