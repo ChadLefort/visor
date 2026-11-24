@@ -1,5 +1,14 @@
 import type { GitAction } from '@visor/shared/git';
 import { Button, Input } from '@visor/ui/controls';
+import {
+  Cherry,
+  Combine,
+  FastForward,
+  GitCompareArrows,
+  GitMerge,
+  type LucideIcon,
+  Upload,
+} from 'lucide-react';
 import { type FC, useRef, useState } from 'react';
 import { Dialog, Form, Heading, Menu, MenuItem, Popover, TextField } from 'react-aria-components';
 
@@ -7,6 +16,15 @@ import { actionVerb, insteadOf } from './action-names';
 import { PreviewBody } from './GitDialogs';
 import type { PopoverState } from './graph-offers';
 import '@/web/runs/assets/toolbar.css';
+
+const ICONS: Partial<Record<GitAction['kind'], LucideIcon>> = {
+  rebase: GitCompareArrows,
+  merge: GitMerge,
+  'fast-forward': FastForward,
+  push: Upload,
+  'cherry-pick': Cherry,
+  rewrite: Combine,
+};
 
 type NameFormProps = { build: (name: string) => GitAction; choose: PopoverState['choose'] };
 
@@ -55,11 +73,19 @@ const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm }
           if (option) choose(option.action);
         }}
       >
-        {stage.options.map(({ label }, index) => (
-          <MenuItem key={label} id={index} textValue={label}>
-            {label}
-          </MenuItem>
-        ))}
+        {stage.options.map(({ label, detail, action }, index) => {
+          const Icon = ICONS[action.kind];
+
+          return (
+            <MenuItem key={label} id={index} textValue={label}>
+              {Icon ? <Icon size={14} aria-hidden="true" className="git-offer-icon" /> : <span />}
+              <span className="git-offer-option">
+                <span>{label}</span>
+                {detail && <span className="git-offer-detail">{detail}</span>}
+              </span>
+            </MenuItem>
+          );
+        })}
       </Menu>
     );
 

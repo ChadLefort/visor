@@ -8,6 +8,8 @@ import { GripVertical } from 'lucide-react';
 import {
   type CSSProperties,
   type FC,
+  lazy,
+  Suspense,
   use,
   useEffect,
   useEffectEvent,
@@ -39,13 +41,26 @@ import {
   type GraphOffer,
   pointOf,
 } from './graph-context';
-import { COMMIT_TYPE, type Dragged, joinDrops, reorderCommit } from './graph-drops';
+import { COMMIT_TYPE, type Dragged, joinDrops, reorderCommit, rowDrops } from './graph-drops';
 import { commitMenu } from './graph-menus';
-import { useGraphOffers } from './graph-offers';
+import { type PopoverState, useGraphOffers } from './graph-offers';
 import { type GraphVariant, ROW_HEIGHT, variantFilters } from './graph-variant';
-import { GraphActionPopover } from './GraphActionPopover';
 import { GraphCell } from './GraphCell';
 import { RowPills } from './Pill';
+
+// It only opens on a drop, so it stays out of the pages' first load.
+const GraphActionPopover = lazy(() =>
+  import('./GraphActionPopover').then(({ GraphActionPopover }) => ({
+    default: GraphActionPopover,
+  })),
+);
+
+const DropPopover: FC<{ state: PopoverState | undefined }> = ({ state }) =>
+  state ? (
+    <Suspense>
+      <GraphActionPopover state={state} />
+    </Suspense>
+  ) : null;
 
 const DAY = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 
@@ -88,11 +103,20 @@ const useGraphPages = (
 const rowElement = (key: unknown) =>
   document.querySelector(`.git-graph-row[data-key="${CSS.escape(String(key))}"]`);
 
-// The branch's own commits reorder or join by dragging one onto another; any commit drags onto a
-// branch's label to cherry-pick it there.
+// The branch's own commits reorder or join by dragging one onto another. Any row also drops on a
+// row with a branch, offering what its branch, or else its commit, would on that branch's label.
 const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue | undefined) => {
   const own = (id: unknown) => rows.some((row) => row.id === id && row.own);
   const moving = graph?.dragging?.type === 'commit' ? graph.dragging.id : undefined;
+
+  const branchDrop = (into: string) => {
+    const from = rows.find((row) => row.id === moving);
+    const target = rows.find((row) => row.id === into);
+
+    return from && target && graph
+      ? rowDrops(from, target, graph.status)
+      : { title: '', options: [] };
+  };
 
   return useDragAndDrop<GitGraphRow>({
     isDisabled: !graph,
@@ -119,7 +143,10 @@ const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue |
     onDragEnd: () => graph?.setDragging(undefined),
     acceptedDragTypes: [COMMIT_TYPE],
     getDropOperation: (target) =>
-      target.type === 'item' && own(target.key) && own(moving) && target.key !== moving
+      target.type === 'item' &&
+      target.key !== moving &&
+      ((own(target.key) && own(moving)) ||
+        (target.dropPosition === 'on' && branchDrop(String(target.key)).options.length > 0))
         ? 'move'
         : 'cancel',
     onReorder: ({ keys, target }) => {
@@ -142,12 +169,16 @@ const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue |
 
       if (!graph || !moving || target.dropPosition !== 'on' || moving === into) return;
 
-      const options = joinDrops(rows, graph.status, moving, into);
+      const joins = joinDrops(rows, graph.status, moving, into);
+      const branches = branchDrop(into);
+      const options = [...branches.options, ...joins];
 
       if (options.length)
         graph.offer({
           at: pointOf(rowElement(target.key)),
-          title: `Join ${moving.slice(0, 7)} into ${into.slice(0, 7)}`,
+          title: branches.options.length
+            ? branches.title
+            : `Join ${moving.slice(0, 7)} into ${into.slice(0, 7)}`,
           options,
         });
     },
@@ -438,7 +469,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
             +{hidden} {hidden === 1 ? 'branch' : 'branches'} folded into the last lane
           </p>
         )}
-        {context.popover && <GraphActionPopover state={context.popover} />}
+        <DropPopover state={context.popover} />
       </div>
     </GraphContext>
   );

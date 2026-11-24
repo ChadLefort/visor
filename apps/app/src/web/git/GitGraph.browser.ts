@@ -171,10 +171,11 @@ test('a branch dropped on another opens its actions beside the target, previews 
     name: 'TEST-431-add-greeting-banner onto TEST-433-sign-in-copy',
   });
 
+  // Each choice says what it does under its name.
   await expect(popover.getByRole('menuitem')).toHaveText([
-    'Rebase onto TEST-433-sign-in-copy',
-    'Merge into TEST-433-sign-in-copy',
-    'Fast-forward TEST-433-sign-in-copy',
+    /^Rebase onto TEST-433-sign-in-copyReplays this branch's commits on top of TEST-433/,
+    /^Merge into TEST-433-sign-in-copyAdds a merge commit to TEST-433/,
+    /^Fast-forward TEST-433-sign-in-copyMoves TEST-433-sign-in-copy up to TEST-431/,
   ]);
 
   const [at, opened] = await Promise.all([target.boundingBox(), popover.boundingBox()]);
@@ -201,6 +202,35 @@ test('a branch dropped on another opens its actions beside the target, previews 
       },
     ]);
   await expect(popover).toBeHidden();
+});
+
+test('a whole row dropped on a row with a branch offers what dropping its branch on that label would', async ({
+  page,
+  openFixture,
+}) => {
+  const { graph } = await openGraph(page, openFixture);
+
+  const rowWith = (name: string) =>
+    graph.locator('.git-graph-row', { has: page.locator(`.git-pill[title="${name}"]`) }).first();
+
+  const [start, end] = await Promise.all([
+    rowWith('TEST-431-add-greeting-banner').boundingBox(),
+    rowWith('TEST-433-sign-in-copy').boundingBox(),
+  ]);
+
+  if (!start || !end) throw new Error('The rows aren’t showing.');
+
+  // Pressed and let go well away from either label, at the target row's middle.
+  await page.mouse.move(start.x + start.width * 0.7, start.y + start.height / 2 - 4);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width * 0.7, end.y + end.height / 2, { steps: 6 });
+  await page.mouse.up();
+
+  await expect(
+    page
+      .getByRole('dialog', { name: 'TEST-431-add-greeting-banner onto TEST-433-sign-in-copy' })
+      .getByRole('menuitem'),
+  ).toHaveText([/^Rebase onto/, /^Merge into/, /^Fast-forward/]);
 });
 
 test('a commit dropped on a branch offers cherry-picking it, and a branch on a remote branch a push', async ({

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { GitGraphRow } from '@visor/shared/git';
 
 import { fixtureStatus } from './git-backend.fixture';
-import { joinCommit, pillDrops, reorderCommit } from './graph-drops';
+import { joinCommit, pillDrops, reorderCommit, rowDrops } from './graph-drops';
 
 const row = (id: string, own: boolean): GitGraphRow => ({
   id,
@@ -74,4 +74,27 @@ test('a tag, or a branch dropped on itself, takes no drop', () => {
 
   expect(pillDrops({ kind: 'tag', name: 'v2.4.0' }, dragged, status)).toEqual([]);
   expect(pillDrops({ kind: 'branch', name: 'main' }, dragged, status)).toEqual([]);
+});
+
+test("a row dropped on a row with a branch offers what its branch would on that branch's label", () => {
+  const status = fixtureStatus({ branch: 'TEST-431' });
+  const mine = { ...row('c', true), pills: [{ kind: 'branch', name: 'TEST-431' }] } as GitGraphRow;
+  const main = { ...row('main', false), pills: [{ kind: 'branch', name: 'main' }] } as GitGraphRow;
+  const drop = rowDrops(mine, main, status);
+
+  expect(drop.title).toBe('TEST-431 onto main');
+  expect(drop.options.map(({ action }) => action.kind)).toEqual([
+    'rebase',
+    'merge',
+    'fast-forward',
+  ]);
+});
+
+test('a row with no branch offers its commit, and a row with no branch takes nothing', () => {
+  const main = { ...row('main', false), pills: [{ kind: 'branch', name: 'main' }] } as GitGraphRow;
+
+  expect(rowDrops(row('b', true), main, status).options.map(({ action }) => action)).toEqual([
+    { kind: 'cherry-pick', commits: ['b'], onto: 'main' },
+  ]);
+  expect(rowDrops(main, row('b', true), status).options).toEqual([]);
 });

@@ -3,8 +3,8 @@ import type { GitAction, GitGraphRow, GitPill, GitStatus } from '@visor/shared/g
 export const COMMIT_TYPE = 'application/x-visor-git-commit';
 export const BRANCH_TYPE = 'application/x-visor-git-branch';
 
-/** An action a drop or a menu offers, with its label. */
-export type GraphOption = { label: string; action: GitAction };
+/** An action a drop or a menu offers, with its label and, for a drop, what it does in a line. */
+export type GraphOption = { label: string; detail?: string; action: GitAction };
 
 type Rewrite = Extract<GitAction, { kind: 'rewrite' }>;
 
@@ -71,6 +71,7 @@ export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): G
       ? [
           {
             label: `Push to ${remote}`,
+            detail: `Sends ${dragged.name} to ${remote}`,
             action: { kind: 'push', branch: dragged.name, remote, force: false },
           },
         ]
@@ -83,6 +84,7 @@ export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): G
     return [
       {
         label: `Cherry-pick onto ${pill.name}`,
+        detail: `Copies ${dragged.short} onto ${pill.name} as a new commit`,
         action: { kind: 'cherry-pick', commits: [dragged.id], onto: pill.name },
       },
     ];
@@ -94,19 +96,42 @@ export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): G
       ? [
           {
             label: `Rebase onto ${pill.name}`,
+            detail: `Replays this branch's commits on top of ${pill.name}`,
             action: { kind: 'rebase', onto: pill.name } as const,
           },
         ]
       : []),
     {
       label: `Merge into ${pill.name}`,
+      detail: `Adds a merge commit to ${pill.name}`,
       action: { kind: 'merge', branch: dragged.name, into: pill.name },
     },
     {
       label: `Fast-forward ${pill.name}`,
+      detail: `Moves ${pill.name} up to ${dragged.name}, if it hasn't moved on`,
       action: { kind: 'fast-forward', branch: pill.name, to: dragged.name },
     },
   ];
+};
+
+/**
+ * What dropping a whole row on another offers: what its branch, or else its commit, dropped on the
+ * other row's branch label would, so a drag needn't find the label itself.
+ */
+export const rowDrops = (moving: GitGraphRow, target: GitGraphRow, status: GitStatus) => {
+  const onto = target.pills.find((pill) => pill.kind === 'branch');
+  const branch = moving.pills.find((pill) => pill.kind === 'branch');
+
+  if (!onto || moving.id === target.id) return { title: '', options: [] };
+
+  const dragged: Dragged = branch
+    ? { type: 'branch', name: branch.name }
+    : { type: 'commit', id: moving.id, short: moving.short };
+
+  return {
+    title: `${branch?.name ?? moving.short} onto ${onto.name}`,
+    options: pillDrops(onto, dragged, status),
+  };
 };
 
 /** What one of the branch's own commits dropped on another offers. */
@@ -118,7 +143,15 @@ export const joinDrops = (
 ): GraphOption[] =>
   (
     [
-      ['Squash, keeping both messages', joinCommit(rows, status, moved, into, 'squash')],
-      ['Fix up, keeping only its message', joinCommit(rows, status, moved, into, 'fixup')],
+      [
+        'Squash, keeping both messages',
+        'Joins the two commits into one',
+        joinCommit(rows, status, moved, into, 'squash'),
+      ],
+      [
+        'Fix up, keeping only its message',
+        'Folds the change in, dropping its message',
+        joinCommit(rows, status, moved, into, 'fixup'),
+      ],
     ] as const
-  ).flatMap(([label, action]) => (action ? [{ label, action }] : []));
+  ).flatMap(([label, detail, action]) => (action ? [{ label, detail, action }] : []));
