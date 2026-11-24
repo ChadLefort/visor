@@ -18,5 +18,13 @@ export const ErrorReports: FC = () => {
     void applyErrorReports(data, client, router);
   }, [data, client, router]);
 
+  // Turning reports off unmounts this, which stops Sentry and the listeners on the spot.
+  useEffect(
+    () => () => {
+      void applyErrorReports(undefined, client, router);
+    },
+    [client, router],
+  );
+
   return null;
 };

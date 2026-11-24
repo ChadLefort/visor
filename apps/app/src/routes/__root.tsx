@@ -24,6 +24,7 @@ import { CommandPalette } from '@/web/commands/CommandPalette';
 import { PhoneHostContext, PhoneHostSearchSchema, usePhoneHost } from '@/web/commands/phone-host';
 import { useDesktopFrame, useDesktopMenu } from '@/web/commands/useDesktopMenu';
 import { BulkActions } from '@/web/conversation-actions/BulkActions';
+import { ErrorReportsGate } from '@/web/error-reports/ErrorReportsGate';
 import { InstanceFrame } from '@/web/instances/InstanceFrame';
 import { InstanceLinks } from '@/web/instances/InstanceLinks';
 import { useFrameInsets } from '@/web/instances/useFrameInsets';
@@ -57,11 +58,6 @@ import '@/web/shared/layout/assets/scrollbars.css';
 const Devtools = import.meta.env.DEV
   ? lazy(() => import('@/web/devtools/Devtools').then((module) => ({ default: module.Devtools })))
   : undefined;
-
-// Its chunk loads after the page does, and fetches the SDK only once the server says reports are on.
-const ErrorReports = lazy(() =>
-  import('@/web/error-reports/ErrorReports').then((module) => ({ default: module.ErrorReports })),
-);
 
 // End-to-end tests wait for this before they click: effects run once React has hydrated the page.
 const markHydrated = () => {
@@ -97,11 +93,7 @@ const RootPage = () => {
         <TooltipInset value={tooltipInset}>
           <QueryClientProvider client={queryClient}>
             <ExtensionReceiver />
-            <ClientOnly>
-              <Suspense>
-                <ErrorReports />
-              </Suspense>
-            </ClientOnly>
+            <ErrorReportsGate />
             <ContextMenuProvider desktop={desktop}>
               {/* At the root so Settings, outside the workspace, walks history the same way. */}
               <DesktopHistory />

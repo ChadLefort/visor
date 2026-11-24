@@ -115,7 +115,7 @@ test('expected failures are dropped and the rest are scrubbed before sending', a
   expect(send(new TypeError('Failed to fetch'))).toBeNull();
   expect(send(new Error('Failed to fetch dynamically imported module: /assets/x.js'))).toBeNull();
   expect(send(new ApiError('Server error', 500))).toEqual({
-    exception: { values: [{ value: "open '~'" }] },
+    exception: { values: [{ value: 'open <text>' }] },
   });
   expect(send('a rejection that was not an Error')).not.toBeNull();
 });
