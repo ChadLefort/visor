@@ -1,4 +1,4 @@
-import { type QueryState, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
@@ -123,20 +123,7 @@ const HistoryBody: FC<PanelBodyProps> = ({
   </>
 );
 
-const POLL_MS = 4000;
-
-const FAILING_POLL_MS = 30_000;
-
-// A poll of a read with nothing to show puts the skeleton back over its error, so a status that
-// never loaded waits for Try again; one that has loaded polls slowly while it fails.
-const statusPoll = (state: QueryState<GitStatus>) => {
-  if (!state.fetchFailureCount) return POLL_MS;
-
-  return state.data ? FAILING_POLL_MS : false;
-};
-
-const useGitStatus = (target: GitTarget) =>
-  useQuery({ ...statusQuery(target), refetchInterval: (query) => statusPoll(query.state) });
+const useGitStatus = (target: GitTarget) => useQuery(statusQuery(target));
 
 type GitTabProps = Omit<GitPanelProps, 'tab'> & { tab: GitPanelTab };
 

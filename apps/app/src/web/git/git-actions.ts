@@ -55,6 +55,8 @@ export const useGitActions = (target: GitTarget) => {
     else if (result.outcome === 'refused' && result.reason === 'confirm')
       void preview(request.action);
     else if (result.outcome === 'failed') toast.error(result.message, { detail: result.output });
+    // The panel's banner keeps the stop in view, so its toast passes rather than outlasting it.
+    else if (result.outcome === 'stopped') toast.info(result.message);
     else toast.warning(result.message);
   };
 
@@ -84,8 +86,9 @@ export const useGitActions = (target: GitTarget) => {
       const answer = await calls.preview(action);
 
       // A refusal with alternatives, like a pull whose branches diverged, offers them instead.
+      // Nothing failed: Git says why it won't, like a branch that already has it all.
       if (answer.refused && !answer.alternatives.length)
-        toast.error(answer.summary, { detail: answer.refused });
+        toast.info(answer.summary, { detail: answer.refused });
       else setAsking({ kind: 'preview', action, preview: answer });
     } catch (error) {
       toast.error("Couldn't check what it would do", { error });

@@ -114,10 +114,11 @@ export const rebase: Planner<Kind<'rebase'>> = async (context, action) => {
   const commits = await count(git, `${target}..HEAD`);
   const summary = `Rebase ${branch} (${plural(commits, 'commit')}) onto ${onto}`;
 
-  if (problem) return refuseReplay(action, summary, problem);
-
+  // Nothing to rebase comes first, so a dirty checkout isn't asked to stash for a rebase that's a no-op.
   if (await isAncestor(git, target, 'HEAD'))
     return refusal(summary, `${branch} already has everything on ${onto}.`);
+
+  if (problem) return refuseReplay(action, summary, problem);
 
   const lost = await pushedAmong(context, target);
 

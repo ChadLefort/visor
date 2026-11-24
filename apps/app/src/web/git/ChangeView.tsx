@@ -15,7 +15,7 @@ import { type Key, ToggleButtonGroup } from 'react-aria-components';
 import { ToolbarEnd } from '@/web/diff/toolbar-end';
 
 import { useGitActions } from './git-actions';
-import { fileDiffQuery, type GitSide } from './git-api';
+import { fileDiffQuery, type GitSide, statusQuery } from './git-api';
 import { GitDialogs } from './GitDialogs';
 import { HunkBones } from './GitViewBones';
 import { hunkPatches } from './hunk-patches';
@@ -29,10 +29,19 @@ type HunkBarProps = {
   side: GitSide;
   hunk: GitHunk;
   run: (action: GitAction) => unknown;
+  /** A file a merge or rebase stopped on, which resolves whole rather than a hunk at a time. */
+  conflicted: boolean;
 };
 
-const HunkBar: FC<HunkBarProps> = ({ path, side, hunk, run }) => {
+const HunkBar: FC<HunkBarProps> = ({ path, side, hunk, run, conflicted }) => {
   const selection = { path, hunk: hunk.id };
+
+  if (conflicted)
+    return (
+      <div className="git-hunk-bar">
+        <code>{hunk.header}</code>
+      </div>
+    );
 
   return (
     <div className="git-hunk-bar">
@@ -97,6 +106,7 @@ const SIDES: Record<GitSide, string> = { unstaged: 'Unstaged', staged: 'Staged' 
 const LAYOUTS: Record<Layout, string> = { unified: 'Unified', split: 'Side by side' };
 
 type ChangeBarProps = {
+  conflicted: boolean;
   path: string;
   side: GitSide;
   onSide: (side: GitSide) => void;
@@ -105,7 +115,15 @@ type ChangeBarProps = {
   run: (action: GitAction) => unknown;
 };
 
-const ChangeBar: FC<ChangeBarProps> = ({ path, side, onSide, layout, onLayout, run }) => (
+const ChangeBar: FC<ChangeBarProps> = ({
+  path,
+  side,
+  onSide,
+  layout,
+  onLayout,
+  run,
+  conflicted,
+}) => (
   <header className="git-view-bar" role="toolbar" aria-label="Diff">
     <span className="mono git-view-path" title={path}>
       {path}
@@ -121,7 +139,8 @@ const ChangeBar: FC<ChangeBarProps> = ({ path, side, onSide, layout, onLayout, r
         })
       }
     >
-      {side === 'unstaged' ? 'Stage file' : 'Unstage file'}
+      {/* Staging a file a merge or rebase stopped on tells Git it's resolved. */}
+      {conflicted ? 'Mark resolved' : side === 'unstaged' ? 'Stage file' : 'Unstage file'}
     </Button>
     {use(ToolbarEnd)}
   </header>
@@ -139,6 +158,13 @@ type ChangeViewProps = {
 /** One changed file's staged or unstaged diff, a hunk at a time, each staged, unstaged or discarded. */
 export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, hosted }) => {
   const diff = useQuery(fileDiffQuery(target, path, side));
+
+  const conflicted = Boolean(
+    useQuery(statusQuery(target)).data?.unstaged.some(
+      (file) => file.path === path && file.change === 'conflicted',
+    ),
+  );
+
   const actions = useGitActions(target);
   const [layout, setLayout] = useState<Layout>('unified');
   const syntax = useSyntaxTheme();
@@ -156,6 +182,7 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, ho
     <section className="git-change-view" aria-label={`${path}, ${side}`}>
       {!hosted && (
         <ChangeBar
+          conflicted={conflicted}
           path={path}
           side={side}
           onSide={onSide}
@@ -182,7 +209,13 @@ export const ChangeView: FC<ChangeViewProps> = ({ target, path, side, onSide, ho
           <WorkerSyntaxTheme />
           {diff.data?.hunks.map((hunk, index) => (
             <div key={hunk.id} className="git-hunk">
-              <HunkBar path={path} side={side} hunk={hunk} run={actions.run} />
+              <HunkBar
+                path={path}
+                side={side}
+                hunk={hunk}
+                run={actions.run}
+                conflicted={conflicted}
+              />
               {patches[index] && <PatchDiff patch={patches[index]} options={options} />}
             </div>
           ))}

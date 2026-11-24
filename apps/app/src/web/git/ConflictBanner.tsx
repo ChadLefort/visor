@@ -26,12 +26,14 @@ export const ConflictBanner: FC<ConflictBannerProps> = ({ operation, run, onAsk,
     <section className="git-conflict" aria-label="Conflicts">
       <p>
         <TriangleAlert size={15} aria-hidden="true" />
-        {VERBS[kind]}
-        {onto && <code> {onto}</code>}
-        {step && total ? ` (step ${step} of ${total})` : ''}
-        {count
-          ? ` stopped on ${count} ${count === 1 ? 'conflict' : 'conflicts'}. Resolve them, then continue.`
-          : ' is waiting to continue.'}
+        <span>
+          {VERBS[kind]}
+          {onto && <code> {onto}</code>}
+          {step && total ? ` (step ${step} of ${total})` : ''}
+          {count
+            ? ` stopped on ${count} ${count === 1 ? 'conflict' : 'conflicts'}. Resolve them, then continue.`
+            : ' is waiting to continue.'}
+        </span>
       </p>
       {count > 0 && (
         <ul>

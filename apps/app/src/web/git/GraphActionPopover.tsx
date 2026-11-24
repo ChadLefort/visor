@@ -3,7 +3,7 @@ import { Button, Input } from '@visor/ui/controls';
 import { type FC, useRef, useState } from 'react';
 import { Dialog, Form, Heading, Menu, MenuItem, Popover, TextField } from 'react-aria-components';
 
-import { actionVerb } from './action-names';
+import { actionVerb, insteadOf } from './action-names';
 import { PreviewBody } from './GitDialogs';
 import type { PopoverState } from './graph-offers';
 import '@/web/runs/assets/toolbar.css';
@@ -74,6 +74,7 @@ const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm }
 
   const { preview, action } = stage;
   const agent = stage.kind === 'agent';
+  const instead = agent ? undefined : insteadOf(preview);
 
   return (
     <>
@@ -88,14 +89,24 @@ const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm }
         <Button className="button button-quiet" onPress={close}>
           Cancel
         </Button>
-        <Button
-          className={preview.lost.length ? 'button button-danger' : 'button button-primary'}
-          isDisabled={Boolean(preview.refused)}
-          autoFocus
-          onPress={() => confirm(action, preview, agent)}
-        >
-          {agent ? 'Run anyway' : actionVerb(action)}
-        </Button>
+        {instead ? (
+          <Button
+            className="button button-primary"
+            autoFocus
+            onPress={() => choose(instead.action)}
+          >
+            {instead.label}
+          </Button>
+        ) : (
+          <Button
+            className={preview.lost.length ? 'button button-danger' : 'button button-primary'}
+            isDisabled={Boolean(preview.refused)}
+            autoFocus
+            onPress={() => confirm(action, preview, agent)}
+          >
+            {agent ? 'Run anyway' : actionVerb(action)}
+          </Button>
+        )}
       </div>
     </>
   );

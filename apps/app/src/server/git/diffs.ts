@@ -76,12 +76,18 @@ const readFilePatch = async (git: Git, path: string, side: 'staged' | 'unstaged'
     return result.stdout;
   }
 
+  // A file a merge or rebase stopped on has no plain diff against the index, only Git's combined
+  // one, so it reads against HEAD: the side checked out, then the conflict's markers as added.
+  const conflicted =
+    side === 'unstaged' && (await git.read(['ls-files', '--unmerged', '--', path])).length > 0;
+
   return git.read([
     ...overrides,
     'diff',
     ...PATCH,
     '--no-renames',
     ...(side === 'staged' ? ['--cached'] : []),
+    ...(conflicted ? ['HEAD'] : []),
     '--',
     path,
   ]);

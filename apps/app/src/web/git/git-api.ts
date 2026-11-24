@@ -42,11 +42,26 @@ const send = <T>(route: Route<T>, target: GitTarget, body: unknown) =>
 const gitKey = (target: GitTarget) =>
   ['git', 'key' in target ? `key:${target.key}` : `folder:${target.folder}`] as const;
 
+const POLL_MS = 4000;
+
+const FAILING_POLL_MS = 30_000;
+
+/**
+ * A checkout's status, read again every few seconds wherever it shows, so an agent's edits and an
+ * action from another view land everywhere. A poll of a read with nothing to show puts the skeleton
+ * back over its error, so a status that never loaded waits for Try again; one that has loaded polls
+ * slowly while it fails.
+ */
 export const statusQuery = (target: GitTarget) =>
   queryOptions({
     queryKey: [...gitKey(target), 'status'],
     queryFn: ({ signal }) => read(GIT_ROUTES.status, target, {}, signal),
     staleTime: 5000,
+    refetchInterval: ({ state }) => {
+      if (!state.fetchFailureCount) return POLL_MS;
+
+      return state.data ? FAILING_POLL_MS : false;
+    },
   });
 
 export type GitSide = (typeof GIT_SIDES)[number];

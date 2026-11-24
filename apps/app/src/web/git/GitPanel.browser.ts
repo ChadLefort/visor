@@ -85,8 +85,11 @@ test('a pull whose branches diverged offers the rebase and merge the server sugg
   const confirm = page.getByRole('alertdialog', { name: 'Pull?' });
 
   await expect(confirm.getByText(/have both moved on/)).toBeVisible();
-  await expect(confirm.getByRole('button', { name: 'Pull', exact: true })).toBeDisabled();
-  await expect(confirm.getByRole('button', { name: 'Rebase onto upstream' })).toBeVisible();
+  // Pull can't run, so what the server offers in its place is the next step.
+  await expect(confirm.getByRole('button', { name: 'Pull', exact: true })).toHaveCount(0);
+  await expect(confirm.getByRole('button', { name: 'Rebase onto upstream' })).toHaveClass(
+    /button-primary/,
+  );
 });
 
 test('j and k move through the history, and Enter opens a commit in its tab', async ({

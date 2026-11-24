@@ -313,8 +313,15 @@ button.git-pill:focus-visible {
 .git-preview-list ul {
   margin: var(--space-1) 0 0;
   padding-left: var(--space-4);
-  font-family: var(--mono);
+}
+
+.git-preview-list li.mono {
   font-size: var(--text-xs);
+}
+
+/* The dialog spaces its parts as its paragraphs are; the popover's own gap spaces them there. */
+.confirm-modal .git-preview-list {
+  margin-bottom: var(--space-4);
 }
 
 .git-preview-note {
@@ -664,8 +671,29 @@ button.git-pill:focus-visible {
 
 .git-conflict p {
   display: flex;
+  align-items: baseline;
   gap: var(--space-2);
   margin: 0 0 var(--space-2);
+}
+
+.git-conflict p > svg {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
+.git-conflict code {
+  overflow-wrap: anywhere;
+}
+
+/* Ask Visor on a row of its own over Continue and Abort, so the three never wrap unevenly. */
+.git-conflict-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.git-conflict-actions > :first-child:nth-last-child(3) {
+  grid-column: 1 / -1;
 }
 
 .git-conflict ul {

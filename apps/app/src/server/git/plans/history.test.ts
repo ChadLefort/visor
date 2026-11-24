@@ -37,6 +37,22 @@ const parted = async (conflicting: boolean) => {
   return { root, path, panel: gitPanel(join(root, 'passes')) };
 };
 
+test("a rebase onto a branch it already has says so, rather than asking to stash a checkout's changes first", async () => {
+  const { path } = await makeRepo({ 'shared.txt': 'start\n' });
+  const panel = gitPanel(join(path, '..', 'passes'));
+
+  gitAt(path, 'switch', '-q', '-c', 'feature');
+  await commitIn(path, 'Feature one', { 'feature.txt': '1\n' });
+  await writeIn(path, 'shared.txt', 'edited\n');
+
+  expect(await panel.git.preview({ folder: path }, { kind: 'rebase', onto: 'main' })).toMatchObject(
+    {
+      refused: 'feature already has everything on main.',
+      alternatives: [],
+    },
+  );
+});
+
 test('a rebase preview counts the commits and names what would conflict, then the rebase stops there', async () => {
   const { path, panel } = await parted(true);
   const folder = { folder: path };
@@ -61,6 +77,12 @@ test('a rebase preview counts the commits and names what would conflict, then th
   const status = await panel.git.status(folder);
 
   expect(status.operation).toMatchObject({ kind: 'rebase', onto: 'main', step: 2, total: 2 });
+
+  // The conflicted file reads against HEAD, its markers as added lines, in hunks that number.
+  const conflicted = await panel.git.file(folder, 'shared.txt', 'unstaged');
+
+  expect(conflicted.patch).toContain('+<<<<<<< ');
+  expect(conflicted.hunks).toEqual([expect.objectContaining({ oldStart: 1, newStart: 1 })]);
 
   const blocked = await panel.git.preview(folder, { kind: 'continue' });
 
