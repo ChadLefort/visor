@@ -106,7 +106,7 @@ test('expected failures are dropped and the rest are scrubbed before sending', a
 
   const send = (originalException: unknown) =>
     calls.inits[0]?.beforeSend(
-      { exception: { values: [{ value: "open '/Users/chad/notes.md'" }] }, user: { id: 1 } },
+      { exception: { values: [{ value: "open '/Users/person/notes.md'" }] }, user: { id: 1 } },
       { originalException },
     );
 

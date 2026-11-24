@@ -136,7 +136,7 @@ test('what Sentry would send is scrubbed first', async () => {
   await createErrorReporter().apply(reportingFor(true, ENV, sentry.load));
 
   const sent = sentry.calls.inits[0]?.beforeSend({
-    exception: { values: [{ value: "open '/Users/chad/notes.md'" }] },
+    exception: { values: [{ value: "open '/Users/person/notes.md'" }] },
     request: { url: 'http://localhost/api?q=1' },
     breadcrumbs: [{ message: 'typed words' }],
   });

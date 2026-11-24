@@ -7,12 +7,12 @@ const event = (): ReportEvent => ({
     values: [
       {
         value:
-          "ENOENT: no such file, open '/Users/chad/work/secret-plan.md' with token ghp_abcdefghijklmnopqrstuvwx",
+          "ENOENT: no such file, open '/Users/person/work/secret-plan.md' with token ghp_abcdefghijklmnopqrstuvwx",
         stacktrace: {
           frames: [
             {
-              filename: '/Users/chad/Applications/Visor/server.js',
-              abs_path: '/home/chad/visor/server.js',
+              filename: '/Users/person/Applications/Visor/server.js',
+              abs_path: '/home/person/visor/server.js',
               vars: { prompt: 'write my resignation' },
               pre_context: ['const secret = 1'],
               context_line: 'throw new Error(prompt)',
@@ -23,10 +23,10 @@ const event = (): ReportEvent => ({
       },
     ],
   },
-  contexts: { os: { name: 'macOS' }, device: { name: "Chad's Mac" }, runtime: { name: 'bun' } },
+  contexts: { os: { name: 'macOS' }, device: { name: "A person's Mac" }, runtime: { name: 'bun' } },
   request: { url: 'http://x/api?q=hello', headers: { cookie: 'session=1' } },
   user: { ip_address: '10.0.0.2' },
-  server_name: 'chads-macbook',
+  server_name: 'a-macbook',
   breadcrumbs: [{ message: 'user typed hello' }],
   extra: { chat: 'private words' },
 });
@@ -38,7 +38,7 @@ test('a report keeps the error and the system, and loses where the owner is and 
   expect(report).toContain('macOS');
 
   for (const leak of [
-    'chad',
+    'person',
     'secret-plan',
     'ghp_',
     'resignation',
@@ -48,7 +48,7 @@ test('a report keeps the error and the system, and loses where the owner is and 
     '10.0.0.2',
     'hello',
     'private words',
-    "Chad's Mac",
+    "A person's Mac",
   ])
     expect(report).not.toContain(leak);
 
@@ -56,7 +56,7 @@ test('a report keeps the error and the system, and loses where the owner is and 
 });
 
 test('Windows home folders are masked too', () => {
-  const scrubbed = scrubReport({ message: 'EPERM C:\\Users\\Chad\\Documents\\plan.txt' });
+  const scrubbed = scrubReport({ message: 'EPERM C:\\Users\\Person\\Documents\\plan.txt' });
 
   expect(scrubbed.message).toBe('EPERM ~');
 });
