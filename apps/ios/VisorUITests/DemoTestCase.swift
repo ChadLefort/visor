@@ -15,6 +15,7 @@ enum Demo {
   static let shots = environment["VISOR_SHOTS"]
 }
 
+@MainActor
 extension XCTestCase {
   /// Keeps a screenshot with the results, and in `VISOR_SHOTS` to compare with the design canvas.
   func shot(_ name: String) {
@@ -58,12 +59,13 @@ extension XCTestCase {
 
 /// A UI test against the demo: the app signs in to `Demo.server`, and system alerts asking for a
 /// permission get Allow.
+@MainActor
 class DemoTestCase: XCTestCase {
   var app: XCUIApplication!
 
   var springboard: XCUIApplication { XCUIApplication(bundleIdentifier: "com.apple.springboard") }
 
-  override func setUp() {
+  override func setUp() async throws {
     continueAfterFailure = false
     app = XCUIApplication()
     app.launchArguments = ["-VisorServer", Demo.server]

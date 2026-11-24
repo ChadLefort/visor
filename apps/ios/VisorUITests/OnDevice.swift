@@ -2,6 +2,7 @@ import XCTest
 
 /// Runs on the owner's phone against their own Visor, signed in as it is: opens a linked instance from
 /// the sidebar, then one of its rows. It only reads, and sends nothing.
+@MainActor
 final class OnDevice: XCTestCase {
   func testLinkedInstance() throws {
     try XCTSkipIf(

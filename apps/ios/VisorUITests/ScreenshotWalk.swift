@@ -5,8 +5,9 @@ import XCTest
 /// island, the Lock Screen and StandBy have nothing to wait on, and the demo's Quick Ask moves on by
 /// the clock, so those screens get fixed whiles.
 final class ScreenshotWalk: DemoTestCase {
-  override func setUpWithError() throws {
+  override func setUp() async throws {
     try XCTSkipIf(Demo.shots == nil, "The screenshot walk runs only with TEST_RUNNER_VISOR_SHOTS set to a folder.")
+    try await super.setUp()
   }
 
   private var island: XCUICoordinate { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025)) }

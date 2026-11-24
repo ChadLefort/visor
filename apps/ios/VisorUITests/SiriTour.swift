@@ -6,13 +6,13 @@ import XCTest
 /// intents. It runs only with `VISOR_SIRI_TOUR=1`, and since it starts a chat and approves a stage,
 /// against a demo of its own. AppIntentsTesting needs iOS 27.2, and it's weak linked so the bundle
 /// still loads on 27.0.
+@MainActor
 final class SiriTour: XCTestCase {
   private var visor: IntentDefinitions {
     IntentDefinitions(
       bundleIdentifier: String((Bundle(for: SiriTour.self).bundleIdentifier ?? "").dropLast(".uitests".count)))
   }
 
-  @MainActor
   override func setUp() async throws {
     continueAfterFailure = false
     try XCTSkipUnless(
