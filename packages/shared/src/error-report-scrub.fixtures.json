@@ -1,0 +1,54 @@
+[
+  {
+    "input": "ENOENT: no such file or directory, open '/Users/person/work/secret-plan.md'",
+    "output": "ENOENT: no such file or directory, open <text>"
+  },
+  {
+    "input": "Request to https://api.example.com/v1/items?token=abc&user=me#top failed with 502",
+    "output": "Request to <link> failed with 502"
+  },
+  {
+    "input": "Socket wss://visor-tower.local:4310/api/events closed",
+    "output": "Socket <link> closed"
+  },
+  {
+    "input": "GET /api/tickets/AP-1/events failed",
+    "output": "GET <path> failed"
+  },
+  {
+    "input": "fatal: not a git repository: src/server/foo.ts:12:3 and ./local/file and ../up/file and ~/notes.md",
+    "output": "fatal: not a git repository: <path>:12:3 and <path> and <path> and <path>"
+  },
+  {
+    "input": "Cannot read properties of undefined (reading 'name')",
+    "output": "Cannot read properties of undefined (reading <text>)"
+  },
+  {
+    "input": "Unexpected input near \"{\\\"password\\\": 1}\" in the body",
+    "output": "Unexpected input near <text> in the body"
+  },
+  {
+    "input": "stderr: error: pathspec `my branch` did not match; config.json is bad",
+    "output": "stderr: error: pathspec <text> did not match; <file> is bad"
+  },
+  {
+    "input": "Command failed: git push origin feature/x\nremote: denied",
+    "output": "Command failed: git push origin <path>\nremote: denied"
+  },
+  {
+    "input": "Bearer abcdefgh12345678 was rejected, HA_TOKEN=supersecret done, C:\\Users\\Me\\x.txt",
+    "output": "Bearer [REDACTED] was rejected, HA_TOKEN=[REDACTED] done, <path>"
+  },
+  {
+    "input": "can't open, don't care, it's fine",
+    "output": "can't open, don't care, it's fine"
+  },
+  {
+    "input": "value of foo.bar is undefined; version 1.2.3",
+    "output": "value of foo.bar is undefined; version 1.2.3"
+  },
+  {
+    "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  }
+]

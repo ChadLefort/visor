@@ -275,9 +275,9 @@ Appearance stays on this instance and follows the project in sidebar rows, cards
 
 Visor can send crash and error reports to Sentry (sentry.io) so bugs get found and fixed. It's off by default. Nothing loads or leaves your computer until you turn on **Send error reports** in Settings, Advanced. The switch saves the moment you flip it, and turning it off stops sending right away.
 
-A report has the error's message and stack trace, Visor's version and build, and your operating system, plus your browser for the web app.
+A report has the error's message, the stack trace, Visor's version and build, and your operating system, plus your browser for the web app. Visor takes file names, paths, links, quoted text and anything that looks like a secret out of the message, and cuts it to 200 characters. The stack trace names Visor's own code, with the folders it sits in and the address you reached Visor at left out.
 
-A report never has your code, file contents, prompts or chat messages. It never has file paths in your home folder, your IP address or who you are, usage analytics, session recordings or screenshots. Before a report leaves, Visor replaces home folder paths and anything that looks like a token or password, cuts long messages short and drops the request, the breadcrumbs and the machine's name.
+A report never has your code, file contents, prompts or chat messages. It never has paths to your files and folders, your IP address or who you are, usage analytics, session recordings or screenshots. Visor also drops the request, the breadcrumbs, the machine's name and any user from every report.
 
 Reports come from three places:
 
@@ -291,6 +291,6 @@ The backend decides, and the web app and the iPhone app ask it. On the iPhone th
 
 Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything but empty, `0` or `false` in the environment Visor runs in turns reports off whatever the switch says. Settings then shows the switch off and disabled, and names the variable. Add the line to your shell profile, like `export DO_NOT_TRACK=1` in `~/.zshrc`.
 
-The backend reads them when it starts. The Mac app starts it with [the environment from the last launch](/docs/settings/desktop/#your-shell-environment), so a variable you've just added applies from the next launch, or at once after you stop or restart the backend.
+The backend reads them once, when it starts, so a variable added while Visor runs counts from the next start. The Mac app starts it with [the environment from the last launch](/docs/settings/desktop/#your-shell-environment), so a variable you've just added applies from the next launch, or at once after you stop or restart the backend.
 
 A build made from source has no Sentry address, so Settings says reports are unavailable and nothing loads. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB` and `VISOR_SENTRY_DSN_IOS` to try reports against your own Sentry project. Release builds carry Visor's own addresses, and the same variables replace them.

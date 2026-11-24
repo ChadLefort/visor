@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import { type ReportEvent, scrubReport } from './error-report-scrub';
+import cases from './error-report-scrub.fixtures.json';
 
 const event = (): ReportEvent => ({
   exception: {
@@ -21,12 +22,16 @@ const event = (): ReportEvent => ({
           ],
         },
       },
+      {
+        value: 'Caused by: git said src/private/plan.ts is missing at https://x.example/a?q=hello',
+      },
     ],
   },
   contexts: { os: { name: 'macOS' }, device: { name: "A person's Mac" }, runtime: { name: 'bun' } },
   request: { url: 'http://x/api?q=hello', headers: { cookie: 'session=1' } },
   user: { ip_address: '10.0.0.2' },
   server_name: 'a-macbook',
+  transaction: '/chat/AP-123',
   breadcrumbs: [{ message: 'user typed hello' }],
   extra: { chat: 'private words' },
 });
@@ -40,6 +45,9 @@ test('a report keeps the error and the system, and loses where the owner is and 
   for (const leak of [
     'person',
     'secret-plan',
+    'private/plan',
+    'x.example',
+    'q=hello',
     'ghp_',
     'resignation',
     'const secret',
@@ -47,6 +55,7 @@ test('a report keeps the error and the system, and loses where the owner is and 
     'cookie',
     '10.0.0.2',
     'hello',
+    'AP-123',
     'private words',
     "A person's Mac",
   ])
@@ -55,12 +64,39 @@ test('a report keeps the error and the system, and loses where the owner is and 
   expect(report).toContain('~/…/server.js');
 });
 
-test('Windows home folders are masked too', () => {
-  const scrubbed = scrubReport({ message: 'EPERM C:\\Users\\Person\\Documents\\plan.txt' });
+test.each(cases)('a message reads the same on every client: $input', ({ input, output }) => {
+  const scrubbed = scrubReport({
+    message: input,
+    logentry: { message: input },
+    exception: { values: [{ value: input }, { value: input }] },
+  });
 
-  expect(scrubbed.message).toBe('EPERM ~');
+  expect(scrubbed.message).toBe(output);
+  expect(scrubbed.logentry?.message).toBe(output);
+  expect(scrubbed.exception?.values?.map(({ value }) => value)).toEqual([output, output]);
 });
 
-test('a long message is cut, so quoted content stays short', () => {
-  expect(scrubReport({ message: 'x'.repeat(5000) }).message).toHaveLength(500);
+test("a page's script is named by its path, not the address the owner reached Visor at", () => {
+  const frame = (filename: string) => ({ filename, abs_path: filename });
+
+  const scrubbed = scrubReport({
+    exception: {
+      values: [
+        {
+          stacktrace: {
+            frames: [
+              frame('http://192.168.1.20:4310/assets/index-abc.js?v=1'),
+              frame('https://visor-tower.local/assets/chat-def.js#top'),
+              frame('app:///server.js'),
+            ],
+          },
+        },
+      ],
+    },
+  });
+
+  expect(
+    scrubbed.exception?.values?.[0]?.stacktrace?.frames?.map(({ filename }) => filename),
+  ).toEqual(['/assets/index-abc.js', '/assets/chat-def.js', 'app:///server.js']);
+  expect(JSON.stringify(scrubbed)).not.toMatch(/192\.168|visor-tower/);
 });

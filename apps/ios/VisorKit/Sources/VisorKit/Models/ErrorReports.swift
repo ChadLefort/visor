@@ -40,6 +40,39 @@ public struct ErrorReportsStatus: Decodable, Sendable, Equatable {
   }
 }
 
+struct ReportScrubRules: Decodable, Sendable {
+  struct Rule: Decodable, Sendable {
+    let pattern: String
+    let replacement: String
+  }
+
+  let max: Int
+  let rules: [Rule]
+}
+
+/// An error's message as it may leave the phone: the rules the web and the backend run, from
+/// `contract.json`, so a report says the same thing whichever of them it came from.
+public enum ErrorReportScrub {
+  /// The message with quoted text, links, paths, file names and secrets taken out, cut short. A rule
+  /// that doesn't read leaves nothing of the message, since the alternative is sending it whole.
+  public static func message(_ text: String) -> String {
+    let scrub = Contract.shared.errorReportScrub
+    let rules = scrub.rules.compactMap { rule in Contract.regex(rule.pattern).map { ($0, rule.replacement) } }
+
+    guard rules.count == scrub.rules.count else { return "[message removed]" }
+
+    let scrubbed = rules.reduce(text) { text, rule in
+      text.replacing(rule.0) { match in
+        let group = match.output.count > 1 ? (match.output[1].substring.map(String.init) ?? "") : ""
+
+        return rule.1.replacingOccurrences(of: "$1", with: group)
+      }
+    }
+
+    return String(scrubbed.prefix(scrub.max))
+  }
+}
+
 extension VisorClient {
   public func errorReports() async throws -> ErrorReportsStatus { try await get("/api/error-reports") }
 }

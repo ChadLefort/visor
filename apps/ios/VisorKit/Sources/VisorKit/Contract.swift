@@ -50,6 +50,7 @@ struct Contract: Decodable, Sendable {
   let instanceIcons: [String]
   let notifications: NotificationButtons
   let savedImage: String
+  let errorReportScrub: ReportScrubRules
   let git: GitContract
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on

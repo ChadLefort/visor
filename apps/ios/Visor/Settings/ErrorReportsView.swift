@@ -9,14 +9,15 @@ struct ErrorReportsView: View {
   @State private var status = Resource<ErrorReportsStatus>()
 
   private static let contains = [
-    "The error message and stack trace",
+    "The error's message, with file names, paths, links, quoted text and secrets taken out",
+    "The stack trace, from Visor's own code",
     "Visor's version and build",
     "Your operating system",
   ]
 
   private static let neverContains = [
     "Your code, file contents, prompts or chat messages",
-    "File paths in your home folder",
+    "Paths to your files and folders",
     "Your IP address or who you are",
     "Usage analytics",
     "Session recordings or screenshots",
