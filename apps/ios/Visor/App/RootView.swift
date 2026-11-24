@@ -32,6 +32,7 @@ struct RootView: View {
         }
       }
     #endif
+    .overlay { LaunchHandoff() }
     .preferredColorScheme(ThemeStore.shared.theme.light ? .light : .dark)
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
