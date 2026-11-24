@@ -496,13 +496,6 @@ button.git-pill:focus-visible {
   margin: 0;
 }
 
-.git-branch-distances dt {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .git-branch-distances dd {
   flex-shrink: 0;
   margin: 0;
@@ -865,7 +858,8 @@ button.git-pill:focus-visible {
   font-size: var(--text-xs);
 }
 
-.git-view-path {
+.git-view-path,
+.git-branch-distances dt {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

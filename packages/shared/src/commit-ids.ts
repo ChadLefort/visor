@@ -1,11 +1,10 @@
 import * as z from 'zod/mini';
 
 /**
- * Where a message may name a commit: a whole word of 7 to 40 lowercase hex digits with a letter and
- * a digit in it, so years, counts and words like "defaced" aren't asked about.
+ * Where a message may name a commit: a whole word of 7 to 40 lowercase hex digits with a digit in
+ * it, so words like "defaced" aren't asked about. The checkout says which name a commit.
  */
-export const COMMIT_IN_TEXT =
-  /(?<![\w-])(?=[a-f0-9]*[a-f])(?=[a-f0-9]*[0-9])[a-f0-9]{7,40}(?![\w-])/g;
+export const COMMIT_IN_TEXT = /(?<![\w-])(?=[a-f0-9]*[0-9])[a-f0-9]{7,40}(?![\w-])/g;
 
 /** The ids a text may name, each once, in the order it names them. */
 export const commitCandidates = (text: string) => [...new Set(text.match(COMMIT_IN_TEXT) ?? [])];

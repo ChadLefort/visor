@@ -70,4 +70,6 @@ export const commitRefQuery = (conversation: string, hash: string) =>
     queryFn: () => resolveLater(conversation, hash),
     staleTime: Infinity,
     retry: false,
+    // A read that failed isn't asked again for each message that names the id.
+    retryOnMount: false,
   });
