@@ -239,14 +239,27 @@ it("carries each author's picture on the graph, the commit and the author list, 
   expect(picture.status).toBe(200);
   expect(picture.headers.get('content-type')).toBe('image/png');
   expect(picture.headers.get('cache-control')).toBe('private, max-age=86400');
+  expect(picture.headers.get('x-content-type-options')).toBe('nosniff');
   expect(new Uint8Array(await picture.arrayBuffer())).toEqual(PNG);
   expect(fetched).toEqual(['https://avatars.githubusercontent.com/u/5002?s=64']);
 });
 
-it('answers 404 for a picture that does not exist or a key that is no picture at all', async () => {
-  const { request } = await signedIn(async () => undefined);
+it('answers 404 without asking GitHub for a key that is no picture, and for one it does not have', async () => {
+  const fetched: string[] = [];
 
+  const { request } = await signedIn(async (url) => {
+    fetched.push(url);
+
+    return undefined;
+  });
+
+  for (const key of ['not-a-key', '..%2F..%2Fsecret', 'u0', 'U5001', 'l-', `u${'1'.repeat(13)}`])
+    expect((await request(`/api/git/avatar/${key}`)).status).toBe(404);
+
+  expect(fetched).toEqual([]);
+
+  // A key that could be a picture is asked for once, and a 404 is remembered for a while.
   expect((await request('/api/git/avatar/u5003')).status).toBe(404);
-  expect((await request('/api/git/avatar/not-a-key')).status).toBe(404);
-  expect((await request('/api/git/avatar/..%2F..%2Fsecret')).status).toBe(404);
+  expect((await request('/api/git/avatar/u5003')).status).toBe(404);
+  expect(fetched).toEqual(['https://avatars.githubusercontent.com/u/5003?s=64']);
 });

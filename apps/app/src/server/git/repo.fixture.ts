@@ -4,6 +4,8 @@ import { basename, dirname, join } from 'node:path';
 
 import type { GitAction, GitActionResult, GitTarget } from '@visor/shared/git';
 
+import { createMemorySecretRows } from '@/server/database/secret-rows';
+
 import { createMemoryAvatarRows } from './avatar-rows';
 import { createAvatars } from './avatars';
 import { createGit } from './service';
@@ -87,6 +89,7 @@ export const gitPanel = (passes: string, agents: string[] = []) => {
     // These folders have no GitHub behind them to ask who wrote a commit.
     avatars: createAvatars({
       rows: createMemoryAvatarRows(),
+      secret: createMemorySecretRows()('git-avatars'),
       github: async () => new Response(null, { status: 404 }),
       folder: join(dirname(passes), 'avatars'),
     }),

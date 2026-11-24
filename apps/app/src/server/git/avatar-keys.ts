@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 
 import { GIT_LANE_COLORS } from '@visor/shared/git';
 
@@ -47,9 +47,12 @@ export const keyOfAccount = (login: string, picture: string) => {
   return AVATAR_KEY.test(named) ? named : null;
 };
 
-/** Who an email is under in the cache and in monogram colours: its hash, never the email itself. */
-export const hashOf = (email: string) =>
-  createHash('sha256').update(email.trim().toLowerCase()).digest('hex');
+/**
+ * Who an email is under in the cache and in monogram colours: its HMAC under the profile's own
+ * secret, so a stored row can't be checked against a list of guessed emails, and never the email.
+ */
+export const hashOf = (secret: string, email: string) =>
+  createHmac('sha256', secret).update(email.trim().toLowerCase()).digest('hex');
 
 export const toneOf = (hash: string) =>
   GIT_LANE_COLORS[Number.parseInt(hash.slice(0, 8), 16) % GIT_LANE_COLORS.length] ?? 'blue';

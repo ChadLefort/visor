@@ -42,7 +42,7 @@ export type ApplicationOptions = {
   /** Where connectors keep their tokens. */
   secrets: SecretRows;
   /** Git's author pictures: where GitHub's answers are kept, which the demo and tests keep in memory. */
-  gitAvatars?: Partial<Pick<AvatarDependencies, 'rows' | 'loadImage'>>;
+  gitAvatars?: Partial<Pick<AvatarDependencies, 'rows' | 'loadImage' | 'secret'>>;
   /** The Harness's storage; without it, the profile's own. */
   storage?: Storage;
   modelOptions?: ApplicationModelsOptions;

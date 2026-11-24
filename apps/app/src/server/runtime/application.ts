@@ -1379,6 +1379,7 @@ export const openApplication = async (options: ApplicationOptions) => {
     const avatars = createAvatars({
       rows: options.gitAvatars?.rows ?? createMemoryAvatarRows(),
       github: core.integrations.githubFetch,
+      secret: options.gitAvatars?.secret ?? core.secrets('git-avatars'),
       folder: profile.gitAvatars,
       loadImage: options.gitAvatars?.loadImage,
     });

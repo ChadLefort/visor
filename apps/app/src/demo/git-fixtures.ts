@@ -12,7 +12,7 @@ import { createAvatars } from '@/server/git/avatars';
 import { createGit } from '@/server/git/service';
 import { readWorkspaceDiff } from '@/server/workspaces/diff';
 
-import { demoAvatarRows } from './avatars';
+import { demoGitAvatars } from './avatars';
 import { createDemoGithub } from './github';
 import { createDemoRepository } from './workspace';
 
@@ -185,9 +185,9 @@ const panelAt = (root: string, worktree: string, agents: string[], prompts: stri
     },
     passes: join(root, 'passes'),
     avatars: createAvatars({
-      rows: demoAvatarRows(),
       github: createDemoGithub({}),
       folder: join(root, 'avatars'),
+      ...demoGitAvatars(),
     }),
     // A throwaway repository's discards needn't be kept.
     trash: async (paths) => {

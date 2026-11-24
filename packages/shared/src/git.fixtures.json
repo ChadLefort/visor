@@ -101,7 +101,7 @@
           "name": "Chell Johnson",
           "email": "chell.johnson@aperture.example",
           "avatar": "/api/git/avatar/u5001",
-          "tone": "green"
+          "tone": "orange"
         },
         "date": "2026-11-22T16:00:00Z",
         "subject": "TEST-433: Say hi",
@@ -135,7 +135,7 @@
           "name": "Chell Johnson",
           "email": "chell.johnson@aperture.example",
           "avatar": "/api/git/avatar/u5001",
-          "tone": "green"
+          "tone": "orange"
         },
         "date": "2026-11-22T16:00:00Z",
         "subject": "TEST-431: Tweak the banner styles",
@@ -181,7 +181,7 @@
           "name": "Chell Johnson",
           "email": "chell.johnson@aperture.example",
           "avatar": "/api/git/avatar/u5001",
-          "tone": "green"
+          "tone": "orange"
         },
         "date": "2026-11-22T15:02:00Z",
         "subject": "TEST-431: Greet test subjects by name",
@@ -238,7 +238,7 @@
           "name": "Chell Johnson",
           "email": "chell.johnson@aperture.example",
           "avatar": "/api/git/avatar/u5001",
-          "tone": "green"
+          "tone": "orange"
         },
         "date": "2026-11-22T14:10:00Z",
         "subject": "TEST-431: Add the banner styles",
@@ -286,7 +286,7 @@
           "name": "Chell Johnson",
           "email": "chell.johnson@aperture.example",
           "avatar": "/api/git/avatar/u5001",
-          "tone": "green"
+          "tone": "orange"
         },
         "date": "2026-11-22T09:30:00Z",
         "subject": "Merge pull request #124 from TEST-412-show-saved-carts",
@@ -336,7 +336,7 @@
           "name": "Chell Johnson",
           "email": "chell.johnson@aperture.example",
           "avatar": "/api/git/avatar/u5001",
-          "tone": "green"
+          "tone": "orange"
         },
         "date": "2026-11-18T11:05:00Z",
         "subject": "TEST-412: Show saved carts on the account page",
@@ -392,7 +392,7 @@
           "name": "Doug Rattmann",
           "email": "doug.rattmann@aperture.example",
           "avatar": "/api/git/avatar/u5002",
-          "tone": "red"
+          "tone": "teal"
         },
         "date": "2026-11-18T10:30:00Z",
         "subject": "TEST-412: Cache saved carts for five minutes",
@@ -439,7 +439,7 @@
           "name": "Doug Rattmann",
           "email": "doug.rattmann@aperture.example",
           "avatar": "/api/git/avatar/u5002",
-          "tone": "red"
+          "tone": "teal"
         },
         "date": "2026-11-20T08:15:00Z",
         "subject": "TEST-426: Dim the lights in the observation room",
@@ -486,7 +486,7 @@
           "name": "Chell Johnson",
           "email": "chell.johnson@aperture.example",
           "avatar": "/api/git/avatar/u5001",
-          "tone": "green"
+          "tone": "orange"
         },
         "date": "2026-11-17T13:22:00Z",
         "subject": "TEST-428: Keep the companion cube in chamber 09 after a reset",
@@ -521,7 +521,7 @@
           "name": "Doug Rattmann",
           "email": "doug.rattmann@aperture.example",
           "avatar": "/api/git/avatar/u5002",
-          "tone": "red"
+          "tone": "teal"
         },
         "date": "2026-11-19T16:45:00Z",
         "subject": "TEST-440: Give each turret its own voice",
@@ -571,7 +571,7 @@
           "name": "Doug Rattmann",
           "email": "doug.rattmann@aperture.example",
           "avatar": "/api/git/avatar/u5002",
-          "tone": "red"
+          "tone": "teal"
         },
         "date": "2026-11-16T11:05:00Z",
         "subject": "TEST-440: Turrets say sorry before they fire",
@@ -618,7 +618,7 @@
           "name": "Cave Johnson",
           "email": "cave.johnson@aperture.example",
           "avatar": null,
-          "tone": "yellow"
+          "tone": "blue"
         },
         "date": "2026-11-15T09:00:00Z",
         "subject": "Release 2.4.0",
@@ -658,7 +658,7 @@
           "name": "Chell Johnson",
           "email": "chell.johnson@aperture.example",
           "avatar": "/api/git/avatar/u5001",
-          "tone": "green"
+          "tone": "orange"
         },
         "date": "2026-11-14T15:40:00Z",
         "subject": "TEST-422: List the cake once on the rewards page",
@@ -693,7 +693,7 @@
           "name": "Doug Rattmann",
           "email": "doug.rattmann@aperture.example",
           "avatar": "/api/git/avatar/u5002",
-          "tone": "red"
+          "tone": "teal"
         },
         "date": "2026-11-13T10:12:00Z",
         "subject": "TEST-419: Clean chamber 07 between test subjects",
@@ -726,7 +726,7 @@
           "name": "Chell Johnson",
           "email": "chell.johnson@aperture.example",
           "avatar": "/api/git/avatar/u5001",
-          "tone": "green"
+          "tone": "orange"
         },
         "date": "2026-11-10T09:00:00Z",
         "subject": "Add the chamber board",
@@ -765,7 +765,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T16:00:00Z",
           "subject": "TEST-433: Say hi",
@@ -799,7 +799,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T16:00:00Z",
           "subject": "TEST-431: Tweak the banner styles",
@@ -845,7 +845,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T15:02:00Z",
           "subject": "TEST-431: Greet test subjects by name",
@@ -902,7 +902,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T14:10:00Z",
           "subject": "TEST-431: Add the banner styles",
@@ -950,7 +950,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T09:30:00Z",
           "subject": "Merge pull request #124 from TEST-412-show-saved-carts",
@@ -1000,7 +1000,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-18T11:05:00Z",
           "subject": "TEST-412: Show saved carts on the account page",
@@ -1056,7 +1056,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-18T10:30:00Z",
           "subject": "TEST-412: Cache saved carts for five minutes",
@@ -1103,7 +1103,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-20T08:15:00Z",
           "subject": "TEST-426: Dim the lights in the observation room",
@@ -1150,7 +1150,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-17T13:22:00Z",
           "subject": "TEST-428: Keep the companion cube in chamber 09 after a reset",
@@ -1185,7 +1185,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-19T16:45:00Z",
           "subject": "TEST-440: Give each turret its own voice",
@@ -1235,7 +1235,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-16T11:05:00Z",
           "subject": "TEST-440: Turrets say sorry before they fire",
@@ -1282,7 +1282,7 @@
             "name": "Cave Johnson",
             "email": "cave.johnson@aperture.example",
             "avatar": null,
-            "tone": "yellow"
+            "tone": "blue"
           },
           "date": "2026-11-15T09:00:00Z",
           "subject": "Release 2.4.0",
@@ -1322,7 +1322,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-14T15:40:00Z",
           "subject": "TEST-422: List the cake once on the rewards page",
@@ -1357,7 +1357,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-13T10:12:00Z",
           "subject": "TEST-419: Clean chamber 07 between test subjects",
@@ -1390,7 +1390,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-10T09:00:00Z",
           "subject": "Add the chamber board",
@@ -1436,7 +1436,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T16:00:00Z",
           "subject": "TEST-433: Say hi",
@@ -1470,7 +1470,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T16:00:00Z",
           "subject": "TEST-431: Tweak the banner styles",
@@ -1516,7 +1516,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T15:02:00Z",
           "subject": "TEST-431: Greet test subjects by name",
@@ -1573,7 +1573,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T14:10:00Z",
           "subject": "TEST-431: Add the banner styles",
@@ -1621,7 +1621,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T09:30:00Z",
           "subject": "Merge pull request #124 from TEST-412-show-saved-carts",
@@ -1671,7 +1671,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-18T11:05:00Z",
           "subject": "TEST-412: Show saved carts on the account page",
@@ -1727,7 +1727,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-18T10:30:00Z",
           "subject": "TEST-412: Cache saved carts for five minutes",
@@ -1774,7 +1774,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-20T08:15:00Z",
           "subject": "TEST-426: Dim the lights in the observation room",
@@ -1821,7 +1821,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-17T13:22:00Z",
           "subject": "TEST-428: Keep the companion cube in chamber 09 after a reset",
@@ -1856,7 +1856,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-19T16:45:00Z",
           "subject": "TEST-440: Give each turret its own voice",
@@ -1906,7 +1906,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-16T11:05:00Z",
           "subject": "TEST-440: Turrets say sorry before they fire",
@@ -1953,7 +1953,7 @@
             "name": "Cave Johnson",
             "email": "cave.johnson@aperture.example",
             "avatar": null,
-            "tone": "yellow"
+            "tone": "blue"
           },
           "date": "2026-11-15T09:00:00Z",
           "subject": "Release 2.4.0",
@@ -1993,7 +1993,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-14T15:40:00Z",
           "subject": "TEST-422: List the cake once on the rewards page",
@@ -2028,7 +2028,7 @@
             "name": "Doug Rattmann",
             "email": "doug.rattmann@aperture.example",
             "avatar": "/api/git/avatar/u5002",
-            "tone": "red"
+            "tone": "teal"
           },
           "date": "2026-11-13T10:12:00Z",
           "subject": "TEST-419: Clean chamber 07 between test subjects",
@@ -2061,7 +2061,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-10T09:00:00Z",
           "subject": "Add the chamber board",
@@ -2099,7 +2099,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T16:00:00Z",
           "subject": "TEST-433: Say hi",
@@ -2126,7 +2126,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T16:00:00Z",
           "subject": "TEST-431: Tweak the banner styles",
@@ -2153,7 +2153,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T15:02:00Z",
           "subject": "TEST-431: Greet test subjects by name",
@@ -2185,7 +2185,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T14:10:00Z",
           "subject": "TEST-431: Add the banner styles",
@@ -2208,7 +2208,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-22T09:30:00Z",
           "subject": "Merge pull request #124 from TEST-412-show-saved-carts",
@@ -2239,7 +2239,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-18T11:05:00Z",
           "subject": "TEST-412: Show saved carts on the account page",
@@ -2270,7 +2270,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-17T13:22:00Z",
           "subject": "TEST-428: Keep the companion cube in chamber 09 after a reset",
@@ -2292,7 +2292,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-14T15:40:00Z",
           "subject": "TEST-422: List the cake once on the rewards page",
@@ -2312,7 +2312,7 @@
             "name": "Chell Johnson",
             "email": "chell.johnson@aperture.example",
             "avatar": "/api/git/avatar/u5001",
-            "tone": "green"
+            "tone": "orange"
           },
           "date": "2026-11-10T09:00:00Z",
           "subject": "Add the chamber board",
@@ -2338,19 +2338,19 @@
         "name": "Chell Johnson",
         "email": "chell.johnson@aperture.example",
         "avatar": "/api/git/avatar/u5001",
-        "tone": "green"
+        "tone": "orange"
       },
       {
         "name": "Doug Rattmann",
         "email": "doug.rattmann@aperture.example",
         "avatar": "/api/git/avatar/u5002",
-        "tone": "red"
+        "tone": "teal"
       },
       {
         "name": "Cave Johnson",
         "email": "cave.johnson@aperture.example",
         "avatar": null,
-        "tone": "yellow"
+        "tone": "blue"
       }
     ],
     "cursor": null
@@ -2366,7 +2366,7 @@
       "name": "Chell Johnson",
       "email": "chell.johnson@aperture.example",
       "avatar": "/api/git/avatar/u5001",
-      "tone": "green"
+      "tone": "orange"
     },
     "date": "2026-11-22T09:30:00Z",
     "committer": {

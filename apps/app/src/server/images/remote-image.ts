@@ -40,6 +40,7 @@ export const remoteImageResponse = (image: RemoteImage | undefined) =>
           'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'",
           'Content-Type': image.type,
           'Cache-Control': 'private, max-age=86400',
+          'X-Content-Type-Options': 'nosniff',
         },
       })
     : new Response(null, { status: 404 });

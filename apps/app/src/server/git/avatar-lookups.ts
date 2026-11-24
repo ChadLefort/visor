@@ -10,13 +10,19 @@ import type { AvatarRows } from './avatar-rows';
 
 const logger = getLogger(['visor', 'git', 'avatars']);
 
-// How long an email GitHub couldn't answer for is left alone, so a signed-out gh or a rate limit
-// isn't asked again with every page.
+// How long emails GitHub couldn't answer for are left alone, and every lookup waits after GitHub
+// refuses or can't be reached, so a signed-out gh or a rate limit isn't asked again with each page.
 const RETRY_MS = 10 * 60 * 1000;
 const LOOKUPS_AT_ONCE = 3;
 
 /** Someone a commit names, and one of the commits they wrote, which GitHub can say who wrote. */
 export type Sighting = { name: string; email: string; commit: string };
+
+/** An email to look up, by hash, and commits of theirs to try, likeliest to be pushed first. */
+export type Lookup = { hash: string; commits: string[] };
+
+// GitHub refusing a read, or being unreachable, is the same for every other email.
+class GithubUnavailable extends Error {}
 
 // The repository a checkout's origin is on GitHub, as OWNER/REPO.
 const githubRepository = async (checkout: string) => {
@@ -32,9 +38,13 @@ const githubRepository = async (checkout: string) => {
     : undefined;
 };
 
+type Job = Lookup & { repository: Promise<string | undefined> };
+
 /**
- * Asks GitHub in the background who wrote commits, once per email: its answer, even that it has
- * no account, is kept for a week. An email GitHub couldn't answer for waits a few minutes.
+ * Asks GitHub in the background who wrote commits, once per email, with a few reads at a time for
+ * every request together: its answer, even that it has no account, is kept for a week. An email
+ * GitHub couldn't answer for waits a few minutes, and a refusal or failure to reach it holds back
+ * every lookup that long.
  */
 export const createAvatarLookups = ({
   rows,
@@ -43,16 +53,24 @@ export const createAvatarLookups = ({
   rows: AvatarRows;
   github: GithubFetch;
 }) => {
-  // Emails not to look up before the time given: Infinity while one is under way.
+  // Emails not to look up before the time given: Infinity while one is queued or under way.
   const held = new Map<string, number>();
-  const lookups = new Set<Promise<void>>();
+  const queue: Job[] = [];
+  const running = new Set<Promise<void>>();
+  let pausedUntil = 0;
 
   const hold = (hash: string) => held.set(hash, Date.now() + RETRY_MS);
 
   // The account GitHub has for a commit's author: its picture's key, or null when it has none.
-  // Undefined means it couldn't say, like a commit that was never pushed.
+  // Undefined means it couldn't say about this commit, like one that was never pushed.
   const accountOf = async (repository: string, commit: string) => {
     const response = await github(`repos/${repository}/commits?sha=${commit}&per_page=1`);
+
+    if (response.status === 403 || response.status === 429) {
+      await response.body?.cancel();
+
+      throw new GithubUnavailable(`GitHub answered ${response.status}.`);
+    }
 
     if (!response.ok) {
       await response.body?.cancel();
@@ -69,59 +87,78 @@ export const createAvatarLookups = ({
     return isRecord(author) ? keyOfAccount(text(author.login), text(author.avatar_url)) : null;
   };
 
-  const lookUp = async (checkout: string, due: [string, Sighting][]) => {
-    const repository = await githubRepository(checkout);
-    const waiting = [...due];
+  // Another commit of theirs is tried when GitHub can't say about one.
+  const lookUp = async ({ hash, commits, repository }: Job) => {
+    const named = await repository;
 
-    const work = async () => {
-      for (let next = waiting.shift(); next; next = waiting.shift()) {
-        const [hash, { commit }] = next;
+    if (!named) {
+      hold(hash);
 
-        try {
-          const key = repository ? await accountOf(repository, commit) : undefined;
+      return;
+    }
 
-          if (key === undefined) {
-            hold(hash);
-            continue;
-          }
+    for (const commit of commits) {
+      const key = await accountOf(named, commit);
 
-          await rows.write({ emailHash: hash, key, checkedAt: new Date() });
-          held.delete(hash);
-        } catch (error) {
-          logger.debug('GitHub could not say who wrote a commit: {error}', { error });
-          hold(hash);
+      if (key === undefined) continue;
 
-          // GitHub being unreachable or signed out is no better for the next one.
-          for (const [rest] of waiting.splice(0)) hold(rest);
-        }
-      }
-    };
+      await rows.write({ emailHash: hash, key, checkedAt: new Date() });
+      held.delete(hash);
 
-    await Promise.all(Array.from({ length: Math.min(LOOKUPS_AT_ONCE, due.length) }, work));
+      return;
+    }
+
+    hold(hash);
+  };
+
+  const halt = (error: unknown) => {
+    logger.debug('GitHub could not say who wrote a commit: {error}', { error });
+    pausedUntil = Date.now() + RETRY_MS;
+
+    for (const { hash } of queue.splice(0)) hold(hash);
+  };
+
+  const pump = () => {
+    while (running.size < LOOKUPS_AT_ONCE) {
+      const job = queue.shift();
+
+      if (!job) return;
+
+      const started: Promise<void> = lookUp(job)
+        .catch((error: unknown) => {
+          hold(job.hash);
+          halt(error);
+        })
+        .finally(() => {
+          running.delete(started);
+          pump();
+        });
+
+      running.add(started);
+    }
   };
 
   return {
-    /** Looks up these emails, by hash, unless one is under way or waiting after a failure. */
-    fill: (checkout: string, wanted: [string, Sighting][]) => {
-      const due = wanted.filter(([hash]) => (held.get(hash) ?? 0) <= Date.now());
+    /** Queues these emails, unless one is queued, under way or waiting after a failure. */
+    fill: (checkout: string, wanted: Lookup[]) => {
+      if (Date.now() < pausedUntil) return;
+
+      const due = wanted.filter(({ hash }) => (held.get(hash) ?? 0) <= Date.now());
 
       if (!due.length) return;
 
-      for (const [hash] of due) held.set(hash, Infinity);
+      const repository = githubRepository(checkout).catch(() => undefined);
 
-      const lookup: Promise<void> = lookUp(checkout, due)
-        .catch((error: unknown) => {
-          logger.debug('A GitHub avatar lookup failed: {error}', { error });
+      for (const lookup of due) {
+        held.set(lookup.hash, Infinity);
+        queue.push({ ...lookup, repository });
+      }
 
-          for (const [hash] of due) hold(hash);
-        })
-        .finally(() => lookups.delete(lookup));
-
-      lookups.add(lookup);
+      pump();
     },
     /** Settles once the lookups started so far have. */
     idle: async () => {
-      await Promise.all(lookups);
+      while (running.size) await Promise.all(running);
     },
   };
 };
