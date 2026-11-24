@@ -794,27 +794,57 @@ button.git-pill[data-drop-target] {
   grid-template-columns: 20px minmax(0, 1fr) auto 16px;
 }
 
+/* A commit takes two lines: its message, then who, when and its id, so a long list scans by message
+   and the rest stays quiet. HEAD is marked on the first line, the id at the second's edge. */
 .run-actions-menu.git-picker-list .git-commit-option {
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: var(--space-2);
-}
-
-.git-commit-option > .mono {
-  grid-area: 1 / 1 / span 2;
-  align-self: start;
-  color: var(--muted);
-  font-size: var(--text-sm);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-1);
 }
 
 .git-commit-option > [slot='label'] {
-  grid-area: 1 / 2;
+  grid-area: 1 / 1;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.run-actions-menu.git-picker-list .git-commit-option > [slot='description'] {
+  display: flex;
+  grid-area: 2 / 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.git-commit-author {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.git-commit-option > [slot='description'] {
+.git-commit-head {
+  grid-area: 1 / 2;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.git-commit-sha {
   grid-area: 2 / 2;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xs);
+  background: var(--panel-light);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
 }
 
 .git-author-option > :first-child {

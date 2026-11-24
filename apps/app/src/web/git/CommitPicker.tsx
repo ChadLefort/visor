@@ -1,7 +1,8 @@
 import { useDebouncedValue } from '@tanstack/react-pacer/debouncer';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import type { GitTarget } from '@visor/shared/git';
+import type { GitGraphRow, GitTarget } from '@visor/shared/git';
 import { Input } from '@visor/ui/controls';
+import { relativeTime } from '@visor/ui/display-time';
 import { type FC, type RefObject, useEffect, useEffectEvent, useState } from 'react';
 import {
   Autocomplete,
@@ -14,7 +15,25 @@ import {
   Text,
 } from 'react-aria-components';
 
+import { AuthorAvatar } from './AuthorAvatar';
 import { graphQuery, statusQuery } from './git-api';
+
+// The commit's message, then who wrote it, when, and its id; HEAD is marked beside the message.
+const CommitOptionLines: FC<{ row: GitGraphRow }> = ({ row }) => (
+  <>
+    <Text slot="label">{row.subject}</Text>
+    {row.pills.some((pill) => pill.kind === 'head') && (
+      <span className="git-commit-head">HEAD</span>
+    )}
+    <Text slot="description">
+      <AuthorAvatar author={row.author} size={16} />
+      <span className="git-commit-author">{row.author.name}</span>
+      <span aria-hidden="true">·</span>
+      <time dateTime={row.date}>{relativeTime(row.date)}</time>
+    </Text>
+    <span className="mono git-commit-sha">{row.short}</span>
+  </>
+);
 
 type CommitPickerProps = {
   target: GitTarget;
@@ -89,9 +108,7 @@ export const CommitPicker: FC<CommitPickerProps> = ({
                 textValue={`${row.id} ${row.subject} ${row.author.name}`}
                 className="git-commit-option"
               >
-                <span className="mono">{row.short}</span>
-                <Text slot="label">{row.subject}</Text>
-                <Text slot="description">{row.author.name}</Text>
+                <CommitOptionLines row={row} />
               </ListBoxItem>
             ))}
             <ListBoxLoadMoreItem
