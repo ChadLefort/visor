@@ -12,6 +12,8 @@ struct TerminalComposer: View {
   let host: TerminalHost
   @State private var text = ""
   @State private var attachments: [TerminalAttachment] = []
+  /// Whether the composer is on screen, so a pick that finishes after it's gone throws its copies away.
+  @State private var showing = false
   /// The attachments still on their way to Visor while it sends.
   @State private var uploading: Set<UUID> = []
   @State private var attaching = false
@@ -32,7 +34,16 @@ struct TerminalComposer: View {
     )
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
-    .onAppear { focused = true }
+    .onAppear {
+      showing = true
+      focused = true
+    }
+    // Leaving the terminal drops picked videos' copies, unless a send is still uploading them.
+    .onDisappear {
+      showing = false
+
+      if !sending { for attachment in attachments { attachment.discard() } }
+    }
     // The picker opens once this sheet has gone, since one sheet can't open over another.
     .sheet(isPresented: $attaching, onDismiss: openChosen) {
       // The agent in a terminal reads photos and videos from their paths, and nothing else.
@@ -59,7 +70,11 @@ struct TerminalComposer: View {
       // Emptied so the picker opens with nothing chosen, and a second pick doesn't bring the first back.
       picked = []
 
-      Task { attachments += await TerminalAttachment.load(items, app: app) }
+      Task {
+        let loaded = await TerminalAttachment.load(items, app: app)
+
+        if showing { attachments += loaded } else { for attachment in loaded { attachment.discard() } }
+      }
     }
   }
 

@@ -8,8 +8,8 @@ import {
 import {
   COLLECTION,
   isControlsPane,
-  KEY_OVERLAY,
   lightNode,
+  MODAL,
   POPOVER_LIST,
   VIM_ATTRIBUTE,
   VIM_SELECTOR,
@@ -107,11 +107,12 @@ const paneKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
   return true;
 };
 
-// Without tabs, H and L go back and forward, outside dialogs and fields.
+// Without tabs, H and L go back and forward, outside dialogs (a Git window too) and fields. Popover
+// menus never get here, since tabKey leaves them their keys.
 const goesBack = (target: Element) => {
   const light = lightNode(target);
 
-  return !isEditable(target) && light instanceof Element && !light.closest(KEY_OVERLAY);
+  return !isEditable(target) && light instanceof Element && !light.closest(MODAL);
 };
 
 // H and L switch tabs, outside text fields or from a picker's prompt in normal mode.

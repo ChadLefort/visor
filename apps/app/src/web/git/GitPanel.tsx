@@ -155,7 +155,13 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) =>
   const actions = useGitActions(props.target);
   const [committing, setCommitting] = useState(false);
   const body = { ...props, actions, onTab, committing, onCommitting: setCommitting };
-  const jump = usePaneJump({ leader: 'leader.go-git', icon: GitBranch, replaces: SHOW_GIT });
+
+  const jump = usePaneJump({
+    leader: 'leader.go-git',
+    icon: GitBranch,
+    replaces: SHOW_GIT,
+    shown: Boolean(status.data),
+  });
 
   return (
     <>

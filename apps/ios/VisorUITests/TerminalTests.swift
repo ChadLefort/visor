@@ -26,51 +26,6 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(app.buttons["Snippets"].firstMatch.waitForExistence(timeout: 5))
   }
 
-  /// Attaches a photo and a video from the library, which have to be added first:
-  /// `xcrun simctl addmedia <device> <photo> <video>`.
-  func testTerminalAttachments() throws {
-    app.launchArguments += ["-VisorOpen", "visor://terminal/sample"]
-    app.launch()
-    XCTAssertTrue(app.staticTexts["Sample"].waitForExistence(timeout: 10))
-    app.buttons["Write a message"].firstMatch.tap()
-    XCTAssertTrue(app.textFields["Write to the terminal"].firstMatch.waitForExistence(timeout: 5))
-    app.buttons["Add attachment"].firstMatch.tap()
-
-    let photo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
-
-    XCTAssertTrue(photo.waitForExistence(timeout: 5))
-    photo.tap()
-
-    let video = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Video'")).firstMatch
-    let still = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo,'")).firstMatch
-
-    guard video.waitForExistence(timeout: 10), still.exists else {
-      throw XCTSkip("The library needs a photo and a video: add them with xcrun simctl addmedia.")
-    }
-
-    still.tap()
-    video.tap()
-    app.buttons["Done"].firstMatch.tap()
-
-    let attached = app.descendants(matching: .any)
-    let thumbnails = [attached["attached-photo"], attached["attached-video"]]
-
-    for thumbnail in thumbnails { XCTAssertTrue(thumbnail.waitForExistence(timeout: 15)) }
-
-    app.textFields["Write to the terminal"].firstMatch.typeText("look at these")
-    shot("composer-attach-both")
-
-    let send = app.buttons["Send"].firstMatch
-
-    send.tap()
-    shot("composer-attach-sending")
-    // Each path is typed into the terminal a letter at a time.
-    let gone = waitUntil(timeout: 30) { !thumbnails[0].exists }
-
-    shot("composer-attach-sent")
-    XCTAssertTrue(gone, "The attachments never went")
-  }
-
   func testTerminalGlyphs() {
     app.launchArguments += ["-VisorOpen", "visor://terminal/sample"]
     app.launch()

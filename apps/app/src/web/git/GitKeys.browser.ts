@@ -108,6 +108,16 @@ test("Space g g toggles a chat's Git, Space w g shows it and lands on it, and Sp
   await expect(panel(page).locator('.git-graph')).toHaveAttribute('data-vim-landed');
 });
 
+test('Space w g lands on Git the first time, before its status has loaded', async ({
+  page,
+  openFixture,
+}) => {
+  await openChat(page, openFixture);
+  await leave(page);
+  await page.keyboard.type(' wg');
+  await expect(panel(page).locator('.git-branch-row')).toBeFocused();
+});
+
 test('in the Git window, Ctrl+H/L walk the files, the diff and Git beside them, Space e hides Files, and Space g g, w g and g l go to Git', async ({
   page,
   openFixture,

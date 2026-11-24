@@ -5,7 +5,11 @@ import { takePendingJump } from '@visor/ui/vim/pending-jump';
 import { jumpToPane, visible } from '@visor/ui/vim/regions';
 import { useEffect } from 'react';
 
-type PaneJump = Pick<Command, 'icon' | 'replaces'> & { leader: LeaderAction };
+type PaneJump = Pick<Command, 'icon' | 'replaces'> & {
+  leader: LeaderAction;
+  /** Whether its parts are on the page yet, which a jump that had to show them waits for. */
+  shown?: boolean;
+};
 
 /** Lands where this Space key's parts are: those showing, those in an open window over the rest. */
 export const jumpTo = (leader: LeaderAction) => {
@@ -23,7 +27,7 @@ export const jumpTo = (leader: LeaderAction) => {
  * Ctrl+H/J/K/L would land there. One that isn't showing, like a collapsed sidebar, does nothing,
  * unless a command it `replaces` shows it first and asks with `jumpOnceShown`.
  */
-export const usePaneJump = ({ leader, icon, replaces }: PaneJump) => {
+export const usePaneJump = ({ leader, icon, replaces, shown }: PaneJump) => {
   useCommands([
     {
       id: leader,
@@ -38,8 +42,8 @@ export const usePaneJump = ({ leader, icon, replaces }: PaneJump) => {
 
   // A key that had to show the pane first lands once it has.
   useEffect(() => {
-    if (takePendingJump(leader)) jumpTo(leader);
-  }, [leader]);
+    if (shown !== false && takePendingJump(leader)) jumpTo(leader);
+  }, [leader, shown]);
 
   return { [VIM_ATTRIBUTE.jump]: leader };
 };
