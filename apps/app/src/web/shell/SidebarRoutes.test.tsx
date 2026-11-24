@@ -269,6 +269,7 @@ it('lists handoffs, failing PRs and review requests after agent rows and opens t
 it('leads Needs you with a meeting starting soon and a due todo, in seven rows', async () => {
   const sidebar = await openSidebar('?handoffs&calendar');
 
+  await waitFor(() => expect(attention().rows[0]).toBe('In 10 min Dentist'));
   expect(attention()).toMatchObject({
     rows: [
       'In 10 min Dentist',

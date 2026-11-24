@@ -53,7 +53,7 @@ extension DeepLink {
     case .github: [.github]
     case .pull(let repository, let number): [.github, .pull(repository, number)]
     case .run(let repository, let id): [.github, .run(repository, id)]
-    case .editor, .search, .sentinel: nil
+    case .editor, .search, .sentinel, .newChat: nil
     }
   }
 }
@@ -81,6 +81,9 @@ extension AppModel {
   /// the app through these. What they show is this phone's own Visor's, so a screen they name opens
   /// there; Sentinel, Go to and the editor stay with the Visor shown.
   func open(_ url: URL) {
+    // A link says where to go, so the app no longer comes back to the Visor it showed last.
+    returnedToInstance = true
+
     if let pairing = PairingLink(url) { return pair(pairing) }
 
     guard let link = DeepLink(url) else { return }
@@ -91,6 +94,7 @@ extension AppModel {
   func open(_ link: DeepLink) {
     switch link {
     case .search: paletteOpen = true
+    case .newChat: if compose == nil { compose = NewChatRequest() }
     case .sentinel:
       QuickAsk.shared.stop()
       openSentinel()

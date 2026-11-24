@@ -48,7 +48,7 @@ export default defineConfig({
       // starts no Chrome for its browser tools, which no test drives.
       command: [
         `bun --bun vite build --configLoader native --outDir ${build} --logLevel warn`,
-        `env -u NODE_ENV bun --no-env-file --preload ../../packages/testing/src/isolation-preload.ts --preload ./src/build/bench/production-preload.ts src/dev-demo.ts --no-open --no-chrome --now ${DEMO_NOW} --port 0`,
+        `env -u NODE_ENV bun --no-env-file --preload ../../packages/testing/src/isolation-preload.ts --preload ./src/build/bench/production-preload.ts src/dev-demo.ts --no-open --no-chrome --clock ${DEMO_NOW} --port 0`,
       ].join(' && '),
       // Its origin, for the tests, and then its line once the seeded tickets and chats have
       // finished their scripted work, so no test sees them move.

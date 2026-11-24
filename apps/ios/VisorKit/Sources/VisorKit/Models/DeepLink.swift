@@ -4,6 +4,8 @@ import Foundation
 /// links from it, and the app reads them back through it.
 public enum DeepLink: Sendable, Hashable {
   case home, needs, chats, terminals, settings, todos, calendar, code, work, github, servers, browser, search, sentinel
+  /// Home's composer, open for a new chat.
+  case newChat
   case chat(String)
   /// A conversation with its composer open, as a Live Activity's Reply opens it, since an intent
   /// there can't take text.
@@ -22,7 +24,7 @@ public enum DeepLink: Sendable, Hashable {
     "home": .home, "needs": .needs, "chats": .chats, "terminals": .terminals, "settings": .settings,
     "todos": .todos, "calendar": .calendar, "code": .code, "work": .work, "servers": .servers, "search": .search,
     "github": .github, "browser": .browser,
-    "sentinel": .sentinel,
+    "sentinel": .sentinel, "new-chat": .newChat,
   ]
 
   public init?(_ url: URL) {

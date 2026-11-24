@@ -9,15 +9,12 @@ test('Home greets the owner and opens what needs them', async ({ page }) => {
   const needs = page.getByRole('main').getByRole('region', { name: 'Needs you' });
 
   await expect(needs.getByRole('heading', { name: 'Needs you' })).toBeVisible();
-  await expect(needs.getByText('Follow up on the mobile screenshots')).toBeVisible();
-
-  await needs.getByRole('link', { name: /Draft a short changelog entry for this week/ }).click();
-
-  await expect(page).toHaveURL(/\/chat\/chat-/);
+  // The demo's meetings and its overdue todo lead, on the server's clock as on the page's.
   await expect(
-    page
-      .getByRole('region', { name: 'Conversation messages' })
-      .getByText('Draft a short changelog entry for this week.')
-      .first(),
+    needs.getByRole('button', { name: /Overdue Follow up on the mobile screenshots/ }),
   ).toBeVisible();
+
+  await needs.getByRole('link', { name: /Fix the login redirect loop/ }).click();
+
+  await expect(page).toHaveURL(/\/development\/TEST-428$/);
 });

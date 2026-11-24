@@ -18,4 +18,6 @@ enum AppPreferences {
   static let handsFree = "sentinelHandsFree"
   static let siteRecents = "siteRecents"
   static let openFolders = "codeOpenFolders"
+  /// The linked Visor on screen when the app last closed, by its address, which the app comes back to.
+  static let shownInstance = "shownInstance"
 }

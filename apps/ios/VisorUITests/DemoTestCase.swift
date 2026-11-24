@@ -63,7 +63,8 @@ class DemoTestCase: XCTestCase {
   override func setUp() async throws {
     continueAfterFailure = false
     app = XCUIApplication()
-    app.launchArguments = ["-VisorServer", Demo.server]
+    // Each test starts on this Visor, not one a test before it switched to.
+    app.launchArguments = ["-VisorServer", Demo.server, "-shownInstance", ""]
     addUIInterruptionMonitor(withDescription: "Permissions") { alert in
       alert.buttons["Allow"].firstMatch.tap()
 
@@ -73,7 +74,7 @@ class DemoTestCase: XCTestCase {
 
   func visit(_ link: String, _ arguments: [String] = []) {
     app.terminate()
-    app.launchArguments = ["-VisorServer", Demo.server, "-VisorOpen", link] + arguments
+    app.launchArguments = ["-VisorServer", Demo.server, "-shownInstance", "", "-VisorOpen", link] + arguments
     app.launch()
   }
 

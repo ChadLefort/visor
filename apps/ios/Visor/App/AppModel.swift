@@ -41,6 +41,8 @@ final class AppModel {
   private(set) var wakes = 0
 
   private(set) var viewing: LinkMember?
+  /// Set once the app has come back to the last shown Visor, or a link chose where to go instead.
+  var returnedToInstance = false
   private(set) var homeName: String?
   /// This phone's own Visor while another is shown: its sign-in, push and presence stay there.
   @ObservationIgnored private var ownVisor: VisorClient?
@@ -143,6 +145,7 @@ final class AppModel {
     SavedSession.forget()
     // A linked Visor being looked at, and the sign-ins to the others, belong to who's signing out.
     viewing = nil
+    UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)
     ownVisor = nil
     ownURL = nil
     homeName = nil
@@ -319,6 +322,22 @@ final class AppModel {
     async let usage: Void = catalog.loadUsage()
 
     _ = await (dashboard, group, models, weather, usage)
+    await returnToShownInstance()
+  }
+
+  /// Comes back to the linked Visor that was on screen last time, as the web does, once the group is
+  /// known. A launch that opened a page, like a notification's, stays on this Visor.
+  private func returnToShownInstance() async {
+    guard !returnedToInstance, let link = group.link else { return }
+
+    returnedToInstance = true
+
+    guard viewing == nil, paths.values.allSatisfy(\.isEmpty),
+      let url = UserDefaults.standard.string(forKey: AppPreferences.shownInstance),
+      let member = link.others.first(where: { $0.url == url })
+    else { return }
+
+    await switchTo(member)
   }
 
   /// Runs a write the owner asked for on the Visor shown and says what went wrong instead of throwing; nil
@@ -362,6 +381,7 @@ final class AppModel {
       }
 
       viewing = instance
+      UserDefaults.standard.set(instance.url, forKey: AppPreferences.shownInstance)
       leaveTabs()
       show(linked)
     } catch {
@@ -373,6 +393,7 @@ final class AppModel {
     guard let ownVisor else { return }
 
     viewing = nil
+    UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)
     self.ownVisor = nil
     ownURL = nil
     leaveTabs()

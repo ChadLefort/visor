@@ -12,8 +12,22 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     center.delegate = self
     center.setNotificationCategories(Notifications.categories)
+    application.shortcutItems = QuickActions.items
 
     return true
+  }
+
+  func application(
+    _ application: UIApplication, configurationForConnecting session: UISceneSession,
+    options: UIScene.ConnectionOptions
+  ) -> UISceneConfiguration {
+    if let item = options.shortcutItem { QuickActions.open(item) }
+
+    let configuration = UISceneConfiguration(name: nil, sessionRole: session.role)
+
+    configuration.delegateClass = QuickActionScene.self
+
+    return configuration
   }
 
   private var app: AppModel { AppModel.shared }
