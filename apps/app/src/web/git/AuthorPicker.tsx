@@ -5,13 +5,12 @@ import { Check } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { ListBox, ListBoxItem, ListBoxLoadMoreItem, Text } from 'react-aria-components';
 
-import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
-
+import { AuthorAvatar } from './AuthorAvatar';
 import { authorsQuery } from './git-api';
 import { GraphPicker } from './GraphPicker';
 
 /** An author picked to filter by, by the email the server matches. */
-export type PickedAuthor = Pick<GitAuthor, 'name' | 'email'>;
+export type PickedAuthor = Pick<GitAuthor, 'name' | 'email' | 'avatar' | 'tone'>;
 
 type AuthorPickerProps = {
   target: GitTarget;
@@ -54,7 +53,7 @@ export const AuthorPicker: FC<AuthorPickerProps> = ({ target, selected, onChange
             ...selected.filter(({ email }) => !listed.has(email)),
             ...shown
               .filter(({ email }) => picked.has(email))
-              .map(({ name, email }) => ({ name, email })),
+              .map(({ name, email, avatar, tone }) => ({ name, email, avatar, tone })),
           ]);
         }}
         renderEmptyState={() => (
@@ -72,7 +71,7 @@ export const AuthorPicker: FC<AuthorPickerProps> = ({ target, selected, onChange
           >
             {({ isSelected }) => (
               <>
-                <PhotoAvatar name={author.name} size={20} />
+                <AuthorAvatar author={author} size={20} />
                 <Text slot="label">{author.name}</Text>
                 <Text slot="description">{author.email}</Text>
                 <span className="filter-chip-count">{author.commits}</span>

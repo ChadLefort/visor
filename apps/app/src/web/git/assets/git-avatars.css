@@ -1,0 +1,34 @@
+/* An author's picture over their monogram, tinted in the colour the server gave them (the
+   wrapper's text colour, which the monogram's background and text take). */
+.git-avatar {
+  display: inline-grid;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.git-avatar > * {
+  grid-area: 1 / 1;
+}
+.git-avatar > .avatar-initials {
+  width: 100%;
+  height: 100%;
+  background: color-mix(in srgb, currentColor 22%, var(--panel-light));
+  color: inherit;
+  font-size: 0.45em;
+}
+.git-avatar-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.git-avatar-image[data-loaded] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .git-avatar-image {
+    transition: none;
+  }
+}

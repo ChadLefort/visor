@@ -47,6 +47,17 @@ const SHARED = {
   } as Partial<Record<GitAction['kind'], GitPreview>>,
 };
 
+const AVATARS = '/api/git/avatar/';
+
+// Doug's picture is gone from GitHub, so his rows keep their monogram; everyone else's loads.
+const avatarImage = (key: string) =>
+  key === 'u5002'
+    ? new Response(null, { status: 404 })
+    : new Response(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#569cd6"/></svg>',
+        { headers: { 'Content-Type': 'image/svg+xml' } },
+      );
+
 /** The shared status, or the one stopped on conflicts, with these changes. */
 export const fixtureStatus = (overrides: Partial<GitStatus> = {}, stopped = false): GitStatus => ({
   ...(stopped ? SHARED.stopped : SHARED.status),
@@ -281,6 +292,8 @@ export const gitBackend = ({
 
   const handle = async (request: Request) => {
     const url = new URL(request.url);
+
+    if (url.pathname.startsWith(AVATARS)) return avatarImage(url.pathname.slice(AVATARS.length));
 
     if (request.method === 'POST') {
       const answer = posts[url.pathname];

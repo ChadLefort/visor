@@ -25,9 +25,8 @@ import {
   Virtualizer,
 } from 'react-aria-components';
 
-import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
-
 import { askVisor } from './ask-visor';
+import { AuthorAvatar } from './AuthorAvatar';
 import { CompareWithWorkingTree } from './compare-context';
 import type { GitActions } from './git-actions';
 import { type GraphFilters, graphQuery, graphStartsOver } from './git-api';
@@ -214,7 +213,7 @@ const PanelRow: FC<GraphRowProps> = ({ row, lanes }) => (
       </span>
       <span className="git-graph-meta">
         <RowPills pills={row.pills} />
-        <PhotoAvatar name={row.author.name} size={16} />
+        <AuthorAvatar author={row.author} size={16} />
         <span className="git-graph-name">{row.author.name}</span>
         <span>·</span>
         <time dateTime={row.date}>{relativeTime(row.date)}</time>
@@ -233,7 +232,7 @@ const TableRow: FC<GraphRowProps> = ({ row, lanes }) => (
       <span className="git-graph-title">{row.subject}</span>
     </span>
     <span className="git-graph-author">
-      <PhotoAvatar name={row.author.name} size={16} />
+      <AuthorAvatar author={row.author} size={16} />
       <span className="git-graph-name">{row.author.name}</span>
     </span>
     <time dateTime={row.date}>{DAY.format(new Date(row.date))}</time>

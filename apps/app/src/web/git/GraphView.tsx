@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import type { GitGraphRow, GitTarget } from '@visor/shared/git';
 import { Button } from '@visor/ui/controls';
 import { X } from 'lucide-react';
-import { type FC, use, useState } from 'react';
+import { type FC, type ReactNode, use, useState } from 'react';
 import { ToggleButton } from 'react-aria-components';
 
 import { ToolbarEnd } from '@/web/diff/toolbar-end';
 import { ClearFilters } from '@/web/shared/filters/FilterMenu';
 
+import { AuthorAvatar } from './AuthorAvatar';
 import { AuthorPicker, type PickedAuthor } from './AuthorPicker';
 import { BranchPicker } from './BranchPicker';
 import { useGitActions } from './git-actions';
@@ -19,15 +20,16 @@ import { GraphSearch } from './GraphSearch';
 import { useRowKeys } from './row-keys';
 import './assets/git.css';
 
-type FilterChipProps = { label: string; value: string; onRemove: () => void };
+type FilterChipProps = { label: string; value: string; leading?: ReactNode; onRemove: () => void };
 
-const FilterChip: FC<FilterChipProps> = ({ label, value, onRemove }) => (
+const FilterChip: FC<FilterChipProps> = ({ label, value, leading, onRemove }) => (
   <Button
     className="filter-chip git-filter-chip"
     aria-label={`Remove ${label.toLowerCase()} ${value}`}
     onPress={onRemove}
   >
     <span className="git-filter-chip-label">{label}</span>
+    {leading}
     <span className="mono">{value}</span>
     <X size={13} aria-hidden="true" />
   </Button>
@@ -109,6 +111,7 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit, onAsked })
               key={author.email}
               label="Author"
               value={author.name}
+              leading={<AuthorAvatar author={author} size={16} />}
               onRemove={() => graph.setAuthors(graph.authors.filter((other) => other !== author))}
             />
           ))}

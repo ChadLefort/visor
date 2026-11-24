@@ -10,10 +10,10 @@ import { type FC, useState } from 'react';
 
 import { DiffBrowser, type DiffSurface, type OutsideTree } from '@/web/diff/DiffBrowser';
 import { parsePatch } from '@/web/diff/parse-patch';
-import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
 import { useReviewDraft } from '@/web/shared/review/draft';
 
 import { askVisor } from './ask-visor';
+import { AuthorAvatar } from './AuthorAvatar';
 import { commitFileQuery, commitQuery } from './git-api';
 import { CommitHeaderBones } from './GitViewBones';
 import { Pill } from './Pill';
@@ -76,7 +76,7 @@ const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted, onAsk }) => {
       <div className="git-commit-line">
         <h2>
           <Button className="git-commit-toggle" aria-expanded={open} onPress={() => setOpen(!open)}>
-            <PhotoAvatar name={commit.author.name} size={open ? 32 : 22} />
+            <AuthorAvatar author={commit.author} size={open ? 32 : 22} />
             <span className="git-commit-subject">{commit.subject}</span>
             {!hosted && !open && <span className="mono git-commit-short">{commit.short}</span>}
             {!hosted && (
