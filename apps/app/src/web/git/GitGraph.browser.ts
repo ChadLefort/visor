@@ -110,9 +110,39 @@ const posted = (backend: ReturnType<typeof gitBackend>, path: string) =>
 const graphQueries = (backend: ReturnType<typeof gitBackend>) =>
   backend.graphPages.map((search) => new URLSearchParams(search));
 
+// How far a label's ring reaches past what the rows around it show: an outline adds its width and
+// offset; a border or inset shadow stays in the label's box. Nothing drawn past a clipping row shows.
+const clippedRing = (pill: Locator) =>
+  pill.evaluate((element) => {
+    const style = getComputedStyle(element);
+
+    const reach =
+      style.outlineStyle === 'none'
+        ? 0
+        : Number.parseFloat(style.outlineWidth) + Number.parseFloat(style.outlineOffset);
+
+    const ring = element.getBoundingClientRect();
+    let cut = 0;
+
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+      const clips = getComputedStyle(parent).overflow !== 'visible';
+      const box = parent.getBoundingClientRect();
+
+      if (clips)
+        cut = Math.max(cut, box.top - (ring.top - reach), ring.bottom + reach - box.bottom);
+    }
+
+    return cut;
+  });
+
 // A mouse drag, pressed off the middle: React Aria takes a press dead in the middle of an element
 // for a screen reader's, and starts its keyboard drag instead.
-const drag = async (page: Page, from: Locator, to: Locator) => {
+const drag = async (
+  page: Page,
+  from: Locator,
+  to: Locator,
+  whileOver: () => Promise<void> = async () => {},
+) => {
   const [start, end] = await Promise.all([from.boundingBox(), to.boundingBox()]);
 
   if (!start || !end) throw new Error('What to drag isn’t showing.');
@@ -120,6 +150,7 @@ const drag = async (page: Page, from: Locator, to: Locator) => {
   await page.mouse.move(start.x + 12, start.y + 5);
   await page.mouse.down();
   await page.mouse.move(end.x + 12, end.y + 5, { steps: 4 });
+  await whileOver();
   await page.mouse.up();
 };
 
@@ -130,7 +161,11 @@ test('a branch dropped on another opens its actions beside the target, previews 
   const { backend, graph } = await openGraph(page, openFixture);
   const target = label(graph, 'TEST-433-sign-in-copy');
 
-  await drag(page, label(graph, 'TEST-431-add-greeting-banner'), target);
+  // Held over the target, its ring shows whole inside the row that clips its overflow.
+  await drag(page, label(graph, 'TEST-431-add-greeting-banner'), target, async () => {
+    await expect(target).toHaveAttribute('data-drop-target');
+    expect(await clippedRing(target)).toBeLessThan(0.5);
+  });
 
   const popover = page.getByRole('dialog', {
     name: 'TEST-431-add-greeting-banner onto TEST-433-sign-in-copy',
@@ -220,6 +255,7 @@ test('a branch drags from the keyboard: Enter picks it up, Tab finds a branch, E
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expect(source).toBeFocused();
+  expect(await clippedRing(source)).toBeLessThan(0.5);
   await page.keyboard.press('Enter');
 
   for (let step = 0; step < 10; step++) {
@@ -229,6 +265,9 @@ test('a branch drags from the keyboard: Enter picks it up, Tab finds a branch, E
   }
 
   await expect(target).toBeFocused();
+  // The ring of the label it would land on shows whole, inside the row that clips its overflow.
+  await expect(target).toHaveAttribute('data-drop-target');
+  expect(await clippedRing(target)).toBeLessThan(0.5);
   await page.keyboard.press('Enter');
   await expect(
     page

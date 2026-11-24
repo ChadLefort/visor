@@ -172,16 +172,22 @@ button.git-pill:focus-visible {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* While something drags, each label it can land on says so, and the one under it says what for. */
+/*
+ * While something drags, each label it can land on says so, and the one under it says what for. Both
+ * draw inside the label's own box: its row clips anything drawn past it.
+ */
 .git-pill[data-drop-valid] {
-  outline: 1px dashed var(--accent-border);
-  outline-offset: 1px;
+  border-style: dashed;
+  border-color: var(--accent-border);
 }
 
-.git-pill[data-drop-target] {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+/* Over the focus ring a keyboard drag also draws, since it names what dropping here does. */
+button.git-pill[data-drop-target] {
+  outline: none;
+  border-style: solid;
+  border-color: var(--accent);
   background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .git-drop-hint {
