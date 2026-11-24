@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// An event's details: when and where, its notes, the conversations it links, and for one of
-/// Visor's own, Edit and Delete.
 struct EventSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
@@ -100,8 +98,6 @@ struct EventSheet: View {
   private var when: String { EventWhen.text(start: event.start, end: event.end, allDay: event.allDay) }
 }
 
-/// A new event in Visor's calendar, or a change to one: title, when, where, notes and the todos and
-/// chats it links.
 struct EventEditor: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
@@ -183,7 +179,6 @@ struct EventEditor: View {
 
   private var todos: [OwnerTodo] { app.dashboard?.todos ?? [] }
 
-  /// What it links, as the web's event shows them: a todo by its open occurrence, and chats.
   private var linked: [LinkChoice] {
     let conversations = app.dashboard?.conversations ?? []
     let todoRows = (links.todoIds ?? []).map { id in

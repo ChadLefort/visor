@@ -2,9 +2,6 @@ import TerminalCore
 import UIKit
 import VisorKit
 
-/// Draws a terminal with Core Text and takes its typing: the software keyboard, a hardware one, the
-/// keyboard row above it, and dictation. A drag scrolls the scrollback, or selects in select mode,
-/// and a pinch changes the font size.
 final class TerminalCanvas: UIView, UIKeyInput {
   var terminal: Terminal? { didSet { resized(force: true) } }
   var send: ([UInt8]) -> Void = { _ in }
@@ -29,14 +26,12 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private(set) var cell = CGSize(width: 8, height: 16)
   private var grid = (columns: 0, rows: 0)
   private var scrollRemainder: CGFloat = 0
-  /// Points a second a flick still scrolls at, slowing as it goes.
   private var velocity: CGFloat = 0
   private var wheelPoint = CGPoint.zero
   private var ticker: CADisplayLink?
   private var dragging = false
   private var pinchStart = CGFloat(TerminalSettings.defaultFontSize)
   private var selectionStart: (column: Int, row: Int)?
-  /// Takes the keyboard once it's on screen, as a terminal opened to type in should.
   var focusesOnAppear = true
 
   init() {
@@ -284,7 +279,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
       return
     }
 
-    // Scrolling is for reading, so the keyboard gets out of the way, and a flick in progress stops.
     if pan.state == .began {
       if isFirstResponder { _ = resignFirstResponder() }
 
@@ -296,7 +290,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
       setNeedsDisplay()
     }
 
-    // Up the screen is newer output, as in any scroll view.
     scrollRemainder += pan.translation(in: self).y
     pan.setTranslation(.zero, in: self)
     wheelPoint = pan.location(in: self)
@@ -437,7 +430,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
     followOutput()
   }
 
-  /// A key from the row or a hardware keyboard, with the row's held modifiers added.
   func press(_ key: TerminalKey, modifiers: TerminalModifiers = []) {
     guard let terminal else { return }
 
@@ -452,7 +444,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
     setNeedsDisplay()
   }
 
-  // A hardware keyboard's keys that aren't text: arrows, Escape, Tab, and Control or Option with a key.
   override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
     var handled = false
 

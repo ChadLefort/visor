@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The owner's todos, grouped as the web groups them: today with what's overdue, upcoming by day,
-/// someday, and what was done this week. A tap on the circle completes one; a tap on the row edits it.
 struct TodosView: View {
   @Environment(AppModel.self) private var app
   @State private var capture = ""
@@ -107,13 +105,11 @@ struct TodosView: View {
   }
 }
 
-/// A todo in the list: the circle that completes it, its title, and when it's due, red once late.
 struct TodoRow: View {
   let todo: OwnerTodo
   let toggle: () -> Void
   let open: () -> Void
 
-  /// Completes an open todo or reopens a done one, at the revision the list shows.
   static func toggle(_ todo: OwnerTodo, in app: AppModel) {
     app.perform(todo.done ? "Couldn't reopen the todo" : "Couldn't complete the todo") { try await $0.toggle(todo) }
   }

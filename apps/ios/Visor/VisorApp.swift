@@ -27,7 +27,6 @@ struct VisorApp: App {
           guard !app.signedOut else { return }
 
           #if DEBUG
-            // Screenshot runs sign in by themselves and don't stop for the permission prompt.
             if DemoMode.server != nil { return }
           #endif
 

@@ -10,17 +10,14 @@ extension TerminalSnippet {
     case paste(String)
   }
 
-  /// What it sends, in order: its keys, or its command pasted and Return if it presses it.
   var presses: [Press] {
     tokens?.map(\.press) ?? [.paste(text)] + (enter ? [.key(.enter, [])] : [])
   }
 
-  /// What its tile shows on top: the keys in words, a comma between them, or the command.
   var shown: String {
     tokens?.map(\.shown).joined(separator: ", ") ?? text
   }
 
-  /// How keys are written, for the editor's help.
   static var keysHelp: String {
     "Keys: ^x holds Control, and \(named.map(\.name).formatted(.list(type: .and))) name keys. A command is typed as it is."
   }
@@ -51,7 +48,6 @@ extension TerminalSnippet {
   ]
 }
 
-/// The snippets, kept on this iPhone.
 @Observable
 final class TerminalSnippets {
   static let shared = TerminalSnippets()
@@ -72,7 +68,6 @@ final class TerminalSnippets {
   }
 }
 
-/// Adds, edits, reorders and removes snippets, by group.
 struct SnippetsSheet: View {
   @Environment(\.dismiss) private var dismiss
   @Bindable var snippets = TerminalSnippets.shared

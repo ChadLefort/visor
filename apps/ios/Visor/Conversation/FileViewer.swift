@@ -4,7 +4,6 @@ import QuickLook
 import SwiftUI
 import VisorKit
 
-/// An attached file fetched to the phone, to open.
 struct OpenedFile: Identifiable {
   let file: UploadedFile.Listed
   let url: URL
@@ -12,8 +11,6 @@ struct OpenedFile: Identifiable {
   var id: String { file.id }
 }
 
-/// An attached file full screen in the theme's colours: audio in Visor's player, video, a PDF, or
-/// text in the code font, with Quick Look only for what the app can't draw itself.
 struct FileViewer: View {
   @Environment(\.dismiss) private var dismiss
   let opened: OpenedFile
@@ -70,7 +67,6 @@ struct FileViewer: View {
   }
 }
 
-/// An audio file in Visor's player: play, skip back and ahead, and a scrubber.
 private struct AudioFileView: View {
   let file: UploadedFile.Listed
   let url: URL
@@ -182,7 +178,6 @@ private struct PDFFileView: UIViewRepresentable {
   func updateUIView(_ view: PDFView, context: Context) {}
 }
 
-/// Quick Look inside the viewer, for a file type only the system can show.
 private struct QuickLookFile: UIViewControllerRepresentable {
   let url: URL
 

@@ -22,7 +22,6 @@ final class QuickAsk {
 
   var running: Bool { activity != nil }
 
-  /// Starts listening, or stops when it already is.
   func toggle() async throws {
     if running { return stop() }
 
@@ -40,7 +39,6 @@ final class QuickAsk {
       return finish("Visor couldn't listen: \(error.localizedDescription)")
     }
 
-    // Stopped again while the mic was starting.
     guard self.session === session else { return session.stop() }
 
     task = Task { await ask(session) }
@@ -109,7 +107,6 @@ final class QuickAsk {
     }
   }
 
-  // Sentinel scans while Visor thinks, as the app's eye does; with Reduce Motion it looks ahead instead.
   private func think() {
     scan?.cancel()
     scan = nil

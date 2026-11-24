@@ -12,7 +12,6 @@ final class ScreenshotWalk: DemoTestCase {
 
   private var island: XCUICoordinate { springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.025)) }
 
-  /// Opens `link`, waits for its first load and keeps a screenshot of it.
   private func walk(_ link: String, show: String? = nil, _ name: String) {
     visit(link, show.map { ["-VisorShow", $0] } ?? [])
     XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
@@ -20,7 +19,6 @@ final class ScreenshotWalk: DemoTestCase {
     shot(name)
   }
 
-  // Notification Center shows Live Activities as the Lock Screen does.
   private func lockScreenShot(_ name: String) {
     springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.005))
       .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.7)))
@@ -30,7 +28,6 @@ final class ScreenshotWalk: DemoTestCase {
     sleep(1)
   }
 
-  // Sentinel's greeting types itself out on Home, so it's caught partway and once it's done.
   func testSentinel() {
     visit("visor://home")
     sleep(1)
@@ -65,8 +62,6 @@ final class ScreenshotWalk: DemoTestCase {
     lockScreenShot("island-ask-lock")
   }
 
-  /// The runs' Live Activity with stand-in runs: one working, a chat, several, more than it has rows
-  /// for, and one waiting on the owner.
   func testRunsIsland() {
     for demo in ["working", "chat", "many", "crowd", "needs"] {
       app.launchArguments = ["-VisorServer", Demo.server, "-VisorActivityDemo", demo]
@@ -85,7 +80,6 @@ final class ScreenshotWalk: DemoTestCase {
     }
   }
 
-  /// A light theme on the island's black, which keeps its own text readable.
   func testRunsIslandInALightTheme() {
     app.launchArguments += ["-VisorActivityDemo", "needs", "-themeOverride", "github-light"]
     launchPastIconNote()

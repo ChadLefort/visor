@@ -1,8 +1,6 @@
 import Observation
 import VisorKit
 
-/// The sites Visor lists and the ones this iPhone opened lately, for the Sites place and a
-/// conversation's chips.
 @Observable
 final class SitesStore {
   let read = Resource<SiteList>()
@@ -21,10 +19,8 @@ final class SitesStore {
   /// Visor.
   var stopped: [Site] { read.value?.stopped(recents: recents.apps) ?? recents.apps }
 
-  /// The rows a swipe or Clear takes away: the recents, but not a stopped site Visor lists itself.
   var removable: Set<String> { Set(recents.map(\.id)).subtracting(listed.map(\.id)) }
 
-  /// The servers a conversation's worktree runs.
   func running(for key: String) -> [Site] { running.filter { $0.owner?.key == key } }
 
   func load(_ client: VisorClient?) async {

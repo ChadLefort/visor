@@ -1,21 +1,15 @@
 import SwiftUI
 import VisorKit
 
-/// The one way to link anything, as the web's link picker is: a search over whatever its place can
-/// link, its suggestions before anything is typed, a section per kind, and a tap on a row that links
-/// or takes it off while the sheet stays open.
 struct LinkPicker: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let offer: LinkOffer
-  /// Who the searches go to: this Visor, or the linked one a conversation is on.
   let client: VisorClient?
   let rules: LinkRules
-  /// Links one or takes it off, answering whether it worked.
   let change: (LinkChoice, Bool) async -> Bool
   @State private var query = ""
   @State private var search = LinkSearchModel()
-  /// What a tap changed, by id, until the place shows it or the change fails.
   @State private var pending: [String: Bool] = [:]
 
   var body: some View {
@@ -96,8 +90,6 @@ struct LinkPicker: View {
   }
 }
 
-/// A row: the kind's icon, a ticket's key or pull request's name before its title, where it stands
-/// or when it is under that, and a checkmark once it's linked.
 struct LinkRow: View {
   let choice: LinkChoice
   let linked: Bool
@@ -174,7 +166,6 @@ struct LinkRow: View {
 }
 
 extension LinkKind {
-  /// The colour a linked item of this kind shows in, in the picker and on a chat's details alike.
   var tint: Color {
     switch self {
     case .todo: Palette.green

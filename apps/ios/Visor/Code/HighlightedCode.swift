@@ -1,8 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// Colors code through Visor's own Shiki, which the server runs, so the phone shows code as the web
-/// does. Text stays plain while it loads, when it's too long, or on a Visor too old to color it.
+/// Colors via the server's Shiki; plain while loading, when too long, or on an older Visor.
 enum Highlighter {
   private static var known: [Int: CodeHighlight] = [:]
   /// Servers that answered 404, which predate the route.
@@ -41,7 +40,6 @@ enum Highlighter {
 }
 
 extension CodeHighlight {
-  /// Line `index`'s text in its runs' colors and styles; nil when the answer has no such line.
   func attributed(line index: Int, text: String) -> AttributedString? {
     tokens(line: index, text: text)?.reduce(into: AttributedString()) { shown, token in
       var run = AttributedString(token.text)

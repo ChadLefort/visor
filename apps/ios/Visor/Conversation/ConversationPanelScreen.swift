@@ -1,12 +1,9 @@
 import SwiftUI
 import VisorKit
 
-/// The conversation panel's tabs, as the web's: its details, and for a checkout its Git's changes and
-/// history.
 enum ConversationTab: String, CaseIterable {
   case details, changes, history
 
-  /// The tab the panel showed last, which it opens on next.
   static let storageKey = "conversation.panel.tab"
 
   var title: String {
@@ -18,10 +15,7 @@ enum ConversationTab: String, CaseIterable {
   }
 }
 
-/// A conversation's panel, one screen with the web's tabs: Details; Changes, its diff in the web
-/// app's page with its syntax colours under the app's own bar, the changed files' tree under Files,
-/// and Comments; and History, the branch's commits. Committing and the branch's moves sit in More,
-/// and the bar asks Visor to commit or sends the review. Without a checkout it has Details alone.
+/// Without a checkout it has Details alone.
 struct ConversationPanelScreen: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -132,7 +126,6 @@ struct ConversationPanelScreen: View {
     }
   }
 
-  /// Shows Changes against a commit, which its page makes once it has loaded.
   private func compareWithWorkingTree(_ row: GitGraphRow) {
     diff.compareOnceLoaded(DiffChangesReport.commitScope(row.id))
     stored = ConversationTab.changes.rawValue

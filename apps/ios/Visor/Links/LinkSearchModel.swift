@@ -1,8 +1,6 @@
 import Foundation
 import VisorKit
 
-/// What the link picker's searches found: the board's tickets and the owner's pull requests before
-/// anything is typed, a search's once a few letters are, and Visor's events around now, read once.
 /// A read that fails leaves its kind empty, as the web's does, and says why.
 @Observable
 @MainActor
@@ -10,7 +8,6 @@ final class LinkSearchModel {
   private var tickets: [TicketResult] = []
   private var pulls: [PullResult] = []
   private var events: [PlanningEvent]?
-  /// The term the tickets and pull requests are for, so a new one waits for its pause.
   private var searched: String?
   private(set) var searching = false
   /// Why the last search couldn't read something, so an empty result isn't taken for no matches.

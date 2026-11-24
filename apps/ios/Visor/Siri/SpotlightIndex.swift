@@ -7,18 +7,14 @@ import VisorKit
 /// was closed isn't known.
 enum SpotlightIndex {
   nonisolated private static let name = "visor"
-  /// What Spotlight was last told this launch; nil until it's told everything.
   private static var indexed: [SearchItem]?
   private static var work: Task<Void, Never>?
-  /// The conversations Siri's phrases were last given, so they're given again only when they change.
   private static var named: [String] = []
 
-  /// The conversations Siri offers and gives its phrases: the most recently active.
   nonisolated static func suggested(_ dashboard: Dashboard) -> [SearchItem] {
     Array(SearchItems.conversations(dashboard).prefix(30))
   }
 
-  /// Called with each dashboard from this phone's own Visor.
   static func update(_ dashboard: Dashboard) {
     let items = SearchItems.all(dashboard)
     let changes = indexed.map { SearchIndexChanges(from: $0, to: items) }
@@ -38,14 +34,12 @@ enum SpotlightIndex {
     }
   }
 
-  /// Signing out takes everything out of Spotlight.
   static func clear() {
     indexed = []
     named = []
     queue { try await removeAll() }
   }
 
-  /// Spotlight lost its copy and asks for it again.
   static func reindex() async throws {
     let items = SearchItems.all(try await SiriData.dashboard(fresh: true))
 

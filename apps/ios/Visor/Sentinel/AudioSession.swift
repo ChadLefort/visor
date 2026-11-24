@@ -23,7 +23,6 @@ nonisolated enum AudioSession {
     case .voiceNote:
       try session.setCategory(.playback, mode: .spokenAudio)
       try session.setActive(true)
-    // The player turns the session on itself as it plays.
     case .video:
       try session.setCategory(.playback)
     }

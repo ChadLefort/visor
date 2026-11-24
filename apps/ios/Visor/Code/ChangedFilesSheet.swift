@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The files a diff changed, as Code's tree with its search, each with how it changed and how many
-/// lines came and went, and the one showing checked. A pick shows it and closes the sheet.
 struct ChangedFilesSheet<File: ChangedFile>: View {
   @Environment(\.dismiss) private var dismiss
   let current: String?

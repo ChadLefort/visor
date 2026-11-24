@@ -3,10 +3,7 @@
   import Foundation
   import VisorKit
 
-  /// The Live Activities screenshot tours show without a run or a mic.
   extension DemoMode {
-    /// Stand-in runs for the island tours: `-VisorActivityDemo working`, `chat`, `many`, `crowd`
-    /// or `needs`.
     static func runs(_ name: String) -> RunsActivity {
       let now = Date.now.timeIntervalSince1970
       let run = { (key: String, title: String, stage: String, index: Int, status: ActivityStatus, ago: Double) in
@@ -25,7 +22,6 @@
         return RunsActivity(
           runs: [login, board, notes], running: 3, needs: 0, detail: "Implement")
       case "crowd":
-        // Five run and the activity has three rows, so the counts say five and the list "and 2 more".
         return RunsActivity(runs: [login, board, notes], running: 5, needs: 0, detail: "Implement")
       case "chat":
         return RunsActivity(runs: [notes], running: 1, needs: 0, detail: "Working")
@@ -38,7 +34,6 @@
       }
     }
 
-    /// Shows `runs(name)` in a Live Activity of its own.
     static func showRuns(_ name: String) {
       Task {
         for activity in Activity<VisorActivityAttributes>.activities {
@@ -54,7 +49,6 @@
       }
     }
 
-    /// Walks Ask Visor's island through a question without the mic or a server: `-VisorQuickAskDemo YES`.
     static func walkQuickAsk() {
       guard
         let id = try? Activity.request(
@@ -86,7 +80,6 @@
             state.heard = String("What needs me this morning?".prefix(step))
             state.levels = Array(state.levels.dropFirst()) + [Float(0.2 + 0.7 * abs(sin(at * 3)))]
           case .thinking:
-            // Side to side about as often as Sentinel scans.
             state.look = .init(x: (step - 40) / 3 % 2 == 0 ? -reach : reach, y: 0)
           case .speaking:
             state.levels = (0..<VoiceLevels.count).map { Float(0.25 + 0.6 * abs(sin(at * 7 + Double($0)))) }

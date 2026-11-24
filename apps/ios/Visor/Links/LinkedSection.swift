@@ -1,12 +1,9 @@
 import SwiftUI
 import VisorKit
 
-/// What an item links, each row with Remove, and Link to search for more, as the web's link chips
-/// and "+ Link" sit together.
 struct LinkedSection: View {
   let items: [LinkChoice]
   let remove: (LinkChoice) -> Void
-  /// Why some of its links couldn't be read, shown under them.
   var problem: String?
   let link: () -> Void
 
@@ -33,7 +30,6 @@ struct LinkedSection: View {
   }
 }
 
-/// The row that opens a place's link picker.
 struct LinkButton: View {
   let action: () -> Void
 

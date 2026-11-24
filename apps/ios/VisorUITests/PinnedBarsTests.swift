@@ -1,16 +1,11 @@
 import XCTest
 
-/// Switches and bars pinned over a scrolling screen stay put as it scrolls, with what scrolls under
-/// them blurred away, and the large title above one stays crisp. A screenshot of each kind, at rest
-/// and scrolled, in the dark theme and a light one.
 final class PinnedBarsTests: DemoTestCase {
   private let themes: [(name: String, arguments: [String])] = [
     ("dark", ["-iconFollowsTheme", "<false/>"]),
     ("light", ["-themeOverride", "github-light", "-iconFollowsTheme", "<false/>"]),
   ]
 
-  // The bar still takes a tap where it was drawn, once the list scrolled under it. A `title` is
-  // a large one, which has to read at rest, not under the bar's blur.
   private func scrolledUnder(_ bar: XCUIElement, _ name: String, title: String? = nil) {
     XCTAssertTrue(bar.waitForExistence(timeout: 20), "\(name) has no bar")
 
@@ -23,8 +18,6 @@ final class PinnedBarsTests: DemoTestCase {
     XCTAssertTrue(bar.frame.minY > 0 && bar.frame.maxY < app.frame.maxY, "\(name)'s bar scrolled away")
   }
 
-  // Whether the large title is on screen above the bar and drawn with sharp edges, which blurred
-  // glyphs, though still in the accessibility tree, aren't.
   private func readsAtRest(_ title: String, above bar: XCUIElement) -> Bool {
     let text = app.navigationBars[title].staticTexts[title]
 
@@ -98,7 +91,6 @@ final class PinnedBarsTests: DemoTestCase {
       XCTAssertTrue(git.waitForExistence(timeout: 15))
       git.tap()
 
-      // The panel opens on the tab it showed last, which the other theme's pass left on History.
       let tabs = app.segmentedControls["conversation-panel-tab"]
 
       XCTAssertTrue(tabs.waitForExistence(timeout: 15))
@@ -107,7 +99,6 @@ final class PinnedBarsTests: DemoTestCase {
 
       scrolledUnder(tabs, "chat-git-\(theme)")
 
-      // The history, a long list, scrolled well under the switch.
       tabs.buttons["History"].tap()
       XCTAssertTrue(
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).firstMatch.waitForExistence(
@@ -141,7 +132,6 @@ final class PinnedBarsTests: DemoTestCase {
     eachTheme { arguments, theme in
       visit("visor://servers", arguments)
 
-      // A server's page, whose switch picks the range its charts cover.
       let server = app.collectionViews.cells.firstMatch
 
       XCTAssertTrue(server.waitForExistence(timeout: 20))

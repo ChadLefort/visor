@@ -91,8 +91,6 @@ struct TerminalsView: View {
     await agents
   }
 
-  /// A Rex session's own row, over its tabs: its name and how many tabs it has, opening the pane Rex
-  /// shows in it. A session with no tab has nothing to open.
   @ViewBuilder
   private func sessionRow(_ session: RexSessions.Session) -> some View {
     let label = HStack(spacing: 12) {
@@ -117,8 +115,6 @@ struct TerminalsView: View {
     }
   }
 
-  /// A Rex tab's row, which a pane of its session can be dropped on. A tab with one pane can be
-  /// dragged as that pane; one with more drags by its panes' rows.
   @ViewBuilder
   private func tabRow(
     _ window: RexSessions.Window, number: Int, session: RexSessions.Session, shown: String
@@ -140,7 +136,6 @@ struct TerminalsView: View {
     }
   }
 
-  /// One pane of a tab with several, under it, which opens that pane and drags onto another tab.
   private func paneRow(
     _ pane: RexSessions.Pane, number: Int, in window: RexSessions.Window, session: RexSessions.Session
   )
@@ -165,7 +160,6 @@ struct TerminalsView: View {
     .accessibilityLabel("Pane \(pane.name(number))")
   }
 
-  /// A Rex tab: its panes drawn small, its number and label, and how many panes it has.
   private func tab(_ window: RexSessions.Window, number: Int) -> some View {
     HStack(spacing: 12) {
       RexLayoutPreview(window: window).frame(width: 44)
@@ -186,10 +180,8 @@ struct TerminalsView: View {
   }
 }
 
-/// The corner radius of the list's cards, which a lifted row keeps.
 let cardCorner: CGFloat = 22
 
-/// A section of the terminal list: a heading over a rounded card of rows, with a line between rows.
 private struct TerminalCard<Content: View>: View {
   let title: String?
   @ViewBuilder let content: Content
@@ -225,7 +217,6 @@ private struct TerminalCard<Content: View>: View {
   }
 }
 
-/// A row of the terminal list that opens a terminal, with the list's chevron.
 private struct TerminalRow<Label: View>: View {
   let route: Route
   @ViewBuilder let label: Label
@@ -255,7 +246,6 @@ private struct TerminalRowStyle: ButtonStyle {
   }
 }
 
-/// A line of text in a card, where its rows would be.
 private struct TerminalNote: View {
   let text: String
 

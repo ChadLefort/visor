@@ -9,12 +9,9 @@ import VisorKit
 @Observable
 final class SentinelModel {
   enum Phase: Equatable {
-    /// Held: the mic is on, waiting for the button.
     case ready
     case listening, thinking, speaking
-    /// Quiet for a while, so the mic is off until a tap.
     case resting
-    /// The owner hasn't let Visor use the microphone.
     case microphoneOff
     case failed(String)
   }
@@ -22,11 +19,8 @@ final class SentinelModel {
   private(set) var phase: Phase = .listening
   private(set) var heard = ""
   private(set) var reply = ""
-  /// A reply Speak replies left unsaid, which stays up until the owner talks again.
   private(set) var unsaid: String?
-  /// The bars under the mark, from the mic while listening and the clip while speaking.
   private(set) var levels = VoiceLevels.resting
-  /// A turn the Action button started, which a pause ends rather than the button.
   private(set) var pauseEnds = false
 
   @ObservationIgnored private var talking: Task<Void, Never>?
@@ -41,17 +35,11 @@ final class SentinelModel {
   @ObservationIgnored private var pauseWatch: Task<Void, Never>?
   @ObservationIgnored private var resting: Task<Void, Never>?
 
-  /// How long the held mic stays on with the button untouched. Hands-free rests on
-  /// `VoiceTurn.conversation`'s patience instead.
   private static let heldRest: Duration = .seconds(60)
 
-  /// How a held talk begins once the mic is on.
   enum Opening {
-    /// Waiting for the button.
     case waiting
-    /// Listening until a pause, as the Action button opens Sentinel ready to talk.
     case untilPause
-    /// Listening until `release()`, as holding Sentinel's button beside the tabs does.
     case whileHeld
   }
 
@@ -63,7 +51,6 @@ final class SentinelModel {
     talking = Task { await talk(app) }
   }
 
-  /// The Action button again: held, it starts a turn that a pause ends, or sends the one under way.
   func summoned() {
     guard !handsFree else { return }
 
@@ -96,7 +83,6 @@ final class SentinelModel {
     }
   }
 
-  /// Listens, cutting Visor off when it's answering.
   func press() {
     guard let session, phase != .resting, !isFailed else { return }
 
@@ -109,9 +95,7 @@ final class SentinelModel {
     listen()
   }
 
-  /// Sends what was said to Visor.
   func release() {
-    // Let go before the mic was on, so there's nothing to send and nothing to start.
     if opening == .whileHeld {
       opening = .waiting
       return
@@ -131,8 +115,6 @@ final class SentinelModel {
     }
   }
 
-  // A held turn's end: Visor answers what was said, then the button waits again, unless the owner
-  // cut in or it failed.
   private func endTurn(_ said: String, app: AppModel, session: VoiceSession) async {
     if !said.isEmpty {
       await answer(said, app: app, session: session)
@@ -149,7 +131,6 @@ final class SentinelModel {
     pauseEnds = false
   }
 
-  // Held, the mic stays on while the button waits, and goes off once it's been left a while.
   private func ready() {
     phase = .ready
     resting?.cancel()
@@ -262,7 +243,6 @@ final class SentinelModel {
     heard = ""
   }
 
-  // What the mic hears; words over Visor's thinking or voice cut it off, unless they're its own echo.
   private func hear(_ update: VoiceEngine.Heard) {
     if update.level > 0 { levels = VoiceLevels.pushing(update.level, onto: levels) }
 

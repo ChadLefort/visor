@@ -1,9 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// This branch's commits, newest first, to compare the working tree against. The server searches them by
-/// SHA, message or author and the sheet only reads pages until every match it named has come. It reads
-/// its own history, so the History tab's search and filters stay as they were.
+/// Reads its own history, so the History tab's search and filters stay as they were.
 struct CommitPickerSheet: View {
   @Environment(\.dismiss) private var dismiss
   let client: VisorClient?
@@ -56,13 +54,11 @@ struct CommitPickerSheet: View {
       .autocorrectionDisabled()
       .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
       .overlay { placeholder }
-      // Waits for typing to stop before asking the server.
       .task(id: text) {
         try? await Task.sleep(for: .milliseconds(300))
 
         if !Task.isCancelled { await git.search(text, client) }
       }
-      // A screenful to start with; scrolling to the last row reads more.
       .task(id: git.history.count) { await read(rows: Self.screenful) }
     }
     .presentationDetents([.medium, .large])
@@ -70,8 +66,7 @@ struct CommitPickerSheet: View {
 
   private static let screenful = 20
 
-  /// Reads pages until `wanted` commits are listed, or the history or the search's matches run out. A
-  /// search's pages can hold none of its matches, so one read may not add a row.
+  /// A search's pages can hold none of its matches, so one read may not add a row.
   private func read(rows wanted: Int) async {
     while rows.count < wanted, !git.historyEnded, git.historyProblem == nil, !Task.isCancelled {
       if let found = git.found, rows.count >= found.matches.count { return }
@@ -98,7 +93,6 @@ struct CommitPickerSheet: View {
   }
 }
 
-/// A commit to pick: its short SHA, subject and author, with HEAD marked as the current commit.
 private struct CommitPickerRow: View {
   let row: GitGraphRow
 

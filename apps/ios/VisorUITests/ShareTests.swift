@@ -1,6 +1,5 @@
 import XCTest
 
-/// The share extension, which reads the sign-in the app left in the app group. It starts chats.
 final class ShareTests: DemoTestCase {
   /// Shares a page from Safari into Visor through the share extension, which reads the sign-in the
   /// app left in the app group. Safari opens the page first: `xcrun simctl openurl <device> <page>`.
@@ -59,7 +58,6 @@ final class ShareTests: DemoTestCase {
 
     if photos.buttons["Continue"].waitForExistence(timeout: 3) { photos.buttons["Continue"].tap() }
 
-    // The large photo added last, which the extension has to shrink.
     let photo = photos.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo, ' AND NOT label CONTAINS ', 20'"))
       .firstMatch
 

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A tab's panes drawn small, where they sit in the window, with the one on screen filled in and the
-/// one Rex has focused outlined. A pane can be tapped when there's somewhere to go.
 struct RexLayoutPreview: View {
   let window: RexSessions.Window
   var current: String?
@@ -44,7 +42,6 @@ struct RexLayoutPreview: View {
     .insetBy(dx: 1, dy: 1)
   }
 
-  /// The preview as a small picture, for a menu's item.
   static func image(_ window: RexSessions.Window, current: String?) -> Image {
     let renderer = ImageRenderer(
       content: RexLayoutPreview(window: window, current: current).frame(width: 30, height: 19))
@@ -56,8 +53,6 @@ struct RexLayoutPreview: View {
   }
 }
 
-/// The terminal's title: where it is in Rex, opening a menu of the session's tabs and their panes,
-/// the other sessions, and the switcher with every session drawn out.
 struct RexTitle: View {
   @Bindable var workspace: RexWorkspace
 
@@ -126,7 +121,6 @@ struct RexTitle: View {
   }
 }
 
-/// Every session and its tabs drawn out; tapping a pane in a picture puts it on screen.
 struct RexSwitcherSheet: View {
   @Environment(\.dismiss) private var dismiss
   let workspace: RexWorkspace
@@ -202,8 +196,6 @@ struct RexSwitcherSheet: View {
   }
 }
 
-/// The tab's panes as a floating pill: tap a pane, or swipe it, to move between them. Like the arrow
-/// pad, its grip drags it anywhere on the screen, and the lock pins it there.
 struct RexPaneSwitcher: View {
   let workspace: RexWorkspace
   @Binding var shown: Bool
@@ -279,7 +271,6 @@ struct RexPaneSwitcher: View {
   }
 }
 
-/// The snippets panel's Rex group: tiles that do what the owner's Rex keys do, with those keys.
 struct RexTiles: View {
   let workspace: RexWorkspace
 
@@ -305,7 +296,6 @@ struct RexTiles: View {
 
   var body: some View {
     PanelGrid(items: tiles) { tile($0) }
-    // The numbers go to a tab, as the owner's prefix and a number do.
     NumberRow(label: { "Tab \($0)" }, press: { workspace.run(.goToTab($0)) })
   }
 

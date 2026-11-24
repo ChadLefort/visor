@@ -2,12 +2,10 @@ import Observation
 import SwiftUI
 import VisorKit
 
-/// Which places are tabs, kept on this iPhone, and the slide-out, which follows the web's rail.
 @Observable
 final class PlaceStore {
   static let shared = PlaceStore()
   static let defaultTabs: [Place] = [.chats, .work, .terminal]
-  /// Beside Home, which is always the first.
   static let tabLimit = 3
 
   private(set) var tabs: [Place]
@@ -22,11 +20,8 @@ final class PlaceStore {
     order = UserDefaults.standard.stringArray(forKey: AppPreferences.slideOutOrder)?.compactMap(Place.init)
   }
 
-  /// The tab bar.
   func bar(_ reachable: (Place) -> Bool) -> [Place] { [.home] + tabs.filter(reachable) }
 
-  /// The places that aren't tabs, in the owner's order: the one set in Settings, Navigation, or the web
-  /// rail's until then.
   func arranged(_ rail: Dashboard.Sidebar?, shown: (String) -> Bool = { _ in true }) -> [Place] {
     let places = Rail.groups(rail?.order, shown: shown).flatMap(\.self).compactMap(Place.init(view:))
     let rest = places.filter { $0 != .home && !tabs.contains($0) }
@@ -44,7 +39,6 @@ final class PlaceStore {
     arranged(rail) { Place(view: $0).map(reachable) ?? false }
   }
 
-  /// Keeps the slide-out in the order `listed` shows once a place in it moves.
   func moveSlideOut(_ listed: [Place], from source: IndexSet, to destination: Int) {
     var moved = listed
 
@@ -58,13 +52,11 @@ final class PlaceStore {
     saveTabs()
   }
 
-  /// Back to the slide-out.
   func removeTabs(at offsets: IndexSet) {
     tabs.remove(atOffsets: offsets)
     saveTabs()
   }
 
-  /// Into the tab bar, in the last tab's place once it's full.
   func addTab(_ place: Place) {
     guard place != .home, !tabs.contains(place) else { return }
 

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The checked-out branch, how far it is ahead of and behind its upstream and main, and a menu of what
-/// moves it: Pull, Push and Rebase onto main, each previewed.
 struct GitBranchRow: View {
   let git: GitModel
   let status: GitStatus
@@ -51,7 +49,6 @@ struct GitBranchRow: View {
   }
 }
 
-/// Commits a branch has that another hasn't, and the other way round.
 struct GitDistanceBadge: View {
   let distance: GitDistance
   let label: String
@@ -70,7 +67,6 @@ struct GitDistanceBadge: View {
   }
 }
 
-/// Pull, Push to each remote, and Rebase onto main, each through its preview.
 struct GitBranchActions: View {
   let git: GitModel
   let status: GitStatus
@@ -101,7 +97,6 @@ struct GitBranchActions: View {
   private func ask(_ action: GitAction) { Task { await git.ask(action, client) } }
 }
 
-/// The ⋯ menu: Commit, which opens the message field, the branch's moves, and new and deleted branches.
 struct GitMenu: View {
   let git: GitModel
   let client: VisorClient?
@@ -135,8 +130,6 @@ struct GitMenuItems: View {
   }
 }
 
-/// A rebase, merge or cherry-pick that stopped on conflicts: Continue once they're fixed, Abort, or
-/// ask Visor to resolve them.
 struct GitOperationBanner: View {
   let git: GitModel
   let operation: GitOperation

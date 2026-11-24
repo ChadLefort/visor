@@ -24,7 +24,6 @@ enum WallClock {
   }
 }
 
-/// A connector as every Bot page words it: not set up, connected, or out of reach.
 enum ConnectorState {
   static func text(_ connected: Bool?, as connection: String = "Connected") -> String {
     guard let connected else { return "Not set up" }

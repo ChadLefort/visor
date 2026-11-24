@@ -98,7 +98,6 @@ final class ConversationTests: DemoTestCase {
     shot("tour-search")
   }
 
-  // A file the owner sent shows as a chip, not the server's path.
   func testFileChip() throws {
     try requireWritableDemo()
 
@@ -132,7 +131,6 @@ final class ConversationTests: DemoTestCase {
         timeout: 5))
     shot("menu-conversation")
 
-    // A run that stopped halfway may have left it pinned.
     if unpin.exists {
       unpin.tap()
       XCTAssertTrue(unpin.waitForNonExistence(timeout: 5))
@@ -149,7 +147,6 @@ final class ConversationTests: DemoTestCase {
     XCTAssertTrue(hittable(pinned), "The slide-out doesn't list the pinned chat")
     shot("menu-pinned")
 
-    // Unpin it again for the other tests.
     pinned.press(forDuration: 1.2)
     app.buttons["Unpin"].firstMatch.tap()
   }
@@ -185,7 +182,6 @@ final class ConversationTests: DemoTestCase {
 
     let picture = app.buttons["Open the picture"].firstMatch
 
-    // Other tests add to the chat, so the picture may be further up.
     for _ in 0..<6 where !picture.exists || picture.frame.minY < 200 { app.swipeDown() }
 
     XCTAssertTrue(picture.waitForExistence(timeout: 5))
@@ -222,7 +218,6 @@ final class ConversationTests: DemoTestCase {
     shot("media-file-audio")
     app.buttons["Close"].firstMatch.tap()
 
-    // The demo's chamber research reads the design's mockup, which shows above its call.
     visit("visor://chat/TEST-436")
 
     let mockup = app.buttons["Open the picture"].firstMatch
@@ -235,8 +230,6 @@ final class ConversationTests: DemoTestCase {
     shot("media-tool-picture")
   }
 
-  // The changelog chat asks how to group it, and the answer brings a draft with suggested replies,
-  // once picked and once in the owner's own words. It starts chats.
   func testQuestionAndReplies() throws {
     try requireWritableDemo()
 
@@ -318,8 +311,6 @@ final class ConversationTests: DemoTestCase {
     }
   }
 
-  // Whether anything stands out from the screen's background in `area`, which an empty screen's
-  // accessibility tree can't say.
   private func drawsSomething(_ screen: UIImage, in area: CGRect) -> Bool {
     let scale = screen.scale
 

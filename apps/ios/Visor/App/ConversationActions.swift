@@ -2,7 +2,6 @@ import AppIntents
 import Foundation
 import VisorKit
 
-/// What the lists, Needs you and notifications do to a conversation, each saying when it failed.
 extension AppModel {
   func act(_ action: NeedRow.Action, on row: NeedRow) {
     switch action.id {
@@ -42,7 +41,6 @@ extension AppModel {
     perform("Couldn't snooze") { try await $0.snooze(key, until: until) }
   }
 
-  /// Wakes a snoozed conversation now.
   func unsnooze(_ key: String) {
     perform("Couldn't wake the chat") { try await $0.snooze(key, until: nil) }
   }
@@ -55,7 +53,6 @@ extension AppModel {
     perform("Couldn't rename") { try await $0.rename(key, to: title) }
   }
 
-  /// Stops a conversation and takes it out of the lists, as the web's Remove chat does.
   func remove(_ key: String) {
     perform("Couldn't remove the chat") { try await $0.remove(key) }
   }

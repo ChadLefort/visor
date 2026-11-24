@@ -6,7 +6,6 @@ import VisorKit
 enum SiriData {
   static func client() throws -> VisorClient { try AppModel.shared.ownClient() }
 
-  /// The dashboard the stream already holds, or a fresh read when there's none yet or it's `fresh`.
   static func dashboard(fresh: Bool = false) async throws -> Dashboard {
     if !fresh, let dashboard = AppModel.shared.ownDashboard { return dashboard }
 
@@ -17,7 +16,6 @@ enum SiriData {
     try await client().needs()
   }
 
-  /// A conversation by its key, archived ones included, as Visor has it now.
   static func conversation(_ key: String) async throws -> Ticket {
     guard let ticket = try await dashboard(fresh: true).conversation(key) else {
       throw VisorError(status: 404, message: "That conversation isn't in Visor anymore.")
@@ -28,8 +26,6 @@ enum SiriData {
 }
 
 extension AppModel {
-  /// Opens something Siri, Spotlight, a widget, the Live Activity or a notification links to, on this
-  /// phone's own Visor, where it lives.
   func openFound(_ link: DeepLink) {
     switchHome()
     open(link)

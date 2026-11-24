@@ -2,9 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  /// What a Git screen asks and tells the owner: an action's preview to confirm, an agent working in
-  /// the checkout, a failure, the commit message, a new branch's name, the branch to delete, and the
-  /// undo toast after an action that moved history.
   /// A screen another pushes over leaves them to the one on top, by `isActive`.
   func gitPrompts(_ git: GitModel, client: VisorClient?, isActive: Bool = true) -> some View {
     modifier(GitPrompts(git: git, client: client, isActive: isActive))
@@ -78,7 +75,6 @@ private struct GitPrompts: ViewModifier {
 }
 
 extension GitAction {
-  /// What the action is called in a sheet's title, like "Rebase onto main".
   var title: String {
     let field = { (name: String) in json[name]?.string ?? "" }
 
@@ -117,8 +113,6 @@ extension GitModel.Pending {
   }
 }
 
-/// What an action would do, in the server's words: what it would lose, the files it would stop on and
-/// the actions to take instead, with Confirm unless it's refused.
 private struct GitPreviewSheet: View {
   @Environment(\.dismiss) private var dismiss
   let git: GitModel
@@ -184,7 +178,6 @@ private struct GitPreviewSheet: View {
   }
 }
 
-/// The commit message, and Commit for what's staged.
 private struct GitCommitSheet: View {
   @Environment(\.dismiss) private var dismiss
   let git: GitModel
@@ -224,7 +217,6 @@ private struct GitCommitSheet: View {
   }
 }
 
-/// The local branches, a page at a time, to pick one to delete.
 private struct GitBranchPicker: View {
   @Environment(\.dismiss) private var dismiss
   let git: GitModel
@@ -284,7 +276,6 @@ private struct GitBranchPicker: View {
   }
 }
 
-/// What an action did, with Undo, for a few seconds.
 private struct GitUndoToast: View {
   let undo: GitModel.Undone
   let action: () -> Void

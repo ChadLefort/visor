@@ -1,13 +1,11 @@
 import SwiftUI
 import VisorKit
 
-/// Every model the pickers offer, by provider, with thinking and fast mode for the one in use.
 struct ModelPickerSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
   let current: ModelOption?
   let thinking: ThinkingLevel
-  /// Fast mode as it stands, or nil where there's no switch for it, like a new chat.
   var fast: Bool?
   let pickModel: (ModelOption) -> Void
   let pickThinking: (ThinkingLevel) -> Void

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Account limits, each window with how much is used and when it resets: one provider's, or every
-/// provider's from Home.
 struct UsageSheet: View {
   @Environment(\.dismiss) private var dismiss
   let accounts: [ProviderUsage]

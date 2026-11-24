@@ -3,14 +3,12 @@ import TerminalCore
 import UIKit
 import VisorKit
 
-/// A terminal filling the screen, with the keyboard row on the keyboard.
 struct TerminalScreen: View {
   @Environment(AppModel.self) private var app
   let source: TerminalSource
   @State private var host: TerminalHost?
   @State private var failure: String?
 
-  /// A shell by its terminal id; a debug build's `sample` draws canned output instead.
   static func shell(_ id: String) -> TerminalScreen {
     #if DEBUG
       if id == "sample" { return TerminalScreen(source: .sample) }
@@ -29,7 +27,6 @@ struct TerminalScreen: View {
           "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
       }
     }
-    // The keyboard bar takes the tab bar's place.
     .toolbar(.hidden, for: .tabBar)
     .task {
       if host == nil {
@@ -56,7 +53,6 @@ private struct TerminalContent: View {
   @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
   @AppStorage(TerminalSettings.pad) private var showsPad = false
   @AppStorage(TerminalSettings.panes) private var showsPanes = true
-  /// The key bar's height as laid out, which the terminal's rows end above.
   @State private var barHeight: CGFloat = 0
 
   var body: some View {
@@ -187,7 +183,6 @@ private struct TerminalContent: View {
   }
 }
 
-/// A Visor shell's title: what the shell calls itself, and its folder.
 private struct ShellTitle: View {
   let session: TerminalSession
   let name: String

@@ -2,21 +2,14 @@ import PhotosUI
 import SwiftUI
 import VisorKit
 
-/// The conversation's composer. At rest it's a slim dock: attach, dictate and write, with a circle
-/// beside it back to the latest message once the transcript is scrolled up. Writing opens a card: the
-/// field on top, then attach and the model and rings as chips along its bottom, the mic and Send at
-/// its right, and `/` commands and `@` mentions above it. A `!` typed first runs what follows as a
-/// shell command, as on the web, until its chip is tapped. It folds back once the field is empty and
-/// put away.
+/// A `!` typed first runs what follows as a shell command, as on the web, until its chip is tapped.
 struct Composer: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Binding var text: String
   var focused: FocusState<Bool>.Binding
-  /// Whether the card is open rather than resting as the dock, which the screen above it reads.
   @Binding var open: Bool
   @Binding var images: [ImageAttachment]
-  /// Whether the transcript shows its latest message, and how to get back to it.
   var atLatest = true
   var toLatest: () -> Void = {}
   let onBtw: (String) -> Void

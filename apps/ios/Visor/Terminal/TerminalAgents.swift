@@ -23,7 +23,6 @@ final class TerminalAgents {
     loadedFrom = client.server.origin
   }
 
-  /// Starts an agent in a new Visor shell and opens it.
   func start(_ agent: AgentCLI, in place: AgentPlace, from shell: String?, _ app: AppModel) {
     app.perform("Couldn't start \(agent.name)") { client in
       let started = try await agent.start(client, in: place, from: shell)
@@ -33,7 +32,6 @@ final class TerminalAgents {
   }
 }
 
-/// An agent's mark, its provider's.
 struct AgentMark: View {
   let agent: AgentCLI
   var size: CGFloat = 18
@@ -52,10 +50,8 @@ struct AgentMark: View {
   }
 }
 
-/// Where a new agent may start: where the terminal works, home, or one of the owner's projects.
 struct AgentPlaces: View {
   @Environment(AppModel.self) private var app
-  /// What "here" is, when the terminal on screen has a folder to start in.
   var here: String?
   let pick: (AgentPlace) -> Void
 
@@ -80,10 +76,7 @@ struct AgentPlaces: View {
   }
 }
 
-/// The Agents group's tiles: a new terminal running each agent this machine has, Pi first. A tap
-/// asks where it starts.
 struct AgentTiles: View {
-  /// What "here" is for the terminal on screen, when it has somewhere to start one.
   let here: String?
   let start: (AgentCLI, AgentPlace) -> Void
   @State private var agents = TerminalAgents.shared

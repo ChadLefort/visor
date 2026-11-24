@@ -6,9 +6,7 @@ import UIKit
 /// with the app as the web's woff2 files.
 enum Fonts {
   static let mono = "JetBrains Mono"
-  /// The regular face by its PostScript name, which UIKit fonts are made from.
   static let monoFace = "JetBrainsMono-Regular"
-  /// Prompt icons and powerline symbols, which the terminal falls back to.
   static let glyphs = "JetBrainsMono NFM"
 
   static func register() {
@@ -19,7 +17,6 @@ enum Fonts {
     }
   }
 
-  /// Screen titles in JetBrains Mono, as the site sets its headings.
   static func styleTitles() {
     let bar = UINavigationBar.appearance()
 

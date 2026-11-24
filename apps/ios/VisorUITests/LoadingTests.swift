@@ -1,7 +1,6 @@
 import XCTest
 
 final class LoadingTests: DemoTestCase {
-  /// Each screen's ghost while its first load is held back, and Sentinel while the app connects.
   func testLoadingGhosts() {
     app.launchArguments += ["-VisorHold", "600", "-VisorHoldLaunch", "YES"]
     app.launch()

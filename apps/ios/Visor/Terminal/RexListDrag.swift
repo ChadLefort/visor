@@ -24,8 +24,6 @@ nonisolated struct RexPaneDrag: Transferable, Hashable {
 }
 
 extension RexPaneDrag {
-  /// The pane this one splits beside when it lands on another tab: the one that tab shows, for a pane
-  /// of the same session.
   func anchor(in window: RexSessions.Window, of session: String) -> String? {
     guard self.session == session, !window.panes.contains(where: { $0.id == block }), let shown = window.shown
     else { return nil }
@@ -33,8 +31,6 @@ extension RexPaneDrag {
     return shown
   }
 
-  /// Whether it can leave its tab for one of its own: it's in a split of a tab of `session`. A
-  /// floating pane has no split to leave.
   func breaksOut(of session: RexSessions.Session) -> Bool {
     guard self.session == session.id else { return false }
 
@@ -47,12 +43,10 @@ extension RexPaneDrag {
 }
 
 extension AppModel {
-  /// A pane moves into a split beside `anchor`, as a drop on a tab or its accessibility action asks.
   func rexMove(_ pane: RexPaneDrag, onto anchor: String, side: RexDropSide) {
     rexAct("Couldn't move the pane", session: pane.session, .movePane(pane.block, onto: anchor, side: side))
   }
 
-  /// A pane leaves its split for a tab of its own.
   func rexBreakOut(_ pane: RexPaneDrag) {
     rexAct("Couldn't move the pane to its own tab", session: pane.session, .breakOut(pane.block))
   }
@@ -68,13 +62,10 @@ final class RexListDrag {
   func dropped() { drops += 1 }
 }
 
-/// A row a dragged pane can land on: a tab, to split with the pane it shows, or a session, for a tab of
-/// its own.
 enum RexDropTarget {
   case tab(RexSessions.Window, session: String)
   case session(RexSessions.Session)
 
-  /// What `pane` does if let go at `point` in a row of `size`, if this row takes it.
   func move(of pane: RexPaneDrag, at point: CGPoint, in size: CGSize) -> RexDropMove? {
     switch self {
     case .tab(let window, let session):
@@ -100,15 +91,11 @@ extension View {
     modifier(RexPaneDraggable(pane: pane, title: title, window: window, session: session, drag: drag))
   }
 
-  /// A row a dragged pane can land on, which shows where it would go, and what it would do, while the
-  /// pane is over it.
   func rexDropRow(_ target: RexDropTarget, drag: RexListDrag) -> some View {
     modifier(RexDropRow(target: target, drag: drag))
   }
 }
 
-/// A pane's moves, for a row's long-press menu: into a split with another tab of its session, on the
-/// side picked, or out of its split to a tab of its own. They do what the drops do.
 struct RexMoveItems: View {
   @Environment(AppModel.self) private var app
   let pane: RexPaneDrag
@@ -144,7 +131,6 @@ private struct RexPaneDraggable: ViewModifier {
   let window: RexSessions.Window
   let session: RexSessions.Session
   let drag: RexListDrag
-  /// The tab whose side the pane is to take, while that's asked.
   @State private var splitting: (anchor: String, name: String)?
 
   func body(content: Content) -> some View {
@@ -197,7 +183,6 @@ private struct RexDropRow: ViewModifier {
   let drag: RexListDrag
   @State private var size = CGSize.zero
   @State private var move: RexDropMove?
-  /// Which half of the row the finger is in, for the label to stay clear of the pane under it.
   @State private var trailing = false
 
   func body(content: Content) -> some View {
@@ -236,8 +221,6 @@ private struct RexDropRow: ViewModifier {
   }
 }
 
-/// The part of a row a dropped pane would take, and what it would do: a half of a tab, or a whole
-/// session, with a label saying so at the end of the row `clear` of the finger and the pane it holds.
 private struct RexDropMark: View {
   let move: RexDropMove
   let clear: HorizontalAlignment
@@ -288,7 +271,6 @@ private struct RexDropMark: View {
 }
 
 extension RexDropSide {
-  /// Where the pane goes, as the drop's label says it.
   fileprivate var place: String {
     switch self {
     case .left: "left"
@@ -299,5 +281,4 @@ extension RexDropSide {
   }
 }
 
-/// How far a drop mark sits inside its row.
 private let dropInset: CGFloat = 4

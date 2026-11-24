@@ -1,9 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// Customize Home as a phone shows it: Home's cards one per row in reading order. Drag a row to move
-/// its card, which repacks the desktop's wide grid to read the same way; its switch takes a card off
-/// Home or puts it back. Each change saves at once, as the web's editor does.
+/// Drag a row to move its card, which repacks the desktop's wide grid to read the same way.
 struct CustomizeHomeView: View {
   @Environment(AppModel.self) private var app
   // Cards turned off here, kept as rows until the page closes so a switch turns one back on.
@@ -122,8 +120,6 @@ struct CustomizeHomeView: View {
   }
 }
 
-/// A card's row: its icon and name, what a weather or server card shows, and the switch that keeps
-/// it on Home.
 private struct CardRow: View {
   let card: HomeCard
   let on: Bool

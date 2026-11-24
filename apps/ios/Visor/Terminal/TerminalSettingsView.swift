@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// Settings › Terminal: the key bar's order. The first item sits at the left end as a circle, the
-/// rest scroll, and the keyboard key always sits at the right end.
 struct TerminalSettingsView: View {
   @AppStorage(TerminalSettings.keyBar) private var order = ""
 
@@ -55,7 +53,6 @@ struct TerminalSettingsView: View {
     .toolbarTitleDisplayMode(.large)
   }
 
-  // The item as the bar draws it, small: a circle at an end, a rounded key between.
   private func badge(round: Bool, @ViewBuilder glyph: () -> some View) -> some View {
     glyph()
       .font(.system(size: 13, weight: .medium))

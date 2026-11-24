@@ -3,8 +3,6 @@ import UIKit
 import UserNotifications
 import VisorKit
 
-/// Push notifications: the categories with their actions, the device token for the server, and
-/// what a tap or an action does.
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
   func application(
     _ application: UIApplication,
@@ -18,14 +16,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     return true
   }
 
-  // The system calls in here, outside SwiftUI, so this is where the app's model is reached.
   private var app: AppModel { AppModel.shared }
 
   func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
     Notifications.register(deviceToken, on: app.homeClient)
   }
 
-  // A notice about something else shows even while the app is open.
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification
   ) async -> UNNotificationPresentationOptions {
@@ -59,7 +55,6 @@ enum Notifications {
       })
   }
 
-  /// Asks once, after sign-in, then registers with APNs.
   static func requestPermission() async {
     let granted =
       (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
@@ -175,8 +170,6 @@ enum Notifications {
   }
 }
 
-/// Tells the server which conversation is on screen, so it doesn't notify about it, as the web
-/// app does.
 enum Presence {
   static let page = "ios-" + UUID().uuidString.lowercased().prefix(18)
 
@@ -184,8 +177,6 @@ enum Presence {
     Notifications.tell(client) { try await $0.present(key, page: page) }
   }
 
-  /// Says what's on screen and how long until it should say so again, which the server decides;
-  /// nil when it couldn't be told.
   static func report(_ key: String, on client: VisorClient?) async -> Duration? {
     try? await client?.present(key, page: page)
   }

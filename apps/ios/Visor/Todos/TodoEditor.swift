@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A todo's own page: its title, notes and due date, what it links, Start to put Visor on it, and
-/// Delete.
 struct TodoEditor: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
@@ -128,7 +126,6 @@ struct TodoEditor: View {
     .presentationDetents([.medium, .large])
   }
 
-  /// What it links, as the web's todo shows them: a ticket, a project, events, chats and web links.
   private var linked: [LinkChoice] {
     let conversations = app.dashboard?.conversations ?? []
     let projects = app.dashboard?.projects ?? []

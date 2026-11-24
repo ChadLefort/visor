@@ -8,7 +8,6 @@ final class SentinelEye {
   private(set) var look: CGPoint = .zero
   @ObservationIgnored private var target: CGPoint = .zero
   @ObservationIgnored private var walker: Task<Void, Never>?
-  /// Waits for the owner's typing to pause, then looks back up.
   @ObservationIgnored private var resting: Task<Void, Never>?
 
   private static var reach: Int { SentinelLook.reach }
@@ -42,7 +41,6 @@ final class SentinelEye {
     }
   }
 
-  /// Reads `letters` letters as they type out, one each `TypingPace.letter`: down at the line, left to right, then back up.
   func readAlong(_ letters: Int) async {
     guard !still, letters > 0 else { return }
 
@@ -50,7 +48,6 @@ final class SentinelEye {
       look(CGFloat(TypingPace.column(across: Double(letter) / Double(max(1, letters - 1)))), Self.readReach)
       try? await Task.sleep(for: TypingPace.letter)
 
-      // The owner's typing takes the eye from the greeting.
       if Task.isCancelled || resting != nil { return }
     }
 
@@ -59,8 +56,6 @@ final class SentinelEye {
     if resting == nil { look(0, 0) }
   }
 
-  /// Looks down at the owner's caret `across` the line they type, from 0 at its start to 1 at its end,
-  /// and back up once they pause, as the web's `watchTyping` does.
   func follow(_ across: Double) {
     look(CGFloat(TypingPace.column(across: across)), Self.readReach)
     resting?.cancel()
@@ -76,7 +71,6 @@ final class SentinelEye {
     }
   }
 
-  /// Glances around while listening or talking, and scans side to side while thinking, until cancelled.
   func wander(scanning: Bool) async {
     if scanning {
       await Self.scan { look($0, 0) }
@@ -90,8 +84,6 @@ final class SentinelEye {
     look(0, 0)
   }
 
-  /// Looks to one side and the other, a push each way, until cancelled: Sentinel thinking, in the app
-  /// and on the island.
   static func scan(_ look: (CGFloat) -> Void) async {
     var side: CGFloat = -1
 

@@ -22,7 +22,6 @@ struct RexProgramMark: View {
     }
   }
 
-  /// A tool with a file-type icon of its own, as the file tree draws them.
   private var brand: String? {
     switch program {
     case "bun", "bunx": "FileType-bun"

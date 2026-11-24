@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// One entry of the transcript, by what it is.
 struct TimelineRow: View {
   @Environment(ConversationModel.self) private var model
   let item: TimelineItem
@@ -43,7 +42,6 @@ struct TimelineRow: View {
   }
 }
 
-/// What the owner said, on the right in a panel bubble.
 struct UserBubble: View {
   @Environment(AppModel.self) private var app
   let message: Message
@@ -65,13 +63,11 @@ struct UserBubble: View {
       .padding(.vertical, 10)
       .background(Palette.panelLight, in: .rect(cornerRadius: 18))
 
-      // The owner's photo beside their messages, as Sentinel sits beside Visor's.
       if app.ownerPhoto != nil { AccountAvatar(owner: app.owner, size: 26).padding(.top, 2) }
     }
   }
 }
 
-/// The owner's text, with the files it lists shown as pictures and chips rather than server paths.
 struct MessageWithFiles: View {
   let text: String
 
@@ -86,7 +82,6 @@ struct MessageWithFiles: View {
   }
 }
 
-/// Visor's mark beside what it says. What goes with its words lines up under them with `underAssistant()`.
 struct AssistantRow<Content: View>: View {
   @ViewBuilder let content: Content
 
@@ -105,11 +100,9 @@ private enum AssistantMark {
 }
 
 extension View {
-  /// Lined up under Visor's words, past its mark.
   func underAssistant() -> some View { padding(.leading, AssistantMark.size + AssistantMark.gap) }
 }
 
-/// What Visor said, beside its mark, with any pictures it sent.
 struct AssistantMessage: View {
   let text: String
   var images: [ImageAttachment] = []
@@ -125,8 +118,6 @@ struct AssistantMessage: View {
   }
 }
 
-/// A call that stands apart: one meant to be seen, like a question, on its own row, a voice note to
-/// play, or pictures above its row.
 struct StandaloneTool: View {
   let call: ToolCall
   @State private var shown = false
@@ -153,7 +144,6 @@ struct StandaloneTool: View {
   }
 }
 
-/// A subagent's report, or a note from Visor itself.
 struct NoteMessage: View {
   let message: Message
 
@@ -175,8 +165,7 @@ struct NoteMessage: View {
   }
 }
 
-/// An unbroken run of tool calls, folded into one line until it's opened; the one Visor is
-/// working in stays open.
+/// The batch Visor is working in stays open.
 struct ToolBatchView: View {
   let calls: [ToolCall]
   let working: Bool
@@ -230,7 +219,6 @@ struct ToolBatchView: View {
   }
 }
 
-/// One call in an open batch: a command, a file read or an edit with its changed lines.
 struct ToolCallRow: View {
   let call: ToolCall
 
@@ -304,7 +292,6 @@ struct DiffLines: View {
   }
 }
 
-/// A stage's report, which stands apart from the tool batches.
 struct StageReportCard: View {
   let report: StageReport
   let ticket: Ticket?
@@ -328,7 +315,6 @@ struct StageReportCard: View {
   }
 }
 
-/// What a tool call did, in a sheet: the command or file, and its output.
 struct ToolSheet: View {
   let call: ToolCall
   @Environment(\.dismiss) private var dismiss
@@ -389,7 +375,6 @@ struct ToolSheet: View {
   }
 }
 
-/// A command the owner ran, with what it printed, like a terminal.
 struct ShellMessage: View {
   let shell: Message.ShellCommand
 
@@ -421,7 +406,6 @@ struct ShellMessage: View {
   }
 }
 
-/// A conversation's first read on its way: the owner's messages and Visor's replies as bones.
 struct TranscriptGhost: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 18) {
@@ -445,7 +429,6 @@ struct TranscriptGhost: View {
   }
 }
 
-/// A message waiting for the agent's turn to end, which the owner can send now or take back.
 struct PendingBubble: View {
   let pending: PendingMessage
   let sendNow: () -> Void
@@ -483,7 +466,6 @@ struct WorkingLabel: LabelStyle {
   }
 }
 
-/// The stage's instructions Visor sent the agent, folded to one line as the web app shows them.
 struct InstructionsRow: View {
   let message: Message
   let stage: String?

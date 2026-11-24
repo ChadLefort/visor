@@ -2,7 +2,6 @@ import AVFoundation
 import SwiftUI
 import VisorKit
 
-/// A recording sent from the app or Discord, or a note Visor said: its player with its words under it.
 struct VoiceNoteView: View {
   let note: VoiceNote
 
@@ -76,7 +75,6 @@ final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
   }
 }
 
-/// Play, the clip's waveform with the played part brighter, and its time; dragging the bars seeks.
 struct VoicePlayer: View {
   @Environment(AppModel.self) private var app
   let clip: String
@@ -170,7 +168,6 @@ struct VoicePlayer: View {
 
 }
 
-/// Seconds as a player shows them, like 0:08.
 func clock(_ seconds: Double) -> String {
   let whole = max(0, Int(seconds.rounded()))
 

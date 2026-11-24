@@ -1,8 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// An Actions run, as the web's run page: its state, each job with its steps, a job's log by step,
-/// and re-runs, which ask first since they spend the repository's Actions minutes.
+/// Re-runs ask first since they spend the repository's Actions minutes.
 struct RunView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
@@ -13,7 +12,6 @@ struct RunView: View {
   @State private var rerunning = false
   @State private var log: GithubJob?
 
-  /// What a re-run starts again: the failed jobs, all of them, or one job.
   enum Rerun: Hashable {
     case failed, all
     case job(GithubJob)
@@ -202,7 +200,6 @@ struct RunView: View {
   }
 }
 
-/// A job's log, by step, each folded but the failed one, in the code face.
 private struct JobLogSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
@@ -272,7 +269,6 @@ private struct JobLogSheet: View {
 
     guard let log else { return }
 
-    // The failed steps open at once, as the web shows them; otherwise the last step.
     let failed = log.sections.indices.filter { state(log.sections[$0].step) == .failed }
 
     open = Set(failed.isEmpty ? log.sections.indices.suffix(1) : failed)

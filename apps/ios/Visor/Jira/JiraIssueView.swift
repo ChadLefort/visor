@@ -1,9 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A Jira issue on its own page, as the web's: its status, which moves through the workflow, Start
-/// when it's assigned and ready, its people, description, sub-tasks and comments, with a comment of
-/// the owner's at the foot.
 struct JiraIssueView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
@@ -268,8 +265,6 @@ struct JiraIssueView: View {
     if board.boards == nil { await board.loadBoards(app.client) }
   }
 
-  /// Starts Visor's staged workflow on the ticket, as the web's Start does, and answers the ticket's
-  /// key to open.
   private func startWork() async -> String? {
     await app.attempt("Couldn't start \(key)") { try await $0.startWork(on: key, runtime: runtime) }
   }
@@ -291,7 +286,6 @@ struct JiraIssueView: View {
   }
 }
 
-/// Who an issue can be assigned to, searched as typed, with Assign to me and Unassign first.
 struct JiraAssigneeSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Settings, Navigation: the three tabs beside Home, in order, and the other places, each a tap from
-/// swapping into the tab bar. The slide-out's order is the web rail's.
 struct NavigationSettingsView: View {
   @Environment(AppModel.self) private var app
   @State private var places = PlaceStore.shared

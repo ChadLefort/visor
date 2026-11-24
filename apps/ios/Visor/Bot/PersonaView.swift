@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The persona and the bot's two memory files, as the web app's Bot pages show them.
 struct PersonaView: View {
   @Environment(AppModel.self) private var app
   @State private var files = Resource<MemoryFiles>()

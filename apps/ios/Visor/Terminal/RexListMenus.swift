@@ -2,15 +2,12 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  /// A Rex session's long-press menu in the terminal list: open it, a new window, rename, close.
   func rexSessionMenu(_ session: RexSessions.Session) -> some View { modifier(RexSessionMenu(session: session)) }
 
-  /// A Rex tab's long-press menu in the terminal list: open, rename, split its pane, close.
   func rexWindowMenu(_ window: RexSessions.Window, in session: RexSessions.Session) -> some View {
     modifier(RexWindowMenu(window: window, session: session))
   }
 
-  /// A Visor shell's long-press menu in the terminal list: open it, or end it.
   func visorShellMenu(_ id: String) -> some View { modifier(VisorShellMenu(id: id)) }
 }
 

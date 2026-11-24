@@ -3,8 +3,6 @@ import UIKit
 import VisorKit
 import WebKit
 
-/// How a site lays out: its own phone layout, or its desktop one in a laptop-sized window scaled to
-/// fit, as `SiteFrame` lays it out.
 enum SiteLayout: String, CaseIterable, Hashable {
   case phone, desktop
 
@@ -23,8 +21,7 @@ enum SiteLayout: String, CaseIterable, Hashable {
   }
 
   #if DEBUG
-    /// The page's uncaught errors, for the banner over it, since a site that fails in its scripts
-    /// shows nothing at all.
+    /// A site that fails in its scripts shows nothing, so the banner reports its uncaught errors.
     static let pageErrors = WKUserScript(
       source: """
         (() => {
@@ -36,8 +33,6 @@ enum SiteLayout: String, CaseIterable, Hashable {
   #endif
 }
 
-/// A site open in the app's web view: where it is, what it can go back and forward to, how it lays
-/// out, and why it didn't load.
 @Observable
 final class SiteBrowser {
   /// The site it opened on; none for a blank page New opened from the list, until one opens there.
@@ -51,26 +46,19 @@ final class SiteBrowser {
     }
   }
   private(set) var title: String?
-  /// The page showing, as Copy address and Open in Safari give it; none on a blank page.
   private(set) var address: URL?
   private(set) var canGoBack = false
   private(set) var canGoForward = false
   private(set) var loading = false
-  /// How far the page has loaded, from 0 to 1, for the line under the bar.
   private(set) var progress = 0.0
   var problem: String?
-  /// The latest certificate answer for this page, for a debug build to show beside a problem.
   var trust: String?
   /// Whether the problem may be iOS keeping Visor off the local network, which Settings can fix.
   var localNetwork = false
   /// Whether the site's last page was its mirror turning away a device not signed in there.
   @ObservationIgnored var refused = false
-  /// Set while the screen shows its start, an address to type above the sites to open, as New does.
   var starting = false
-  /// The address being typed, from the title or New, until it opens or is cancelled.
   var typing: String?
-  /// What's wrong with the page showing: the error status it came with, or in debug builds its latest
-  /// uncaught script error, either of which can leave it blank.
   var notice: String?
   #if DEBUG
     static let errorHandler = "visorSiteError"
@@ -79,7 +67,6 @@ final class SiteBrowser {
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var opening: Task<Void, Never>?
   @ObservationIgnored private var watching: [NSKeyValueObservation] = []
-  /// Where Visor mirrors its sites' servers, as its site list last said, for the page's calls.
   @ObservationIgnored private var origins: [String: String] = [:]
 
   init(site: Site?, start: URL?, layout: SiteLayout) {
@@ -92,10 +79,8 @@ final class SiteBrowser {
     typing = start == nil ? "" : nil
   }
 
-  /// A blank page, before anything opened on it.
   var blank: Bool { site == nil }
 
-  /// Shows the first page.
   func attach(_ web: WKWebView, client: VisorClient) {
     self.web = web
     self.client = client
@@ -118,9 +103,8 @@ final class SiteBrowser {
     if start != nil { open() }
   }
 
-  /// Opens `target`, the site's first page unless it says another, at the address Visor lists for
-  /// it now when it's one of Visor's sites. A mirrored site's address carries a ticket that signs this
-  /// web view in there, good once and only for a minute, so an older one would be turned away.
+  /// A mirrored site's address carries a ticket that signs this web view in, good once and for a minute,
+  /// so the address is read fresh from the site list.
   func open(_ target: URL? = nil) {
     guard let page = target ?? start else { return }
 
@@ -145,7 +129,6 @@ final class SiteBrowser {
 
       guard let self, let web = self.web else { return }
 
-      // A blank page becomes the site it opened.
       if self.site == nil { self.site = listed?.site ?? Site.typed(page.absoluteString) }
 
       origins = list?.origins ?? origins
@@ -157,9 +140,7 @@ final class SiteBrowser {
   @ObservationIgnored private static let nearby = NearbyBrowser()
   @ObservationIgnored private static var askedForLocalNetwork = false
 
-  /// iOS asks for Local Network the first time the app itself looks on the network, which reaching
-  /// Visor through another address may never have done. A web view's loads alone may not ask. Once
-  /// a launch, beside the load, which never waits for it.
+  /// iOS asks for Local Network only when the app itself looks on the network, which a web view's loads may not trigger.
   private static func askForLocalNetwork() {
     guard !askedForLocalNetwork else { return }
 
@@ -171,7 +152,6 @@ final class SiteBrowser {
     }
   }
 
-  /// Opens an address the owner typed, as `Site.typed` reads it; false when it isn't one.
   func go(_ text: String) -> Bool {
     guard let address = Site.typed(text)?.address else { return false }
 
@@ -180,7 +160,6 @@ final class SiteBrowser {
     return true
   }
 
-  /// Shows why the page didn't load, over it.
   func fail(_ failure: SiteLoadFailure) {
     problem = failure.message
     localNetwork = failure.localNetwork
@@ -190,8 +169,6 @@ final class SiteBrowser {
 
   func forward() { web?.goForward() }
 
-  /// Loads the page again, or opens the site afresh when it never loaded or the site turned this
-  /// web view away.
   func reload() {
     guard let web else { return }
 

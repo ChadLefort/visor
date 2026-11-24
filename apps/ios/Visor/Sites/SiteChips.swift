@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The dev servers a conversation's worktree runs, under its reply; a tap opens one in the app.
 struct SiteChips: View {
   @Environment(AppModel.self) private var app
   let key: String

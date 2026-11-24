@@ -2,9 +2,6 @@ import SwiftUI
 import VisorKit
 import WebKit
 
-/// A page of the web app the app hosts, the code editor or a conversation's diff, in a web view signed
-/// in as the app is, shown only once the page has drawn, so it never flashes white. What the page says and what the app asks of it go
-/// through `EditorBridge`.
 struct EditorWebView: UIViewRepresentable {
   let url: URL
   let client: VisorClient
@@ -53,14 +50,11 @@ struct EditorWebView: UIViewRepresentable {
     }
   }
 
-  /// One store for every hosted screen that lasts across launches, so a folder's open files and the
-  /// page's own storage, like its sent comments, stay as the web keeps them. The identifier is fixed so
-  /// each launch opens the same store.
+  /// A fixed identifier, so each launch opens the same store.
   @MainActor private static let storage = WKWebsiteDataStore(
     forIdentifier: UUID(
       uuid: (0x56, 0x49, 0x53, 0x4F, 0x52, 0x2D, 0x48, 0x4F, 0x53, 0x54, 0x45, 0x44, 0x50, 0x41, 0x47, 0x45)))
 
-  /// Forgets what the hosted pages kept, for whoever signs in next.
   @MainActor static func forgetStorage() async {
     await storage.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
   }

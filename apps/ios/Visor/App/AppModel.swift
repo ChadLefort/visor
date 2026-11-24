@@ -4,8 +4,6 @@ import SwiftUI
 import UIKit
 import VisorKit
 
-/// The app's connection to Visor, shared by every screen: who's signed in, which Visor is shown, and
-/// which tab is open with where each tab's stack stands. What it shows is read by the stores it holds.
 @Observable
 final class AppModel {
   /// The one model, which intents from widgets, controls and notifications reach.
@@ -16,48 +14,33 @@ final class AppModel {
   let homeSources = HomeSources()
   let sites = SitesStore()
   let catalog = ModelCatalog()
-  /// The Rex sessions on Visor's machine, kept between the terminal list and its panes.
   let rex = RexList()
   let connectivity = Connectivity()
 
   private(set) var server: Server?
   private(set) var client: VisorClient?
   private(set) var owner: Owner?
-  /// The owner's profile photo, as Settings in Visor took it; nil shows their initials.
   private(set) var ownerPhoto: UIImage?
   /// Whether the GitHub CLI is installed where Visor runs, which GitHub's pages read through. The
   /// dashboard doesn't carry it, so it's read from `/api/tools`; nil until it answers.
   private var githubInstalled: Bool?
-  /// Set while the app first reaches Visor, at launch or after signing in, until its session answers.
   private(set) var connecting = false
-  /// Set when the session ended and the owner needs to sign in again.
   private(set) var signedOut = false
-  /// Why the owner is back at sign-in, when it wasn't their choice.
   private(set) var signedOutReason: String?
-  /// A pairing in progress: the server and its CA, waiting for the owner's sign-in.
   var pairing: Server?
 
-  /// The tab picked; Home stands in for one that left the tab bar.
   var tab: Place = .home
   var paths: [Place: [Route]] = [:]
   var sidebarOpen = false
   var paletteOpen = false
-  /// The new chat composer, open over the tab shown while this is set, perhaps in a project.
   var compose: NewChatRequest?
-  /// Home's Sentinel's eye, which reads the greeting and follows typing in the new chat composer.
   let homeEye = SentinelEye()
-  /// Sentinel open over everything, and how it was asked to listen; nil while it's closed.
   var sentinel: SentinelRequest?
-  /// A conversation whose composer opens once it shows, as a Live Activity's Reply asks.
   var replying: ReplyRequest?
   var failure: String?
-  /// Counts the times the app came to the front or the network changed, for screens with streams of
-  /// their own to reconnect.
   private(set) var wakes = 0
 
-  /// The linked instance the whole app shows, as the web switches to one; nil for this phone's own Visor.
   private(set) var viewing: LinkMember?
-  /// This phone's own Visor's name in the group, for the way back.
   private(set) var homeName: String?
   /// This phone's own Visor while another is shown: its sign-in, push and presence stay there.
   @ObservationIgnored private var ownVisor: VisorClient?
@@ -95,18 +78,15 @@ final class AppModel {
   }
 
   #if DEBUG
-    /// Shows `client`'s Visor and saves nothing, as the snapshot tests do with their fixture Visor.
     init(showing client: VisorClient) {
       connect(client)
     }
   #endif
 
-  /// The tab bar's places: Home, then the owner's picks that are on and set up on the Visor shown.
   var tabs: [Place] { PlaceStore.shared.bar(reachable) }
 
   var shownTab: Place { tabs.contains(tab) ? tab : .home }
 
-  /// The stack of the tab on screen, which screens push onto.
   var path: [Route] {
     get { paths[shownTab] ?? [] }
     set { paths[shownTab] = newValue }
@@ -137,7 +117,6 @@ final class AppModel {
 
   func conversation(_ key: String) -> Ticket? { dashboard?.conversation(key) }
 
-  /// The client of this phone's own Visor, whichever one the app shows.
   var homeClient: VisorClient? { ownVisor ?? client }
 
   /// This phone's own Visor, which what the system shows outside the app acts on: notifications, the
@@ -148,7 +127,6 @@ final class AppModel {
     return homeClient
   }
 
-  /// The dashboard of this phone's own Visor, for Siri and Spotlight; nil while a linked one is shown.
   var ownDashboard: Dashboard? { viewing == nil ? dashboard : nil }
 
   func reachable(_ place: Place) -> Bool { place.reachable(dashboard, gh: githubInstalled == true) }
@@ -179,8 +157,6 @@ final class AppModel {
     signedOut = true
   }
 
-  /// Takes an "Add a phone" code: fetches the Visor CA, checks it against the code and leaves the
-  /// sign-in ready with that server.
   func pair(_ link: PairingLink) {
     Task {
       do {
@@ -192,9 +168,6 @@ final class AppModel {
     }
   }
 
-  /// Reaches Visor at launch or after signing in. Sentinel shows until the session answers or the
-  /// dashboard lands, for a few seconds at most, so a Visor out of reach still opens on Home with
-  /// what's wrong.
   private func connect(_ client: VisorClient) {
     connecting = true
     show(client)
@@ -208,7 +181,6 @@ final class AppModel {
     }
   }
 
-  /// Draws everything from one Visor: the one signed in to, a linked one switched to, or none.
   private func show(_ client: VisorClient?) {
     self.client = client
     server = client?.server
@@ -245,12 +217,10 @@ final class AppModel {
   private func dashboardArrived(_ dashboard: Dashboard) {
     connecting = false
 
-    // Spotlight and Siri find what's on this phone's own Visor, not a linked one being looked at.
     if viewing == nil { SpotlightIndex.update(dashboard) }
 
     homeSources.dashboardArrived()
 
-    // A list that failed to load, while the server restarted say, is read again once it answers.
     if catalog.models.isEmpty { Task { await catalog.load() } }
   }
 
@@ -333,14 +303,12 @@ final class AppModel {
     if let installed = try? await client?.githubInstalled() { githubInstalled = installed }
   }
 
-  /// Back in front, or the network changed: a quiet stream reopens at once and the rest reads again.
   func wake() {
     wakes += 1
 
     Task { await refresh() }
   }
 
-  /// Reads what's shown again, and returns once it has, for a pull to refresh.
   func refresh() async {
     live.reconnect()
 
@@ -362,7 +330,6 @@ final class AppModel {
     return await attempt(what, on: client, action)
   }
 
-  /// The same on another Visor, like a linked conversation's.
   @discardableResult
   func attempt<T>(_ what: String, on client: VisorClient, _ action: (VisorClient) async throws -> T) async -> T? {
     do {
@@ -374,13 +341,10 @@ final class AppModel {
     }
   }
 
-  /// The same, for a button that doesn't wait on it.
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     Task { await attempt(what, action) }
   }
 
-  /// Shows a linked instance across the whole app, as the web's instance switcher does; this phone's
-  /// own Visor shows again with `switchHome`.
   func switchTo(_ instance: LinkMember) async {
     sidebarOpen = false
 
@@ -420,7 +384,6 @@ final class AppModel {
     tab = .home
   }
 
-  /// A session on a linked instance, signing in there the first time.
   func linkedClient(_ instance: LinkMember) async throws -> VisorClient {
     if let ownVisor, instance.url == ownURL { return ownVisor }
 
@@ -441,8 +404,6 @@ final class AppModel {
 
   func forgetLinked(_ instance: LinkMember) { group.forget(instance) }
 
-  /// Opens what a Needs you row is about: its conversation here or on the instance it lives on, or
-  /// the page it names, like a pull request, on the Visor that listed it.
   func openNeed(_ row: NeedRow) {
     if row.conversation == nil, let instance = row.instance, row.linkedKey == nil, let routes = row.link?.routes {
       return openThere(routes, on: instance)
@@ -481,8 +442,6 @@ final class AppModel {
     }
   }
 
-  /// Opens a linked item where the web would: on the instance whose chat waits on the owner when
-  /// that one is linked here too, or else on its own.
   func openLinked(_ item: LinkedItem, on instance: LinkMember) {
     if let waiting = item.remoteWaiting, let there = group.link?.others.first(where: { $0.url == waiting.instance.url })
     {
@@ -492,7 +451,6 @@ final class AppModel {
     }
   }
 
-  /// Opens a linked instance's `/chat/<key>` page in the app; false when it isn't one of the group's.
   func openRelayed(_ link: URL) -> Bool {
     let parts = link.pathComponents.filter { $0 != "/" }
 
@@ -504,12 +462,10 @@ final class AppModel {
   }
 }
 
-/// There's no Visor to ask: the phone isn't signed in, or hasn't reached its Visor yet.
 struct NotSignedIn: LocalizedError {
   var errorDescription: String? { "Sign in to Visor first." }
 }
 
-/// A chat to start in the new chat composer, perhaps in a project.
 struct NewChatRequest: Equatable {
   var folder: Project?
 }

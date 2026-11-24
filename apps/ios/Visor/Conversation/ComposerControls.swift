@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The resting composer screens share: a slim glass field with the mic, which opens into the card
-/// when touched, and beside it Ask Visor, which brings up Sentinel to talk.
 struct ComposerInput: View {
   @Environment(AppModel.self) private var app
   let placeholder: String
@@ -48,17 +46,12 @@ struct ComposerInput: View {
   }
 }
 
-/// What a composer writes: a message, a shell command in monospace, or a terminal's input, with a
-/// way back to the terminal.
 enum ComposerMode {
   case message
   case shell
   case terminal(back: () -> Void)
 }
 
-/// The open card every composer shares: the field over attach, the way back to a terminal where it
-/// writes to one, and the composer's chips, like its model, on the left, and the mic with Send, or
-/// Stop while Visor works and there's nothing to send, on the right.
 struct ComposerCard<Chips: View>: View {
   @Binding var text: String
   var focused: FocusState<Bool>.Binding
@@ -68,9 +61,7 @@ struct ComposerCard<Chips: View>: View {
   let canSend: Bool
   var working = false
   let attach: () -> Void
-  /// What's attached, in the card's top row.
   var tray: AttachmentTray?
-  /// The model, rings and the like, in the card's bottom row as the web's composer has them.
   let chips: Chips?
   let send: () -> Void
   var stop: () -> Void = {}
@@ -170,7 +161,6 @@ extension ComposerCard where Chips == EmptyView {
 
 enum ComposerGlyph: View {
   case symbol(String)
-  /// A shell's prompt, which goes back to a terminal.
   case prompt
 
   var body: some View {
@@ -203,8 +193,7 @@ struct SendButton: View {
   }
 }
 
-/// A row of chips, like a composer's model and rings, that scrolls sideways when they don't fit. A side
-/// with more past it fades out rather than cutting a chip off.
+/// A side with more past it fades out rather than cutting a chip off.
 struct ComposerChips<Content: View>: View {
   @ViewBuilder let content: () -> Content
   @State private var more = (before: false, after: false)
@@ -261,7 +250,6 @@ struct ChipLabel: View {
 }
 
 extension View {
-  /// A composer chip's glass capsule, as wide as what's in it.
   func chip() -> some View {
     padding(.horizontal, 10)
       .frame(minHeight: 30)
@@ -271,9 +259,7 @@ extension View {
   }
 }
 
-/// The replies the agent offered, above the resting composer: headed by the question they answer, or
-/// plainly for an offer from before it gave one, as the web's card shows them. Dismissed, they stay
-/// gone for this offer only.
+/// Dismissed, they stay gone for this offer only.
 struct ReplyChips: View {
   let offer: SuggestedReplies
   let pick: (String) -> Void

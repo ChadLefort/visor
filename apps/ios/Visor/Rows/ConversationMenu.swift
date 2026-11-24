@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  /// A conversation's long-press menu, as the web's row menu: pin, snooze, archive, rename and remove.
   func conversationMenu(_ item: Ticket) -> some View { modifier(ConversationMenu(item: item)) }
 }
 
@@ -74,7 +73,6 @@ private struct ConversationMenu: ViewModifier {
   }
 }
 
-/// The times a conversation can snooze until, for a row's menu and its swipe.
 struct SnoozeOptions: View {
   @Environment(AppModel.self) private var app
   let key: String
@@ -86,7 +84,6 @@ struct SnoozeOptions: View {
   }
 }
 
-/// What a long press shows above the menu: the conversation's title, where it is and what it's doing.
 private struct ConversationPreview: View {
   let item: Ticket
 

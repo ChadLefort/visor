@@ -2,33 +2,25 @@ import Foundation
 import Observation
 import VisorKit
 
-/// One open conversation: its stream rebuilt from snapshot and patches, the transcript as the
-/// screen shows it, and what the owner can do in it.
 @Observable
 final class ConversationModel {
   let key: String
-  /// The linked instance the conversation lives on, or nil for the Visor this phone signed in to.
   let instance: LinkMember?
-  /// Who the conversation's reads and writes go to: this Visor, or a session on the linked one.
   private(set) var client: VisorClient?
-  /// Why a linked instance couldn't be opened, shown in place of the transcript.
   private(set) var unreachable: String?
   private(set) var snapshot: ConversationSnapshot?
   /// The transcript, folded into tool batches. A reply growing word by word doesn't rebuild it.
   private(set) var items: [TimelineItem] = []
   private(set) var status: StreamStatus = .connecting
-  /// Messages older than the snapshot's, read a page at a time with Show earlier.
   private(set) var earlier: [Message] = []
   private(set) var moreEarlier: Bool?
   private(set) var loadingEarlier = false
-  /// The item that was first before the last page of earlier messages, to keep in place on screen.
   private(set) var earlierAnchor: String?
   @ObservationIgnored private var earlierPages = 0
   // Once earlier pages show, messages that slide out of the snapshot's window stay on screen, as on the web.
   @ObservationIgnored private var slid: [Message] = []
   @ObservationIgnored private var lastShown: [Message] = []
 
-  /// Which replies type as they arrive: the one streaming and those stored since the screen opened.
   private(set) var replies: LiveReplies?
   @ObservationIgnored private var typings: [String: ReplyTyping] = [:]
 
@@ -36,7 +28,6 @@ final class ConversationModel {
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var shape: [String] = []
   @ObservationIgnored private weak var app: AppModel?
-  /// The finished reply last marked read, so each is posted once.
   @ObservationIgnored private var seenCompletion: String?
 
   init(key: String, instance: LinkMember? = nil) {
@@ -47,9 +38,7 @@ final class ConversationModel {
   var ticket: Ticket? { snapshot?.ticket }
   var agent: AgentStatus? { snapshot?.agent }
   var working: Bool { snapshot.map { $0.responding || $0.ticket.status == .running } ?? false }
-  /// The agent's open question, which takes the composer's place until the owner answers it.
   var question: Question? { Message.openQuestion(snapshot?.messages ?? []) }
-  /// The replies the agent offered, which wait while it works or asks.
   var suggestedReplies: SuggestedReplies? {
     working || question != nil ? nil : Message.suggestedReplies(snapshot?.messages ?? [])
   }
@@ -91,10 +80,8 @@ final class ConversationModel {
     stream = nil
   }
 
-  /// Retries the stream now, as for Try now or when the network comes back.
   func reconnect() { stream?.reconnect() }
 
-  /// Runs a write against the conversation's own Visor, showing what went wrong instead of throwing.
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     guard let client, let app else { return }
 
@@ -133,8 +120,6 @@ final class ConversationModel {
     if next != replies { replies = next }
   }
 
-  /// The typing of a reply that arrived while the screen was open, which carries on from its
-  /// streaming text into the stored message.
   func typing(_ reply: LiveReply) -> ReplyTyping {
     if let typing = typings[reply.key] { return typing }
 
@@ -172,10 +157,8 @@ final class ConversationModel {
     items = Timeline.items(messages, tools: snapshot.tools)
   }
 
-  /// Whether older messages wait to be read.
   var hasEarlier: Bool { moreEarlier ?? (snapshot?.earlier == true) }
 
-  /// Reads one more page of older messages, as the web's Show earlier does.
   func loadEarlier() {
     guard let client, !loadingEarlier else { return }
 
@@ -210,10 +193,8 @@ final class ConversationModel {
     }
   }
 
-  // The owner has read the finished reply once it's on screen, as the web marks it. A snapshot's
-  // ticket doesn't say whether it's unread (only the dashboard's does), and the server keeps the last
-  // reply marked, so marking a read one again changes nothing. It happens on its own, so a failure
-  // isn't the owner's to hear about; the next update marks it again.
+  // Marks the finished reply read once it's on screen. A snapshot's ticket doesn't say whether it's unread,
+  // so a repeat mark is harmless; a failure isn't surfaced, as the next update marks it again.
   private func markSeen(_ ticket: Ticket) {
     guard let completion = ticket.completion?.id, completion != seenCompletion, let client else { return }
 
@@ -282,14 +263,12 @@ final class ConversationModel {
     }
   }
 
-  /// Sends a queued message to the agent now instead of after its turn.
   func sendNow(_ pending: PendingMessage) {
     perform("Couldn't send it now") { [key] in
       try await $0.sendNow(pending.id, in: key)
     }
   }
 
-  /// Takes back a message the agent hasn't read yet, handing its text and images back to the composer.
   func withdraw(_ pending: PendingMessage, restore: @escaping (WithdrawnMessage) -> Void) {
     perform("Couldn't take it back") { [key] in restore(try await $0.withdraw(pending.id, from: key)) }
   }
@@ -300,7 +279,6 @@ final class ConversationModel {
     }
   }
 
-  /// Runs a command in the conversation's folder, which the agent sees with its output.
   func runShell(_ command: String) {
     guard !command.isEmpty else { return }
 

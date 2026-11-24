@@ -1,14 +1,10 @@
 import SwiftUI
 import VisorKit
 
-/// A conversation's link picker, as the web's `ChatLinkSheet`: its tickets and pull requests, and on
-/// this phone's own Visor its open todos and events, each linked or taken off in place. A ticket or
-/// pull request is kept on the chat, a todo or event on that todo or event.
 struct ChatLinkPicker: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @State private var planning: LinkedPlanning?
-  /// The linked events as stored, which say whether they name this chat themselves.
   @State private var events: [VisorEvent] = []
 
   var body: some View {

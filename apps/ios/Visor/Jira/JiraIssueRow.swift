@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// An issue as the board lists it: its key, summary, assignee and type, and its status where the
-/// list isn't already grouped by it.
 struct JiraIssueRow: View {
   let issue: JiraIssue
   let stage: String

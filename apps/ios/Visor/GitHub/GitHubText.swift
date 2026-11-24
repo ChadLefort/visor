@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A GitHub description or comment, its `<details>` sections folded as GitHub and the web fold them.
 struct GitHubText: View {
   let text: String
   let images: ImagePolicy

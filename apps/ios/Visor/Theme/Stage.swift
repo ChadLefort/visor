@@ -3,10 +3,8 @@ import UIKit
 import VisorKit
 
 extension Palette {
-  /// A work stage's colour, as the web's tokens give them, shared by Jira's lanes and pull requests.
   static func stage(_ stage: String) -> Color { named(PaletteKeys.stage(stage)) }
 
-  /// A check's or run's colour.
   static func check(_ state: GithubCheckState) -> Color {
     switch state {
     case .failed: red
@@ -17,8 +15,6 @@ extension Palette {
   }
 }
 
-/// A status in its stage's colour, a dot before its name, drawn the same for a Jira lane and a pull
-/// request so either reads beside the other.
 struct StagePill: View {
   let label: String
   let stage: String
@@ -38,14 +34,12 @@ struct StagePill: View {
 }
 
 extension View {
-  /// A stage's label colours: its colour lifted toward the text on a faint capsule of it.
   func stageColors(_ stage: String) -> some View {
     foregroundStyle(Palette.stage(stage).mix(with: Palette.text, by: 0.3))
       .background(Palette.stage(stage).opacity(0.14), in: .capsule)
   }
 }
 
-/// A check's state as one mark: a cross, a spinner-like dot, a tick, or a dash.
 struct CheckMark: View {
   let state: GithubCheckState
   var size: CGFloat = 15
@@ -74,11 +68,9 @@ struct CheckMark: View {
 struct PersonPhoto: View {
   @Environment(AppModel.self) private var app
   let name: String
-  /// The photo's address at Jira or GitHub, if it has one.
   let photo: String?
   let source: AvatarSource
   var size: CGFloat = 24
-  /// The theme colour the server gave their monogram, instead of one worked out from their name.
   var tone: String?
   @State private var image: UIImage?
 
@@ -106,7 +98,6 @@ struct PersonPhoto: View {
     name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
   }
 
-  // A steady colour per person, so the same initials always read the same.
   private var tint: Color {
     if let tone { return Palette.named(tone) }
 
@@ -134,6 +125,5 @@ struct PersonPhoto: View {
 }
 
 extension Date {
-  /// How long ago, in words: "3 hours ago".
   var ago: String { formatted(.relative(presentation: .named)) }
 }

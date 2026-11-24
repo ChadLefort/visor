@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The history's search by SHA, message or author, with how many it found and which is current,
-/// stepping up and down through them, and the author filter's button.
 struct GitHistorySearch: View {
   let git: GitModel
   let client: VisorClient?
@@ -37,7 +35,6 @@ struct GitHistorySearch: View {
     }
     .labelStyle(.iconOnly)
     .buttonStyle(GitSearchButtonStyle())
-    // Waits for typing to stop before asking the server.
     .task(id: text) {
       try? await Task.sleep(for: .milliseconds(300))
 
@@ -49,8 +46,6 @@ struct GitHistorySearch: View {
   private func step(by offset: Int) { Task { await git.step(by: offset, client) } }
 }
 
-/// What narrows the history, each to take away: the focused branches and the authors picked, and
-/// whether the rest is faded or left out.
 struct GitFilterChips: View {
   let git: GitModel
   let client: VisorClient?
@@ -97,8 +92,6 @@ struct GitFilterChips: View {
   }
 }
 
-/// Everyone who authored commits here, latest first, searched and paged by the server, to show only
-/// some of them.
 struct GitAuthorsSheet: View {
   let git: GitModel
   let client: VisorClient?
@@ -159,7 +152,6 @@ struct GitAuthorsSheet: View {
   }
 }
 
-/// A filter chip: a slim capsule, picked ones tinted, inside a whole touch target.
 private struct GitChipStyle: ButtonStyle {
   var selected = false
 
@@ -177,7 +169,6 @@ private struct GitChipStyle: ButtonStyle {
   }
 }
 
-/// An icon button in the search row, with a whole touch target around its small glyph.
 private struct GitSearchButtonStyle: ButtonStyle {
   @Environment(\.isEnabled) private var isEnabled
 

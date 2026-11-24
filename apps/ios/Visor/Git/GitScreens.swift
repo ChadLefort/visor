@@ -18,7 +18,6 @@ extension GitTarget {
     return parts?.url
   }
 
-  /// The folder a hosted page's comments name, for a Code folder.
   var folder: String {
     if case .folder(let folder) = self { return folder }
 
@@ -26,8 +25,6 @@ extension GitTarget {
   }
 }
 
-/// One changed file's diff in the web app's page, where each hunk stages, unstages or discards, with
-/// its staged or unstaged side to pick and the whole file's actions in the bar.
 struct GitFileScreen: View {
   let git: GitModel
   let client: VisorClient
@@ -95,8 +92,6 @@ struct GitFileScreen: View {
   }
 }
 
-/// A commit full screen: its message and every file's diff in the web app's page, the Files sheet to
-/// jump to one, and the files before and after the one in view.
 struct GitCommitScreen: View {
   let git: GitModel
   let client: VisorClient
@@ -166,7 +161,6 @@ struct GitCommitScreen: View {
   }
 }
 
-/// A hosted Git page under the app's bar, or why it can't show.
 struct HostedGitPage: View {
   let page: EditorBridge
   let client: VisorClient
@@ -194,7 +188,6 @@ struct HostedGitPage: View {
   }
 }
 
-/// The floating glass bar of a Git screen's actions.
 struct GitActionBar<Content: View>: View {
   @ViewBuilder let content: Content
 

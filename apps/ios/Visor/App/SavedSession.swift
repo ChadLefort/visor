@@ -1,8 +1,6 @@
 import Foundation
 import VisorKit
 
-/// The server this phone signs in to and its sign-in, kept across launches in the app group the share
-/// extension reads too, and behind Face ID the password that signs in again when the session ends.
 enum SavedSession {
   private static let passwordAccount = "password"
 
@@ -46,7 +44,6 @@ enum SavedSession {
     try session.save(server: server, cookie: cookie)
   }
 
-  /// The saved password, once Face ID allows it.
   static func password() -> String? {
     Keychain.read(passwordAccount, prompt: "Sign in to Visor again").map { String(decoding: $0, as: UTF8.self) }
   }

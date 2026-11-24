@@ -2,13 +2,10 @@ import Foundation
 import Observation
 import VisorKit
 
-/// The models the pickers offer and the one new chats start on, and each provider's account limits
-/// for Home's usage ring.
 @Observable
 final class ModelCatalog {
   private(set) var models: [ModelOption] = []
   private(set) var defaultModel: ModelOption?
-  /// Why the model list is empty, when reading it failed.
   private(set) var problem: String?
   private(set) var loading = false
   private(set) var usage = Resource<[ProviderUsage]>()
@@ -23,7 +20,6 @@ final class ModelCatalog {
     usage = Resource()
   }
 
-  /// The limits of the provider new chats start on.
   var defaultUsage: ProviderUsage? {
     let usage = usage.value ?? []
 

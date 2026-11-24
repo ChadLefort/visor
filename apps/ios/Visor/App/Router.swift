@@ -3,11 +3,8 @@ import VisorKit
 
 enum Route: Hashable {
   case conversation(String)
-  /// A conversation on another Visor in the owner's linked group.
   case linked(String, LinkMember)
-  /// A shell Visor runs, by its terminal id: a conversation's key, or `home`.
   case terminal(String)
-  /// The terminals the phone can open.
   case terminals
   case rexTerminal(session: String, block: String)
   case needsYou
@@ -17,27 +14,20 @@ enum Route: Hashable {
   case calendar
   case code
   case work
-  /// A folder's files, and one file in it.
   case folder(CodeFolder)
   case file(CodeFolder, String)
-  /// The Jira board, and an issue on it by its key.
   case jira
   case jiraIssue(String)
-  /// The owner's pull requests and runs, a pull request, its files, and an Actions run, by repository.
   case github
   case pull(String, Int)
   case pullFiles(String, Int)
   case run(String, Int)
   case settings
   case servers
-  /// The sites Visor finds running and the ones opened lately, and one site in a layout.
   case sites
   case site(Site, SiteLayout)
-  /// A blank page with the address field up, as New opens one.
   case newPage
-  /// A Beszel system's charts, by its id and name.
   case server(String, String)
-  /// A file in the web app's editor.
   case editor(CodeFolder, String)
 }
 
@@ -102,7 +92,6 @@ extension AppModel {
     switch link {
     case .search: paletteOpen = true
     case .sentinel:
-      // The island's tap: the full voice view takes over the mic.
       QuickAsk.shared.stop()
       openSentinel()
     case .editor(let folder, let file):

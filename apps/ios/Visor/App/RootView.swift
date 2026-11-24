@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Sign-in until there's a server, then the tabs and everything pushed from them.
 struct RootView: View {
   @Environment(AppModel.self) private var app
 
@@ -12,7 +11,6 @@ struct RootView: View {
       if app.signedOut {
         SignInView()
       } else if app.connecting {
-        // Where the launch screen draws the mark, so it carries on into the scan.
         SentinelLoading(caption: "Connecting to \(app.server?.origin.host() ?? "Visor")", size: 120)
           .ignoresSafeArea()
       } else {
@@ -24,8 +22,6 @@ struct RootView: View {
       // The runs' StandBy layout, which the simulator can't show itself, for the tours.
       .overlay {
         if DemoMode.standBy, let name = DemoMode.activity {
-          // On its side, scaled up from the Lock Screen's size to an iPhone 17's, as StandBy shows it;
-          // the app itself stays upright.
           StandByActivity(state: DemoMode.runs(name))
           .frame(width: 437, height: 201)
           .scaleEffect(2)
@@ -43,13 +39,8 @@ struct RootView: View {
   }
 }
 
-/// The tab bar, with Home first, the owner's three picks and Sentinel's button beside them, and the
-/// slide-out under it all with the rest of the places, as the desktop app keeps its places in a
-/// sidebar. A swipe from the left edge of a tab's first screen pulls it out; on a pushed screen that
-/// swipe stays the system's Back.
 struct AppStack: View {
   @Environment(AppModel.self) private var app
-  // Letting go animates the finger's offset back with the open or close, so it doesn't jump first.
   @GestureState(resetTransaction: Transaction(animation: .snappy)) private var drag: CGFloat = 0
 
   var body: some View {
@@ -79,7 +70,6 @@ struct AppStack: View {
           .ignoresSafeArea()
 
         AppTabs()
-          // The screens' own colour behind their bars and composers, not the slide-out's from under them.
           .background(Palette.bg.ignoresSafeArea())
           .overlay {
             Color.black.opacity(0.3 * shown / width)
@@ -106,7 +96,6 @@ struct AppStack: View {
     // indicator, or those strips would show the slide-out's colour; the slide-out keeps clear of them
     // by the window's own insets.
     .ignoresSafeArea()
-    // Outside what ignores the safe area, so it stays above the keyboard.
     .overlay { NewChatComposer() }
     .background(Palette.panelDark.ignoresSafeArea())
     .fullScreenCover(
@@ -127,7 +116,6 @@ struct AppStack: View {
       try? await Task.sleep(for: .milliseconds(400))
       app.paletteOpen = true
     }
-    // ⌘K on a keyboard opens the palette from anywhere, as on the desktop.
     .background {
       Button("Open the palette") { app.paletteOpen = true }
         .keyboardShortcut("k", modifiers: .command)
@@ -161,7 +149,6 @@ struct AppStack: View {
   }
 }
 
-/// The tab bar's tabs, each with its own stack, and Sentinel's button in the search tab's round slot.
 private struct AppTabs: View {
   @Environment(AppModel.self) private var app
   // Set for a moment when Sentinel's slot is picked without its button, as VoiceOver or a keyboard
@@ -273,7 +260,6 @@ extension UIImage {
 
   @MainActor private static var sentinelTabs: [String: UIImage] = [:]
 
-  /// A brand's mark at a tab icon's size, drawn in the tab bar's colours.
   static func tabMark(_ name: String) -> UIImage? {
     guard let mark = UIImage(named: name) else { return nil }
 
@@ -289,8 +275,6 @@ extension UIImage {
   }
 }
 
-/// The slide-out: the Visor switcher, what needs the owner and what runs, the places that aren't tabs,
-/// pinned conversations, and Settings with the owner at its foot.
 struct Sidebar: View {
   @Environment(AppModel.self) private var app
 
@@ -371,7 +355,6 @@ struct Sidebar: View {
     }
   }
 
-  /// A count with its glyph in front, as the desktop's header shows them.
   private func count(_ number: Int, _ label: String, symbol: String, tint: Color, opens route: Route) -> some View {
     Button {
       go([route])
@@ -394,7 +377,6 @@ struct Sidebar: View {
     PlaceStore.shared.slideOut(app.dashboard?.sidebar, reachable: app.reachable)
   }
 
-  // In the order they were pinned, as the web's sidebar keeps them.
   private var pinned: [Ticket] {
     (app.dashboard?.pins ?? []).compactMap { pin in pin.key.flatMap { app.dashboard?.conversation($0) } }
   }
@@ -410,7 +392,6 @@ struct Sidebar: View {
     .conversationMenu(item)
   }
 
-  /// What a place counts, from what the app already has, with the colour it means.
   private func detail(_ place: Place) -> (text: String, color: Color)? {
     switch place {
     case .needs: app.live.needs.rows.isEmpty ? nil : ("\(app.live.needs.rows.count)", Palette.yellow)
@@ -455,7 +436,6 @@ struct Sidebar: View {
 }
 
 extension View {
-  /// A slide-out row whose separator runs the width of the divider over the list.
   fileprivate func slideOutRow() -> some View {
     alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
       .alignmentGuide(.listRowSeparatorTrailing) { $0.width }
@@ -463,7 +443,6 @@ extension View {
   }
 }
 
-/// The Visor the app shows, with the others in its group to switch to, as the web's switcher.
 private struct VisorSwitcher: View {
   @Environment(AppModel.self) private var app
 
@@ -522,8 +501,6 @@ private struct VisorSwitcher: View {
   }
 }
 
-/// The owner's profile photo, or their initials until there's one, as a rounded square like the
-/// web's account badge.
 struct AccountAvatar: View {
   @Environment(AppModel.self) private var app
   let owner: Owner?
@@ -565,13 +542,11 @@ private struct FailureAlert: ViewModifier {
 extension View {
   func failureAlert() -> some View { modifier(FailureAlert()) }
 
-  /// Where each pushed route goes.
   func routes() -> some View {
     navigationDestination(for: Route.self) { RouteScreen(route: $0) }
   }
 }
 
-/// The screen a route shows.
 struct RouteScreen: View {
   let route: Route
 

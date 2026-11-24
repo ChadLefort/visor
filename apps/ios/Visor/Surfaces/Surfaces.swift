@@ -2,8 +2,6 @@ import ActivityKit
 import Foundation
 import VisorKit
 
-/// Keeps what Visor shows outside the app in step with the dashboard: the widgets and the running
-/// item's Live Activity.
 enum Surfaces {
   static func update(needs: Needs, dashboard: Dashboard?, client: VisorClient?) {
     AppGroup.save(snapshot(needs, dashboard))
@@ -42,7 +40,6 @@ enum LiveActivities {
     guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 
     #if DEBUG
-      // A tour's stand-in runs, which the demo's own dashboard mustn't replace.
       if DemoMode.activity != nil { return }
     #endif
 
@@ -77,7 +74,6 @@ enum LiveActivities {
     } else {
       let ended = RunsActivity.ended(previous, conversations)
 
-      // One with nothing left to show, like only chats whose replies were read, goes at once.
       await activity.end(
         .init(state: ended, staleDate: nil),
         dismissalPolicy: ended.runs.isEmpty ? .immediate : .after(.now.addingTimeInterval(RunsActivity.dismissAfter)))

@@ -2,35 +2,23 @@ import SwiftUI
 import VisorKit
 import WebKit
 
-/// The editor's or a diff's page as the app drives it, through the page's own protocol
-/// (`code/phone-protocol.ts`): whether it's ready and has a selection, running its commands and
-/// calling its methods, the comments it shows, and the open files or the diff's changed ones.
 @Observable
 final class EditorBridge {
   let folder: String
-  /// The page's commands the web view's edit menu offers on a selection.
   let menu: [EditorCommand]
   var ready = false
   var selected = false
   /// Why the page didn't load, which otherwise leaves the screen blank.
   var problem: String?
-  /// The open file's comment threads, down the file.
   var threads: [CodeThread] = []
-  /// Lines the page asked for a comment on.
   var composing: CodeCommentRequest?
-  /// The thread a tapped marker opened.
   var reading: String?
-  /// More than one thread starts on a tapped line, or the owner asked for them all.
   var listing = false
-  /// The open files, in place of the page's tab row, and the one showing.
   var tabs: [EditorTabsReport.Tab] = []
   var active: String?
-  /// A diff's comparison and changed files.
   var changes: DiffChangesReport?
-  /// A commit page's files, and a file's diff page's side and hunks.
   var commit: GitCommitReport?
   var gitFile: GitFileReport?
-  /// The diff's review comments not sent yet.
   var drafts = 0
   /// A comparison to make once the page has loaded and says what it shows.
   @ObservationIgnored private var comparing: String?
@@ -44,7 +32,6 @@ final class EditorBridge {
     self.menu = menu
   }
 
-  /// Opens the page in `web`, signed in as `client` is.
   func load(_ url: URL, in web: EditorWKWebView, client: VisorClient) {
     self.web = web
     web.editor = self
@@ -102,42 +89,35 @@ final class EditorBridge {
     threads = report.threads.ordered()
   }
 
-  /// Shows an open file, closes one (the page asks first about unsaved changes), or closes the rest.
   func openTab(_ path: String) { tabCall(.openTab, path) }
 
   func closeTab(_ path: String) { tabCall(.closeTab, path) }
 
   func closeOtherTabs(_ path: String) { tabCall(.closeOtherTabs, path) }
 
-  /// Shows one of a diff's files.
   func showFile(_ path: String) { tabCall(.showFile, path) }
 
   private func tabCall(_ method: EditorMethod, _ path: String) {
     Task { _ = try? await call(method, ["path": path]) }
   }
 
-  /// Compares a diff another way.
   func compare(_ scope: String) {
     Task { _ = try? await call(.scope, scope) }
   }
 
-  /// Compares the diff another way once its page, still to load, has said what it shows: it only
-  /// answers `scope` after that.
+  /// Waits for the page to say what it shows; it only answers `scope` after that.
   func compareOnceLoaded(_ scope: String) {
     comparing = scope
   }
 
-  /// Shows a file's staged or unstaged diff.
   func showSide(_ side: String) {
     Task { _ = try? await call(.side, side) }
   }
 
-  /// Sends the diff's review comments, as the page's own Send review does.
   func sendReview() async throws {
     try await call(.sendReview)
   }
 
-  /// Reads the page's comments, and a diff, again.
   func refresh() async {
     _ = try? await call(.refresh)
   }
@@ -183,7 +163,6 @@ extension EditorCommand {
   }
 }
 
-/// The hosted page's web view, whose edit menu adds the page's own actions on a selection.
 final class EditorWKWebView: WKWebView {
   weak var editor: EditorBridge?
 
@@ -203,8 +182,7 @@ final class EditorWKWebView: WKWebView {
 }
 
 extension View {
-  /// What tours wait on in debug builds: the page's log, that it said it's hosted, and each thread's
-  /// messages and whether it's open, like "threads 2-open".
+  /// What tours wait on in debug builds: the page log, the hosted flag, and thread states like "threads 2-open".
   func bridgeProbes(_ editor: EditorBridge) -> some View {
     #if DEBUG
       overlay(alignment: .topLeading) {

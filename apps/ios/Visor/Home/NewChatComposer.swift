@@ -1,10 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The new chat composer, over whichever tab is shown with the keyboard up, from Sentinel's button
-/// beside the tabs, the palette's New chat and Chats' New chat. A new chat's folder, links and model
-/// ride as chips along the card's bottom, since it needs its folder before it starts. Sending, a tap
-/// outside it or a swipe down puts it away, and what was typed waits for the next time.
 struct NewChatComposer: View {
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -147,8 +143,7 @@ struct NewChatComposer: View {
   }
 }
 
-/// What a new chat starts linked to, as the web's new chat links it: tickets and pull requests that
-/// join the ones picked, and one todo or event, which take each other's place.
+/// Picked tickets and pull requests join; one todo or event, which take each other's place.
 private struct NewChatDraft {
   var tickets: [TicketResult] = []
   var pulls: [PullResult] = []

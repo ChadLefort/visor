@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Sentinel full screen: the mark, the bars, what was heard and what it's doing, in the
-/// frame's phases.
 struct SentinelView: View {
   @Environment(AppModel.self) private var app
   @State private var model = SentinelModel()
@@ -37,7 +35,6 @@ struct SentinelView: View {
 
       Spacer(minLength: 40)
 
-      // Sentinel with the same glow as on Home, rather than a ring around it.
       SentinelMark(look: eye.look).frame(width: 190)
         .animation(.easeInOut(duration: 0.6), value: model.phase)
         .task(id: model.phase) {
@@ -187,7 +184,6 @@ struct SentinelView: View {
     return SurfaceColors.theme(phase.role)
   }
 
-  /// The latest voice chat, where the answers land.
   private var voiceChat: Ticket? {
     app.dashboard?.chats?.filter { $0.origin == "voice" }.max { $0.updated < $1.updated }
   }

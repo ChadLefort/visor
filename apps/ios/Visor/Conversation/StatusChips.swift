@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A model provider's mark, as the web draws it, or a chip for one without a mark.
 struct ProviderMark: View {
   let provider: String
   var size: CGFloat = 14
@@ -15,7 +14,6 @@ struct ProviderMark: View {
   }
 }
 
-/// How full something is, as a ring filling clockwise from the top over the border's track.
 struct Ring: View {
   let percent: Double?
   let color: Color
@@ -34,7 +32,6 @@ struct Ring: View {
   }
 }
 
-/// How full something is, as a ring with its percent, in the status line's colors.
 struct RingChip: View {
   let percent: Double?
   let color: Color
@@ -61,8 +58,6 @@ struct RingChip: View {
   }
 }
 
-/// The conversation's chips above the composer: the model with its mark, thinking, and the
-/// context and usage rings, each opening its sheet.
 struct StatusChips: View {
   @Environment(ConversationModel.self) private var model
   let agent: AgentStatus
@@ -121,7 +116,6 @@ struct StatusChips: View {
   }
 }
 
-/// A model as a chip: its provider's mark, its short name and, when it thinks, how hard.
 struct ModelChipLabel: View {
   let model: ModelOption?
   let thinking: ThinkingLevel
@@ -141,8 +135,6 @@ struct ModelChipLabel: View {
   }
 }
 
-/// How full the context window is, what's filling it, and Compact to free it, as the web's context
-/// ring shows it.
 struct ContextSheet: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -225,7 +217,6 @@ struct ContextSheet: View {
     value >= 1000 ? "\((value / 1000).formatted(.number.precision(.fractionLength(0...1))))k" : "\(Int(value))"
   }
 
-  /// Each kind keeps its colour in the bar and beside its name, as on the web.
   static func tone(_ label: String) -> Color { PaletteKeys.burden(label).map(Palette.named) ?? Palette.muted }
 
 }

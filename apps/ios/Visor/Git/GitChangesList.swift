@@ -1,8 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// A checkout's staged and unstaged files, each as Code's tree, with the branch and any stopped
-/// operation above them. Swipe a file to stage, unstage or discard it; discarding asks first.
+/// Swipe a file to stage, unstage or discard it; discarding asks first.
 struct GitChangesList: View {
   let git: GitModel
   let client: VisorClient?
@@ -10,7 +9,6 @@ struct GitChangesList: View {
   @State private var staged = Side()
   @State private var unstaged = Side()
 
-  /// One side's tree and how the owner left it, its new folders open.
   struct Side {
     var tree = FileTree(changed: [GitFileChange]())
     var files: [String: GitFileChange] = [:]
@@ -124,7 +122,6 @@ struct GitChangesList: View {
   }
 }
 
-/// How a file changed: lines added and removed when Git counts them, and its change's letter.
 struct GitChangeCounts: View {
   let file: GitFileChange
 

@@ -3,7 +3,6 @@ import PhotosUI
 import SwiftUI
 import VisorKit
 
-/// What + adds to a message: a new photo, photos from the library, a file, or a link.
 struct AttachmentSheet: View {
   enum Choice { case camera, photos, file, link }
 
@@ -92,7 +91,6 @@ struct CameraPicker: UIViewControllerRepresentable {
   }
 }
 
-/// One attachment as the composer's tray shows it.
 struct AttachmentThumb: Identifiable {
   enum Picture {
     case encoded(ImageAttachment)
@@ -101,14 +99,10 @@ struct AttachmentThumb: Identifiable {
 
   let id: String
   let picture: Picture?
-  /// A video's length, which marks the thumbnail as a video.
   var duration: Double?
-  /// Whether it's on its way to Visor, which a spinner shows and which keeps it from being removed.
   var uploading = false
 }
 
-/// The attachments inside a composer's card, in a row above its text that scrolls sideways when there
-/// are more than fit.
 struct AttachmentTray: View {
   static let size: CGFloat = 72
 
@@ -209,20 +203,17 @@ struct PickedMovie: Transferable {
     }
   }
 
-  /// Takes the copy away, folder and all.
   static func discard(_ url: URL) {
     try? FileManager.default.removeItem(at: url.deletingLastPathComponent())
   }
 }
 
-/// A video's first frame and length, for its thumbnail.
 enum VideoPreview {
   static func load(_ url: URL) async -> (frame: UIImage?, duration: Double) {
     let asset = AVURLAsset(url: url)
     let generator = AVAssetImageGenerator(asset: asset)
 
     generator.appliesPreferredTrackTransform = true
-    // The tray's size at three times, which is as sharp as the phone draws it.
     generator.maximumSize = CGSize(width: AttachmentTray.size * 3, height: AttachmentTray.size * 3)
 
     let frame = try? await generator.image(at: .zero).image
@@ -232,7 +223,6 @@ enum VideoPreview {
   }
 }
 
-/// Photos sent inline as base64, each shrunk to what the server takes.
 enum ImageAttachments {
   static func load(_ items: [PhotosPickerItem]) async -> [ImageAttachment] {
     var images: [ImageAttachment] = []
@@ -253,7 +243,6 @@ enum ImageAttachments {
   }
 }
 
-/// Files sent to the server for a message, each read from where the owner picked it.
 enum Uploads {
   static func send(_ urls: [URL], client: VisorClient?, app: AppModel) async -> [UploadedFile] {
     guard let client else { return [] }

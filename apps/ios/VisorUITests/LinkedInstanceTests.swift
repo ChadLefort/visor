@@ -42,8 +42,6 @@ final class LinkedInstanceTests: DemoTestCase {
     shot("linked-conversation")
   }
 
-  /// A widget's or the Live Activity's link opens on this phone's own Visor, whose rows they show,
-  /// even while a linked instance is shown.
   func testOutsideLinksOpenOnYourOwnVisor() throws {
     app.launchArguments += ["-VisorFakeLinked", "YES"]
     launchPastIconNote()

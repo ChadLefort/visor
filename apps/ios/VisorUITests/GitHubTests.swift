@@ -6,7 +6,6 @@ final class GitHubTests: DemoTestCase {
     XCTAssertTrue(app.navigationBars["GitHub"].waitForExistence(timeout: 15))
     XCTAssertTrue(labelled("Loading pull requests").waitForNonExistence(timeout: 15))
 
-    // The demo's three web pull requests stack, gathered under their stack's heading.
     XCTAssertTrue(labelled("Stack #7").exists, "The stack wasn't gathered")
     XCTAssertTrue(labelled("2 of 3 in stack #7").exists, "A part doesn't say its place in the stack")
     shot("github-pulls")
@@ -26,7 +25,6 @@ final class GitHubTests: DemoTestCase {
 
     visit("visor://github/aperture/test-chambers/pull/121")
 
-    // The title gains the pull request's own once it has loaded.
     let pull = app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH '#121 '")).firstMatch
     let files = app.buttons["pull-files"].firstMatch
 
@@ -50,7 +48,6 @@ final class GitHubTests: DemoTestCase {
     shot("github-files-tree")
     app.buttons["Close"].firstMatch.tap()
 
-    // Each of the stack's parts opens its own page.
     visit("visor://github/aperture/test-chambers/pull/121")
 
     let top = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Show saved carts")).firstMatch

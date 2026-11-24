@@ -1,8 +1,7 @@
 import SwiftUI
 import VisorKit
 
-/// A commit author's picture from Visor, which fetches it from GitHub, over their monogram in the
-/// colour the server gave them, until it loads or when there's none.
+/// Fetched through Visor from GitHub; the monogram shows until it loads or when there is none.
 struct GitAuthorAvatar: View {
   let author: GitPerson
   var size: CGFloat = 16

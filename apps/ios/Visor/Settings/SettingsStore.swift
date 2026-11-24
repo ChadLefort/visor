@@ -2,14 +2,11 @@ import Foundation
 import Observation
 import VisorKit
 
-/// The keys of Visor's settings the phone reads or changes, as the server names them.
 enum SettingKey: String {
   case provider, model, homeCards, workflow, workflowDefaultMode, jiraEnabled, jiraIntervalMs
 }
 
-/// Visor's settings as the server keeps them. The phone changes a few keys and sends the rest back
-/// as it read them, with the revision, so nothing it doesn't know about is lost. Switches save at
-/// once; typed changes wait for the save bar, as on the web.
+/// Sends the keys the phone doesn't know back as read, with the revision. Switches save at once; typed changes wait for the save bar.
 @Observable
 final class SettingsStore {
   let read = Resource<SettingsSnapshot>()
@@ -22,14 +19,12 @@ final class SettingsStore {
 
   func value(_ key: SettingKey) -> JSONValue? { pending[key] ?? saved[key.rawValue] }
 
-  /// Holds a typed change for the save bar.
   func stage(_ key: SettingKey, _ value: JSONValue) {
     pending[key] = value == saved[key.rawValue] ? nil : value
   }
 
   func discard() { pending = [:] }
 
-  /// Saves the pending changes, or one switch at once, saying what went wrong.
   func save(_ client: VisorClient?, now: [SettingKey: JSONValue] = [:]) async {
     guard let client else { return }
 
@@ -41,8 +36,7 @@ final class SettingsStore {
     }
   }
 
-  /// Saves the pending changes and `now` over the settings as Visor has them, reading them first
-  /// when this store hasn't yet.
+  /// Reads the settings first when this store hasn't yet.
   func write(_ client: VisorClient, now: [SettingKey: JSONValue] = [:], remove: Set<SettingKey> = []) async throws {
     let current: SettingsSnapshot
 

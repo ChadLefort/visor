@@ -1,9 +1,6 @@
 import SwiftUI
 import TerminalCore
 
-/// The floating arrow pad: a d-pad for the arrows, and Backspace, Return and clear beside it, each
-/// repeating while held. Its grip
-/// drags it anywhere on the screen, and the lock pins it there.
 struct TerminalNavPad: View {
   let host: TerminalHost
   @Binding var showsPad: Bool
@@ -12,10 +9,8 @@ struct TerminalNavPad: View {
   @AppStorage(TerminalSettings.padLocked) private var locked = false
   @GestureState private var drag = CGSize.zero
 
-  /// One arm of the d-pad, and a third of its width.
   fileprivate static let arm: CGFloat = 40
   fileprivate static let gap: CGFloat = 6
-  /// The round keys beside it, three of which span the d-pad's height.
   fileprivate static let key: CGFloat = (arm * 3 - gap * 2) / 3
 
   var body: some View {
@@ -73,7 +68,6 @@ struct TerminalNavPad: View {
   }
 }
 
-/// The arrows as one cross, like a gamepad's: each arm its own key, lit while it's held.
 private struct DPad: View {
   let host: TerminalHost
 
@@ -102,7 +96,6 @@ private struct DPad: View {
   }
 }
 
-/// One arm of the d-pad, drawn pointing up and turned to its direction.
 private struct Arm: View {
   let title: String
   let degrees: Double
@@ -125,7 +118,6 @@ private struct Arm: View {
   }
 }
 
-/// A plus of four arms round a centre, each `arm` wide, with rounded ends.
 private nonisolated struct Cross: Shape {
   static let radius: CGFloat = 11
   let arm: CGFloat
@@ -172,7 +164,6 @@ private struct PadKey: View {
   }
 }
 
-/// A key on the pad, sent again and again while it's held, faster the longer.
 private struct PadButton<Label: View>: View {
   let title: String
   let repeats: Bool

@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// One thing that needs the owner, in the server's words, with its main action as a button.
 struct NeedRowView: View {
   @Environment(AppModel.self) private var app
   let row: NeedRow
@@ -48,7 +47,6 @@ struct NeedRowView: View {
   }
 }
 
-/// A Needs you row's mark, by what it is.
 struct NeedIcon: View {
   let kind: NeedKind
 

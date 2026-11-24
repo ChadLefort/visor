@@ -2,8 +2,6 @@ import SwiftUI
 import UserNotifications
 import VisorKit
 
-/// Settings as a native grouped list, in the web app's order: the account, this iPhone, AI and work.
-/// Search narrows it to the rows and sections whose titles hold what's typed, as the web's does.
 struct SettingsView: View {
   @Environment(AppModel.self) private var app
   @State private var store = SettingsStore()
@@ -182,7 +180,6 @@ struct SettingsView: View {
       && !sections.contains { title, rows in shows(title) || rows.contains { shows([$0.title] + $0.terms) } }
   }
 
-  /// Whether search leaves something titled any of `titles`, as everything is with nothing typed.
   private func shows(_ titles: String...) -> Bool { shows(titles) }
 
   private func shows(_ titles: [String]) -> Bool {
@@ -191,7 +188,6 @@ struct SettingsView: View {
     return term.isEmpty || titles.contains { $0.localizedCaseInsensitiveContains(term) }
   }
 
-  /// A section with the rows search leaves: all of them when its own title matches.
   @ViewBuilder
   private func section(_ title: String, _ rows: [SettingsRow]) -> some View {
     let shown = shows(title) ? rows : rows.filter { shows([$0.title] + $0.terms) }
@@ -217,13 +213,11 @@ struct SettingsView: View {
   }
 }
 
-/// A row that opens one of Settings' pages, by the title search finds it by.
 private struct SettingsRow: Identifiable {
   let title: String
   let icon: String
   let tint: Color
   let value: String
-  /// Other words it's found by, like the settings on its page.
   let terms: [String]
   let destination: () -> AnyView
 
@@ -242,7 +236,6 @@ private struct SettingsRow: Identifiable {
   }
 }
 
-/// Who's signed in, to which Visor, and signing out.
 struct AccountView: View {
   @Environment(AppModel.self) private var app
 
@@ -265,7 +258,6 @@ struct AccountView: View {
   }
 }
 
-/// The controls Visor adds, and how to put one on the Action button.
 struct ActionButtonView: View {
   @AppStorage(AppPreferences.speakReplies) private var speakReplies = AppPreferences.speaksRepliesByDefault
   @AppStorage(AppPreferences.handsFree) private var handsFree = false
@@ -321,7 +313,6 @@ struct ActionButtonView: View {
   }
 }
 
-/// Whether notifications are on for Visor, and what sends them.
 struct NotificationsView: View {
   @State private var status: UNAuthorizationStatus = .notDetermined
   @Environment(\.openURL) private var openURL
@@ -348,7 +339,6 @@ struct NotificationsView: View {
   }
 }
 
-/// Visor's voice, which Sentinel and Listen speak in.
 struct VoiceView: View {
   @Environment(AppModel.self) private var app
   @State private var voices = Resource<[SpeechVoice]>()
@@ -386,7 +376,6 @@ struct VoiceView: View {
   }
 }
 
-/// The model new chats start on.
 struct ModelsView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
@@ -418,7 +407,6 @@ struct ModelsView: View {
   }
 }
 
-/// How new work moves through its stages, and Jira intake.
 struct WorkflowView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
@@ -497,7 +485,6 @@ struct WorkflowView: View {
   }
 }
 
-/// Unsaved typed changes, with Discard and Save, floating in glass.
 struct SaveBar: View {
   let count: Int
   var canSave = true
@@ -528,7 +515,6 @@ struct SaveBar: View {
   }
 }
 
-/// The projects chats and tickets work in.
 struct ProjectsView: View {
   @Environment(AppModel.self) private var app
 
@@ -552,7 +538,6 @@ struct ProjectsView: View {
   }
 }
 
-/// The theme this iPhone draws with: Visor's own, or one picked here, and whether the icon follows.
 struct AppearanceView: View {
   @Environment(AppModel.self) private var app
   @AppStorage(AppPreferences.themeOverride) private var override = ""
@@ -607,7 +592,6 @@ struct AppearanceView: View {
   }
 }
 
-/// A theme in miniature: its ground with its panel, accent and text.
 struct Swatch: View {
   let theme: VisorTheme
 

@@ -18,7 +18,6 @@ final class CodeTests: DemoTestCase {
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 20))
     shot("code-editor")
 
-    // The app's own view of the file, its diff and its editing.
     app.buttons["More"].firstMatch.tap()
     app.buttons["Plain view"].firstMatch.tap()
 
@@ -49,7 +48,6 @@ final class CodeTests: DemoTestCase {
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The diff never said it's hosted")
     shot("changes-diff")
 
-    // The changed files' tree: a pick shows that file, which is checked the next time it opens.
     let files = app.buttons["Files"].firstMatch
     let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'file:'"))
 
@@ -87,8 +85,6 @@ final class CodeTests: DemoTestCase {
     return row
   }
 
-  // The file tree: a folder opens and closes in place, a file inside it opens in the editor, and a
-  // search opens the folders its matches sit in.
   func testFileTree() {
     visit("visor://code")
 
@@ -123,7 +119,6 @@ final class CodeTests: DemoTestCase {
 
     app.navigationBars.buttons.firstMatch.tap()
     XCTAssertTrue(source.waitForExistence(timeout: 5))
-    // It stays open on the way back.
     XCTAssertEqual(source.value as? String, "Expanded")
     source.tap()
 

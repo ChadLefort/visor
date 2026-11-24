@@ -2,13 +2,11 @@ import SwiftUI
 import UIKit
 
 extension EnvironmentValues {
-  /// The eye that follows a message composer's caret across its line as the owner types or moves it. An
-  /// object rather than a closure, which SwiftUI can't compare, so a new one would redraw every reader.
+  /// An object rather than a closure, which SwiftUI can't compare, so a new one would redraw every reader.
   @Entry var composerCaret: SentinelEye? = nil
 }
 
 enum ComposerCaret {
-  /// How far across its line the caret sits in `text`, wrapped in `font` as a field `width` wide wraps it.
   static func across(_ text: String, caret: String.Index, font: UIFont, width: CGFloat) -> Double {
     guard caret <= text.endIndex, width > 0 else { return 0 }
 

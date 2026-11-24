@@ -90,7 +90,6 @@ struct SentinelButton: View {
 /// Takes the `.prominent` tab under the button out of VoiceOver, which a tab's own modifiers can't,
 /// so the button is the one element there.
 private struct SlotHider: UIViewRepresentable {
-  /// The bar draws its tabs again when they change, so they're hidden again then.
   let tabs: [Place]
 
   func makeUIView(context: Context) -> Watcher { Watcher() }

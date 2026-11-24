@@ -3,14 +3,10 @@ import SwiftUI
 import TerminalCore
 import VisorKit
 
-/// Where a terminal's program runs.
 enum TerminalSource: Hashable {
-  /// A login shell Visor runs, by its terminal id: a conversation's key, or `home`.
   case shell(String)
-  /// A pane in a Rex session, and the session's other panes, tabs and sessions to move to.
   case rex(session: String, block: String)
   #if DEBUG
-    /// Canned output and a local echo, for screenshots of the drawing without a server.
     case sample
   #endif
 }
@@ -21,7 +17,6 @@ enum TerminalSource: Hashable {
 @Observable
 final class TerminalHost {
   enum Place {
-    /// A Visor shell, or none for the debug build's sample, and what to call it until it names itself.
     case shell(ShellConnection?, name: String)
     case rex(RexWorkspace)
   }
@@ -71,21 +66,18 @@ final class TerminalHost {
     return [.shell, .agents]
   }
 
-  /// What the screen says once the program is gone.
   var ended: String {
     if case .rex = place { return "The pane closed" }
 
     return "The shell ended"
   }
 
-  /// Something to say while the terminal is live, like an action that failed.
   var note: String? {
     if case .rex(let workspace) = place { return workspace.note }
 
     return nil
   }
 
-  /// What "here" is for a new agent, when the terminal has somewhere to start one.
   var agentHere: String? {
     switch place {
     case .shell: session.folder.map { "Here · \(($0 as NSString).lastPathComponent)" }
@@ -94,7 +86,6 @@ final class TerminalHost {
     }
   }
 
-  /// How many panes the tab on screen has, for the pane switcher: none outside Rex.
   var paneCount: Int {
     if case .rex(let workspace) = place { return workspace.current?.window.panes.count ?? 0 }
 
@@ -112,7 +103,6 @@ final class TerminalHost {
     keyboard.release()
   }
 
-  /// Puts another terminal on screen in this one's place, as a Rex pane does moving to another.
   func show(_ transport: any TerminalTransport) throws {
     let next = try TerminalSession(transport: transport, theme: theme)
 
@@ -131,7 +121,6 @@ final class TerminalHost {
     session.apply(theme)
   }
 
-  /// The program is gone: a Rex terminal goes to the pane Rex shows now.
   func programEnded() {
     if case .rex(let workspace) = place { workspace.paneEnded() }
   }
@@ -157,12 +146,10 @@ final class TerminalHost {
 
   func hideKeyboard() { _ = session.canvas?.resignFirstResponder() }
 
-  /// A key from the bar or the pad, with the held modifiers added.
   func press(_ key: TerminalKey, _ modifiers: TerminalModifiers = []) {
     session.canvas?.press(key, modifiers: modifiers)
   }
 
-  /// Dictates into the terminal: what's heard is typed once it's done, without pressing Return.
   func dictate() {
     keyboard.dictation.toggle(done: { [weak self] heard in
       guard let session = self?.session, !heard.isEmpty else { return }
@@ -172,7 +159,6 @@ final class TerminalHost {
   }
 }
 
-/// The snippets panel's tabs: the owner's snippets by group, and Rex's actions in a Rex terminal.
 enum TerminalPanelTab: String, CaseIterable, Identifiable {
   case shell, agents, rex
 

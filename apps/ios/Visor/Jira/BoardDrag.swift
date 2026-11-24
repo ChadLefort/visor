@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A drag across the board: the card being carried, where each card can move, the moves on their way
-/// to Jira, and what a column says about a drop it couldn't take.
 @Observable
 final class BoardDrag {
   struct Choice {
@@ -16,12 +14,10 @@ final class BoardDrag {
   /// The system's drag session is still going, settling a drop included.
   private(set) var carrying = false
   var choice: Choice?
-  /// The moves sent to Jira and not yet read back, by issue key.
   var moves: [String: JiraTransition] = [:]
   var notices: [String: String] = [:]
   var dropped = 0
   var refused = 0
-  /// Each card's transitions, by its key and the status they were read from.
   private var reads: [String: [JiraTransition]] = [:]
 
   /// Whether the dialog for a drop with several moves is up: a dialog doesn't open while the system's
@@ -54,12 +50,10 @@ final class BoardDrag {
     return read
   }
 
-  /// Once an issue moves, what it can reach from its new status is read afresh.
   func forget(_ issue: JiraIssue) {
     reads = reads.filter { !$0.key.hasPrefix("\(issue.key) ") }
   }
 
-  /// The system's drag of a card began or goes on; true the first time it lifts this card.
   func carry(_ issue: JiraIssue) -> Bool {
     carrying = true
 
@@ -91,14 +85,12 @@ final class BoardDrag {
     refused += 1
   }
 
-  /// While a card is carried, the column's statuses it can reach; none means it can't land there.
   func reachable(_ column: String, on board: JiraBoard) -> [String]? {
     guard let lifted else { return nil }
 
     return board.reachable(lifted, in: column, transitions: transitions(of: lifted))
   }
 
-  /// Whether the carried card can't land in the column: no transition leads there from its status.
   func refuses(_ column: String, on board: JiraBoard) -> Bool {
     guard let lifted, let reachable = reachable(column, on: board) else { return false }
 
@@ -106,8 +98,6 @@ final class BoardDrag {
   }
 }
 
-/// A column as somewhere to drop a card: it takes one carried card's key, and turns a card it can't
-/// take away before it lands, so the card goes back.
 struct ColumnDrop: ViewModifier {
   let column: String
   let board: JiraBoard
@@ -132,8 +122,6 @@ struct ColumnDrop: ViewModifier {
   }
 }
 
-/// Every column as a target while a card is carried, over the board's foot, so one off screen is
-/// as near as the next.
 struct DropStrip: View {
   let columns: [JiraColumn.Shown]
   let board: JiraBoard

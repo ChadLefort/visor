@@ -18,8 +18,6 @@ struct LinkedItemRow: View {
   }
 }
 
-/// A linked instance's badge, as the web's InstanceBadge draws it: its icon, or its name's first
-/// letter, on the colour the server gives it.
 struct InstanceBadge: View {
   let instance: LinkMember
   var size: CGFloat = 28

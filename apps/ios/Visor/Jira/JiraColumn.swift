@@ -1,15 +1,12 @@
 import SwiftUI
 import VisorKit
 
-/// One board column: its name, how many it holds and its first status's colour on top, its cards
-/// scrolling under them, and while a card is carried, whether it can land here.
 struct JiraColumn: View {
   struct Shown {
     let name: String
     let lanes: [JiraBoard.Lane]
     let issues: [JiraIssue]
 
-    /// Its first status's stage, or not started for a column with no statuses.
     func stage(on board: JiraBoard) -> String {
       lanes.first.map { board.stage(status: $0.name, category: nil) } ?? "new"
     }
@@ -95,7 +92,6 @@ struct JiraColumn: View {
     NavigationLink(value: Route.jiraIssue(issue.key)) {
       JiraCard(
         issue: issue, stage: board.stage(status: issue.status, category: issue.statusCategory),
-        // A card in any status but its column's first says which, as the web's does.
         chip: column.lanes.first.map { !board.holds($0, status: issue.status, statusId: issue.statusId) } ?? false)
     }
     .buttonStyle(.plain)
@@ -115,7 +111,6 @@ struct JiraColumn: View {
   }
 }
 
-/// Why a drop on the column didn't move the card, until it's let go.
 private struct Notice: View {
   let text: String
   let onDismiss: () -> Void
@@ -132,8 +127,6 @@ private struct Notice: View {
   }
 }
 
-/// An issue's card, as the web's: its key, and its status where that isn't its column's first, the
-/// issue it's a sub-task of, its summary and sub-tasks done, then who has it, its type and priority.
 private struct JiraCard: View {
   let issue: JiraIssue
   let stage: String

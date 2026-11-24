@@ -4,8 +4,6 @@ import TerminalCore
 import UIKit
 import VisorKit
 
-/// One terminal on screen: the emulator, kept connected through its transport. The canvas draws it
-/// and sends what's typed through it.
 @Observable
 final class TerminalSession {
   enum Status: Equatable {
@@ -17,15 +15,11 @@ final class TerminalSession {
   private(set) var terminal: Terminal
   let transport: any TerminalTransport
   private(set) var status: Status = .connecting
-  /// Where the shell runs, once the server says.
   private(set) var folder: String?
   private(set) var title = ""
   private(set) var palette: TerminalPalette
-  /// What selected text draws under.
   private(set) var selection: TerminalColor
-  /// Something that went wrong while the terminal stays up, like typing that didn't arrive.
   var problem: String?
-  /// Why the last connection dropped or didn't open, while it reconnects.
   private(set) var dropped: String?
   var selecting = false {
     didSet {
@@ -35,7 +29,6 @@ final class TerminalSession {
     }
   }
 
-  /// The canvas drawing this terminal, once it's on screen.
   @ObservationIgnored weak var canvas: TerminalCanvas? {
     didSet { canvas?.terminal = terminal }
   }
@@ -49,7 +42,6 @@ final class TerminalSession {
   @ObservationIgnored private var size = (columns: 80, rows: 24)
   @ObservationIgnored private var replaying = false
   @ObservationIgnored private var resizing: Task<Void, Never>?
-  /// The canvas has said what fits it, so there's a size worth asking for.
   @ObservationIgnored private var measured = false
 
   init(transport: any TerminalTransport, theme: VisorTheme) throws {
@@ -183,7 +175,6 @@ final class TerminalSession {
     }
   }
 
-  /// The grid changed size; the program hears once it settles.
   func resized(columns: Int, rows: Int) {
     size = (columns, rows)
     measured = true

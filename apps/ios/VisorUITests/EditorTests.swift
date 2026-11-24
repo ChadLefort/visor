@@ -1,12 +1,10 @@
 import XCTest
 
-/// The editor tests open `src/banner.ts` in the worktree the demo's TEST-431 makes it in.
 final class EditorTests: DemoTestCase {
   private struct Folder: Decodable {
     let path: String
   }
 
-  /// The demo lists its tickets' worktrees once it has made them, a while after it first answers.
   private func bannerWorktree() async throws -> String {
     let url = try XCTUnwrap(URL(string: Demo.server + "/api/code/folders"))
     let deadline = Date.now.addingTimeInterval(90)
@@ -32,7 +30,6 @@ final class EditorTests: DemoTestCase {
     app.launch()
   }
 
-  /// A line of the open file as the page lays it out, which it does a while after it says it's hosted.
   private func line(_ text: String) -> XCUIElement { app.webViews.firstMatch.staticTexts[text].firstMatch }
 
   private var bannerLine: XCUIElement { line("export const banner = (name: string) =>") }
@@ -53,7 +50,6 @@ final class EditorTests: DemoTestCase {
     app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: dx, dy: line.frame.midY))
   }
 
-  /// Selecting a word brings up the page's own actions over the code.
   @MainActor
   func testEditorProbe() async throws {
     try await openBanner()
@@ -75,14 +71,11 @@ final class EditorTests: DemoTestCase {
     shot("editor-explain")
   }
 
-  /// The title lists the open files in place of the page's tab row: open a second one, switch back
-  /// through the menu, and close the other.
   @MainActor
   func testEditorTabs() async throws {
     try await openBanner()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The page never said it's hosted")
 
-    // The system's title menu, labelled with the open file's name.
     let title = app.navigationBars.firstMatch.buttons.matching(NSPredicate(format: "label ENDSWITH '.ts'")).firstMatch
     let showing = { (name: String) -> Bool in
       let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label ENDSWITH %@", name), object: title)
@@ -94,7 +87,6 @@ final class EditorTests: DemoTestCase {
     XCTAssertTrue(showing("banner.ts"))
     shot("editor-tabs")
 
-    // A second file, from the page's own Find file.
     app.buttons["More"].firstMatch.tap()
     app.buttons["Find file"].firstMatch.tap()
 
@@ -128,8 +120,6 @@ final class EditorTests: DemoTestCase {
     shot("editor-tabs-closed")
   }
 
-  /// Comments in the editor are the app's own: select lines, comment, see the marker, open the
-  /// thread from the list, answer the agent's reply, and see the agent resolve it.
   @MainActor
   func testEditorComments() async throws {
     try requireWritableDemo()
@@ -146,7 +136,6 @@ final class EditorTests: DemoTestCase {
 
     let first = line("import { greeting } from './greeting';")
 
-    // A finger down the line numbers opens the composer on those lines, as the web's drag opens its box.
     XCTAssertTrue(first.waitForExistence(timeout: 30), "The page never showed src/banner.ts")
     gutter(first, dx: 23).press(
       forDuration: 0.05, thenDragTo: gutter(bannerLine, dx: 23), withVelocity: .slow, thenHoldForDuration: 0.3)
@@ -175,11 +164,9 @@ final class EditorTests: DemoTestCase {
     shot("comments-composer")
     app.buttons["Send"].firstMatch.tap()
 
-    // The demo's agent answers a question in its thread.
     XCTAssertTrue(waitFor("2-open", 60), "No marker or answer: \(threads.label)")
     shot("comments-markers")
 
-    // The marker beside the line, just past its number.
     gutter(bannerLine, dx: 40).tap()
     XCTAssertTrue(app.buttons["Done"].firstMatch.waitForExistence(timeout: 5), "The marker opened no thread")
     shot("comments-thread-marker")
@@ -195,13 +182,11 @@ final class EditorTests: DemoTestCase {
     XCTAssertTrue(reply.waitForExistence(timeout: 5), "The thread takes no reply")
     shot("comments-thread")
     reply.tap()
-    // The demo's agent leaves a comment of its own when asked to.
     reply.typeText("Thanks. Leave a comment on src/banner.ts:3 as well")
     app.buttons["Send reply"].firstMatch.tap()
     XCTAssertTrue(waitFor("1-open", 60), "The agent left no comment: \(threads.label)")
     shot("comments-replied")
 
-    // Back to the list, to resolve the agent's.
     app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'src/banner.ts'")).buttons.firstMatch.tap()
 
     let agents = app.buttons.matching(NSPredicate(format: "label == 'Open'")).element(boundBy: 1)
@@ -215,7 +200,6 @@ final class EditorTests: DemoTestCase {
     XCTAssertTrue(waitFor("-resolved", 30), "Not resolved: \(threads.label)")
     shot("comments-resolved")
 
-    // The page keeps its storage across a relaunch, sent comments with it.
     app.terminate()
     app.launch()
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 30))

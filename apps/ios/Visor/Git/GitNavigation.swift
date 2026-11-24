@@ -1,12 +1,10 @@
 import SwiftUI
 import VisorKit
 
-/// What a Git screen shows: a Code folder's files, or a checkout's changes or history.
 enum GitMode: CaseIterable, Hashable {
   case files, changes, history
 }
 
-/// The switch between a screen's Files, Changes and History, Changes with how many files changed.
 struct GitModePicker: View {
   @Binding var mode: GitMode
   let modes: [GitMode]
@@ -33,7 +31,6 @@ struct GitModePicker: View {
 }
 
 extension View {
-  /// Opens the file or commit a Git list picked, full screen.
   func gitDestinations(_ git: GitModel, client: VisorClient?) -> some View {
     navigationDestination(item: Binding(get: { git.opening }, set: { git.opening = $0 })) { opening in
       if let client {

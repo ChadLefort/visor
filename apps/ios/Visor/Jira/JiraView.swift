@@ -1,11 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The Jira board, as the web's: the board's columns side by side, each a stack of its issues' cards,
-/// sub-tasks that left their parent's column as cards of their own, and the backlog hidden until asked.
-/// A card drags to another column to move the issue there, or moves from its menu. A picker narrows it
-/// to one column, to the owner's issues or to another saved board, and searching Jira finds issues
-/// across the board's projects.
 struct JiraView: View {
   @Environment(AppModel.self) private var app
   @AppStorage(AppPreferences.jiraBacklog) private var showsBacklog = false
@@ -18,7 +13,6 @@ struct JiraView: View {
   @State private var searching = false
   @State private var moving: JiraIssue?
   @State private var place = ScrollPosition()
-  /// How far the board is scrolled and how far apart its columns start, to snap back to one.
   @State private var scrolled = BoardScroll()
 
   private var board: JiraBoard? { model.board }
@@ -118,7 +112,6 @@ struct JiraView: View {
     }
   }
 
-  /// Every card the board can show, with the moves still on their way to Jira laid over them.
   private func cards(_ board: JiraBoard) -> [JiraIssue] {
     let issues = drag.pending(issues ?? [])
 
@@ -245,7 +238,6 @@ struct JiraView: View {
     }
   }
 
-  /// A card lifted: reads where it can go while it's carried, so the columns can say before it lands.
   private func lift(_ issue: JiraIssue) {
     guard drag.transitions(of: issue) == nil, let client = app.client else { return }
 
@@ -330,7 +322,6 @@ private struct BoardScroll: Equatable {
   var inset: CGFloat = 0
   var pitch: CGFloat = 1
 
-  /// A column's width: a little narrower than the board, so the next one shows at its edge.
   static func width(_ board: CGFloat) -> CGFloat { min(board - 56, 420) }
 
   init() {}

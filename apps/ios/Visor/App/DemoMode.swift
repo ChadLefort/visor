@@ -2,18 +2,13 @@
   import Foundation
   import VisorKit
 
-  /// The launch arguments screenshot tours and UI checks start a debug build with, against the demo
-  /// from `bun run dev:demo`, and the stand-ins they ask for.
   enum DemoMode {
     private static let defaults = UserDefaults.standard
 
-    /// Signs in to the demo by itself: `-VisorServer http://127.0.0.1:3142`.
     static var server: Server? { defaults.string(forKey: "VisorServer").flatMap { Server.parse($0) } }
 
-    /// Opens a screen at launch: `-VisorOpen visor://chat/TEST-428`.
     static var link: URL? { defaults.string(forKey: "VisorOpen").flatMap(URL.init(string:)) }
 
-    /// Walks Ask Visor's island through a question: `-VisorQuickAskDemo YES`.
     static var quickAsk: Bool { defaults.bool(forKey: "VisorQuickAskDemo") }
 
     /// Shows stand-in runs in the Live Activity instead of the demo's: `-VisorActivityDemo working`,
@@ -28,13 +23,11 @@
     /// newlines: `VisorDraft`.
     static var draft: String? { ProcessInfo.processInfo.environment["VisorDraft"] }
 
-    /// Opens a conversation's panel: `-VisorShow progress` or `details`.
     static var panel: String? { defaults.string(forKey: "VisorShow") }
 
     /// Says the phone is offline, which the simulator can't be: `-VisorOffline YES`.
     static var offline: Bool { defaults.bool(forKey: "VisorOffline") }
 
-    /// Stands the demo in for its linked member, which has no server of its own: `-VisorFakeLinked YES`.
     static var fakeLinked: Bool { defaults.bool(forKey: "VisorFakeLinked") }
 
     /// Holds every request but the session back this many seconds, so each screen shows its loading
@@ -43,7 +36,6 @@
 
     nonisolated static var holdLaunch: Bool { UserDefaults.standard.bool(forKey: "VisorHoldLaunch") }
 
-    /// The demo client's connection: held back by `hold` when it's set.
     static var configuration: URLSessionConfiguration {
       let configuration = URLSessionConfiguration.default
 
@@ -83,7 +75,6 @@
     }
   }
 
-  /// Sends a request on after `DemoMode.hold` seconds and passes its answer back as it streams in.
   nonisolated private final class HeldLoading: URLProtocol, URLSessionDataDelegate, @unchecked Sendable {
     private var waiting: Task<Void, Never>?
     private var forwarded: URLSessionDataTask?

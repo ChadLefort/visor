@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Every calendar Visor shows, Visor's own, Home Assistant's and Google's, as an agenda under a week
-/// strip. Visor's events open to change; the others open to read.
 struct CalendarView: View {
   @Environment(AppModel.self) private var app
   @State private var reading = Resource<(agenda: [Occurrence], problems: [String])>()
@@ -117,7 +115,6 @@ struct CalendarView: View {
   }
 }
 
-/// An event in the agenda: its time, a bar in its calendar's colour, its title and where.
 struct EventRow: View {
   let event: Occurrence
 

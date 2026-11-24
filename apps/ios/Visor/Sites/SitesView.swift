@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The Browser place: an address to open any site, the dev servers Visor finds running, each with the
-/// conversation it belongs to, then the ones opened lately that aren't running now.
 struct SitesView: View {
   @Environment(AppModel.self) private var app
   @State private var typed = ""
@@ -132,7 +130,6 @@ struct SitesView: View {
   }
 }
 
-/// A site's row: one that runs opens, and one Visor says stopped shows dimmed.
 private struct SiteLink: View {
   let site: Site
   let running: Bool
@@ -147,7 +144,6 @@ private struct SiteLink: View {
   }
 }
 
-/// The list on its way: a section shaped like the sites', at their rows' height.
 struct SitesGhost: View {
   var body: some View {
     Section {
@@ -161,7 +157,6 @@ struct SitesGhost: View {
   }
 }
 
-/// A site as the lists show it: whether it runs, its title, and its conversation and own address.
 struct SiteRow: View {
   let site: Site
   let running: Bool
@@ -191,7 +186,6 @@ struct SiteRow: View {
   }
 }
 
-/// What holding a site offers: its desktop layout, and its address through Visor.
 struct SiteActions: View {
   @Environment(AppModel.self) private var app
   let site: Site

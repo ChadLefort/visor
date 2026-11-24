@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The checklist, the subagents and the runs, dropping from under the title.
 struct ProgressPanel: View {
   let snapshot: ConversationSnapshot
   let close: () -> Void
@@ -114,7 +113,6 @@ struct AgentRow: View {
   }
 }
 
-/// A run this conversation's split started: read-only here, with Open and Stop.
 struct RunRow: View {
   @Environment(AppModel.self) private var app
   let run: Run
@@ -160,7 +158,6 @@ struct RunRow: View {
   }
 }
 
-/// A subagent at work: what Visor asked of it and where it is.
 struct SubagentSheet: View {
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss
@@ -229,7 +226,6 @@ struct SubagentSheet: View {
   }
 }
 
-/// The ticket: its stages with Approve, what it's about, and where it works, as a page of its own.
 struct TicketDetailsView: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
@@ -468,7 +464,6 @@ struct StageRow: View {
   }
 }
 
-/// `/btw`: a side question in its own chat, with this conversation as background.
 struct SideChatSheet: View {
   @Environment(ConversationModel.self) private var parentModel
   let question: String
@@ -508,7 +503,6 @@ struct SideChatSheet: View {
 }
 
 extension View {
-  /// The arrow a row gets when it leaves the app.
   fileprivate func externalMark() -> some View {
     HStack {
       self

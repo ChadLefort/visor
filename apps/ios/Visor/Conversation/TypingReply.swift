@@ -10,7 +10,6 @@ final class ReplyTyping {
   @ObservationIgnored private var reveal: Reveal?
   @ObservationIgnored private var doneAt: Double?
   @ObservationIgnored private var head: (text: String, last: MarkdownBlock?) = ("", nil)
-  /// Whether the cursor has gone and the stored message shows in the reply's place.
   private(set) var finished = false
 
   init(fresh: Bool) {
@@ -19,9 +18,7 @@ final class ReplyTyping {
 
   struct Frame {
     let shown: String
-    /// Whether the cursor is lit; it blinks once all of a finished reply shows.
     let lit: Bool
-    /// Whether the cursor has gone, for the stored message to take the reply's place.
     let over: Bool
   }
 
@@ -49,7 +46,6 @@ final class ReplyTyping {
     return Frame(shown: shown, lit: lit ?? false, over: lit == nil)
   }
 
-  /// Whether there's more to type, or a cursor to blink out, so the timeline keeps drawing.
   func waiting(_ text: String, ended: Bool) -> Bool {
     guard let reveal, reveal.text == text else { return true }
 
@@ -60,8 +56,6 @@ final class ReplyTyping {
     if !finished { finished = true }
   }
 
-  /// The gap between the settled head and the tail still typing, as one `MarkdownText` would space
-  /// them.
   func gap(_ headText: String, _ tail: String) -> CGFloat {
     if head.text != headText { head = (headText, MarkdownBlocks.read(headText).last) }
 
@@ -80,16 +74,11 @@ final class ReplyTyping {
   }
 }
 
-/// A reply typing out a letter at a time at an even pace as it arrives, as the web's
-/// `LiveReplyMessage` does, with the accent block after its newest letter. Once all of it shows and
-/// the cursor has blinked out, the stored message takes its place. With Reduce Motion it all shows
-/// at once, with no cursor.
 struct TypingReply: View {
   @Environment(\.accessibilityReduceMotion) private var still
   let typing: ReplyTyping
   let text: String
   var images: [ImageAttachment] = []
-  /// Whether this is the stored message, so nothing more is coming.
   var ended = false
 
   var body: some View {
@@ -131,9 +120,6 @@ private struct TypedReply: View {
   }
 }
 
-/// What shows before any of a reply does, as the web's `WorkingMessage`: Visor's mark and name, a
-/// shimmer running through "thinking" (still while retrying, or with Reduce Motion), the streaming
-/// dot and how long it's been.
 struct ThinkingRow: View {
   @Environment(\.accessibilityReduceMotion) private var still
   let activity: ResponseActivity
@@ -175,7 +161,6 @@ struct ThinkingRow: View {
     .accessibilityLabel("Visor \(label)")
   }
 
-  // Each letter in the text colour over the muted label, coming and going a little after the one before.
   private func shimmer(_ label: String, at seconds: Double) -> Text {
     label.enumerated().reduce(Text("")) { text, letter in
       let opacity = ThinkingLabel.shimmer(letter: letter.offset, at: seconds)

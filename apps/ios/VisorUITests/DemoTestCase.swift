@@ -11,13 +11,11 @@ enum Demo {
   static let writable = environment["VISOR_WRITABLE_DEMO"] == "1"
   /// `VISOR_SLOW_SITES=1` says the demo answers the site list late, with `--slow-sites`.
   static let slowSites = environment["VISOR_SLOW_SITES"] == "1"
-  /// The folder `shot` saves screenshots in, which also turns on the screenshot walk.
   static let shots = environment["VISOR_SHOTS"]
 }
 
 @MainActor
 extension XCTestCase {
-  /// Keeps a screenshot with the results, and in `VISOR_SHOTS` to compare with the design canvas.
   func shot(_ name: String) {
     let image = XCUIScreen.main.screenshot()
     let attachment = XCTAttachment(screenshot: image)
@@ -45,7 +43,6 @@ extension XCTestCase {
     return XCTWaiter().wait(for: [holds], timeout: timeout) == .completed
   }
 
-  /// Whether `condition` holds in time, for what a predicate on one element can't say.
   func waitUntil(timeout: TimeInterval = 5, _ condition: @escaping () -> Bool) -> Bool {
     let holds = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
 
@@ -57,8 +54,6 @@ extension XCTestCase {
   }
 }
 
-/// A UI test against the demo: the app signs in to `Demo.server`, and system alerts asking for a
-/// permission get Allow.
 @MainActor
 class DemoTestCase: XCTestCase {
   var app: XCUIApplication!
@@ -76,14 +71,12 @@ class DemoTestCase: XCTestCase {
     }
   }
 
-  /// Launches again on `link`, as a widget or a notification would open it.
   func visit(_ link: String, _ arguments: [String] = []) {
     app.terminate()
     app.launchArguments = ["-VisorServer", Demo.server, "-VisorOpen", link] + arguments
     app.launch()
   }
 
-  /// Launches, then dismisses the system's note that the icon followed a change of theme.
   func launchPastIconNote() {
     app.launch()
     dismissIconNote()
@@ -97,14 +90,12 @@ class DemoTestCase: XCTestCase {
     if changed.waitForExistence(timeout: timeout) { changed.tap() }
   }
 
-  /// Swipes up until `element` can be tapped, for a row a lazy list draws only once it's near.
   func reveal(_ element: XCUIElement, swipes: Int = 5) -> Bool {
     for _ in 0..<swipes where !(element.exists && element.isHittable) { app.swipeUp() }
 
     return hittable(element, timeout: 2)
   }
 
-  /// The first element whose label starts with `prefix`, like a screen's "Loading" ghost.
   func labelled(_ prefix: String) -> XCUIElement {
     app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
   }

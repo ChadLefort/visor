@@ -2,18 +2,14 @@ import Foundation
 import Observation
 import VisorKit
 
-/// The owner's linked group, as the Visor shown reports it: its members, what each other one has on
-/// now, and the sessions this phone opened on them.
 @Observable
 final class LinkedGroup {
   private(set) var linkRead = Resource<LinkView>()
-  /// What the others have on now, while the group is linked.
   private(set) var nowRead = Resource<[LinkedNow]>()
   @ObservationIgnored private var client: VisorClient?
   @ObservationIgnored private var sessions: [String: VisorClient] = [:]
   @ObservationIgnored private var poll: Task<Void, Never>?
 
-  /// Reads the group and what's on now every 15 seconds, as the web does, from the Visor shown.
   func follow(_ client: VisorClient) {
     poll?.cancel()
 
@@ -31,7 +27,6 @@ final class LinkedGroup {
     }
   }
 
-  /// Forgets the group and every session on it, for whoever signs in next.
   func forget() {
     poll?.cancel()
     client = nil
@@ -59,7 +54,6 @@ final class LinkedGroup {
     await nowRead.load(client) { try await $0.linkedNow() }
   }
 
-  /// What a linked instance has on now, and whether it answered.
   func now(on instance: LinkMember) -> LinkedNow? { now.first { $0.instance.url == instance.url } }
 
   /// A session on a linked instance: this phone's own Visor asks it for a one-time sign-in, which the
@@ -79,13 +73,10 @@ final class LinkedGroup {
     return linked
   }
 
-  /// Keeps a session for an instance, like the tours' stand-in for the demo's linked member.
   func keep(_ session: VisorClient, for instance: LinkMember) { sessions[instance.url] = session }
 
-  /// Forgets a linked session that stopped working, so the next open signs in there again.
   func forget(_ instance: LinkMember) { sessions[instance.url] = nil }
 
-  /// Why a linked instance didn't open, in words the owner can act on.
   static func problem(_ error: any Error, instance: LinkMember) -> String {
     if (error as? VisorError)?.kind == .untrusted {
       return "This iPhone doesn't trust \(instance.name)'s certificate yet. On \(instance.name), open Settings, "

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A picture the conversation shows: one sent with a message or brought back by a tool, or one the
-/// server serves, like a photo attached as a file or a picture on this Mac a reply points at.
 enum Picture: Hashable, Identifiable {
   case attached(ImageAttachment)
   case served(String)
@@ -15,7 +13,6 @@ enum Picture: Hashable, Identifiable {
   }
 }
 
-/// Pictures decoded or downloaded once, and attached files fetched once to open.
 @MainActor
 final class MediaStore {
   static let shared = MediaStore()
@@ -58,7 +55,6 @@ final class MediaStore {
   }
 }
 
-/// One picture, fitted or filling its frame, with a placeholder while it loads.
 struct PictureView: View {
   @Environment(AppModel.self) private var app
   let picture: Picture
@@ -86,7 +82,6 @@ struct PictureView: View {
 }
 
 extension Resource where Value == UIImage {
-  /// A picture from the media store.
   func load(_ picture: Picture, _ client: VisorClient?) async {
     if let cached = MediaStore.shared.cached(picture) { return set(cached) }
 
@@ -94,8 +89,6 @@ extension Resource where Value == UIImage {
   }
 }
 
-/// A message's or a tool's pictures: one shown large, several as a row of thumbnails, each opening
-/// full screen.
 struct Pictures: View {
   let pictures: [Picture]
   @State private var opened: Opened?
@@ -137,7 +130,6 @@ struct Pictures: View {
   }
 }
 
-/// Pictures full screen, swiped between, pinched and double-tapped to zoom, to copy or share.
 struct PictureViewer: View {
   @Environment(\.dismiss) private var dismiss
   let pictures: [Picture]
@@ -175,7 +167,6 @@ struct PictureViewer: View {
   }
 }
 
-/// A picture loaded, then zoomable.
 private struct ZoomablePicture: View {
   @Environment(AppModel.self) private var app
   let picture: Picture
@@ -259,8 +250,6 @@ private struct ZoomingImage: UIViewRepresentable {
   }
 }
 
-/// The files a message lists: photos as pictures, and the rest as chips that open full screen in the
-/// app's own viewer.
 struct AttachedFiles: View {
   @Environment(AppModel.self) private var app
   let files: [UploadedFile.Listed]

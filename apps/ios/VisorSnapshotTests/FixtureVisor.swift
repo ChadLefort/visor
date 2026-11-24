@@ -59,13 +59,11 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
     }
   }
 
-  /// A file from VisorKit's fixtures, which this bundle carries as they are.
   private static func fixture(_ name: String) throws -> Data {
     try Data(
       contentsOf: try #require(Bundle(for: FixtureVisor.self).url(forResource: "Fixtures/\(name)", withExtension: nil)))
   }
 
-  /// The app showing this Visor, once its dashboard and Needs you have arrived.
   @MainActor
   static func app() async throws -> AppModel {
     let configuration = URLSessionConfiguration.ephemeral
@@ -81,7 +79,6 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
   }
 }
 
-/// Returns once `condition` holds, waking each time what it reads changes.
 @MainActor
 func until(_ condition: @escaping @MainActor () -> Bool) async {
   for await met in Observations(condition) where met { return }

@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A conversation: its transcript under a glass title, the panels for its progress, and the composer.
 struct ConversationView: View {
   @Environment(AppModel.self) private var app
   @State private var model: ConversationModel
@@ -22,14 +21,12 @@ struct ConversationView: View {
     _commitLinks = State(initialValue: CommitLinks(key: key))
   }
 
-  // A ticket has a checkout once Visor made its worktree, a chat with a repository at once.
   private var hasCheckout: Bool {
     guard let ticket = model.ticket else { return false }
 
     return ticket.workspace != nil || (ticket.kind == .chat && ticket.repository != nil)
   }
 
-  /// Opens the conversation's panel on a tab; Git's button keeps whichever of its tabs was open.
   private func openPanel(_ tab: ConversationTab) {
     let current = ConversationTab(rawValue: panelTab) ?? .details
 
@@ -49,7 +46,6 @@ struct ConversationView: View {
               ApprovalBar(ticket: ticket) { model.approve() }
             }
 
-            // An open question takes the composer's place, as on the web; the draft waits for it.
             if let question = model.question {
               QuestionPrompt(question: question, sending: model.answering == question.id) {
                 model.answer($0, to: question.id)
@@ -170,7 +166,6 @@ struct ConversationView: View {
           .transition(.move(edge: .top).combined(with: .opacity))
       }
     }
-    // A commit id in a message opens its commit; asking Visor about it comes back to the chat.
     .environment(\.commitLinks, commitLinks.ids)
     .environment(
       \.openURL,
@@ -229,7 +224,6 @@ struct ConversationView: View {
       }
     }
     #if DEBUG
-      // Screenshots open a state without tapping.
       .task {
         if let draft = DemoMode.draft {
           self.draft = draft
@@ -316,7 +310,6 @@ private struct SideQuestion: Identifiable {
   var id: String { text }
 }
 
-/// A stage waiting on the owner, with Approve, above the composer.
 struct ApprovalBar: View {
   let ticket: Ticket
   let approve: () -> Void

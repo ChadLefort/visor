@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The services Visor talks to that the phone can see: Home Assistant to set up, Discord to check on.
 struct ConnectorsView: View {
   @Environment(AppModel.self) private var app
 
@@ -25,7 +24,6 @@ struct ConnectorsView: View {
   }
 }
 
-/// Discord as the dashboard reports it. Setting it up stays on the desktop.
 struct DiscordSection: View {
   let status: DiscordStatus?
 

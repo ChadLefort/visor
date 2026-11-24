@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Home Assistant's address and token, and voice through its assistants, as the web's connector edits them.
 struct HomeAssistantView: View {
   @Environment(AppModel.self) private var app
   @State private var read = Resource<HomeAssistant>()
@@ -124,7 +123,6 @@ struct HomeAssistantView: View {
   }
 }
 
-/// Whether Visor reaches Home Assistant, and what it found there.
 struct HomeAssistantStatusSection: View {
   let saved: HomeAssistant
 
@@ -148,7 +146,6 @@ struct HomeAssistantStatusSection: View {
   }
 }
 
-/// Talking to Visor through Home Assistant's voice assistants: the setup code, shown once, and turning it off.
 struct HomeAssistantVoiceSection: View {
   let saved: HomeAssistant
   let setupCode: String?
@@ -189,7 +186,6 @@ struct HomeAssistantVoiceSection: View {
   }
 }
 
-/// The voice setup code, selectable and with Copy.
 struct SetupCodeRow: View {
   let code: String
   @State private var copied = false

@@ -2,12 +2,10 @@ import SwiftUI
 import VisorKit
 
 extension EnvironmentValues {
-  /// The time Home greets the owner for: now, unless a screen that must hold still, like a snapshot
-  /// test's, fixes one.
+  /// Fixed by screens that must hold still, like snapshot tests.
   @Entry var greetingDate: Date? = nil
 }
 
-/// Sentinel's greeting and the cards. A new chat starts from Sentinel's button beside the tabs.
 struct HomeView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.greetingDate) private var greetingDate
@@ -52,7 +50,6 @@ struct HomeView: View {
     .safeAreaInset(edge: .bottom) {
       if app.dashboard?.running.isEmpty == false {
         RunningAccessory()
-          // Lined up with the tab bar's edges.
           .padding(.horizontal, SentinelButton.inset)
           .padding(.bottom, 6)
           .composerFade()
@@ -161,8 +158,6 @@ struct TintedIconLabel: LabelStyle {
   }
 }
 
-/// What's running, above the tab bar on Home: one run with Stop, or the latest of several with how many
-/// more, which opens them all.
 struct RunningAccessory: View {
   @Environment(AppModel.self) private var app
   @State private var listing = false
@@ -212,7 +207,6 @@ struct RunningAccessory: View {
   }
 }
 
-/// Every run going now, each opening its conversation and with its own Stop.
 private struct RunningSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss

@@ -2,9 +2,7 @@ import Observation
 import SwiftUI
 import VisorKit
 
-/// A machine with Rex the phone can reach: the Visor shown, or another in the owner's linked group.
 struct RexMachine: Identifiable {
-  /// The linked Visor it is, or nil for the Visor shown.
   let member: LinkMember?
   let name: String
   let client: VisorClient
@@ -48,18 +46,14 @@ final class RexMachines {
   }
 }
 
-/// An agent picked from the terminals' +, and the folder it starts in, waiting to hear where it runs.
 struct AgentStart: Equatable {
   let agent: AgentCLI
   let place: AgentPlace
 }
 
-/// Where a new agent runs: a Visor shell, a new Rex session, or a new window in one of the Rex
-/// sessions on each machine with Rex. The machine is named only when there's more than one.
 struct AgentDestinations: View {
   let machines: [RexMachine]
   let shell: () -> Void
-  /// The machine to run it on, and the session for a new window there, or nil for a new session.
   let rex: (RexMachine, String?) -> Void
 
   var body: some View {

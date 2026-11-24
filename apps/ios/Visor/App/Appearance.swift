@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 import VisorKit
 
-/// Which theme the phone draws with, and its icon: Visor's own theme unless this iPhone picked one.
 enum Appearance {
   private static var override: String { UserDefaults.standard.string(forKey: AppPreferences.themeOverride) ?? "" }
 
@@ -10,7 +9,6 @@ enum Appearance {
     UserDefaults.standard.object(forKey: AppPreferences.iconFollowsTheme) as? Bool ?? true
   }
 
-  /// Every theme the owner can pick: the built-in ones and the ones they made in Visor.
   static func choices(_ dashboard: Dashboard?) -> [VisorTheme] {
     VisorTheme.builtIn + (dashboard?.appearance?.custom ?? [])
   }
@@ -21,7 +19,6 @@ enum Appearance {
     return dashboard?.theme ?? ThemeStore.shared.theme
   }
 
-  /// Draws with the resolved theme, and gives the icon its look when it changed.
   static func update(_ dashboard: Dashboard?) {
     let theme = resolve(dashboard)
 

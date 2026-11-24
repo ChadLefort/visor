@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The server's address and the owner's sign-in: picked from the Visors on this network, typed, or
-/// scanned from Add a phone. On loopback, like the demo, no password is needed.
 struct SignInView: View {
   @Environment(AppModel.self) private var app
   @State private var address = ""
@@ -122,7 +120,6 @@ struct SignInView: View {
   }
 }
 
-/// The Visors sharing on this network, each a tap from its address.
 private struct NearbyVisors: View {
   let browser: NearbyBrowser
   let choosing: String?

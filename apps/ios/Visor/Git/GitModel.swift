@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// One checkout's Git as the phone shows it: its status, its history read a page at a time, and the
-/// actions asked of it, each previewed first where the server says it loses something.
 @MainActor
 @Observable
 final class GitModel {
@@ -17,24 +15,15 @@ final class GitModel {
   private(set) var historyEnded = false
   /// The page being read, which a change of filters cancels so its answer for the old ones is dropped.
   private var reading: Task<GitGraphPage, any Error>?
-  /// What the history searches for and narrows to; changing it reads the history again.
   private(set) var filters: GitHistoryFilters
-  /// The authors picked, by name for their chips.
   private(set) var authors: [GitPerson] = []
-  /// What the search found, and which of its matches is current.
   private(set) var found: GitGraphSearch?
   private(set) var matchIndex = 0
-  /// An action waiting on the owner: its preview to confirm, or an agent working in the checkout.
   var pending: Pending?
-  /// What the last action did, with its undo entry when it moved history, until the toast goes.
   var undo: Undone?
-  /// Why the last action didn't happen, for an alert.
   var failure: String?
-  /// The conversation Visor was asked to commit or resolve in, to open.
   var asked: String?
-  /// The commit message field, the new branch's name and the branches to delete, while open.
   var composingCommit = false
-  /// A file's diff or a commit, opened full screen.
   var opening: Opening?
   var namingBranch = false
   var deletingBranch = false
@@ -63,7 +52,6 @@ final class GitModel {
   struct Undone: Identifiable, Equatable {
     let id = UUID()
     let message: String
-    /// The undo entry, when the action moved history.
     let entry: String?
   }
 
@@ -76,8 +64,7 @@ final class GitModel {
     await status.load(client) { [target] in try await $0.gitStatus(target) }
   }
 
-  /// Reads the next page of history, the first when nothing's read; a graph whose cursor the server
-  /// no longer knows starts again. A read already under way is waited for rather than repeated.
+  /// A graph whose cursor the server no longer knows starts again; a read under way is waited for.
   func readHistory(_ client: VisorClient?) async {
     guard let client, !historyEnded else { return }
 
@@ -129,12 +116,10 @@ final class GitModel {
     await readHistory(client)
   }
 
-  /// The search's current match, once a search found any.
   var match: GitGraphSearch.Match? {
     found.flatMap { $0.matches.indices.contains(matchIndex) ? $0.matches[matchIndex] : nil }
   }
 
-  /// Searches the history by SHA, message or author, or stops searching for an empty one.
   func search(_ query: String, _ client: VisorClient?) async {
     guard query != filters.query else { return }
 
@@ -143,7 +128,6 @@ final class GitModel {
     await reachMatch(client)
   }
 
-  /// Moves to the next match, or back, reading pages until its row has come.
   func step(by offset: Int, _ client: VisorClient?) async {
     guard let count = found?.matches.count, count > 0 else { return }
 
@@ -157,31 +141,26 @@ final class GitModel {
     }
   }
 
-  /// Picks or drops an author to show.
   func toggle(author: GitPerson, _ client: VisorClient?) async {
     authors = authors.contains(author) ? authors.filter { $0 != author } : authors + [author]
     filters.authors = authors.map(\.email)
     await reloadHistory(client)
   }
 
-  /// Focuses on a branch, or lets it go.
   func toggle(focus branch: String, _ client: VisorClient?) async {
     filters.focus = filters.focus.contains(branch) ? filters.focus.filter { $0 != branch } : filters.focus + [branch]
     await reloadHistory(client)
   }
 
-  /// Leaves the rest out, or only fades it.
   func hideOthers(_ hide: Bool, _ client: VisorClient?) async {
     filters.hideOthers = hide
     await reloadHistory(client)
   }
 
-  /// Runs an action that loses nothing, like staging or a commit.
   func run(_ action: GitAction, _ client: VisorClient?) async {
     await send(GitActionRequest(action: action), client)
   }
 
-  /// Previews an action for the owner to confirm.
   func ask(_ action: GitAction, _ client: VisorClient?) async {
     guard let client else { return }
 
@@ -197,7 +176,6 @@ final class GitModel {
     }
   }
 
-  /// Runs what the owner confirmed, past a working agent when `override`.
   func confirm(_ pending: Pending, override: Bool = false, _ client: VisorClient?) async {
     self.pending = nil
     await send(GitActionRequest(action: pending.action, confirm: pending.confirm, override: override), client)
@@ -222,7 +200,6 @@ final class GitModel {
       case .refused(_, let message), .failed(let message, _):
         failure = message
       case .stopped:
-        // The status shows the operation and its conflicts.
         break
       }
     } catch {
@@ -249,8 +226,6 @@ final class GitModel {
     await moved(client)
   }
 
-  /// Asks Visor to commit, to resolve the conflicts or to explain `commit`, and opens the
-  /// conversation it asked.
   func askVisor(_ intent: GitAskIntent, commit: String? = nil, _ client: VisorClient?) async {
     guard let client else { return }
 

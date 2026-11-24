@@ -1,7 +1,5 @@
 import XCTest
 
-/// Git on the phone: a Code folder's Changes and History, a file's diff, a commit full screen, and a
-/// chat's Git screen. Staging and committing write, so they run only against a demo of their own.
 final class GitTests: DemoTestCase {
   private func openFolder() {
     visit("visor://code")
@@ -41,7 +39,6 @@ final class GitTests: DemoTestCase {
     let rebase = app.buttons["Rebase onto main"]
 
     XCTAssertTrue(rebase.waitForExistence(timeout: 5), "The branch menu has no Rebase onto main")
-    // The demo's branch has everything on main, so there's nothing to rebase onto it.
     XCTAssertFalse(rebase.isEnabled, "Rebase onto main is offered with nothing to rebase")
     shot("git-ios-branch-menu")
     app.buttons["Push"].firstMatch.tap()
@@ -51,7 +48,6 @@ final class GitTests: DemoTestCase {
 
     try requireWritableDemo()
 
-    // Discarding goes through its preview and the server's confirm token.
     let discarded = unstaged.identifier
 
     unstaged.swipeLeft()
@@ -88,7 +84,6 @@ final class GitTests: DemoTestCase {
     undo.tap()
     XCTAssertTrue(app.buttons["staged:\(path)"].waitForExistence(timeout: 10), "Undo didn't bring the commit back")
 
-    // Push previews the commits it sends.
     branch.tap()
     app.buttons["Push"].firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Push to origin"].waitForExistence(timeout: 10), "Push didn't preview")
@@ -110,7 +105,6 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(banner.waitForExistence(timeout: 15), "A stopped rebase shows no banner")
     shot("git-ios-conflict")
 
-    // The chat on the same worktree shows it too, and aborts from there.
     visit("visor://chat/TEST-431")
     app.buttons["Git"].firstMatch.tap()
     XCTAssertTrue(banner.waitForExistence(timeout: 30), "The chat's Git shows no stopped rebase")
@@ -125,7 +119,6 @@ final class GitTests: DemoTestCase {
     openFolder()
     show("Changes")
 
-    // Whichever side the earlier tests left it on.
     let changed = app.buttons.matching(
       NSPredicate(format: "identifier BEGINSWITH 'unstaged:' OR identifier BEGINSWITH 'staged:'")
     ).firstMatch
@@ -139,7 +132,6 @@ final class GitTests: DemoTestCase {
     XCTAssertFalse(app.webViews.buttons["Stage file"].exists, "The page still shows its own Stage file")
     shot("git-ios-file")
 
-    // The bar's Discard previews from the pushed screen, not the folder's under it.
     app.segmentedControls.buttons["Unstaged"].firstMatch.tap()
     app.buttons["git-discard-file"].tap()
     XCTAssertTrue(app.navigationBars["Discard changes"].waitForExistence(timeout: 10), "Discard didn't preview")
@@ -161,7 +153,6 @@ final class GitTests: DemoTestCase {
     first.tap()
     XCTAssertTrue(app.navigationBars[short].waitForExistence(timeout: 10))
     XCTAssertTrue(app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The commit never said it's hosted")
-    // The app's Files sheet is the only file list.
     XCTAssertFalse(app.webViews.buttons["Show file tree"].exists, "The page still shows its own file tree toggle")
     shot("git-ios-commit-open")
 
@@ -181,11 +172,9 @@ final class GitTests: DemoTestCase {
 
     XCTAssertTrue(commits.firstMatch.waitForExistence(timeout: 15), "History lists no commits")
 
-    // The server counts what a search finds and leaves the history as it was.
     let search = app.textFields["git-history-search"]
 
     search.tap()
-    // Return searches and puts the keyboard away.
     search.typeText("Doug\n")
     XCTAssertTrue(
       app.staticTexts.matching(NSPredicate(format: "label MATCHES '1 of [0-9]+'")).firstMatch.waitForExistence(
@@ -196,7 +185,6 @@ final class GitTests: DemoTestCase {
         timeout: 5), "Next didn't step")
     shot("git-ios-history-search")
 
-    // An author picked shows as a chip.
     app.buttons["git-authors"].tap()
 
     let doug = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Doug Rattmann'")).firstMatch
@@ -210,8 +198,6 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(
       app.buttons["Remove author Doug Rattmann"].waitForNonExistence(timeout: 10), "The author chip stayed")
 
-    // A branch's menu focuses the history on it, and its chip lets go. Stepping scrolled the list, so
-    // it goes back to the top for the branch row.
     app.collectionViews.firstMatch.swipeDown()
     app.buttons["git-branch"].tap()
 
@@ -243,7 +229,6 @@ final class GitTests: DemoTestCase {
     shot("git-ios-folder-asked")
   }
 
-  // Asking about a commit from a Code folder's history starts a chat in the folder, which opens.
   func testVisorAskedAboutACommitOpensItsChat() throws {
     try requireWritableDemo()
     openFolder()
@@ -288,7 +273,6 @@ final class GitTests: DemoTestCase {
     shot("git-ios-chat-asked")
   }
 
-  /// Opens More until its Compare list has `label`, which it gets once the page says what it shows.
   private func openCompare(showing label: String) -> Bool {
     let item = app.buttons[label]
 
@@ -297,14 +281,12 @@ final class GitTests: DemoTestCase {
 
       if item.waitForExistence(timeout: 3) { return true }
 
-      // Closes the menu to open it again.
       app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).tap()
     }
 
     return false
   }
 
-  /// Changes compares against a commit picked from the sheet, or from History's menu, and the menu names it.
   func testCompareAgainstACommit() {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
     app.launch()
@@ -323,7 +305,6 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(commits.firstMatch.waitForExistence(timeout: 15), "The sheet lists no commits")
     shot("git-ios-compare-sheet")
 
-    // The second row, since the first may be the current commit.
     let picked = commits.element(boundBy: 1)
     let short = String(picked.identifier.dropFirst("compare-commit:".count))
 
@@ -335,7 +316,6 @@ final class GitTests: DemoTestCase {
     shot("git-ios-compare-files")
     app.buttons["Close"].firstMatch.tap()
 
-    // History's menu compares the working tree with its commit, and opens Changes on it.
     show("History", in: "conversation-panel-tab")
 
     let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'commit:'")).element(boundBy: 2)
@@ -354,8 +334,6 @@ final class GitTests: DemoTestCase {
     shot("git-ios-compare-history")
   }
 
-  /// The conversation's panel is one screen: Details opens it on its tab, Git on Changes, and its
-  /// switch moves between them.
   func testConversationPanel() {
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
     app.launch()

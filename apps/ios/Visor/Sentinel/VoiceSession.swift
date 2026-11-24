@@ -13,17 +13,14 @@ final class VoiceSession {
     case failed(String)
   }
 
-  /// The owner hasn't let Visor use the microphone.
   struct MicrophoneOff: LocalizedError {
     var errorDescription: String? { "Visor needs the microphone. Turn it on in Settings, Visor." }
 
-    /// Visor's page in iOS Settings, where the microphone is turned back on.
     static var settings: URL? { URL(string: UIApplication.openSettingsURLString) }
   }
 
   private let engine = VoiceEngine()
 
-  /// Starts the mic, handing each change in what's heard and the mic's level to `hear`.
   func start(hear: @escaping @MainActor @Sendable (VoiceEngine.Heard) -> Void) async throws {
     guard await AVAudioApplication.requestRecordPermission() else { throw MicrophoneOff() }
 
@@ -53,10 +50,8 @@ final class VoiceSession {
     return nil
   }
 
-  /// Whether the owner can talk over Visor's voice, which the mic otherwise hears too.
   var cancelsEcho: Bool { engine.cancelsEcho }
 
-  /// What the owner has said so far, which starts the next turn afresh.
   func take() -> String { engine.take() }
 
   /// Says `text` in Visor's own voice, which the server reads with Piper, handing the clip's bars to
@@ -102,7 +97,6 @@ final class VoiceSession {
     return true
   }
 
-  /// Stops Visor's voice at once, as when the owner talks over it.
   func hush() { engine.hush() }
 
   func stop() { engine.stop() }

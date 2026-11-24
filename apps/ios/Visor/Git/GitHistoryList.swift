@@ -1,12 +1,9 @@
 import SwiftUI
 import VisorKit
 
-/// The branch's history, newest first, a page at a time as it scrolls: each commit beside the graph
-/// the server laid out, with its labels, author and age. A commit opens full screen.
 struct GitHistoryList: View {
   let git: GitModel
   let client: VisorClient?
-  /// Compares the working tree with a commit, where the screen shows comparisons.
   var compare: ((GitGraphRow) -> Void)?
   let open: (GitGraphRow) -> Void
 
@@ -65,7 +62,6 @@ struct GitHistoryList: View {
     .refreshable { await git.reloadHistory(client) }
   }
 
-  // A search's matches are tinted, the current one more.
   private func background(_ row: GitGraphRow) -> Color {
     if git.match?.id == row.id { return Palette.yellow.opacity(0.22) }
 
@@ -75,8 +71,6 @@ struct GitHistoryList: View {
   }
 }
 
-/// A commit's menu: comparing the working tree with it where the screen offers that, Focus or Unfocus
-/// for each branch it's labelled with, and copying its ID.
 struct GitFocusItems: View {
   let git: GitModel
   let row: GitGraphRow
@@ -100,7 +94,6 @@ struct GitFocusItems: View {
   }
 }
 
-/// A commit's row: its slice of the graph, its subject, labels, author and age.
 struct GitHistoryRow: View {
   let row: GitGraphRow
   let lanes: Int
@@ -163,7 +156,6 @@ struct GitHistoryRow: View {
   }
 }
 
-/// A label on a commit: HEAD, a branch, a remote branch or a tag.
 struct GitPillView: View {
   let pill: GitPill
 
@@ -196,8 +188,7 @@ struct GitPillView: View {
   }
 }
 
-/// One row's slice of the graph as the server laid it out: its lines between lanes in their colours,
-/// the commit's node, hollow for a merge, and "+N" where lines fold into the overflow lane.
+/// "+N" marks lines folded into the overflow lane; the node is hollow for a merge.
 struct GitGraphGutter: View {
   let row: GitGraphRow
   let lanes: Int

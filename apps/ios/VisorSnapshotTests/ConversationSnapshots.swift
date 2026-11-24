@@ -5,7 +5,6 @@ import VisorKit
 @testable import Visor
 
 extension Snapshots {
-  /// The fixture conversation, its stream read from the fixture Visor until the snapshot lands.
   fileprivate func conversation() async throws -> (AppModel, ConversationModel) {
     let app = try await FixtureVisor.app()
     let model = ConversationModel(key: "fixture")
@@ -59,7 +58,6 @@ extension Snapshots {
   }
 }
 
-/// The conversation's composer with the state its screen would hold, open as when the owner writes.
 private struct ComposerHost: View {
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var text = ""

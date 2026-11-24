@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The app's places: Home and three more in the tab bar, the rest in the slide-out. The owner picks,
-/// orders and hides them in Settings, Navigation.
 enum Place: String, CaseIterable, Codable, Identifiable {
   case home, needs, work, chats, todos, calendar, code, terminal, sites, jira, github, servers
 
@@ -42,7 +40,6 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     }
   }
 
-  /// Settings' tile colour; the slide-out, the tab bar and Go to draw places in one colour.
   var tint: Color {
     switch self {
     case .home: Palette.accent
@@ -79,14 +76,12 @@ enum Place: String, CaseIterable, Codable, Identifiable {
 
   var path: [Route] { link.routes ?? [] }
 
-  /// The place a route is the root screen of, so a link to it can select its tab.
   init?(root: Route) {
     guard let place = Place.allCases.first(where: { $0.path == [root] }) else { return nil }
 
     self = place
   }
 
-  /// A brand's mark from the asset catalog, drawn in place of the symbol.
   var mark: String? {
     switch self {
     case .github: "Provider-Github"
@@ -113,14 +108,12 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     }
   }
 
-  /// The place that shows one of the web's views, for those the phone has.
   init?(view: String) {
     guard let place = Place.allCases.first(where: { $0.view == view }) else { return nil }
 
     self = place
   }
 
-  /// What the palette says a place holds, where its name doesn't.
   var caption: String? {
     switch self {
     case .terminal: "Shells and Rex"
@@ -142,7 +135,6 @@ enum Place: String, CaseIterable, Codable, Identifiable {
   }
 }
 
-/// A place's glyph as the nav draws it, in the muted text colour.
 struct PlaceGlyph: View {
   let symbol: String
   var mark: String?

@@ -10,12 +10,9 @@ import VisorKit
 final class RexWorkspace {
   private(set) var session: String
   private(set) var block: String
-  /// What went wrong with the last action, shown until the next one.
   var failure: String?
   var switching = false
-  /// An action on its way, so its tile shows it's working.
   private(set) var acting: RexAction?
-  /// The terminal host showing this workspace's pane.
   @ObservationIgnored weak var host: TerminalHost?
   private let client: VisorClient
   private let list: RexList
@@ -61,7 +58,6 @@ final class RexWorkspace {
     self.block = block
   }
 
-  /// The pane beside this one in the tab's layout order, wrapping round, for a swipe or the strip.
   func step(_ by: Int) {
     guard let current, current.window.panes.count > 1 else { return }
 
@@ -71,7 +67,6 @@ final class RexWorkspace {
     show(session: current.session.id, block: next.id)
   }
 
-  /// The pane on screen ended, as when it was closed on the Mac: the phone goes to what Rex shows.
   func paneEnded() {
     Task {
       await load()
@@ -88,7 +83,6 @@ final class RexWorkspace {
     perform(action) { client in try await RexConnection.act(client, session: session, block: block, action) }
   }
 
-  /// A new window in a session, shown here. In this pane's session it starts where the pane works.
   func newWindow(in session: String) {
     let block = session == self.session ? self.block : nil
 
@@ -97,12 +91,10 @@ final class RexWorkspace {
     }
   }
 
-  /// A new session with one shell, shown here.
   func startSession() {
     perform(nil) { try await RexConnection.startSession($0) }
   }
 
-  /// Runs a call that makes a pane, and shows the pane it gives.
   func perform(
     _ action: RexAction?, _ call: @escaping (VisorClient) async throws -> (session: String, block: String)?
   ) {

@@ -1,10 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// The scheduled agents, from the dashboard: switch one on or off, or run it now.
 struct CronsView: View {
   @Environment(AppModel.self) private var app
-  /// Switches flipped here, shown until the dashboard reports the cron again.
   @State private var switched: [String: Bool] = [:]
 
   var body: some View {

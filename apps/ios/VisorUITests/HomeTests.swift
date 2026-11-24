@@ -9,7 +9,6 @@ final class HomeTests: DemoTestCase {
     app.buttons["Sidebar"].firstMatch.tap()
     XCTAssertTrue(hittable(app.buttons["place-todos"]))
     shot("tour-sidebar")
-    // The slide-out has no button to close it, so a tap on Home beside it does.
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
     app.tabBars.buttons["Chats"].tap()
     XCTAssertTrue(app.navigationBars["Chats"].waitForExistence(timeout: 5))
@@ -54,7 +53,6 @@ final class HomeTests: DemoTestCase {
 
     XCTAssertEqual(seen, ["Clock", "Working", "Weather", "Busiest containers"], "Home doesn't show the added cards")
 
-    // Put Home back as the demo had it, for the other tests.
     customizeHome()
 
     let reset = app.buttons["Put back the default cards"].firstMatch
@@ -71,7 +69,6 @@ final class HomeTests: DemoTestCase {
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
     customizeHome()
 
-    // Three weather cards: the weather now, the hours and the days.
     for shows in ["Now", "Hours", "Days"] {
       let add = app.buttons["add-weather"].firstMatch
 
@@ -108,7 +105,6 @@ final class HomeTests: DemoTestCase {
     reset.tap()
   }
 
-  /// Customize Home, from Settings.
   private func customizeHome() {
     app.buttons["Sidebar"].firstMatch.tap()
 
@@ -120,7 +116,6 @@ final class HomeTests: DemoTestCase {
     // Home stays under Settings while the slide-out closes and Settings slides in; a swipe then scrolls Home.
     XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForNonExistence(timeout: 5))
 
-    // Settings' Home row, which shows how many cards Home has; the tab bar has a Home too.
     let home = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Home' AND label CONTAINS 'cards'"))
       .firstMatch
 
@@ -129,7 +124,6 @@ final class HomeTests: DemoTestCase {
     XCTAssertTrue(app.navigationBars["Customize Home"].waitForExistence(timeout: 5))
   }
 
-  /// Back out of Customize Home and Settings to Home.
   private func leaveCustomizeHome() {
     app.navigationBars["Customize Home"].buttons.firstMatch.tap()
     XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
@@ -137,19 +131,15 @@ final class HomeTests: DemoTestCase {
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
   }
 
-  /// The running bar above Home's tab bar: one run opens its conversation, several open the list of
-  /// them all. It shows only while the demo has something running.
   func testRunningBar() throws {
     app.launch()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
 
     let bar = app.otherElements["running-accessory"]
 
-    // Two chats of the demo's own, which run while its scripted model answers.
     if !bar.waitForExistence(timeout: 5) {
       try requireWritableDemo()
 
-      // "Take your time" keeps the demo's chat working for a minute.
       for ask in [
         "Look over the chamber board and take your time.", "Look over the sign-in page and take your time.",
       ] {
@@ -166,7 +156,6 @@ final class HomeTests: DemoTestCase {
     XCTAssertTrue(bar.waitForExistence(timeout: 5), "Nothing is running in the demo")
     shot("running-bar")
 
-    // One run has its own Stop on the bar; several show how many more instead.
     let several = !bar.buttons["Stop"].exists
 
     bar.tap()

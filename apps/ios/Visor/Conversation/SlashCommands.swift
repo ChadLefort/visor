@@ -1,9 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// A `/` command the composer offers, as `composerCommands` in the web app's
-/// `apps/app/src/web/conversation/composer/commands.ts` does; those with fixed words take the web's.
-/// Commands that open desktop panes stay there.
+/// Mirrors `composerCommands` in the web app's `composer/commands.ts`;
+/// commands that open desktop panes stay there.
 struct SlashCommand: Identifiable {
   let name: String
   var argument: String?
@@ -14,7 +13,6 @@ struct SlashCommand: Identifiable {
 }
 
 extension SlashCommand {
-  /// A command the web offers too, in the web's words.
   init(_ name: String, run: @escaping (String) -> Void) {
     let words = SlashCommandWords.of(name)
 
@@ -97,7 +95,6 @@ enum SlashCommands {
     return commands
   }
 
-  /// The commands a typed `/word` matches, before its argument starts.
   static func matching(_ text: String, in commands: [SlashCommand]) -> [SlashCommand]? {
     guard text.hasPrefix("/"), !text.contains(" ") else { return nil }
 
@@ -106,7 +103,6 @@ enum SlashCommands {
     return commands.filter { typed.isEmpty || $0.name.hasPrefix(typed) }
   }
 
-  /// Runs `/name argument` when it names a command, and says whether it did.
   static func run(_ text: String, in commands: [SlashCommand]) -> Bool {
     guard text.hasPrefix("/") else { return false }
 

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The heartbeat: Visor looks over tickets, pull requests and the calendar, and messages the owner
-/// on Discord when something needs them. The switch saves at once; the rest waits for the save bar.
 struct HeartbeatSettingsView: View {
   @Environment(AppModel.self) private var app
   @State private var store = HeartbeatStore()

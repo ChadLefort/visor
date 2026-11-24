@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// What the owner does with comments in the editor or a diff, through the routes the web uses. The page writes
-/// a comment's message as the web would and keeps it as sent once the app has posted it.
 extension EditorBridge {
   nonisolated private struct Written: Decodable {
     let content: String
@@ -32,7 +30,6 @@ extension EditorBridge {
     let text: String
   }
 
-  /// A new comment on these lines, to a conversation or to a new chat in this folder.
   func send(_ draft: CodeCommentDraft, note: String, to: CodeConversation?, app: AppModel) async -> Bool {
     let lines = Lines(
       path: draft.path, first: draft.first, last: draft.last, text: draft.text, note: note, whole: draft.whole,
@@ -41,7 +38,6 @@ extension EditorBridge {
     return await post(lines, to: to, app: app)
   }
 
-  /// An answer in a thread, which goes to its conversation.
   func reply(to thread: CodeThread, note: String, app: AppModel) async -> Bool {
     guard let conversation = thread.conversation else { return false }
 
@@ -53,7 +49,6 @@ extension EditorBridge {
     return await post(lines, to: conversation, app: app)
   }
 
-  /// Marks the agent's comment dealt with, or dismisses it, which makes room for more.
   func change(_ thread: CodeThread, _ action: String, app: AppModel) async {
     guard let key = thread.conversation?.key else { return }
 
@@ -64,12 +59,12 @@ extension EditorBridge {
     if changed != nil { _ = try? await call(.refresh) }
   }
 
-  /// Takes one of the owner's comments off the file. It's only the page's to forget.
+  /// Takes one of the owner's comments off the file; only the page forgets it.
   func dismiss(_ thread: CodeThread) async {
     _ = try? await call(.dismiss, ["folder": folder, "id": thread.id])
   }
 
-  /// Scrolls the page to a thread's lines. A diff finds them by its id.
+  /// A diff finds a thread by its id.
   func reveal(_ thread: CodeThread) async {
     _ = try? await call(.reveal, ["line": max(thread.first, 1), "id": thread.id])
   }
@@ -115,8 +110,6 @@ extension EditorBridge {
 }
 
 extension View {
-  /// The app's own sheets for the page's comments: writing one on the lines it picked, a thread its
-  /// marker opened, and every thread.
   func commentSheets(_ editor: EditorBridge) -> some View {
     @Bindable var editor = editor
 
@@ -129,12 +122,10 @@ extension View {
   }
 }
 
-/// A thread to show in a sheet, by its id.
 private struct Reading: Identifiable {
   let id: String
 }
 
-/// Who said something in a thread, with the faces the conversation uses.
 private struct ThreadMessage: View {
   @Environment(AppModel.self) private var app
   let fromAgent: Bool
@@ -157,7 +148,6 @@ private struct ThreadMessage: View {
   }
 }
 
-/// The lines a comment is about, in the code font.
 private struct QuotedLines: View {
   let text: String
 
@@ -168,7 +158,6 @@ private struct QuotedLines: View {
   }
 }
 
-/// Writing a comment on lines the page picked, sent now to a conversation in the folder or a new chat.
 struct CommentComposer: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
@@ -236,7 +225,6 @@ struct CommentComposer: View {
   }
 }
 
-/// A thread from a marker, in a sheet of its own.
 struct CommentThreadSheet: View {
   @Environment(\.dismiss) private var dismiss
   let id: String
@@ -253,12 +241,10 @@ struct CommentThreadSheet: View {
   }
 }
 
-/// One thread: the comment, what's been said since, a reply, and resolving or dismissing it.
 struct CommentThreadView: View {
   @Environment(AppModel.self) private var app
   let id: String
   let editor: EditorBridge
-  /// Closes the sheet it's in, to show the code.
   let close: () -> Void
   @State private var reply = ""
   @State private var sending = false
@@ -363,7 +349,6 @@ struct CommentThreadView: View {
   }
 }
 
-/// Every thread on the open file, down it. A tap shows its lines; the bubble opens the thread.
 struct CommentList: View {
   @Environment(\.dismiss) private var dismiss
   let editor: EditorBridge

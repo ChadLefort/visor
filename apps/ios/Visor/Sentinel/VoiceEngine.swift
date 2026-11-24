@@ -21,29 +21,22 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   private var finished = ""
   private var volatile = ""
   private var lastWords = Date.distantPast
-  /// How far into the audio the latest result reached, and how far `take()` has taken.
   private var reached = CMTime.zero
   private var taken = CMTime.zero
   /// How much audio the transcriber has been handed, in its own frames.
   private var fed = CMTime.zero
   private var transcribing: Error?
-  /// Whether the mic has handed over any sound yet.
   private var sounded = false
   private let lock = NSLock()
 
-  /// What the owner has said since the last `take()`, as it's heard.
   var heard: String { lock.withLock { (finished + volatile).trimmingCharacters(in: .whitespacesAndNewlines) } }
 
-  /// When words last arrived, to tell a pause that ends the owner's turn.
   var sinceWords: TimeInterval { lock.withLock { Date().timeIntervalSince(lastWords) } }
 
-  /// Whether the echo canceller takes Visor's own voice out of the mic, so the owner can talk over it.
   var cancelsEcho: Bool { engine.inputNode.isVoiceProcessingEnabled }
 
-  /// Why transcription stopped, when it failed rather than being stopped.
   var failure: Error? { lock.withLock { transcribing } }
 
-  /// Starts the mic and transcription, reporting what's heard and the mic's level as they change.
   func start(update: @escaping @Sendable (Heard) -> Void) async throws {
     try AudioSession.start(.voiceChat)
 
@@ -171,7 +164,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     }
   #endif
 
-  /// What the owner said, and starts listening for what comes next.
   func take() -> String {
     lock.withLock {
       let said = (finished + volatile).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -205,7 +197,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     try await play(buffer)
   }
 
-  /// Speaks with the phone's own voice, through the engine, when Visor can't.
   func say(_ text: String) async throws {
     let synthesizer = AVSpeechSynthesizer()
     var buffers: [AVAudioPCMBuffer] = []
@@ -243,7 +234,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     }
   }
 
-  /// Stops Visor's voice at once, as when the owner talks over it.
   func hush() { voice.stop() }
 
   func stop() {

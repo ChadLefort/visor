@@ -1,31 +1,25 @@
 import SwiftUI
 
 extension Font {
-  /// Keys, model names, code and headings, in JetBrains Mono, scaling with Dynamic Type.
   static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
     .custom(Fonts.mono, size: size).weight(weight)
   }
 }
 
 extension View {
-  /// A composer's card: the theme's glass, like the dock around it.
   func composerSurface() -> some View {
     glassEffect(Palette.glass.interactive(), in: .rect(cornerRadius: 26))
   }
 
-  /// A card on Visor's flat panel surface, which content sits on under the glass chrome.
   func panel(radius: CGFloat = 16) -> some View {
     background(Palette.panel, in: .rect(cornerRadius: radius))
   }
 }
 
-/// An icon in its own theme colour on a soft tile of it, so places and settings tell apart at a glance,
-/// as the desktop app colours its sidebar's icons.
 struct TintedIcon: View {
   let symbol: String
   let tint: Color
   var size: CGFloat = 28
-  /// A brand's template mark from the asset catalog, like GitHub's, in place of the symbol.
   var mark: String?
 
   var body: some View {
@@ -43,8 +37,6 @@ struct TintedIcon: View {
 }
 
 extension View {
-  /// The page fades out behind a composer and the chips above it, as the web's composer fades it, so
-  /// they stay readable over whatever scrolls under them.
   func composerFade() -> some View {
     background(alignment: .bottom) {
       VStack(spacing: 0) {
@@ -71,7 +63,6 @@ enum Chrome {
   }
 }
 
-/// Visor's name as the brand sets it: capitals in a light JetBrains Mono, tracked wide.
 struct Wordmark: View {
   var size: CGFloat = 22
 
@@ -124,12 +115,10 @@ extension View {
     .scrollEdgeEffectStyle(.soft, for: edge == .top ? .top : .bottom)
   }
 
-  /// A screen's background, run on under the keyboard, whose rounded corners show what's behind them.
   func screenBackground() -> some View {
     background { Palette.bg.ignoresSafeArea() }
   }
 
-  /// A list or form filling a screen, on the screen's background rather than the system's grey.
   func listScreen() -> some View {
     scrollContentBackground(.hidden).screenBackground()
   }

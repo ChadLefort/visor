@@ -1,11 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// A site inside the app under the navigation bar: its title and host, which take another address to
-/// open, and a menu with back, forward and reload, the Phone and Desktop layouts, New, copy and Safari.
 struct SiteScreen: View {
   @Environment(AppModel.self) private var app
-  /// None for a blank page, as New opens one from the list.
   let site: Site?
   let layout: SiteLayout
 
@@ -28,7 +25,6 @@ struct SiteScreen: View {
 }
 
 extension AppModel {
-  /// A blank page in Browser with the address field up, as New opens one in a page.
   func openNewPage() { show([.sites, .newPage]) }
 }
 
@@ -143,7 +139,6 @@ private struct SitePage: View {
   }
 }
 
-/// What's wrong with the page showing, over it, so a page left blank still says why.
 private struct NoticeBanner: View {
   let notice: String
   let dismiss: () -> Void
@@ -162,7 +157,6 @@ private struct NoticeBanner: View {
   }
 }
 
-/// New's start: the sites running and the ones opened lately, to open here instead of typing.
 private struct SiteStart: View {
   @Environment(AppModel.self) private var app
   let browser: SiteBrowser
@@ -198,8 +192,6 @@ private struct SiteStart: View {
   }
 }
 
-/// The page's title with its host beneath, in the bar; a tap, or New, opens the field to type another
-/// address.
 private struct SiteTitle: View {
   let browser: SiteBrowser
 
@@ -230,7 +222,6 @@ private struct SiteTitle: View {
   }
 }
 
-/// The address to open, under the bar while it's being typed.
 private struct AddressField: View {
   @Environment(\.dismiss) private var dismiss
   let browser: SiteBrowser

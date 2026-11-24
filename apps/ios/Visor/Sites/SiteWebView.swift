@@ -3,7 +3,6 @@ import SwiftUI
 import VisorKit
 import WebKit
 
-/// Each step of a site's load, in debug builds, for `log stream` against the phone.
 enum SiteLog {
   #if DEBUG
     private static let log = Logger(subsystem: "visor", category: "browser")
@@ -42,8 +41,7 @@ enum SiteLog {
 
 }
 
-/// Holds the site's web view: the screen's size for the phone layout, and for the desktop one a
-/// laptop's width, scaled down to fit the screen's, so the page measures and lays out as on a laptop.
+/// The desktop layout measures a laptop's width, scaled to fit, so the page lays out as on a laptop.
 final class SiteFrame: UIView {
   static let desktopWidth: CGFloat = 1440
 
@@ -81,7 +79,6 @@ final class SiteFrame: UIView {
   }
 }
 
-/// A site in a web view of its own, laid out as the browser's layout asks.
 struct SiteWebView: UIViewRepresentable {
   let browser: SiteBrowser
   let client: VisorClient
@@ -107,7 +104,6 @@ struct SiteWebView: UIViewRepresentable {
       return (.allow, preferences)
     }
 
-    // A page that doesn't answer in time says so, instead of staying blank.
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
       current = navigation
       browser.trust = nil
@@ -214,7 +210,6 @@ struct SiteWebView: UIViewRepresentable {
     forIdentifier: UUID(
       uuid: (0x56, 0x49, 0x53, 0x4F, 0x52, 0x2D, 0x53, 0x49, 0x54, 0x45, 0x53, 0x2D, 0x57, 0x45, 0x42, 0x31)))
 
-  /// Forgets what the sites kept, for whoever signs in next.
   static func forgetStorage() async {
     await storage.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
   }

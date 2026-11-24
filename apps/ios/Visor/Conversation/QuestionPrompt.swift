@@ -1,9 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// What the agent asked, in the composer's place until the owner answers, as the web's prompt is:
-/// the question, its options with what each means, and a last row for an answer of their own. The
-/// options scroll when they and the keyboard don't fit.
 struct QuestionPrompt: View {
   let question: Question
   /// Whether an answer is on its way, which holds the rest until it's sent or comes back.
@@ -95,7 +92,6 @@ struct QuestionPrompt: View {
   }
 }
 
-/// An option's number, as the web shows the key that picks it.
 private struct Number: View {
   let value: Int
 
@@ -110,7 +106,6 @@ private struct Number: View {
 }
 
 extension View {
-  /// One of the prompt's rows.
   fileprivate func row() -> some View {
     background(Palette.panelDark, in: .rect(cornerRadius: 12))
       .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.borderSubtle))

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The statuses an issue's workflow can move it to from where it is, as the web's status menu lists
-/// them; picking one moves it in Jira.
 struct JiraMoveSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss

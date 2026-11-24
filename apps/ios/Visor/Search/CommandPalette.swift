@@ -1,9 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The command palette, as the web's: jump to any place, conversation or linked instance, run an
-/// action, or start a chat in a project. Typing searches archived conversations too. It opens from
-/// every screen's toolbar, ⌘K on a keyboard and `visor://search`.
 struct CommandPalette: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
@@ -23,11 +20,9 @@ struct CommandPalette: View {
     let label: String
     var detail: String?
     let symbol: String
-    /// A brand's mark from the asset catalog in place of the symbol.
     var mark: String?
     /// Already matched on the server, by more than its label.
     var matched = false
-    /// A linked instance, drawn with its own icon and color.
     var instance: LinkMember?
     let run: () -> Void
   }
@@ -183,7 +178,6 @@ struct CommandPalette: View {
         app.openSentinel()
       },
     ]
-      // Only where Browser is there to open it in.
       + (app.reachable(.sites)
         ? [Entry(id: "new-page", label: "New page", detail: "Browser", symbol: "plus") { app.openNewPage() }] : [])
   }

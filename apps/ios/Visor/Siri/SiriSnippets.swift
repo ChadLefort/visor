@@ -2,8 +2,6 @@ import AppIntents
 import SwiftUI
 import VisorKit
 
-/// Needs you in Siri: the first few rows in the server's words, each with its main action when it's
-/// Approve, and Open.
 struct NeedsSnippet: View {
   let rows: [NeedRow]
   let total: Int
@@ -47,7 +45,6 @@ struct NeedsSnippet: View {
   }
 }
 
-/// A conversation in Siri: its title and key, where it is among its stages, and what it's doing.
 struct ConversationSnippet: View {
   let ticket: Ticket
 

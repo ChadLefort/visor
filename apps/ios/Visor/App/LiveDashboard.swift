@@ -2,17 +2,12 @@ import Foundation
 import Observation
 import VisorKit
 
-/// What one Visor shows live: its dashboard and Needs you, each from its own event stream, which the
-/// widgets and Live Activities follow.
 @Observable
 final class LiveDashboard {
   private(set) var dashboard: Dashboard?
-  /// Needs you as the server lists it, with its wording and actions.
   private(set) var needs = Needs()
   private(set) var needsLoaded = false
-  /// Why Needs you couldn't be read, until it has been once.
   private(set) var needsProblem: String?
-  /// What this version couldn't read from the server, shown rather than leaving Home blank.
   private(set) var problem: String?
   private(set) var status: StreamStatus = .connecting
   @ObservationIgnored private var client: VisorClient?
@@ -21,10 +16,6 @@ final class LiveDashboard {
   @ObservationIgnored private var arrived: (Dashboard) -> Void = { _ in }
   @ObservationIgnored private var surfaces = true
 
-  /// Follows a Visor's dashboard and Needs you in place of the last one's, calling `arrived` with
-  /// each dashboard; nil stops. `signedOut` hears when Visor refuses the dashboard's stream because
-  /// the session ended. Only this phone's own Visor sets `surfaces`, since the widgets' and Live
-  /// Activity's buttons act there.
   func follow(
     _ client: VisorClient?, surfaces: Bool, arrived: @escaping (Dashboard) -> Void,
     signedOut: @escaping @Sendable () async -> Void
@@ -49,8 +40,6 @@ final class LiveDashboard {
     needsStream = followNeeds(client)
   }
 
-  /// Back in front, or the network changed: a stream waiting to retry, or one Visor refused, tries
-  /// again at once.
   func reconnect() {
     stream?.reconnect()
     needsStream?.reconnect()

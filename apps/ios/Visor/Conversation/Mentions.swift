@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// What an `@` can name: files in the conversation's folder, subagents, other conversations and
-/// models, as the web composer offers them.
 @Observable
 final class MentionSearch {
   struct Option: Identifiable, Hashable {
@@ -25,7 +23,6 @@ final class MentionSearch {
   /// The agent definitions, read at the first `@` rather than at every letter after it.
   @ObservationIgnored private var agents: [AgentDefinition]?
 
-  /// The word being typed after an `@`, if the cursor's word is one.
   static func query(in text: String) -> String? {
     guard let word = text.split(omittingEmptySubsequences: false, whereSeparator: \.isWhitespace).last,
       word.hasPrefix("@")

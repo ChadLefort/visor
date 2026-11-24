@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Every conversation: what needs the owner, then recent ones, snoozed and archived.
 struct ChatsView: View {
   @Environment(AppModel.self) private var app
   @State private var query = ""
@@ -48,7 +47,6 @@ struct ChatsView: View {
           }
         }
 
-        // Each linked instance's conversations, opened there, as the web's sidebar lists them.
         ForEach(app.group.now) { now in
           Section {
             if let error = now.error {
@@ -147,7 +145,6 @@ struct ChatsView: View {
   }
 }
 
-/// Archived conversations, the first page of `/api/conversations/archived`.
 struct ArchivedView: View {
   @Environment(AppModel.self) private var app
   @State private var archived = Resource<[Ticket]>()

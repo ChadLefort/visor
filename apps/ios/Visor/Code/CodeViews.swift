@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The folders Visor can show the files of, as the web's Code view lists them: projects, repositories
-/// and each ticket's worktree.
 struct CodeView: View {
   @Environment(AppModel.self) private var app
   @State private var folders = Resource<[CodeFolder]>()
@@ -41,8 +39,6 @@ struct CodeView: View {
   }
 }
 
-/// A folder's files as the web's tree draws them, its folders opening and closing in place, each left
-/// as it was for the next visit, beside its Git changes and history.
 struct FolderView: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
@@ -85,7 +81,6 @@ struct FolderView: View {
   }
 }
 
-/// A folder's files: the tree, searchable, with Collapse all.
 private struct FolderFiles: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
@@ -147,8 +142,6 @@ private struct FolderFiles: View {
   }
 }
 
-/// The folders left open in each Code folder's tree, kept on this iPhone across launches for the
-/// folders visited last.
 enum OpenFolders {
   private struct Kept: Codable {
     let folder: String
@@ -174,8 +167,6 @@ enum OpenFolders {
   }
 }
 
-/// A file's text in JetBrains Mono with line numbers, and an editor that saves back to Visor, refused
-/// when the file changed on disk meanwhile. Once saved, it shows its changes against HEAD too.
 struct FileView: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
@@ -216,7 +207,7 @@ struct FileView: View {
 
   private struct Contents {
     let text: String?
-    /// What a save names, so one made over a newer copy on disk is refused rather than lost.
+    /// A save names the copy it read, so one made over a newer copy on disk is refused rather than lost.
     let revision: String?
   }
 
@@ -335,7 +326,6 @@ struct FileView: View {
 
       file.set(Contents(text: written.text ?? draft, revision: written.revision))
 
-      // Changes is an extra once saved; without HEAD the file shows as it is.
       if head == nil, let client = app.client,
         let read = try? await client.codeHead(path, in: folder.path)
       {
@@ -348,13 +338,10 @@ struct FileView: View {
   }
 }
 
-/// One line of code: its number in the gutter, its text in Visor's syntax colors once they're read,
-/// and a wash of green or red when the diff changed it.
 struct CodeLine: View {
   let number: Int?
   let text: String
   let kind: PatchFile.Line.Kind
-  /// The text's runs from `Highlighter`; plain until then.
   var highlighted: AttributedString?
 
   var body: some View {
@@ -392,8 +379,7 @@ struct CodeLine: View {
   }
 }
 
-/// A file's icon as the web's file tree draws it, in its color, from `file-icons.json`, which
-/// `tooling/ios-icons.ts` writes with the icons.
+/// Icons come from `file-icons.json`, which `tooling/ios-icons.ts` writes.
 struct FileTypeIcon: View {
   let path: String
   var size: CGFloat = 18
@@ -438,7 +424,6 @@ struct FileTypeIcon: View {
   static func color(_ token: String) -> Color { table?.colors[token].map(Palette.named) ?? Palette.muted }
 }
 
-/// Colours and letters for a file's git state, as the web's tree shows them.
 enum FileIcon {
   static func tint(_ status: String?, base: Color = Palette.dim) -> Color {
     switch status {

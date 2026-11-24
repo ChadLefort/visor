@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Everything that needs the owner, grouped the way the mock groups it, in the server's order.
 struct NeedsYouView: View {
   @Environment(AppModel.self) private var app
 

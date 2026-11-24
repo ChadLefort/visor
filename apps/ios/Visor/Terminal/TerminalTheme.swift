@@ -14,7 +14,6 @@ extension TerminalPalette {
     )
   }
 
-  /// What the selection draws under, from the same theme.
   static func selection(_ theme: VisorTheme) -> TerminalColor { color(theme.terminalColors["selectionBackground"]) }
 
   // The contract has every key, so only a color that isn't #rrggbb falls back.

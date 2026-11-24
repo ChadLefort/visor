@@ -69,7 +69,6 @@ struct ServersView: View {
   }
 }
 
-/// One system's charts over a range: CPU, memory and network, then its busiest containers.
 struct ServerDetailView: View {
   @Environment(AppModel.self) private var app
   let id: String
@@ -199,7 +198,6 @@ struct ServerDetailView: View {
   }
 }
 
-/// A system's state in its colour.
 enum ServerState {
   static func color(_ status: ServerStatus) -> Color {
     switch status {
@@ -210,7 +208,6 @@ enum ServerState {
   }
 }
 
-/// CPU over the last hour, as a small line.
 struct Spark: View {
   let points: [[Double]]
 

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The chats and runs a Jira ticket or pull request is linked to, each a tap away, and Link to
-/// search the chats for more, as the web's linked items panel does.
 struct LinkedChats: View {
   enum Target {
     case ticket(key: String, summary: String)

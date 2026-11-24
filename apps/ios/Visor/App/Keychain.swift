@@ -29,7 +29,6 @@ enum Keychain {
     return result as? Data
   }
 
-  /// Saves a value that needs Face ID or the passcode to read.
   static func write(_ data: Data, for account: String) throws {
     delete(account)
 

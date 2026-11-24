@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The switch that turns messages on or off at once, what it did last, and Check now.
 struct HeartbeatStatusSection: View {
   @Environment(AppModel.self) private var app
   let store: HeartbeatStore
@@ -54,7 +53,6 @@ struct HeartbeatStatusSection: View {
   }
 }
 
-/// The hours it may message in, and how often it checks and messages.
 struct HeartbeatWhenSection: View {
   let store: HeartbeatStore
 
@@ -119,7 +117,6 @@ struct HeartbeatWhenSection: View {
   }
 }
 
-/// One stretch of the day, from and until.
 struct HeartbeatWindowRow: View {
   let window: HeartbeatWindow
   let change: (HeartbeatWindow) -> Void
@@ -146,7 +143,6 @@ struct HeartbeatWindowRow: View {
   }
 }
 
-/// What the heartbeat looks over between checks.
 struct HeartbeatWatchSection: View {
   let store: HeartbeatStore
 
@@ -167,7 +163,6 @@ struct HeartbeatWatchSection: View {
   }
 }
 
-/// HEARTBEAT.md: the owner's notes on what's worth a message.
 struct HeartbeatInstructionsSection: View {
   let store: HeartbeatStore
 
@@ -192,7 +187,6 @@ struct HeartbeatInstructionsSection: View {
   private var count: Int { (store.value(.instructions)?.string ?? "").utf16.count }
 }
 
-/// The latest checks, newest first, with what each noticed.
 struct HeartbeatChecksSection: View {
   let beats: [Heartbeat.Beat]
 

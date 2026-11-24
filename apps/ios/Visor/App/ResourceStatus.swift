@@ -1,11 +1,8 @@
 import SwiftUI
 import VisorKit
 
-/// A resource's state over its screen until there's something to show: Sentinel while it first
-/// reads, or why it couldn't.
 struct ResourceStatus<Value>: View {
   let resource: Resource<Value>
-  /// The title of what couldn't be read, like "Can't read this run".
   let failure: String
   var symbol = "exclamationmark.triangle"
   /// The screen draws its own ghost while it first reads, so this shows only a failure.

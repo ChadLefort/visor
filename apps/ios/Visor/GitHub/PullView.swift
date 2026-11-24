@@ -1,16 +1,12 @@
 import SwiftUI
 import VisorKit
 
-/// A pull request on its own page, as the web's: its state and branches, the stack it's in, who's
-/// reviewing, its checks by workflow with each Actions job's run a tap away, its files, description
-/// and comments. GitHub itself is a tap away, in its app when it's installed.
 struct PullView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openURL) private var openURL
   let repository: String
   let number: Int
   @State private var pull = Resource<GithubPullDetail>()
-  /// The comments opened or folded from how they start, by their place in the conversation.
   @State private var toggled: Set<Int> = []
 
   var body: some View {
@@ -280,8 +276,6 @@ struct PullView: View {
   }
 }
 
-/// A pull request's diff, one file at a time, with its review threads under the lines they're on, and
-/// the changed files' tree under Files to show another.
 struct PullFilesView: View {
   @Environment(AppModel.self) private var app
   let repository: String
@@ -289,7 +283,6 @@ struct PullFilesView: View {
   @State private var diff = Resource<Diff>()
   @State private var showing: String?
   @State private var picking = false
-  /// Each file's diff lines in Visor's syntax colors, by path, as they're read.
   @State private var colors: [String: CodeHighlight] = [:]
 
   var body: some View {
@@ -319,7 +312,6 @@ struct PullFilesView: View {
       }
       .padding(.bottom, 24)
     }
-    // Another file starts at its top.
     .id(file?.path)
     .screenBackground()
     .navigationTitle("Files")
@@ -347,7 +339,6 @@ struct PullFilesView: View {
     .task(id: file?.path) { if let file { await color(file) } }
   }
 
-  /// The file picked last, or the patch's first.
   private var file: PatchFile? { files?.first { $0.path == showing } ?? files?.first }
 
   private func fileHeader(_ file: PatchFile) -> some View {
@@ -433,7 +424,6 @@ struct PullFilesView: View {
   }
 }
 
-/// A review thread under its line: each comment, and whether it's resolved.
 private struct ThreadCard: View {
   let thread: GithubThread
   let images: ImagePolicy

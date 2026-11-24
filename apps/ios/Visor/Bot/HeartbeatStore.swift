@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import VisorKit
 
-/// The settings the phone reads or writes, by the server's names.
 enum HeartbeatSetting: String {
   case enabled, windows, days, everyMinutes, quietMinutes, timeZone, sources, instructions, model
 }
@@ -12,15 +11,12 @@ enum HeartbeatSetting: String {
 @Observable
 final class HeartbeatStore {
   let read = Resource<Heartbeat>()
-  /// Typed changes not saved yet, by setting.
   private(set) var pending: [HeartbeatSetting: JSONValue] = [:]
   private(set) var busy = false
-  /// The latest check when one started from here, until a read shows a newer one.
   private var checkedAfter: String??
 
   var saved: Heartbeat? { read.value }
 
-  /// A check started from here, until a read shows how it went.
   var checking: Bool { checkedAfter.map { $0 == saved?.beats?.first?.at } ?? false }
 
   func load(_ client: VisorClient?) async { await read.load(client) { try await $0.heartbeat() } }
@@ -30,7 +26,6 @@ final class HeartbeatStore {
 
   func value(_ key: HeartbeatSetting) -> JSONValue? { pending[key] ?? savedValue(key) }
 
-  /// What the server has, leaving out changes waiting for the save bar.
   func savedValue(_ key: HeartbeatSetting) -> JSONValue? { saved?.settings[key.rawValue] }
 
   func stage(_ key: HeartbeatSetting, _ value: JSONValue) {
@@ -41,7 +36,6 @@ final class HeartbeatStore {
 
   var dirty: Bool { !pending.isEmpty }
 
-  /// Saves the pending changes, with `now` on top, like the switch that saves the form as it stands.
   func save(_ client: VisorClient, now: [HeartbeatSetting: JSONValue] = [:]) async throws {
     guard let saved else { return }
 

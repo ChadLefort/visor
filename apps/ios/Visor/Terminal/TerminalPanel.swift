@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Snippets by group as a grid over the foot of the screen, with a number row, adding and editing.
 struct TerminalSnippetsPanel: View {
   @Environment(AppModel.self) private var app
   let host: TerminalHost
@@ -81,7 +80,6 @@ struct TerminalSnippetsPanel: View {
   }
 }
 
-/// The panel's numbers, 1 to 9, sharing the row's width.
 struct NumberRow: View {
   var label: (Int) -> String = { "\($0)" }
   let press: (Int) -> Void
@@ -102,7 +100,6 @@ struct NumberRow: View {
   }
 }
 
-/// The panel's tiles two to a row.
 struct PanelGrid<Item: Identifiable, Cell: View>: View {
   let items: [Item]
   @ViewBuilder let cell: (Item) -> Cell
@@ -130,7 +127,6 @@ struct PanelGrid<Item: Identifiable, Cell: View>: View {
   }
 }
 
-/// One of the panel's actions as a row: a mark, what it does, and the keys it sends, as a key cap.
 struct PanelTile: View {
   let title: String
   var keys: String?
@@ -167,7 +163,6 @@ struct PanelTile: View {
 }
 
 extension View {
-  /// The terminal's key look: solid, with an edge, and lit in the accent while it's on.
   func keyCap(_ shape: some Shape, on: Bool = false) -> some View {
     background(on ? Palette.accentSoft : Palette.panelLight, in: shape)
       .overlay(shape.stroke(on ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1))

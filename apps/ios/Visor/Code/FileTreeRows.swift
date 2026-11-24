@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A `FileTree`'s rows as Code draws them: folders open and close in place, and each file is what
-/// `file` makes of it, a link or a button around a `FileTreeLabel`.
 struct FileTreeRows<File: View>: View {
   let rows: [FileTree.Row]
   @Binding var browsing: FileTree.Browsing
@@ -26,7 +24,6 @@ struct FileTreeRows<File: View>: View {
           .rotationEffect(.degrees(row.isOpen ? 90 : 0))
           .frame(width: columns.chevron)
 
-        // As big as a file's icon, so names line up.
         Image(systemName: row.isOpen ? "folder.fill" : "folder")
           .resizable()
           .scaledToFit()
@@ -53,8 +50,6 @@ struct FileTreeRows<File: View>: View {
   }
 }
 
-/// A file's row in the tree: its icon and name, in its git state's colour, with `detail` under the
-/// name and `accessory` at the end.
 struct FileTreeLabel<Accessory: View>: View {
   let row: FileTree.Row
   var detail: String?

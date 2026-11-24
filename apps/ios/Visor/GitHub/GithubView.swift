@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The owner's pull requests, the ones waiting on their review, and their Actions runs, as the web's
-/// GitHub page tabs them, each list by repository.
 struct GithubView: View {
   @Environment(AppModel.self) private var app
   @State private var tab = Tab.mine
@@ -159,7 +157,6 @@ struct GithubView: View {
   }
 }
 
-/// A repository's card, as the web's: its name and count heading the card, its rows below.
 private struct RepositoryCard<Rows: View>: View {
   let name: String
   let count: Int
@@ -173,7 +170,6 @@ private struct RepositoryCard<Rows: View>: View {
   }
 }
 
-/// A repository's name and count, the first row of its card.
 private struct RepositoryHeading: View {
   let name: String
   let count: Int
@@ -191,8 +187,7 @@ private struct RepositoryHeading: View {
   }
 }
 
-/// A pull request's state as GitHub draws it: open in its review's colour, a draft grey, merged
-/// purple, closed or conflicting red.
+/// Draft grey, merged purple, closed or conflicting red, as GitHub draws them.
 struct PullIcon: View {
   let state: PullState
   let stage: String
@@ -221,10 +216,8 @@ struct PullIcon: View {
   }
 }
 
-/// A pull request's row, opening its page, with GitHub a swipe away.
 private struct PullLink: View {
   let pull: GithubPull
-  /// Its place on the stack it's listed under.
   var step: Int?
 
   var body: some View {
@@ -246,8 +239,7 @@ private struct PullLink: View {
   }
 }
 
-/// A stack's pull requests under one heading, as the web's `StackGroup`: folded unless a part needs
-/// work, and opened, each part with its place in the stack, top first, down to the branch it targets.
+/// Folded unless a part needs work, as the web's `StackGroup`.
 private struct StackRows: View {
   let stack: PullStackGroup
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
@@ -286,7 +278,6 @@ private struct StackRows: View {
   }
 }
 
-/// A stop on a stack's timeline: a part's place, or the base branch at its foot.
 struct StackStep<Mark: View>: View {
   @ViewBuilder let mark: Mark
 
@@ -298,9 +289,6 @@ struct StackStep<Mark: View>: View {
   }
 }
 
-/// A pull request as the web's list rows show it: its state, title, number, author and branch, when
-/// it changed and its place in a stack, its labels, then whether a chat links it, its review and its
-/// checks.
 struct PullRow: View {
   let pull: GithubPull
 
@@ -376,14 +364,11 @@ struct PullRow: View {
 }
 
 extension GithubRun {
-  /// The run's commit title, or its workflow's name when it has none.
   var heading: String { title.isEmpty ? workflow : title }
 
-  /// What started it, in words: `pull_request` reads "pull request".
   var trigger: String { event.replacingOccurrences(of: "_", with: " ") }
 }
 
-/// An Actions run as the list shows it.
 struct ActionsRunRow: View {
   let run: GithubRun
 

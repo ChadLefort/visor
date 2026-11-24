@@ -29,7 +29,6 @@ struct ConversationRow: View {
   }
 }
 
-/// Snooze and archive, from a conversation row's swipe or its menu.
 struct ConversationSwipes: View {
   @Environment(AppModel.self) private var app
   let item: Ticket

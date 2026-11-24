@@ -2,19 +2,11 @@ import SwiftUI
 import UIKit
 import VisorKit
 
-/// Markdown as the web's `.markdown-body` draws it: paragraphs with inline styling and links,
-/// headings, bullet, numbered and task lists with hanging indents, quotes, tables, fenced code, rules
-/// and pictures, spaced as the web spaces them.
 struct MarkdownText: View {
   let text: String
-  /// A typing reply's block cursor, lit or dark as it blinks out: where the text has the cursor's mark,
-  /// or under the blocks where it has none. Nil draws none.
   var cursor: Bool?
-  /// Which pictures load; the rest show as their description.
   var images = ImagePolicy.none
-  /// Sized to the text rather than the row, for a bubble as wide as what's in it.
   var hugs = false
-  /// Commit ids its conversation's checkout says name a commit, each with the commit's whole id.
   @Environment(\.commitLinks) private var commits
 
   var body: some View {
@@ -101,7 +93,6 @@ struct MarkdownText: View {
 
   static func em(_ style: UIFont.TextStyle) -> CGFloat { UIFont.preferredFont(forTextStyle: style).pointSize }
 
-  /// A line's inline Markdown, with the block cursor where it has the cursor's mark.
   static func words(_ line: String, cursor: Bool?, em: CGFloat, commits: [String: String] = [:]) -> Text {
     guard let mark = line.range(of: TypingUnits.cursorMark) else { return Text(inline(line, commits: commits)) }
 
@@ -126,7 +117,6 @@ struct MarkdownText: View {
     return Text("\u{2060}\(Text(image).baselineOffset(-em * 0.1))")
   }
 
-  /// Each id that names a commit, as a whole word, links to it as a mono chip, as the web's do.
   private static func linkCommits(_ text: inout AttributedString, _ commits: [String: String]) {
     let word = { (character: Character?) in
       character.map { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" } ?? false
@@ -153,7 +143,6 @@ struct MarkdownText: View {
     }
   }
 
-  /// Inline Markdown with code in Visor's string colour on a chip and links in the accent.
   static func inline(_ line: String, commits: [String: String] = [:]) -> AttributedString {
     var text =
       (try? AttributedString(markdown: line, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
@@ -175,7 +164,6 @@ struct MarkdownText: View {
   }
 }
 
-/// The web's `.stream-cursor`: an accent block 0.55em by 0.95em, 0.08em after the letter before it.
 enum Caret {
   static func size(_ em: CGFloat) -> CGSize { CGSize(width: em * 0.55, height: em * 0.95) }
   static func gap(_ em: CGFloat) -> CGFloat { em * 0.08 }
@@ -210,7 +198,6 @@ struct CodeBlock: View {
   }
 }
 
-/// A Markdown table: the header row bold, sideways scrolling when it's wider than the screen.
 struct MarkdownTable: View {
   let rows: [[String]]
   var cursor: Bool?

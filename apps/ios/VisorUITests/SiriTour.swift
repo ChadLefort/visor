@@ -88,7 +88,6 @@ final class SiriTour: XCTestCase {
     shot("siri-open-conversation")
   }
 
-  /// The ids Spotlight finds for a search, once the app has indexed them.
   private func found(_ entity: String, _ query: String) async throws -> [String] {
     for _ in 0..<20 {
       let ids = try await visor.entities[entity].spotlightQuery(query).map(\.identifier.instanceIdentifier)
@@ -114,7 +113,6 @@ final class SiriTour: XCTestCase {
     let rows: [Row]
   }
 
-  /// The rows of Needs you about `conversation`.
   private func rows(_ conversation: String) async throws -> [Needs.Row] {
     try JSONDecoder().decode(Needs.self, from: try await read("/api/needs")).rows.filter {
       $0.conversation == conversation

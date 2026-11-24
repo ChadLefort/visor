@@ -4,8 +4,6 @@ import VisorKit
 
 // These run in the app, where the session is. The widget extension doesn't build them.
 
-/// "What needs me in Visor?": Needs you in words, as the server lists it, and its first rows in a
-/// snippet with their main action and Open.
 struct NeedsYouIntent: AppIntent {
   static let title: LocalizedStringResource = "What Needs You"
   static let description: IntentDescription? = IntentDescription(
@@ -35,7 +33,6 @@ struct NeedsSnippetIntent: SnippetIntent {
   }
 }
 
-/// "Start a Visor chat": asks what about, then starts it as the new chat composer does.
 struct StartChatIntent: AppIntent {
   static let title: LocalizedStringResource = "Start a Visor Chat"
   static let description: IntentDescription? = IntentDescription("Starts a chat in Visor about what you say.")
@@ -57,7 +54,6 @@ struct StartChatIntent: AppIntent {
   }
 }
 
-/// "How's TEST-428 doing?": its stage, what it's doing and what it waits on.
 struct ConversationStatusIntent: AppIntent {
   static let title: LocalizedStringResource = "Check a Visor Conversation"
   static let description: IntentDescription? = IntentDescription(
@@ -75,7 +71,6 @@ struct ConversationStatusIntent: AppIntent {
   }
 }
 
-/// "Approve TEST-428": starts the stage Needs you offers to start, after Face ID and a yes.
 struct ApproveConversationIntent: AppIntent {
   static let title: LocalizedStringResource = "Approve in Visor"
   static let description: IntentDescription? = IntentDescription(

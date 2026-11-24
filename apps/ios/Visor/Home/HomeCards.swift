@@ -65,7 +65,6 @@ extension HomeCard.Shows {
   }
 }
 
-/// One of Home's cards, as Customize Home arranged them.
 struct HomeCardView: View {
   let card: HomeCard
 
@@ -83,7 +82,6 @@ struct HomeCardView: View {
   }
 }
 
-/// A Home card's panel: its coloured icon and title, a link to where it comes from, then its rows.
 struct HomeCardFrame<Content: View>: View {
   let kind: HomeCard.Kind
   var title: String?
@@ -119,7 +117,6 @@ struct HomeCardFrame<Content: View>: View {
   }
 }
 
-/// What a card says when it has nothing to show.
 struct HomeEmpty: View {
   let symbol: String
   let title: String
@@ -139,7 +136,6 @@ struct HomeEmpty: View {
   }
 }
 
-/// A row in a card: a time or mark at the left in mono, then its text.
 private struct HomeRow<Leading: View>: View {
   @ViewBuilder let leading: Leading
   let title: String
@@ -162,7 +158,6 @@ private struct HomeRow<Leading: View>: View {
   }
 }
 
-/// A card's rows on their way: a time or figure at the left, then a title.
 private struct HomeRowsGhost: View {
   let label: String
   var rows = 3
@@ -177,7 +172,6 @@ private struct HomeRowsGhost: View {
   }
 }
 
-/// The first few things that need the owner, each with its next step when it has one.
 struct NeedsYouCard: View {
   @Environment(AppModel.self) private var app
 
@@ -204,7 +198,6 @@ struct NeedsYouCard: View {
   }
 }
 
-/// What's left of today on the owner's calendars.
 struct TodayCard: View {
   @Environment(AppModel.self) private var app
 
@@ -234,7 +227,6 @@ struct TodayCard: View {
   }
 }
 
-/// Open todos, soonest due first, done with a tap.
 struct TodosCard: View {
   @Environment(AppModel.self) private var app
 
@@ -265,7 +257,6 @@ struct TodosCard: View {
   }
 }
 
-/// What agents are working on now, then the crons that run next.
 struct WorkingCard: View {
   @Environment(AppModel.self) private var app
 
@@ -308,7 +299,6 @@ struct WorkingCard: View {
   }
 }
 
-/// Home Assistant's weather: now, the next hours, or the next days.
 struct WeatherCard: View {
   @Environment(AppModel.self) private var app
   let shows: HomeCard.Shows
@@ -430,8 +420,6 @@ struct WeatherCard: View {
   }
 }
 
-/// A condition's symbol in colour: the cloud in the text's, and the sun, rain, snow or lightning in
-/// their own.
 struct WeatherGlyph: View {
   let condition: String
 
@@ -455,7 +443,6 @@ struct WeatherGlyph: View {
   }
 }
 
-/// A day's span between the week's coldest and warmest, as the system's Weather draws it.
 private struct TemperatureBar: View {
   let low: Double
   let high: Double
@@ -483,7 +470,6 @@ private struct TemperatureBar: View {
   }
 }
 
-/// The time and date, large, in the brand's mono.
 struct ClockCard: View {
   var body: some View {
     HomeCardFrame(kind: .clock) {
@@ -503,7 +489,6 @@ struct ClockCard: View {
   }
 }
 
-/// One Beszel system: whether it's up, its CPU over the hour, and how full it is.
 struct ServerCard: View {
   @Environment(AppModel.self) private var app
   let system: String?
@@ -567,7 +552,6 @@ private struct Meter: View {
   }
 }
 
-/// The busiest containers across every Beszel system.
 struct ContainersCard: View {
   @Environment(AppModel.self) private var app
 

@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension EnvironmentValues {
-  /// Commit ids the conversation's messages name, each with the whole id of the commit it names.
   @Entry var commitLinks: [String: String] = [:]
 }
 
@@ -12,7 +11,6 @@ extension EnvironmentValues {
 final class CommitLinks {
   static let scheme = "visor-commit"
 
-  /// The conversation's Git, which a commit opened from a message asks Visor through.
   let git: GitModel
   private(set) var ids: [String: String] = [:]
   private var commits: [String: GitCommitRef] = [:]
@@ -39,7 +37,6 @@ final class CommitLinks {
     }
   }
 
-  /// The commit a tapped id's link opens, or nil for any other link.
   func commit(_ url: URL) -> GitCommitRef? {
     guard url.scheme == Self.scheme else { return nil }
 

@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The work board, as the web's: tickets by the stage they're in, what needs the owner first in each,
-/// with a filter for what's working, waiting or done.
 struct WorkView: View {
   @Environment(AppModel.self) private var app
   @State private var filter = Filter.open

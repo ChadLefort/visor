@@ -4,8 +4,6 @@ import VisorKit
 
 @testable import Visor
 
-// The runs' Live Activity, on the Lock Screen in the theme and in the expanded and compact island on
-// black, for one run working, several, and one waiting on the owner.
 extension Snapshots {
   @Test(arguments: ["working", "many", "needs"])
   func lockScreen(runs: String) throws {

@@ -17,7 +17,6 @@ enum GhostSamples {
     "Look into the flaky test on the merge queue",
   ]
 
-  /// A line of text as long as a row's title.
   static func line(_ index: Int) -> String { summaries[index % summaries.count] }
 
   static let sites: [Site] = ["Bookshop", "Shop on the phone", "Chamber board"].enumerated().map { index, title in

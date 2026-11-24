@@ -2,10 +2,8 @@ import AppIntents
 import CoreSpotlight
 import VisorKit
 
-/// An entity Spotlight indexes and Siri names, read from a `SearchItem`.
 nonisolated protocol SearchEntity: IndexedEntity where ID == String {
   var item: SearchItem { get }
-  /// The line under the title.
   var subtitle: String { get }
   static var symbol: String { get }
 
@@ -33,7 +31,6 @@ nonisolated extension SearchEntity {
   }
 }
 
-/// A ticket, chat or task: what "How's TEST-428 doing?" and "Approve TEST-428" name.
 nonisolated struct ConversationEntity: SearchEntity {
   static let typeDisplayRepresentation = TypeDisplayRepresentation(
     name: "Visor conversation", numericFormat: "\(placeholder: .int) Visor conversations",
@@ -75,7 +72,6 @@ nonisolated struct ConversationQuery: EntityStringQuery, IndexedEntityQuery {
   }
 }
 
-/// A pull request a conversation links, which opens on GitHub's screen.
 nonisolated struct PullRequestEntity: SearchEntity {
   static let typeDisplayRepresentation = TypeDisplayRepresentation(
     name: "Visor pull request", numericFormat: "\(placeholder: .int) Visor pull requests")
@@ -107,7 +103,6 @@ nonisolated struct PullRequestQuery: IndexedEntityQuery {
   }
 }
 
-/// One of the owner's open todos, which opens Todos.
 nonisolated struct TodoEntity: SearchEntity {
   static let typeDisplayRepresentation = TypeDisplayRepresentation(
     name: "Visor todo", numericFormat: "\(placeholder: .int) Visor todos")

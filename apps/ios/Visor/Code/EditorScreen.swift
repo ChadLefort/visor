@@ -1,9 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A file in the web app's editor, under the app's own bar: Find file, Search and Comments there, and
-/// Comment, Explain, Fix and Definition floating over the code while something is selected. Comments
-/// open in the app's own sheets.
 struct EditorScreen: View {
   @Environment(AppModel.self) private var app
   let folder: CodeFolder
@@ -83,7 +80,6 @@ struct EditorScreen: View {
 
             Divider()
 
-            // The same actions on the cursor's line when nothing is selected.
             ForEach([EditorCommand.comment, .explain, .fix, .definition, .save], id: \.self) { command in
               Button(command.title, systemImage: command.symbol) { editor.run(command) }
             }
@@ -91,7 +87,6 @@ struct EditorScreen: View {
             Divider()
           }
 
-          // The app's own plain view, for a Visor whose editor can't be hosted yet.
           NavigationLink(value: Route.file(folder, path)) {
             Label("Plain view", systemImage: "doc.plaintext")
           }
@@ -115,8 +110,6 @@ struct EditorScreen: View {
   }
 }
 
-/// The title, as a menu of the open files in place of the page's tab row: the one showing is checked,
-/// a pick shows another, and Close closes one or the rest.
 private struct OpenFilesMenu: View {
   let editor: EditorBridge
 

@@ -2,8 +2,6 @@ import SwiftUI
 import TerminalCore
 import VisorKit
 
-/// What the terminal's bar holds, besides the keyboard key at its right end, in the order the owner
-/// sorts it in Settings. The first sits at the left end; the rest scroll between the two ends.
 enum KeyBarItem: String, CaseIterable, Identifiable {
   case pad, composer, panes, snippets, control, alt, escape, tab, shiftTab, clipboard, dictation
 
@@ -39,9 +37,6 @@ enum KeyBarItem: String, CaseIterable, Identifiable {
   static func saved(_ items: [KeyBarItem]) -> String { items.map(\.rawValue).joined(separator: ",") }
 }
 
-/// The terminal's bar, on the keyboard while it's up and at the foot of the screen while it's down:
-/// the owner's items in their order, the first as a circle at the left end and the rest scrolling,
-/// and the keyboard itself as a circle at the right end.
 struct TerminalBar: View {
   let host: TerminalHost
   @Binding var showsPad: Bool
@@ -122,12 +117,10 @@ struct TerminalBar: View {
   }
 }
 
-/// A circle at an end of the bar, or a rounded key between them.
 private func keyShape(_ round: Bool) -> AnyShape {
   round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 9))
 }
 
-/// The side of a circle at an end of the bar, and the height of a key between them.
 private let endSize: CGFloat = 38
 private let keyHeight: CGFloat = 32
 
@@ -179,7 +172,6 @@ private nonisolated struct PanesShape: Shape {
   }
 }
 
-/// An item's mark in the Settings sort list: its symbol, the Panes mark, or the key's own text.
 struct KeyBarGlyph: View {
   let item: KeyBarItem
 
@@ -222,7 +214,6 @@ private struct TextKey: View {
   }
 }
 
-/// Ctrl or Alt: a tap holds it for the next key, a long press locks it until it's tapped again.
 private struct StickyKey: View {
   let title: String
   let label: String

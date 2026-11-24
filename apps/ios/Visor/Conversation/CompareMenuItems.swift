@@ -1,12 +1,9 @@
 import SwiftUI
 import VisorKit
 
-/// The Changes page's comparisons as the page reports them, with the commit it's compared against
-/// among them, and a way to pick another commit.
 struct CompareMenuItems: View {
   let changes: DiffChangesReport
   let compare: (String) -> Void
-  /// Whether the branch is known, which the commits to pick from are this one's.
   let canPickCommit: Bool
   let pickCommit: () -> Void
 
