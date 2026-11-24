@@ -28,6 +28,9 @@ Prove every fix with `bun run bench --compare` against the baseline.
 
 Agree on scope before starting each one.
 
+- **Git staging and conflict polish.** Stage single hunks, and run a conflict's Continue and "Ask Visor to resolve" end to end. Visor isn't meant to be a full Git client, so only if it earns its place.
+- **"Against a commit" on a detached HEAD.** The phone's commit picker lists HEAD with main and its upstream, since the server's focus only takes named refs.
+
 ### Agent VMs: Boxery and DevVM
 
 [Agent VMs with Boxery](experiments/boxery.md): not for coding isolation. Boxery fits parallel desktop work, on a Mac with room for a VM. Try it when a real task needs a GUI the Chrome tools can't drive.

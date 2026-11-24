@@ -84,8 +84,25 @@ struct Wordmark: View {
   }
 }
 
+/// A switch over a large-title list, like Work's filter, as the list's first row: it moves with the
+/// title when the list is pulled to refresh, and scrolls away under the bar with it. A pinned bar
+/// stays put while a large title moves, so the title would land under it.
+struct ListSwitch<Content: View>: View {
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    Section {
+      content
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+    }
+  }
+}
+
 extension View {
-  /// A bar pinned to a scrolling screen's edge, like a switch between what it lists or a row of
+  /// A bar pinned to a scrolling screen's edge, on a screen with an inline title (a large-title list
+  /// uses `ListSwitch`), like a switch between what it lists or a row of
   /// actions: what scrolls under it fades behind the system's scroll-edge blur, as under the
   /// navigation bar, so nothing shows through its controls or runs into them.
   /// A control like a segmented switch sits plainly on the bar, as the system draws it, inset from

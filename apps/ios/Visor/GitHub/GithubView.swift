@@ -18,6 +18,14 @@ struct GithubView: View {
 
   var body: some View {
     List {
+      ListSwitch {
+        Picker("List", selection: $tab) {
+          ForEach(Tab.allCases, id: \.self) { tab in Text(label(tab)).tag(tab) }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("github-tabs")
+      }
+
       if tab == .actions ? runsRead.loading : pullsRead.loading {
         Section {
           RepositoryHeading(name: "visor/app", count: 5).ghost()
@@ -55,13 +63,6 @@ struct GithubView: View {
           }
         }
       }
-    }
-    .pinnedBar(.top) {
-      Picker("List", selection: $tab) {
-        ForEach(Tab.allCases, id: \.self) { tab in Text(label(tab)).tag(tab) }
-      }
-      .pickerStyle(.segmented)
-      .accessibilityIdentifier("github-tabs")
     }
     .listScreen()
     .navigationTitle("GitHub")
