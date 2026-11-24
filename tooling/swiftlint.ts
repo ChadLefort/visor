@@ -2,7 +2,9 @@
 // lists for it. Each checkout fetches it once into its git-ignored .cache folder; nothing installs it.
 import { existsSync, mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
+
+import { z } from 'zod';
 
 import { ROOT } from './repo';
 import { IOS, xcodeEnv } from './xcode';
@@ -51,7 +53,7 @@ export const fetchSwiftLint = async () => {
   return BINARY;
 };
 
-const swiftlint = async (args: string[]) => {
+const swiftlint = async (args: string[], stdout: 'inherit' | 'pipe' = 'inherit') => {
   let binary: string;
 
   try {
@@ -62,26 +64,81 @@ const swiftlint = async (args: string[]) => {
     );
     console.error(`Run ${FETCH_SWIFTLINT} to fetch it again.`);
 
-    return 1;
+    return undefined;
   }
 
-  const ran = Bun.spawnSync([binary, ...args, '--strict', '--quiet', '--config', CONFIG], {
+  return Bun.spawnSync([binary, ...args, '--strict', '--quiet', '--config', CONFIG], {
     cwd: ROOT,
     env: xcodeEnv(),
-    stdout: 'inherit',
+    stdout,
     stderr: 'inherit',
   });
-
-  return ran.exitCode ?? 1;
 };
 
 /** Lints `files` with the rules in apps/ios/.swiftlint.yml. */
-export const lintSwift = (files: string[]) => swiftlint(['lint', ...files]);
+export const lintSwift = async (files: string[]) =>
+  (await swiftlint(['lint', ...files]))?.exitCode ?? 1;
+
+const readJson = (text: string): unknown => {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+};
+
+const Findings = z.array(
+  z.object({
+    file: z.string(),
+    line: z.number(),
+    character: z.number().nullable(),
+    reason: z.string(),
+  }),
+);
+
+/** One module's Swift files, by absolute path, and a log of the compiler call that built them. */
+export type AnalyzedModule = { files: string[]; log: string };
 
 /**
- * Runs the analyzer rule for unused declarations over `files`. They need each file's
- * compiler arguments, which SwiftLint reads from `log`: a full, verbose build's output. The log
- * names files by absolute path, and SwiftLint skips any it can't match there without a word.
+ * Runs the analyzer rule for unused declarations over each module. It needs each file's compiler
+ * arguments, which SwiftLint reads from the module's log, and it skips any file it can't match there
+ * without a word. A file built into several modules, like Shared's, has an unused declaration only
+ * when every one of them reports it, since each module uses its own part of the file.
  */
-export const analyzeSwift = (files: string[], log: string) =>
-  swiftlint(['analyze', '--compiler-log-path', log, ...files.map((file) => join(ROOT, file))]);
+export const analyzeSwift = async (modules: AnalyzedModule[]) => {
+  const builtInto = new Map<string, number>();
+  const reported = new Map<string, number>();
+
+  for (const { files, log } of modules) {
+    for (const file of files) builtInto.set(file, (builtInto.get(file) ?? 0) + 1);
+
+    const ran = await swiftlint(
+      ['analyze', '--reporter', 'json', '--compiler-log-path', log, ...files],
+      'pipe',
+    );
+
+    if (!ran) return 1;
+
+    const findings = Findings.safeParse(readJson(ran.stdout?.toString() ?? ''));
+
+    if (!findings.success) {
+      console.log(`SwiftLint's analyzer failed for ${log}.`);
+
+      return 1;
+    }
+
+    for (const { file, line, character, reason } of findings.data) {
+      const finding = `${relative(ROOT, file)}:${line}:${character ?? 1}: error: ${reason}`;
+
+      reported.set(finding, (reported.get(finding) ?? 0) + 1);
+    }
+  }
+
+  const unused = [...reported].filter(
+    ([finding, count]) => count === builtInto.get(`${ROOT}/${finding.split(':')[0]}`),
+  );
+
+  for (const [finding] of unused) console.log(finding);
+
+  return unused.length ? 1 : 0;
+};

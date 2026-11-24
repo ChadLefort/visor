@@ -117,26 +117,124 @@ const testPackage = async (path: string) => {
 
     await Bun.write(`${scratch}/build.log`, log);
 
+    const files = (await swiftFiles([path])).map((file) => join(ROOT, file));
+
     return (
       run(['xcrun', 'swift', 'test', '--skip-build', ...build]) ||
-      (await analyzeSwift(await swiftFiles([path]), `${scratch}/build.log`))
+      (await analyzeSwift([{ files, log: `${scratch}/build.log` }]))
     );
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
 };
 
-// VisorKit's and the terminal's tests run on this Mac; the app's own build is Xcode's.
+// The app's targets with Swift of their own. VisorKit and the terminal package are analyzed with
+// their tests.
+const APP_MODULES = ['Visor', 'VisorWidgets', 'VisorShare', 'VisorUITests', 'VisorSnapshotTests'];
+
+// The UI tests are in the Visor scheme and the snapshot tests in their own. libghostty-vt is built
+// for arm64 alone, and nothing here runs, so it builds for any arm64 simulator, unsigned.
+const buildApp = (scheme: string, derived: string) => {
+  const built = Bun.spawnSync(
+    [
+      'xcodebuild',
+      'build-for-testing',
+      '-project',
+      `${IOS}/Visor.xcodeproj`,
+      '-scheme',
+      scheme,
+      '-destination',
+      'generic/platform=iOS Simulator',
+      '-derivedDataPath',
+      derived,
+      '-onlyUsePackageVersionsFromResolvedFile',
+      'ARCHS=arm64',
+      'CODE_SIGNING_ALLOWED=NO',
+    ],
+    { cwd: ROOT, env, stdout: 'pipe', stderr: 'pipe' },
+  );
+
+  return { exitCode: built.exitCode ?? 1, log: `${built.stdout}\n${built.stderr}` };
+};
+
+/**
+ * Builds the app and every target of it from scratch, failing on a warning, since the compiler lets
+ * some concurrency ones through its warnings-as-errors, then runs SwiftLint's analyzer over each
+ * module with the compiler call Xcode logged for it.
+ */
+const testApp = async () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'visor-ios-'));
+
+  try {
+    let log = '';
+
+    for (const scheme of ['Visor', 'VisorSnapshots']) {
+      const built = buildApp(scheme, `${scratch}/derived`);
+
+      log += built.log;
+
+      if (built.exitCode !== 0) {
+        const lines = built.log.split('\n');
+        const diagnostics = lines.filter((line) => compilerOutput.test(Bun.stripANSI(line)));
+
+        console.log((diagnostics.length ? diagnostics : lines.slice(-30)).join('\n'));
+        console.log(`The ${scheme} scheme didn't build.`);
+
+        return built.exitCode;
+      }
+    }
+
+    const warnings = appWarnings(log);
+
+    if (warnings.length) {
+      console.log(warnings.join('\n'));
+      console.log('The app built with warnings, which count as errors.');
+
+      return 1;
+    }
+
+    return await analyzeSwift(
+      await Promise.all(APP_MODULES.map((name) => appModule(name, log, scratch))),
+    );
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+};
+
+/** A module's Swift files and its compiler call, which names them in a file list beside the build. */
+const appModule = async (name: string, log: string, scratch: string) => {
+  const call = log
+    .split('\n')
+    .find(
+      (line) => line.includes('builtin-SwiftDriver') && line.includes(` -module-name ${name} `),
+    );
+
+  const list = call?.match(/ @(\S+\.SwiftFileList)/)?.[1];
+
+  if (!call || !list) throw new Error(`The build logged no compiler call for ${name}.`);
+
+  const files = (await Bun.file(list).text())
+    .split('\n')
+    .filter((file) => file.startsWith(`${ROOT}/${IOS}/`));
+
+  await Bun.write(`${scratch}/${name}.log`, `${call}\n`);
+
+  return { files, log: `${scratch}/${name}.log` };
+};
+
+// VisorKit's and the terminal's tests run on this Mac, then the app builds for a simulator.
 const test = async () => {
   const kit = await testPackage(`${IOS}/VisorKit`);
 
   if (!existsSync(`${ROOT}/${GHOSTTY}/ghostty-vt.xcframework`)) {
-    console.log(`${GHOSTTY} ${SKIPPED} run bun run ios:ghostty to build libghostty-vt first.`);
+    console.log(
+      `${GHOSTTY} and the app ${SKIPPED} run bun run ios:ghostty to build libghostty-vt first.`,
+    );
 
     return kit;
   }
 
-  return kit || (await testPackage(GHOSTTY));
+  return kit || (await testPackage(GHOSTTY)) || (await testApp());
 };
 
 const [command, mode] = process.argv.slice(2);
