@@ -90,9 +90,9 @@ public struct SpeechVoice: Decodable, Sendable, Hashable, Identifiable {
   public let description: String
 }
 
-/// Whose avatar route serves a person's photo.
+/// Whose avatar route serves a person's photo. Git's pictures come as the path to load.
 public enum AvatarSource: String, Sendable {
-  case jira, github
+  case jira, github, git
 }
 
 extension VisorClient {
@@ -125,6 +125,6 @@ extension VisorClient {
 
   /// Where the server serves a person's photo from Jira or GitHub, through the signed-in session.
   public static func avatarPath(_ source: AvatarSource, _ photo: String) -> String {
-    path("/api/\(source.rawValue)/avatar", ["u": photo])
+    source == .git ? photo : path("/api/\(source.rawValue)/avatar", ["u": photo])
   }
 }

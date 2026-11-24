@@ -20,7 +20,7 @@ final class GitModel {
   /// What the history searches for and narrows to; changing it reads the history again.
   private(set) var filters: GitHistoryFilters
   /// The authors picked, by name for their chips.
-  private(set) var authors: [GitAuthor] = []
+  private(set) var authors: [GitPerson] = []
   /// What the search found, and which of its matches is current.
   private(set) var found: GitGraphSearch?
   private(set) var matchIndex = 0
@@ -158,7 +158,7 @@ final class GitModel {
   }
 
   /// Picks or drops an author to show.
-  func toggle(author: GitAuthor, _ client: VisorClient?) async {
+  func toggle(author: GitPerson, _ client: VisorClient?) async {
     authors = authors.contains(author) ? authors.filter { $0 != author } : authors + [author]
     filters.authors = authors.map(\.email)
     await reloadHistory(client)

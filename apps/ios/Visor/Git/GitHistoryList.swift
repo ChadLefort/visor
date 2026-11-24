@@ -119,6 +119,7 @@ struct GitHistoryRow: View {
           if pills.count > 2 {
             Text("+\(pills.count - 2)").font(.mono(10)).foregroundStyle(Palette.dim)
           }
+          GitAuthorAvatar(author: row.author, size: 16)
           Text(byline).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
         }
       }

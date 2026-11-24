@@ -78,6 +78,8 @@ struct PersonPhoto: View {
   let photo: String?
   let source: AvatarSource
   var size: CGFloat = 24
+  /// The theme colour the server gave their monogram, instead of one worked out from their name.
+  var tone: String?
   @State private var image: UIImage?
 
   private static let cache = NSCache<NSString, UIImage>()
@@ -106,6 +108,8 @@ struct PersonPhoto: View {
 
   // A steady colour per person, so the same initials always read the same.
   private var tint: Color {
+    if let tone { return Palette.named(tone) }
+
     let tints = [Palette.blue, Palette.yellow, Palette.orange, Palette.green, Palette.purple]
 
     return tints[abs(name.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }) % tints.count]

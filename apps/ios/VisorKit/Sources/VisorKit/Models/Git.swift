@@ -62,9 +62,15 @@ public struct GitStatus: Decodable, Sendable, Hashable {
   public let agents: [String]
 }
 
-public struct GitPerson: Decodable, Sendable, Hashable {
+/// A commit's author as the server draws them: the path of their picture on this Visor, once it has
+/// found one, and the theme colour of their monogram until it loads or without one.
+public struct GitPerson: Decodable, Sendable, Hashable, Identifiable {
   public let name: String
   public let email: String
+  public let avatar: String?
+  public let tone: String
+
+  public var id: String { email }
 }
 
 /// A label on a commit: head, branch, remote or tag, `current` marking the checked-out branch.
@@ -145,17 +151,9 @@ public struct GitRefsPage: Decodable, Sendable, Hashable {
   public let cursor: String?
 }
 
-/// Someone who authored commits on any branch, remote branch or tag, and how many.
-public struct GitAuthor: Decodable, Sendable, Hashable, Identifiable {
-  public let name: String
-  public let email: String
-  public let commits: Int
-
-  public var id: String { email }
-}
-
+/// Everyone who authored commits on any branch, remote branch or tag, latest commit first.
 public struct GitAuthorsPage: Decodable, Sendable, Hashable {
-  public let authors: [GitAuthor]
+  public let authors: [GitPerson]
   public let cursor: String?
 }
 
@@ -383,7 +381,7 @@ extension VisorClient {
         + (cursor.map { [("cursor", $0)] } ?? []))
   }
 
-  /// A page of the authors whose name or email holds `query`, most commits first.
+  /// A page of the authors whose name or email holds `query`, latest commit first.
   public func gitAuthors(_ target: GitTarget, query: String = "", cursor: String? = nil) async throws -> GitAuthorsPage
   {
     try await git(\.authors, target, [("query", query)] + (cursor.map { [("cursor", $0)] } ?? []))

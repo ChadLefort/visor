@@ -111,12 +111,15 @@ private func raw() throws -> JSONValue { try sharedFixture(fixturePath) }
   #expect(Set(graphs.author.rows.map(\.author.email)).count == 1)
 }
 
-@Test func readsTheAuthorsMostCommitsFirst() throws {
+@Test func readsEachAuthorWithTheirPictureAndMonogramColour() throws {
   let authors = try cases().authors.authors
 
   #expect(!authors.isEmpty)
-  #expect(authors.map(\.commits) == authors.map(\.commits).sorted(by: >))
   #expect(Set(authors.map(\.email)).count == authors.count)
+  #expect(authors.contains { $0.avatar?.hasPrefix("/api/git/avatar/") == true })
+  #expect(authors.contains { $0.avatar == nil })
+  #expect(authors.allSatisfy { !$0.tone.isEmpty })
+  #expect(try cases().graph.rows.contains { $0.author.avatar != nil })
 }
 
 @Test func asksTheServerForASearchAuthorsAndFocus() {

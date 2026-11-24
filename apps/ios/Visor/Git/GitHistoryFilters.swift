@@ -71,7 +71,7 @@ struct GitFilterChips: View {
         }
 
         ForEach(git.authors) { author in
-          chip("Author", author.name) { await git.toggle(author: author, client) }
+          chip("Author", author.name, avatar: author) { await git.toggle(author: author, client) }
         }
       }
       .font(.caption)
@@ -79,12 +79,15 @@ struct GitFilterChips: View {
     .scrollIndicators(.hidden)
   }
 
-  private func chip(_ kind: String, _ name: String, remove: @escaping () async -> Void) -> some View {
+  private func chip(
+    _ kind: String, _ name: String, avatar: GitPerson? = nil, remove: @escaping () async -> Void
+  ) -> some View {
     Button {
       Task { await remove() }
     } label: {
       HStack(spacing: 4) {
         Text(kind).foregroundStyle(Palette.dim)
+        if let avatar { GitAuthorAvatar(author: avatar, size: 16) }
         Text(name).font(.mono(11)).lineLimit(1).truncationMode(.middle)
         Image(systemName: "xmark").font(.caption2)
       }
@@ -94,14 +97,14 @@ struct GitFilterChips: View {
   }
 }
 
-/// Everyone who authored commits here, most first, searched and paged by the server, to show only
+/// Everyone who authored commits here, latest first, searched and paged by the server, to show only
 /// some of them.
 struct GitAuthorsSheet: View {
   let git: GitModel
   let client: VisorClient?
   @Environment(\.dismiss) private var dismiss
   @State private var query = ""
-  @State private var authors: [GitAuthor] = []
+  @State private var authors: [GitPerson] = []
   @State private var cursor: String?
   @State private var ended = false
 
@@ -111,14 +114,15 @@ struct GitAuthorsSheet: View {
         Button {
           Task { await git.toggle(author: author, client) }
         } label: {
-          HStack {
+          HStack(spacing: 10) {
+            GitAuthorAvatar(author: author, size: 28)
+
             VStack(alignment: .leading, spacing: 2) {
               Text(author.name).foregroundStyle(Palette.text)
-              Text(author.email).font(.caption).foregroundStyle(Palette.muted)
+              Text(author.email).font(.caption).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.tail)
             }
 
             Spacer()
-            Text("\(author.commits)").font(.mono(12)).foregroundStyle(Palette.dim)
 
             if git.authors.contains(author) { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
           }
