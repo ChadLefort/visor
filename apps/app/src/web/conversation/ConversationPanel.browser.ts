@@ -95,7 +95,7 @@ const leave = async (page: Page) => {
   await page.keyboard.press('Escape');
 };
 
-test('Space g g opens the panel on Changes, and keeps it open; remapped, only its new keys do', async ({
+test('Space g g shows the panel on Changes, or moves it there from Details; remapped, only its new keys do', async ({
   page,
   openFixture,
 }) => {

@@ -242,11 +242,26 @@ const KEY_ACTIONS = {
     page: 'outside-code',
     runs: 'app.terminal',
   },
-  // Opens rather than toggles: a chat's panel on Changes, Code's Git, or elsewhere Code with Git.
+  // Toggles a chat's panel on Changes, Code's Git or the Git window's; elsewhere opens Code with Git.
   'leader.diff': {
     group: 'leader',
-    label: 'Open Git',
+    label: 'Toggle Git',
     keys: ['Space g g'],
+    chain: 'Git',
+  },
+  // Shows Git on History, wherever it can show, and goes to its commits.
+  'leader.git-history': {
+    group: 'leader',
+    label: 'Git history',
+    keys: ['Space g l'],
+    chain: 'Git',
+  },
+  // Wherever Git can show, beside Code's splits too: shows it if it's hidden, then goes there.
+  'leader.go-git': {
+    group: 'leader',
+    label: 'Go to Git',
+    keys: ['Space w g'],
+    chain: 'Windows',
   },
   'leader.details': {
     group: 'leader',

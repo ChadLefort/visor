@@ -65,6 +65,7 @@
     "./useCopy": "./src/useCopy.ts",
     "./useIsMobile": "./src/useIsMobile.ts",
     "./vim/KeyGroupIcon": "./src/vim/KeyGroupIcon.tsx",
+    "./vim/pending-jump": "./src/vim/pending-jump.ts",
     "./vim/VimMode": "./src/vim/VimMode.tsx",
     "./vim/WhichKey": "./src/vim/WhichKey.tsx",
     "./vim/assets/vim.css": "./src/vim/assets/vim.css",

@@ -12,8 +12,8 @@ export type Command = {
   /** The keymap action whose keys run it. */
   keys?: KeyAction;
   leader?: LeaderAction;
-  /** The command this stands in for while it's mounted, in the palette and on its keys. */
-  replaces?: string;
+  /** The commands this stands in for while it's mounted, in the palette and on its keys. */
+  replaces?: string | readonly string[];
   /** Left out of the palette, like a pane jump, which has nowhere to land while the palette is open. */
   palette?: false;
   run: () => void;
@@ -23,8 +23,10 @@ const commands = new Map<string, Command>();
 // What's listed, which changes only when a command mounts, unmounts or is renamed.
 const listed = createStore<{ commands: Command[] }>()(() => ({ commands: [] }));
 
+const replacedBy = ({ replaces }: Command) => [replaces ?? []].flat();
+
 export const withoutReplaced = (all: Command[]) => {
-  const replaced = new Set(all.map(({ replaces }) => replaces));
+  const replaced = new Set(all.flatMap(replacedBy));
 
   return all.filter(({ id }) => !replaced.has(id));
 };
@@ -70,7 +72,7 @@ export const useRegisteredCommands = () => useStore(listed, (state) => state.com
 
 // A command standing in for this one runs instead, as it does for its keys.
 export const runCommand = (id: string) => {
-  const command = available().find((item) => item.id === id || item.replaces === id);
+  const command = available().find((item) => item.id === id || replacedBy(item).includes(id));
 
   command?.run();
 

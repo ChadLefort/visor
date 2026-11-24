@@ -39,6 +39,7 @@
     "./open-in/useEditorLaunch": "./src/open-in/useEditorLaunch.ts",
     "./queries": "./src/queries.ts",
     "./settings/store": "./src/settings/store.ts",
+    "./git-jump": "./src/git-jump.ts",
     "./tab-commands": "./src/tab-commands.ts",
     "./tree/FileTypeIcon": "./src/tree/FileTypeIcon.tsx",
     "./tree/tree-css": "./src/tree/tree-css.ts",

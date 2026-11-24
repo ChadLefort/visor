@@ -1,5 +1,6 @@
 import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git';
 import { Button, IconButton } from '@visor/ui/controls';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GitCommitHorizontal, List, ListTree } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { useStore } from 'zustand';
@@ -36,7 +37,7 @@ export const ChangesBar: FC<{ leading?: ReactNode }> = ({ leading }) => {
   const { layout } = useStore(changesLayout);
 
   return (
-    <div className="git-changes-bar">
+    <div className="git-changes-bar" role="toolbar" aria-label="Changes view">
       {leading}
       <LayoutToggle layout={layout} />
     </div>
@@ -95,7 +96,7 @@ export const ScopeChanges: FC<ScopeChangesProps> = ({ compared, files, onOpen })
   if (!files.length) return <NoChanges>Nothing differs, {compared.toLowerCase()}.</NoChanges>;
 
   return (
-    <div className="git-changes" data-layout={layout}>
+    <div className="git-changes" data-layout={layout} {...{ [VIM.pane]: true }}>
       {layout === 'tree' ? (
         <ChangeTree
           key={files.map((file) => file.path).join('\n')}
@@ -131,7 +132,7 @@ export const ChangesTab: FC<ChangesTabProps> = ({ status, run, onOpen, onHistory
     );
 
   return (
-    <div className="git-changes" data-layout={layout}>
+    <div className="git-changes" data-layout={layout} {...{ [VIM.pane]: true }}>
       {layout === 'tree' ? (
         <ChangeTree
           key={[...paths('staged'), '|', ...paths('unstaged')].join('\n')}

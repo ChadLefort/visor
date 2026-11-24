@@ -204,11 +204,17 @@ const pressTarget = (event: KeyboardEvent) => {
     : undefined;
 };
 
-// Editors with all their own Vim keys opt out, even from inside a shadow root.
-const inVimScope = (event: KeyboardEvent) =>
-  event
+// Editors with all their own Vim keys opt out, even from inside a shadow root, unless the nearest
+// scope is one marked off, an area in such a view that moves as the page does, like Git beside Code.
+const inVimScope = (event: KeyboardEvent) => {
+  const scope = event
     .composedPath()
-    .some((node) => node instanceof Element && node.hasAttribute(VIM_ATTRIBUTE.scope));
+    .find(
+      (node): node is Element => node instanceof Element && node.hasAttribute(VIM_ATTRIBUTE.scope),
+    );
+
+  return Boolean(scope && scope.getAttribute(VIM_ATTRIBUTE.scope) !== 'off');
+};
 
 // A view that owns its keys keeps them, apart from the pane keys out of a screen that takes every
 // other key, like a device's, and H and L outside an editor's fields, which pick a tab or go back.

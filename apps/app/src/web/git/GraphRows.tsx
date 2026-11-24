@@ -4,6 +4,7 @@ import { errorText } from '@visor/ui/api';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GripVertical } from 'lucide-react';
 import {
   type CSSProperties,
@@ -341,6 +342,8 @@ type GraphRowsProps = {
   focus?: GraphFocus;
   /** Opens the chat a Code folder's Ask Visor started; a chat's own answers in place. */
   onAsked?: (key: string) => void;
+  /** Marks the rows as where a Space key lands, like Space g l on a panel's history. */
+  paneJump?: Record<string, string>;
 };
 
 // What rows and labels share: the checkout's status, what's being dragged, and the popover.
@@ -417,7 +420,7 @@ export const GraphRows: FC<GraphRowsProps> = ({
     <GraphContext value={context.graph}>
       <div
         className="git-graph"
-        data-variant={variant}
+        {...{ 'data-variant': variant, [VIM.pane]: true, ...props.paneJump }}
         style={{ '--git-graph-width': `${lanes * LANE_WIDTH}px` } as CSSProperties}
       >
         {variant === 'table' && <GraphColumns />}

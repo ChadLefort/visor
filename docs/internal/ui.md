@@ -54,14 +54,15 @@ With Vim on, one capture-phase handler (`apps/app/src/web/vim/useVimNavigation.t
 - Always: `aside`, `#main-content` and `data-vim-pane`.
 - By structure: `main`, `nav`, `header`, `footer`, `[role="toolbar"]`, `[role="region"]`, and a `section` or `article` with an `h1` to `h3` or `aria-labelledby`.
 - In a dialog: standalone tab lists, listboxes, grids and trees. An open dialog's panes are the only ones.
+- A dialog marked `data-vim-window`, like the Git window, is a window of its own: its panes dim as the page's do, and it takes the leader keys and which-key.
 - Never inside a marked pane, `data-vim-list`, control, scroll or scope view, widget, `article` or `li`.
 
 Moves start in the innermost pane holding focus. A pane that holds others is their frame and lands only on its own content. Menus and listboxes in non-modal popovers keep every key.
 
 ### Keys
 
-- `Ctrl+H/J/K/L` move to the nearest pane by layout, even one scrolled off screen, and land where focus last was or on `data-vim-pane-focus`.
-- `Space w` and a letter jump to an area registered with `usePaneJump` (`apps/app/src/web/vim/usePaneJump.ts`); Code keeps `Space w` for its splits. The landed pane is marked `data-vim-landed` and the rest dims until the next input (`liftPane` in `packages/ui/src/vim/regions.ts`).
+- `Ctrl+H/J/K/L` move to the nearest pane by layout, even one scrolled off screen, and land where focus last was or on `data-vim-pane-focus`. A pane in parts is as near as its nearest part.
+- `Space w` and a letter jump to an area registered with `usePaneJump` (`apps/app/src/web/vim/usePaneJump.ts`); Code keeps `Space w` for its splits, apart from `Space w g` for Git. A command the jump `replaces` can show a hidden area first and call `jumpOnceShown`, and the jump lands once the area mounts. The landed pane is marked `data-vim-landed` and the rest dims until the next input (`liftPane` in `packages/ui/src/vim/regions.ts`).
 - Inside a pane, `j`/`k` move through rows, `h`/`l` through controls, `gg`/`G` to the ends and `{`/`}` between sections. Enter presses. Space starts the leader on buttons, links, tabs and rows, and keeps its meaning on checkboxes, switches, radios, sliders and options. `H`/`L` switch tabs, or go back and forward when there are none.
 - Vim text boxes and one-line fields take pane keys in normal mode. A picker prompt keeps `Ctrl+J`/`Ctrl+K` for its results unless it's a pane of its own. A focused `data-vim-scope` view gets every key but the pane keys.
 - The shared `Input` gives one-line fields picker-style Vim through `useTextFieldVim`. Esc or `insert.leave` (`jj` by default) enters normal mode and sets `data-vim="normal"`. Fields where Esc closes something (in a dialog or popover, a combo box, a scope view) skip it. Pass `vim={false}` when keys mean something else.
@@ -76,7 +77,7 @@ Use these only when structure can't say it:
 - `data-vim-list` and `data-vim-item` mark rows; `data-vim-list="controls"` makes a list's controls its rows. Grids, listboxes, trees and menus count without marking.
 - `data-vim-stop` marks a control between rows, like Show more; `data-vim-section` a section's heading toggle. Leave icon buttons in rows unmarked.
 - `data-vim-columns` and `data-vim-column` mark lanes; `data-vim-tabs` marks links or buttons that act as tabs.
-- `data-vim-scroll` marks a view that scrolls itself; `data-vim-scope` a view that owns all its keys, like the editor.
+- `data-vim-scroll` marks a view that scrolls itself; `data-vim-scope` a view that owns all its keys, like the editor. `data-vim-scope="off"` returns an area inside one to the page's keys, like Git beside Code.
 
 ### New pages and sections
 

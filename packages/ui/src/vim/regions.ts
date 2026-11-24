@@ -70,9 +70,10 @@ const usable = (element: HTMLElement) =>
 
 /**
  * One area to move between: an element, or several sharing a data-vim-pane name that read as one,
- * like a conversation's header rows. `key`, the first, remembers what had focus there.
+ * like a conversation's header rows. `key`, the first, remembers what had focus there. `box` spans
+ * the parts, which `parts` keeps apart: a move reaches the nearest one.
  */
-type Pane = { key: HTMLElement; elements: HTMLElement[]; box: Box };
+type Pane = { key: HTMLElement; elements: HTMLElement[]; box: Box; parts: Box[] };
 
 const paneFocus = new WeakMap<HTMLElement, HTMLElement>();
 let lastMove: { from: HTMLElement; to: HTMLElement; direction: PaneDirection } | undefined;
@@ -254,7 +255,7 @@ const panesOnScreen = (dialog: HTMLElement | null) => {
     const boxes = group.flatMap((element) => onScreen(element) ?? []);
     const [key] = group;
 
-    return key && boxes.length ? [{ key, elements: group, box: union(boxes) }] : [];
+    return key && boxes.length ? [{ key, elements: group, box: union(boxes), parts: boxes }] : [];
   });
 };
 
@@ -316,16 +317,30 @@ const paneBack = (origin: Pane, ahead: readonly Pane[], direction: PaneDirection
 };
 
 // The panes a move from origin can land on, best first.
-const moveCandidates = ({ panes, frames, origin, bounds, point, direction, anywhere }: Move) => {
+const moveCandidates = (move: Move) => {
+  const { panes, frames, origin, bounds, point, direction } = move;
+
   const ahead = panes.flatMap((pane) => {
     if (pane === origin) return [];
 
-    const distance = paneDistance(bounds, pane.box, direction, {
+    const reach = {
       nested: holds(pane, origin) || holds(origin, pane),
-      level: !anywhere,
-    });
+      level: !move.anywhere,
+    };
 
-    return distance === undefined ? [] : [{ pane, distance }];
+    // A pane in parts, like a run's header and the conversation's heading, is as near as its
+    // nearest part, rather than the space its parts span.
+    const [nearest] = pane.parts
+      .flatMap((part) => {
+        const distance = paneDistance(bounds, part, direction, reach);
+
+        return distance === undefined
+          ? []
+          : [{ distance, offset: across(part, point ?? bounds, direction) }];
+      })
+      .sort((a, b) => a.distance - b.distance || a.offset - b.offset);
+
+    return nearest ? [{ pane, ...nearest }] : [];
   });
 
   const back = paneBack(
@@ -334,10 +349,10 @@ const moveCandidates = ({ panes, frames, origin, bounds, point, direction, anywh
     direction,
   );
 
-  const candidates = ahead.map(({ pane, distance }) => ({
+  const candidates = ahead.map(({ pane, distance, offset }) => ({
     pane,
     rank: pane === back ? -1 : Math.floor(distance / 16),
-    offset: across(pane.box, point ?? bounds, direction),
+    offset,
   }));
 
   // A page's or dialog's frame comes last, and another frame after a pane it holds as near, like a
@@ -436,8 +451,8 @@ const dim = (elements: readonly HTMLElement[], destination: HTMLElement) => {
   });
 };
 
-// Marks the pane focus landed in, which the panes around it dim for outside a dialog, and tells a Vim
-// field it's there, so it starts in normal mode as a Neovim window does.
+// Marks the pane focus landed in, which the panes around it dim for outside a dialog (a window isn't
+// one), and tells a Vim field it's there, so it starts in normal mode as a Neovim window does.
 const arrive = (pane: Pane, destination: HTMLElement) => {
   drivenFrom = pane.elements.some((element) => element.contains(destination))
     ? undefined
@@ -445,7 +460,7 @@ const arrive = (pane: Pane, destination: HTMLElement) => {
 
   liftPane();
 
-  if (!pane.key.closest(MODAL)) dim(pane.elements, destination);
+  if (!pane.key.closest(KEY_OVERLAY)) dim(pane.elements, destination);
 
   destination.dispatchEvent(new Event('vimpanefocus', { bubbles: true }));
 };

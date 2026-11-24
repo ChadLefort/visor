@@ -20,6 +20,8 @@ export const VIM_ATTRIBUTE = {
   jump: 'data-vim-jump',
   /** On the pane, or part of one, a pane key landed in; the panes around it dim until you act. */
   landed: 'data-vim-landed',
+  /** On a dialog that covers the page as a window of its own, whose panes dim as the page's do. */
+  window: 'data-vim-window',
   /** On the root while a pane has landed, so the dim's rule is skipped the rest of the time. */
   dimmed: 'data-vim-dimmed',
   /** On a pane's own view, like a transcript, while it has the focus a pane key gave it: no ring. */
@@ -32,9 +34,15 @@ export const VIM_ATTRIBUTE = {
   markdownEditor: 'data-markdown-editor',
 } as const;
 
-export const VIM_SELECTOR = Object.fromEntries(
-  Object.entries(VIM_ATTRIBUTE).map(([key, attribute]) => [key, `[${attribute}]`]),
-) as Record<keyof typeof VIM_ATTRIBUTE, string>;
+const SCOPE_OFF = `[${VIM_ATTRIBUTE.scope}="off"]`;
+
+export const VIM_SELECTOR = {
+  ...(Object.fromEntries(
+    Object.entries(VIM_ATTRIBUTE).map(([key, attribute]) => [key, `[${attribute}]`]),
+  ) as Record<keyof typeof VIM_ATTRIBUTE, string>),
+  // A scope marked off is an area inside one that moves as the page does, like Git beside Code.
+  scope: `[${VIM_ATTRIBUTE.scope}]:not(${SCOPE_OFF})`,
+};
 
 // Widgets already move with arrow keys, Home and End.
 export const COLLECTION = ['listbox', 'menu', 'tree', 'grid', 'treegrid', 'tablist', 'radiogroup']
@@ -85,6 +93,10 @@ const OPAQUE = [
   'li',
 ].join(', ');
 
+// Whether something holds an element so nothing in it is a pane, unless a scope marked off is nearer.
+const opaqueAround = (parent: Element | null) =>
+  parent?.closest(`${OPAQUE}, ${SCOPE_OFF}`)?.matches(SCOPE_OFF) === false;
+
 export const PANE_SELECTOR = `${MARKED}, ${VIM_SELECTOR.list}, ${AREA}, ${WIDGET}`;
 
 /**
@@ -102,7 +114,7 @@ export const isVimPane = (element: Element): boolean => {
   if (element.matches(VIM_SELECTOR.list))
     return !parent?.closest(`${MARKED}, ${VIM_SELECTOR.list}`);
 
-  if (!element.matches(`${AREA}, ${WIDGET}`) || parent?.closest(OPAQUE)) return false;
+  if (!element.matches(`${AREA}, ${WIDGET}`) || opaqueAround(parent)) return false;
 
   if (element.matches(AREA)) return true;
 
@@ -129,9 +141,9 @@ export const closestVimPane = (element: Element): HTMLElement | undefined => {
 };
 
 // Dialogs and the menus and listboxes in popovers own their keys; React Aria's modal popovers are
-// dialogs, and non-modal ones carry data-trigger. An inline listbox, like a question's, doesn't.
-export const KEY_OVERLAY =
-  '[role="dialog"], [role="alertdialog"], [data-trigger] [role="menu"], [data-trigger] [role="listbox"]';
+// dialogs, and non-modal ones carry data-trigger. An inline listbox, like a question's, doesn't, nor
+// does a window, which takes the page's keys, its leader keys too.
+export const KEY_OVERLAY = `[role="dialog"]:not(${VIM_SELECTOR.window}), [role="alertdialog"], [data-trigger] [role="menu"], [data-trigger] [role="listbox"]`;
 
 /** Menus and listboxes in non-modal popovers, which keep even the pane keys. */
 export const POPOVER_LIST = '[data-trigger] [role="menu"], [data-trigger] [role="listbox"]';

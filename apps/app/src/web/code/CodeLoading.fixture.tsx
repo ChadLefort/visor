@@ -1,4 +1,10 @@
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { CodeBrowser } from '@visor/editor/browser/CodeBrowser';
 import type { CodeViewSearch } from '@visor/editor/browser/search';
 import { EditorHostContext } from '@visor/editor/host';
@@ -10,7 +16,10 @@ import { Menu } from 'lucide-react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { setVimMode } from '@/web/keys/vim-preference';
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { LeaderKeys } from '@/web/vim/LeaderKeys';
+import { useVimNavigation } from '@/web/vim/useVimNavigation';
 
 import { editorHost, preloadEditorHost } from './editor-host';
 
@@ -27,7 +36,9 @@ const App = () => {
   const [search, setSearch] = useState<CodeViewSearch>(() => {
     const file = new URLSearchParams(location.search).get('file');
 
-    return file ? { file } : {};
+    const git = new URLSearchParams(location.search).has('git') ? { git: 'changes' as const } : {};
+
+    return { ...(file ? { file } : {}), ...git };
   });
 
   const isMobile = useIsMobile();
@@ -64,6 +75,31 @@ const viewport = document.head.appendChild(document.createElement('meta'));
 viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1';
 
+// `?vim` turns on Vim mode with the app's leader and pane keys, and `?git` opens Code's Git.
+const vim = new URLSearchParams(location.search).has('vim');
+
+if (vim) setVimMode(true);
+
+const VimKeys = () => {
+  useVimNavigation();
+
+  return <LeaderKeys />;
+};
+
+// Git beside the code opens a chat it asks Visor in through the router.
+const router = createRouter({
+  routeTree: createRootRoute({
+    component: () => (
+      <>
+        <App />
+        {vim && <VimKeys />}
+      </>
+    ),
+  }),
+  history: createMemoryHistory({ initialEntries: ['/code'] }),
+});
+
+await router.load();
 await preloadEditorHost();
 createRoot(element).render(
   <PreferencesProvider>
@@ -71,7 +107,7 @@ createRoot(element).render(
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <EditorHostContext value={editorHost}>
-        <App />
+        <RouterProvider router={router} />
       </EditorHostContext>
     </QueryClientProvider>
   </PreferencesProvider>,

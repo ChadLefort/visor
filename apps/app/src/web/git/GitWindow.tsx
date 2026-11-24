@@ -1,3 +1,4 @@
+import { OPEN_GIT, SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
 import { conversationsOf } from '@visor/shared/dashboard';
 import { commitScope } from '@visor/shared/diff-scopes';
 import { type DiffScope } from '@visor/shared/types';
@@ -6,7 +7,17 @@ import { Button, IconButton, Modal } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
 import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
 import { useIsMobile } from '@visor/ui/useIsMobile';
-import { Maximize2, Minimize2, PanelRightClose, PanelRightOpen, X } from 'lucide-react';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { jumpOnceShown } from '@visor/ui/vim/pending-jump';
+import {
+  GitBranch,
+  History,
+  Maximize2,
+  Minimize2,
+  PanelRightClose,
+  PanelRightOpen,
+  X,
+} from 'lucide-react';
 import { type CSSProperties, type FC, useState } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import { useStore } from 'zustand';
@@ -18,6 +29,7 @@ import { DEFAULT_SCOPE } from '@/web/diff/scopes';
 import { ToolbarEnd } from '@/web/diff/toolbar-end';
 import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
+import { jumpTo } from '@/web/vim/usePaneJump';
 
 import { ChangeView } from './ChangeView';
 import { ChatGitPanel, type ChatGitView } from './ChatGitPanel';
@@ -140,18 +152,51 @@ const windowPanel = persistedStore<{ shown: boolean }>({
 
 const toggleWindowPanel = () => windowPanel.setState(({ shown }) => ({ shown: !shown }));
 
-// Covering the window, the details key shows and hides Git beside the diff.
-const usePanelToggle = () => {
+type WindowTab = 'changes' | 'history';
+
+// Covering the window, the details key and Space g g show and hide Git beside the diff, and Space w g
+// and Space g l go to it, on History for the latter, showing it first when it's hidden. These stand
+// in for the chat's own behind the window.
+const usePanelCommands = (tab: WindowTab, setTab: (tab: WindowTab) => void) => {
   const shown = useStore(windowPanel, (state) => state.shown);
+  const label = shown ? 'Hide Git' : 'Show Git';
+  const icon = shown ? PanelRightClose : PanelRightOpen;
+
+  const goTo = (leader: 'leader.go-git' | 'leader.git-history', on: WindowTab) => {
+    if (shown && tab === on) return jumpTo(leader);
+
+    jumpOnceShown(leader);
+    setTab(on);
+    windowPanel.setState({ shown: true });
+  };
 
   useCommands([
     {
       id: 'git-window-panel',
-      label: shown ? 'Hide Git' : 'Show Git',
-      icon: shown ? PanelRightClose : PanelRightOpen,
+      label,
+      icon,
       keys: 'app.details',
-      replaces: 'details',
+      leader: 'leader.diff',
+      replaces: ['details', `${OPEN_GIT}-chat`],
       run: toggleWindowPanel,
+    },
+    {
+      id: 'git-window-go-git',
+      label: 'Go to Git',
+      icon: GitBranch,
+      leader: 'leader.go-git',
+      replaces: ['leader.go-git', SHOW_GIT],
+      palette: false,
+      run: () => goTo('leader.go-git', tab),
+    },
+    {
+      id: 'git-window-history',
+      label: 'Git history',
+      icon: History,
+      leader: 'leader.git-history',
+      replaces: ['leader.git-history', SHOW_GIT_HISTORY],
+      palette: false,
+      run: () => goTo('leader.git-history', 'history'),
     },
   ]);
 
@@ -177,14 +222,12 @@ export const GitWindow: FC<GitWindowProps> = ({
   // A phone has room for the diff alone, which has its own comparisons.
   const isMobile = useIsMobile();
 
-  const [tab, setTab] = useState<'changes' | 'history'>(
-    view.kind === 'commit' ? 'history' : 'changes',
-  );
+  const [tab, setTab] = useState<WindowTab>(view.kind === 'commit' ? 'history' : 'changes');
 
   const scope: DiffScope = view.kind === 'diff' ? view.scope : 'working';
   // The conversation's panel's width, which the Git beside a diff shares and resizes too.
   const sideWidth = useSidebarWidth('details');
-  const panelShown = usePanelToggle();
+  const panelShown = usePanelCommands(tab, setTab);
 
   const setOpen = (open: boolean) => {
     setExpanded(true);
@@ -199,7 +242,7 @@ export const GitWindow: FC<GitWindowProps> = ({
       isDismissable
     >
       <Modal className="diff-modal dialog-modal">
-        <Dialog className="diff-dialog diff-window" data-diff-window>
+        <Dialog className="diff-dialog diff-window" data-diff-window {...{ [VIM.window]: true }}>
           <ExpandedRail active={expanded} onNavigate={() => setOpen(false)} />
           <div className="expanded-view-content">
             <WindowHeading ticketKey={ticketKey} expanded={expanded} onExpanded={setExpanded} />

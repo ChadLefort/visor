@@ -1,11 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
+import { SHOW_GIT, SHOW_GIT_HISTORY } from '@visor/editor/tab-commands';
 import type { GitGraphRow, GitStatus, GitTarget } from '@visor/shared/git';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { Network } from 'lucide-react';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
+import { GitBranch, History, Network } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
+
+import { usePaneJump } from '@/web/vim/usePaneJump';
 
 import { askVisor } from './ask-visor';
 import { BranchRow } from './BranchRow';
@@ -104,30 +108,39 @@ const HistoryBody: FC<PanelBodyProps> = ({
   onOpenGraph,
   selectedCommit,
   onAsked,
-}) => (
-  <>
-    {onOpenGraph && (
-      <div className="git-history-bar">
-        <span>This branch and {status.defaultBranch ?? 'its upstream'}</span>
-        <Button className="button button-quiet" onPress={onOpenGraph}>
-          <Network size={14} aria-hidden="true" />
-          Full graph
-        </Button>
-      </div>
-    )}
-    <GraphRows
-      target={target}
-      filters={{ scope: 'branch' }}
-      variant="panel"
-      label="History"
-      selected={selectedCommit}
-      onOpen={onOpenCommit}
-      status={status}
-      actions={actions}
-      onAsked={onAsked}
-    />
-  </>
-);
+}) => {
+  const jump = usePaneJump({
+    leader: 'leader.git-history',
+    icon: History,
+    replaces: SHOW_GIT_HISTORY,
+  });
+
+  return (
+    <>
+      {onOpenGraph && (
+        <div className="git-history-bar">
+          <span>This branch and {status.defaultBranch ?? 'its upstream'}</span>
+          <Button className="button button-quiet" onPress={onOpenGraph}>
+            <Network size={14} aria-hidden="true" />
+            Full graph
+          </Button>
+        </div>
+      )}
+      <GraphRows
+        target={target}
+        filters={{ scope: 'branch' }}
+        variant="panel"
+        label="History"
+        selected={selectedCommit}
+        onOpen={onOpenCommit}
+        status={status}
+        actions={actions}
+        onAsked={onAsked}
+        paneJump={jump}
+      />
+    </>
+  );
+};
 
 const useGitStatus = (target: GitTarget) => useQuery(statusQuery(target));
 
@@ -142,11 +155,12 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) =>
   const actions = useGitActions(props.target);
   const [committing, setCommitting] = useState(false);
   const body = { ...props, actions, onTab, committing, onCommitting: setCommitting };
+  const jump = usePaneJump({ leader: 'leader.go-git', icon: GitBranch, replaces: SHOW_GIT });
 
   return (
     <>
       {status.data && (
-        <div className="git-panel-head">
+        <header className="git-panel-head" {...jump}>
           <BranchRow status={status.data} run={actions.run} />
           {/* Committing by hand happens under the changes, so it goes there from History. */}
           <GitMenu
@@ -157,7 +171,7 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) =>
               setCommitting(true);
             }}
           />
-        </div>
+        </header>
       )}
       {/* With nothing changed and nothing to compare, there's nothing to show a tree or list of. */}
       {status.data &&
@@ -201,7 +215,7 @@ export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => (
       selectedKey={tab}
       onSelectionChange={(key) => onTab(key === 'history' ? 'history' : 'changes')}
     >
-      <TabList aria-label="Git" className="panel-tabs">
+      <TabList aria-label="Git" className="panel-tabs" {...{ [VIM.pane]: true }}>
         <Tab id="changes">
           Changes <ChangesCount target={props.target} />
         </Tab>

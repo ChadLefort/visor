@@ -13,6 +13,7 @@ import { Empty } from '@visor/ui/ui';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
+import { focusPane } from '@visor/ui/vim/regions';
 import {
   FileSearch,
   GitBranch,
@@ -38,6 +39,7 @@ import { useStore } from 'zustand';
 import { TreeResize } from '../code-view/TreeResize';
 import { EditorDialogs } from '../file-editor/EditorDialogs';
 import { setViewPreference, useViewPreference } from '../file-editor/view-preferences';
+import { gitJumpCommands } from '../git-jump';
 import { useEditorHost } from '../host';
 import { useEditorLayout } from '../layout';
 import { OpenInEditor } from '../open-in/OpenInEditor';
@@ -155,12 +157,13 @@ const useGitPanel = (
           },
           {
             id: `${OPEN_GIT}-code`,
-            label: 'Open Git',
+            label: search.git ? 'Hide Git' : 'Show Git',
             icon: GitBranch,
             leader: 'leader.diff',
             replaces: OPEN_GIT,
-            run: () => navigate({ git: search.git ?? 'changes' }),
+            run: toggle,
           },
+          ...gitJumpCommands((tab) => navigate({ git: tab })),
         ]
       : [],
   );
@@ -212,23 +215,25 @@ const usePaneFocus = () => {
 
 type PaneFocus = Pick<ReturnType<typeof usePaneFocus>, 'focusTree' | 'focusCode'>;
 
-// The tree, the code and the symbols, left to right.
+// The tree, the code and the symbols, left to right. Past them, like into Git beside the code, the
+// page's panes take over, and Git beside the code moves as the page does.
 const movePane = (event: KeyboardEvent<HTMLElement>, showTree: boolean, panes: PaneFocus) => {
-  const inSymbols = event.target instanceof Element && event.target.closest('[data-symbol-panel]');
+  const target = event.target instanceof Element ? event.target : undefined;
+  const inSymbols = target?.closest('[data-symbol-panel]');
+  const inCode = target?.closest('[data-code-file-pane]');
+  const inTree = target?.closest('.code-tree-pane');
 
   if (matchesAction(event, 'nav.pane-left')) {
-    if (!inSymbols && !showTree) return;
-
-    event.preventDefault();
-
     if (inSymbols) panes.focusCode();
-    else panes.focusTree();
-  } else if (matchesAction(event, 'nav.pane-right')) {
+    else if (inCode && showTree) panes.focusTree();
+    else return;
+
     event.preventDefault();
+  } else if (matchesAction(event, 'nav.pane-right')) {
+    if (inTree) panes.focusCode();
+    else if (!target || !inCode || !(focusSymbolPanel() || focusPane(target, 'right'))) return;
 
-    const inCode = event.target instanceof Element && event.target.closest('[data-code-file-pane]');
-
-    if (!inSymbols && !(inCode && focusSymbolPanel())) panes.focusCode();
+    event.preventDefault();
   }
 };
 
@@ -619,7 +624,7 @@ const CodeFilePane: FC<CodeFilePaneProps> = ({ code, folder, data, pane, codePan
   const { file, open, inApp } = code;
 
   return (
-    <div ref={codePane} className="code-file-pane" data-code-file-pane>
+    <div ref={codePane} className="code-file-pane" data-code-file-pane {...{ [VIM.pane]: true }}>
       <EditorTabs
         folder={folder}
         file={file}

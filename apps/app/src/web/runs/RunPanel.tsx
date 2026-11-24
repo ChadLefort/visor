@@ -1,6 +1,7 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { hasRepository, type Ticket } from '@visor/shared/types';
+import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, lazy, Suspense, use } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
@@ -33,7 +34,7 @@ export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => 
 
   return (
     <Tabs className="run-panel" selectedKey={coding ? tab : 'details'} onSelectionChange={show}>
-      <TabList aria-label="Conversation panel" className="panel-tabs">
+      <TabList aria-label="Conversation panel" className="panel-tabs" {...{ [VIM.pane]: true }}>
         <Tab id="details">Details</Tab>
         {coding && <Tab id="changes">Changes</Tab>}
         {coding && <Tab id="history">History</Tab>}

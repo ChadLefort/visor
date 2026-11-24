@@ -47,6 +47,9 @@ const params = new URLSearchParams(location.search);
 const chat = params.get('item') === 'chat';
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
 
+// With a checkout, its Git reads from the test's backend at once.
+if (params.has('worktree')) client.setQueryDefaults(['git'], { enabled: true });
+
 const usage = (percentage: number): ProviderUsageSnapshot =>
   providerUsageSnapshot({
     state: 'ready',
@@ -86,6 +89,8 @@ const ticket: Ticket = chat
   : {
       ...generalTicket,
       key: 'PROJ-12',
+      // `?worktree` gives it its checkout, so Git shows its changes and history.
+      ...(params.has('worktree') ? { workspace: '/repo/test-chambers.worktrees/PROJ-12' } : {}),
       source: 'jira',
       kind: 'coding',
       summary: 'Make the chamber board readable on phones',

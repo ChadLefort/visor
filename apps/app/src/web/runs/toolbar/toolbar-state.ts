@@ -1,3 +1,4 @@
+import { gitJumpCommands } from '@visor/editor/git-jump';
 import { useEditorLaunch } from '@visor/editor/open-in/useEditorLaunch';
 import { OPEN_GIT } from '@visor/editor/tab-commands';
 import { isArchived } from '@visor/shared/archive';
@@ -18,7 +19,7 @@ const shownTitle = (key: string) =>
     (title) => title.getClientRects().length > 0,
   ) ?? null;
 
-// Mod+G toggles the panel's Git; Space g g opens it, in place of opening Code with Git.
+// Mod+G and Space g g toggle the panel's Git, in place of opening Code with Git.
 const gitCommands = (panel: RunPanelControl): Command[] => [
   {
     id: 'git',
@@ -29,12 +30,13 @@ const gitCommands = (panel: RunPanelControl): Command[] => [
   },
   {
     id: `${OPEN_GIT}-chat`,
-    label: 'Open Git',
+    label: 'Toggle Git',
     icon: GitBranch,
     leader: 'leader.diff',
     replaces: OPEN_GIT,
-    run: () => panel.show('changes'),
+    run: () => panel.toggle('changes'),
   },
+  ...gitJumpCommands(panel.show),
 ];
 
 export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {

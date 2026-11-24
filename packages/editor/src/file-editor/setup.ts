@@ -27,6 +27,7 @@ import {
 import { getFiletypeFromFileName } from '@pierre/diffs';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 import { runCommand } from '@visor/ui/commands/registry';
+import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 
 import { isBundledLanguage } from '../code-view/highlight-language';
 import { commentPlaces } from '../comments/comments';
@@ -472,7 +473,11 @@ export const fileEditorState = ({
       threadGutter((view, ids) => viewHandlers.get(view)?.openThreads(ids)),
       editorTheme,
       reportUpdates,
-      EditorView.contentAttributes.of({ 'aria-label': `Contents of ${path}` }),
+      // Where a pane key into the code lands, as on the file itself rather than its tabs.
+      EditorView.contentAttributes.of({
+        'aria-label': `Contents of ${path}`,
+        [VIM_ATTRIBUTE.paneFocus]: '',
+      }),
     ],
   });
 
