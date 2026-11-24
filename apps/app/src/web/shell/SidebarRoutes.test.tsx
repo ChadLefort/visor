@@ -224,10 +224,12 @@ const assertGithubSidebar = async (sidebar: Sidebar) => {
 it('lists handoffs, failing PRs and review requests after agent rows and opens them in place', async () => {
   const sidebar = await openSidebar('?handoffs');
 
-  expect(attention()).toMatchObject({
-    rows: [...expectedRows, 'Merge PR Merge fixture'],
-    more: 'Show 4 more',
-  });
+  await waitFor(() =>
+    expect(attention()).toMatchObject({
+      rows: [...expectedRows, 'Merge PR Merge fixture'],
+      more: 'Show 4 more',
+    }),
+  );
   await sidebar.showMore();
   expect(handoffRows()).toEqual([
     ['PROJ-11', 'Merge PR Merge fixture', 'QA passed · storefront#11 approved and passing'],
@@ -285,6 +287,9 @@ it('leads Needs you with a meeting starting soon and a due todo, in seven rows',
 
 it('gives a calendar row’s title the room, with its time, calendar and reminder on hover', async () => {
   const sidebar = await openSidebar('?handoffs&calendar');
+
+  await waitFor(() => expect(all('.needs-you-item').length).toBeGreaterThan(1));
+
   const [meeting, todo] = all('.needs-you-item').slice(0, 2);
 
   if (!meeting || !todo) throw new Error('The calendar rows are missing.');

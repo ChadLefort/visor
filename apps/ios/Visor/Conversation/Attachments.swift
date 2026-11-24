@@ -271,3 +271,81 @@ enum Uploads {
     return sent
   }
 }
+
+extension View {
+  /// What a composer's + offers: a photo from the camera or library and files, which it adds to
+  /// `images` and `files`, then calls `added`; a link, which `link` opens.
+  func attachmentPickers(
+    _ attaching: Binding<Bool>, images: Binding<[ImageAttachment]>, files: Binding<[UploadedFile]>,
+    client: VisorClient?, link: @escaping () -> Void, added: @escaping () -> Void = {}
+  ) -> some View {
+    modifier(
+      AttachmentPickers(attaching: attaching, images: images, files: files, client: client, link: link, added: added))
+  }
+}
+
+private struct AttachmentPickers: ViewModifier {
+  @Environment(AppModel.self) private var app
+  @Binding var attaching: Bool
+  @Binding var images: [ImageAttachment]
+  @Binding var files: [UploadedFile]
+  let client: VisorClient?
+  let link: () -> Void
+  let added: () -> Void
+  @State private var chosen: AttachmentSheet.Choice?
+  @State private var picked: [PhotosPickerItem] = []
+  @State private var choosingPhotos = false
+  @State private var choosingFiles = false
+  @State private var takingPhoto = false
+
+  func body(content: Content) -> some View {
+    content
+      // The picker opens once this sheet has gone, since one sheet can't open over another.
+      .sheet(isPresented: $attaching, onDismiss: openChosen) {
+        AttachmentSheet { choice in
+          chosen = choice
+          attaching = false
+        }
+      }
+      .fullScreenCover(isPresented: $takingPhoto) {
+        CameraPicker { image in
+          if let attachment = ImageAttachments.attachment(image) {
+            images.append(attachment)
+            added()
+          }
+        }
+        .ignoresSafeArea()
+      }
+      .photosPicker(
+        isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: AttachmentLimits.server.images,
+        matching: .images
+      )
+      .onChange(of: picked) { _, items in
+        Task {
+          images += await ImageAttachments.load(items)
+          if !images.isEmpty { added() }
+        }
+      }
+      .fileImporter(isPresented: $choosingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) {
+        result in
+        guard case .success(let urls) = result else { return }
+
+        Task {
+          files += await Uploads.send(urls, client: client, app: app)
+          if !files.isEmpty { added() }
+        }
+      }
+  }
+
+  private func openChosen() {
+    switch chosen {
+    case .camera: takingPhoto = true
+    case .photos: choosingPhotos = true
+    case .file: choosingFiles = true
+    case .link: link()
+    case nil: break
+    }
+
+    chosen = nil
+  }
+}

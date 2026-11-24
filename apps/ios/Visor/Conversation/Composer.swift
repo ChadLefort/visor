@@ -15,11 +15,6 @@ struct Composer: View {
   let onBtw: (String) -> Void
   @State private var shell = false
   @State private var attaching = false
-  @State private var chosen: AttachmentSheet.Choice?
-  @State private var picked: [PhotosPickerItem] = []
-  @State private var choosingPhotos = false
-  @State private var choosingFiles = false
-  @State private var takingPhoto = false
   @State private var files: [UploadedFile] = []
   @State private var linking = false
   @State private var mentions = MentionSearch()
@@ -56,31 +51,8 @@ struct Composer: View {
     .padding(.bottom, 6)
     .animation(.snappy, value: open)
     .animation(.snappy, value: atLatest)
-    // The picker opens once this sheet has gone, since one sheet can't open over another.
-    .sheet(isPresented: $attaching, onDismiss: openChosen) {
-      AttachmentSheet { choice in
-        chosen = choice
-        attaching = false
-      }
-    }
-    .fullScreenCover(isPresented: $takingPhoto) {
-      CameraPicker { image in
-        if let attachment = ImageAttachments.attachment(image) {
-          images.append(attachment)
-          compose()
-        }
-      }
-      .ignoresSafeArea()
-    }
-    .photosPicker(
-      isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: AttachmentLimits.server.images,
-      matching: .images
-    )
-    .onChange(of: picked) { _, items in
-      Task {
-        images += await ImageAttachments.load(items)
-        if !images.isEmpty { compose() }
-      }
+    .attachmentPickers($attaching, images: $images, files: $files, client: model.client, link: { linking = true }) {
+      compose()
     }
     .onChange(of: focused.wrappedValue) { _, isFocused in
       if !isFocused && text.isEmpty && images.isEmpty && files.isEmpty && !dictation.listening {
@@ -97,14 +69,6 @@ struct Composer: View {
       }
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
-    .fileImporter(isPresented: $choosingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-      guard case .success(let urls) = result else { return }
-
-      Task {
-        files += await Uploads.send(urls, client: model.client, app: app)
-        if !files.isEmpty { compose() }
-      }
-    }
     .task(id: MentionSearch.query(in: text)) {
       if let query = MentionSearch.query(in: text) {
         await mentions.search(query, app: app, client: model.client, ticket: model.ticket)
@@ -185,18 +149,6 @@ struct Composer: View {
     }
   }
 
-  private func openChosen() {
-    switch chosen {
-    case .camera: takingPhoto = true
-    case .photos: choosingPhotos = true
-    case .file: choosingFiles = true
-    case .link: linking = true
-    case nil: break
-    }
-
-    chosen = nil
-  }
-
   private func compose() {
     open = true
     focused.wrappedValue = true
@@ -236,6 +188,5 @@ struct Composer: View {
     text = ""
     images = []
     files = []
-    picked = []
   }
 }

@@ -11,6 +11,9 @@ struct NewChatComposer: View {
   @State private var thinking: ThinkingLevel = .off
   @State private var links = NewChatDraft()
   @State private var linking = false
+  @State private var attaching = false
+  @State private var images: [ImageAttachment] = []
+  @State private var files: [UploadedFile] = []
   @State private var picking = false
   @State private var sending = false
   @State private var dictation = Dictation()
@@ -27,8 +30,7 @@ struct NewChatComposer: View {
 
         ComposerCard(
           text: $text, focused: $focused, placeholder: "Ask Visor anything", dictation: dictation,
-          canSend: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, attach: { linking = true },
-          chips: chips, send: send
+          canSend: canSend, attach: { attaching = true }, tray: tray, chips: chips, send: send
         )
         .disabled(sending)
         .environment(\.composerCaret, app.homeEye)
@@ -49,6 +51,9 @@ struct NewChatComposer: View {
       isEnabled: app.compose != nil
     )
     .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy, value: app.compose != nil)
+    .attachmentPickers($attaching, images: $images, files: $files, client: app.client, link: { linking = true }) {
+      focused = true
+    }
     .sheet(isPresented: $linking, onDismiss: { focused = true }) {
       LinkPicker(offer: .own(app.dashboard?.todos ?? []), client: app.client, rules: links.rules) { choice, set in
         links.change(choice, set: set)
@@ -82,6 +87,15 @@ struct NewChatComposer: View {
         ChipLabel(folder?.name ?? "No folder", systemImage: "folder", active: folder != nil)
       }
 
+      ForEach(files) { file in
+        Button {
+          files.removeAll { $0.id == file.id }
+        } label: {
+          ChipLabel(file.name, systemImage: "xmark", active: true)
+        }
+        .accessibilityLabel("Remove \(file.name)")
+      }
+
       ForEach(links.chosen) { choice in
         Button {
           links.change(choice, set: false)
@@ -102,6 +116,18 @@ struct NewChatComposer: View {
 
   private var current: ModelOption? { model ?? app.catalog.defaultModel }
 
+  private var canSend: Bool {
+    !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty || !files.isEmpty
+  }
+
+  private var tray: AttachmentTray? {
+    guard !images.isEmpty else { return nil }
+
+    return AttachmentTray(
+      items: images.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
+      remove: { images.remove(at: $0) })
+  }
+
   private func take(_ request: NewChatRequest?) {
     guard let request else { return }
 
@@ -120,7 +146,7 @@ struct NewChatComposer: View {
   private func send() {
     let content = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    guard !content.isEmpty else { return }
+    guard canSend else { return }
 
     if dictation.listening { dictation.toggle(into: $text) }
 
@@ -131,11 +157,14 @@ struct NewChatComposer: View {
 
       let agent = current?.settings(thinking: thinking)
       let chat = NewChat(
-        content: content, links: links.request, planningSource: links.source, folder: folder?.path, agent: agent)
+        content: UploadedFile.withFiles(content, files), links: links.request, planningSource: links.source,
+        images: images.isEmpty ? nil : images, folder: folder?.path, agent: agent)
 
       guard let key = await app.attempt("Couldn't start the chat", { try await $0.startChat(chat).key }) else { return }
 
       text = ""
+      images = []
+      files = []
       links = NewChatDraft()
       dismiss()
       app.path.append(.conversation(key))

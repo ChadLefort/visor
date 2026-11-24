@@ -83,9 +83,12 @@ struct RexTitle: View {
       }
     } label: {
       HStack(spacing: 5) {
-        Text(workspace.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+        Text(heading).font(.subheadline.weight(.semibold)).lineLimit(1)
+
         Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.muted)
       }
+      // The bar gives its title the whole width, under its buttons too, so it keeps to the middle.
+      .frame(maxWidth: 220)
       .foregroundStyle(Palette.text)
       .padding(.horizontal, 12)
       .padding(.vertical, 6)
@@ -94,6 +97,13 @@ struct RexTitle: View {
     .accessibilityLabel("Rex: \(workspace.title)")
     .accessibilityHint("Shows the sessions, tabs and panes to switch to")
     .sheet(isPresented: $workspace.switching) { RexSwitcherSheet(workspace: workspace) }
+  }
+
+  /// The pane's own title, else its tab's.
+  private var heading: String {
+    guard let spot = workspace.current else { return "Rex" }
+
+    return spot.pane.label.isEmpty ? spot.window.name(spot.tabNumber ?? 1) : spot.pane.label
   }
 
   @ViewBuilder
