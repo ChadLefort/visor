@@ -23,15 +23,26 @@ enum ErrorReporting {
     start(target)
   }
 
+  /// Asks Visor what to do, at sign-in and whenever the app comes forward, so turning reports off
+  /// anywhere stops this phone too. A Visor that can't be reached leaves the last answer standing.
+  static func ask(_ client: VisorClient?) async {
+    guard let client, let status = try? await client.errorReports() else { return }
+
+    apply(status)
+  }
+
   /// Follows what Visor just said: starts for `on`, and for anything else stops and forgets.
   static func apply(_ status: ErrorReportsStatus) {
-    if let target = status.target {
-      UserDefaults.standard.set(try? JSONEncoder().encode(target), forKey: AppPreferences.errorReportsTarget)
-      start(target)
-    } else {
-      UserDefaults.standard.removeObject(forKey: AppPreferences.errorReportsTarget)
-      SentrySDK.close()
-    }
+    guard let target = status.target else { return stop() }
+
+    UserDefaults.standard.set(try? JSONEncoder().encode(target), forKey: AppPreferences.errorReportsTarget)
+    start(target)
+  }
+
+  /// Stops sending and forgets the last answer, as on signing out: the next sign-in asks again.
+  static func stop() {
+    UserDefaults.standard.removeObject(forKey: AppPreferences.errorReportsTarget)
+    SentrySDK.close()
   }
 
   /// Crashes and errors only: no performance tracing, sessions, replay, screenshots, breadcrumbs or
@@ -57,6 +68,16 @@ enum ErrorReporting {
       options.attachScreenshot = false
       options.attachViewHierarchy = false
       options.maxBreadcrumbs = 0
+      // Sentry gives each install a user id of its own, and a message can quote what it was doing.
+      options.beforeSend = { event in
+        event.user = nil
+        event.serverName = nil
+        event.message = event.message.map { SentryMessage(formatted: ErrorReportScrub.message($0.formatted)) }
+
+        for exception in event.exceptions ?? [] { exception.value = exception.value.map(ErrorReportScrub.message) }
+
+        return event
+      }
     }
   }
 }
