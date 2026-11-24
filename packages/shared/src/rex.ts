@@ -17,6 +17,8 @@ const fraction = z.number().check(z.gte(0), z.lte(1));
 const RexPaneSchema = z.object({
   id: RexBlockIdSchema,
   label: z.string(),
+  /** The program in front, like `claude` or `zsh`, or empty when Rex doesn't say. */
+  program: z.string(),
   rect: z.tuple([fraction, fraction, fraction, fraction]),
   /** Over the layout in a floating layer, like a popup. */
   floating: z.boolean(),

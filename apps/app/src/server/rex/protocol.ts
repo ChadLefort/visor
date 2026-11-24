@@ -26,6 +26,7 @@ export const TERMINAL = {
   creator: 'com.superlogical.terminal',
   shell: 'com.superlogical.terminal.shell',
   process: 'com.superlogical.terminal.process',
+  title: 'com.superlogical.terminal.title',
   write: 'com.superlogical.terminal.write',
   resize: 'com.superlogical.terminal.resize',
 } as const;

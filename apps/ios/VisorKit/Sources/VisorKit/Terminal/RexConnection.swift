@@ -37,6 +37,8 @@ public struct RexSessions: Decodable, Sendable, Equatable {
   public struct Pane: Decodable, Sendable, Equatable, Identifiable {
     public let id: String
     public let label: String
+    /// The program in front, like "claude" or "zsh", when Rex says.
+    public let program: String?
     /// x, y, width and height, each from 0 to 1.
     public let rect: [Double]
     /// Over the layout, like a popup.

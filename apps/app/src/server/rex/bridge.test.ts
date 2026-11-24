@@ -24,8 +24,20 @@ test("lists each session's tabs and their panes with where they sit, leaving out
           focused: rex.block,
           zoomed: null,
           panes: [
-            { id: rex.block, label: 'shell', rect: [0, 0, 0.7, 1], floating: false },
-            { id: rex.beside, label: 'logs', rect: [0.7, 0, 0.3, 1], floating: false },
+            {
+              id: rex.block,
+              label: 'shell',
+              program: 'zsh',
+              rect: [0, 0, 0.7, 1],
+              floating: false,
+            },
+            {
+              id: rex.beside,
+              label: 'Tailing the build log',
+              program: 'zsh',
+              rect: [0.7, 0, 0.3, 1],
+              floating: false,
+            },
           ],
         },
         {
@@ -33,7 +45,9 @@ test("lists each session's tabs and their panes with where they sit, leaving out
           label: '',
           focused: rex.tab,
           zoomed: null,
-          panes: [{ id: rex.tab, label: 'shell', rect: [0, 0, 1, 1], floating: false }],
+          panes: [
+            { id: rex.tab, label: 'shell', program: 'zsh', rect: [0, 0, 1, 1], floating: false },
+          ],
         },
       ],
     },

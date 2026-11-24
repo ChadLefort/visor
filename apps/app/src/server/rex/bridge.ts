@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import type { RexAction, RexActionResult, RexSessions } from '@visor/shared/rex';
@@ -33,12 +34,38 @@ const SessionListSchema = z.object({
 
 const TicketSchema = z.object({ ticket: z.string() });
 
+const TitleSchema = z.object({ title: z.optional(z.nullable(z.string())) });
+
+const ProcessSchema = z.object({
+  foreground: z.optional(z.nullable(z.object({ argv0: z.optional(z.string()) }))),
+});
+
 const UNAVAILABLE: RexSessions = { available: false, sessions: [], keys: {}, popups: [] };
 
 export type RexListener = {
   part: (part: RexPart) => void;
   /** The stream is over: the block closed, Rex went away, or it couldn't start. */
   ended: () => void;
+};
+
+/**
+ * What a pane shows as Rex's own tabs do: the title its program set, and the program in front, like
+ * `claude` or `nvim`, for its icon. A login shell's argv0 starts with a dash. An older Rex without
+ * these methods gives neither.
+ */
+const detailsOf = async (control: RexControl, session: string, block: string) => {
+  const [title, program] = await Promise.all([
+    callTerminal(control, TERMINAL.title, { session, block }, {}, TitleSchema).then(
+      ({ title }) => title?.trim() ?? '',
+      () => '',
+    ),
+    callTerminal(control, TERMINAL.process, { session, block }, {}, ProcessSchema).then(
+      ({ foreground }) => basename(foreground?.argv0 ?? '').replace(/^-/, ''),
+      () => '',
+    ),
+  ]);
+
+  return { title, program };
 };
 
 /** Every session with its tabs and panes, and the owner's keys from their config. */
@@ -63,7 +90,18 @@ const listSessions = async (control: RexControl) => {
         id: session_id,
         label,
         active: view.active_window_id ?? null,
-        windows: windowsOf(view),
+        windows: await Promise.all(
+          windowsOf(view).map(async (window) => ({
+            ...window,
+            panes: await Promise.all(
+              window.panes.map(async (pane) => {
+                const { title, program } = await detailsOf(control, session_id, pane.id);
+
+                return { ...pane, label: title || pane.label, program };
+              }),
+            ),
+          })),
+        ),
       };
     }),
   );

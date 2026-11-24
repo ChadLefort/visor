@@ -118,7 +118,12 @@ const welcome = () => {
   return bytes;
 };
 
-type Payload = { args?: { data?: string }; action?: string; session_id?: string };
+type Payload = {
+  args?: { data?: string };
+  action?: string;
+  session_id?: string;
+  block_id?: string;
+};
 
 /**
  * `sparse` answers as a Rex server may: with no sessions and the keys it can leave out left out, like
@@ -140,7 +145,9 @@ const respond = (written: string[], method: string, payload: Payload, sparse: bo
     case 'client.keymap':
       return KEYMAP;
     case TERMINAL.process:
-      return { foreground: { cwd: '/work/visor' } };
+      return { foreground: { cwd: '/work/visor', argv0: '-zsh' } };
+    case TERMINAL.title:
+      return payload.block_id === BESIDE ? { title: 'Tailing the build log' } : {};
     case 'session.new_split':
       return sparse ? { revision: 2 } : { block_ids: [NEW], split_ids: [], revision: 2 };
     case 'session.new_window':

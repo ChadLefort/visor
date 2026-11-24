@@ -85,7 +85,10 @@ struct TerminalsView: View {
   private func load() async {
     guard let client = app.client else { return }
 
+    async let agents: Void = TerminalAgents.shared.load(app)
+
     await app.rex.load(client)
+    await agents
   }
 
   /// A Rex session's own row, over its tabs: its name and how many tabs it has, opening the pane Rex
@@ -145,10 +148,11 @@ struct TerminalsView: View {
   {
     TerminalRow(Route.rexTerminal(session: session.id, block: pane.id)) {
       HStack(spacing: 10) {
-        Image(systemName: pane.floating ? "macwindow" : "rectangle")
-          .font(.footnote)
-          .foregroundStyle(Palette.muted)
-          .frame(width: 20)
+        if pane.floating {
+          Image(systemName: "macwindow").font(.footnote).foregroundStyle(Palette.muted).frame(width: 20)
+        } else {
+          RexProgramMark(program: pane.program).frame(width: 20)
+        }
         Text(pane.name(number)).font(.subheadline).foregroundStyle(Palette.text)
       }
       .padding(.leading, 56)
@@ -167,9 +171,13 @@ struct TerminalsView: View {
       RexLayoutPreview(window: window).frame(width: 44)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(window.name(number))
-          .font(.body.weight(.medium))
-          .foregroundStyle(Palette.text)
+        HStack(spacing: 6) {
+          RexProgramMark(program: window.panes.first { $0.id == window.shown }?.program, size: 14)
+          Text(window.name(number))
+            .font(.body.weight(.medium))
+            .foregroundStyle(Palette.text)
+            .lineLimit(1)
+        }
         Text(window.paneCount)
           .font(.caption)
           .foregroundStyle(Palette.muted)

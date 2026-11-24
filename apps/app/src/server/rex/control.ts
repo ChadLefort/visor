@@ -43,7 +43,7 @@ export type RexControl = {
 /** Calls one of a terminal block's own methods, like writing to it. */
 export const callTerminal = <T>(
   control: RexControl,
-  method: (typeof TERMINAL)['process' | 'write' | 'resize'],
+  method: (typeof TERMINAL)['process' | 'title' | 'write' | 'resize'],
   { session, block }: { session: string; block: string },
   args: object,
   schema: z.ZodMiniType<T>,
