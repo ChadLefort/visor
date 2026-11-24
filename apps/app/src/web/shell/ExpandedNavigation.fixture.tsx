@@ -34,10 +34,13 @@ import { Sidebar } from './Sidebar';
 import '@/web/terminal/assets/terminal.css';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 
+import { setVimMode } from '@/web/keys/vim-preference';
 import { setSidebarWidth, useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { DashboardSearchSchema } from '@/web/router/search';
-import { holdDockedSidebar } from '@/web/shell/workspace-elements';
+import { DockedSidebar } from '@/web/shell/DockedSidebar';
 import { cachedNeedsSources, seedNeeds } from '@/web/tickets/needs-backend.fixture';
+import { useVimNavigation } from '@/web/vim/useVimNavigation';
+import '@visor/ui/vim/assets/vim.css';
 import '../dashboard/assets/mobile.css';
 import '../dashboard/assets/focus.css';
 
@@ -97,7 +100,12 @@ viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1';
 document.head.append(viewport);
 
+// A test turns Vim on for the moves between the expanded view's panes.
+Object.assign(window, { setVimMode });
+
 const Fixture = () => {
+  useVimNavigation();
+
   const width = useSidebarWidth('navigation');
   const mobile = useIsMobile();
   const [diff, setDiff] = useState(false);
@@ -114,9 +122,9 @@ const Fixture = () => {
         style={{ '--navigation-width': `${width}px` } as CSSProperties}
         data-app-shell
       >
-        <div className="desktop-ticket-sidebar" ref={holdDockedSidebar}>
+        <DockedSidebar>
           <Sidebar dashboard={dashboard} selected="" onSelect={() => {}} />
-        </div>
+        </DockedSidebar>
         <main style={{ flex: 1, minWidth: 0 }}>
           <Button onPress={() => setSidebarWidth('navigation', 360)}>Custom width</Button>
           <Button onPress={() => setExpanded(true)}>Expand PR files</Button>

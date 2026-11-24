@@ -11,14 +11,14 @@ import { useOpenGit } from '@/web/git/open-git';
 import { usePresence } from '@/web/notifications/usePresence';
 import { DETAILS_LIMITS, useSidebarWidth } from '@/web/preferences/sidebar-widths';
 import { RoutePending } from '@/web/router/RouteStates';
+import { DockedSidebar } from '@/web/shell/DockedSidebar';
 import { ExpandedNavigationProvider } from '@/web/shell/ExpandedNavigation';
 import { Sidebar } from '@/web/shell/Sidebar';
-import { holdDockedSidebar, holdWorkspaceMain } from '@/web/shell/workspace-elements';
+import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 import { SideChat } from '@/web/side-chats/SideChat';
 import { TerminalPanel } from '@/web/terminal/TerminalPanel';
 import { preloadViews } from '@/web/views/preload';
 
-import { NavigationSidebar } from './resize/NavigationSidebar';
 import { useSidebarWidthSync } from './resize/useSidebarWidthSync';
 import { SheetSwipe } from './sheet/SheetSwipe';
 import { TicketSheet } from './sheet/TicketSheet';
@@ -129,9 +129,9 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <NavigationSidebar className="desktop-ticket-sidebar" ref={holdDockedSidebar}>
+        <DockedSidebar>
           <Sidebar dashboard={dashboard.data} selected={selected} onSelect={select} />
-        </NavigationSidebar>
+        </DockedSidebar>
         <div className="workspace-main" ref={holdWorkspaceMain}>
           <WorkspaceHeader workspace={workspace} canLogout={canLogout} />
           {/* Beside the top bar, which a phone's conversation trades for its own header. */}

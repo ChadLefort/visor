@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { backendCaughtUp, expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
 
 import { crowdingFrameButtons } from '@/desktop/frame-buttons.fixture';
@@ -73,6 +73,67 @@ test('keeps the single rail interactive inside an expanded diff modal and closes
     'aria-current',
     'page',
   );
+});
+
+// How strong a region draws, through every opacity above it, as the Vim dim lowers it.
+const strength = (region: Locator) =>
+  region.evaluate((element) => {
+    let value = 1;
+
+    for (let node: Element | null = element; node; node = node.parentElement)
+      value *= Number(getComputedStyle(node).opacity);
+
+    return value;
+  });
+
+test("moves between an expanded PR's panes with Ctrl+H and Ctrl+L, never into the sidebar beneath", async ({
+  page,
+}) => {
+  await page.evaluate('window.setVimMode(true)');
+  await button(page, 'Expand PR files').click();
+
+  const pull = page.locator('.pull-panel-frame[data-expanded]');
+  const tree = pull.locator('.diff-file-tree-pane');
+  const fold = pull.getByRole('button', { name: 'Collapse example.ts' });
+  const sidebar = page.locator('.desktop-ticket-sidebar');
+
+  await expect(sidebar).toHaveJSProperty('inert', true);
+
+  const hit = await tree.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const found = document.elementFromPoint(x + width / 2, y + height / 2);
+
+    return {
+      tree: element.contains(found),
+      sidebar: Boolean(found?.closest('.desktop-ticket-sidebar')),
+    };
+  });
+
+  expect(hit).toEqual({ tree: true, sidebar: false });
+
+  await fold.focus();
+  await page.keyboard.press('Control+h');
+  await expect(pull.locator('.diff-file-tree-pane:focus-within')).toBeAttached();
+  await expect(sidebar.locator(':focus')).toHaveCount(0);
+  // The view stays whole, and only the pane left dims, as pane keys do anywhere.
+  expect(await strength(pull)).toBe(1);
+  expect(await strength(tree)).toBe(1);
+  expect(await strength(pull.locator('.diff-review-preview'))).toBeLessThan(0.75);
+  await page.keyboard.press('Control+l');
+  await expect(fold).toBeFocused();
+
+  // Without Files the rail is the diff's left neighbour, still not the sidebar.
+  await pull.getByRole('button', { name: 'Hide file tree' }).click();
+  await expect(tree).toHaveCount(0);
+  await fold.focus();
+  await expect(fold).toBeFocused();
+  await page.keyboard.press('Control+h');
+  await expect(pull.locator('.sidebar-rail:focus-within')).toBeAttached();
+  await expect(sidebar.locator(':focus')).toHaveCount(0);
+  expect(await strength(pull)).toBe(1);
+
+  await button(page, 'Restore PR').click();
+  await expect(sidebar).toHaveJSProperty('inert', false);
 });
 
 test('scrolls the diff with j and Ctrl+D after its header button is clicked', async ({ page }) => {
