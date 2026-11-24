@@ -9,6 +9,7 @@ import {
   DEFAULT_APPEARANCE,
   parseAppearance,
 } from '@visor/shared/appearance/themes';
+import { isRecord } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import { type SettingsFile, settingsFileProblem } from '@visor/shared/settings-file';
@@ -53,9 +54,6 @@ export type Loaded = Values & {
   projectsFolder?: string;
 };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const stampOf = async (root: string) => {
   const read = async (look: typeof stat, path: string) => {
     const info = await look(path).catch(() => undefined);
@@ -73,9 +71,9 @@ const stampOf = async (root: string) => {
 };
 
 const issuePath = (cause: unknown): string[] => {
-  const [issue] = isObject(cause) && Array.isArray(cause.issues) ? cause.issues : [];
+  const [issue] = isRecord(cause) && Array.isArray(cause.issues) ? cause.issues : [];
 
-  if (!isObject(issue)) return [];
+  if (!isRecord(issue)) return [];
 
   const path = issue.code === 'unrecognized_keys' ? issue.keys : issue.path;
 
@@ -93,7 +91,7 @@ const valuesOf = (contents: ConfigContents, text: string, local: Record<string, 
     }
   })();
 
-  if (contents.appearance !== undefined && !isObject(contents.appearance))
+  if (contents.appearance !== undefined && !isRecord(contents.appearance))
     throw problemAt(text, ['appearance'], '"appearance" must be an object.');
 
   const appearance = z.safeParse(AppearanceSchema, {
@@ -147,7 +145,7 @@ const lastGood = (
   saved: { settings?: unknown; appearance?: unknown } | undefined,
   local: Record<string, unknown> | undefined,
 ): Values => {
-  const settled = isObject(saved?.settings) ? saved.settings : {};
+  const settled = isRecord(saved?.settings) ? saved.settings : {};
 
   return {
     settings: readStoredSettings({ ...settled, ...local }),

@@ -1,6 +1,6 @@
 import type { GitAction } from '@visor/shared/git';
 
-import { DELETED, tag, tagTime } from '../reflog';
+import { DELETED, KEPT_MS, tag, tagTime } from '../reflog';
 import {
   commitLines,
   localBranch,
@@ -12,8 +12,6 @@ import {
 } from './plan';
 
 type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
-
-const KEPT_MS = 30 * 24 * 60 * 60_000;
 
 export const branchCreate: Planner<Kind<'branch-create'>> = async (context, { name, at }) => {
   const { git } = context;

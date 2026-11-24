@@ -1,19 +1,20 @@
 import { join } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
+import { isRecord } from '@visor/shared/json-shape';
 
 import { privateFilePath, readPrivateFile } from '@/server/files/private-files';
 import { writeFileAtomic } from '@/server/files/write-atomic';
 
 import { ConfigFileError, parseSettingsJson } from './config-file';
-import { isObject, LOCAL_FILE } from './machine-settings';
+import { LOCAL_FILE } from './machine-settings';
 
 const LIMIT = 128 * 1024;
 
 const settingsOf = (text: string) => {
   const value = parseSettingsJson(text);
 
-  if (!isObject(value) || value.version !== 1 || !isObject(value.settings))
+  if (!isRecord(value) || value.version !== 1 || !isRecord(value.settings))
     throw new ConfigFileError('It has an unknown format.', 1, 1);
 
   return value.settings;

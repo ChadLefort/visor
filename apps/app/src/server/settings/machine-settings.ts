@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 export const LOCAL_FILE = 'local.json';
 
-export const isObject = (value: unknown): value is Record<string, unknown> =>
+const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const readJson = (path: string): Promise<unknown> =>

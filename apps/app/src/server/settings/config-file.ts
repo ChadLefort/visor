@@ -3,6 +3,7 @@ import { lstat, open, readlink } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
+import { isRecord } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 import {
   applyEdits,
@@ -62,9 +63,6 @@ const syntaxProblem = (text: string, { error, offset }: ParseError) => {
   return new ConfigFileError(`${words[0]?.toUpperCase()}${words.slice(1)}.`, line, column);
 };
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 export const parseSettingsJson = (text: string): unknown => {
   const errors: ParseError[] = [];
   const value: unknown = parse(text, errors, { allowTrailingComma: true });
@@ -87,7 +85,7 @@ export const parseConfig = (text: string): ConfigContents => {
 
   const value = parseSettingsJson(text);
 
-  if (!isObject(value)) throw problemAt(text, [], 'The file must hold one object.');
+  if (!isRecord(value)) throw problemAt(text, [], 'The file must hold one object.');
 
   const unknown = Object.keys(value).find((key) => !SECTIONS.has(key));
 
@@ -98,7 +96,7 @@ export const parseConfig = (text: string): ConfigContents => {
   if (version !== undefined && version !== 1 && version !== VERSION)
     throw problemAt(text, ['version'], `Use version ${VERSION}.`);
 
-  if (!isObject(settings)) throw problemAt(text, ['settings'], '"settings" must be an object.');
+  if (!isRecord(settings)) throw problemAt(text, ['settings'], '"settings" must be an object.');
 
   if (version !== 1) {
     const local = Object.keys(settings).find(isLocalSetting);

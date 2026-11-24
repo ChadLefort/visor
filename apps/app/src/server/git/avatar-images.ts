@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fetchImage, type RemoteImage } from '@/server/images/remote-image';
 
 import { sourceOf } from './avatar-keys';
-import { REFRESH_MS } from './avatar-rows';
+import { REFRESH_MS, RETRY_MS } from './avatar-rows';
 
 const EXTENSIONS: Record<string, string> = {
   'image/png': 'png',
@@ -12,7 +12,6 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 };
 
-const RETRY_MS = 10 * 60 * 1000;
 const MAX_HELD = 1000;
 
 const cachedImage = async (folder: string, key: string) => {

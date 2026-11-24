@@ -1,6 +1,7 @@
 import { dirname, join } from 'node:path';
 
 import type { Appearance } from '@visor/shared/appearance/themes';
+import { isRecord } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import { type SettingsFile, settingsFileProblem } from '@visor/shared/settings-file';
@@ -29,9 +30,6 @@ const ownerUid = () => {
 
   return uid;
 };
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Writes a new profile's settings files. Files already there, like a stowed config.json, win. */
 export const createSettingsFiles = async (database: string, values: SettingsValues) => {
@@ -101,7 +99,7 @@ const saveAppearance = async (
 ) => {
   const current = await load();
   const file = readable(place, current);
-  const written = isObject(file.contents.appearance) ? file.contents.appearance : {};
+  const written = isRecord(file.contents.appearance) ? file.contents.appearance : {};
 
   const text = patchConfig(
     file.text,

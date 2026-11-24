@@ -6,12 +6,10 @@ import { repositoryIdentity } from '@/server/chats/repository-identity';
 import type { GithubFetch } from '@/server/github/rest';
 
 import { keyOfAccount } from './avatar-keys';
-import type { AvatarRows } from './avatar-rows';
+import { type AvatarRows, RETRY_MS } from './avatar-rows';
 
 const logger = getLogger(['visor', 'git', 'avatars']);
 
-// A signed-out gh or a rate limit holds every lookup back, so it isn't retried with each page.
-const RETRY_MS = 10 * 60 * 1000;
 const LOOKUPS_AT_ONCE = 3;
 
 export type Sighting = { name: string; email: string; commit: string };

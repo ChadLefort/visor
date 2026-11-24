@@ -5,6 +5,9 @@ import { gitAvatars } from '@/server/database/schema';
 
 export const REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 
+// A signed-out gh or a rate limit holds lookups back this long, so GitHub isn't asked again with each page.
+export const RETRY_MS = 10 * 60 * 1000;
+
 export type AvatarRow = { emailHash: string; key: string | null; checkedAt: Date };
 
 export type AvatarRows = {

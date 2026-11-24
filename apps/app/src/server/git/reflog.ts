@@ -14,7 +14,7 @@ const TAG = /^visor ([0-9a-z]+) ([a-z-]+(?::[0-9a-z]+)?) \[(.*?)\]/;
 
 export const DELETED = 'refs/visor/deleted';
 
-const KEPT_MS = 30 * 24 * 60 * 60_000;
+export const KEPT_MS = 30 * 24 * 60 * 60_000;
 const LISTED = 20;
 
 export type Tag = { id: string; message: string; env: Record<string, string> };
