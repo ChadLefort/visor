@@ -2,7 +2,7 @@
 enum TerminalSettings {
   static let fontSize = "terminalFontSize"
   static let fontSizes: ClosedRange<Double> = 9...24
-  static let defaultFontSize = 13.0
+  static let defaultFontSize = 12.0
   /// Whether the arrow pad is out, and where it was dragged and locked.
   static let pad = "terminalPad"
   static let padX = "terminalPadX"
