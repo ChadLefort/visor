@@ -104,7 +104,9 @@ struct ConversationPanelScreen: View {
         if tab != .details {
           Menu("More", systemImage: "ellipsis") {
             if tab == .changes, let changes = diff.changes {
-              CompareMenuItems(changes: changes, compare: diff.compare) { comparing = true }
+              CompareMenuItems(changes: changes, compare: diff.compare, canPickCommit: git.status.value != nil) {
+                comparing = true
+              }
             }
 
             GitMenuItems(git: git, client: model.client)

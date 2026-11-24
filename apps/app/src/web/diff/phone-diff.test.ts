@@ -102,9 +102,12 @@ test('offers the commit it compares against beside the named comparisons, and sa
 
   expect(picked).not.toHaveProperty('unavailable');
   expect(missing).toMatchObject({ unavailable: "0123456789abc isn't a commit in this checkout." });
-  expect(named).toMatchObject({
-    scopes: expect.arrayContaining([{ id: 'working', label: 'Working tree' }]),
-  });
+  expect(named).toMatchObject({ scope: 'working' });
+  expect(named.type === 'changes' && named.scopes.map(({ id }) => id)).toEqual([
+    'working',
+    'branch',
+    'base',
+  ]);
   expect(named).not.toHaveProperty('unavailable');
 });
 

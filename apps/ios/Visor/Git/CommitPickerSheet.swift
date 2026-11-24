@@ -42,7 +42,7 @@ struct CommitPickerSheet: View {
           }
           .buttonStyle(.plain)
           .listRowBackground(Palette.panel)
-          .onAppear { if row == rows.last { Task { await git.readHistory(client) } } }
+          .onAppear { if row == rows.last { Task { await read(rows: rows.count + 1) } } }
           .accessibilityIdentifier("compare-commit:\(row.short)")
         }
       }
@@ -62,14 +62,26 @@ struct CommitPickerSheet: View {
 
         if !Task.isCancelled { await git.search(text, client) }
       }
-      // The first page, and the next ones while a search's last match is still further down.
-      .task(id: git.history.count) {
-        if git.history.isEmpty || git.found?.matches.last.map({ git.history.count <= $0.row }) == true {
-          await git.readHistory(client)
-        }
-      }
+      // A screenful to start with; scrolling to the last row reads more.
+      .task(id: git.history.count) { await read(rows: Self.screenful) }
     }
     .presentationDetents([.medium, .large])
+  }
+
+  private static let screenful = 20
+
+  /// Reads pages until `wanted` commits are listed, or the history or the search's matches run out. A
+  /// search's pages can hold none of its matches, so one read may not add a row.
+  private func read(rows wanted: Int) async {
+    while rows.count < wanted, !git.historyEnded, git.historyProblem == nil, !Task.isCancelled {
+      if let found = git.found, rows.count >= found.matches.count { return }
+
+      let before = git.history.count
+
+      await git.readHistory(client)
+
+      if git.history.count == before { return }
+    }
   }
 
   @ViewBuilder private var placeholder: some View {
