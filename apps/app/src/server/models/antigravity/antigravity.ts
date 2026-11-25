@@ -1,8 +1,10 @@
 import {
   type CredentialStore,
   lazyStream,
+  normalizeContext,
   type Provider,
   type ProviderAuthInteraction,
+  type TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { getLogger } from '@logtape/logtape';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
@@ -24,6 +26,7 @@ import {
 } from 'pi-antigravity-acp-provider/src/runtime.ts';
 
 import { createDiscoveryCredentials } from '../discovery-storage';
+import { answerPermission } from './permissions';
 import { quotaAccount } from './quota';
 
 const logger = getLogger(['visor', 'models', 'antigravity']);
@@ -34,6 +37,18 @@ const connect = (options: AntigravityConnectionOptions) =>
   new AntigravityAcpConnection({
     ...options,
     env: { NODE: process.execPath, ...(options.env ?? process.env) },
+    handlers: { ...options.handlers, onPermission: answerPermission },
+  });
+
+// Antigravity's own prompt offers its built-in tools, and Gemini reaches for its own web search
+// first. Told they're refused, it uses Visor's, which the package names with a pi_ prefix.
+const OWN_TOOLS_NOTE =
+  "Your own built-in tools are turned off here, and every request to use one is refused. Do all your work with the tools whose names start with pi_: they are this app's, including its web search and web fetch when they're listed.";
+
+// The package joins every system message into one prompt, so this one adds to Visor's.
+const withToolsNote = ({ messages }: TranscriptContext) =>
+  normalizeContext({
+    messages: [...messages, { role: 'system', content: OWN_TOOLS_NOTE, timestamp: 0 }],
   });
 
 // The permission mode is never "yolo": a request for one of Antigravity's own tools that needs
@@ -90,7 +105,7 @@ export const antigravityProvider: Provider<'antigravity-acp'> = {
       async () => {
         await ensureAntigravityAcpReady();
 
-        return provider.stream(model, context, options);
+        return provider.stream(model, withToolsNote(context), options);
       },
       undefined,
       options?.signal,
@@ -101,7 +116,7 @@ export const antigravityProvider: Provider<'antigravity-acp'> = {
       async () => {
         await ensureAntigravityAcpReady();
 
-        return provider.streamSimple(model, context, options);
+        return provider.streamSimple(model, withToolsNote(context), options);
       },
       undefined,
       options?.signal,
