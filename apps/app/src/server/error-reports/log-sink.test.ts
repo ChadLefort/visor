@@ -18,7 +18,6 @@ const sunk = (...records: LogRecord[]) => {
   const reports: Report[] = [];
 
   const sink = errorReportSink({
-    apply: async () => {},
     capture: (report) => reports.push(report),
   });
 
@@ -46,6 +45,15 @@ test('errors and fatal records are reported with their template and Error, never
       error: undefined,
     },
   ]);
+});
+
+test('the model and provider a failure ran on become tags, and no other value does', () => {
+  const [report] = sunk(
+    record('error', { model: 'claude-x', provider: 'anthropic', prompt: 'private words', id: 3 }),
+  );
+
+  expect(report?.tags).toEqual({ model: 'claude-x', provider: 'anthropic' });
+  expect(JSON.stringify(report)).not.toContain('private words');
 });
 
 test('lower levels are not reported', () => {

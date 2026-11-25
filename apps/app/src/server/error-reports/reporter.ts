@@ -3,7 +3,11 @@ import { release } from 'node:os';
 import { getLogger } from '@logtape/logtape';
 import { scrubReport } from '@visor/shared/error-report-scrub';
 
+import { sampleTrace, scrubSpan } from './tracing';
+
 type Sentry = typeof import('@sentry/bun');
+
+type Span = ReturnType<Sentry['startInactiveSpan']>;
 
 // A warning, not an error: the log sink reports errors, and a failing reporter mustn't report itself.
 const logger = getLogger(['visor', 'error-reports']);
@@ -19,8 +23,21 @@ export type Reporting = {
   load: () => Promise<Sentry>;
 };
 
+/** What a span of Pi Durable work starts with. */
+export type SpanOptions = {
+  name: string;
+  op: string;
+  attributes: Record<string, string>;
+  /** The span this one runs under; without one it starts a trace of its own. */
+  under?: SpanHandle;
+};
+
+export type SpanHandle = { end: (failed?: boolean) => void; readonly span: Span };
+
 export type Report = {
   category: string;
+  /** Which model and provider the failed work was running on, when Visor knows. */
+  tags?: Record<string, string>;
   level: 'error' | 'fatal';
   /** The log record's message before its values go in, so no value reaches Sentry as text. */
   template: string;
@@ -35,9 +52,10 @@ export const createErrorReporter = () => {
   const start = async ({ dsn, release: version, environment, load }: Reporting) => {
     sentry ??= await load();
 
-    // Errors only: no tracing or profiling (no sample rates), no sessions, no breadcrumbs and no
-    // request data. Only the integrations that catch errors are added, and a rejection nobody
-    // handled still ends the process, as it does without Sentry.
+    // Errors, and the runs and tool calls of Pi Durable: no profiling, sessions, breadcrumbs or
+    // request data, and the sampler turns every other trace down. Only the integrations that catch
+    // errors are added, and a rejection nobody handled still ends the process, as it does without
+    // Sentry.
     sentry.initWithoutDefaultIntegrations({
       dsn,
       release: version,
@@ -47,6 +65,8 @@ export const createErrorReporter = () => {
       maxBreadcrumbs: 0,
       beforeBreadcrumb: () => null,
       beforeSend: scrubReport,
+      tracesSampler: sampleTrace,
+      beforeSendSpan: scrubSpan,
       enableRuntimeChannelInjection: false,
       initialScope: { contexts: { os: { name: process.platform, version: release() } } },
       integrations: [
@@ -85,13 +105,37 @@ export const createErrorReporter = () => {
 
       return queue;
     },
-    capture: ({ category, level, template, error }: Report) => {
+    /** A span that ends when the work does, or nothing while reports are off. */
+    startSpan: ({ name, op, attributes, under }: SpanOptions): SpanHandle | undefined => {
+      if (!running || !sentry) return undefined;
+
+      const span = sentry.startInactiveSpan({
+        name,
+        op,
+        attributes,
+        parentSpan: under?.span ?? null,
+        forceTransaction: !under,
+      });
+
+      return {
+        span,
+        end: (failed) => {
+          if (failed) span.setStatus({ code: 2, message: 'internal_error' });
+
+          span.end();
+        },
+      };
+    },
+    capture: ({ category, tags, level, template, error }: Report) => {
       if (!running || !sentry) return;
 
       const { captureException, captureMessage, withScope } = sentry;
 
       withScope((scope) => {
         scope.setTag('logger', category);
+
+        for (const [name, value] of Object.entries(tags ?? {})) scope.setTag(name, value);
+
         scope.setLevel(level);
 
         if (error) captureException(error);

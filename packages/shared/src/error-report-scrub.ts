@@ -34,7 +34,8 @@ export const MESSAGE_RULES: readonly { pattern: RegExp; replacement: string }[] 
   ...SECRET_PATTERNS,
 ];
 
-const scrubText = (text: string) =>
+/** A message, or any other short text of Visor's own, with what it quotes taken out. */
+export const scrubMessage = (text: string) =>
   MESSAGE_RULES.reduce(
     (scrubbed, { pattern, replacement }) => scrubbed.replace(pattern, replacement),
     text,
@@ -89,7 +90,7 @@ export type ReportEvent = {
 };
 
 // The only contexts a report carries: the system it ran on.
-const KEPT_CONTEXTS = ['os', 'runtime', 'browser'];
+const KEPT_CONTEXTS = ['os', 'runtime', 'browser', 'trace'];
 
 /**
  * What every report keeps, for the server's Sentry and the browser's: the error's message and
@@ -99,12 +100,12 @@ const KEPT_CONTEXTS = ['os', 'runtime', 'browser'];
 export const scrubReport = <Event extends ReportEvent>(event: Event): Event => {
   const { exception, logentry, contexts } = event;
 
-  if (event.message) event.message = scrubText(event.message);
+  if (event.message) event.message = scrubMessage(event.message);
 
-  if (logentry?.message) event.logentry = { message: scrubText(logentry.message) };
+  if (logentry?.message) event.logentry = { message: scrubMessage(logentry.message) };
 
   for (const error of exception?.values ?? []) {
-    if (error.value) error.value = scrubText(error.value);
+    if (error.value) error.value = scrubMessage(error.value);
 
     for (const frame of error.stacktrace?.frames ?? []) {
       if (frame.filename) frame.filename = scrubFile(frame.filename);

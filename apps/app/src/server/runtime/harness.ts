@@ -19,6 +19,7 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { getLogger } from '@logtape/logtape';
 
 import { profilePaths } from '@/server/database/profile-paths';
+import { observeRunEnds, runStats } from '@/server/error-reports/run-stats';
 import { chatShell } from '@/server/processes/environment';
 import type { Config } from '@/server/runtime/config';
 import { folderOrHome } from '@/server/runtime/home';
@@ -73,6 +74,8 @@ export const openHarness = async (
       onReport: (report) => {
         const task = 'task' in report ? report.task : undefined;
         const logger = getLogger(['visor', 'durable']);
+        // Which model the failed work ran on, for the report's tags.
+        const running = task && runStats.modelOf(task.conversationId);
 
         if (!task) {
           logger.error('Pi Durable reported {type}.', { type: report.kind, error: report.error });
@@ -85,11 +88,14 @@ export const openHarness = async (
           kind: task.kind,
           id: task.id,
           error: report.error,
+          ...running,
         });
       },
     },
     context,
   );
+
+  observeRunEnds(harness);
 
   const root = await harness.root(context, {
     init: async (tx, id) => {
