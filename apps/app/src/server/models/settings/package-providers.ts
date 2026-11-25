@@ -24,7 +24,8 @@ const logger = getLogger(['visor', 'models', 'package-providers']);
  * left out.
  */
 export const BUNDLED_PROVIDERS: readonly Provider[] = [
-  createClaudeCodeProvider(),
+  // The package still calls itself experimental.
+  { ...createClaudeCodeProvider(), name: 'Claude Code' },
   antigravityProvider,
 ];
 

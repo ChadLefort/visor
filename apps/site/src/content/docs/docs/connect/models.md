@@ -45,27 +45,21 @@ Uses a device code.
 
 ### Antigravity
 
-Signs in with a Google account and runs Gemini models on its Google AI plan. Antigravity works as the agent. Google's own Antigravity server reads and edits files and runs commands with its own tools in the chat's folder.
+Signs in with a Google account and runs Gemini on its Google AI plan. Here Antigravity is the agent. Google's own Antigravity server edits files and runs commands in the chat's folder, and the chat shows each step on the cards Visor's tools use.
 
-The chat shows what it does as it goes, on the same cards Visor's own tools use. Commands show their output, edits show as diffs, and its plan shows as a checklist.
-
-1. Choose **Sign in** on the Antigravity card. The first time, Visor downloads Google's server, a large file, and the sheet shows its progress.
+1. Choose **Sign in** on the Antigravity card. The first time, Visor downloads Google's server, a large file, and shows its progress.
 2. Choose **Open sign-in page**, sign in to Google and approve.
-3. Google then sends the browser to an address on `127.0.0.1`. If that page doesn't load, copy its address, paste it into the field the sheet shows and choose **Continue**. If it loads, the sign-in finishes on its own.
+3. Google then sends the browser to an address on `127.0.0.1`. If that page doesn't load, paste its address into the sheet and choose **Continue**.
 
-Antigravity keeps its own conversation for each chat. Visor sends no system prompt, no tool list and none of the earlier messages with a new one. If you edit an earlier message, the next message starts a fresh Antigravity conversation and sends it what you kept.
+Antigravity keeps its own conversation for each chat. Visor sends it only your new message, with no system prompt, tools or history. Editing an earlier message starts a fresh conversation with what you kept.
 
-Visor's own tools reach it through [Visor's MCP server](/docs/using/agent-tools/#visor-as-an-mcp-server), the same one other harnesses use. Files, commands and code editing stay with Antigravity's tools.
+Visor's own tools reach it through [Visor's MCP server](/docs/using/agent-tools/#visor-as-an-mcp-server). Signing in also adds a `visor` entry to `~/.gemini/config/mcp_config.json`, so Google's Antigravity app and the `agy` command get those tools too, and the card says "Visor's tools were added to Antigravity as an MCP server." Visor owns that entry. It rewrites it while you're signed in, removes it when you sign out and leaves your other entries alone.
 
-When you sign in, Visor also adds its address to Antigravity's own MCP settings, so Google's Antigravity app and the `agy` command can use the tools too. Under **Connected**, the Antigravity card says "Visor's tools were added to Antigravity as an MCP server." It's one `visor` entry in `~/.gemini/config/mcp_config.json`, which Visor owns and rewrites while you're signed in, so an entry you wrote under that name is replaced. Visor leaves your other entries as they are, and removes only its own when you sign out. If the file can't be written, signing in still works and the card says what failed.
+Antigravity runs in YOLO mode, and there's no setting for it. Visor never approves anything for you, so when Antigravity asks something, the question shows in the chat and under Needs you.
 
-Antigravity runs in its **YOLO** mode, with no prompts for what it does with its own tools, and there's no setting for it. Visor never answers or approves a request for you. Whatever Antigravity still asks, including a question with fixed answers, shows in the chat in place of the message box, and the turn waits until you choose an answer or decline.
+You can pick it anywhere you pick a model, workflows and subagents included. A sandboxed chat can't use it, because its tools run outside the [sandbox](/docs/using/agent-tools/#sandbox). `/compact` asks Antigravity to compact its own conversation.
 
-Visor keeps one Antigravity process running for each chat between your messages, so a new message doesn't wait for it to start. It closes after five idle minutes, when you stop a reply, remove the chat or sign out.
-
-You can pick Antigravity anywhere you pick a model, including workflows, crons and subagents. Its own tools run outside the [sandbox](/docs/using/agent-tools/#sandbox), so a sandboxed conversation can't use an Antigravity model and says so. `/compact` asks Antigravity to compact its own conversation, and Visor's automatic compaction stays off for its chats. When Antigravity asks you something, the chat shows under Needs you and sends the usual notification, and the iPhone app shows the same question.
-
-**Sign out** removes Pi's saved sign-in and Antigravity's own login, on a Mac the one in the Keychain. Antigravity's saved sessions go too.
+**Sign out** removes the sign-in from Pi and Antigravity, the Keychain one too on a Mac, and Antigravity's saved sessions.
 
 ### Claude through Claude Code
 

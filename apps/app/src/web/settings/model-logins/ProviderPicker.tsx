@@ -36,7 +36,11 @@ const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'
 
 // What each sign-in is, on its tile and, shorter, under a connected one's name.
 const COPY: Record<string, { tile: string; row: string; note?: string; docs?: string }> = {
-  'claude-code': { tile: 'Your Claude plan', row: 'Claude plan' },
+  'claude-code': {
+    tile: 'Your Claude plan',
+    row: 'Claude plan',
+    docs: 'https://visor.chadlefort.com/docs/connect/models/#claude-through-claude-code',
+  },
   anthropic: {
     tile: 'Your Claude account',
     row: 'Claude account',
