@@ -15,8 +15,20 @@ export const UploadedFileSchema = z.object({
 
 export type UploadedFile = z.infer<typeof UploadedFileSchema>;
 
-/** A file to keep, its bytes as base64. */
-export const UploadSchema = z.object({ name: z.string(), data: z.string() });
+/**
+ * A file to keep, its bytes as base64. A terminal's upload belongs to no conversation, so it's kept
+ * apart, where Settings can clear it.
+ */
+export const UploadSchema = z.object({
+  name: z.string(),
+  data: z.string(),
+  terminal: z.optional(z.boolean()),
+});
+
+/** How much the terminals' uploads hold. */
+export const TerminalUploadsSchema = z.object({ files: z.int(), bytes: z.int() });
+
+export type TerminalUploads = z.infer<typeof TerminalUploadsSchema>;
 
 export type Upload = z.infer<typeof UploadSchema>;
 

@@ -1,7 +1,11 @@
 import SwiftUI
+import VisorKit
 
 struct TerminalSettingsView: View {
+  @Environment(AppModel.self) private var app
   @AppStorage(TerminalSettings.keyBar) private var order = ""
+  @State private var uploads: TerminalUploads?
+  @State private var clearing = false
 
   private enum Part: Int, CaseIterable, Identifiable {
     case left, middle, right
@@ -13,6 +17,14 @@ struct TerminalSettingsView: View {
       case .left: "Pinned left"
       case .middle: "Scrolls"
       case .right: "Pinned right"
+      }
+    }
+
+    var move: String {
+      switch self {
+      case .left: "Pin left"
+      case .middle: "Scroll"
+      case .right: "Pin right"
       }
     }
   }
@@ -42,18 +54,47 @@ struct TerminalSettingsView: View {
       }
 
       Section {
+        LabeledContent("Photos and videos") {
+          Text(uploads.map { "\($0.files) · \(UploadedFile.formatSize(Double($0.bytes)))" } ?? "")
+        }
+        Button("Remove them", role: .destructive) { clearing = true }
+          .disabled((uploads?.files ?? 0) == 0)
+      } header: {
+        Text("Uploads")
+      } footer: {
+        Text("What the terminal composer sent to agents, kept on Visor's Mac.")
+      }
+      .listRowBackground(Palette.panel)
+
+      Section {
         Button("Put the key bar back", role: .destructive) { order = "" }
       } footer: {
         Text(
-          "Drag to sort, and move a key to another part from its menu. Panes shows only in a Rex tab with more than one pane."
+          "Drag to sort, and move a key to another part from its menu."
         )
       }
       .listRowBackground(Palette.panel)
     }
     .environment(\.editMode, .constant(.active))
+    .task { await loadUploads() }
+    .confirmationDialog("Remove the terminal's uploads?", isPresented: $clearing, titleVisibility: .visible) {
+      Button("Remove", role: .destructive) {
+        Task {
+          await app.attempt("Couldn't remove the uploads") { try await $0.clearTerminalUploads() }
+          await loadUploads()
+        }
+      }
+    } message: {
+      Text("Agents can't open the paths they were given for these files.")
+    }
     .listScreen()
     .navigationTitle("Terminal")
     .toolbarTitleDisplayMode(.large)
+  }
+
+  // A Visor without the count leaves it blank rather than raising an error over a settings page.
+  private func loadUploads() async {
+    uploads = try? await app.client?.terminalUploads()
   }
 
   private func row(_ item: KeyBarItem, in part: Part, layout: KeyBarLayout) -> some View {
@@ -68,12 +109,13 @@ struct TerminalSettingsView: View {
 
       Menu {
         ForEach(Part.allCases.filter { $0 != part }) { other in
-          Button(other.title) { order = Self.move(item, to: other, in: layout).saved }
+          Button(other.move) { order = Self.move(item, to: other, in: layout).saved }
         }
       } label: {
         Text(part.title).font(.footnote).foregroundStyle(Palette.accent)
       }
       .accessibilityLabel("Move \(item.title)")
+      .accessibilityValue(part.title)
     }
   }
 

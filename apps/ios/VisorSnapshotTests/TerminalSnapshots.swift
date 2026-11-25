@@ -15,7 +15,7 @@ extension Snapshots {
     let (app, host) = try terminal()
 
     try assertLook(
-      TerminalBar(host: host, showsPad: .constant(false), showsPanes: .constant(false)).environment(app),
+      TerminalBar(host: host, showsPad: .constant(false)).environment(app),
       named: "key-bar", screen: false)
   }
 

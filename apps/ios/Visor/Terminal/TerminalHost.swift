@@ -86,12 +86,6 @@ final class TerminalHost {
     }
   }
 
-  var paneCount: Int {
-    if case .rex(let workspace) = place { return workspace.current?.window.panes.count ?? 0 }
-
-    return 0
-  }
-
   func start() {
     session.start()
 

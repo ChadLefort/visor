@@ -40,6 +40,12 @@ export const createUploadRoutes = (uploads: Uploads) =>
       jsonBody(UploadSchema, { message: UPLOAD_ERROR, limit: MAX_UPLOAD_BODY_BYTES }),
       async (c) => c.json(await uploads.save(c.req.valid('json'))),
     )
+    .get('/terminal', async (c) => c.json(await uploads.terminalUsage()))
+    .post('/terminal/clear', async (c) => {
+      await uploads.clearTerminals();
+
+      return c.json({ ok: true });
+    })
     .post('/:id/remove', upload, async (c) => {
       await uploads.remove(c.req.valid('param').id);
 

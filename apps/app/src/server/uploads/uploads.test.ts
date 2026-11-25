@@ -43,6 +43,21 @@ test('a file is kept under its own id with a plain name, and goes with its conve
   expect(uploads.file(saved.id)).toBeUndefined();
 });
 
+test("a terminal's uploads sit apart, add up, and clear without touching a conversation's", async () => {
+  const uploads = await open();
+  const chat = await uploads.save({ name: 'notes.txt', data: encoded('hello') });
+
+  await uploads.save({ name: 'photo-1.jpg', data: encoded('12345678'), terminal: true });
+  await uploads.save({ name: 'video-1.mp4', data: encoded('123'), terminal: true });
+
+  const routes = createUploadRoutes(uploads);
+
+  expect(await (await routes.request('/uploads/terminal')).json()).toEqual({ files: 2, bytes: 11 });
+  expect((await routes.request('/uploads/terminal/clear', { method: 'POST' })).status).toBe(200);
+  expect(await uploads.terminalUsage()).toEqual({ files: 0, bytes: 0 });
+  expect(uploads.file(chat.id)).toBe(chat.path);
+});
+
 test('an empty or oversized file is refused', async () => {
   const uploads = await open();
 

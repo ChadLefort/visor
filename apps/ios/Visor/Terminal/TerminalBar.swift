@@ -3,7 +3,7 @@ import TerminalCore
 import VisorKit
 
 enum KeyBarItem: String, CaseIterable, Identifiable {
-  case pad, composer, panes, snippets, control, alt, escape, tab, shiftTab, clipboard, dictation, keyboard
+  case pad, composer, snippets, control, alt, escape, tab, shiftTab, clipboard, dictation, keyboard
 
   var id: String { rawValue }
 
@@ -11,7 +11,6 @@ enum KeyBarItem: String, CaseIterable, Identifiable {
     switch self {
     case .pad: "Arrow pad"
     case .composer: "Composer"
-    case .panes: "Panes"
     case .snippets: "Snippets"
     case .control: "Control"
     case .alt: "Alt"
@@ -33,7 +32,7 @@ struct KeyBarLayout: Equatable {
   var right: [KeyBarItem]
 
   static let standard = KeyBarLayout(
-    left: [.composer, .panes, .snippets], middle: [.control, .alt, .escape, .tab, .shiftTab, .clipboard, .dictation],
+    left: [.composer, .snippets], middle: [.control, .alt, .escape, .tab, .shiftTab, .clipboard, .dictation],
     right: [.pad, .keyboard])
 
   init(left: [KeyBarItem], middle: [KeyBarItem], right: [KeyBarItem]) {
@@ -67,23 +66,21 @@ struct KeyBarLayout: Equatable {
 struct TerminalBar: View {
   let host: TerminalHost
   @Binding var showsPad: Bool
-  @Binding var showsPanes: Bool
   @AppStorage(TerminalSettings.keyBar) private var order = ""
 
   var body: some View {
     let layout = KeyBarLayout(saved: order)
-    let shown = { (items: [KeyBarItem]) in items.filter { $0 != .panes || host.paneCount > 1 } }
 
     HStack(spacing: 6) {
-      pinned(shown(layout.left))
+      pinned(layout.left)
 
       ComposerChips {
-        ForEach(shown(layout.middle)) { item($0, round: false) }
+        ForEach(layout.middle) { item($0, round: false) }
       }
       .padding(5)
       .glassEffect(Palette.glass, in: .capsule)
 
-      pinned(shown(layout.right))
+      pinned(layout.right)
     }
     // Over the bar rather than in it, where the glass would draw through the stick.
     .overlayPreferenceValue(ArrowStickSpot.self) { spot in
@@ -122,12 +119,6 @@ struct TerminalBar: View {
       IconKey(title: "Write a message", symbol: "text.bubble", round: round) {
         keyboard.panelOpen = false
         keyboard.composing = true
-      }
-    case .panes:
-      IconKey(title: "Panes", active: showsPanes, round: round) {
-        showsPanes.toggle()
-      } glyph: {
-        PanesGlyph()
       }
     case .snippets:
       IconKey(title: "Snippets", symbol: "curlybraces", active: keyboard.panelOpen, round: round) {
@@ -203,27 +194,6 @@ extension IconKey where Glyph == Image {
   }
 }
 
-/// The Panes key's mark, as the pager draws a tab: one tall pane on the left and two stacked on the
-/// right. No SF Symbol draws that split, so it's stroked at the symbols' weight.
-struct PanesGlyph: View {
-  var body: some View {
-    PanesShape().stroke(style: StrokeStyle(lineWidth: 1.6, lineJoin: .round)).frame(width: 17, height: 14)
-  }
-}
-
-private nonisolated struct PanesShape: Shape {
-  func path(in rect: CGRect) -> Path {
-    var path = Path(roundedRect: rect.insetBy(dx: 0.8, dy: 0.8), cornerRadius: 3)
-
-    path.move(to: CGPoint(x: rect.midX, y: rect.minY + 0.8))
-    path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY - 0.8))
-    path.move(to: CGPoint(x: rect.midX, y: rect.midY))
-    path.addLine(to: CGPoint(x: rect.maxX - 0.8, y: rect.midY))
-
-    return path
-  }
-}
-
 struct KeyBarGlyph: View {
   let item: KeyBarItem
 
@@ -231,7 +201,6 @@ struct KeyBarGlyph: View {
     switch item {
     case .pad: Image(systemName: "dpad.fill")
     case .composer: Image(systemName: "text.bubble")
-    case .panes: PanesGlyph()
     case .snippets: Image(systemName: "curlybraces")
     case .clipboard: Image(systemName: "doc.on.clipboard")
     case .dictation: Image(systemName: "mic")

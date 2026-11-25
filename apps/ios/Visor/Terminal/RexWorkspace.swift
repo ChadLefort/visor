@@ -61,15 +61,6 @@ final class RexWorkspace {
     self.block = block
   }
 
-  func step(_ by: Int) {
-    guard let current, current.window.panes.count > 1 else { return }
-
-    let panes = current.window.panes
-    let next = panes[(current.index + by + panes.count) % panes.count]
-
-    show(session: current.session.id, block: next.id)
-  }
-
   func paneEnded() {
     Task {
       await load()

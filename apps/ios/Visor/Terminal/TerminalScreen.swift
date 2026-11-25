@@ -52,7 +52,6 @@ private struct TerminalContent: View {
   let host: TerminalHost
   @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
   @AppStorage(TerminalSettings.pad) private var showsPad = false
-  @AppStorage(TerminalSettings.panes) private var showsPanes = true
   @State private var barHeight: CGFloat = 0
   @FocusState private var composerFocused: Bool
 
@@ -81,7 +80,7 @@ private struct TerminalContent: View {
               TerminalComposer(host: host, focused: $composerFocused)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else {
-              TerminalBar(host: host, showsPad: $showsPad, showsPanes: $showsPanes)
+              TerminalBar(host: host, showsPad: $showsPad)
             }
           }
           .onGeometryChange(for: CGFloat.self) {
@@ -135,14 +134,7 @@ private struct TerminalContent: View {
         ToolbarItem(placement: .topBarTrailing) { menu }
       }
       .overlay(alignment: .top) {
-        VStack(spacing: 8) {
-          if showsPanes, !choosing, let workspace {
-            RexPaneSwitcher(workspace: workspace, shown: $showsPanes)
-          }
-
-          status
-        }
-        .padding(.top, 6)
+        status.padding(.top, 6)
       }
       .sheet(isPresented: $keyboard.editingSnippets) { SnippetsSheet() }
       .dictationFailureAlert(keyboard.dictation)

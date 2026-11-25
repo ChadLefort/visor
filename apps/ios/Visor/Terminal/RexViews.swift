@@ -12,21 +12,26 @@ struct RexLayoutPreview: View {
         ForEach(window.panes.sorted { !$0.floating && $1.floating }) { pane in
           let frame = Self.frame(pane, in: geometry.size)
 
-          RoundedRectangle(cornerRadius: min(4, frame.height / 4))
-            .fill(pane.id == current ? Palette.accent.opacity(0.45) : Palette.panelLight)
-            .overlay {
-              RoundedRectangle(cornerRadius: min(4, frame.height / 4))
-                .stroke(pane.id == window.focused ? Palette.accent : Palette.border, lineWidth: 1)
-            }
-            .shadow(color: .black.opacity(pane.floating ? 0.35 : 0), radius: 3)
-            .frame(width: frame.width, height: frame.height)
-            .offset(x: frame.minX, y: frame.minY)
-            .contentShape(.rect)
-            .onTapGesture { pick?(pane) }
-            .accessibilityElement()
-            .accessibilityLabel(pane.label.isEmpty ? "Pane" : pane.label)
-            .accessibilityAddTraits(pick == nil ? [] : .isButton)
-            .accessibilityAddTraits(pane.id == current ? .isSelected : [])
+          // A button rather than a tap gesture, which a navigation bar's glass swallows.
+          Button {
+            pick?(pane)
+          } label: {
+            RoundedRectangle(cornerRadius: min(4, frame.height / 4))
+              .fill(pane.id == current ? Palette.accent.opacity(0.45) : Palette.panelLight)
+              .overlay {
+                RoundedRectangle(cornerRadius: min(4, frame.height / 4))
+                  .stroke(pane.id == window.focused ? Palette.accent : Palette.border, lineWidth: 1)
+              }
+              .shadow(color: .black.opacity(pane.floating ? 0.35 : 0), radius: 3)
+              .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .disabled(pick == nil)
+          .frame(width: frame.width, height: frame.height)
+          .offset(x: frame.minX, y: frame.minY)
+          .accessibilityLabel(pane.label.isEmpty ? "Pane" : pane.label)
+          .accessibilityRemoveTraits(pick == nil ? .isButton : [])
+          .accessibilityAddTraits(pane.id == current ? .isSelected : [])
         }
       }
     }
@@ -47,24 +52,52 @@ struct RexTitle: View {
   let workspace: RexWorkspace
 
   var body: some View {
-    Button {
-      workspace.switching = true
-    } label: {
-      HStack(spacing: 5) {
-        Text(heading).font(.subheadline.weight(.semibold)).lineLimit(1)
+    let spot = workspace.current
+    let split = (spot?.window.panes.count ?? 0) > 1
 
-        Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.muted)
+    HStack(spacing: 8) {
+      if let spot, split {
+        RexLayoutPreview(window: spot.window, current: workspace.block) { pane in
+          workspace.show(session: spot.session.id, block: pane.id)
+        }
+        .frame(width: 34)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Panes")
       }
-      // The bar gives its title the whole width, under its buttons too, so it keeps to the middle.
-      .frame(maxWidth: 220)
-      .foregroundStyle(Palette.text)
-      .padding(.horizontal, 12)
-      .padding(.vertical, 6)
-      .contentShape(.capsule)
+
+      Button {
+        workspace.switching = true
+      } label: {
+        VStack(spacing: 1) {
+          HStack(spacing: 5) {
+            Text(heading).font(.subheadline.weight(.semibold)).lineLimit(1)
+
+            Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.muted)
+          }
+
+          if let spot, split {
+            Text("\(spot.window.name(spot.tabNumber ?? 1)) · pane \(spot.index + 1) of \(spot.window.panes.count)")
+              .font(.caption2)
+              .foregroundStyle(Palette.dim)
+              .lineLimit(1)
+          }
+        }
+        .foregroundStyle(Palette.text)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .contentShape(.capsule)
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(
+        split
+          ? "Rex: \(workspace.title), pane \((spot?.index ?? 0) + 1) of \(spot?.window.panes.count ?? 0)"
+          : "Rex: \(workspace.title)"
+      )
+      .accessibilityHint("Shows every pane to switch to")
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel("Rex: \(workspace.title)")
-    .accessibilityHint("Shows every tab to switch to")
+    // The bar gives its title the whole width, under its buttons too, so it keeps to the middle.
+    .frame(maxWidth: 240)
+    .sensoryFeedback(.selection, trigger: workspace.block)
   }
 
   /// The pane's own title, else its tab's.
@@ -72,81 +105,6 @@ struct RexTitle: View {
     guard let spot = workspace.current else { return "Rex" }
 
     return spot.pane.label.isEmpty ? spot.window.name(spot.tabNumber ?? 1) : spot.pane.label
-  }
-}
-
-struct RexPaneSwitcher: View {
-  let workspace: RexWorkspace
-  @Binding var shown: Bool
-  @AppStorage(TerminalSettings.panesX) private var x = 0.0
-  @AppStorage(TerminalSettings.panesY) private var y = 0.0
-  @AppStorage(TerminalSettings.panesLocked) private var locked = false
-  @GestureState private var drag = CGSize.zero
-
-  var body: some View {
-    if let current = workspace.current, current.window.panes.count > 1 {
-      HStack(spacing: 8) {
-        if !locked {
-          Capsule().fill(Palette.muted.opacity(0.6)).frame(width: 5, height: 22)
-            .frame(width: 22, height: 32)
-            .contentShape(.rect)
-            .gesture(
-              // Measured on the screen, not the switcher, which moves under the finger as it drags.
-              DragGesture(coordinateSpace: .global)
-                .updating($drag) { value, state, _ in state = value.translation }
-                .onEnded { value in
-                  x += value.translation.width
-                  y += value.translation.height
-                }
-            )
-            .accessibilityLabel("Move the pane switcher")
-        }
-
-        Button("Previous pane", systemImage: "chevron.left") { workspace.step(-1) }
-
-        RexLayoutPreview(window: current.window, current: workspace.block) { pane in
-          workspace.show(session: current.session.id, block: pane.id)
-        }
-        .frame(width: 46)
-
-        Text("\(current.index + 1)/\(current.window.panes.count)")
-          .font(.mono(12, weight: .semibold))
-          .foregroundStyle(Palette.muted)
-          .contentTransition(.numericText())
-
-        Button("Next pane", systemImage: "chevron.right") { workspace.step(1) }
-
-        Button(
-          locked ? "Unlock the pane switcher" : "Lock the pane switcher",
-          systemImage: locked ? "lock.fill" : "lock.open"
-        ) {
-          locked.toggle()
-        }
-        .foregroundStyle(locked ? Palette.accent : Palette.muted)
-
-        Button("Close the pane switcher", systemImage: "xmark") { shown = false }
-          .foregroundStyle(Palette.muted)
-      }
-      .labelStyle(.iconOnly)
-      .font(.footnote.weight(.bold))
-      .foregroundStyle(Palette.text)
-      .buttonStyle(.plain)
-      .padding(.horizontal, 12)
-      .padding(.vertical, 6)
-      .glassEffect(Palette.glass.interactive(), in: .capsule)
-      .gesture(
-        DragGesture(minimumDistance: 20).onEnded { drag in
-          if drag.translation.width < -30 { workspace.step(1) }
-          if drag.translation.width > 30 { workspace.step(-1) }
-        }
-      )
-      .sensoryFeedback(.selection, trigger: workspace.block)
-      .animation(.snappy, value: workspace.block)
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel("Pane \(current.index + 1) of \(current.window.panes.count)")
-      .offset(x: x + drag.width, y: y + drag.height)
-      .transaction { $0.animation = nil }
-    }
   }
 }
 

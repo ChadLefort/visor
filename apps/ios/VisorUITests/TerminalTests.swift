@@ -43,6 +43,30 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(app.buttons["Snippets"].firstMatch.waitForExistence(timeout: 5))
   }
 
+  func testKeyBarSettings() {
+    visit("visor://settings")
+    XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
+    app.staticTexts["Terminal"].firstMatch.tap()
+
+    let reset = app.buttons["Put the key bar back"].firstMatch
+    let escape = app.buttons["Move Escape"].firstMatch
+
+    // An earlier run may have left its own bar, which the simulator keeps.
+    XCTAssertTrue(reveal(reset))
+    reset.tap()
+
+    for _ in 0..<3 where !escape.isHittable { app.swipeDown() }
+
+    // A key moves to a part that may be empty, as dragging into one couldn't.
+    XCTAssertTrue(waitUntil(escape, "value == 'Scrolls'"))
+    escape.tap()
+    app.buttons["Pin left"].firstMatch.tap()
+    XCTAssertTrue(waitUntil(escape, "value == 'Pinned left'"), "Escape didn't move to the left")
+    shot("terminal-settings")
+    XCTAssertTrue(reveal(reset))
+    reset.tap()
+  }
+
   func testTerminalGlyphs() {
     app.launchArguments += ["-VisorOpen", "visor://terminal/sample"]
     app.launch()
@@ -108,19 +132,18 @@ final class TerminalTests: DemoTestCase {
     shot("rex-tabs")
     close.tap()
 
-    // The session to try things on has two panes, so the floating switcher moves between them. The
-    // bar's Panes key brings it out if an earlier run closed it.
-    let next = app.buttons["Next pane"].firstMatch
+    // The session to try things on has two panes, which the title's layout switches between.
+    let layout = app.otherElements["Panes"].firstMatch
 
-    if !next.waitForExistence(timeout: 5) { app.buttons["Panes"].firstMatch.tap() }
-
-    XCTAssertTrue(next.waitForExistence(timeout: 5))
+    XCTAssertTrue(layout.waitForExistence(timeout: 5))
     let panes = { (count: Int) in
       self.app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", "of \(count)")).firstMatch
     }
 
-    next.tap()
-    XCTAssertTrue(panes(2).waitForExistence(timeout: 5))
+    layout.buttons.matching(NSPredicate(format: "isSelected == false")).firstMatch.tap()
+    XCTAssertTrue(
+      app.buttons.matching(NSPredicate(format: "label ENDSWITH 'pane 2 of 2'")).firstMatch.waitForExistence(timeout: 5),
+      "The title's layout didn't switch panes")
     shot("rex-next-pane")
 
     app.buttons["Snippets"].firstMatch.tap()

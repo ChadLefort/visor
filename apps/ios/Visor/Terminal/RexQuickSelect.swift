@@ -15,12 +15,20 @@ struct RexQuickSelect: View {
     TabView(selection: $page) {
       ForEach(sessions) { session in
         ScrollView {
-          LazyVGrid(columns: [GridItem(spacing: 14), GridItem(spacing: 14)], spacing: 18) {
-            ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
-              ForEach(Array(window.panes.enumerated()), id: \.element.id) { number, pane in
-                RexCard(
-                  workspace: workspace, session: session.id, pane: pane,
-                  title: window.panes.count == 1 ? window.name(index + 1) : pane.name(number + 1))
+          LazyVStack(spacing: 18) {
+            ForEach(Self.rows(session)) { row in
+              switch row {
+              case .cards(let cards):
+                HStack(alignment: .top, spacing: 14) {
+                  ForEach(cards, id: \.pane.id) { card in
+                    RexCard(workspace: workspace, session: session.id, pane: card.pane, title: card.title)
+                      .frame(maxWidth: .infinity)
+                  }
+
+                  if cards.count == 1 { Color.clear.frame(maxWidth: .infinity) }
+                }
+              case .tab(let window, let number):
+                RexTabGroup(workspace: workspace, session: session.id, window: window, number: number)
               }
             }
           }
@@ -28,6 +36,8 @@ struct RexQuickSelect: View {
           .padding(.top, 12)
           .padding(.bottom, 100)
         }
+        // The bar's edge band would flash in as the grid comes up over the terminal.
+        .scrollEdgeEffectHidden(true, for: .top)
         .tag(Optional(session.id))
       }
     }
@@ -53,6 +63,76 @@ struct RexQuickSelect: View {
       if let client = app.client { app.rex.follow(client) }
     }
     .onDisappear { app.rex.stopFollowing() }
+  }
+}
+
+extension RexQuickSelect {
+  /// A row of the grid: one-pane tabs two to a row, and a tab of several panes on a row of its own.
+  enum Row: Identifiable {
+    case cards([(pane: RexSessions.Pane, title: String)])
+    case tab(RexSessions.Window, number: Int)
+
+    var id: String {
+      switch self {
+      case .cards(let cards): cards.map(\.pane.id).joined(separator: " ")
+      case .tab(let window, _): window.id
+      }
+    }
+  }
+
+  static func rows(_ session: RexSessions.Session) -> [Row] {
+    var rows: [Row] = []
+    var waiting: [(pane: RexSessions.Pane, title: String)] = []
+
+    for (index, window) in session.windows.enumerated() {
+      guard window.panes.count == 1, let pane = window.panes.first else {
+        if !waiting.isEmpty { rows.append(.cards(waiting)) }
+
+        waiting = []
+        rows.append(.tab(window, number: index + 1))
+
+        continue
+      }
+
+      waiting.append((pane, window.name(index + 1)))
+
+      if waiting.count == 2 {
+        rows.append(.cards(waiting))
+        waiting = []
+      }
+    }
+
+    if !waiting.isEmpty { rows.append(.cards(waiting)) }
+
+    return rows
+  }
+}
+
+/// A tab's panes together under its name, each its own card.
+private struct RexTabGroup: View {
+  let workspace: RexWorkspace
+  let session: String
+  let window: RexSessions.Window
+  let number: Int
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 8) {
+        RexLayoutPreview(window: window, current: workspace.block).frame(width: 24)
+        Text(window.name(number)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+        Spacer(minLength: 8)
+        Text(window.paneCount).font(.caption).foregroundStyle(Palette.dim)
+      }
+      .accessibilityElement(children: .combine)
+
+      LazyVGrid(columns: [GridItem(spacing: 10), GridItem(spacing: 10)], spacing: 14) {
+        ForEach(Array(window.panes.enumerated()), id: \.element.id) { index, pane in
+          RexCard(workspace: workspace, session: session, pane: pane, title: pane.name(index + 1))
+        }
+      }
+    }
+    .padding(10)
+    .background(Palette.panel, in: .rect(cornerRadius: 22))
   }
 }
 

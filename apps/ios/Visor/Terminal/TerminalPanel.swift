@@ -135,26 +135,22 @@ struct PanelTile: View {
 
   static let height: CGFloat = 38
 
+  // The keys sit under the title, so a long shortcut never squeezes the name out.
   var body: some View {
     HStack(spacing: 8) {
       if let leading { leading.frame(width: 20) }
 
-      Text(title).font(.subheadline.weight(.medium)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.75)
+      VStack(alignment: .leading, spacing: 1) {
+        Text(title).font(.subheadline.weight(.medium)).foregroundStyle(tint).lineLimit(1).minimumScaleFactor(0.75)
 
-      Spacer(minLength: 4)
-
-      if let keys, !keys.isEmpty {
-        Text(keys)
-          .font(.mono(12, weight: .semibold))
-          .foregroundStyle(Palette.muted)
-          .lineLimit(1)
-          .fixedSize()
-          .padding(.horizontal, 6)
-          .padding(.vertical, 3)
-          .background(Palette.bg.opacity(0.6), in: .rect(cornerRadius: 6))
-          .overlay(RoundedRectangle(cornerRadius: 6).stroke(Palette.border, lineWidth: 1))
+        if let keys, !keys.isEmpty {
+          Text(keys).font(.mono(11, weight: .medium)).foregroundStyle(Palette.dim).lineLimit(1).minimumScaleFactor(0.8)
+        }
       }
+
+      Spacer(minLength: 0)
     }
+    .padding(.vertical, 6)
     .padding(.horizontal, 10)
     .frame(maxWidth: .infinity, minHeight: Self.height, alignment: .leading)
     .keyCap(.rect(cornerRadius: 12))
@@ -163,8 +159,8 @@ struct PanelTile: View {
 }
 
 extension View {
+  /// A filled key without an outline, tinted while it's on, as the key bar's keys are.
   func keyCap(_ shape: some Shape, on: Bool = false) -> some View {
     background(on ? Palette.accentSoft : Palette.panelLight, in: shape)
-      .overlay(shape.stroke(on ? Palette.accent.opacity(0.5) : Palette.border, lineWidth: 1))
   }
 }

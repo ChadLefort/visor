@@ -249,9 +249,9 @@ private struct TerminalAttachment: Identifiable {
 
       try Data(base64Encoded: image.data)?.write(to: file)
 
-      return try await client.upload(file, name: name)
+      return try await client.upload(file, name: name, terminal: true)
     case .video(let url, _, _):
-      return try await client.upload(url, name: "video-\(number).\(url.pathExtension.lowercased())")
+      return try await client.upload(url, name: "video-\(number).\(url.pathExtension.lowercased())", terminal: true)
     }
   }
 }

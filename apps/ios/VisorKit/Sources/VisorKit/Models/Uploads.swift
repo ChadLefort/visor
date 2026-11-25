@@ -80,7 +80,7 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
 
   /// Writes the body `POST /api/uploads` takes, `{"name": …, "data": <base64>}`, to a file a piece
   /// at a time, so a large file never sits in memory whole, or twice over as base64.
-  static func writeUploadBody(name: String, contents: URL, to body: URL) throws {
+  static func writeUploadBody(name: String, contents: URL, terminal: Bool = false, to body: URL) throws {
     guard FileManager.default.createFile(atPath: body.path(), contents: nil) else {
       throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: body.path()])
     }
@@ -95,7 +95,7 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
 
     let quoted = String(decoding: try JSONEncoder().encode(name), as: UTF8.self)
 
-    try output.write(contentsOf: Data(#"{"name":\#(quoted),"data":""#.utf8))
+    try output.write(contentsOf: Data(#"{"name":\#(quoted),\#(terminal ? #""terminal":true,"# : "")"data":""#.utf8))
 
     // A multiple of three bytes, so each piece's base64 joins the next without padding between.
     while let piece = try input.read(upToCount: 3 * 256 * 1024), !piece.isEmpty {
@@ -120,13 +120,24 @@ public struct UploadedFile: Decodable, Sendable, Hashable, Identifiable {
 extension VisorClient {
   /// Keeps a file for a message with `POST /api/uploads`, sending its body from a file written beside
   /// it a piece at a time.
-  public func upload(_ file: URL, name: String) async throws -> UploadedFile {
+  /// A terminal's upload belongs to no conversation, so Visor keeps it apart for Settings to clear.
+  public func upload(_ file: URL, name: String, terminal: Bool = false) async throws -> UploadedFile {
     let body = FileManager.default.temporaryDirectory.appending(path: "upload-\(UUID().uuidString).json")
 
     defer { try? FileManager.default.removeItem(at: body) }
 
-    try UploadedFile.writeUploadBody(name: name, contents: file, to: body)
+    try UploadedFile.writeUploadBody(name: name, contents: file, terminal: terminal, to: body)
 
     return try await post("/api/uploads", bodyFile: body)
   }
+
+  public func terminalUploads() async throws -> TerminalUploads { try await get("/api/uploads/terminal") }
+
+  public func clearTerminalUploads() async throws { try await send("/api/uploads/terminal/clear") }
+}
+
+/// What the terminals' photos and videos hold on Visor's Mac.
+public struct TerminalUploads: Decodable, Sendable, Equatable {
+  public let files: Int
+  public let bytes: Int
 }

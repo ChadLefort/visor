@@ -1,12 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { WorkflowControlError } from '@visor/shared/responses';
 import {
   MAX_UPLOAD_BYTES,
   messageFiles,
+  type TerminalUploads,
   type Upload,
   UPLOAD_ID,
   type UploadedFile,
@@ -28,38 +29,56 @@ const safeName = (name: string) => {
  * Files attached to messages, each in a folder named for its id so names never collide. Visor reads
  * them where they are, from the path its message lists.
  */
-export const createUploads = (folder: string) => ({
-  save: async ({ name, data }: Upload): Promise<UploadedFile> => {
-    const bytes = Buffer.from(data, 'base64');
+export const createUploads = (folder: string) => {
+  const terminals = join(folder, 'terminal');
 
-    if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES)
-      throw new WorkflowControlError('invalid-request', UPLOAD_ERROR);
+  return {
+    save: async ({ name, data, terminal }: Upload): Promise<UploadedFile> => {
+      const bytes = Buffer.from(data, 'base64');
 
-    const id = randomUUID().replaceAll('-', '');
-    const path = join(folder, id, safeName(name));
+      if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES)
+        throw new WorkflowControlError('invalid-request', UPLOAD_ERROR);
 
-    await mkdir(dirname(path), { recursive: true });
-    await Bun.write(path, bytes);
+      const id = randomUUID().replaceAll('-', '');
+      const path = join(terminal ? terminals : folder, id, safeName(name));
 
-    return { id, name: basename(path), size: bytes.length, path };
-  },
-  file: (id: string) => {
-    if (!UPLOAD_ID.test(id)) return undefined;
+      await mkdir(dirname(path), { recursive: true });
+      await Bun.write(path, bytes);
 
-    try {
-      const [name] = readdirSync(join(folder, id));
+      return { id, name: basename(path), size: bytes.length, path };
+    },
+    file: (id: string) => {
+      if (!UPLOAD_ID.test(id)) return undefined;
 
-      return name ? join(folder, id, name) : undefined;
-    } catch {
-      // A missing or unreadable upload has no file to serve.
+      try {
+        const [name] = readdirSync(join(folder, id));
 
-      return undefined;
-    }
-  },
-  remove: async (id: string) => {
-    if (UPLOAD_ID.test(id)) await rm(join(folder, id), { recursive: true, force: true });
-  },
-});
+        return name ? join(folder, id, name) : undefined;
+      } catch {
+        // A missing or unreadable upload has no file to serve.
+
+        return undefined;
+      }
+    },
+    remove: async (id: string) => {
+      if (UPLOAD_ID.test(id)) await rm(join(folder, id), { recursive: true, force: true });
+    },
+    terminalUsage: async (): Promise<TerminalUploads> => {
+      const files = await readdir(terminals, { recursive: true, withFileTypes: true }).catch(
+        () => [],
+      );
+
+      const sizes = await Promise.all(
+        files
+          .filter((entry) => entry.isFile())
+          .map(async (entry) => (await stat(join(entry.parentPath, entry.name))).size),
+      );
+
+      return { files: sizes.length, bytes: sizes.reduce((sum, size) => sum + size, 0) };
+    },
+    clearTerminals: () => rm(terminals, { recursive: true, force: true }),
+  };
+};
 
 export type Uploads = ReturnType<typeof createUploads>;
 

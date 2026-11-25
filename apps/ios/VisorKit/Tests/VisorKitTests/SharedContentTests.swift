@@ -128,6 +128,15 @@ import UniformTypeIdentifiers
 
   #expect(decoded["name"] == #"a "quoted" name.bin"#)
   #expect(decoded["data"].flatMap { Data(base64Encoded: $0) } == bytes)
+
+  // A terminal's upload says so, which the route reads to keep it apart.
+  struct Marked: Decodable {
+    let terminal: Bool?
+    let data: String
+  }
+
+  try UploadedFile.writeUploadBody(name: "photo-1.jpg", contents: contents, terminal: true, to: body)
+  #expect(try JSONDecoder().decode(Marked.self, from: Data(contentsOf: body)).terminal == true)
 }
 
 @Test func aLargePictureShrinksToFitTheServer() throws {
