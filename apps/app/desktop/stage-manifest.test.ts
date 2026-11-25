@@ -17,17 +17,9 @@ test('the release is one app, Visor, with its manifest and skills', () => {
 
 test('runtime packages must be declared dependencies, and leave out the Copilot language server', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-runtime-packages-'));
-  const root = await Bun.file(join(source, 'package.json')).json();
-  const cli = await Bun.file(join(source, '../../packages/cli-shared/package.json')).json();
-  const dependencies = { ...root.dependencies, ...cli.dependencies };
 
   try {
-    await writeFile(
-      join(directory, 'package.json'),
-      JSON.stringify({ dependencies, optionalDependencies: root.optionalDependencies }),
-    );
-
-    const packages = await runtimePackages(directory);
+    const packages = await runtimePackages(join(source, '../..'));
 
     expect(packages.filter((name) => name.includes('copilot'))).toEqual([]);
     expect(packages).toContain('@devcontainers/cli');

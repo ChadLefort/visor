@@ -93,9 +93,11 @@ it('retains usage meters during background refresh without loading text or a lay
 it('names the account by its provider alone', () => {
   const html = content({ ...usage, account: { ...account, credentialSource: 'pi' } });
 
-  expect(html).toContain('>Codex</h2>');
+  expect(html).toContain('>Codex</span></h2>');
 
-  expect(content({ ...usage, providerId: 'openai', family: 'openai' })).toContain('>OpenAI</h2>');
+  expect(content({ ...usage, providerId: 'openai', family: 'openai' })).toContain(
+    '>OpenAI</span></h2>',
+  );
   expect(content({ ...usage, providerId: null })).toContain('Account limits');
 });
 
@@ -415,7 +417,7 @@ it("leads a work Anthropic account's ring with its extra usage spend, and shows 
 
   const html = content(work);
 
-  expect(html).toContain('>Anthropic</h2>');
+  expect(html).toContain('>Anthropic</span></h2>');
   expect(html).toContain('120 USD of 500 USD used');
 });
 
