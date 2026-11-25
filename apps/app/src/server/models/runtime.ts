@@ -3,7 +3,11 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, type Conversation, type Harness } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { OWN_USAGE_FAMILIES, PI_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
+import {
+  APP_USAGE_FAMILIES,
+  OWN_USAGE_FAMILIES,
+  PI_USAGE_FAMILIES,
+} from '@visor/shared/models/provider-usage';
 import { type AgentSettings } from '@visor/shared/types';
 
 import { projectFolders } from '@/server/chats/projects';
@@ -11,6 +15,7 @@ import { cliExecutable } from '@/server/cli/executable';
 import { readTicketState } from '@/server/conversations/tickets';
 import { profilePaths } from '@/server/database/profile-paths';
 import { createGithubFetch } from '@/server/github/rest';
+import { hasAntigravityLogin, readAntigravityUsage } from '@/server/models/antigravity/antigravity';
 import { createApplicationModelCatalog } from '@/server/models/application-model-catalog';
 import { type ApplicationModelState } from '@/server/models/application-models';
 import { type ModelAvailabilityStore } from '@/server/models/model-availability';
@@ -61,6 +66,8 @@ const BACKGROUND_REFRESH_MS = USAGE_TTL_MS / 5;
 export const createUsageReader = (config: Config, modelOptions?: ApplicationModelsOptions) => {
   const providerUsage = createProviderUsage({
     cacheFile: profilePaths(config.database).providerUsage,
+    // Antigravity's limits come from its own server, which only the app signs in to.
+    appReader: (_family, signal) => readAntigravityUsage(signal),
     ...modelOptions?.providerUsage,
     // Found on each read, so fixing VISOR_CLI_PATH needs no restart; Settings, Projects says why
     // it can't be used meanwhile.
@@ -111,7 +118,8 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
 export type UsageReader = ReturnType<typeof createUsageReader>;
 
 // Both Anthropic logins, which visor reads itself, then each provider pi-usage reads that Pi has a
-// credential for, checked without refreshing a sign-in.
+// credential for, checked without refreshing a sign-in, then the ones the app reads, which need
+// the owner's own sign-in so that asking for their limits never starts a server for nobody.
 const usageProviders = async (modelState: ApplicationModelState) => {
   const signedIn = await Promise.all(
     PI_USAGE_FAMILIES.map(async (provider) =>
@@ -119,7 +127,11 @@ const usageProviders = async (modelState: ApplicationModelState) => {
     ),
   );
 
-  return [...OWN_USAGE_FAMILIES, ...signedIn.flat()];
+  return [
+    ...OWN_USAGE_FAMILIES,
+    ...signedIn.flat(),
+    ...((await hasAntigravityLogin()) ? APP_USAGE_FAMILIES : []),
+  ];
 };
 
 // Account limits for every signed-in provider, for the Usage view.

@@ -1,0 +1,13 @@
+diff --git a/src/acp/process.ts b/src/acp/process.ts
+index 17654bf8b7bfe4dbad3b015097b90aad4daa9921..55c4d8aa04bbea95774397f279c94a138ea6937d 100644
+--- a/src/acp/process.ts
++++ b/src/acp/process.ts
+@@ -181,7 +181,7 @@ export class AntigravityProcess {
+ 			this.finish(resolveExit, code, signal, this.stderr);
+ 		});
+ 
+-		this.input = Readable.toWeb(child.stdout) as ReadableStream<Uint8Array>;
++		this.input = Readable.toWeb(child.stdout) as unknown as ReadableStream<Uint8Array>;
+ 		this.output = Writable.toWeb(child.stdin) as WritableStream<Uint8Array>;
+ 	}
+ 

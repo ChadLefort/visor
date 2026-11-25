@@ -6,7 +6,8 @@
     "openai",
     "openai-codex",
     "codex-images",
-    "github-copilot"
+    "github-copilot",
+    "antigravity-acp"
   ],
   "skills": [
     "agent-desktop",

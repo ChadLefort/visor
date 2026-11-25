@@ -29,7 +29,7 @@ export const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }>
   '/chat': { code: 2_113_000, icons: 64_000 },
   '/development/$key': { code: 2_113_000, icons: 64_000 },
   '/calendar': { code: 2_299_000, icons: 71_000 },
-  '/settings': { code: 1_537_000, icons: 19_000 },
+  '/settings': { code: 1_537_200, icons: 19_000 },
   '/code': { code: 2_918_000, icons: 71_000 },
 } satisfies Record<keyof typeof PAGES, { code: number; icons: number }>;
 

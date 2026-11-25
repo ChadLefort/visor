@@ -82,6 +82,7 @@ import type { Config } from '@/server/runtime/config';
 import { homeDirectory } from '@/server/runtime/home';
 import { toolSearchExtension } from '@/server/runtime/tool-search';
 import { installExtensions } from '@/server/runtime/tool-settings';
+import { type NativeToolsGate } from '@/server/sandbox/native-tools';
 import { type SandboxRule } from '@/server/sandbox/rules';
 import { type Sandbox } from '@/server/sandbox/shell';
 import { createSandboxedCodingTools } from '@/server/sandbox/tools';
@@ -136,6 +137,8 @@ type ExtensionDependencies = {
   /** Whether the Discord bot is connected, so chats hear how to send it pictures. */
   discordConnected: () => boolean;
   fast: FastMode;
+  /** Keeps providers with tools of their own out of sandboxed conversations. */
+  nativeTools: NativeToolsGate;
   /** Where refused runs mark their model, and answers clear the mark. */
   modelAvailability: ModelAvailabilityStore;
   scripts: Scripts;
@@ -255,6 +258,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     dependencies.sendNow.extension,
     createGuardExtension(readWorkflows(readSettings)),
     dependencies.fast.extension,
+    dependencies.nativeTools.extension,
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
     createWorkflowExtension(dependencies, startChat),

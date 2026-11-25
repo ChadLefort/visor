@@ -910,3 +910,43 @@ test('forgetting a provider drops its readings, saved ones too, and its next rea
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('an account the app reads comes from the app, never through visor, and waits for its reader', async () => {
+  const families: string[] = [];
+  let visor = 0;
+
+  const transport = async () => {
+    visor++;
+
+    return account();
+  };
+
+  const usage = createProviderUsage({
+    transport,
+    appReader: async (family) => {
+      families.push(family);
+
+      return { ...account(), label: PROVIDER_USAGE_LABELS[family] };
+    },
+  });
+
+  usage.readSnapshot({ provider: 'antigravity-acp' });
+  await tick();
+
+  expect(usage.readSnapshot({ provider: 'antigravity-acp' })).toMatchObject({
+    state: 'ready',
+    family: 'antigravity-acp',
+    account: { label: 'Antigravity' },
+  });
+  expect(families).toEqual(['antigravity-acp']);
+  expect(visor).toBe(0);
+  await usage.close();
+
+  const without = createProviderUsage({ transport });
+
+  expect(without.readSnapshot({ provider: 'antigravity-acp' })).toMatchObject({
+    state: 'unavailable',
+    reason: 'adapter-not-configured',
+  });
+  await without.close();
+});

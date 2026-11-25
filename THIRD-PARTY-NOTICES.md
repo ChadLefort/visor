@@ -6,7 +6,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Download | Notices | In the download | Components |
 | --- | --- | --- | --- |
-| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` folder | 513 |
+| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` folder | 607 |
 | the `visor` CLI | [apps/cli/src/THIRD-PARTY-NOTICES.md](apps/cli/src/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 103 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s folder | 25 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 9 |
@@ -15,17 +15,17 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 377 |
-| Apache-2.0 | 73 |
-| ISC | 30 |
-| BSD-3-Clause | 17 |
+| MIT | 462 |
+| Apache-2.0 | 74 |
+| ISC | 34 |
+| BSD-3-Clause | 20 |
 | BlueOak-1.0.0 | 5 |
 | MPL-2.0 | 5 |
+| BSD-2-Clause | 2 |
 | MIT AND LGPL-2.1-or-later | 2 |
 | OFL-1.1 | 2 |
 | Unlicense | 2 |
 | 0BSD | 1 |
-| BSD-2-Clause | 1 |
 | CC0-1.0 | 1 |
 | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | 1 |
 | MIT AND LGPL-2.0-only AND LGPL-2.1-only | 1 |
@@ -55,7 +55,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 - **Brand marks art**: The Immich flower comes from immich-app/immich (design/immich-logo.svg), whose repository is AGPL-3.0; its logo's terms aren't stated. Trademarks need no licence text but aren't granted by CC0.
 
-### Licence text missing (23)
+### Licence text missing (24)
 
 - **@aws-sdk/credential-provider-http 3.972.86**: the package ships no licence text.
 - **@aws-sdk/credential-provider-login 3.972.92**: the package ships no licence text.
@@ -76,6 +76,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **data-uri-to-buffer 4.0.1**: the package ships no licence text.
 - **drizzle-orm 0.45.4**: the package ships no licence text.
 - **http_ece 1.2.1**: the package ships no licence text.
+- **isarray 1.0.0**: the package ships no licence text.
 - **lru_map 0.4.1**: the package ships no licence text.
 - **proxy-agent-negotiate 1.1.0**: the package ships no licence text.
 - **react-devtools-core 7.0.1**: the package ships no licence text.

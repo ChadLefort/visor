@@ -17,7 +17,7 @@ import * as z from 'zod';
 import { imageProvider } from '@/server/images/auth';
 import { modelOption } from '@/server/models/agent';
 import { readGlobalSettings } from '@/server/models/model-runtime';
-import { BUNDLED_PROVIDERS, isBundledProvider } from '@/server/models/settings/package-providers';
+import { BUNDLED_PROVIDERS, BUNDLED_SIGN_OUTS } from '@/server/models/settings/package-providers';
 import { homeDirectory } from '@/server/runtime/home';
 
 /** The parts of Pi's model runtime that sign in and report who is signed in. */
@@ -35,6 +35,11 @@ const DEFAULT_MODELS: Record<string, string> = {
   'openai-codex': 'gpt-6.1-sol',
   'github-copilot': 'gpt-6.1-sol',
 };
+
+// Pi calls a provider whose key or sign-in lives elsewhere ambient-only, and gives it no login. Visor
+// can't sign in or out of it, and once its models run, it's signed in. Claude Code is one.
+const signsInElsewhere = (provider: PiProvider) =>
+  Boolean(provider.auth.apiKey && !provider.auth.apiKey.login);
 
 const methods = (provider: PiProvider) => ({
   oauth: Boolean(provider.auth.oauth),
@@ -78,6 +83,9 @@ const interaction = (session: Session, signal: AbortSignal): AuthInteraction => 
 
     if (event.type === 'progress' || event.type === 'info')
       update(session, { message: event.message });
+
+    // The page a provider's notice links to, like Google's for Antigravity, is the one to open.
+    if (event.type === 'info' && event.links?.[0]) update(session, { url: event.links[0].url });
   },
   prompt: (prompt) =>
     new Promise((resolve, reject) => {
@@ -87,14 +95,29 @@ const interaction = (session: Session, signal: AbortSignal): AuthInteraction => 
         return;
       }
 
+      const cancelled = AbortSignal.any(prompt.signal ? [signal, prompt.signal] : [signal]);
+      let asking = true;
+
       update(session, { prompt: promptOf(prompt) });
       session.answer = (value) => {
+        asking = false;
         update(session, { prompt: undefined });
         resolve(value);
       };
-      signal.addEventListener('abort', () => reject(new Error('Sign-in cancelled.')), {
-        once: true,
-      });
+      // A flow that no longer needs the answer, like a sign-in the browser finished by itself,
+      // takes the question back, unless it was answered, and the panel shows another by now.
+      cancelled.addEventListener(
+        'abort',
+        () => {
+          if (!asking) return;
+
+          asking = false;
+          update(session, { prompt: undefined });
+          session.answer = undefined;
+          reject(new Error('Sign-in cancelled.'));
+        },
+        { once: true },
+      );
     }),
 });
 
@@ -140,8 +163,12 @@ const readPiDefaults = (): PiDefaults => {
 
 const SUPPORTED: ReadonlySet<string> = new Set([...PROVIDER_USAGE_FAMILIES, IMAGE_LOGIN]);
 
-// Pi calls its older ChatGPT sign-in "OpenAI Codex"; here it's Codex, as the owner knows it.
-const NAMES: Record<string, string> = { 'openai-codex': usageAccountLabel('openai-codex') };
+// Pi calls its older ChatGPT sign-in "OpenAI Codex"; here it's Codex, as the owner knows it. Its
+// Google Antigravity provider is Antigravity.
+const NAMES: Record<string, string> = {
+  'openai-codex': usageAccountLabel('openai-codex'),
+  'antigravity-acp': usageAccountLabel('antigravity-acp'),
+};
 
 const describe = (
   provider: PiProvider,
@@ -155,7 +182,7 @@ const describe = (
     id: provider.id,
     name: NAMES[provider.id] ?? provider.name,
     // Claude Code keeps its own sign-in, which only Claude Code signs out of.
-    ...(stored && !isBundledProvider(provider.id) ? { signOut: true } : {}),
+    ...(stored && !signsInElsewhere(provider) ? { signOut: true } : {}),
     ...(account ? { signIn: account.loginLabel ?? account.name } : {}),
     apiKey: methods(provider).apiKey,
     configured,
@@ -251,7 +278,7 @@ const loginStatus = async (
       // Claude Code keeps its own sign-in, so once its models run, it's signed in.
       return describe(
         provider,
-        signedIn(provider) || (isBundledProvider(provider.id) && ready),
+        signedIn(provider) || (signsInElsewhere(provider) && ready),
         ready,
         stored.has(provider.id),
       );
@@ -290,6 +317,8 @@ type ModelLoginOptions = {
   deviceId?: () => Promise<string>;
   /** Told once a sign-in finishes, so models its provider refused can be tried again. */
   signedIn?: (provider: ModelLoginProvider) => void;
+  /** What signing out of a provider takes beyond the login Pi saved, by provider id. */
+  signOuts?: Readonly<Record<string, () => Promise<void>>>;
 };
 
 // Providers Visor can read usage for, and the image sign-in, of those this build allows. Another one
@@ -314,6 +343,7 @@ export const createModelLogin = ({
   defaults = readPiDefaults,
   deviceId = readDeviceId,
   signedIn = () => undefined,
+  signOuts = BUNDLED_SIGN_OUTS,
 }: ModelLoginOptions = {}): ModelLogin => {
   const session: Session = {};
   const offeredIds = allowed && new Set(allowed);
@@ -359,11 +389,14 @@ export const createModelLogin = ({
     signOut: async (provider) => {
       const models = await runtime();
       const stored = (await models.listCredentials()).some((item) => item.providerId === provider);
+      const found = models.getProviders().find((item) => item.id === provider);
 
-      if (!stored || isBundledProvider(provider))
+      if (!stored || !found || signsInElsewhere(found))
         throw new Error("Visor isn't signed in to that provider.");
 
       await models.logout(provider);
+      // What Pi doesn't hold: a provider's own login, which would otherwise outlive this sign-out.
+      await signOuts[provider]?.();
     },
   };
 };

@@ -48,6 +48,9 @@ const RESOURCE_PACKAGES = [
   'editorconfig',
   // Runs as its own process for the device panel, with native helpers beside its JavaScript.
   'expo-device-hub',
+  // Starts Google's server through a supervisor script, and reads its signed release list, both
+  // from beside its source.
+  'pi-antigravity-acp-provider',
   'typescript',
 ];
 

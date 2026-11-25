@@ -12,7 +12,12 @@ type FakeProvider = ReturnType<LoginRuntime['getProviders']>[number];
 const provider = (
   id: string,
   name: string,
-  { oauth, apiKey, models }: { oauth?: string; apiKey?: boolean; models: string[] },
+  {
+    oauth,
+    apiKey,
+    ambient,
+    models,
+  }: { oauth?: string; apiKey?: boolean; ambient?: boolean; models: string[] },
 ) =>
   ({
     id,
@@ -20,6 +25,8 @@ const provider = (
     auth: {
       ...(oauth ? { oauth: { name, loginLabel: oauth } } : {}),
       ...(apiKey ? { apiKey: { name: `${name} API key`, login: () => {} } } : {}),
+      // Like Claude Code's: found where its own tool keeps it, so Pi has no login to run.
+      ...(ambient ? { apiKey: { name: `${name} login` } } : {}),
     },
     getModels: () =>
       models.map((model) => ({ id: model, provider: id, name: model, contextWindow: 200_000 })),
@@ -138,7 +145,11 @@ test('Claude Code counts as signed in once its own sign-in runs its models', asy
 
   runtime.getProviders = () => [
     ...providers,
-    provider('claude-code', 'Claude Code', { oauth: 'Claude Code', models: ['default'] }),
+    provider('claude-code', 'Claude Code', {
+      oauth: 'Claude Code',
+      ambient: true,
+      models: ['default'],
+    }),
   ];
   runtime.checkAuth = async (id) =>
     id === 'claude-code' ? { type: 'api_key', source: 'Claude Code CLI' } : undefined;
@@ -149,6 +160,7 @@ test('Claude Code counts as signed in once its own sign-in runs its models', asy
     configured: true,
     defaultModel: 'default',
   });
+  expect(status.providers.find((item) => item.id === 'claude-code')?.signOut).toBeUndefined();
 });
 
 test('a sign-in shows its page, waits for the pasted code, then picks the default model', async () => {
@@ -340,4 +352,134 @@ test("a provider Visor can't read usage for shows only while signed in, so it ca
 
   expect(await ids()).not.toContain('groq');
   await expect(login.signOut('groq')).rejects.toThrow("isn't signed in");
+});
+
+// Antigravity signs in through Google's page, which its notice links to, and takes the page the
+// browser ends on back, unless the sign-in finishes first. Its own login outlives Pi's marker.
+const antigravityRuntime = () => {
+  const { runtime } = fakeRuntime();
+  const stored = new Set<string>();
+  const aborted = new AbortController();
+
+  const google = provider('antigravity-acp', 'Google Antigravity (ACP)', {
+    oauth: 'Sign in with Google',
+    apiKey: true,
+    models: ['gemini-3.8-flash'],
+  });
+
+  runtime.getProviders = () => [...PROVIDERS, google];
+  runtime.listCredentials = async () =>
+    [...stored].map((providerId) => ({ providerId, type: 'oauth' as const }));
+  runtime.login = async (id, _type, interaction: AuthInteraction) => {
+    interaction.notify({
+      type: 'info',
+      message: 'Open this URL in a browser.',
+      links: [{ url: 'https://accounts.google.com/o/oauth2/v2/auth?state=fixture' }],
+    });
+    await interaction.prompt({
+      type: 'manual_code',
+      message: 'Paste the final localhost callback URL',
+      signal: aborted.signal,
+    });
+    stored.add(id);
+
+    return { type: 'oauth', access: 'marker', refresh: 'marker', expires: Number.MAX_SAFE_INTEGER };
+  };
+  runtime.logout = async (id) => {
+    stored.delete(id);
+  };
+
+  return { runtime, aborted };
+};
+
+test("a provider's notice that links to its sign-in page shows that page", async () => {
+  const { runtime } = antigravityRuntime();
+  const login = createModelLogin({ runtime: async () => runtime });
+
+  await login.start('antigravity-acp', 'oauth');
+  await settle();
+
+  expect((await login.status()).login).toMatchObject({
+    provider: 'antigravity-acp',
+    status: 'waiting',
+    url: 'https://accounts.google.com/o/oauth2/v2/auth?state=fixture',
+    message: 'Open this URL in a browser.',
+    prompt: { type: 'manual_code' },
+  });
+});
+
+test('a pasted-address question goes away when the sign-in finishes without it', async () => {
+  const { runtime, aborted } = antigravityRuntime();
+  const login = createModelLogin({ runtime: async () => runtime });
+
+  await login.start('antigravity-acp', 'oauth');
+  await settle();
+  aborted.abort();
+  await settle();
+
+  expect((await login.status()).login?.prompt).toBeUndefined();
+  expect(() => login.answer('late')).toThrow();
+});
+
+test("Antigravity signs out of Pi's saved login and its own", async () => {
+  const { runtime } = antigravityRuntime();
+  const ended: string[] = [];
+
+  const login = createModelLogin({
+    runtime: async () => runtime,
+    signOuts: {
+      'antigravity-acp': async () => {
+        ended.push('antigravity-acp');
+      },
+    },
+  });
+
+  await login.start('antigravity-acp', 'oauth');
+  await settle();
+  login.answer('http://127.0.0.1:1/?code=fixture');
+  await settle();
+
+  expect(
+    (await login.status()).providers.find((item) => item.id === 'antigravity-acp'),
+  ).toMatchObject({
+    name: 'Antigravity',
+    configured: true,
+    signOut: true,
+  });
+
+  await login.signOut('antigravity-acp');
+
+  expect(ended).toEqual(['antigravity-acp']);
+  expect(
+    (await login.status()).providers.find((item) => item.id === 'antigravity-acp')?.configured,
+  ).toBe(false);
+});
+
+test("a sign-in's earlier question being taken back leaves the question that follows it", async () => {
+  const { runtime } = fakeRuntime();
+  const first = new AbortController();
+  const answers: string[] = [];
+
+  runtime.login = async (_id, _type, interaction: AuthInteraction) => {
+    answers.push(
+      await interaction.prompt({ type: 'text', message: 'First', signal: first.signal }),
+    );
+    answers.push(await interaction.prompt({ type: 'text', message: 'Second' }));
+
+    return { type: 'api_key', key: 'unused' };
+  };
+
+  const login = createModelLogin({ runtime: async () => runtime });
+
+  await login.start('fireworks', 'api_key');
+  await settle();
+  login.answer('one');
+  await settle();
+  first.abort();
+  await settle();
+
+  expect((await login.status()).login?.prompt).toMatchObject({ message: 'Second' });
+  login.answer('two');
+  await settle();
+  expect(answers).toEqual(['one', 'two']);
 });

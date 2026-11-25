@@ -1,14 +1,14 @@
 import type {
+  CliUsageFamily,
   ProviderUsageBanked,
   ProviderUsageErrorReason,
-  ProviderUsageFamily,
   ProviderUsageLimitAmount,
   ProviderUsageLimitKind,
   ProviderUsageReading,
 } from '@visor/shared/models/provider-usage';
 
 /** The family a TUI reading belongs to: Claude Code's login reads Anthropic's. */
-export type ProviderFamily = Exclude<ProviderUsageFamily, 'claude-code'>;
+export type ProviderFamily = Exclude<CliUsageFamily, 'claude-code'>;
 
 export type UsageLimit = {
   label: string;

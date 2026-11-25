@@ -270,7 +270,7 @@ const PROVIDER_ICONS: ProviderMark[] = [
   { match: /anthropic|claude/, name: 'Claude', sample: 'anthropic', Icon: ClaudeIcon },
   { match: /openai|codex/, name: 'OpenAI', sample: 'openai', Icon: OpenAIIcon },
   { match: /copilot|github/, name: 'Github', sample: 'copilot', Icon: GithubIcon },
-  { match: /google|gemini/, name: 'Google', sample: 'google', Icon: GoogleIcon },
+  { match: /google|gemini|antigravity/, name: 'Google', sample: 'google', Icon: GoogleIcon },
   { match: /^meta/, name: 'Meta', sample: 'meta', Icon: MetaIcon },
   { match: /openrouter/, name: 'OpenRouter', sample: 'openrouter', Icon: OpenRouterIcon },
   { match: /xai|grok/, name: 'Xai', sample: 'xai', Icon: XaiIcon },

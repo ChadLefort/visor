@@ -325,6 +325,8 @@
     "expo-device-hub",
     // The site's tsconfig.json loads it as a plugin for its type check.
     "@astrojs/ts-content-mapper",
+    // The Antigravity package's source, which the type check reads, imports unzipper.
+    "@types/unzipper",
   ],
   "duplicates": {
     // Tests and fixtures repeat their setup on purpose so each reads on its own.

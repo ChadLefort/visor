@@ -1,11 +1,11 @@
 import type { ProviderFamily, ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import {
+  type CliUsageFamily,
   isOwnUsageFamily,
   OWN_USAGE_FAMILIES,
   PI_USAGE_FAMILIES,
   type PiUsageFamily,
-  type ProviderUsageFamily,
 } from '@visor/shared/models/provider-usage';
 
 import { claudeCodeLoginAvailable } from './auth/anthropic';
@@ -104,7 +104,7 @@ const piReader = (family: PiUsageFamily) =>
   family === 'github-copilot' ? copilotReader() : piUsageReader(family);
 
 /** Each account family visor reads, in the order the TUI lists them. */
-export const USAGE_READERS: Record<ProviderUsageFamily, UsageReader> = {
+export const USAGE_READERS: Record<CliUsageFamily, UsageReader> = {
   ...OWN_READERS,
   ...(Object.fromEntries(PI_USAGE_FAMILIES.map((family) => [family, piReader(family)])) as Record<
     PiUsageFamily,
@@ -113,7 +113,7 @@ export const USAGE_READERS: Record<ProviderUsageFamily, UsageReader> = {
 };
 
 /** Whether config.json switches off one of the accounts visor reads itself. */
-export const switchedOff = (family: ProviderUsageFamily, toggles?: AiUsageConfig) =>
+export const switchedOff = (family: CliUsageFamily, toggles?: AiUsageConfig) =>
   isOwnUsageFamily(family) && toggles?.[family] === false;
 
 /** The pi-usage providers with a credential in Pi, which the TUI lists beside visor's own. */

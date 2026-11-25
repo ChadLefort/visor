@@ -13,19 +13,29 @@ import {
 import { getLogger } from '@logtape/logtape';
 import { isRecord } from '@visor/shared/json-shape';
 
+import { antigravityProvider, signOutAntigravity } from '../antigravity/antigravity';
 import { readSettingsJson } from './global-settings-file';
 
 const logger = getLogger(['visor', 'models', 'package-providers']);
 
 /**
- * Providers Visor ships, so a Claude subscription needs only Claude Code signed in, not Pi or a
- * package of its own. A Pi package that adds one of these is left out.
+ * Providers Visor ships, so a Claude subscription needs only Claude Code signed in, and Antigravity
+ * only a Google account, not Pi or a package of its own. A Pi package that adds one of these is
+ * left out.
  */
-export const BUNDLED_PROVIDERS: readonly Provider[] = [createClaudeCodeProvider()];
+export const BUNDLED_PROVIDERS: readonly Provider[] = [
+  createClaudeCodeProvider(),
+  antigravityProvider,
+];
+
+/** What signing out of a bundled provider takes beyond the login Pi saved, by provider id. */
+export const BUNDLED_SIGN_OUTS: Readonly<Record<string, () => Promise<void>>> = {
+  [antigravityProvider.id]: signOutAntigravity,
+};
 
 const bundled = new Set(BUNDLED_PROVIDERS.map((provider) => provider.id));
 
-export const isBundledProvider = (id: string) => bundled.has(id);
+const isBundledProvider = (id: string) => bundled.has(id);
 
 // A provider that hangs while loading shouldn't hold the backend's start.
 const LOAD_TIMEOUT_MS = 5000;
