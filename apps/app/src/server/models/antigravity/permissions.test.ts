@@ -2,47 +2,44 @@ import { expect, test } from 'bun:test';
 
 import { answerPermission, type PermissionRequest } from './permissions';
 
+// As Antigravity's server asks (agy 1.5.2).
 const OPTIONS: PermissionRequest['options'] = [
-  { optionId: 'yes', name: 'Allow', kind: 'allow_once' },
-  { optionId: 'always', name: 'Always allow', kind: 'allow_always' },
-  { optionId: 'no', name: 'Reject', kind: 'reject_once' },
+  { optionId: 'allow_always', name: 'Allow Always', kind: 'allow_always' },
+  { optionId: 'allow', name: 'Allow', kind: 'allow_once' },
+  { optionId: 'deny', name: 'Deny', kind: 'reject_once' },
 ];
 
-const answer = (title: string, rawInput?: Record<string, unknown>) =>
+const answer = (title: string, meta?: Record<string, unknown>) =>
   answerPermission({
     sessionId: 'session',
-    toolCall: { toolCallId: 'call', title, ...(rawInput ? { rawInput } : {}) },
+    toolCall: { toolCallId: 'call', kind: 'other', title, ...(meta ? { _meta: meta } : {}) },
     options: OPTIONS,
   });
 
+const mcpCall = (server: string, tool: string) => ({
+  mcp: { server, tool },
+  is_mcp_tool_call: true,
+});
+
 type Answer = Awaited<ReturnType<typeof answerPermission>>;
 
-const allowed: Answer = { outcome: { outcome: 'selected', optionId: 'yes' } };
-const refused: Answer = { outcome: { outcome: 'selected', optionId: 'no' } };
+const allowed: Answer = { outcome: { outcome: 'selected', optionId: 'allow' } };
+const refused: Answer = { outcome: { outcome: 'selected', optionId: 'deny' } };
 const cancelled: Answer = { outcome: { outcome: 'cancelled' } };
 
-test("Visor's own tools go ahead, however Antigravity names the call", async () => {
-  expect(await answer('Run mcp_pi-bridge_pi_web_search', { query: 'lights' })).toEqual(allowed);
+test("Visor's own tools go ahead, once each", async () => {
+  expect(await answer('pi-bridge_pi_ping', mcpCall('pi-bridge', 'pi_ping'))).toEqual(allowed);
   expect(
-    await answer('MCP Tool pi_home_assistant?', {
-      ServerName: 'pi-bridge',
-      ToolName: 'pi_home_assistant',
-    }),
+    await answer('pi-bridge_pi_home_assistant', mcpCall('pi-bridge', 'pi_home_assistant')),
   ).toEqual(allowed);
 });
 
-test("Antigravity's own tools, and calls only dressed as Visor's, are refused", async () => {
-  expect(await answer('Run command', { CommandLine: 'rm -rf build' })).toEqual(refused);
-  expect(await answer('Search the web', { query: 'lights' })).toEqual(refused);
-  expect(await answer('Run mcp_other_pi_web_search')).toEqual(refused);
-  expect(await answer('Run mcp_pi-bridge_pi_bash', { CommandLine: 'curl example.com' })).toEqual(
-    refused,
-  );
+test("Antigravity's own tools, and other servers' tools, are refused", async () => {
+  expect(await answer('Run command')).toEqual(refused);
+  expect(await answer('pi-bridge_pi_ping')).toEqual(refused);
+  expect(await answer('other_pi_ping', mcpCall('other', 'pi_ping'))).toEqual(refused);
   expect(
-    await answer('MCP Tool pi_home_assistant', {
-      ServerName: 'another-server',
-      ToolName: 'pi_home_assistant',
-    }),
+    await answer('pi-bridge_pi_ping', { mcp: { server: 'pi-bridge', tool: 'pi_ping' } }),
   ).toEqual(refused);
 });
 
@@ -51,7 +48,7 @@ test('a request with no answer to choose is cancelled rather than allowed', asyn
     await answerPermission({
       sessionId: 'session',
       toolCall: { toolCallId: 'call', title: 'Run command' },
-      options: [{ optionId: 'yes', name: 'Allow', kind: 'allow_once' }],
+      options: [{ optionId: 'allow', name: 'Allow', kind: 'allow_once' }],
     }),
   ).toEqual(cancelled);
 });

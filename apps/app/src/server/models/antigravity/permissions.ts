@@ -5,19 +5,20 @@ export type PermissionRequest = Parameters<
   NonNullable<NonNullable<AntigravityConnectionOptions['handlers']>['onPermission']>
 >[0];
 
-// The package's server that offers Visor's tools to Antigravity, and the names it gives them.
+// The package's server that offers Visor's tools to Antigravity. Its tools are named pi_<tool>.
 const BRIDGE = 'pi-bridge';
-const BRIDGED_CALL = /^Run mcp_pi-bridge_pi_\w+\??$/;
-// Antigravity runs some calls through call_mcp_tool, whose input names the server and the tool.
-const PROXIED_CALL = /^MCP Tool (pi_\w+)\??$/;
 
-const isVisorTool = ({ title, rawInput }: PermissionRequest['toolCall']) => {
-  const input = isRecord(rawInput) ? rawInput : {};
-  const proxied = PROXIED_CALL.exec(title?.trim() ?? '')?.[1];
+// Antigravity's server marks a call to an MCP tool in the request's _meta, with the server and tool,
+// as in { mcp: { server: 'pi-bridge', tool: 'pi_ping' }, is_mcp_tool_call: true } (agy 1.5.2).
+const isVisorTool = ({ _meta: meta }: PermissionRequest['toolCall']) => {
+  const mcp = isRecord(meta) && meta.is_mcp_tool_call === true ? meta.mcp : undefined;
 
-  if (proxied) return input.ServerName === BRIDGE && input.ToolName === proxied;
-
-  return typeof input.CommandLine !== 'string' && BRIDGED_CALL.test(title?.trim() ?? '');
+  return (
+    isRecord(mcp) &&
+    mcp.server === BRIDGE &&
+    typeof mcp.tool === 'string' &&
+    mcp.tool.startsWith('pi_')
+  );
 };
 
 const choose = (options: PermissionRequest['options'], kinds: string[]) =>
@@ -28,7 +29,7 @@ const choose = (options: PermissionRequest['options'], kinds: string[]) =>
 // conversation as a call to a tool Visor doesn't have, which shows as a failure.
 export const answerPermission = async ({ toolCall, options }: PermissionRequest) => {
   const option = isVisorTool(toolCall)
-    ? choose(options, ['allow_once', 'allow_always'])
+    ? choose(options, ['allow_once'])
     : choose(options, ['reject_once', 'reject_always']);
 
   return option
