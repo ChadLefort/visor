@@ -22,6 +22,10 @@ export type BuildVersion = z.infer<typeof BuildVersionSchema>;
 /** As the About window says it: `0.1.0 (abc123def)`. */
 export const describeBuild = ({ version, commit }: BuildVersion) => `${version} (${commit})`;
 
+/** Whether `build` names a release, like `0.1.0 (abc123def)`, and not a checkout's bare commit. */
+export const isReleaseBuild = (build: string) =>
+  new RegExp(`^${RELEASE_VERSION.source.slice(1, -1)} \\(`).test(build);
+
 /**
  * The commit a build names, from `0.1.0 (abc123def)` or a bare commit, when it names a real one:
  * never `no-commit`, and never a build described as `from source` or `unrecorded`.

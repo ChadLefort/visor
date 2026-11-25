@@ -16,19 +16,31 @@ export const BODY_TIMEOUT = 'Request body took too long.';
  */
 export const bodyDeadline = (limit: number) => 10_000 + Math.ceil(limit / 128);
 
-/** `instances` are the others whose installed app shows this one inside it, and the other way round. */
-export const securityHeaders = (nonce?: string, instances: readonly string[] = []) => ({
+/**
+ * `instances` are the others whose installed app shows this one inside it, and the other way round.
+ * `reports` is the one origin Sentry's error reports go to, while they're on.
+ */
+export const securityHeaders = (
+  nonce?: string,
+  instances: readonly string[] = [],
+  reports?: string,
+) => ({
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
-  'Content-Security-Policy': `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'${nonce ? ` 'nonce-${nonce}'` : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src ${["'self'", ...instances].join(' ')}; frame-ancestors ${instances.length ? instances.join(' ') : "'none'"}; base-uri 'none'; form-action 'self'`,
+  'Content-Security-Policy': `default-src 'self'; script-src 'self' 'wasm-unsafe-eval'${nonce ? ` 'nonce-${nonce}'` : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'${reports ? ` ${reports}` : ''}; frame-src ${["'self'", ...instances].join(' ')}; frame-ancestors ${instances.length ? instances.join(' ') : "'none'"}; base-uri 'none'; form-action 'self'`,
 });
 
 /** Adds the page's security headers to a route's own; a route with its own policy keeps it. */
-export const pageHeaders = (source: Headers, nonce: string, instances: readonly string[]) => {
+export const pageHeaders = (
+  source: Headers,
+  nonce: string,
+  instances: readonly string[],
+  reports?: string,
+) => {
   const headers = new Headers(source);
 
   // Artifacts are sandboxed pages the app frames, with a stricter policy of their own.
-  for (const [name, value] of Object.entries(securityHeaders(nonce, instances)))
+  for (const [name, value] of Object.entries(securityHeaders(nonce, instances, reports)))
     if (name !== 'Content-Security-Policy' || !headers.has(name)) headers.set(name, value);
 
   if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-store');

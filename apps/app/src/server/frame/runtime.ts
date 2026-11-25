@@ -11,8 +11,7 @@ import { readActiveTheme } from '@/server/appearance/appearance';
 import { machineTimeZone } from '@/server/chats/day-chats';
 import type { SecretRows } from '@/server/database/secret-rows';
 import { snoozeConversation } from '@/server/notices/cleared';
-import { updateNeedDismissals } from '@/server/notices/need-dismissals';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { NoticeContext } from '@/server/notices/context';
 import type { SettingsRepository } from '@/server/settings/repository';
 import type { TodoActions } from '@/server/todos/actions';
 
@@ -55,7 +54,7 @@ export type FrameApplication = {
     snapshot: (key: string) => Promise<{ messages: Message[] }>;
   };
   todos: Pick<TodoActions, 'completeTodo' | 'reopenTodo'>;
-  notices: FeatureContext;
+  notices: NoticeContext;
   settings: { appearance: SettingsRepository['appearance'] };
   homeAssistant: { weather: () => Promise<HomeWeather | null>; frame?: FrameHomeAssistant };
   immich?: FramePhotoLibrary;
@@ -106,7 +105,7 @@ export const openFrame = (
         await snoozeConversation(app.notices, { key, until });
       },
       dismiss: async (dismissal) => {
-        await updateNeedDismissals(app.notices, { add: [dismissal] });
+        await app.notices.dismissals.change({ add: [dismissal] });
       },
       completeTodo: async (id, revision) => {
         await app.todos.completeTodo(id, { revision }, undefined, BACKGROUND_CONTEXT);

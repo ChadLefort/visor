@@ -27,10 +27,10 @@ import Testing
     {"available":true,"keys":{"split-right":["ctrl+b","shift+5"]},"popups":["lazygit"],
      "sessions":[{"id":"session:1","label":"work","active":"window:2","windows":[
        {"id":"window:1","label":"code","focused":"block:a","zoomed":null,"panes":[
-         {"id":"block:a","label":"shell","rect":[0,0,0.5,1],"floating":false},
-         {"id":"block:b","label":"logs","rect":[0.5,0,0.5,1],"floating":false}]},
+         {"id":"block:a","label":"shell","status":"idle","rect":[0,0,0.5,1],"floating":false},
+         {"id":"block:b","label":"logs","status":"blocked","rect":[0.5,0,0.5,1],"floating":false}]},
        {"id":"window:2","label":"","focused":"block:c","zoomed":null,"panes":[
-         {"id":"block:c","label":"shell","rect":[0,0,1,1],"floating":false}]}]}]}
+         {"id":"block:c","label":"shell","status":"idle","rect":[0,0,1,1],"floating":false}]}]}]}
     """
   let rex = try JSONDecoder().decode(RexSessions.self, from: Data(json.utf8))
 
@@ -42,6 +42,26 @@ import Testing
   #expect(rex.keys["split-right"] == ["ctrl+b", "shift+5"])
   #expect(rex.popups == ["lazygit"])
   #expect(rex.sessions[0].windows.map { $0.name(1) } == ["code", "shell"])
+  #expect(rex.locate("block:b")?.pane.status == .blocked)
+}
+
+@Test func readsAPanesStatusAndCallsOneItDoesntKnowIdle() throws {
+  func decoded(_ word: String) throws -> RexStatus {
+    try JSONDecoder().decode([RexStatus].self, from: Data("[\"\(word)\"]".utf8))[0]
+  }
+
+  #expect(try decoded("working") == .working)
+  #expect(try decoded("asleep") == .idle)
+  #expect(Set(RexStatus.allCases.map(\.rawValue)) == Set(Contract.shared.terminal.rexStatuses))
+}
+
+@Test func readsAStatusEventAndSkipsOneItCantRead() {
+  let event = ServerSentEvent(event: "status", data: #"{"block":"block:a","status":"working"}"#)
+
+  #expect(RexConnection.status(from: event)?.block == "block:a")
+  #expect(RexConnection.status(from: event)?.status == .working)
+  #expect(RexConnection.status(from: ServerSentEvent(event: "status", data: "{}")) == nil)
+  #expect(RexConnection.status(from: ServerSentEvent(event: "ping", data: "{}")) == nil)
 }
 
 @Test func writesTheOwnersKeysInWords() {

@@ -2,8 +2,8 @@ import { TimeZoneSchema } from '@visor/shared/crons';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPulls } from '@visor/shared/github';
 import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
-import type { NeedsYouItem } from '@visor/shared/needs-you';
-import { type LinkedNeedsNow, type Needs, needsRevision } from '@visor/shared/needs-you-rows';
+import type { LinkedNeedsNow, SharedNeeds } from '@visor/shared/linked-needs';
+import { type Needs, needsRevision } from '@visor/shared/needs-you-rows';
 import type { Todo } from '@visor/shared/todo-list';
 import type { Message } from '@visor/shared/types';
 import { sidebarLayout, viewById, viewShown } from '@visor/shared/views';
@@ -38,6 +38,8 @@ export type NeedsDependencies = {
   messages: (key: string) => Promise<readonly Message[]>;
   /** The server's time zone, for a client that doesn't say its own. */
   timeZone: () => string;
+  /** This instance's address while it's linked. */
+  self: () => string | undefined;
   now?: () => number;
   /** How long a request waits on a read before answering with the last one, or as loading. */
   waitMs?: number;
@@ -126,8 +128,9 @@ type Reads = {
   issues: () => Promise<Read<JiraIssue[]>>;
 };
 
+// Each has answered, with every source its own rows come from.
 const peersAnswered = (peers: Read<LinkedNeedsNow>) =>
-  peers.value !== undefined && peers.value.every((entry) => !entry.error);
+  peers.value !== undefined && peers.value.every((entry) => !entry.error && entry.complete);
 
 // What Needs you reads beside the dashboard and linked instances: the default board, and GitHub and
 // Jira only where the rail offers their views.
@@ -159,27 +162,30 @@ const readSources = async (dependencies: NeedsDependencies, reads: Reads, dashbo
 const sharedBy = (linked: LinkedNeedsNow) =>
   linked.flatMap(({ instance, needs = [] }) => needs.map((need) => ({ ...need, instance })));
 
+const hidingBy = (linked: LinkedNeedsNow) => linked.flatMap(({ hiding = [] }) => hiding);
+
 type SharedRead<T> = ReturnType<typeof sharedRead<T>>;
 
 type OwnReads = { pulls: SharedRead<GithubPulls>; issues: SharedRead<JiraIssue[]> };
 
 // This instance's own handoffs, reminders and alerts, without its conversations, which linked
-// instances already hear about. Linked instances are left out, so two instances asking each other
-// never wait on each other, and GitHub and Jira answer with their last read.
+// instances already hear about, and whether every source they come from has answered. Linked
+// instances are left out, so two instances asking each other never wait on each other, and GitHub
+// and Jira answer with their last read.
 const ownRows = async (
   dependencies: NeedsDependencies,
   { pulls, issues }: OwnReads,
   now: number,
-): Promise<NeedsYouItem[]> => {
+): Promise<SharedNeeds> => {
   const dashboard = await dependencies.dashboard();
 
-  const { prs, tickets, jira, board } = await readSources(
+  const { prs, tickets, jira, board, loaded } = await readSources(
     dependencies,
     { pulls: () => pulls.read(0), issues: () => issues.read(0) },
     dashboard,
   );
 
-  return sharedNeeds({
+  const shared = sharedNeeds({
     dashboard,
     clock: { now, timeZone: dependencies.timeZone() },
     pulls: prs.value,
@@ -187,6 +193,8 @@ const ownRows = async (
     issues: tickets.value,
     board,
   });
+
+  return { ...shared, complete: loaded && dashboard.upcoming?.reading !== true };
 };
 
 // Undefined when they can't be read in time, so the instance asking still hears what this one has
@@ -242,6 +250,7 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
         issues: tickets.value,
         board,
         shared: sharedBy(peers.value ?? []),
+        hiding: hidingBy(peers.value ?? []),
       };
 
       const sources = needRows(input);
@@ -255,7 +264,12 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
         rows: sources.map((source) =>
           needRow(source, source.kind === 'item' ? (byKey.get(source.item.key) ?? []) : [], clock),
         ),
-        ...needDismissals({ ...input, loaded, ...(todos ? { todos } : {}) }),
+        ...needDismissals({
+          ...input,
+          loaded,
+          self: dependencies.self(),
+          ...(todos ? { todos } : {}),
+        }),
         loading:
           peers.loading || prs.loading || tickets.loading || dashboard.upcoming?.reading === true,
         revision: needsRevision(dashboard, input.linked, clock.now),

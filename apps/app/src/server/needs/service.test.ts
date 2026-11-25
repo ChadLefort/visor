@@ -359,9 +359,11 @@ describe("linked instances' Needs you", () => {
 
     expect(asked).toBe(0);
     // The approval waiting here goes as a conversation, with what it has on now.
-    expect(shared?.map(({ id, instance }) => [id, instance])).toEqual([
+    expect(shared?.needs?.map(({ id, instance }) => [id, instance])).toEqual([
       ['server:c0re:down', undefined],
     ]);
+    // GitHub hasn't answered, so nothing missing from them counts as gone.
+    expect(shared?.complete).toBe(false);
   });
 
   test("a peer that's away lists nothing, and holds back calling its dismissals stale", async () => {
@@ -385,9 +387,36 @@ describe("linked instances' Needs you", () => {
     expect(away.stale).toEqual([]);
     expect(away.dismissed.map(({ key }) => key)).toEqual([dismissal.key]);
 
-    // Back and no longer listing it, the dismissal hides nothing.
-    expect((await read([{ instance: STUDIO, items: [], needs: [] }])).stale).toEqual([
-      dismissal.key,
-    ]);
+    // Back but still reading its sources, it may yet list it.
+    expect((await read([{ instance: STUDIO, items: [], needs: [] }])).stale).toEqual([]);
+
+    // Hiding it with its own copy of the dismissal, it still lists it.
+    expect(
+      (
+        await read([
+          { instance: STUDIO, items: [], needs: [], hiding: [dismissal.key], complete: true },
+        ])
+      ).stale,
+    ).toEqual([]);
+
+    // Made on Studio, only Studio can tell its row is gone.
+    expect(
+      (
+        await createNeeds(
+          needsDependencies({
+            dashboard: async () =>
+              jiraDashboard({ needDismissals: [{ ...dismissal, instance: STUDIO.url }] }),
+            linked: async () => [{ instance: STUDIO, items: [], needs: [], complete: true }],
+            self: () => 'https://visor-lab.local',
+            now: () => NOW,
+          }),
+        ).read()
+      ).stale,
+    ).toEqual([]);
+
+    // Back with every source read and no longer listing it, the dismissal hides nothing.
+    expect(
+      (await read([{ instance: STUDIO, items: [], needs: [], complete: true }])).stale,
+    ).toEqual([dismissal.key]);
   });
 });

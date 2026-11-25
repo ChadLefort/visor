@@ -67,6 +67,7 @@ import { createDevices } from '@/server/devices/service';
 import { createDiscordReplies } from '@/server/discord/replies';
 import { openDiscord } from '@/server/discord/runtime';
 import { type DiscordService } from '@/server/discord/service';
+import { createErrorReports } from '@/server/error-reports/runtime';
 import { checkOwnerFolder } from '@/server/folders/owner-folders';
 import { readFrameChat } from '@/server/frame/chat';
 import { openFrame } from '@/server/frame/runtime';
@@ -126,6 +127,8 @@ import { openNeeds } from '@/server/needs/runtime';
 import type { NeedsService } from '@/server/needs/service';
 import { startNoticeTracking } from '@/server/notices/cleared';
 import { createNoticeContext } from '@/server/notices/context';
+import { createDismissalSync } from '@/server/notices/dismissal-sync';
+import { noticeDismissals } from '@/server/notices/need-dismissals';
 import { cloneRepository } from '@/server/orchestration/clone';
 import { peersOf, releaseRemote } from '@/server/orchestration/remote-runs';
 import { createOrchestration } from '@/server/orchestration/runtime';
@@ -746,6 +749,7 @@ const openApplicationCore = async (
   const { opened, late } = lateServices;
 
   const openedWith: OpenedWith = { options, readSettings, modelState, late };
+  const errorReports = createErrorReports(settings);
 
   const services = await timeStartupAsync('services', () =>
     prepareServices(options, readSettings, modelState, late),
@@ -800,6 +804,7 @@ const openApplicationCore = async (
     uploads,
     removeChat,
     settings,
+    errorReports,
   };
 };
 
@@ -861,6 +866,17 @@ const createInstanceServices = (
   // Made once the link is, which it needs.
   const later: { sharing?: SharingService } = {};
 
+  const dismissals = createDismissalSync(noticeDismissals(core.late), {
+    self: () => {
+      const view = core.late.link().view();
+
+      return view.linked ? view.self : undefined;
+    },
+    members: otherMembers(core.late.link),
+    send: (url, trade) => core.late.link().tradeDismissals(url, trade),
+    linked: (headers) => Boolean(core.late.link().caller(headers)),
+  });
+
   const link = createApplicationLink({
     row: core.secrets('link'),
     authority: async () => later.sharing?.issuingAuthority(),
@@ -883,15 +899,17 @@ const createInstanceServices = (
         ? view.members.find((member) => member.url === view.self)
         : undefined;
 
-      const [current, needs] = await Promise.all([
+      const [current, needs, fields] = await Promise.all([
         dashboard(),
         Promise.resolve()
           .then(() => core.late.needs().shared())
           .catch(() => undefined),
+        dismissals.nowFields(),
       ]);
 
-      return { ...linkedItems(current, self), ...(needs ? { needs } : {}) };
+      return { ...linkedItems(current, self), ...needs, ...fields };
     },
+    heardNow: (url, answer) => void dismissals.heard(url, answer),
     // As this instance's own frame would show it, read only.
     frameChat: (key) =>
       readFrameChat(
@@ -933,7 +951,7 @@ const createInstanceServices = (
 
   const pairing = createPairingParts(core, link, shared, push.announce);
 
-  return { link, push, instanceStatus, sharing: shared, pairing };
+  return { link, push, instanceStatus, sharing: shared, pairing, dismissals };
 };
 
 // What a folder the owner chooses, for a chat or a project, is checked against.
@@ -1049,7 +1067,16 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 type ApplicationParts = ReturnType<typeof createApplicationParts>;
 
 const closeApplication = async (
-  { tools, workspaces, harness, discord, homeAssistant, beszel, antigravity }: ApplicationCore,
+  {
+    tools,
+    workspaces,
+    harness,
+    discord,
+    homeAssistant,
+    beszel,
+    antigravity,
+    errorReports,
+  }: ApplicationCore,
   parts: ApplicationParts,
 ) => {
   parts.commits.stop();
@@ -1064,6 +1091,7 @@ const closeApplication = async (
 
   const closed = await Promise.allSettled([
     discord.close(),
+    errorReports.close(),
     parts.push.close(),
     parts.link.close(),
     parts.ticketCi.close(),
@@ -1213,6 +1241,13 @@ const todoChatStarter = (
     start(input, owner, peer ? 'agent' : undefined, peer ? { guarded: true } : {});
 };
 
+// The other linked instances' addresses, none while this one isn't linked.
+const otherMembers = (link: () => LinkService) => () => {
+  const view = link().view();
+
+  return view.linked ? view.members.flatMap(({ url }) => (url === view.self ? [] : [url])) : [];
+};
+
 // The other linked instances, as a todo's Start reaches them.
 const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers => ({
   self: () => {
@@ -1220,11 +1255,7 @@ const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers =>
 
     return view.linked ? view.self : undefined;
   },
-  members: () => {
-    const view = parts.link.view();
-
-    return view.linked ? view.members.flatMap(({ url }) => (url === view.self ? [] : [url])) : [];
-  },
+  members: otherMembers(() => parts.link),
   other: (url) => core.late.link().other(url),
   caller: (headers) => core.late.link().caller(headers),
   ask: (url, request, ms) => core.late.link().askTodo(url, request, ms),
@@ -1369,7 +1400,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     },
     crons: core.crons,
     pins: createPinContext(core.late, projects.readProjects),
-    notices: createNoticeContext(core.late, parts.dashboard),
+    notices: createNoticeContext(core.late, parts.dashboard, parts.dismissals),
     close: () => {
       lifecycle.closing ??= closeApplication(core, parts);
 
@@ -1474,6 +1505,7 @@ export const openApplication = async (options: ApplicationOptions) => {
       ...opened,
       frame,
       lentPanes: parts.lentPanes,
+      errorReports: core.errorReports,
       needs,
       git,
       close: () => {

@@ -75,6 +75,11 @@ public final class VisorClient: Sendable {
   private static let encoder = JSONEncoder()
   private static let decoder = JSONDecoder()
 
+  /// Hears each answer that was a server failure, with its status and the part of Visor it was
+  /// for, like `tickets`, never the path or what came back. The app sets it once at launch to
+  /// report them, and the share extension leaves it unset.
+  nonisolated(unsafe) public static var serverFailed: (@Sendable (_ status: Int, _ area: String) -> Void)?
+
   public init(server: Server, cookie: SessionCookie?, configuration: URLSessionConfiguration = .default) {
     self.server = server
     self.cookie = cookie
@@ -163,6 +168,12 @@ public final class VisorClient: Sendable {
     guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
 
     guard (200..<300).contains(http.statusCode) else {
+      if http.statusCode >= 500 {
+        let area = http.url?.pathComponents.dropFirst(2).first ?? "api"
+
+        Self.serverFailed?(http.statusCode, area)
+      }
+
       let message = (try? Self.decoder.decode([String: JSONValue].self, from: data))?["error"]?.string
 
       throw VisorError.answered(http.statusCode, message: message, host: host)

@@ -347,16 +347,16 @@ describe('dismissals', () => {
     expect(dismissed.map(({ key }) => key)).toEqual([dismissedPull().key]);
   });
 
-  test("one here hides a linked instance's row, and isn't stale while that instance lists it", () => {
+  test("one here hides a linked instance's row, and only that instance calls it stale", () => {
     const needs = input({ shared: [fromStudio()] });
     const dismissal = { ...needDismissal(fromStudio(), 'dismiss', CLOCK), at: LONG_AGO };
     const dismissing = { ...needs, dashboard: { ...needs.dashboard, needDismissals: [dismissal] } };
+    const gone = { ...dismissing, shared: [], loaded: true, todos: [] };
 
     expect(ids(dismissing)).not.toContain('jira:PROJ-9:ready-for-qa');
     expect(needDismissals({ ...dismissing, loaded: true, todos: [] }).stale).toEqual([]);
-    expect(needDismissals({ ...dismissing, shared: [], loaded: true, todos: [] }).stale).toEqual([
-      dismissal.key,
-    ]);
+    expect(needDismissals(gone).stale).toEqual([]);
+    expect(needDismissals({ ...gone, self: dismissal.instance }).stale).toEqual([dismissal.key]);
   });
 
   test('count none stale until every source answered and the dismissed todos were looked up', () => {

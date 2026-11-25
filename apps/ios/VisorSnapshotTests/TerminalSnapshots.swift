@@ -23,6 +23,14 @@ extension Snapshots {
     let (app, host) = try terminal()
 
     try assertLook(
-      TerminalComposer(host: host).environment(app), named: "terminal-composer", screen: false)
+      FocusedComposer(host: host).environment(app), named: "terminal-composer", screen: false)
   }
+}
+
+/// The terminal screen owns the composer's focus, so this stands in for it.
+private struct FocusedComposer: View {
+  let host: TerminalHost
+  @FocusState private var focused: Bool
+
+  var body: some View { TerminalComposer(host: host, focused: $focused) }
 }

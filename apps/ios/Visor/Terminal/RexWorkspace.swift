@@ -123,7 +123,41 @@ final class RexWorkspace {
 final class RexList {
   private(set) var sessions: RexSessions?
   private(set) var failure: String?
+  private var statuses: [String: RexStatus] = [:]
   @ObservationIgnored private var server: URL?
+  @ObservationIgnored private var stream: LiveStream?
+  /// So a list read that began before a stream change doesn't put back the status it replaced.
+  @ObservationIgnored private var changedAt: [String: Int] = [:]
+  @ObservationIgnored private var changes = 0
+
+  func status(of pane: RexSessions.Pane) -> RexStatus { statuses[pane.id] ?? .idle }
+
+  func follow(_ client: VisorClient) {
+    stream?.stop()
+
+    let stream = RexConnection.statusStream(client)
+
+    stream.start(
+      // Changes made while the stream was down only show in a fresh read.
+      onOpen: { [weak self] in await self?.load(client) },
+      handle: { [weak self] event in
+        guard let change = RexConnection.status(from: event) else { return }
+
+        await MainActor.run { self?.streamed(change.block, change.status) }
+      })
+    self.stream = stream
+  }
+
+  private func streamed(_ block: String, _ status: RexStatus) {
+    changedAt[block] = changes
+    changes += 1
+    statuses[block] = status
+  }
+
+  func stopFollowing() {
+    stream?.stop()
+    stream = nil
+  }
 
   func load(_ client: VisorClient) async {
     let origin = client.server.origin
@@ -131,8 +165,11 @@ final class RexList {
     if origin != server {
       server = origin
       sessions = nil
+      statuses = [:]
       failure = nil
     }
+
+    let since = changes
 
     do {
       let read = try await RexConnection.sessions(client)
@@ -140,6 +177,9 @@ final class RexList {
       guard origin == server else { return }
 
       sessions = read
+      for pane in read.sessions.flatMap(\.windows).flatMap(\.panes) where changedAt[pane.id, default: -1] < since {
+        statuses[pane.id] = pane.status
+      }
       failure = nil
     } catch {
       guard origin == server else { return }

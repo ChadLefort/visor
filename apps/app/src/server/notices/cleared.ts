@@ -15,6 +15,7 @@ import * as z from 'zod';
 import { clearMissed } from '@/server/chats/surface-replies';
 import { readTicketState } from '@/server/conversations/tickets';
 import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import type { GoneDismissal } from '@/server/notices/dismissal-sync';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import { BoardDoc, ticketId } from '@/server/workflow/documents';
 
@@ -23,6 +24,8 @@ export const ClearedNoticesDoc = defineDoc<{
   ids: string[];
   /** Needs you rows dismissed or not to be suggested, on every device. */
   needs?: NeedDismissal[];
+  /** Dismissals taken back, by `dismissalId`, so a linked instance's older copy can't return. */
+  gone?: Record<string, GoneDismissal>;
   trackingSince?: string;
   viewed?: Record<string, string>;
   snoozed?: Record<string, ConversationSnooze>;

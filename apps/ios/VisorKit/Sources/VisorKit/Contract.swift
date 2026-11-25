@@ -51,6 +51,7 @@ struct Contract: Decodable, Sendable {
   let instanceIcons: [String]
   let notifications: NotificationButtons
   let savedImage: String
+  let errorReportScrub: ReportScrubRules
   let git: GitContract
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
@@ -95,6 +96,7 @@ struct TerminalContract: Decodable, Sendable {
 
   let limits: [String: Limit]
   let rexActions: [String]
+  let rexStatuses: [String]
   /// The palette color each terminal color takes in a theme without its own, like `panel` for
   /// `background`.
   let fromPalette: [String: String]

@@ -71,7 +71,7 @@ Each ticket has one row. A ticket an agent row already shows keeps that row. You
 
 Each [linked instance](/docs/settings/instances/) shares its own reminders, handoffs, PRs, reviews, model fallbacks and server rows, and Needs you lists them among yours by the same rules. Each ends with the badge of the instance it came from, in the iPhone app too, and selecting it opens it there. A Jira issue or PR that two instances both list shows once, as this instance lists it. A ticket an agent row already shows, here or on a linked instance, keeps that row. An instance never passes on rows it got from another one.
 
-Dismissing a linked instance's row hides it on this instance only. Dismiss it on the instance it came from to hide it everywhere. A todo from another instance has no **Done** here, so check it off there. When an instance stops answering, its rows go until it's back, as its chats do.
+Linked instances share dismissals. Dismiss a row, or choose **Undo** or **Restore**, and the others change straight away. One that was asleep or off the network catches up the next time either of them reads Needs you from the other. A PR or Jira issue that two instances both list hides on both when they use the same default Jira board, because each groups PRs under tickets by that board. A todo from another instance has no **Done** here, so check it off there. When an instance stops answering, its rows go until it's back, as its chats do.
 
 ### Dismiss a row
 
@@ -88,7 +88,7 @@ Right-click a reminder, handoff, PR or review row in the sidebar or on Home, lon
 
 A toast says Dismissed or Not suggesting, with **Undo**. **Show dismissed** at the bottom of Needs you lists everything hidden and for how long, each with **Restore**. Hidden rows drop out of the Needs you counts in the sidebar, on Home and in the top bar. A PR you hide shows in the GitHub list again.
 
-The backend keeps dismissals, so they apply on every device. Expired ones clear on their own. Once Visor has read GitHub and Jira, a dismissed row that has left loses its dismissal, so the same failure on another day shows again. A row that an agent's row covers for now hasn't left. A Don't suggest this clears once what it hid is gone, like a closed PR, a done ticket or a deleted todo. Neither clears in its first hour, in case another device has read more. A few days of calendar can't show that an event series has ended, so its Don't suggest this stays until you restore it. The `visor` Home view reads GitHub and Jira itself and doesn't apply dismissals.
+The backend keeps dismissals, so they apply on every device. Expired ones clear on their own. A dismissed row that has left loses its dismissal, so the same failure on another day shows again. Only the instance the row came from decides that, once it has read GitHub and Jira, and only while every linked instance answers and none of them still lists the row. A row that an agent's row covers for now hasn't left. A Don't suggest this clears once what it hid is gone, like a closed PR, a done ticket or a deleted todo, and the same instance decides. Neither clears in its first hour, in case another device has read more. A few days of calendar can't show that an event series has ended, so its Don't suggest this stays until you restore it. Visor remembers a restore for 90 days, so an instance that comes back after longer can bring the dismissal back. The `visor` Home view reads GitHub and Jira itself and doesn't apply dismissals.
 
 ### Read finished answers
 

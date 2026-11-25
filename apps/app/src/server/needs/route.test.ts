@@ -19,7 +19,7 @@ const answer = (revision = '0'): Needs => ({
 
 const service = (read: NeedsService['read']): NeedsService => ({
   read,
-  shared: async () => [],
+  shared: async () => ({}),
   forget: () => {},
 });
 

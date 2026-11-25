@@ -7,14 +7,14 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 Settings is one page per section, at `/settings/<section>`, grouped down the side:
 
-| Group       | Sections                                                                                                   |
-| ----------- | ---------------------------------------------------------------------------------------------------------- |
-| General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                   |
-| AI          | Models, Instructions, Memory, Image generation, Tools, skills and MCP                                      |
-| Work        | Workflow, Workflow stages, Projects, GitHub, Jira                                                          |
-| Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                      |
-| This Mac    | Mac app window, Background, macOS permissions, Simulators                                                  |
-| Advanced    | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address and Orchestrator) |
+| Group       | Sections                                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                  |
+| AI          | Models, Instructions, Memory, Image generation, Tools, skills and MCP                                                     |
+| Work        | Workflow, Workflow stages, Projects, GitHub, Jira                                                                         |
+| Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                     |
+| This Mac    | Mac app window, Background, macOS permissions, Simulators                                                                 |
+| Advanced    | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator and error reports) |
 
 The side list's top row has two icon buttons, Back to Visor and the collapse toggle. Collapsed, the list becomes a rail with the two stacked.
 
@@ -270,3 +270,29 @@ Choose **Edit project** from the project's ellipsis or context menu. The page ha
 Colors use the theme palette. The automatic icon searches the project's ICO, PNG, GIF, WebP and JPEG favicons, preferring ones at the root over those nested in app and package folders. Missing, unsafe, oversized or SVG-only icons fall back to the folder icon. You can choose Folder, Code, Globe, Terminal or Book instead.
 
 Appearance stays on this instance and follows the project in sidebar rows, cards, project headers, new chats and search results. A display name change never renames the repository folder or changes its Git identity, chats or pins.
+
+## Error reports
+
+Visor can send crash and error reports to Sentry (sentry.io) so bugs get found and fixed. It's off by default. Nothing loads or leaves your computer until you turn on **Send error reports** in Settings, Advanced. The switch saves the moment you flip it, and turning it off stops sending right away.
+
+A report has the error's message, the stack trace, Visor's version and build, and your operating system, plus your browser for the web app. Visor takes file names, paths, links, quoted text and anything that looks like a secret out of the message, and cuts it to 200 characters. The stack trace names Visor's own code, with the folders it sits in and the address you reached Visor at left out.
+
+The backend also sends stats for each agent run: its model and provider, how long it took and whether it failed, and the name of each tool it called, also with how long it took and whether it failed. A tool from an MCP server is only ever called "mcp", since its names can say who you work for. Nothing else about a run goes with them. A run that's already going when you turn reports on isn't counted, and the next one is. They stop when you turn reports off.
+
+A report never has your code, file contents, prompts or chat messages. It never has what agents were asked or answered, a tool's arguments or results, or token counts. It never has paths to your files and folders, your IP address or who you are, usage analytics, session recordings or screenshots. Visor also drops the request, the breadcrumbs, the machine's name and any user from every report.
+
+Reports come from three places:
+
+- The backend sends errors nobody caught, failed requests, Pi Durable failures, anything it logs as an error and the run stats above. A Pi Durable failure says which model and provider its run was on. Other errors don't.
+- The web app sends errors nobody caught, errors a page throws and failed requests, except ones the app expects like a refusal or a missing item.
+- The iPhone app sends crashes and requests that fail with a server error.
+
+The backend decides, and the web app and the iPhone app ask it. On the iPhone the same switch is in Settings, Error reports. Turning the switch on in one starts reporting in the others the next time they open. The iPhone app remembers the last answer so it can report a crash while it launches.
+
+### Turning reports off from the environment
+
+Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything but empty, `0` or `false` in the environment Visor runs in turns reports off whatever the switch says. Settings then shows the switch off and disabled, and names the variable. Add the line to your shell profile, like `export DO_NOT_TRACK=1` in `~/.zshrc`.
+
+The backend reads them once, when it starts, so a variable added while Visor runs counts from the next start. The Mac app starts it with [the environment from the last launch](/docs/settings/desktop/#your-shell-environment), so a variable you've just added applies from the next launch, or at once after you stop or restart the backend.
+
+A build made from source has no Sentry address, so Settings says reports are unavailable and nothing loads. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB` and `VISOR_SENTRY_DSN_IOS` to try reports against your own Sentry project. Release builds carry Visor's own addresses, and the same variables replace them.

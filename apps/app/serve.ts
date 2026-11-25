@@ -82,8 +82,8 @@ if (!(await reuseWebBackend({ open: options.open }))) {
           context: { clientAddress: server.requestIP(request)?.address },
         });
       },
-      error() {
-        getLogger(['visor', 'http']).error('Visor request failed.');
+      error(error) {
+        getLogger(['visor', 'http']).error('Visor request failed.', { error });
 
         return new Response('Internal server error.', { status: 500, headers: securityHeaders() });
       },

@@ -28,6 +28,8 @@ export const NeedDismissalInputSchema = z.strictObject({
   subject: KeySchema,
   /** When an event's or todo's dismissal lapses on its own. */
   until: z.optional(InstantSchema),
+  /** The linked instance whose row it hid, by its address: only that one can tell the row is gone. */
+  instance: z.optional(z.string().check(z.maxLength(500))),
   // What the row said, so Show dismissed can list it while it's hidden.
   kind: z.string().check(z.maxLength(40)),
   label: TextSchema,
@@ -114,6 +116,7 @@ export const needDismissal = (
     mode,
     subject: needSubject(item),
     ...(until === undefined ? {} : { until: new Date(until).toISOString() }),
+    instance: item.instance?.url,
     kind: item.kind,
     label: item.label.slice(0, 500),
     title: item.title.slice(0, 500),
@@ -146,6 +149,8 @@ export type NeedSources = {
   pulls?: GithubPulls;
   issues?: JiraIssue[];
   todos?: Pick<Todo, 'id'>[];
+  /** This instance's address while it's linked. */
+  self?: string;
 };
 
 const openGroup = (pulls: GithubPull[] | undefined, name: string, board: JiraBoard) =>
@@ -188,6 +193,9 @@ export const staleDismissals = (
   return dismissals
     .filter((dismissal) => {
       if (dismissal.until) return Date.parse(dismissal.until) <= now;
+
+      // Linked instances read their own todos, and GitHub and Jira by their own settings.
+      if ((dismissal.instance ?? sources.self) !== sources.self) return false;
 
       if (now - Date.parse(dismissal.at) < SETTLE_MS) return false;
 

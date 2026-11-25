@@ -458,8 +458,9 @@ const SECTION_LIST = [
       { id: 'managedPortRange.min', label: 'First port' },
       { id: 'managedPortRange.max', label: 'Last port' },
       { id: 'orchestrator', label: 'Orchestrator' },
+      { id: 'errorReports', label: 'Send error reports' },
     ],
-    terms: ['network', 'host', 'ports', 'split', 'runs'],
+    terms: ['network', 'host', 'ports', 'split', 'runs', 'sentry', 'crash', 'privacy'],
     heading: true,
   },
 ] as const satisfies readonly SectionDefinition[];

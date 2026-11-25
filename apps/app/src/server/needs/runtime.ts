@@ -1,6 +1,7 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { JiraBoard } from '@visor/shared/jira-panel';
-import type { LinkedNeedsNow } from '@visor/shared/needs-you-rows';
+import type { LinkView } from '@visor/shared/link';
+import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import type { Message } from '@visor/shared/types';
 
 import { machineTimeZone } from '@/server/chats/day-chats';
@@ -12,7 +13,7 @@ import { createNeeds } from './service';
 /** The parts of Visor Needs you reads, each the app's own. */
 export type NeedsApplication = {
   dashboard: () => Promise<Dashboard>;
-  link: { linkedNow: () => Promise<LinkedNeedsNow> };
+  link: { linkedNow: () => Promise<LinkedNeedsNow>; view: () => LinkView };
   panels: Pick<Panels, 'github' | 'jira'>;
   jira: { readJiraBoard: () => Promise<JiraBoard> };
   conversations: { snapshot: (key: string) => Promise<{ messages: readonly Message[] }> };
@@ -31,4 +32,9 @@ export const openNeeds = (app: NeedsApplication, ghInstalled: () => boolean) =>
     todos: async (ids) => (await app.todos.findTodos(ids)).items,
     messages: async (key) => (await app.conversations.snapshot(key)).messages,
     timeZone: machineTimeZone,
+    self: () => {
+      const view = app.link.view();
+
+      return view.linked ? view.self : undefined;
+    },
   });

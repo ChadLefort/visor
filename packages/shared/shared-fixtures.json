@@ -12,6 +12,7 @@
   "packages/editor/src/tree/file-tree.fixtures.json",
   "packages/shared/src/appearance/ink.fixtures.json",
   "packages/shared/src/ci/checks-by-workflow.fixtures.json",
+  "packages/shared/src/error-report-scrub.fixtures.json",
   "packages/shared/src/git.fixtures.json",
   "packages/shared/src/greeting.fixtures.json",
   "packages/shared/src/home-grid.fixtures.json",

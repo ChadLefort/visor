@@ -3,7 +3,7 @@ import * as z from 'zod/mini';
 
 import type { Dashboard } from './dashboard';
 import { type LinkedNow, LinkMemberSchema } from './link';
-import { type NeedsYouItem, NeedsYouItemSchema } from './needs-you';
+import { NeedsYouItemSchema } from './needs-you';
 import { NeedDismissalInputSchema, NeedDismissalSchema } from './needs-you-dismissals';
 import { priorityItems, remoteItems, RemoteItemSchema } from './priority';
 import { signature } from './signature';
@@ -13,20 +13,6 @@ import { TicketSchema } from './types';
 export const NeedsQuerySchema = z.object({
   timeZone: z.catch(z.optional(z.string().check(z.maxLength(100))), undefined),
 });
-
-/**
- * A linked instance's own Needs you rows, which it sends beside what it has on now: none it has from
- * other instances. Older instances leave them out, and a list this one can't read shares nothing
- * rather than losing the instance's conversations.
- */
-export const SharedNeedsSchema = z.object({
-  needs: z.catch(z.optional(z.array(NeedsYouItemSchema)), undefined),
-});
-
-export type SharedNeeds = z.infer<typeof SharedNeedsSchema>;
-
-/** Each other linked instance with what it has on now and the Needs you rows it shares. */
-export type LinkedNeedsNow = (LinkedNow[number] & { needs?: NeedsYouItem[] })[];
 
 export const NEED_ROW_KINDS = [
   'approval',

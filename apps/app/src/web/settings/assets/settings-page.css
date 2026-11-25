@@ -429,6 +429,14 @@ body:has(.settings-page),
   border-top: 1px solid var(--border-subtle);
 }
 
+.settings-facts {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
 .settings-links {
   display: flex;
   flex-direction: column;
@@ -1111,4 +1119,21 @@ body:has(.settings-page),
 .settings-lines {
   display: flex;
   flex-direction: column;
+}
+
+.settings-command {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  margin-top: var(--space-2);
+}
+
+.settings-command .tool-code {
+  border: 1px solid var(--border-subtle);
+}
+
+.settings-command .tool-code pre {
+  padding: 6px 10px;
+  font-size: var(--text-sm);
 }

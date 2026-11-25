@@ -112,6 +112,7 @@
           "dismissal": {
             "key": "dismiss:jira:PROJ-9:ready-for-qa:5ikzkc",
             "mode": "dismiss",
+            "instance": "https://studio.example.test",
             "subject": "jira:PROJ-9",
             "kind": "jira",
             "label": "PROJ-9",

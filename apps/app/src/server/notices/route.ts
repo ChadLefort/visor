@@ -10,10 +10,10 @@ import {
   parseSnooze,
   snoozeConversation,
 } from './cleared';
-import type { createNoticeContext } from './context';
-import { parseNeedDismissals, updateNeedDismissals } from './need-dismissals';
+import type { NoticeContext } from './context';
+import { parseNeedDismissals } from './need-dismissals';
 
-export const createNoticeRoutes = (store: ReturnType<typeof createNoticeContext>) =>
+export const createNoticeRoutes = (store: NoticeContext) =>
   new Hono<ApiEnv>()
     .post('/conversations/snooze', parsedBody(parseSnooze), async (c) =>
       c.json(await snoozeConversation(store, c.req.valid('json'))),
@@ -25,7 +25,7 @@ export const createNoticeRoutes = (store: ReturnType<typeof createNoticeContext>
       c.json(await clearNotices(store, c.req.valid('json'))),
     )
     .post('/needs/dismissals', parsedBody(parseNeedDismissals), async (c) =>
-      c.json(await updateNeedDismissals(store, c.req.valid('json'))),
+      c.json(await store.dismissals.change(c.req.valid('json'))),
     );
 
 export type NoticesApp = ReturnType<typeof createNoticeRoutes>;

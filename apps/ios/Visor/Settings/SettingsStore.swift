@@ -3,7 +3,7 @@ import Observation
 import VisorKit
 
 enum SettingKey: String {
-  case provider, model, homeCards, workflow, workflowDefaultMode, jiraEnabled, jiraIntervalMs
+  case provider, model, homeCards, workflow, workflowDefaultMode, jiraEnabled, jiraIntervalMs, errorReports
 }
 
 /// Sends the keys the phone doesn't know back as read, with the revision. Switches save at once; typed changes wait for the save bar.

@@ -33,6 +33,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private var pinchStart = CGFloat(TerminalSettings.defaultFontSize)
   private var selectionStart: (column: Int, row: Int)?
   var focusesOnAppear = true
+  var onTap: (() -> Void)?
 
   init() {
     super.init(frame: .zero)
@@ -261,7 +262,11 @@ final class TerminalCanvas: UIView, UIKeyInput {
   // MARK: Gestures
 
   @objc private func tapped() {
-    if !isFirstResponder { _ = becomeFirstResponder() }
+    if let onTap {
+      onTap()
+    } else if !isFirstResponder {
+      _ = becomeFirstResponder()
+    }
   }
 
   @objc private func dragged(_ pan: UIPanGestureRecognizer) {
@@ -280,7 +285,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
     }
 
     if pan.state == .began {
-      if isFirstResponder { _ = resignFirstResponder() }
+      // The composer's field may hold the keyboard rather than this view.
+      window?.endEditing(true)
 
       velocity = 0
     }

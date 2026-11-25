@@ -75,6 +75,8 @@ export const LINK_RUN_BUNDLE_PATH = '/api/link/peer/run-bundle';
 export const LINK_REPOSITORY_PATH = '/api/link/peer/repository';
 /** A synced todo the owner pressed Start on elsewhere, started here, or how its work here stands. */
 export const LINK_TODO_PATH = '/api/link/peer/todo';
+/** Needs you rows the owner dismissed or restored on another instance, to hide or show here too. */
+export const LINK_DISMISSALS_PATH = '/api/link/peer/dismissals';
 /**
  * Linking with a matching code, before the two are linked: the steps carry no keys or secrets
  * until both owners confirm, so this one route takes no key and is rate limited instead.

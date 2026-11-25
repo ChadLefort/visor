@@ -36,6 +36,7 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let id: String
     public let label: String
     public let program: String?
+    public let status: RexStatus
     /// x, y, width and height, each from 0 to 1.
     public let rect: [Double]
     /// Over the layout, like a popup.
@@ -86,6 +87,24 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     let window = found.windows.first { $0.id == found.active } ?? found.windows.first
 
     return window?.shown
+  }
+}
+
+public enum RexStatus: String, Decodable, Sendable, CaseIterable {
+  case blocked, working, error, done, idle
+
+  public init(from decoder: any Decoder) throws {
+    self = Self(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .idle
+  }
+
+  public var label: String? {
+    switch self {
+    case .blocked: "Needs you"
+    case .working: "Working"
+    case .error: "Failed"
+    case .done: "Done"
+    case .idle: nil
+    }
   }
 }
 
@@ -282,6 +301,21 @@ public struct RexConnection: TerminalTransport {
 
   public static func sessions(_ client: VisorClient) async throws -> RexSessions {
     try await client.get("/api/rex/sessions")
+  }
+
+  public static func statusStream(_ client: VisorClient) -> LiveStream {
+    LiveStream(client: client, path: "/api/rex/events")
+  }
+
+  public static func status(from event: ServerSentEvent) -> (block: String, status: RexStatus)? {
+    nonisolated struct Change: Decodable {
+      let block: String
+      let status: RexStatus
+    }
+
+    guard event.kind == .status else { return nil }
+
+    return (try? JSONDecoder().decode(Change.self, from: Data(event.data.utf8))).map { ($0.block, $0.status) }
   }
 
   private nonisolated struct Shown: Decodable {

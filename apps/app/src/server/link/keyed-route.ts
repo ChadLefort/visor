@@ -5,6 +5,7 @@ import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_CLAIM_PATH,
+  LINK_DISMISSALS_PATH,
   LINK_FRAME_CHAT_PATH,
   LINK_NOW_PATH,
   LINK_PAIR_PATH,
@@ -30,7 +31,10 @@ const known = <T extends object>(c: Context<PublicEnv>, value: T | undefined) =>
   value ? c.json(value) : c.json(UNKNOWN_INSTANCE, 401);
 
 export const createLinkedServerRoutes = (
-  app: Pick<Application, 'link' | 'linkedChats' | 'peerRuns' | 'todos' | 'pairing' | 'sharing'>,
+  app: Pick<
+    Application,
+    'link' | 'linkedChats' | 'peerRuns' | 'todos' | 'pairing' | 'sharing' | 'notices'
+  >,
 ) =>
   new Hono<PublicEnv>()
     .post(LINK_ACCEPT_PATH, async (c) => {
@@ -107,4 +111,14 @@ export const createLinkedServerRoutes = (
     // Another linked instance's owner pressed Start on a todo both hold, to run it here.
     .post(LINK_TODO_PATH, linked(app.link), async (c) =>
       known(c, await app.todos.fromPeer(c.req.raw.headers, await readBody(c.req.raw))),
+    )
+    // The owner dismissed or restored Needs you rows on another linked instance.
+    .post(LINK_DISMISSALS_PATH, linked(app.link), async (c) =>
+      known(
+        c,
+        await app.notices.dismissals.receive(
+          c.req.raw.headers,
+          await readBody(c.req.raw, RECORDS_BODY_BYTES),
+        ),
+      ),
     );

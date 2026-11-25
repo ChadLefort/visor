@@ -63,5 +63,6 @@ export const needsDependencies = (
   todos: async () => [],
   messages: async () => [],
   timeZone: () => 'UTC',
+  self: () => undefined,
   ...overrides,
 });

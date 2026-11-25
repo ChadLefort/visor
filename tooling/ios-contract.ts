@@ -19,6 +19,7 @@ import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { COMMIT_IN_TEXT } from '@visor/shared/commit-ids';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
+import { MAX_MESSAGE, MESSAGE_RULES } from '@visor/shared/error-report-scrub';
 import { GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
@@ -61,7 +62,7 @@ import {
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
 } from '@visor/shared/push';
-import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
+import { REX_EVENTS, REX_STATUSES, RexActionSchema } from '@visor/shared/rex';
 import {
   EVENTS_AFTER,
   EVENTS_BEFORE,
@@ -177,6 +178,14 @@ const heartbeat = () => ({
   defaults: HEARTBEAT_DEFAULTS,
 });
 
+const errorReportScrub = () => ({
+  max: MAX_MESSAGE,
+  rules: MESSAGE_RULES.map((rule) => ({
+    pattern: pattern(rule.pattern),
+    replacement: rule.replacement,
+  })),
+});
+
 const tools = () =>
   Object.fromEntries(
     Object.entries(TOOL_CATALOG).map(([name, info]) => [
@@ -199,6 +208,7 @@ export const iosContract = () =>
       terminal: {
         limits: TERMINAL_LIMITS,
         rexActions: rexActions(),
+        rexStatuses: REX_STATUSES,
         fromPalette: terminalFromPalette(),
       },
       needKinds: NEED_ROW_KINDS,
@@ -260,6 +270,7 @@ export const iosContract = () =>
       instanceIcons: INSTANCE_ICONS,
       notifications: { actions: APNS_ACTIONS, categories: APNS_CATEGORIES },
       savedImage: pattern(SAVED_IMAGE),
+      errorReportScrub: errorReportScrub(),
     },
     null,
     2,

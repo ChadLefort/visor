@@ -4,8 +4,8 @@ import { expect, it } from 'bun:test';
 import type { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/dashboard';
+import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import type { NeedDismissalsRequest } from '@visor/shared/needs-you-dismissals';
-import type { LinkedNeedsNow } from '@visor/shared/needs-you-rows';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
 import { DASHBOARD_KEY, NEEDS_KEY } from '@/web/data/query-keys';

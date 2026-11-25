@@ -9,11 +9,28 @@ final class TerminalTests: DemoTestCase {
 
     app.buttons["Write a message"].firstMatch.tap()
 
-    let field = app.textFields["Write to the terminal"].firstMatch
+    let empty = app.textFields["Write to the terminal"].firstMatch
 
-    XCTAssertTrue(field.waitForExistence(timeout: 5))
-    field.typeText("look at this")
+    XCTAssertTrue(empty.waitForExistence(timeout: 5))
+    empty.typeText("look at this")
     shot("terminal-composer")
+
+    // The placeholder was its label, so with text in it the field goes by its text.
+    let field = app.textFields.element(matching: NSPredicate(format: "value == 'look at this'"))
+    let terminal = app.textViews["Terminal"].firstMatch
+
+    XCTAssertLessThanOrEqual(terminal.frame.maxY, field.frame.minY)
+
+    let keyboards = app.keyboards
+
+    terminal.swipeDown()
+    XCTAssertTrue(waitUntil { keyboards.count == 0 }, "The swipe left the keyboard up")
+    XCTAssertTrue(field.exists)
+    XCTAssertLessThanOrEqual(terminal.frame.maxY, field.frame.minY)
+    shot("terminal-composer-down")
+
+    terminal.tap()
+    XCTAssertTrue(waitUntil(field, "hasKeyboardFocus == true"), "The tap didn't bring the composer back")
 
     let send = app.buttons["Send"].firstMatch
 
