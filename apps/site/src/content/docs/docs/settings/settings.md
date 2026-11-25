@@ -277,7 +277,7 @@ Visor can send crash and error reports to Sentry (sentry.io) so bugs get found a
 
 A report has the error's message, the stack trace, Visor's version and build, and your operating system, plus your browser for the web app. Visor takes file names, paths, links, quoted text and anything that looks like a secret out of the message, and cuts it to 200 characters. The stack trace names Visor's own code, with the folders it sits in and the address you reached Visor at left out.
 
-The backend also sends stats for each agent run: its model and provider, the name of each tool it called, how long they took and whether they failed. Nothing else about a run goes with them. A run that's already going when you turn reports on isn't counted, and the next one is. They stop when you turn reports off.
+The backend also sends stats for each agent run: its model and provider, how long it took and whether it failed, and the name of each tool it called, also with how long it took and whether it failed. A tool from an MCP server is only ever called "mcp", since its names can say who you work for. Nothing else about a run goes with them. A run that's already going when you turn reports on isn't counted, and the next one is. They stop when you turn reports off.
 
 A report never has your code, file contents, prompts or chat messages. It never has what agents were asked or answered, a tool's arguments or results, or token counts. It never has paths to your files and folders, your IP address or who you are, usage analytics, session recordings or screenshots. Visor also drops the request, the breadcrumbs, the machine's name and any user from every report.
 

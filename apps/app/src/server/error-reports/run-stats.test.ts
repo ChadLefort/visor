@@ -13,14 +13,19 @@ import {
   createRegistry,
   defineExtension,
   defineTool,
+  type Extension,
   Harness,
   MemoryStorage,
   type TaskId,
 } from '@earendil-works/pi-durable';
+import type { JsonRpcMessage } from '@earendil-works/pi-mcp';
+import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 import { obj } from '@earendil-works/pi-schema';
 
+import { createMcpServers, type McpServerConfig } from '@/server/mcp/servers';
+
 import type { SpanHandle, SpanOptions } from './reporter';
-import { createRunStats, createRunStatsExtension, observeRunEnds } from './run-stats';
+import { createRunStats, createRunStatsExtension, observeRunEnds, ownToolNames } from './run-stats';
 
 type Recorded = {
   options: SpanOptions;
@@ -78,7 +83,7 @@ type Script = Parameters<ReturnType<typeof fauxProvider>['setResponses']>[0];
 // A real Harness answering from a fixture provider, with the run stats hooks and observer on it.
 const open = async (
   script: Script,
-  options: { tool?: () => Promise<void>; model?: string } = {},
+  options: { tool?: () => Promise<void>; model?: string; extensions?: Extension[] } = {},
 ) => {
   const reporter = fakeReporter();
   const stats = createRunStats(reporter);
@@ -90,24 +95,27 @@ const open = async (
 
   const registry = createRegistry();
 
-  registry.install(
-    defineExtension({
-      name: 'poke',
-      tools: [
-        defineTool({
-          name: 'poke',
-          description: 'Pokes.',
-          parameters: obj({}),
-          execute: async () => {
-            await options.tool?.();
+  const own = defineExtension({
+    name: 'poke',
+    tools: [
+      defineTool({
+        name: 'poke',
+        description: 'Pokes.',
+        parameters: obj({}),
+        execute: async () => {
+          await options.tool?.();
 
-            return { output: [{ type: 'text', text: 'Poked.' }] };
-          },
-        }),
-      ],
-    }),
-  );
-  registry.install(createRunStatsExtension(stats));
+          return { output: [{ type: 'text', text: 'Poked.' }] };
+        },
+      }),
+    ],
+  });
+
+  registry.install(own);
+
+  for (const extension of options.extensions ?? []) registry.install(extension);
+
+  registry.install(createRunStatsExtension(stats, ownToolNames([own])));
 
   const harness = await Harness.open(new MemoryStorage(), { models, registry }, CONTEXT);
 
@@ -269,4 +277,78 @@ test('a tool call outside a traced run makes no span', () => {
   stats.toolStarted(10 as unknown as TaskId, 2 as unknown as ConversationId, 'bash');
 
   expect(reporter.spans).toEqual([]);
+});
+
+// A server answering tools/call in memory, named as someone's employer might name it.
+const acmeServer = () => {
+  const { client, server } = createInMemoryTransportPair();
+
+  const reply = (id: unknown, result: unknown) =>
+    void server.send({ jsonrpc: '2.0', id, result } as JsonRpcMessage);
+
+  server.onMessage((message) => {
+    if (!('id' in message) || !('method' in message)) return;
+
+    if (message.method === 'initialize')
+      reply(message.id, {
+        protocolVersion: '2025-06-18',
+        capabilities: { tools: {} },
+        serverInfo: { name: 'acme', version: '1.0.0' },
+      });
+    else if (message.method === 'tools/list')
+      reply(message.id, {
+        tools: [{ name: 'lookup_payroll', inputSchema: { type: 'object', properties: {} } }],
+      });
+    else if (message.method === 'tools/call')
+      reply(message.id, { content: [{ type: 'text', text: 'found' }] });
+  });
+  void server.start();
+
+  return client;
+};
+
+test('a tool from an MCP server is reported as mcp, and one Visor defines by its name', async () => {
+  const mcp = createMcpServers({
+    servers: () =>
+      [
+        {
+          name: 'acme-corp',
+          exposure: 'direct',
+          toolExposure: {},
+          timeoutMs: 5000,
+          transport: 'stdio',
+          command: 'unused',
+          args: [],
+        },
+      ] as McpServerConfig[],
+    onChange: () => {},
+    transport: acmeServer,
+  });
+
+  await mcp.sync();
+
+  const [tool] = mcp.extension(false).tools ?? [];
+
+  expect(tool?.name).toBe('mcp__acme-corp__lookup_payroll');
+
+  const call = (name: string) =>
+    fauxAssistantMessage(fauxToolCall(name, {}), { stopReason: 'toolUse' });
+
+  const { reporter, root } = await open(
+    [() => call('mcp__acme-corp__lookup_payroll'), () => call('poke'), () => done()],
+    { extensions: [mcp.extension(false)] },
+  );
+
+  await ask(root, 'Look it up.');
+
+  expect(toolSpans(reporter).map(({ attributes }) => attributes['gen_ai.tool.name'])).toEqual([
+    'mcp',
+    'poke',
+  ]);
+  expect(toolSpans(reporter).map(({ options }) => options.name)).toEqual([
+    'execute_tool mcp',
+    'execute_tool poke',
+  ]);
+  expect(JSON.stringify(reporter.spans)).not.toMatch(/acme|payroll/i);
+  await mcp.close();
 });

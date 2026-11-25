@@ -15,7 +15,7 @@ const CONTAINS = [
   "The stack trace, from Visor's own code",
   "Visor's version and build",
   'Your operating system, and your browser on the web',
-  'For each agent run, its model and provider, the name of each tool it called, how long they took and whether they failed',
+  'For each agent run, its model and provider, how long it took, whether it failed, and the name of each tool it called, except for tools from MCP servers, which are only called "mcp"',
 ];
 
 const NEVER_CONTAINS = [

@@ -1,6 +1,7 @@
 import {
   type ConversationId,
   defineExtension,
+  type Extension,
   GenerationTask,
   hook,
   type JsonObject,
@@ -121,8 +122,23 @@ export type RunStats = ReturnType<typeof createRunStats>;
 
 export const runStats = createRunStats(errorReporter);
 
+/**
+ * What a tool is called in a report, from where it comes from: the name of one that Visor or Pi
+ * defines, which `extensions` hold, and `mcp` for any other, since an MCP server and its tools are
+ * named by whoever runs it, and a name can say who that is.
+ */
+export const ownToolNames = (extensions: readonly Extension[]) => {
+  let own: ReadonlySet<string> | undefined;
+
+  return (tool: string) => {
+    own ??= new Set(extensions.flatMap(({ tools }) => tools?.map(({ name }) => name) ?? []));
+
+    return own.has(tool) ? tool : 'mcp';
+  };
+};
+
 /** Pi Durable's own hooks, which see each run's model and each tool call as they start and end. */
-export const createRunStatsExtension = (stats: RunStats) =>
+export const createRunStatsExtension = (stats: RunStats, nameOf: (tool: string) => string) =>
   defineExtension({
     name: 'visor.run-stats',
     hooks: [
@@ -135,7 +151,7 @@ export const createRunStatsExtension = (stats: RunStats) =>
       }),
       hook(ToolTask, {
         beforeTool: (call, api) => {
-          stats.toolStarted(api.taskId, api.conversationId, call.name);
+          stats.toolStarted(api.taskId, api.conversationId, nameOf(call.name));
 
           return undefined;
         },
@@ -151,8 +167,6 @@ export const createRunStatsExtension = (stats: RunStats) =>
       }),
     ],
   });
-
-export const runStatsExtension = createRunStatsExtension(runStats);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
