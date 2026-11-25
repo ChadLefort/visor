@@ -49,7 +49,8 @@ test('a run and its tool call leave as spans with the model, provider and tool, 
   const { reporter, sent, stop } = await running();
   const stats = createRunStats(reporter);
 
-  stats.runStarted(1 as never, { id: 'claude-x', provider: 'anthropic' });
+  stats.runStarted(1 as never, 7);
+  stats.responded(1 as never, { id: 'claude-x', provider: 'anthropic' });
   stats.toolStarted(10 as never, 1 as never, 'bash');
   stats.toolEnded(10 as never, true);
   stats.runEnded(1 as never, false);

@@ -32,7 +32,12 @@ export type SpanOptions = {
   under?: SpanHandle;
 };
 
-export type SpanHandle = { end: (failed?: boolean) => void; readonly span: Span };
+export type SpanHandle = {
+  end: (failed?: boolean) => void;
+  /** Adds attributes to the span while it runs. */
+  set: (attributes: Record<string, string>) => void;
+  readonly span: Span;
+};
 
 export type Report = {
   category: string;
@@ -105,6 +110,8 @@ export const createErrorReporter = () => {
 
       return queue;
     },
+    /** Whether reports are on. */
+    running: () => running,
     /** A span that ends when the work does, or nothing while reports are off. */
     startSpan: ({ name, op, attributes, under }: SpanOptions): SpanHandle | undefined => {
       if (!running || !sentry) return undefined;
@@ -119,6 +126,7 @@ export const createErrorReporter = () => {
 
       return {
         span,
+        set: (more) => span.setAttributes(more),
         end: (failed) => {
           if (failed) span.setStatus({ code: 2, message: 'internal_error' });
 

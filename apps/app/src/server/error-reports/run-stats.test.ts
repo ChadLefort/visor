@@ -1,124 +1,272 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
-import type { ConversationId, TaskId } from '@earendil-works/pi-durable';
+import { BACKGROUND_CONTEXT as CONTEXT } from '@earendil-works/chord/context';
+import { createModels } from '@earendil-works/pi-ai/models';
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxToolCall,
+} from '@earendil-works/pi-ai/providers/faux';
+import {
+  type Conversation,
+  type ConversationId,
+  createRegistry,
+  defineExtension,
+  defineTool,
+  Harness,
+  MemoryStorage,
+  type TaskId,
+} from '@earendil-works/pi-durable';
+import { obj } from '@earendil-works/pi-schema';
 
 import type { SpanHandle, SpanOptions } from './reporter';
-import { createRunStats } from './run-stats';
+import { createRunStats, createRunStatsExtension, observeRunEnds } from './run-stats';
 
-const conversation = (id: number) => id as unknown as ConversationId;
-const task = (id: number) => id as unknown as TaskId;
-const model = { id: 'claude-x', provider: 'anthropic' };
+type Recorded = {
+  options: SpanOptions;
+  attributes: Record<string, string>;
+  /** Where it ended in the order things happened, and whether it failed. */
+  ended?: { at: number; failed: boolean };
+  started: number;
+};
 
-// Stands in for the reporter: records each span's options and how it ended.
-const fakeReporter = (running = true) => {
-  const spans: { options: SpanOptions; ended?: { failed: boolean } }[] = [];
+// Stands in for the reporter, which a real Sentry would otherwise feed: it keeps each span.
+const fakeReporter = () => {
+  const spans: Recorded[] = [];
+  const state = { running: true, clock: 0 };
 
   return {
     spans,
+    state,
+    running: () => state.running,
     startSpan: (options: SpanOptions): SpanHandle | undefined => {
-      if (!running) return undefined;
+      if (!state.running) return undefined;
 
-      const record: (typeof spans)[number] = { options };
+      const record: Recorded = {
+        options,
+        attributes: { ...options.attributes },
+        started: state.clock++,
+      };
 
       spans.push(record);
 
       return {
         span: record as never,
+        set: (more) => void Object.assign(record.attributes, more),
         end: (failed = false) => {
-          record.ended = { failed };
+          record.ended = { at: state.clock++, failed };
         },
       };
     },
   };
 };
 
-test('a run and its tool calls become spans with the model, provider, tool and outcome only', () => {
+const harnesses: Harness[] = [];
+
+afterEach(async () => {
+  for (const harness of harnesses.splice(0)) await harness.close(CONTEXT);
+});
+
+const runs = (reporter: ReturnType<typeof fakeReporter>) =>
+  reporter.spans.filter(({ options }) => options.op === 'gen_ai.invoke_agent');
+
+const toolSpans = (reporter: ReturnType<typeof fakeReporter>) =>
+  reporter.spans.filter(({ options }) => options.op === 'gen_ai.execute_tool');
+
+type Script = Parameters<ReturnType<typeof fauxProvider>['setResponses']>[0];
+
+// A real Harness answering from a fixture provider, with the run stats hooks and observer on it.
+const open = async (
+  script: Script,
+  options: { tool?: () => Promise<void>; model?: string } = {},
+) => {
   const reporter = fakeReporter();
   const stats = createRunStats(reporter);
+  const faux = fauxProvider({ provider: 'fixture', models: [{ id: 'fixture' }] });
+  const models = createModels();
 
-  stats.runStarted(conversation(1), model);
-  stats.runStarted(conversation(1), model);
-  stats.toolStarted(task(10), conversation(1), 'bash');
-  stats.toolStarted(task(11), conversation(1), 'read');
-  stats.toolEnded(task(10), false);
-  stats.toolEnded(task(11), true);
-  stats.runEnded(conversation(1), false);
+  faux.setResponses(script);
+  models.setProvider(faux.provider);
 
-  const [run, bash, read] = reporter.spans;
+  const registry = createRegistry();
 
-  expect(reporter.spans).toHaveLength(3);
-  expect(run?.options).toMatchObject({
-    op: 'gen_ai.invoke_agent',
-    attributes: { 'gen_ai.request.model': 'claude-x', 'gen_ai.system': 'anthropic' },
+  registry.install(
+    defineExtension({
+      name: 'poke',
+      tools: [
+        defineTool({
+          name: 'poke',
+          description: 'Pokes.',
+          parameters: obj({}),
+          execute: async () => {
+            await options.tool?.();
+
+            return { output: [{ type: 'text', text: 'Poked.' }] };
+          },
+        }),
+      ],
+    }),
+  );
+  registry.install(createRunStatsExtension(stats));
+
+  const harness = await Harness.open(new MemoryStorage(), { models, registry }, CONTEXT);
+
+  harnesses.push(harness);
+  observeRunEnds(harness, stats);
+
+  const root = await harness.root(CONTEXT, {
+    agent: { model: { provider: 'fixture', modelId: options.model ?? 'fixture' } },
   });
-  expect(bash?.options).toMatchObject({
-    op: 'gen_ai.execute_tool',
-    attributes: {
-      'gen_ai.tool.name': 'bash',
-      'gen_ai.request.model': 'claude-x',
-      'gen_ai.system': 'anthropic',
+
+  return { reporter, stats, root };
+};
+
+const poke = () => fauxAssistantMessage(fauxToolCall('poke', {}), { stopReason: 'toolUse' });
+const done = () => fauxAssistantMessage('Done.');
+
+const ask = async (root: Conversation, content: string, whenBusy?: 'followUp') =>
+  (await root.submit({ type: 'input', content, ...(whenBusy && { whenBusy }) }, CONTEXT)).wait(
+    CONTEXT,
+  );
+
+test('a run and its tool call are spans with the model, provider and tool, from a provider that builds no request body', async () => {
+  const { reporter, root } = await open([() => poke(), () => done()]);
+
+  await ask(root, 'Poke it.');
+
+  const [run] = runs(reporter);
+  const [tool] = toolSpans(reporter);
+
+  expect(runs(reporter)).toHaveLength(1);
+  expect(run?.attributes).toEqual({
+    'gen_ai.operation.name': 'invoke_agent',
+    'gen_ai.agent.name': 'Visor',
+    'gen_ai.request.model': 'fixture',
+    'gen_ai.system': 'fixture',
+  });
+  expect(tool?.attributes).toMatchObject({
+    'gen_ai.tool.name': 'poke',
+    'gen_ai.request.model': 'fixture',
+    'gen_ai.system': 'fixture',
+  });
+  expect(tool?.options.under?.span).toBe(run as never);
+  expect(tool?.ended).toMatchObject({ failed: false });
+  expect(run?.ended).toMatchObject({ failed: false });
+  expect(run?.ended?.at).toBeGreaterThan(tool?.ended?.at ?? Infinity);
+});
+
+test('queued input makes a span for each run, each ended as the next begins', async () => {
+  const { reporter, root } = await open([() => poke(), () => done(), () => done()]);
+
+  const first = await root.submit({ type: 'input', content: 'one' }, CONTEXT);
+
+  const second = await root.submit(
+    { type: 'input', content: 'two', whenBusy: 'followUp' },
+    CONTEXT,
+  );
+
+  await first.wait(CONTEXT);
+  await second.wait(CONTEXT);
+
+  const spans = runs(reporter);
+
+  expect(spans).toHaveLength(2);
+  expect(spans.map(({ ended }) => ended?.failed)).toEqual([false, false]);
+  // The first ended before the second began tool-less and unfinished.
+  expect(spans[0]?.ended?.at).toBeLessThan(spans[1]?.ended?.at ?? 0);
+  expect(spans.every(({ attributes }) => attributes['gen_ai.request.model'] === 'fixture')).toBe(
+    true,
+  );
+  expect(toolSpans(reporter)).toHaveLength(1);
+});
+
+test('a run that fails ends failed, and the next run is not marked by it', async () => {
+  const { reporter, root } = await open([() => done()], { model: 'missing' });
+
+  await ask(root, 'Hello.');
+
+  expect(runs(reporter).map(({ ended }) => ended?.failed)).toEqual([true]);
+  // Nothing answered, so the run never learned its model.
+  expect(runs(reporter)[0]?.attributes['gen_ai.request.model']).toBeUndefined();
+});
+
+test('stopping a run is not a failure', async () => {
+  let release: () => void = () => {};
+
+  const waiting = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  const { reporter, root } = await open([() => poke(), () => done()], { tool: () => waiting });
+  const submission = await root.submit({ type: 'input', content: 'Poke it.' }, CONTEXT);
+
+  // The tool is running once its span is open.
+  while (!toolSpans(reporter).length) await Bun.sleep(5);
+
+  const stopped = root.abort(CONTEXT);
+
+  release();
+  await stopped;
+  await submission.wait(CONTEXT).catch(() => {});
+
+  expect(runs(reporter)).toHaveLength(1);
+  expect(runs(reporter)[0]?.ended).toBeDefined();
+  expect(runs(reporter)[0]?.ended?.failed).toBe(false);
+});
+
+test('a run already going when reports turn on has no spans, and the next one does', async () => {
+  let turnOn: () => void = () => {};
+
+  const { root, reporter: used } = await open([() => poke(), () => done(), () => done()], {
+    tool: async () => turnOn(),
+  });
+
+  turnOn = () => {
+    used.state.running = true;
+  };
+  used.state.running = false;
+
+  await ask(root, 'First.');
+
+  expect(used.spans).toEqual([]);
+
+  await ask(root, 'Second.');
+
+  expect(runs(used)).toHaveLength(1);
+});
+
+test('with reports off nothing is kept', async () => {
+  const { reporter, stats, root } = await open([() => poke(), () => done()]);
+
+  reporter.state.running = false;
+  await ask(root, 'Poke it.');
+
+  expect(reporter.spans).toEqual([]);
+  expect(stats.watching()).toBe(false);
+});
+
+test('a run in a conversation names the model its failures ran on', async () => {
+  let seen: { model: string; provider: string } | undefined;
+  const conversation: { id?: ConversationId } = {};
+
+  const { stats, root } = await open([() => poke(), () => done()], {
+    tool: async () => {
+      seen = conversation.id && stats.modelOf(conversation.id);
     },
   });
-  expect(bash?.options.under?.span).toBe(run as never);
-  expect([run, bash, read].map((span) => span?.ended)).toEqual([
-    { failed: false },
-    { failed: false },
-    { failed: true },
-  ]);
-  expect(Object.keys(bash?.options.attributes ?? {}).sort()).toEqual([
-    'gen_ai.operation.name',
-    'gen_ai.request.model',
-    'gen_ai.system',
-    'gen_ai.tool.name',
-  ]);
-});
 
-test('a run that fails ends failed, and takes the tool calls it left open with it', () => {
-  const reporter = fakeReporter();
-  const stats = createRunStats(reporter);
+  conversation.id = root.id;
+  await ask(root, 'Poke it.');
 
-  stats.runStarted(conversation(1), model);
-  stats.toolStarted(task(10), conversation(1), 'bash');
-  stats.runEnded(conversation(1), true);
-
-  expect(reporter.spans.map(({ ended }) => ended)).toEqual([{ failed: true }, { failed: true }]);
-  expect(stats.active()).toBe(false);
-
-  // A late report from the tool finds nothing to end.
-  stats.toolEnded(task(10), false);
-});
-
-test('a run that ends starts a fresh span for the next one', () => {
-  const reporter = fakeReporter();
-  const stats = createRunStats(reporter);
-
-  stats.runStarted(conversation(1), model);
-  stats.runEnded(conversation(1), false);
-  stats.runStarted(conversation(1), { id: 'other', provider: 'openai' });
-
-  expect(reporter.spans).toHaveLength(2);
-  expect(stats.modelOf(conversation(1))).toEqual({ model: 'other', provider: 'openai' });
+  expect(seen).toEqual({ model: 'fixture', provider: 'fixture' });
+  expect(stats.modelOf(root.id)).toBeUndefined();
 });
 
 test('a tool call outside a traced run makes no span', () => {
   const reporter = fakeReporter();
   const stats = createRunStats(reporter);
 
-  stats.toolStarted(task(10), conversation(2), 'bash');
+  stats.toolStarted(10 as unknown as TaskId, 2 as unknown as ConversationId, 'bash');
 
   expect(reporter.spans).toEqual([]);
-});
-
-test('with reports off nothing is kept and nothing is started', () => {
-  const reporter = fakeReporter(false);
-  const stats = createRunStats(reporter);
-
-  stats.runStarted(conversation(1), model);
-  stats.toolStarted(task(10), conversation(1), 'bash');
-  stats.toolEnded(task(10), false);
-  stats.runEnded(conversation(1), false);
-
-  expect(reporter.spans).toEqual([]);
-  expect(stats.active()).toBe(false);
-  expect(stats.modelOf(conversation(1))).toBeUndefined();
 });
