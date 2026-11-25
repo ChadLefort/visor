@@ -23,15 +23,14 @@ const logger = getLogger(['visor', 'models', 'package-providers']);
  * only a Google account, not Pi or a package of its own. A Pi package that adds one of these is
  * left out.
  */
-// Visor's backend may be on another machine than the owner's browser, so Google's sign-in shows a
-// link and asks for the page the browser ends on.
-const antigravity = antigravityProvider({ manualSignIn: true });
-
-export const BUNDLED_PROVIDERS: readonly Provider[] = [createClaudeCodeProvider(), antigravity];
+export const BUNDLED_PROVIDERS: readonly Provider[] = [
+  createClaudeCodeProvider(),
+  antigravityProvider,
+];
 
 /** What signing out of a bundled provider takes beyond the login Pi saved, by provider id. */
 export const BUNDLED_SIGN_OUTS: Readonly<Record<string, () => Promise<void>>> = {
-  [antigravity.id]: signOutAntigravity,
+  [antigravityProvider.id]: signOutAntigravity,
 };
 
 const bundled = new Set(BUNDLED_PROVIDERS.map((provider) => provider.id));

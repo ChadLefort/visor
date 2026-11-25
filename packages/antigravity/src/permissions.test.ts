@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 
 import { answerPermission, type PermissionRequest } from './permissions';
 
-// As Antigravity's server asks (agy 1.5.2).
 const OPTIONS: PermissionRequest['options'] = [
   { optionId: 'allow_always', name: 'Allow Always', kind: 'allow_always' },
   { optionId: 'allow', name: 'Allow', kind: 'allow_once' },

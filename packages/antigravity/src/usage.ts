@@ -7,10 +7,8 @@ import { MANAGED_AUTH_MARKER } from 'pi-antigravity-acp-provider/src/runtime.ts'
 import { antigravityRuntime } from './provider';
 import { quotaAccount } from './quota';
 
-/** The provider's id in Pi, which its sign-in is saved under. */
-export const ANTIGRAVITY = PROVIDER_ID;
+const ANTIGRAVITY = PROVIDER_ID;
 
-/** Whether the owner signed in to Antigravity, which is the only reason to start its server. */
 export const hasAntigravityLogin = async (store: Pick<CredentialStore, 'list'>) => {
   try {
     return (await store.list()).some(
@@ -22,17 +20,13 @@ export const hasAntigravityLogin = async (store: Pick<CredentialStore, 'list'>) 
   }
 };
 
-/**
- * Antigravity's quota, read by its server's own `/usage`, which spends no quota. Throws an
- * AntigravityAcpError with the code `auth` when the sign-in no longer works.
- */
-export const readAntigravityQuota = (signal: AbortSignal) =>
+// The server answers `/usage` itself, without spending quota.
+const readAntigravityQuota = (signal: AbortSignal) =>
   antigravityRuntime.quota(MANAGED_AUTH_MARKER, signal);
 
-export const isSignInError = (error: unknown) =>
+const isSignInError = (error: unknown) =>
   error instanceof AntigravityAcpError && error.code === 'auth';
 
-/** Antigravity's limits as the account Visor shows, or null when the owner hasn't signed in. */
 export const readAntigravityUsage = async (
   store: Pick<CredentialStore, 'list'>,
   signal: AbortSignal,

@@ -257,7 +257,6 @@
         "pi-antigravity-acp-provider": "0.1.22",
       },
       "devDependencies": {
-        "@earendil-works/pi-coding-agent": "1.5.2",
         "@types/unzipper": "0.10.11",
       },
     },

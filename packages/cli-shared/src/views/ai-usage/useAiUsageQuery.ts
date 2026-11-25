@@ -32,7 +32,6 @@ const getProviderResult = (
   return null;
 };
 
-/** The accounts the TUI shows: the running Visor's, as its Usage page has them, or its own reads. */
 export const useAiUsageQuery = (config: AiUsageConfig) => {
   const queryClient = useQueryClient();
 
@@ -42,8 +41,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
     staleTime: 60_000,
   });
 
-  // Without Visor, the TUI reads each account itself: Pi's providers with a credential, once Pi's
-  // usage session has started, and Visor's own readers.
+  // Without Visor, the TUI reads each account itself.
   const own = visor.data === null;
 
   const signedIn = useQuery({

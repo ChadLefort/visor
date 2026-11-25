@@ -27,8 +27,7 @@ import { answerPermission } from './permissions';
 
 const logger = getLogger(['visor', 'antigravity']);
 
-// The package starts its server through a supervisor script that looks for Node on the PATH. Visor
-// runs its JavaScript with the Bun it ships, which runs that script as it is, so no Node is needed.
+// The package runs its supervisor script with $NODE, which Bun runs as it is.
 const connect = (options: AntigravityConnectionOptions) =>
   new AntigravityAcpConnection({
     ...options,
@@ -36,8 +35,7 @@ const connect = (options: AntigravityConnectionOptions) =>
     handlers: { ...options.handlers, onPermission: answerPermission },
   });
 
-// Antigravity's server writes skills/system/run-workflow/SKILL.md into the folder each session
-// works in (agy 1.5.2), so its sessions work in a folder of Visor's, never a project or the app.
+// agy 1.5.2 writes skills/system/run-workflow/SKILL.md into each session's folder.
 const workFolder = () => {
   const folder = join(tmpdir(), 'visor-antigravity');
 
@@ -46,22 +44,17 @@ const workFolder = () => {
   return folder;
 };
 
-// Antigravity's own prompt offers its built-in tools, and Gemini reaches for its own web search
-// first. Told they're refused, it uses Visor's, which the package names with a pi_ prefix.
+// Gemini reaches for Antigravity's own web search first unless told it's refused.
 const OWN_TOOLS_NOTE =
   "Your own built-in tools are turned off here, and every request to use one is refused. Do all your work with the tools whose names start with pi_: they are this app's, including its web search and web fetch when they're listed.";
 
-// The package joins every system message into one prompt, so this one adds to Visor's.
 const withToolsNote = ({ messages }: TranscriptContext) =>
   normalizeContext({
     messages: [...messages, { role: 'system', content: OWN_TOOLS_NOTE, timestamp: 0 }],
   });
 
-// The permission mode is never "yolo": a request for one of Antigravity's own tools that needs
-// asking is refused here, so its work goes through the host's tools with their guards. Passing a
-// connection to the package also turns off its own install of the server, so the sign-ins, the
-// streams and the model refreshes do it. With tool activity off, Antigravity's own steps, like its
-// calls to the host's tools, aren't written into the reply: the host shows its tool calls itself.
+// Passing a connection turns off the package's own server install, so sign-in, streams and model
+// refreshes install it below.
 const { provider, runtime } = createPackageProvider(
   new AntigravityRuntime(connect, 'default', new AcpSessionStore(), {
     cwd: workFolder(),
@@ -69,7 +62,6 @@ const { provider, runtime } = createPackageProvider(
   }),
 );
 
-/** The one Antigravity runtime in this process, which the provider and the usage reads share. */
 export const antigravityRuntime = runtime;
 
 const installed = (interaction: ProviderAuthInteraction) =>
@@ -82,21 +74,7 @@ if (!oauth || !apiKey?.login)
 
 const loginWithKey = apiKey.login;
 
-type ProviderOptions = {
-  /**
-   * Sign in by showing Google's page as a link and asking for the page the browser ends on, which
-   * works wherever the owner is, not only when a browser opens beside this process.
-   */
-  manualSignIn: boolean;
-};
-
-/**
- * Google Antigravity, through Google's own server over ACP. The server is downloaded when someone
- * signs in, and kept up to date as it streams and as the models refresh. Each process makes one.
- */
-export const antigravityProvider = ({
-  manualSignIn,
-}: ProviderOptions): Provider<'antigravity-acp'> => ({
+export const antigravityProvider: Provider<'antigravity-acp'> = {
   ...provider,
   auth: {
     ...provider.auth,
@@ -105,8 +83,8 @@ export const antigravityProvider = ({
       login: async (interaction, options) => {
         await installed(interaction);
 
-        // The package reads its sign-in mode from this variable. An owner's own setting wins.
-        if (manualSignIn) process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
+        // Manual sign-in shows Google's link, which works when the browser isn't beside the backend.
+        process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
 
         return oauth.login(interaction, options);
       },
@@ -150,15 +128,11 @@ export const antigravityProvider = ({
 
     return provider.refreshModels?.(context);
   },
-});
+};
 
 const KEYCHAIN_TOOL = '/usr/bin/security';
 
-/**
- * Ends Antigravity's own login: its running servers, saved sessions and token file, and on a Mac the
- * Keychain item the server keeps the login in, so signing in again asks Google again. A Keychain
- * that won't answer in time leaves the item, which the next sign-in reuses.
- */
+// The server keeps its login in the macOS Keychain, which its own logout leaves behind.
 export const signOutAntigravity = async () => {
   await runtime.logout();
 

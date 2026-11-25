@@ -1,8 +1,6 @@
 {
   "entry": [
     "apps/cli/src/index.ts",
-    // Pi loads it by path from the package's pi.extensions.
-    "packages/antigravity/src/pi-extension.ts",
     // Only visors built outside this repository import it.
     "packages/cli-shared/src/views/worktrees/step-actions.ts",
     "apps/browser-extension/build.ts",

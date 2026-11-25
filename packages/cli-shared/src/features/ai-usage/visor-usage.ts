@@ -10,8 +10,7 @@ import type { AiUsageConfig } from '../../types/common';
 import { readDurableCli } from '../../utils/durable-cli';
 import type { ProviderResult } from './types';
 
-// What Visor shows of an account, as the TUI shows it. Claude Code's login counts against
-// Anthropic's limits, so it reads as Anthropic's family.
+// The TUI lists Claude Code's login under Anthropic.
 const resultOf = ({ providerId, account }: ProviderUsageSnapshot): ProviderResult[] => {
   const family = providerId ? providerUsageFamily(providerId) : null;
 
@@ -61,11 +60,7 @@ const snapshotsOf = (stdout: string) => {
   }
 };
 
-/**
- * Every account the running Visor reads, as its Usage page shows them, through
- * `visor durable usage`; undefined when Visor isn't installed or running, which leaves the TUI to
- * read the accounts itself. An account switched off in config.json stays off.
- */
+/** The running Visor's accounts, or undefined without one, which leaves the TUI to read its own. */
 export const readVisorUsage = async (
   toggles: AiUsageConfig,
   read = readDurableCli,
