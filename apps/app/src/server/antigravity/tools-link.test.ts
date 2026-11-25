@@ -86,6 +86,17 @@ it('creates the config when there is none, changes nothing on a repeat, and foll
   expect(await config()).not.toContain('3000');
 });
 
+it('fills in the empty config agy leaves behind', async () => {
+  const { link, config } = await start('');
+
+  await link.sync();
+
+  expect(JSON.parse(await config())).toEqual({
+    mcpServers: { visor: { serverUrl: 'http://127.0.0.1:3000/api/mcp' } },
+  });
+  expect(await link.status()).toEqual({ added: true });
+});
+
 it("takes out only Visor's entry", async () => {
   const { link, config } = await start(OTHERS);
 

@@ -30,9 +30,12 @@ type Options = {
 
 const FORMATTING = { insertSpaces: true, tabSize: 2, eol: '\n' };
 
+// agy can leave the file empty, which holds no entries rather than broken JSON.
 const read = async (file: string) => {
   try {
-    return await readFile(file, 'utf8');
+    const text = await readFile(file, 'utf8');
+
+    return text.trim() ? text : undefined;
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
 
