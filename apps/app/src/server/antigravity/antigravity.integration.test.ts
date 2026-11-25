@@ -3,9 +3,10 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage } from '@earendil-works/pi-durable';
+import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createFakeTurn } from '@visor/antigravity/fake-turn';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
@@ -13,6 +14,7 @@ import { PermissionRequestSchema } from '@visor/shared/agent-access';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
+import { fitAntigravityChats } from '@/server/antigravity/prepare';
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { categoryOf } from '@/server/push/apns-alerts';
@@ -20,6 +22,7 @@ import { openApplication } from '@/server/runtime/application';
 import { seedProjects } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { BoardDoc } from '@/server/workflow/documents';
 
 import { createApiHandler } from '../api';
 
@@ -296,3 +299,33 @@ it.each(['auto', 'legacy'] as const)(
     ).toHaveLength(1);
   },
 );
+
+it('fits a chat made while Antigravity was only a model, once Visor starts', async () => {
+  const { app, log, fixture } = await start(undefined, false);
+  const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
+
+  await eventually(async () =>
+    (await app.conversations.snapshot(chat.key)).messages.some(({ role }) => role === 'assistant'),
+  );
+
+  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
+    chat.key
+  ];
+
+  const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
+
+  // As such a chat was saved: without the turn tool.
+  await conversation?.commit(async (tx) => {
+    const agent = await tx.doc(AgentDoc, conversation.id);
+
+    delete agent.modelTools;
+    delete agent.compaction;
+  }, BACKGROUND_CONTEXT);
+
+  await fitAntigravityChats(app.harness, app.root);
+  await app.conversations.message(chat.key, 'Once more', 'followUp', 'request-2');
+
+  await eventually(
+    async () => (await readFile(log, 'utf8')).match(/session\/prompt/g)?.length === 2,
+  );
+});

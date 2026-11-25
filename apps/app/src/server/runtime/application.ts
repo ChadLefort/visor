@@ -14,6 +14,7 @@ import { type CreateTicket, type Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { createAntigravity } from '@/server/antigravity/antigravity';
+import { fitAntigravityChats } from '@/server/antigravity/prepare';
 import { antigravityNote, createAntigravityTools } from '@/server/antigravity/tools-link';
 import { moveAppearanceToFile } from '@/server/appearance/appearance';
 import { createArchive } from '@/server/archive/archive';
@@ -775,6 +776,7 @@ const openApplicationCore = async (
   await timeStartupAsync('chat setup', async () => {
     await ensureJiraWatcher(config, runtime.harness, runtime.root, services.jiraWatcher);
     await relinkGeneralChats(runtime.harness, runtime.root, profilePaths(config.database).chats);
+    await fitAntigravityChats(runtime.harness, runtime.root);
     await giveProjectChatsMemory(
       runtime.harness,
       runtime.root,

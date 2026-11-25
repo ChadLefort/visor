@@ -36,7 +36,7 @@ Signing in adds a `visor` entry (`{ serverUrl }`) to Antigravity's own MCP confi
 
 ## Existing chats and compaction
 
-`configureModel` (`prepare.ts`) is `configure` for every conversation that takes a model, a subagent's included: on Antigravity it offers the turn tool and turns Visor's own compaction off, on any other model it undoes both.
+`configureModel` (`prepare.ts`) is `configure` for every conversation that takes a model, a subagent's included: on Antigravity it offers the turn tool and turns Visor's own compaction off, on any other model it undoes both. `fitAntigravityChats` runs the same fitting once at startup over the board's chats on Antigravity, for the ones made while it was only a model.
 
 A manual `/compact` is sent to Antigravity as a message of a normal turn (`compact` in `engine.ts`), so it summarizes its own session. Nothing else Visor writes reaches it: `native-tools.ts` refuses every generation of an Antigravity model that no recorded turn of a conversation made, which covers Visor's own compaction, titles, and any other call of the chat's model.
 

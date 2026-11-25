@@ -1,12 +1,17 @@
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   AgentDoc,
   type AgentState,
   configure,
+  type Conversation,
   type ConversationId,
+  type Harness,
   type Tx,
 } from '@earendil-works/pi-durable';
 import { ANTIGRAVITY } from '@visor/shared/agent-turn';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
+
+import { BoardDoc } from '@/server/workflow/documents';
 
 // The Antigravity turn is offered the way `tool_search` loads a tool: the provider asks for it in
 // place of a reply.
@@ -54,16 +59,34 @@ const keepCompactionOff = (agent: AgentState, on: boolean) => {
  * `configure` for a conversation that takes a model, which also fits it to that model: on Antigravity
  * it gets the turn tool and no compaction of Visor's own, on any other it gets neither.
  */
+const fitToModel = async (tx: Tx, id: ConversationId) => {
+  const agent = await tx.doc(AgentDoc, id);
+  const on = agent.model?.provider === ANTIGRAVITY;
+
+  offerTurn(agent, on);
+  keepCompactionOff(agent, on);
+};
+
 export const configureModel = async (
   tx: Tx,
   id: ConversationId,
   change: Parameters<typeof configure>[2],
 ) => {
   await configure(tx, id, change);
+  await fitToModel(tx, id);
+};
 
-  const agent = await tx.doc(AgentDoc, id);
-  const on = agent.model?.provider === ANTIGRAVITY;
+/** Chats made while Antigravity was only a model are fitted to it once Visor starts. */
+export const fitAntigravityChats = async (harness: Harness, root: Conversation) => {
+  const context = BACKGROUND_CONTEXT;
+  const ids = Object.values((await harness.snapshot(BoardDoc, root.id, context))?.tickets ?? {});
+  const fitting: ConversationId[] = [];
 
-  offerTurn(agent, on);
-  keepCompactionOff(agent, on);
+  for (const id of ids)
+    if ((await harness.snapshot(AgentDoc, id, context))?.model?.provider === ANTIGRAVITY)
+      fitting.push(id);
+
+  await root.commit(async (tx) => {
+    for (const id of fitting) await fitToModel(tx, id);
+  }, context);
 };
