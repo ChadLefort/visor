@@ -29,6 +29,7 @@ it('reuses only a verified owner, without opening a browser or claiming a sessio
     instances: async () => {
       throw new Error('No instances check here.');
     },
+    usage: async () => [],
     reportLaunch: async () => {},
     paneHost: async () => undefined,
     paneSeen: async () => {},
@@ -83,6 +84,7 @@ it('delivers a joined owner claim through the private browser file, never a URL'
             instances: async () => {
               throw new Error('No instances check here.');
             },
+            usage: async () => [],
             reportLaunch: async () => {},
             paneHost: async () => undefined,
             paneSeen: async () => {},

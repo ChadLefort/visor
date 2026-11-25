@@ -561,6 +561,7 @@ const startControl = async (runtime: Runtime, root: string) => {
     },
     instances: () =>
       checkInstances({ link: runtime.app.link, sharing: runtime.app.sharing, build: startupBuild }),
+    usage: () => runtime.app.models.usage(),
     launchTiming: (timing) => {
       logLaunchTiming(timing);
 

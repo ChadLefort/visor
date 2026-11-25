@@ -7,6 +7,10 @@ import { type Appearance, parseAppearance } from '@visor/shared/appearance/theme
 import { readBoundedJson } from '@visor/shared/bounded-body';
 import { type PaneSeen, PaneSeenSchema } from '@visor/shared/browser-pane-check';
 import { isMissing } from '@visor/shared/fs-errors';
+import {
+  type ProviderUsageSnapshot,
+  ProviderUsageSnapshotSchema,
+} from '@visor/shared/models/provider-usage';
 import { isLoopbackHost } from '@visor/shared/network';
 import * as z from 'zod';
 
@@ -60,6 +64,8 @@ export type BackendClient = {
   chooseTheme: (theme: string) => Promise<Appearance>;
   /** Checks this instance and the linked ones from the backend, changing nothing. */
   instances: () => Promise<InstancesReport>;
+  /** Each signed-in account's usage, as the Usage page reads it. */
+  usage: () => Promise<ProviderUsageSnapshot[]>;
   /** Hands the desktop launcher's times to the backend's log. */
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
   paneHost: () => Promise<string | undefined>;
@@ -89,6 +95,8 @@ type OwnerInput = {
   launchTiming?: (timing: LaunchTiming) => void;
   /** Checks this instance and the linked ones, for `backend-cli instances`. */
   instances?: () => Promise<InstancesReport>;
+  /** Each signed-in account's usage, for `backend-cli usage`, which visor's TUI shows. */
+  usage?: () => Promise<ProviderUsageSnapshot[]>;
   paneHost?: () => Promise<string | undefined>;
   paneSeen?: (seen: PaneSeen) => void;
 };
@@ -103,6 +111,7 @@ type ControlAction =
   | 'appearance'
   | 'choose-theme'
   | 'instances'
+  | 'usage'
   | 'launch-timing'
   | 'pane-host'
   | 'pane-seen';
@@ -199,11 +208,12 @@ const CONTROL_BODY = { limit: 8192, deadline: 3000 };
 // Except the appearance, which carries up to twenty custom themes back.
 const APPEARANCE_REPLY = { ...CONTROL_BODY, limit: 65_536 };
 
-// And the instances check, with a line or two for each linked instance and each one nearby.
+// And the instances check, with a line or two for each linked instance and each one nearby, and
+// the usage, with every signed-in account's limits.
 const INSTANCES_REPLY = { ...CONTROL_BODY, limit: 262_144 };
 
 const replyLimit = (action: ControlAction) => {
-  if (action === 'instances') return INSTANCES_REPLY;
+  if (action === 'instances' || action === 'usage') return INSTANCES_REPLY;
 
   return action === 'appearance' || action === 'choose-theme' ? APPEARANCE_REPLY : CONTROL_BODY;
 };
@@ -418,6 +428,19 @@ const backendClient = (
       if (!report.success) throw new Error('Local backend returned an invalid instances check.');
 
       return report.data;
+    },
+    usage: async () => {
+      const { usage } = await call('usage');
+
+      if (!Array.isArray(usage)) throw new Error('Local backend returned invalid usage.');
+
+      return usage.map((item) => {
+        const snapshot = ProviderUsageSnapshotSchema.safeParse(item);
+
+        if (!snapshot.success) throw new Error('Local backend returned invalid usage.');
+
+        return snapshot.data;
+      });
     },
     reportLaunch: async (launch) => {
       await call('launch-timing', { launch });
@@ -659,6 +682,12 @@ const runControlAction = async (
     if (!input.instances) throw new Error('The instances check is unavailable.');
 
     return Response.json({ ...response, report: await input.instances() });
+  }
+
+  if (action === '/usage') {
+    if (!input.usage) throw new Error('Usage is unavailable.');
+
+    return Response.json({ ...response, usage: await input.usage() });
   }
 
   if (action === '/launch-timing') {
