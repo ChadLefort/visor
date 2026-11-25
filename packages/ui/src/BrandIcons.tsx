@@ -2,7 +2,11 @@
 import { Cpu } from 'lucide-react';
 import { type ComponentType, useId } from 'react';
 
-type IconProps = { size?: number; className?: string; 'aria-hidden'?: boolean | 'true' };
+type IconProps = {
+  size?: number;
+  className?: string;
+  'aria-hidden'?: boolean | 'true';
+};
 
 type BrandIconProps = IconProps & { colored?: boolean };
 
@@ -188,6 +192,103 @@ export const BeszelIcon = ({ size = 24, className, colored }: BrandIconProps) =>
   );
 };
 
+// Antigravity's mark, from antigravity.google's own favicon: its arch, lit from inside by Google's
+// colors in soft blurred shapes, or plain in the text color.
+const ANTIGRAVITY_PATH =
+  'M89.7 93.7C94.4 97.2 101.4 94.9 94.9 88.4C75.7 69.8 79.8 18.4 55.9 18.4C31.9 18.4 36 69.8 16.8 88.4C9.8 95.4 17.4 97.2 22 93.7C40.1 81.4 38.9 59.9 55.9 59.9C72.8 59.9 71.6 81.4 89.7 93.7Z';
+
+// The favicon's shapes, each as an ellipse (cx, cy, rx, ry) or a path, its transform and color,
+// then its filter's region and blur.
+const ANTIGRAVITY_GLOWS: [string, string, string, number[]][] = [
+  [
+    '22.8 26.8 22.8 26.8',
+    'matrix(-.113 .994 -.994 -.113 66.2 -15.5)',
+    '#FFE432',
+    [2.5, -26.5, 69.1, 61.3, 3.9],
+  ],
+  ['96.5 35.1 29.5 30.1', 'rotate(76.9 96.5 35.1)', '#FC413D', [28.8, -32, 135.5, 134.3, 18.8]],
+  ['9 41.7 30.8 39.9', 'rotate(74.1 9 41.7)', '#00B95C', [-62.3, -21.9, 142.6, 127.2, 16]],
+  ['11.2 42.9 30.2 33.3', 'rotate(45.6 11.2 42.9)', '#00B95C', [-52.6, -20.8, 127.6, 127.5, 16]],
+  ['75.8 104.8 29 27.9', 'rotate(76.9 75.8 104.8)', '#3186FF', [17.4, 45.5, 116.8, 118.7, 15.2]],
+  [
+    '33.6 35.4 33.6 35.4',
+    'matrix(-.41 .912 -.912 -.41 101.3 -15.2)',
+    '#FBBC04',
+    [-7.4, -60.5, 125.3, 122.9, 13.8],
+  ],
+  [
+    'M2.6 149.7C-15.8 142.5 15.6 83.1 23.4 63.2C31.2 43.3 52.5 33 70.8 40.3C89.2 47.5 111 87.2 103.2 107.1C95.4 127 20.9 156.9 2.6 149.7Z',
+    '',
+    '#3186FF',
+    [-27.7, 13.4, 157.1, 162, 12.3],
+  ],
+  [
+    'M113.9 75.8C109 81.6 96.2 78.6 85.3 69.3C74.3 59.9 69.5 47.7 74.4 41.9C79.3 36.2 92.2 39.1 103.1 48.5C114 57.8 118.9 70.1 113.9 75.8Z',
+    '',
+    '#749BFF',
+    [50.5, 17, 87.4, 83.8, 11],
+  ],
+  ['92.6 23.8 44.2 27.5', 'rotate(34.1 92.6 23.8)', '#FC413D', [34.3, -28.5, 116.7, 104.5, 9.3]],
+  ['23.5 29.6 23.7 13.8', 'rotate(112.5 23.5 29.6)', '#FFEE48', [-15.2, -15.9, 77.3, 91.1, 11.5]],
+];
+
+const glowShape = (shape: string, transform: string, fill: string) => {
+  if (shape.startsWith('M')) return <path d={shape} fill={fill} />;
+
+  const [cx, cy, rx, ry] = shape.split(' ');
+
+  return <ellipse cx={cx} cy={cy} rx={rx} ry={ry} transform={transform} fill={fill} />;
+};
+
+// The arch centered in a square with the same margin as the Simple Icons marks.
+export const AntigravityIcon = ({ size = 24, className, colored }: BrandIconProps) => {
+  const id = useId();
+
+  return (
+    <svg
+      className={className}
+      viewBox="8.1 9.7 94.5 94.5"
+      width={size}
+      height={size}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {colored ? (
+        <>
+          <defs>
+            <mask id={`${id}a`} maskUnits="userSpaceOnUse" x="13" y="18" width="85" height="78">
+              <path d={ANTIGRAVITY_PATH} fill="white" />
+            </mask>
+            {ANTIGRAVITY_GLOWS.map(([, , , [x, y, width, height, blur]], index) => (
+              <filter
+                key={index}
+                id={`${id}${index}`}
+                x={x}
+                y={y}
+                width={width}
+                height={height}
+                filterUnits="userSpaceOnUse"
+              >
+                <feGaussianBlur stdDeviation={blur} />
+              </filter>
+            ))}
+          </defs>
+          <path d={ANTIGRAVITY_PATH} fill="#3186FF" />
+          <g mask={`url(#${id}a)`}>
+            {ANTIGRAVITY_GLOWS.map(([shape, transform, fill], index) => (
+              <g key={index} filter={`url(#${id}${index})`}>
+                {glowShape(shape, transform, fill)}
+              </g>
+            ))}
+          </g>
+        </>
+      ) : (
+        <path d={ANTIGRAVITY_PATH} fill="currentColor" />
+      )}
+    </svg>
+  );
+};
+
 export const JiraIcon = brandIcon(
   'Jira',
   'M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z',
@@ -267,16 +368,52 @@ const PROVIDER_ICONS: ProviderMark[] = [
     sample: 'claude-code',
     Icon: ClaudeCodeIcon,
   },
-  { match: /anthropic|claude/, name: 'Claude', sample: 'anthropic', Icon: ClaudeIcon },
+  {
+    match: /anthropic|claude/,
+    name: 'Claude',
+    sample: 'anthropic',
+    Icon: ClaudeIcon,
+  },
   { match: /openai|codex/, name: 'OpenAI', sample: 'openai', Icon: OpenAIIcon },
-  { match: /copilot|github/, name: 'Github', sample: 'copilot', Icon: GithubIcon },
-  { match: /google|gemini|antigravity/, name: 'Google', sample: 'google', Icon: GoogleIcon },
+  {
+    match: /copilot|github/,
+    name: 'Github',
+    sample: 'copilot',
+    Icon: GithubIcon,
+  },
+  {
+    match: /antigravity/,
+    name: 'Antigravity',
+    sample: 'antigravity-acp',
+    Icon: AntigravityIcon,
+  },
+  {
+    match: /google|gemini/,
+    name: 'Google',
+    sample: 'google',
+    Icon: GoogleIcon,
+  },
   { match: /^meta/, name: 'Meta', sample: 'meta', Icon: MetaIcon },
-  { match: /openrouter/, name: 'OpenRouter', sample: 'openrouter', Icon: OpenRouterIcon },
+  {
+    match: /openrouter/,
+    name: 'OpenRouter',
+    sample: 'openrouter',
+    Icon: OpenRouterIcon,
+  },
   { match: /xai|grok/, name: 'Xai', sample: 'xai', Icon: XaiIcon },
-  { match: /fireworks/, name: 'Fireworks', sample: 'fireworks', Icon: FireworksIcon },
+  {
+    match: /fireworks/,
+    name: 'Fireworks',
+    sample: 'fireworks',
+    Icon: FireworksIcon,
+  },
   { match: /vercel/, name: 'Vercel', sample: 'vercel', Icon: VercelIcon },
-  { match: /opencode/, name: 'OpenCode', sample: 'opencode', Icon: OpenCodeIcon },
+  {
+    match: /opencode/,
+    name: 'OpenCode',
+    sample: 'opencode',
+    Icon: OpenCodeIcon,
+  },
   // Only Pi itself: "copilot" and others have "pi" in them.
   { match: /^pi$/, name: 'Pi', sample: 'pi', Icon: PiIcon },
 ];
