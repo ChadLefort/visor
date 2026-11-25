@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ErrorReportsStatus } from '@visor/shared/error-reports';
 import { errorText } from '@visor/ui/api';
+import { CopyButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
@@ -27,6 +28,9 @@ const NEVER_CONTAINS = [
   'Session recordings or screenshots',
 ];
 
+// Either line in a shell profile keeps reports off on that machine, whatever the switch says.
+const OFF_LINES = ['export DO_NOT_TRACK=1', 'export DISABLE_ERROR_REPORTING=1'];
+
 const switchNote = (status: ErrorReportsStatus | undefined) => {
   if (status?.state === 'unavailable')
     return "This build of Visor has no Sentry address, so it can't send reports.";
@@ -34,7 +38,7 @@ const switchNote = (status: ErrorReportsStatus | undefined) => {
   if (status?.state === 'blocked')
     return `${status.variable} is set in the environment Visor runs in, so reports stay off. Remove it and restart Visor to turn them on.`;
 
-  return 'Turn it off any time and Visor stops sending right away. Setting DO_NOT_TRACK or DISABLE_ERROR_REPORTING in the environment Visor runs in keeps it off.';
+  return 'Turn it off any time and Visor stops sending right away.';
 };
 
 const Facts: FC<{ title: string; items: readonly string[] }> = ({ title, items }) => (
@@ -84,6 +88,18 @@ export const ErrorReportSettings: FC<Pick<SettingsGroupProps, 'value' | 'disable
         </span>
         <span className="switch-track" aria-hidden="true" />
       </Switch>
+      <div className="settings-subsection">
+        <p className="settings-section-description">
+          To keep reports off on a machine whatever this switch says, add either line to your shell
+          profile, such as ~/.zshrc, then restart Visor.
+        </p>
+        {OFF_LINES.map((line) => (
+          <div className="settings-command" key={line}>
+            <code>{line}</code>
+            <CopyButton label="Copy line" value={line} />
+          </div>
+        ))}
+      </div>
       <Facts title="A report has" items={CONTAINS} />
       <Facts title="A report never has" items={NEVER_CONTAINS} />
     </fieldset>

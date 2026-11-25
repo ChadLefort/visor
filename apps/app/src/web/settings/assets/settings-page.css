@@ -1120,3 +1120,22 @@ body:has(.settings-page),
   display: flex;
   flex-direction: column;
 }
+
+.settings-command {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  margin-top: var(--space-2);
+}
+
+.settings-command code {
+  min-width: 0;
+  padding: 6px 10px;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
