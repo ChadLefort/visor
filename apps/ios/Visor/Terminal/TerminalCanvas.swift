@@ -2,6 +2,12 @@ import TerminalCore
 import UIKit
 import VisorKit
 
+typealias GridPoint = (column: Int, row: Int)
+
+private enum SelectionEnd { case first, last }
+
+private func - (point: CGPoint, by: CGPoint) -> CGPoint { CGPoint(x: point.x - by.x, y: point.y - by.y) }
+
 final class TerminalCanvas: UIView, UIKeyInput {
   var terminal: Terminal? { didSet { resized(force: true) } }
   var send: ([UInt8]) -> Void = { _ in }
@@ -15,6 +21,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
   /// gives it to one, and shows the part around the cursor: the bottom rows, and sideways by
   /// dragging. `onResize` still hears the size that would fill the view, to ask for.
   var fixedGrid = false
+  /// Sizes the text so the whole screen fits, as a preview shows it.
+  var fitsScreen = false
   private var offsetX: CGFloat = 0
   private var offsetY: CGFloat = 0
 
@@ -28,8 +36,11 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private var ticker: CADisplayLink?
   private var dragging = false
   private var pinchStart = CGFloat(TerminalSettings.defaultFontSize)
-  /// Where a long press began its selection, until a tap or a copy clears it.
-  private var selectionAnchor: (column: Int, row: Int)?
+  /// The two ends of what a long press selected, in the order they were picked, until a tap, a scroll or
+  /// a copy clears it.
+  private var selection: (start: GridPoint, end: GridPoint)?
+  /// The end of the selection a finger is moving by its handle.
+  private var movingEnd: SelectionEnd?
   private lazy var editMenu = UIEditMenuInteraction(delegate: self)
   var focusesOnAppear = true
   var onTap: (() -> Void)?
@@ -94,7 +105,28 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   override func layoutSubviews() {
     super.layoutSubviews()
+
+    if fitsScreen { fitScreen() }
+
     resized(force: false)
+  }
+
+  private func fitScreen() {
+    guard let terminal, bounds.width > 0, bounds.height > 0 else { return }
+
+    let frame = terminal.frame()
+    let wide = CGFloat(max(frame.columns, 1)) * cell.width / fontSize
+    let tall = CGFloat(max(frame.rows.count, 1)) * cell.height / fontSize
+    let size = (min(bounds.width / wide, bounds.height / tall) * 10).rounded(.down) / 10
+
+    if abs(size - fontSize) >= 0.1 { fontSize = size }
+
+    // Cells round up to whole points, so the estimate can leave the grid a little too big.
+    while fontSize > 1,
+      CGFloat(frame.columns) * cell.width > bounds.width || CGFloat(frame.rows.count) * cell.height > bounds.height
+    {
+      fontSize -= 0.1
+    }
   }
 
   private func resized(force: Bool) {
@@ -143,6 +175,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
     }
 
     if let cursor = frame.cursor { drawCursor(cursor, frame: frame, in: context) }
+
+    drawHandles(in: context)
   }
 
   private func colors(
@@ -263,7 +297,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   // MARK: Gestures
 
   @objc private func tapped() {
-    if selectionAnchor != nil {
+    if selection != nil {
       clearSelection()
     } else if let onTap {
       onTap()
@@ -274,6 +308,23 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   @objc private func dragged(_ pan: UIPanGestureRecognizer) {
     guard terminal != nil else { return }
+
+    if pan.state == .began {
+      movingEnd = handle(near: pan.location(in: self) - pan.translation(in: self))
+
+      if movingEnd == nil, selection != nil { clearSelection() }
+    }
+
+    if let movingEnd {
+      move(movingEnd, to: pan.location(in: self))
+
+      if pan.state != .began && pan.state != .changed {
+        self.movingEnd = nil
+        showEditMenu()
+      }
+
+      return
+    }
 
     if pan.state == .began {
       // The composer's field may hold the keyboard rather than this view.
@@ -350,64 +401,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
     } else {
       send(turns)
     }
-  }
-
-  @objc private func pressed(_ press: UILongPressGestureRecognizer) {
-    guard let terminal else { return }
-
-    let at = gridPoint(press.location(in: self))
-
-    switch press.state {
-    case .began:
-      let word = Self.word(around: at, in: terminal.frame())
-
-      selectionAnchor = word.start
-      terminal.select(from: word.start, to: word.end)
-      UISelectionFeedbackGenerator().selectionChanged()
-    case .changed:
-      if let anchor = selectionAnchor { terminal.select(from: anchor, to: at) }
-    case .ended:
-      editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: nil, sourcePoint: press.location(in: self)))
-    default: break
-    }
-
-    setNeedsDisplay()
-  }
-
-  private func gridPoint(_ point: CGPoint) -> (column: Int, row: Int) {
-    (column: Int((point.x + offsetX) / cell.width), row: Int((point.y + offsetY) / cell.height))
-  }
-
-  // The run of cells that aren't blank, as a press on text picks a word.
-  private static func word(
-    around at: (column: Int, row: Int), in frame: TerminalFrame
-  ) -> (start: (column: Int, row: Int), end: (column: Int, row: Int)) {
-    let row = frame.rows.indices.contains(at.row) ? frame.rows[at.row] : []
-    let blank = { (column: Int) in
-      !row.indices.contains(column) || row[column].text.trimmingCharacters(in: .whitespaces).isEmpty
-    }
-
-    guard !blank(at.column) else { return (at, at) }
-
-    var (start, end) = (at.column, at.column)
-
-    while start > 0, !blank(start - 1) { start -= 1 }
-    while !blank(end + 1) { end += 1 }
-
-    return ((start, at.row), (end, at.row))
-  }
-
-  private func copySelection() {
-    if let text = terminal?.selectedText(), !text.isEmpty { UIPasteboard.general.string = text }
-
-    clearSelection()
-  }
-
-  private func clearSelection() {
-    terminal?.clearSelection()
-    selectionAnchor = nil
-    editMenu.dismissMenu()
-    setNeedsDisplay()
   }
 
   @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
@@ -533,6 +526,135 @@ final class TerminalCanvas: UIView, UIKeyInput {
     else { return nil }
 
     return (.character(character), modifiers)
+  }
+}
+
+// A long press selects, handles move the ends, and the edit menu copies.
+extension TerminalCanvas {
+  @objc private func pressed(_ press: UILongPressGestureRecognizer) {
+    guard let terminal else { return }
+
+    let at = gridPoint(press.location(in: self))
+
+    switch press.state {
+    case .began:
+      let word = Self.word(around: at, in: terminal.frame())
+
+      select(word.start, word.end)
+      UISelectionFeedbackGenerator().selectionChanged()
+    case .changed:
+      if let selection { select(selection.start, at) }
+    case .ended: showEditMenu()
+    default: break
+    }
+  }
+
+  private func gridPoint(_ point: CGPoint) -> GridPoint {
+    (column: max(Int((point.x + offsetX) / cell.width), 0), row: max(Int((point.y + offsetY) / cell.height), 0))
+  }
+
+  private func select(_ start: GridPoint, _ end: GridPoint) {
+    selection = (start, end)
+    terminal?.select(from: start, to: end)
+    setNeedsDisplay()
+  }
+
+  /// The selection's ends in reading order, as its handles sit.
+  private var ordered: (first: GridPoint, last: GridPoint)? {
+    guard let selection else { return nil }
+
+    let (start, end) = selection
+
+    return (start.row, start.column) <= (end.row, end.column) ? (start, end) : (end, start)
+  }
+
+  // A handle stands at the left of the first cell and the right of the last, in the view's points.
+  private func handles() -> (first: CGPoint, last: CGPoint)? {
+    guard let ordered else { return nil }
+
+    return (
+      CGPoint(
+        x: CGFloat(ordered.first.column) * cell.width - offsetX,
+        y: (CGFloat(ordered.first.row) + 0.5) * cell.height - offsetY),
+      CGPoint(
+        x: CGFloat(ordered.last.column + 1) * cell.width - offsetX,
+        y: (CGFloat(ordered.last.row) + 0.5) * cell.height - offsetY)
+    )
+  }
+
+  private func handle(near point: CGPoint) -> SelectionEnd? {
+    guard let handles = handles() else { return nil }
+
+    let first = hypot(point.x - handles.first.x, point.y - handles.first.y)
+    let last = hypot(point.x - handles.last.x, point.y - handles.last.y)
+
+    guard min(first, last) < 28 else { return nil }
+
+    return first < last ? .first : .last
+  }
+
+  private func move(_ end: SelectionEnd, to point: CGPoint) {
+    guard let ordered else { return }
+
+    let at = gridPoint(point)
+
+    editMenu.dismissMenu()
+
+    switch end {
+    case .first: select(at, ordered.last)
+    case .last: select(ordered.first, (column: max(at.column - 1, 0), row: at.row))
+    }
+  }
+
+  private func showEditMenu() {
+    guard let handles = handles() else { return }
+
+    editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: nil, sourcePoint: handles.last))
+  }
+
+  // Drawn in the grid's own points, which draw() has moved to the part on screen.
+  private func drawHandles(in context: CGContext) {
+    guard let ordered else { return }
+
+    let first = CGPoint(x: CGFloat(ordered.first.column) * cell.width, y: CGFloat(ordered.first.row) * cell.height)
+    let last = CGPoint(x: CGFloat(ordered.last.column + 1) * cell.width, y: CGFloat(ordered.last.row) * cell.height)
+    let knob: CGFloat = 9
+
+    context.setFillColor(tintColor.cgColor)
+    context.fill(CGRect(x: first.x - 1, y: first.y, width: 2, height: cell.height))
+    context.fillEllipse(in: CGRect(x: first.x - knob / 2, y: first.y - knob + 1, width: knob, height: knob))
+    context.fill(CGRect(x: last.x - 1, y: last.y, width: 2, height: cell.height))
+    context.fillEllipse(in: CGRect(x: last.x - knob / 2, y: last.y + cell.height - 1, width: knob, height: knob))
+  }
+
+  // The run of cells that aren't blank, as a press on text picks a word.
+  private static func word(around at: GridPoint, in frame: TerminalFrame) -> (start: GridPoint, end: GridPoint) {
+    let row = frame.rows.indices.contains(at.row) ? frame.rows[at.row] : []
+    let blank = { (column: Int) in
+      !row.indices.contains(column) || row[column].text.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    guard !blank(at.column) else { return (at, at) }
+
+    var (start, end) = (at.column, at.column)
+
+    while start > 0, !blank(start - 1) { start -= 1 }
+    while !blank(end + 1) { end += 1 }
+
+    return ((start, at.row), (end, at.row))
+  }
+
+  private func copySelection() {
+    if let text = terminal?.selectedText(), !text.isEmpty { UIPasteboard.general.string = text }
+
+    clearSelection()
+  }
+
+  private func clearSelection() {
+    terminal?.clearSelection()
+    selection = nil
+    editMenu.dismissMenu()
+    setNeedsDisplay()
   }
 }
 

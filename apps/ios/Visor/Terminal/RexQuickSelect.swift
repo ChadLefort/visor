@@ -16,11 +16,10 @@ struct RexQuickSelect: View {
         ScrollView {
           LazyVGrid(columns: [GridItem(spacing: 14), GridItem(spacing: 14)], spacing: 18) {
             ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
-              // The tab the owner is in shows the pane they're on, which may not be its focused one.
-              if let block = window.panes.contains(where: { $0.id == workspace.block }) ? workspace.block : window.shown
-              {
+              ForEach(Array(window.panes.enumerated()), id: \.element.id) { number, pane in
                 RexCard(
-                  workspace: workspace, session: session, window: window, number: index + 1, block: block)
+                  workspace: workspace, session: session.id, pane: pane,
+                  title: window.panes.count == 1 ? window.name(index + 1) : pane.name(number + 1))
               }
             }
           }
@@ -55,22 +54,19 @@ struct RexQuickSelect: View {
 private struct RexCard: View {
   @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
-  let session: RexSessions.Session
-  let window: RexSessions.Window
-  let number: Int
-  let block: String
+  let session: String
+  let pane: RexSessions.Pane
+  let title: String
 
   var body: some View {
-    let here = block == workspace.block
-    let pane = window.panes.first { $0.id == block }
-    let status = pane.map { app.rex.status(of: $0) }
+    let here = pane.id == workspace.block
+    let status = app.rex.status(of: pane)
 
     Button {
-      workspace.show(session: session.id, block: block)
+      workspace.show(session: session, block: pane.id)
     } label: {
       VStack(alignment: .leading, spacing: 8) {
-        RexCardScreen(session: session.id, block: block)
-          .id(block)
+        RexCardScreen(session: session, block: pane.id)
           .aspectRatio(0.72, contentMode: .fit)
           .clipShape(.rect(cornerRadius: 18))
           .overlay {
@@ -78,19 +74,19 @@ private struct RexCard: View {
           }
 
         HStack(spacing: 6) {
-          RexProgramMark(program: pane?.program, size: 14)
-          Text(window.name(number))
+          RexProgramMark(program: pane.program, size: 14)
+          Text(title)
             .font(.subheadline.weight(.medium))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
-          if let status { RexStatusMark(status: status) }
+          RexStatusMark(status: status)
         }
         .padding(.horizontal, 4)
       }
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel([window.name(number), status?.label].compactMap { $0 }.joined(separator: ", "))
+    .accessibilityLabel([title, status.label].compactMap { $0 }.joined(separator: ", "))
     .accessibilityAddTraits(here ? [.isButton, .isSelected] : .isButton)
   }
 }
@@ -110,7 +106,7 @@ private struct RexCardScreen: View {
     ZStack {
       Color(uiColor: palette.background.uiColor)
 
-      if let terminal { TerminalThumbnail(terminal: terminal) }
+      if let terminal { TerminalThumbnail(terminal: terminal).padding(8) }
     }
     .task {
       guard let client = app.client,
@@ -125,7 +121,7 @@ private struct RexCardScreen: View {
   }
 }
 
-/// Draws the bottom of the screen at the pane's own size, and never asks for another.
+/// Draws the whole screen at the pane's own size, and never asks for another.
 private struct TerminalThumbnail: UIViewRepresentable {
   let terminal: Terminal
 
@@ -133,8 +129,8 @@ private struct TerminalThumbnail: UIViewRepresentable {
     let canvas = TerminalCanvas()
 
     canvas.fixedGrid = true
+    canvas.fitsScreen = true
     canvas.focusesOnAppear = false
-    canvas.fontSize = 5
     canvas.isUserInteractionEnabled = false
     canvas.isAccessibilityElement = false
     canvas.terminal = terminal

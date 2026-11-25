@@ -3,7 +3,7 @@ import TerminalCore
 import VisorKit
 
 enum KeyBarItem: String, CaseIterable, Identifiable {
-  case pad, composer, panes, snippets, control, alt, escape, tab, shiftTab, clipboard, dictation
+  case pad, composer, panes, snippets, control, alt, escape, tab, shiftTab, clipboard, dictation, keyboard
 
   var id: String { rawValue }
 
@@ -20,21 +20,48 @@ enum KeyBarItem: String, CaseIterable, Identifiable {
     case .shiftTab: "Shift Tab"
     case .clipboard: "Paste"
     case .dictation: "Dictation"
+    case .keyboard: "Keyboard"
     }
   }
+}
 
-  /// The order saved as ids, keeping what this build knows once each, and adding what it has that
-  /// the saved order lacks at the end, so no item goes missing.
-  static func arranged(_ saved: String) -> [KeyBarItem] {
+/// The key bar's three parts: keys pinned at the left end, keys that scroll, and keys pinned at the
+/// right end.
+struct KeyBarLayout: Equatable {
+  var left: [KeyBarItem]
+  var middle: [KeyBarItem]
+  var right: [KeyBarItem]
+
+  static let standard = KeyBarLayout(
+    left: [], middle: [.composer, .panes, .snippets, .control, .alt, .escape, .tab, .shiftTab, .clipboard, .dictation],
+    right: [.pad, .keyboard])
+
+  init(left: [KeyBarItem], middle: [KeyBarItem], right: [KeyBarItem]) {
+    self.left = left
+    self.middle = middle
+    self.right = right
+  }
+
+  /// Read from three comma lists split by `|`. Anything else gives the standard bar, and a key this
+  /// build has that the saved bar lacks scrolls, so no key goes missing.
+  init(saved: String) {
+    let parts = saved.split(separator: "|", omittingEmptySubsequences: false)
+
+    guard parts.count == 3 else {
+      self = .standard
+
+      return
+    }
+
     var seen = Set<KeyBarItem>()
-    let kept = saved.split(separator: ",").compactMap { KeyBarItem(rawValue: String($0)) }.filter {
-      seen.insert($0).inserted
+    let read = parts.map { part in
+      part.split(separator: ",").compactMap { KeyBarItem(rawValue: String($0)) }.filter { seen.insert($0).inserted }
     }
 
-    return kept + allCases.filter { !seen.contains($0) }
+    self.init(left: read[0], middle: read[1] + KeyBarItem.allCases.filter { !seen.contains($0) }, right: read[2])
   }
 
-  static func saved(_ items: [KeyBarItem]) -> String { items.map(\.rawValue).joined(separator: ",") }
+  var saved: String { [left, middle, right].map { $0.map(\.rawValue).joined(separator: ",") }.joined(separator: "|") }
 }
 
 struct TerminalBar: View {
@@ -44,30 +71,20 @@ struct TerminalBar: View {
   @AppStorage(TerminalSettings.keyBar) private var order = ""
 
   var body: some View {
-    let items = KeyBarItem.arranged(order).filter { $0 != .panes || host.paneCount > 1 }
-    let keyboard = host.keyboard
+    let layout = KeyBarLayout(saved: order)
+    let shown = { (items: [KeyBarItem]) in items.filter { $0 != .panes || host.paneCount > 1 } }
 
     HStack(spacing: 6) {
-      if let first = items.first { item(first, round: true) }
+      pinned(shown(layout.left))
 
       ComposerChips {
-        ForEach(items.dropFirst()) { item($0, round: false) }
+        ForEach(shown(layout.middle)) { item($0, round: false) }
       }
+      .padding(5)
+      .glassEffect(Palette.glass, in: .capsule)
 
-      IconKey(
-        title: keyboard.keyboardShown ? "Hide keyboard" : "Show keyboard",
-        symbol: keyboard.keyboardShown ? "keyboard.chevron.compact.down" : "keyboard", round: true
-      ) {
-        if keyboard.keyboardShown {
-          host.hideKeyboard()
-        } else {
-          keyboard.panelOpen = false
-          host.showKeyboard()
-        }
-      }
+      pinned(shown(layout.right))
     }
-    .padding(5)
-    .glassEffect(Palette.glass, in: .capsule)
     // Over the bar rather than in it, where the glass would draw through the stick.
     .overlayPreferenceValue(ArrowStickSpot.self) { spot in
       if let spot {
@@ -81,6 +98,17 @@ struct TerminalBar: View {
     }
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
+  }
+
+  @ViewBuilder
+  private func pinned(_ items: [KeyBarItem]) -> some View {
+    if !items.isEmpty {
+      HStack(spacing: 6) {
+        ForEach(items) { item($0, round: true) }
+      }
+      .padding(5)
+      .glassEffect(Palette.glass, in: .capsule)
+    }
   }
 
   @ViewBuilder
@@ -118,6 +146,18 @@ struct TerminalBar: View {
         title: keyboard.listening ? "Stop dictating" : "Dictate", symbol: keyboard.listening ? "mic.fill" : "mic",
         active: keyboard.listening, round: round
       ) { host.dictate() }
+    case .keyboard:
+      IconKey(
+        title: keyboard.keyboardShown ? "Hide keyboard" : "Show keyboard",
+        symbol: keyboard.keyboardShown ? "keyboard.chevron.compact.down" : "keyboard", round: round
+      ) {
+        if keyboard.keyboardShown {
+          host.hideKeyboard()
+        } else {
+          keyboard.panelOpen = false
+          host.showKeyboard()
+        }
+      }
     }
   }
 }
@@ -193,6 +233,7 @@ struct KeyBarGlyph: View {
     case .escape: Text("esc").font(.mono(10, weight: .medium))
     case .tab: Text("tab").font(.mono(10, weight: .medium))
     case .shiftTab: Text("⇧tab").font(.mono(9, weight: .medium))
+    case .keyboard: Image(systemName: "keyboard")
     }
   }
 }
