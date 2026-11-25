@@ -163,5 +163,5 @@ export const antigravityNote = async (tools: Pick<AntigravityTools, 'status'>) =
 
   if (failure) return `Visor's tools couldn't be added to Antigravity. ${failure}`;
 
-  return added ? "Visor's tools were added to Antigravity." : undefined;
+  return added ? "Visor's tools were added to Antigravity as an MCP server." : undefined;
 };

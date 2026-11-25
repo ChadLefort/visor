@@ -35,7 +35,7 @@ import '@/web/shared/assets/setup-controls.css';
 const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'];
 
 // What each sign-in is, on its tile and, shorter, under a connected one's name.
-const COPY: Record<string, { tile: string; row: string; note?: string }> = {
+const COPY: Record<string, { tile: string; row: string; note?: string; docs?: string }> = {
   'claude-code': { tile: 'Your Claude plan', row: 'Claude plan' },
   anthropic: {
     tile: 'Your Claude account',
@@ -45,7 +45,11 @@ const COPY: Record<string, { tile: string; row: string; note?: string }> = {
   'openai-codex': { tile: 'Your ChatGPT plan, with usage', row: 'ChatGPT plan' },
   openai: { tile: 'OpenAI API, by key or ChatGPT sign-in', row: 'OpenAI account' },
   'github-copilot': { tile: 'Your GitHub account', row: 'GitHub account' },
-  antigravity: { tile: 'Your Google account, with its AI plan', row: 'Google AI plan' },
+  antigravity: {
+    tile: 'Your Google account, with its AI plan',
+    row: 'Google AI plan',
+    docs: 'https://visor.chadlefort.com/docs/connect/models/#antigravity',
+  },
   xai: { tile: 'SuperGrok or X Premium', row: 'xAI account' },
   openrouter: { tile: 'OpenRouter account', row: 'OpenRouter account' },
 };
@@ -125,6 +129,16 @@ const Connected: FC<ConnectedProps> = ({ providers, accounts, ...actions }) => (
             <span>{rowCaption(provider, accounts?.get(provider.id))}</span>
             {(provider.note ?? COPY[provider.id]?.note) && (
               <span className="provider-note">{provider.note ?? COPY[provider.id]?.note}</span>
+            )}
+            {COPY[provider.id]?.docs && (
+              <a
+                className="provider-docs"
+                href={COPY[provider.id]?.docs}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                How {provider.name} works in Visor
+              </a>
             )}
           </div>
           <RowMenu provider={provider} {...actions} />

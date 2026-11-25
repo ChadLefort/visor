@@ -331,6 +331,12 @@ p.setup-muted {
   font-size: var(--text-xs);
 }
 
+.provider-text > .provider-docs {
+  align-self: flex-start;
+  color: var(--accent);
+  font-size: var(--text-xs);
+}
+
 .provider-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
