@@ -1,10 +1,10 @@
 # Design
 
-Visor shows the current stage, what the agent is doing, any blocker, and the owner's next action. Logs and secondary detail belong behind disclosures. Errors and approval consequences must stay visible.
+Visor keeps the current stage, agent status, blockers and next action visible. Logs and secondary detail stay behind disclosures. Errors and approval consequences stay in view.
 
 ## Colors and identity
 
-The default palette comes from Chad's One Dark-style Neovim theme. Settings, Appearance can replace it with a built-in or custom theme, including code colors.
+The default palette comes from Chad's One Dark Neovim theme. Users can switch to a built-in or custom theme in Settings, Appearance.
 
 | Source                           | Location                                        |
 | -------------------------------- | ----------------------------------------------- |
@@ -14,15 +14,17 @@ The default palette comes from Chad's One Dark-style Neovim theme. Settings, App
 | Code highlighting                | `packages/editor/src/code-view/shiki.ts`        |
 | Diff colors                      | `packages/editor/src/code-view/assets/diff.css` |
 
-Themes set the palette below plus cyan, green, orange and purple. Hover, tint, Git and diff colors derive from those values. Feature CSS uses tokens or `color-mix` of tokens, never hardcoded colors. Content that has its own colors, such as an image, keeps them.
+Themes define the base palette below plus cyan, green, orange and purple. Hover, tint, Git and diff colors derive from those tokens. Feature CSS must use tokens or `color-mix()` of tokens, never hardcoded colors.
 
-Sentinel, drawn by `packages/ui/src/SentinelMark.tsx`, identifies the agent and the app: a pixel steel sphere whose eye glows in the theme accent, with a soft accent halo around it. The halo is the one glow Visor draws: it reaches out a share of the mark's size, so an avatar's stays tight inside its tile, it fades on light themes, and it drops away with reduced transparency. Its brand lives in [`packages/brand`](packages/brand/README.md): the mark's pixels, the palette and wordmark, and every icon, banner and logo, which `bun run brand:build` writes from templates there. Only its pupil moves, inside the lens and a whole mark pixel at a time: the startup loader's Scan sweeps it left and right, and on a new chat it looks down at the composer and follows the caret while the owner types. The owner's profile photo or initials identify the owner through `apps/app/src/web/profile/Avatar.tsx`. Only `apps/app/src/web/runs/statusline/RunStatusline.tsx` imitates the terminal's appearance.
+Sentinel (`packages/ui/src/SentinelMark.tsx`) identifies the app and the agent. It is a pixel steel sphere with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency.
+
+Brand assets live in [`packages/brand`](packages/brand/README.md), and `bun run brand:build` generates icons, banners and logos from those templates. Only Sentinel's pupil animates, moving one mark pixel at a time. The owner is identified by profile photo or initials (`apps/app/src/web/profile/Avatar.tsx`). Only `apps/app/src/web/runs/statusline/RunStatusline.tsx` uses terminal styling.
 
 ## Tokens
 
-Match the token already used for the same role. A running spinner uses `--teal`, not a similar-looking `--green`. This applies to loading indicators, status icons and animations too.
+Match the token already used for each role, including spinners, status icons and animations. A running spinner uses `--teal`, not `--green`.
 
-These are the default palette values, not values to copy into feature CSS:
+Default palette values (reference only, do not hardcode in feature CSS):
 
 | Role             | Token                        | Default                         |
 | ---------------- | ---------------------------- | ------------------------------- |
@@ -34,13 +36,13 @@ These are the default palette values, not values to copy into feature CSS:
 | Teal, blue       | `--teal`, `--blue`           | `#4ec9b0`, `#569cd6`            |
 | Yellow, red      | `--yellow`, `--red`          | `#dcdcaa`, `#ff8e87`            |
 
-Code and diffs use the shared `--panel` background. Code starts with VS Code Dark Plus colors; diffs use the Neovim diff colors.
+Code and diffs sit on `--panel`. Code defaults to VS Code Dark Plus colors, and diffs use Neovim diff colors.
 
 ### Type, spacing and controls
 
-Use Roboto for interface text and JetBrains Mono for code. The base size is 16px. Don't shrink text to fit more on screen.
+Use Roboto for UI text and JetBrains Mono for code at a 16px base size. Do not shrink text to cram more on screen.
 
-Spacing, radii, type sizes and semantic colors come from `tokens.css`. Shared controls have one definition in `packages/ui/src/assets/styles/components.css`. Feature CSS adds layout, not alternate versions of buttons, fields, cards or other controls.
+Spacing, radii, type sizes and semantic colors live in `tokens.css`. Shared controls live in `packages/ui/src/assets/styles/components.css`. Feature CSS handles layout only, not custom variants of buttons, fields or cards.
 
 | Element                       | Radius                       |
 | ----------------------------- | ---------------------------- |
@@ -49,57 +51,47 @@ Spacing, radii, type sizes and semantic colors come from `tokens.css`. Shared co
 | Cards and panels              | `--radius-lg`                |
 | Composer, palette and dialogs | `--radius-xl`                |
 
-Approval and waiting use `--warning`. Blockers and errors use `--danger`. The next action uses the primary teal button.
+Use `--warning` for approvals and waiting states, `--danger` for blockers and errors, and the primary teal button for the next action.
 
-`bun run storybook` documents the real shared controls and their states. [`packages/design-system`](packages/design-system/README.md#keeping-it-in-sync), `@visor/design-system`, carries tokens, the brand book and component guidelines for every app and for Claude's Design System artifact. After changing tokens or themes, run `bun run design:system`, then ask Claude to publish `packages/design-system/` to the artifact.
+Run `bun run storybook` to inspect shared controls. [`packages/design-system`](packages/design-system/README.md#keeping-it-in-sync) holds generated tokens, brand docs and component guidelines. After changing tokens or themes, run `bun run design:system` and publish the updated package to Claude's Design System artifact.
 
 ## Focus and menus
 
-Draw focus rings inside the element with `--focus-ring` and `--focus-ring-offset`, so they never cover a neighbor. Every ring has rounded corners: what has no radius of its own takes `--radius-sm` while it shows one (`base.css`). A link in running text or a text button rings just outside its words instead, with `--radius-xs`. A multi-part field, such as search with an icon, gets one ring around the whole field. Only Vim-mode fields and the composer's shell mode, which uses `--purple` for its ring and **bash** badge in every Vim mode, change the ring's color.
+Draw focus rings inside the element with `--focus-ring` and `--focus-ring-offset` so they never overlap neighbors. Elements without their own radius get `--radius-sm` while focused (`base.css`). Inline links and text buttons ring outside the text with `--radius-xs`. Multi-part inputs (like search with an icon) get one ring around the full field. Only Vim-mode fields and composer shell mode (`--purple` with a **bash** badge) change the ring color.
 
-Controls show rings for keyboard focus through React Aria's `data-focus-visible`, not `:focus` or `data-focused`. Text fields need an extra check because browsers treat them as focus-visible even after a click:
+Show rings on keyboard focus using React Aria's `data-focus-visible`, never `:focus` or `data-focused`. Because browsers mark clicked text inputs as focus-visible, fields also check `data-tab-focus` from `packages/ui/src/tab-focus.ts`. Clicked fields and auto-focused dialog inputs show only their caret, while Vim list selections and Vim fields keep their rings.
 
-- Use the root's `data-tab-focus`, supplied by `packages/ui/src/tab-focus.ts`, to show a field ring after Tab navigation.
-- A clicked field or an automatically focused popover, menu or dialog field shows only its caret.
-- Vim list selection and Vim-mode fields keep their rings. A Vim field's ring shows its mode.
+Use `Tooltip` from `packages/ui/src/controls.tsx`. On macOS, tooltips stay clear of the top 48px window-button strip.
 
-Tooltips come from `Tooltip` in `packages/ui/src/controls.tsx`. In the Mac app they keep out of the top 48px where the window buttons sit, so a control in the top corner gets its tooltip below it.
-
-Use `useContextMenu` from `packages/ui/src/context-menu` for right-click menus. Pass grouped items from `onContextMenu` and give destructive items the danger tone. Don't use browser or Electrobun menus.
-
-The desktop app suppresses other right-click menus. Text fields, selections and links still get the relevant Cut, Copy, Paste and link actions.
+Use `useContextMenu` from `packages/ui/src/context-menu` for right-click menus, with grouped items and danger tone for destructive actions. Do not use browser or Electrobun menus. The desktop app suppresses native context menus except Cut, Copy, Paste and link actions on text and links.
 
 ## Toasts
 
-Use a toast for the result of something the owner just did, or something that happened in the background, while the page itself is fine: a save or pick that failed and rolled back, a copy or import that worked, a linked machine coming back. The control returns to its true state and the toast says why, with Try again where retrying is one call. Raise it with `toast` from `packages/ui/src/toast.ts`.
+Raise toasts with `toast` from `packages/ui/src/toast.ts` for action results or background events when the page itself is healthy (failed saves that rolled back, copy/import confirmations, reconnected machines). Revert the control to its real state and include **Try again** when retrying is one call.
 
-Keep an error in place, not in a toast, when it belongs to something on screen: field validation beside its field, a page, panel or list that failed to load (with Try again where the content would be), anything inside a dialog that blocks its primary action, states the owner must keep seeing (a failed run, a disconnected integration, sandbox and permission warnings), and anything long or with links.
+Keep errors inline instead of in a toast when they belong to on-screen content: field validation, failed page or panel loads, dialog blockers, persistent states (failed runs, disconnected integrations, sandbox warnings) and anything long or containing links.
 
-Toasts sit on a plain `panel` whatever their kind; the icon (`green` success, `teal` working, `info`, `warning`, `danger` error, none for neutral) and the words carry it. They show top right under the top bar, and across the foot of a phone.
+All toasts sit on a plain `panel` surface with an icon (`green`, `teal`, `info`, `warning`, `danger`, or none for neutral). They appear top right under the top bar on desktop, and across the bottom on phones.
 
 ## Avoid
 
-- Accent rails: a colored stripe down the left (or any) edge of a message, card, row, chip, calendar event, notice or selected item, whether drawn with a border, an inset shadow, a pseudo-element or a background gradient. It reads as generated UI. Show kind or state with a tint, an icon, a dot or text instead. The only exception is the quote bar on Markdown block quotes.
-- Cards in cards: a filled or bordered box inside a card, panel or dialog to hold part of its content. Inside a card, group with spacing, a label or a hairline divider, and lay out readings, stats and facts as rows or a plain grid, not a tile each. When the parts need their own boxes, make them cards of their own on the page. Controls (fields, buttons, segmented controls), code blocks and media such as a map or a photo keep their own surfaces.
-- Gradients, including background washes, radial glows, buttons, borders and text. Surfaces use flat token colors.
-- Glow effects or colored shadows, other than Sentinel's own halo. Neutral, light shadows may lift popovers, menus and tooltips. Dialogs and the palette have no shadow.
-- Frosted glass panels. Use `--overlay-blur` behind overlays, not drawers.
-- Eyebrow labels above headings, marketing copy, fake profile or team controls, token prices, or repeated status-line information.
-
-The Mac window's optional transparency is the one glass exception. The window server blurs the desktop, page surfaces follow the chosen opacity, and floating layers remain solid.
-
-Headings, labels, stage names, focus outlines, diff highlights and progress connectors are useful, not decoration.
+- **Accent rails.** Do not draw colored stripes along the edge of cards, rows, messages or notices. Use a tint, icon, dot or text instead. Markdown block quotes are the only exception.
+- **Cards in cards.** Do not nest bordered or filled boxes inside a card or dialog. Group with spacing, labels or hairline dividers, and lay out stats as rows or a plain grid. Controls, code blocks and media keep their own backgrounds.
+- **Gradients.** Keep surfaces flat token colors. No background washes, radial glows, gradient buttons or gradient text.
+- **Glows and heavy shadows.** Sentinel's halo is the only glow. Popovers, menus and tooltips may use light neutral shadows; dialogs and the command palette have none.
+- **Frosted glass.** Use `--overlay-blur` behind overlays, not drawers. The Mac window's optional transparency is the only exception, where page surfaces follow opacity and floating layers stay solid.
+- **Filler chrome.** No eyebrow labels above headings, marketing copy, fake team controls, token prices or repeated status-line data.
 
 ### The marketing site
 
-`apps/site/` is the one place for marketing copy: taglines and calls to download. It may also lay a dot grid under a section, after the hype video. Everything else here still applies there: One Dark tokens, flat surfaces with no gradients, no accent rails, no em or en dashes, no emoji, React Aria for interaction and `prefers-reduced-motion`. The app's own screens keep the rules above.
+`apps/site/` is the only place for marketing copy and download calls to action, and it may put a dot grid under sections. Every other rule still applies: One Dark tokens, flat surfaces, no accent rails, no em or en dashes, no emoji, React Aria for interactions and `prefers-reduced-motion`.
 
-The docs, under `/docs` in `apps/site/`, are Starlight in the same look: One Dark for dark mode and GitHub Light for light, from the app's own themes, with Roboto for text and JetBrains Mono for code and headings. Its pages use Starlight's components rather than the app's controls, except the theme picker, which is the page's own, and its screenshots come from the demo.
+Docs under `/docs` use Starlight styled with Visor's One Dark and GitHub Light themes, Roboto for text, JetBrains Mono for code and headings, and screenshots captured from the demo.
 
 ## Layout and accessibility
 
-Keep labels direct. Omit captions, loader messages and hints that only repeat what the control already says.
+Keep labels direct. Drop captions, loader text and hints that repeat what the control already says.
 
-Settings is a page per section, grouped down the side, with rarely changed settings under Advanced. On narrow screens, use sheets and disclosures instead of page-wide horizontal scrolling.
+Settings uses one page per section in a sidebar list, with rare options under Advanced. On narrow screens, use sheets and disclosures rather than horizontal scrolling.
 
-Target WCAG 2.2 AA. Use shared controls and React Aria for interaction, with keyboard access, visible focus and accessible names. Respect `prefers-reduced-motion`.
+Target WCAG 2.2 AA with React Aria controls, full keyboard access, visible focus, accessible names and `prefers-reduced-motion` support.

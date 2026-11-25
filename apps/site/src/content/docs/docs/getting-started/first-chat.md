@@ -3,42 +3,42 @@ title: Your first chat
 description: Start a chat, pick a model, work in a project and run a ticket or todo through its stages.
 ---
 
-This walkthrough assumes you've finished the [setup page](/docs/install/first-launch/) and signed in to at least one [model provider](/docs/connect/models/).
+This guide assumes you finished [setup](/docs/install/first-launch/) and connected at least one [model provider](/docs/connect/models/).
 
 ![Home, with the greeting, the Needs you, Today and Todos cards above the composer, and the Needs you list in the sidebar](../../../../assets/screenshots/needs-you.webp)
 
 ## Ask something
 
-1. Choose **Chat** in the rail on the left, or press ⌘1 (Ctrl+1 off macOS). A new chat opens on Home, with what needs you, today's events and your todos above the composer.
-2. Type your message in the composer, the box with a question like "What are you working on today?", and press Enter. Shift+Enter adds a line.
-3. The status line under the composer shows the model the chat runs on. Select it to pick another model or a thinking level before you send. The choice applies to the next request.
+1. Open **Chat** in the left rail (⌘1 on macOS, Ctrl+1 elsewhere).
+2. Type a message in the composer and press Enter (Shift+Enter adds a newline).
+3. Click the model name below the composer to change the model or thinking level for the next request.
 
-While Visor works, you can keep typing. A message you send then steers it after the current step. Its card offers **Send now** to interrupt, or **Cancel** to take it back. The stop button ends the response, and your next message continues the same conversation.
+You can type while Visor is working; sending a message queues it to steer the next step (with **Send now** to interrupt or **Cancel** to withdraw). The stop button halts the response without ending the conversation.
 
 ## Work in a repository
 
-A general chat has no repository. To let Visor read and edit code, use a project:
+General chats have no repository. To work on code:
 
-1. Choose **Projects** (⌘2), then **Add a project** and pick a repository's folder.
-2. Start a chat in it. Under **Where Visor edits**, choose **In the folder** to work in your checkout, or **New worktree** to keep your checkout as it is.
-3. Ask for the change. Toggle the diff with ⌘G, the terminal with ⌘T in the desktop app, and the code view from the rail.
+1. Open **Projects** (⌘2), click **Add a project** and select a repository folder.
+2. Start a project chat and choose **In the folder** (edits your checkout) or **New worktree** (isolates changes).
+3. Ask for a change. Toggle diffs with ⌘G, the desktop terminal with ⌘T and the code editor from the rail.
 
-Type `@` in the composer to mention a file, a model, a subagent or a linked instance. Type `!` in an empty composer to run a shell command yourself. See [conversations](/docs/using/conversations/) for the rest.
+Type `@` to mention a file, model, subagent or linked instance, or `!` in an empty composer to run a shell command directly ([conversations](/docs/using/conversations/)).
 
 ![A ticket's conversation waiting at the Branch stage, with the stage bar, the agent's research, a Start Branch button and the ticket details panel](../../../../assets/screenshots/conversation.webp)
 
 ## Run a ticket or todo
 
-Tickets and todos started in a project go through [the stages](/docs/getting-started/how-visor-works/#the-stages) instead of a free chat.
+Tickets and project todos follow [the stages](/docs/getting-started/how-visor-works/#the-stages) instead of a free chat:
 
-1. Open **Todos** and add one with a title and notes, then link a project with **+ Link**. With [Jira connected](/docs/connect/jira/), **Development** (⌘3) lists your tickets too.
-2. Choose **Start** on the item: **Start in** and the project's name on the todo, or **Start** on a ticket, where you can pick **Host** or **Dev container** for its worktree beside it.
-3. Research starts. In Manual mode Visor pauses after each stage, and you approve to continue. In Auto it keeps going until it needs you.
-4. When a stage blocks, it asks you in the conversation. Reply there and the stage continues.
-5. At Publish, the agent opens a pull request. Babysit then watches CI and review feedback until it's green. You merge it yourself from the pull request's page, or on GitHub.
+1. Add a todo under **Todos** and link a project with **+ Link**, or open a Jira ticket in **Development** (⌘3) if [Jira is connected](/docs/connect/jira/).
+2. Click **Start in `<project>`** on the todo, or **Start** on a ticket (choosing **Host** or **Dev container** for its worktree).
+3. Research starts. Manual mode pauses for approval after each stage; Auto continues until it needs you.
+4. Reply in the conversation whenever a stage blocks.
+5. Publish opens the pull request and Babysit watches CI and reviews until green. Merge it yourself from the PR page or GitHub.
 
 ## Find what needs you
 
-The sidebar's **Needs you** section lists approvals, blockers, finished answers, questions Visor asked you, reminders and, with GitHub and Jira connected, pull requests to merge or review. It's the place to check first. See [the sidebar and Needs you](/docs/using/sidebar-and-needs-you/).
+**Needs you** in the sidebar collects approvals, blockers, completed replies, questions, reminders and GitHub PRs ready to merge or review ([the sidebar and Needs you](/docs/using/sidebar-and-needs-you/)).
 
-Press ⌘P for the command palette. With Vim mode on, Space `?` shows every key.
+Press ⌘P for the command palette, or Space `?` in Vim mode for all keybindings.

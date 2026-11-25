@@ -1,33 +1,33 @@
 # Contributor docs
 
-These docs are for people working on Visor's code. None of them are published.
+Internal docs for working on Visor's codebase. None of these are published.
 
-The user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site/src/content/docs/docs/) and are published at [visor.chadlefort.com/docs](https://visor.chadlefort.com/docs/).
+Published user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site/src/content/docs/docs/) at [visor.chadlefort.com/docs](https://visor.chadlefort.com/docs/).
 
-| Doc                                         | Covers                                                                   |
-| ------------------------------------------- | ------------------------------------------------------------------------ |
-| [Product contract](north-star.md)           | The workflow, its safety rules and what's out of scope                   |
-| [Monorepo](monorepo.md)                     | Workspace boundaries and server conventions                              |
-| [Testing](testing.md)                       | What and how to test, browser tests, migrations and performance          |
-| [Performance bench](bench.md)               | The bench's commands, history and metrics                                |
-| [Managed protocol](managed-protocol.md)     | The `visor managed` contract Visor uses to prepare worktrees             |
-| [Dev containers](dev-containers.md)         | How container workspaces are prepared, run and removed                   |
-| [CLI internals](cli.md)                     | The `visor` CLI's capabilities, your own visor and machine interfaces    |
-| [Antigravity](antigravity.md)               | Antigravity as the agent: its turn, its server, Visor's tools, questions |
-| [Visor's MCP server](mcp.md)                | The one MCP endpoint, both protocol versions, who may call, its tools    |
-| [Editor](editor.md)                         | `@visor/editor`'s layout, host integration and rules                     |
-| [UI](ui.md)                                 | `@visor/ui`'s layout, forms, client state and keyboard navigation        |
-| [Shared](shared.md)                         | `@visor/shared`'s layout and adding an agent tool                        |
-| [Brand](brand.md)                           | `@visor/brand`'s files, changing the mark and its build and check        |
-| [Browser extension](browser-extension.md)   | Building, testing and validating the Chrome extension                    |
-| [Third-party notices](notices.md)           | The licences each download carries and how they're generated             |
-| [Pane popups](pane-popups.md)               | How the browser pane stands in for popups and their frames               |
-| [Browser pane relay](browser-pane-relay.md) | Built: a linked instance's chat using this Mac's browser pane            |
-| [Sharing](sharing.md)                       | Sharing on the network, Visor's certificates, Nearby and code linking    |
-| [Backups and trials](profile.md)            | Backing up before a build and trying Visor as a fresh user               |
-| [iOS app](ios-app.md)                       | What the iPhone app does, its backend, voice and Siri                    |
-| [iPhone terminal](ios-terminal.md)          | The iPhone app's terminal: libghostty-vt, Visor's shells and Rex         |
-| [Improvements](improvements.md)             | Planned improvements                                                     |
-| [Agent VMs](experiments/boxery.md)          | Research on Boxery for agent work that needs a VM                        |
+| Doc                                         | Covers                                                          |
+| ------------------------------------------- | --------------------------------------------------------------- |
+| [Product contract](north-star.md)           | Workflow, safety rules and out-of-scope items                   |
+| [Monorepo](monorepo.md)                     | Workspace boundaries and server conventions                     |
+| [Testing](testing.md)                       | Test suites, browser tests, migrations and performance          |
+| [Performance bench](bench.md)               | Bench commands, history and metrics                             |
+| [Managed protocol](managed-protocol.md)     | `visor managed` contract for preparing worktrees                |
+| [Dev containers](dev-containers.md)         | Preparing, running and removing container workspaces            |
+| [CLI internals](cli.md)                     | `visor` CLI capabilities, custom visors and machine interfaces  |
+| [Antigravity](antigravity.md)               | Antigravity agent turns, server, Visor tools and questions      |
+| [Visor's MCP server](mcp.md)                | MCP endpoint, protocol versions, access rules and tools         |
+| [Editor](editor.md)                         | `@visor/editor` layout, host integration and rules              |
+| [UI](ui.md)                                 | `@visor/ui` layout, forms, client state and keyboard navigation |
+| [Shared](shared.md)                         | `@visor/shared` layout and adding an agent tool                 |
+| [Brand](brand.md)                           | `@visor/brand` assets, mark edits, build and checks             |
+| [Browser extension](browser-extension.md)   | Building, testing and validating the Chrome extension           |
+| [Third-party notices](notices.md)           | Bundled licenses and notice generation                          |
+| [Pane popups](pane-popups.md)               | How the browser pane handles popups and frames                  |
+| [Browser pane relay](browser-pane-relay.md) | Linked instance chats using this Mac's browser pane             |
+| [Sharing](sharing.md)                       | LAN sharing, certificates, Nearby and code linking              |
+| [Backups and trials](profile.md)            | Backing up profiles before builds and testing fresh runs        |
+| [iOS app](ios-app.md)                       | Native iPhone app architecture, backend, voice and Siri         |
+| [iPhone terminal](ios-terminal.md)          | iPhone terminal, libghostty-vt, Visor shells and Rex            |
+| [Improvements](improvements.md)             | Planned improvements                                            |
+| [Agent VMs](experiments/boxery.md)          | Boxery VM research for isolated agent work                      |
 
-UI rules are in [`DESIGN.md`](../../DESIGN.md), and release notes in [`CHANGELOG.md`](../../CHANGELOG.md).
+See [`DESIGN.md`](../../DESIGN.md) for UI rules and [`CHANGELOG.md`](../../CHANGELOG.md) for release notes.

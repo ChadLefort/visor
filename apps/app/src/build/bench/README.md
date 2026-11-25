@@ -1,6 +1,6 @@
 # Performance bench
 
-Measures Visor's bundle size, server, page loads, streaming and idle cost against fixture workloads, and compares runs.
+Measures Visor's bundle size, server, page loads, streaming, and idle cost against fixture workloads, and compares runs.
 
 ## Run
 
@@ -17,8 +17,8 @@ bun run bench:git <empty folder>  # builds a 100,000-commit repository and times
 
 ## Where it fits
 
-Build tooling for the app, in `apps/app/src/build/bench`. It builds this checkout into ignored `apps/app/perf/build/` and never uses ports 3141 or 3142, paid models or the installed app.
+This is app build tooling in `apps/app/src/build/bench`. It builds this checkout into ignored `apps/app/perf/build/` and never touches ports 3141 or 3142, paid models, or the installed app.
 
 ## Docs
 
-Commands, nightly runs, history and metrics: [performance bench](../../../../../docs/internal/bench.md), and [testing](../../../../../docs/internal/testing.md#performance) for when to run it.
+See [performance bench](../../../../../docs/internal/bench.md) for commands, nightly runs, history, and metrics, and [testing](../../../../../docs/internal/testing.md#performance) for when to run it.

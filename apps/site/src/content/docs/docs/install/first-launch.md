@@ -1,90 +1,87 @@
 ---
 title: First launch and setup
-description: The ten setup steps, what each one asks and saves, and how to run setup again.
+description: The eight setup steps, what each one asks and saves, and how to run setup again.
 ---
 
-A new profile opens on the setup page instead of the workspace. It has eight steps, listed down the side under **Setup steps**. **Continue** saves each step before moving on, **Back** returns to the one before, and you can click any step you've already reached. Everything you choose here lives in Settings afterwards.
+A new profile opens on the eight-step setup flow. **Continue** saves each step before advancing, and every choice remains editable in Settings afterward.
 
 ![Visor's setup on step 1, Welcome to Visor, with the ten stages, Add a photo, the Name field and the optional Sign in from your phone section](../../../../assets/screenshots/setup-welcome.webp)
 
 ## 1. You
 
-**Welcome to Visor.** Your name and photo show beside your messages.
+Set your display name (required) and optional profile photo (PNG, JPEG or WebP, cropped square).
 
-- **Add a photo** takes a PNG, JPEG or WebP and crops it to a square.
-- **Name** is required.
-- **Sign in from your phone** is optional. This computer signs in on its own. A password lets your phone or another computer in too. Enter a **Password** of 12 to 128 characters, **Confirm password**, and choose **Set password**. You can set one later in Settings, Account.
+Under **Sign in from your phone** (optional), you can set a 12 to 128 character password for remote browsers and phones. This computer signs in automatically with its device key, and you can set or change the password later in Settings, Account.
 
 ## 2. Appearance
 
-**Make it yours.** Pick a theme. It applies at once. One Dark is the default, and there are light and dark alternatives plus custom themes in Settings, Appearance. In the Mac app, **Opacity** and **Blur** let the desktop show through the window.
+Pick a theme (One Dark by default; custom themes live in Settings, Appearance). In the Mac app, **Opacity** and **Blur** adjust window translucency.
 
 ## 3. Models
 
-**Connect a model.** Visor needs at least one model provider to work. Claude Code, Codex and GitHub Copilot come first, and **More providers** shows the rest. A provider you're already signed in to shows under **Connected**, with a menu to reconnect or sign out. Each other provider has **Sign in**, or **Add key** for one that only takes an API key, which opens a sheet to finish in. You don't need Pi installed, and if you already use it, the providers you signed in to there are already connected here. Once a model is available, **New tasks start on** picks the **Default model** and its **Thinking** level.
+Connect at least one model provider. Claude Code, Codex and GitHub Copilot appear first, with **More providers** for the rest. Already signed-in providers (including existing Pi logins, without needing Pi installed) appear under **Connected**; others offer **Sign in** or **Add key**.
 
-If Claude Code is installed and signed in, it's already under **Connected**, with nothing to install. Under the cards, **Use your Claude subscription** shows how to sign in to Claude Code, until you have. [Model providers](/docs/connect/models/) walks through each, and how Claude Code and Anthropic differ.
-
-**Anthropic bills at API prices, not against your Claude plan.** Claude Code runs on your plan. The Anthropic card in setup says the same.
-
-If you continue without choosing, the first signed-in provider's default model becomes the default.
+Once connected, pick your **Default model** and **Thinking** level (otherwise Visor defaults to the first connected provider). If Claude Code is installed and signed in, it appears under **Connected** automatically. **Anthropic bills at API rates, not against your Claude subscription**, while Claude Code uses your plan. See [model providers](/docs/connect/models/).
 
 ![Setup step 3, Connect a model, with Sign in cards for Anthropic, OpenAI and GitHub Copilot, and the Use your Claude subscription and Use an API key options](../../../../assets/screenshots/setup-models.webp)
 
 ## 4. Tools
 
-**Check your tools.** Visor works through your own command-line tools and their sign-ins, and keeps no GitHub or Jira credentials of its own. The summary says how many of the tools Visor needs are ready, with **Check again**.
+Visor runs your local CLIs with their own logins and stores no GitHub or Jira credentials.
 
-| Tool       | Used for                                   | Needed                                                |
-| ---------- | ------------------------------------------ | ----------------------------------------------------- |
-| Git        | Branches and worktrees                     | Yes                                                   |
-| GitHub CLI | Pull requests, checks and reviews          | Optional. Without it Visor leaves out its GitHub page |
-| Jira CLI   | Reading tickets and moving them at Publish | Optional. Chats, projects and todos work without it   |
-| visor      | Worktrees, dependencies and dev servers    | Yes. The app carries its own                          |
+| Tool       | Used for                                   | Needed                                              |
+| ---------- | ------------------------------------------ | --------------------------------------------------- |
+| Git        | Branches and worktrees                     | Yes                                                 |
+| GitHub CLI | Pull requests, checks and reviews          | Optional. Without it Visor hides the GitHub page    |
+| Jira CLI   | Reading tickets and moving them at Publish | Optional. Chats, projects and todos work without it |
+| visor      | Worktrees, dependencies and dev servers    | Yes. Bundled with the app                           |
 
-Each row says **Ready**, **From the app**, **Signed out** or **Not installed**. A row that isn't ready shows the command that fixes it, like `brew install gh` and `gh auth login --web`, with a copy button. Run it in a terminal, then **Check again**. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/).
+Each tool reports **Ready**, **From the app**, **Signed out** or **Not installed**, with copyable fix commands (such as `brew install gh` and `gh auth login --web`) and **Check again**. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/). With `gh` signed in, Visor shows all visible repositories by default; narrow this in Settings, GitHub.
 
-Once `gh` is signed in, Visor shows pull requests and runs from every repository you can see. Settings, GitHub narrows that to only yours or only your organizations'.
+Choose **Use in Terminal too** beside `visor` to symlink `~/.local/bin/visor` to the bundled binary (without overwriting an existing file). If `~/.local/bin` isn't on your PATH, setup prints the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
 
-**Use in Terminal too**, beside `visor`, links the app's copy into `~/.local/bin` so you can run `visor` in your own terminal. It never replaces an existing `~/.local/bin/visor`. If your shell doesn't search `~/.local/bin` yet, setup shows the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
-
-Setup doesn't ask for macOS permissions, like notifications, Local Network or Full Disk Access. macOS asks the first time a feature needs one, and Settings, macOS permissions lists them all, each with the System Settings pane where you allow it. See [macOS permissions](/docs/settings/desktop/#macos-permissions).
+Setup doesn't request macOS permissions. macOS prompts when a feature first needs access, and Settings, macOS permissions lists each permission with its System Settings link ([macOS permissions](/docs/settings/desktop/#macos-permissions)).
 
 ![Setup step 4, Check your tools: Git and visor are Ready, GitHub CLI is Signed out with gh auth login --web, and Jira CLI is Not installed with its brew command](../../../../assets/screenshots/setup-tools.webp)
 
 ## 5. Projects
 
-**Where you work.** Add the repositories coding tasks work in as projects.
+Add the Git repositories you work in using **Add a project** (single folders or bulk-importing every repo inside a folder like `~/development`). You can skip this and add projects later ([projects and worktrees](/docs/using/projects-and-worktrees/#add-a-project)).
 
-- **Add a project** adds one from anywhere on this computer, picked in the Mac app's folder dialog or typed elsewhere, or every repository in a folder like `~/development` at once. You can skip this and add projects later. See [projects and worktrees](/docs/using/projects-and-worktrees/#add-a-project).
-- Each task gets its own worktree in a folder beside its project, like `~/development/site.worktrees` for `~/development/site`, unless the project names a folder of its own. Your checkouts stay as they are.
+Each task creates its own worktree in a sibling folder (such as `~/development/site.worktrees` for `~/development/site`) unless overridden on the project, leaving your main checkout untouched.
 
 ![Setup step 5, Where you work, with the projects list](../../../../assets/screenshots/setup-work.webp)
 
 ## 6. Jira
 
-**Connect Jira.** This step is optional: **Skip Jira** moves on, and everything here is in Settings, Jira later. It has five parts, shown at the top: Connect, Board, Mapping, Projects and Ready.
+Optional (**Skip Jira** advances past it, and all options live in Settings, Jira). Setup walks through five tabs:
 
-1. **Connect** shows whether Visor can reach Jira, with your site and account. Visor works through the jira CLI's login and the `JIRA_API_TOKEN` in your environment, so set those up first. See [Jira](/docs/connect/jira/). **Check again** looks once more. Without a connection, **Continue** moves past Jira.
-2. **Board** lists your Jira boards with their project and type. Pick the one Visor should follow. It becomes the default board, and you can switch any time from the Jira page.
-3. **Mapping** puts the board's statuses in Visor's stage lanes where it guesses they go. It goes by the status names first, then by Jira's own status categories, and never puts a status in a stage before one to its left. A guess from the category alone says **not sure**. Drag any that are wrong, or use their **…** menu.
-4. **Projects** lists the project keys Visor links, each with the projects its tickets work in. A ticket starts in its key's first project, and with more than one, its agent picks the one the work belongs in. A key with no project says so, and its tickets don't start until you link one, but it doesn't hold up **Continue**. See [Jira](/docs/connect/jira/#intake).
-5. **Ready** sums up what Visor does with the board: which statuses Jira intake starts tickets from, where Needs you asks you to move approved work, and which project keys link tickets in branches and pull request titles. When the board has a Building status, **Start assigned Jira tickets automatically** is here too. It's off by default. Turned on, new tickets assigned to you in those statuses start on their own, except sub-tasks and epics, and agents start work on them without asking.
+1. **Connect.** Verifies `jira` CLI auth and `JIRA_API_TOKEN` in your environment ([Jira](/docs/connect/jira/)).
+2. **Board.** Picks the default Jira board (switchable anytime from the Jira page).
+3. **Mapping.** Places board statuses into Visor's stage lanes by status name, then Jira category (marking category-only guesses **not sure**). Drag statuses or use their **...** menu to adjust.
+4. **Projects.** Maps Jira project keys to local repositories. Multi-project keys start in the first project and let the agent pick the right one; unlinked keys wait to start until linked ([Jira](/docs/connect/jira/#intake)).
+5. **Ready.** Summarizes intake statuses, approval move targets and linked keys. If your board has a Building status, you can enable **Start assigned Jira tickets automatically** (off by default; auto-starts newly assigned tickets in those statuses, skipping sub-tasks and epics).
 
 ![Setup step 6, Connect Jira, on its Mapping part: TEST Sprint board's statuses in the stage lanes Visor guessed for them](../../../../assets/screenshots/setup-jira.webp)
 
 ## 7. Skills
 
-**Install skills.** Visor's stages follow a few agent skills, such as writing a pull request description and watching it until it's green. `visor-cli` shows agents how to run the `visor` CLI safely. Setup checks each skill you don't have yet. Uncheck any you don't want. **Continue** copies the checked ones into your skills folder, `~/.agents/skills` by default. There you can edit them, and other agents can use them too. Setup remembers what you unchecked when you run it again. A skill you already have stays as it is. Setup never replaces or changes a skill, or a folder, of the same name in your skills folder.
+Setup offers six bundled skills and copies checked ones into `~/.agents/skills` without overwriting existing skills or folders (unchecked choices are remembered):
 
-The app carries six plain, generic skills: `pr-description`, `pr-babysit`, `merge-conflict` and `gh-stack`, which the default workflow's stages name, `visor-cli` for the `visor` CLI, and `agent-desktop` for [desktop automation](/docs/using/agent-tools/#desktop-automation). `gh-stack` and `agent-desktop` come from GitHub's `gh stack` extension and Vercel's `agent-desktop`, under their licences, which ship beside them.
+- `pr-description`, `pr-babysit`, `merge-conflict` and `gh-stack` (used by Default workflow stages)
+- `visor-cli` (safe `visor` CLI usage)
+- `agent-desktop` ([desktop automation](/docs/using/agent-tools/#desktop-automation))
 
-Add your own skills beside them in the same folder. To layer your team's rules on a bundled skill without editing it, write an add-on skill, like `team-pr-description` with your reviewers and ticket rules. Then name both in the stage's instructions in [Settings, Workflow stages](/docs/settings/settings/#workflow-stages): "Read the `pr-description` skill, then `team-pr-description`, and follow both." Each bundled skill tells the agent to read an add-on the workflow names and apply its rules on top.
+`gh-stack` and `agent-desktop` come from GitHub's `gh stack` extension and Vercel's `agent-desktop` under their bundled licenses.
+
+To layer team rules onto a bundled skill without editing it, add a companion skill (like `team-pr-description`) in the same folder and reference both in [Settings, Workflow stages](/docs/settings/settings/#workflow-stages), such as: "Read the `pr-description` skill, then `team-pr-description`, and follow both."
 
 ## 8. Ready
 
-**You're all set.** A summary lists your profile, theme, model, tools, projects, Jira board and skills, each with **Edit**. New tasks start in **Manual**, which pauses after each stage, and each task has its own switch to **Auto**, which keeps going until Visor needs you. Settings, Workflow changes the default, and in the desktop app, Settings, Background can start Visor when you log in. Below it, a note points to what else lives in Settings: workflow stages, which models the picker offers, calendars, linked instances, notifications and keyboard shortcuts. **Start using Visor** finishes setup. Visor reads your shell and your model sign-ins again first, so a token, tool or sign-in you added during setup works straight away, without restarting anything.
+Review your setup summary and jump back to edit any section. New tasks default to **Manual** mode (pausing after each stage), with per-task switches to **Auto**; change defaults in Settings, Workflow and login startup in Settings, Background.
+
+Clicking **Start using Visor** reloads your shell environment and model logins first so tokens or tools added during setup work immediately without a restart.
 
 ## Run setup again
 
-Settings, Account, **Run setup again** walks through the steps with everything you set before still in place. It's disabled while Settings has unsaved changes. Save or discard them first. **Run setup again** in the command palette does the same.
+Open Settings, Account and choose **Run setup again** (or run it from the command palette) to revisit setup with existing values intact. Save or discard any unsaved Settings changes first.

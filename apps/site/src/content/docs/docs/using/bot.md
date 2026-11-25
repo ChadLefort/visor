@@ -3,86 +3,61 @@ title: 'Bot: crons, memory and scripts'
 description: Schedule crons, run the heartbeat, give general chats memory and run your own scripts.
 ---
 
-Bot has tabs for crons, persona and connectors. Connectors include Discord, Google, Home Assistant, Homepage and Vaultwarden.
+Bot includes tabs for crons, persona, and connectors, covering Discord, Google, Home Assistant, Homepage, and Vaultwarden.
 
 ## Schedule a cron
 
-Crons start a new chat for each run, in a project if one is named. The cron's **Runs** option can instead send each run as the next message in an earlier chat:
+By default, each cron tick starts a new chat in its configured project if one is set. Change **Runs** to append to an earlier chat instead:
 
-- **Continue today's chat** keeps one chat per day, titled with the date. A new day starts a new chat.
-- **Continue until resolved** continues the cron's latest chat while it's still in the sidebar, even from an earlier day. Once that chat archives, the next run starts a new one.
+- **Continue today's chat.** Reuses one dated chat per day and starts fresh the next day.
+- **Continue until resolved.** Reuses the cron's latest unarchived chat across days until it archives.
 
-A scheduled run that would continue a chat still working on the last run is skipped. Run now waits behind it instead.
+Scheduled ticks skip if the continued chat is still busy; **Run now** queues behind it without shifting the schedule. Crons support one-off dates, selected days and times, monthly days, or minute and hour intervals, using the creation time zone with daylight saving support.
 
-Schedules support:
+Clean runs [archive automatically](/docs/using/sidebar-and-needs-you/#archive) so they stay out of Needs you and Recent. Continued chats re-archive after each clean run and reopen when they need you. Enable **Keep finished runs visible** in the cron editor to keep them in the sidebar.
 
-- Once, at a date and time.
-- Selected days at one or more times.
-- Monthly, on a day.
-- Every few minutes or hours.
-
-Times use the zone in which the cron was created and handle daylight saving changes. Each cron links its runs to their chats. Run now starts a run without moving the schedule.
-
-A run that finishes with no error, blocker, approval or question [archives itself](/docs/using/sidebar-and-needs-you/#archive), so clean runs stay out of Needs you and Recent. A continued chat archives the same way after each run, so it comes back when its latest run needs you. Turn on **Keep finished runs visible** in the cron's editor to leave its runs where they are. The Bot sidebar still lists archived runs under their cron.
-
-Pi Durable's scheduler waits for each run and resumes schedules after restarts. A run due while Visor was off starts late if within an hour, or half the interval. Otherwise Visor records it as missed.
-
-Pi Durable ends a schedule that was cut off too many times in a row, for example by repeated crashes during a run. Visor starts such a cron, and the heartbeat, again when the backend starts, including one cut off by the run just before.
+Pi Durable manages schedules across restarts. Missed ticks start late if within one hour or half the interval; otherwise they record as missed. On startup, Visor restarts crons and the heartbeat if repeated crashes previously terminated their schedule.
 
 ### Unavailable models
 
-When a cron's model is [unavailable](/docs/connect/models/#unavailable-models), its run starts on your default model instead, and the chat's first message says so, like "Ran on Claude Opus 5.5 because GPT-6 Luna is unavailable: OpenAI refused it (subscription)." The cron keeps its saved model, so it goes back once that model works again. The heartbeat and Home Assistant voice do the same. Discord chats and Jira tickets start on the default model anyway, so they only need it to run.
+When a cron's saved model is [unavailable](/docs/connect/models/#unavailable-models), Visor falls back to your default model, notes the fallback in the first message, and automatically resumes the saved model once it recovers. The heartbeat and Home Assistant voice behave the same way; continued chats keep their existing model.
 
-The first fallback for a cron or source sends a push notification, and so does a new reason, but the same fallback on later runs does not. A **Needs you** row stays until you pick another model there or the old one works again, and opens the cron, the heartbeat, Connectors for voice, or Settings, Models. Deleting the cron clears it too.
-
-If the default model is unavailable too, the run doesn't start. Its history shows why, with a notification and a Needs you row. A run on a model that hasn't failed before still tries it. A refusal then marks the model, and later runs fall back. A run that continues an earlier chat stays on that chat's model.
+The first fallback, or any new failure reason, triggers a push notification and a **Needs you** row until you pick another model, delete the cron, or the model recovers. If the default model is also unavailable, the run skips and records the failure.
 
 ### Pause and spend cap
 
-Settings, Workflow has **Pause automatic runs** and a **Daily spend cap for automatic runs**. While paused, or once the cost of today's cron and heartbeat chats reaches the cap, scheduled cron runs and heartbeat checks skip. The cron's history and the heartbeat's recent checks show each one as Skipped with the reason. Run now and Check now still run, and so does `cron_run` from a chat you started. A cron or heartbeat chat that asks for `cron_run`, or a chat one of them started, is held like a scheduled run. The cap counts chats started since local midnight, including their subagents and the chats they start. Chats your own chats start are your work and don't count.
+**Settings, Workflow** offers **Pause automatic runs** and **Daily spend cap for automatic runs**. While paused or over cap, scheduled crons and heartbeat checks record as **Skipped**. **Run now**, **Check now**, and `cron_run` from user-started chats still execute, while `cron_run` called from a cron or heartbeat respects the limit. Daily spend counts cron and heartbeat chats, plus their subagents and spawned chats, since local midnight.
 
-Chats without a project can manage crons through `cron_list`, `cron_save`, `cron_run` and `cron_delete`. Save creates a cron or changes only supplied fields, including switching it off and where its runs go. You can ask Visor on Discord for a recurring reminder.
-
-Todos and events can attach current source context to a schedule. Their scheduling form starts off, and ordinary dates and links run nothing. Completed todos or unavailable sources skip a linked run with a recorded reason. See [linked planning and schedules](/docs/using/planning/#schedule-agent-work-explicitly).
-
-For jobs reading untrusted content, review [sandbox boundaries](/docs/using/agent-tools/#sandbox).
+Projectless chats can manage crons with `cron_list`, `cron_save`, `cron_run`, and `cron_delete`. Todos and events can also attach live context to crons. See [linked planning and schedules](/docs/using/planning/#schedule-agent-work-explicitly). For jobs reading untrusted input, review [sandbox boundaries](/docs/using/agent-tools/#sandbox).
 
 ### Find runs
 
-The Crons page filters by name, prompt, script or project. Option filters include Needs attention, On, Off, Discord, Scripts and In a project, and several can be on at once. Needs attention, On and Off show any of those chosen. Discord, Scripts and In a project narrow them, so On and Scripts shows enabled scripts. Needs attention means enabled with a failed or missed last run, or one skipped because its linked todo or event is gone or completed.
+Filter the Crons page by text across name, prompt, script, or project, and by status and scope toggles. **Needs attention**, **On**, and **Off** use OR logic, narrowed by **Discord**, **Scripts**, and **In a project**. **Needs attention** matches enabled crons whose last run failed, missed, or skipped due to a completed or deleted linked source.
 
-The Bot sidebar shows this instance's cron conversations. Approvals, blocked chats and failed runs with a chat appear under Needs attention, followed by Recent runs newest first. Search and filters narrow these rows, and selecting one opens the existing chat in Chat or Projects.
-
-Rows show the cron name, recorded run time and conversation status. Chats no longer in retained run history show their actual creation time. Failed, skipped and missed runs without chats stay in the cron card's history, not the sidebar. Schedule controls remain on the Crons page.
+The Bot sidebar lists local cron chats under **Needs attention** for approvals, blockers, and failed chats, followed by **Recent runs**. Failed, skipped, and missed runs without a chat stay in the cron card's history.
 
 ## Heartbeat and PR feedback
 
-Bot, Heartbeat checks tickets, PRs and your calendar a few times an hour within chosen hours. Its day chat sends Discord messages when it judges something worth reporting.
+**Bot, Heartbeat** periodically checks tickets, PRs, and calendars within configured hours, posting noteworthy updates to Discord from its daily chat.
 
-With **Fix PR feedback** enabled, pending review comments and failing checks on linked open PRs go to the associated ticket or chat, once per new comment or failure. Only comments from you and from people GitHub lists as the repository's owner, members or collaborators count. They reach the conversation quoted as data, because on a public repository anyone can comment and the conversation works unattended with a shell. A review bot's comments don't count for the same reason. The conversation fixes what it can in its worktree and commits.
-
-It cannot push until you reply in that conversation. The guard blocks `git push` and the header says Push waits for you. It does not reply to or resolve anything on GitHub. The heartbeat only reports PRs without a linked conversation as news.
+When **Fix PR feedback** is enabled, new review comments and failing checks on linked open PRs route once per event to the associated ticket or chat. Only comments from you or GitHub repository owners, members, and collaborators count, excluding review bots, and comments arrive quoted as untrusted data. The agent commits fixes in its worktree, never replies or resolves threads on GitHub, and cannot run `git push` until you reply in the conversation. PRs without a linked conversation are reported as news only.
 
 ## General chats and memory
 
-Projectless chats, including Discord, voice and cron chats, receive persona and memory from `~/.config/visor/memory`:
+Projectless chats, including Discord, voice, and projectless crons, load persona and memory from `~/.config/visor/memory`:
 
-| File                   | Edited through                                                |
-| ---------------------- | ------------------------------------------------------------- |
-| `SOUL.md`              | Bot, Persona                                                  |
-| `USER.md`, `MEMORY.md` | Settings, Memory; individual entries can be edited or removed |
+| File                   | Edited through   |
+| ---------------------- | ---------------- |
+| `SOUL.md`              | Bot, Persona     |
+| `USER.md`, `MEMORY.md` | Settings, Memory |
 
-Visor updates `USER.md` and `MEMORY.md` with its `memory` tool within Hermes's size limits. `search_chats` finds details in recent chats. Default cleanup removes these chats after two days, so lasting information belongs in memory.
+Visor updates `USER.md` and `MEMORY.md` via `memory` within Hermes size limits and searches past chats via `search_chats`. Default cleanup removes general chats after two days, so durable facts belong in memory.
 
-Project chats and ticket workflows never load this memory or Home Assistant tools. They read their project's memory instead: see [memory](/docs/using/memory/). Subagents inherit these capabilities from the conversation that started them. A general chat's subagents receive its personal tools and prompt sections. Project and ticket subagents don't. Cron and Discord chats follow the same rule, based on whether they have a project.
-
-General chats work in `~/.config/visor/chats`, outside projects. They do not receive `prepare_workspace`, `list_services` or `link`, but keep a terminal that can reach your servers. Older general chats move into this folder at startup. Move a chat into its project to work on a repository.
-
-Every conversation's browser can reach any site. General chats use Chrome's shared profile so sign-ins carry across chats. Project chats and tickets each receive a private browser context. `/new` in a Discord DM starts a fresh chat.
+Project chats and tickets never load personal memory or Home Assistant tools, reading [project memory](/docs/using/memory/) instead. Subagents inherit their parent's scope. General chats run in `~/.config/visor/chats` without `prepare_workspace`, `list_services`, or `link`, share Chrome's main profile while project chats and tickets use private browser contexts, and support `/new` in Discord DMs to start fresh.
 
 ## Run scripts
 
-Scripts live at the top level of `~/.config/visor/scripts`. Visor recognizes `.ts`, `.js`, `.sh` and `.py` files except tests. Keep helpers and their tests in a subfolder such as `lib`.
+Place executable scripts at the top level of `~/.config/visor/scripts`. Tests are ignored; keep helpers and tests in a subfolder like `lib`:
 
 | Extension    | Runner  |
 | ------------ | ------- |
@@ -90,8 +65,6 @@ Scripts live at the top level of `~/.config/visor/scripts`. Visor recognizes `.t
 | `.sh`        | bash    |
 | `.py`        | python3 |
 
-Scripts stop after five minutes, or a cron's own limit of up to an hour. They run in that folder. Their environment includes the folder's `.env`, plus `HASS_URL` and `HASS_TOKEN` from Home Assistant and `GOOGLE_WORKSPACE_CLI_TOKEN`, a Google access token lasting up to an hour.
+Scripts run in that folder with a 5-minute timeout, configurable up to one hour on crons, and receive `~/.config/visor/scripts/.env`, `HASS_URL`, `HASS_TOKEN`, and a 1-hour `GOOGLE_WORKSPACE_CLI_TOKEN`.
 
-A cron can name a script to run before its prompt. `VISOR_CRON_AT` contains the due time, and Run now also sets `VISOR_CRON_MANUAL=1`. Script output appears before the prompt, like a Hermes pre-run script. Run now starts its own chat, or continues the cron's chat, even while another run is preparing. Visor skips scheduled ticks while a previous scheduled run is still running.
-
-A failed script still starts a chat with the error for Visor to report. A script that prints nothing skips the run, adds nothing to a continued chat and records Nothing to send. General chats can also invoke scripts with `run_script`, which keeps the five-minute limit.
+A cron pre-run script receives `VISOR_CRON_AT`, plus `VISOR_CRON_MANUAL=1` on **Run now**, and prepends its output to the prompt. Failed scripts still start a chat to report the error; silent scripts skip the run with "Nothing to send". Scheduled ticks skip if an earlier scheduled tick is still running, while **Run now** runs independently. General chats can also call scripts directly via `run_script` with the 5-minute limit.

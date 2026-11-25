@@ -1,116 +1,111 @@
 # iOS app
 
-Visor's native iPhone app, in SwiftUI for iOS 27.0 and later, built with Xcode 27.2. It's a window onto the same backend as the desktop app and the phone PWA, and never runs agents itself. The [Visor iOS design canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf) is the visual reference. The terminal has [its own doc](ios-terminal.md).
+Native iPhone app in SwiftUI for iOS 27.0+ (Xcode 27.2). It connects to the same backend as the desktop app and PWA and runs no agents locally. Visual reference is the [Visor iOS design canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf); see [iPhone terminal](ios-terminal.md) for terminal internals.
 
 ## Working on it
 
-Open `apps/ios/Visor.xcodeproj`. Put your team in a git-ignored `apps/ios/Local.xcconfig` (`VISOR_DEVELOPMENT_TEAM = …`) before running on a phone. Xcode keeps the folders in sync, so a new file in `Visor`, `VisorWidgets`, `VisorShare` or `Shared` joins its target without editing the project.
+Open `apps/ios/Visor.xcodeproj`. Set `VISOR_DEVELOPMENT_TEAM = ...` in git-ignored `apps/ios/Local.xcconfig` before deploying to hardware. Xcode syncs folders automatically, so files added to `Visor`, `VisorWidgets`, `VisorShare`, or `Shared` join their targets without project edits. Keep Xcode DerivedData outside the checkout while the demo runs or the dev server will reload on every build.
 
-| Command                | Does                                                                     |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `bun run swift:format` | Formats the Swift with Xcode's swift-format and `apps/ios/.swift-format` |
-| `bun run test:swift`   | Tests the Swift packages and builds every app target on this Mac         |
-| `bun run check`        | Checks Swift formatting and lint beside the TypeScript checks            |
+| Command                | Does                                                                    |
+| ---------------------- | ----------------------------------------------------------------------- |
+| `bun run swift:format` | Formats Swift using Xcode's `swift-format` and `apps/ios/.swift-format` |
+| `bun run test:swift`   | Tests Swift packages and builds all app targets on this Mac             |
+| `bun run check`        | Runs Swift formatting and lint alongside TypeScript checks              |
 
-The commit hook formats staged Swift, and `bun run test:affected` runs the Swift tests when `apps/ios` or what it shares changed. Without Xcode the Swift parts skip.
+The pre-commit hook formats staged Swift, and `bun run test:affected` runs Swift tests when `apps/ios` or shared contracts change. Swift steps skip when Xcode is absent.
 
-Debug launch arguments, for screenshots and states the simulator can't reach:
+Debug launch arguments for simulator states and screenshots:
 
-- `-VisorServer http://127.0.0.1:3142` signs in to `bun run dev:demo` on its own, and `-VisorOpen visor://chat/TEST-428` opens a screen.
-- `-VisorOffline YES` fakes being offline. `-VisorHold 600` holds every request but the session, to show loading ghosts, and `-VisorHoldLaunch YES` holds the session too.
-- `-VisorActivityDemo working|chat|many|crowd|needs` shows stand-in Live Activity runs, and `-VisorStandByDemo YES` draws their StandBy layout full screen.
+- `-VisorServer http://127.0.0.1:3142` auto-signs in to `bun run dev:demo`; `-VisorOpen visor://chat/TEST-428` deep-links to a screen.
+- `-VisorOffline YES` simulates offline mode; `-VisorHold 600` delays non-session requests to show skeletons; `-VisorHoldLaunch YES` holds the session too.
+- `-VisorActivityDemo working|chat|many|crowd|needs` shows sample Live Activities; `-VisorStandByDemo YES` renders StandBy full screen.
 
-UI tests (`apps/ios/VisorUITests`, one class per feature on `DemoTestCase`) run against the demo, never a real backend, paid models or workplace services. Environment variables go to xcodebuild with `TEST_RUNNER_` in front:
+UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the demo only, never a real backend, paid models, or workplace services. Pass `xcodebuild` env vars with a `TEST_RUNNER_` prefix:
 
-- `TEST_RUNNER_VISOR_SERVER` names another Visor, and `TEST_RUNNER_VISOR_WRITABLE_DEMO=1` says it's the tests' own, so the writing tests run.
-- `TEST_RUNNER_VISOR_SHOTS=<folder>` saves every test's screenshots and runs `ScreenshotWalk`, a tool for the screens tests don't reach.
-- `TEST_RUNNER_VISOR_SIRI_TOUR=1` runs `SiriTour`, which needs a writable demo and iOS 27.2's `AppIntentsTesting` (weak linked, so it skips on older simulators).
-- `LinkedInstanceTests` need the demo started with `--linked`, which gives it a linked instance to switch to.
-- The share tests drive Safari's and Photos' share sheets, so open a page with `xcrun simctl openurl` and add a photo with `xcrun simctl addmedia` first. `OnDevice` runs only on a phone, against its owner's Visor.
-
-Keep Xcode's derived data outside the checkout while the demo runs, or its dev server reloads on every build.
+- `TEST_RUNNER_VISOR_SERVER` targets another Visor; `TEST_RUNNER_VISOR_WRITABLE_DEMO=1` enables mutating tests.
+- `TEST_RUNNER_VISOR_SHOTS=<folder>` saves test screenshots and runs `ScreenshotWalk`.
+- `TEST_RUNNER_VISOR_SIRI_TOUR=1` runs `SiriTour` (requires writable demo and iOS 27.2 `AppIntentsTesting`, weak-linked so older simulators skip it).
+- `LinkedInstanceTests` requires the demo started with `--linked`.
+- Share sheet tests require opening a Safari page (`xcrun simctl openurl`) and adding a photo (`xcrun simctl addmedia`) first. `OnDevice` runs only on physical hardware against the owner's Visor.
 
 ## How the app is built
 
-- **Not part of the Bun workspace.** It imports nothing from it and talks to the backend over HTTP only.
-- **SwiftUI, Observation, Swift 6 strict concurrency.** No third-party packages unless one saves real work.
-- **Targets:** the app, `VisorWidgets` (widgets, controls, the Live Activity) and `VisorShare` (the share extension). `Shared` builds into all three, and the share extension leaves out its intents, activities, `Bars` and `SentinelMark`. `VisorKit` is the local package for the client, wire types, streams and models.
-- **Liquid Glass on controls only**: bars, tab bar, composer, menus, sheets. Content stays on the design system's flat surfaces, and the web app keeps its ban on frosted glass.
-- **iOS 27.0, not 27.1.** The 27.1 simulator runtime runs only the iPhone Duo.
+- **Outside the Bun workspace.** Imports nothing from Bun and talks to the backend over HTTP only.
+- **Stack.** SwiftUI, Observation, Swift 6 strict concurrency. Avoid third-party packages unless they solve a major need.
+- **Targets.** Main app, `VisorWidgets` (widgets, controls, Live Activity), and `VisorShare` (share extension). `Shared` compiles into all three, excluding intents, activities, `Bars`, and `SentinelMark` from `VisorShare`. `VisorKit` holds the HTTP client, wire types, SSE streams, and models.
+- **Liquid Glass on controls only.** Use on bars, tab bar, composer, menus, and sheets. Keep content on flat design-system backgrounds; the web app still bans frosted glass.
+- **Target iOS 27.0, not 27.1.** The 27.1 simulator runtime supports only iPhone Duo.
 
 ## Staying in step with the web
 
-- **Wire types are hand-written.** `VisorKit` decodes only the fields it reads, every new field optional and unknown enum values kept. There's no OpenAPI document.
-- **Captured fixtures keep them honest.** `bun run ios:fixtures <demo origin>` captures `VisorKit/Tests/VisorKitTests/Fixtures` from a demo started with `--port 0`. It can't capture `code-highlight.json` or `conversation.sse`. `check:generated` checks the committed captures against the server's schemas.
-- **A rule both clients run keeps its `*.fixtures.json` beside it**, and both test suites read it. `packages/shared/shared-fixtures.json` lists them; Swift's `sharedFixture` reads only what's listed, and changing one runs the Swift tests.- **`tooling/ios-contract.ts` writes what the app shares with the web**: the tool catalog, Sentinel mark, themes, provider marks, JetBrains Mono and the server limits the app copies. `check:generated` keeps them current.
-- **Slash commands are client-side.** The Swift composer mirrors `commands.ts`.
-- **Settings the web owns stay on the web.** Home's cards are the web's `homeCards` and the slide-out follows the web's rail, so a view turned off there stays off on the phone. Only the tab picks (`tabPlaces`) and device settings like the Action button live on the phone.
+- **Hand-written wire types.** `VisorKit` decodes only fields it uses, makes new fields optional, and preserves unknown enum values. There is no OpenAPI spec.
+- **Fixture parity.** `bun run ios:fixtures <demo origin>` captures `VisorKit/Tests/VisorKitTests/Fixtures` from a `--port 0` demo (excluding `code-highlight.json` and `conversation.sse`). `check:generated` validates committed captures against server schemas.
+- **Shared rules.** Logic duplicated in TypeScript and Swift keeps a `*.fixtures.json` file listed in `packages/shared/shared-fixtures.json`. Swift's `sharedFixture` loads only listed files, and edits trigger Swift tests.
+- **Generated contract.** `tooling/ios-contract.ts` exports the tool catalog, Sentinel mark, themes, provider marks, JetBrains Mono, and server limits into the app; `check:generated` verifies freshness.
+- **Client-side slash commands.** The Swift composer mirrors `commands.ts`.
+- **Web-owned settings.** Home cards follow web `homeCards` and the drawer follows the web rail. Only `tabPlaces` and device settings (such as Action button) live on the phone.
 
 ## Talking to the backend
 
-- **Sign-in is a browser's.** `POST /api/auth/sign-in/username` sets `visor.session_token`, kept in the Keychain. Sessions last 30 days and never refresh, so the app signs in again with the password, kept behind Face ID.
-- **Every non-GET request carries `Origin`.** `request-policy.ts` and the LAN proxy refuse a POST without it.
-- **Certificates.** The app accepts a certificate the phone trusts, or the authority from Add a phone's `visor://pair`. A linked instance's address uses the group's authority, so it needs that one.
-- **Streams are SSE**: `/api/events` and `/api/tickets/:key/events`. Patch text offsets count UTF-16 code units. A revision gap means drop the state and reconnect for a fresh snapshot; there's no resume. Reconnects copy `apps/app/src/web/data/event-stream.ts`: back off to 30 seconds, call a stream dead after 15 silent seconds, reopen on foreground and network change.
-- **Needs you comes from the server** (`GET /api/needs`), so the web, push and the phone read one list. Don't copy its rules into Swift.
-- **Older Visors lack some routes.** Without the editor's phone host, `/api/rex` or `/api/code/highlight`, the app falls back: the web's own editor toolbar, no Terminals, plain diffs.
+- **Session auth.** `POST /api/auth/sign-in/username` stores `visor.session_token` in Keychain. Sessions expire after 30 days without refresh, so the app re-authenticates using the password stored behind Face ID.
+- **Origin header.** Every non-GET request sends `Origin`; `request-policy.ts` and the LAN proxy reject POSTs without it.
+- **Certificates.** Trusts phone-trusted certs and the CA from `visor://pair`. Linked instances use the group CA.
+- **SSE streams.** Uses `/api/events` and `/api/tickets/:key/events` with UTF-16 patch offsets; revision gaps drop state and reconnect (no resume). Reconnects match `apps/app/src/web/data/event-stream.ts` (30 s max backoff, 15 s silence timeout, reopen on foreground or network change).
+- **Server-owned Needs you.** Reads `GET /api/needs` directly; do not duplicate its rules in Swift.
+- **Backward compatibility.** When an older Visor lacks the editor phone host, `/api/rex`, or `/api/code/highlight`, the app falls back to the web editor toolbar, no Terminals, and plain diffs.
 
 ## Web pages inside the app
 
-- **The editor and a conversation's changes are the web's own pages** in a web view, opened with `?phone=true` so they skip their own toolbar from the first paint. The app runs their commands through `apps/app/src/web/commands/phone-host.ts`. The pages report open files (`code/phone-tabs.ts`), comment threads (`code/phone-comments.ts`) and diff threads (`diff/phone-diff.ts`), and the app draws those as native menus and sheets. The page writes each message as the web would and the app posts it.
-- **Browser** opens the `address` the server sends, asked for afresh at each open, since a mirrored site's address carries a one-time ticket that's good for a minute. `Site.listed` in VisorKit decides which links, typed addresses and chips are listed sites. WebKit's desktop mode on an iPhone only changes the user agent, so Desktop also holds the viewport at 1280.
+- **Editor and diffs.** Loads web pages in a web view with `?phone=true` to hide web toolbars from first paint, dispatching commands via `apps/app/src/web/commands/phone-host.ts`. Pages report open files (`code/phone-tabs.ts`), comment threads (`code/phone-comments.ts`), and diff threads (`diff/phone-diff.ts`) for native menus and sheets; the page builds each message and the app posts it.
+- **Browser.** Fetches a fresh `address` on every open because mirrored site tickets expire in 1 minute. `Site.listed` in `VisorKit` classifies listed sites. Desktop mode forces a 1280 px viewport because iOS WebKit desktop mode only changes the user agent.
 
 ## Share extension
 
-- It runs without the app. The app leaves its server in the app group's defaults and a copy of the session cookie in the app group's Keychain (`VisorKit/Sharing/SharedSession.swift`) at each sign-in, and clears both at sign-out. The password stays the app's own.
-- Memory is tight: pictures shrink to 2048 pixels as they're read (`ShrunkPicture.swift`), and files upload from a body written to disk a piece at a time (`VisorClient.upload`).
-- A share extension can't open the app, so the sheet just says the chat started.
+- Runs independently of the app. Sign-in writes the server URL to app group defaults and copies the session cookie to app group Keychain (`VisorKit/Sharing/SharedSession.swift`); sign-out clears both. The owner password never enters the app group.
+- Under tight extension memory limits, `ShrunkPicture.swift` downscales images to 2048 px while reading, and `VisorClient.upload` streams request bodies from disk.
+- Share extensions cannot launch the main app, so the sheet simply confirms the chat started.
 
 ## Voice and Sentinel
 
-- **One voice-processing audio engine** listens and speaks, so its echo canceller keeps Visor from hearing itself. Some phones get no mic sound with it on, so after a silent first second it listens without it, ignores what it hears while speaking and, hands-free, drops anything that repeats its reply or the owner's last words.
-- **Sentinel's button is drawn over the iOS 27 `.prominent` tab** (`Sentinel/SentinelButton.swift`), since a system tab can't report a long press. The tab still holds the slot, and VoiceOver skips it.
-- **The Action button fires only on press and hold**, so Ask Visor (`QuickAsk.swift`, answers without opening the app) and Talk to Visor (opens Sentinel) are separate controls.
-- Requests go through the same `voice.ask` Home Assistant uses, so they land in the day's voice chat. The phone speaks with `/api/speech/speak`, or its own voice when the clip fails.
+- **Single audio engine.** One voice-processing engine handles both mic and playback so echo cancellation prevents feedback. On phones that get no mic audio with processing enabled, it falls back after 1 s of silence, mutes capture while speaking, and in hands-free mode drops echoes of its reply or the owner's last utterance.
+- **Sentinel button.** Drawn over the iOS 27 `.prominent` tab (`Sentinel/SentinelButton.swift`) because system tabs don't report long presses; the underlying tab reserves space and is hidden from VoiceOver.
+- **Action button.** Fires only on press-and-hold, so Ask Visor (`QuickAsk.swift`, answers inline) and Talk to Visor (opens Sentinel) are separate controls.
+- **Backend path.** Uses Home Assistant's `voice.ask` route so turns land in the daily voice chat, speaking via `/api/speech/speak` with local TTS fallback.
 
 ## Siri and Spotlight
 
-- **No App Schemas.** None models a ticket moving through stages, and adopting a domain makes Xcode require its sibling schemas.
-- **Intents run in the app** (`allowedExecutionTargets` `.main`), not `Shared`, since they need the session. They read Visor afresh, because Siri can start the app before the stream has anything. The Live Activity and control intents in `Shared` keep `VisorIntents.handler`.
-- **The server decides.** "What needs me" reads `GET /api/needs`, and approving by voice approves only what Needs you offers.
-- **No free text in phrases.** An App Shortcut phrase takes only an entity or enum, so Siri asks what a new chat is about.
-- What Siri says is built in `VisorKit/Models/Siri.swift` and tested in `SiriTests.swift`. Spotlight's index (`Visor/Siri/Entities.swift`, `SpotlightIndex`) follows this phone's own Visor and empties on sign-out.
-- **Not done:** on-screen awareness, tool intents for the Siri AI preview (adding any takes App Shortcuts away from Siri) and `.system.searchInApp`.
+- **No App Schemas.** None fit staged tickets, and adopting one forces its sibling schemas in Xcode.
+- **Execution.** Intents run in the app (`.main`) to access the session and fetch fresh state since Siri may launch before SSE connects. Live Activity and control intents in `Shared` keep `VisorIntents.handler`.
+- **Server authority.** "What needs me" calls `GET /api/needs`, and voice approvals act only on items Needs you offers.
+- **Phrases.** App Shortcut phrases accept only entities or enums (no free text), so Siri prompts for new chat topics.
+- **Spoken output and index.** `VisorKit/Models/Siri.swift` formats responses (tested in `SiriTests.swift`). `SpotlightIndex` (`Visor/Siri/Entities.swift`) tracks the phone's own Visor and clears on sign-out.
+- **Deferred.** On-screen awareness, Siri AI preview tool intents (which disable App Shortcuts), and `.system.searchInApp`.
 
 ## Error reports
 
-- **Sentry's Cocoa SDK is linked into the app target only**, not VisorKit or the share extension, whose memory is tight. It's the one package the app takes from outside, since a crash reporter has to run in the process that crashes.
-- **Visor decides.** `GET /api/error-reports` answers `unavailable`, `blocked` (naming `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING`), `off` or `on` with the iPhone's address, and the app never reads its own environment or keeps an address. The switch in Settings, Error reports saves the `errorReports` setting through the same save as any switch, then asks again.
-- **The app remembers the last `on`** in `AppPreferences.errorReportsTarget`, and `ErrorReporting.resume()` starts Sentry from it at launch, so a crash while launching is reported. The app asks again at sign-in and each time it comes forward, and any answer but `on` closes Sentry and forgets it, as does signing out. A Visor the phone can't reach leaves the last answer standing, so a phone that's offline keeps reporting as the owner last chose until it hears otherwise. Without an answer the app never starts Sentry.
-- **Crashes and errors only.** `ErrorReporting.start` turns off sessions, performance tracing, app hangs, network tracking, failed-request capture, MetricKit, swizzling, breadcrumbs, screenshots and view hierarchies, and sends no personal data. Sentry Cocoa gives each install a user id of its own, so `beforeSend` clears the user and the server name, and runs each message and exception through `ErrorReportScrub`. That is the web's and the backend's message rule, carried in `contract.json` from `MESSAGE_RULES`, and `error-report-scrub.fixtures.json` holds the cases both suites read.
-- **Server failures are the one error it reports itself.** `VisorClient` calls `serverFailed` for an answer of 500 or more, with the status and the first part of its path, like `tickets`, and nothing that came back.
+- **App target only.** Links Sentry Cocoa (the only external package) into the main app, never `VisorKit` or `VisorShare`.
+- **Server-controlled.** `GET /api/error-reports` returns `unavailable`, `blocked` (naming `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING`), `off`, or `on` with the iOS DSN. The app stores no DSN or env checks; toggling Settings > Error reports saves `errorReports` and re-queries.
+- **Launch persistence.** Remembers the last `on` target in `AppPreferences.errorReportsTarget` so `ErrorReporting.resume()` catches launch crashes. Re-checks on sign-in and foreground; any non-`on` answer or sign-out closes Sentry and clears the target, while offline failures preserve the last state.
+- **Scrubbing.** `ErrorReporting.start` disables sessions, performance tracing, app hangs, network/failed-request capture, MetricKit, swizzling, breadcrumbs, screenshots, and view hierarchies. `beforeSend` strips user ID and server name and scrubs messages/exceptions with `ErrorReportScrub` (from `contract.json` `MESSAGE_RULES`, verified by `error-report-scrub.fixtures.json`).
+- **Manual capture.** `VisorClient` calls `serverFailed` on HTTP >=500 with only the status code and first path segment (e.g. `tickets`), never response bodies.
 
 ## Notifications and the Live Activity
 
-- **APNs goes through `node:http2`** (`apps/app/src/server/push/apns.ts`), since Bun's `fetch` doesn't speak HTTP/2 and fails with `Malformed_HTTP_Response`. The owner enters the `.p8` key, Key ID and Team ID in Settings, Notifications; `GET /api/push` only says `apns: true`. Tokens Apple answers 410 or `BadDeviceToken` for are dropped.
-- **One Live Activity per phone**, up to three runs, with counts that include runs without a row. `activities.ts` and `RunsActivity.of` pick and order runs the same way.
-- **It follows this phone's own Visor**, as the widgets and Siri do, even while a linked instance is on screen.
-- **Chats.** A chat shows while a turn runs, and drops off once its reply is read. An unread reply stays as `reply` but never leads. Heartbeat, memory, split, archived and snoozed chats stay out.
-- **Updates cost pushes.** The server sends one only when the content changes, so a chat costs one at turn start and one at the end. A run waiting on the owner sends an update, not an alert, since its notification already buzzes.
-- **The server starts one** with the push-to-start token when nothing is showing, unless the owner is at the desktop, viewing that conversation or on Discord. The app ends any extra one a race leaves.
-- **The island is black on every theme**, so `OnBlack` gives it dark-theme text on light themes. The widget extension reloads the theme each draw, since its process outlives a change. A Live Activity only animates between updates, so nothing breathes.
+- **APNs over HTTP/2.** `apps/app/src/server/push/apns.ts` uses `node:http2` because Bun `fetch` fails with `Malformed_HTTP_Response`. Owner configures `.p8` key, Key ID, and Team ID in Settings > Notifications (`GET /api/push` exposes only `apns: true`). Tokens returning 410 or `BadDeviceToken` are removed.
+- **Single Live Activity.** Shows up to 3 runs plus overflow counts (`activities.ts` and `RunsActivity.of` share selection/ordering) and tracks only the phone's own Visor even while viewing a linked instance.
+- **Chat visibility.** Shows active turns and unread replies (`reply` never leads), dropping once read. Excludes heartbeat, memory, split, archived, and snoozed chats.
+- **Push budget.** Sends updates only on content changes (start and end of a turn). Waiting runs send silent updates because their notification already alerts. Push-to-start launches an activity when none is active unless the owner is at the desktop, viewing the conversation, or on Discord; the app closes duplicates from races.
+- **Visuals.** Dynamic Island is always black, so `OnBlack` forces dark text on light themes. Widgets reload the theme on each draw, and Live Activities cannot run continuous animations.
 
 ## Only a phone can prove
 
-Siri by voice, the share extension's memory limit with a large file, the Keychain group on a signed build, the echo canceller and talking over Visor, the Action button's background intent and island update rate and signing in to a real linked instance.
+Physical hardware is still required to test voice Siri, share extension memory on large files, signed Keychain groups, echo cancellation and barge-in, Action button background intents, Dynamic Island rate limits, and real linked-instance sign-in.
 
-Backend changes for the app follow the [testing guidance](testing.md), with bun tests beside each new route.
+Backend route changes follow [testing](testing.md) with colocated Bun tests. Swift checks:
 
-The iPhone app's Swift checks:
-
-- `bun run lint` runs swift-format and SwiftLint 0.65.1. `tooling/swiftlint.ts` downloads SwiftLint's portable build from its GitHub release into `.cache/swiftlint` and checks its SHA-256, so nothing is installed. A lint that can't fetch it fails and names `bun run swift:lint:fetch`.
-- `apps/ios/.swiftlint.yml` uses the TypeScript side's limits: function bodies of 80 lines and a cyclomatic complexity of 35, plus types of 400 lines and files of 600. It also forbids force unwraps, casts and tries, `print` and its kin, and leftover TODOs. A disable command covers one line with `disable:next` or `disable:this`, and names its rules, then a dash and a reason of at least 10 characters: `// swiftlint:disable:next force_cast - the reason`. A custom rule fails any other form, and SwiftLint's own rules fail one that names no real rule or covers nothing.
-- `bun run test:swift` builds VisorKit and the terminal package from scratch and runs their tests. Then it builds the Visor and VisorSnapshots schemes for a simulator, which covers every app target. It takes about five minutes, and fails without the `ghostty-vt.xcframework` that `bun run ios:ghostty` builds.
-- SwiftLint's analyzer then checks each module the build compiled app Swift into for unused declarations, reading the compiler call Xcode logged for it. It fails if SwiftLint reads fewer files than the module has, or if an app Swift file is in no target. Shared's files build into the app and both extensions, so a declaration there counts as unused only when all three report it. `.swiftlint.yml` skips open intents, which only the system calls. `unused_import` stays off, since it reported imports files need, like Foundation for `exp`.
-- Compiler warnings are errors in every target, and a warning in the build logs fails `test:swift` and the snapshot run, since some concurrency warnings get past warnings-as-errors. The UI tests keep `nonisolated` default isolation, because a MainActor default gives their classes initializers that clash with XCTest's. Their base classes and `XCTestCase` helpers are `@MainActor` instead, and they override the `async` `setUp`, which Swift lets them run on the main actor.
-- Snapshot tests compare key views with reference images on one pinned simulator: see [iPhone snapshots](testing.md#iphone-snapshots).
+- **Lint.** `bun run lint` runs `swift-format` and SwiftLint 0.65.1. `tooling/swiftlint.ts` downloads and SHA-256 verifies SwiftLint into `.cache/swiftlint` (failing with `bun run swift:lint:fetch` if offline).
+- **Rules.** `apps/ios/.swiftlint.yml` mirrors TS limits (80 lines/function, complexity 35, 400 lines/type, 600 lines/file) and bans force unwraps/casts/tries, `print`, and TODOs. Line disables require `disable:next` or `disable:this`, rule names, and a 10+ char reason (for example `// swiftlint:disable:next force_cast - the reason`).
+- **Build and unit tests.** `bun run test:swift` (~5 min) builds and tests `VisorKit` and the terminal package from scratch, then builds `Visor` and `VisorSnapshots` for simulator (requires `ghostty-vt.xcframework` from `bun run ios:ghostty`).
+- **Unused code analyzer.** SwiftLint checks compiled app modules from Xcode build logs, failing if files are missed or unassigned to a target. `Shared` declarations count as unused only if all three targets report them; open intents are excluded and `unused_import` stays off (false positives like Foundation for `exp`).
+- **Warnings and isolation.** Warnings are errors, and build logs are scanned for leaked concurrency warnings. UI tests keep `nonisolated` default isolation to avoid XCTest initializer clashes, marking base classes and helpers `@MainActor` and overriding `async setUp`.
+- **Snapshots.** See [iPhone snapshots](testing.md#iphone-snapshots).

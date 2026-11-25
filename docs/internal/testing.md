@@ -1,142 +1,139 @@
 # Testing
 
-Every test runs on Bun, in three layers:
+Tests run on Bun across three layers:
 
-1. **Bun tests** (`*.test.ts`, `*.test.tsx`): unit, route, integration, and component tests on happy-dom.
-2. **Browser tests** (`*.browser.ts`): one component or page on a fixture backend in real Chrome, with Playwright Test.
-3. **End-to-end and visual tests** (`apps/app/e2e/*.e2e.ts`, `*.visual.ts`): the whole app on the demo.
+1. **Bun tests** (`*.test.ts`, `*.test.tsx`) for unit, route, integration, and happy-dom component tests.
+2. **Browser tests** (`*.browser.ts`) for isolated components or pages in real Chrome with Playwright Test and a fixture backend.
+3. **End-to-end and visual tests** (`apps/app/e2e/*.e2e.ts`, `*.visual.ts`) for the full built app against the demo.
 
-Only Playwright drives a browser; [`browser-tests.test.ts`](../../tooling/browser-tests.test.ts) fails if a bun test reaches it.
+Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/browser-tests.test.ts) fails if a Bun test tries.
 
 ## Running tests
 
-| Command                         | Runs                                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| `bun run test:affected [base]`  | Bun tests a change reaches, against `main` by default. Use this while working               |
-| `bun run test:browser:affected` | The same for browser tests: a base first, then Playwright flags                             |
-| `bun run test` / `test:ci`      | Every lane, four files at a time, or one for constrained machines                           |
-| `bun run test:browser [file]`   | Browser tests, with `-g <name>`, `--headed` or `--debug`                                    |
-| `bun run e2e`, `e2e:visual`     | End-to-end and visual tests                                                                 |
-| `bun run test:timings`          | Refreshes `tooling/test-timings.json`, which orders slow files first and balances CI shares |
+| Command                         | Runs                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------- |
+| `bun run test:affected [base]`  | Bun tests reachable from changes (against `main` by default); default workflow         |
+| `bun run test:browser:affected` | Same for browser tests (base ref first, then Playwright flags)                         |
+| `bun run test` / `test:ci`      | Full suite across all lanes (4 workers locally, 1 on CI)                               |
+| `bun run test:browser [file]`   | Browser tests (`-g <name>`, `--headed`, `--debug`)                                     |
+| `bun run e2e`, `e2e:visual`     | End-to-end and visual regression tests                                                 |
+| `bun run test:timings`          | Refreshes `tooling/test-timings.json` (orders slow files first and balances CI shards) |
 
-- Run from the repo root or an app's or package's folder. Only there does `bunfig.toml` preload `apps/app/src/test-setup.ts`, which gives each file a temporary home. Elsewhere, tests touch your real home.
-- A plain `bun test` of several files needs `--isolate`. React Aria checks for a DOM once at load, so a file without one breaks later component tests, and only the first file gets the 30-second default timeout. Don't set timeouts of your own.
-- Run the whole suite only before a release or when asked.
-- Bun lanes and browser tests use four workers locally and one on CI. Six failed on shared fixtures, sleeps and reads taken mid-animation; four held three clean runs in a row on a 12-core Mac and more bought little. A test that fails only beside others is waiting on time or shared state. Fix that, don't lower the count.
+- Always run from the repo root or a workspace package dir so `bunfig.toml` preloads `apps/app/src/test-setup.ts` (giving each file a temp home). Elsewhere, tests hit your real home.
+- Plain multi-file `bun test` requires `--isolate`. React Aria checks DOM presence once at import, so a non-DOM file breaks later component tests, and only the first file receives the 30 s default timeout. Never set custom timeouts.
+- Run the full suite only before releases or when requested.
+- Local runs use 4 workers (6 flaked on shared fixtures/timers on a 12-core Mac; CI uses 1). If a test flakes under parallelism, fix its timing or shared state rather than lowering workers.
 
 ### Affected tests
 
-[`tooling/test-lanes.ts`](../../tooling/test-lanes.ts) runs the main lane, then component tests with `--react-compiler`, then `HEAVY_TESTS` with two workers, then Kotlin when `apps/frame/android/` changed. `test:affected` follows imports with `bun test --changed`, plus:
+[`tooling/test-lanes.ts`](../../tooling/test-lanes.ts) runs the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), and Kotlin when `apps/frame/android/` changed. `test:affected` traces imports via `bun test --changed`, plus:
 
-- `tooling/` tests always run. Changing `bun.lock`, a `bunfig.toml`, a `tsconfig`, the test preload, `test-lanes.ts` or [`import-graph.ts`](../../tooling/import-graph.ts) runs everything.
-- A test that runs a file in its own process names it as one string, like `new URL('./daemon.ts', import.meta.url)` or `join(import.meta.dir, 'cli.ts')`, so a change to it finds the test.
-- Tests that build a whole app go in `WHOLE_APPS`. Tests that spawn a whole server, Vite, a model runtime or a packaged app go in `HEAVY_TESTS` and use `childHome` and `runBun` from [`bun-child.fixture.ts`](../../apps/app/src/lib/bun-child.fixture.ts).
-- A test that reads a file by a built path or fixture folder isn't found by a change to it. Run it by name.
-- [`browser-affected.ts`](../../tooling/browser-affected.ts) also follows the fixture pages a browser test names.
+- `tooling/` tests always run. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload, `test-lanes.ts`, or [`import-graph.ts`](../../tooling/import-graph.ts) trigger all tests.
+- Tests spawning another script must reference it as a literal path (`new URL('./daemon.ts', import.meta.url)` or `join(import.meta.dir, 'cli.ts')`) so affected tracking finds them.
+- Full-app build tests belong in `WHOLE_APPS`. Tests spawning servers, Vite, runtimes, or packaged apps belong in `HEAVY_TESTS` using `childHome` and `runBun` from [`bun-child.fixture.ts`](../../apps/app/src/lib/bun-child.fixture.ts).
+- Tests reading built artifacts or fixture directories aren't auto-detected; run them directly.
+- [`browser-affected.ts`](../../tooling/browser-affected.ts) also traces fixture pages referenced by browser tests.
 
 ## Isolation
 
-Tests never touch the owner's config, credentials, CLIs or network: Git config, `~/.config`, `~/.pi/agent`, `~/.claude`, `~/.codex`, `~/.ssh`, the keychain, or the real `gh`, `jira`, `glab`, `op`, `docker`, `visor`, `security`, `ssh`, `claude`, `codex` and `pi`.
+Tests must never touch owner config, credentials, CLIs, or network (Git config, `~/.config`, `~/.pi/agent`, `~/.claude`, `~/.codex`, `~/.ssh`, Keychain, or real `gh`, `jira`, `glab`, `op`, `docker`, `visor`, `security`, `ssh`, `claude`, `codex`, and `pi`).
 
-- Make folders with `mkdtemp` in the system temp folder, never from `homedir()` or `HOME` or in the repository, and remove them even when setup fails. Lint refuses `homedir`, `userInfo` and `HOME` reads in tests.
-- Build the Git repository a test needs. Never read the checkout's history, which a shallow clone lacks. Lint refuses `git` spawns without a cwd.
-- Mock services with fixture servers and CLIs with stand-in scripts passed by path, never by changing PATH. `loadConfig` (`config.fixture.ts`) gives a test its own profile.
+- Create temp dirs with `mkdtemp` in OS tmpdir (never `homedir()`, `HOME`, or inside the repo) and clean up in `finally`. Lint bans `homedir`, `userInfo`, and `HOME` in tests.
+- Initialize fresh Git repos per test instead of reading checkout history (shallow clones lack it). Lint bans `git` spawns without `cwd`.
+- Use fixture servers and explicit path-injected stub CLIs, never PATH mutation. `loadConfig` (`config.fixture.ts`) creates isolated profiles.
 
-[`isolation.ts`](../../packages/testing/src/isolation.ts) enforces this in every test process, Playwright and the demo included. It empties Git config, puts refusing stand-ins first on `PATH`, unsets `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY` and `VISOR_CLI_OUT`, and fails a test that starts a real tool, `dscacheutil` or `getent`, starts the daemon without `--owner-environment-ready`, gives a child the real `HOME` or none, or reaches past loopback. `Bun.$` escapes the guard, so product code doesn't use it. A child with no guard, like a fixture with its own entry, needs an explicit `env` from the test. Code that looks up the owner's account, like `ensureBackend`, takes an `account` the test passes.
+[`isolation.ts`](../../packages/testing/src/isolation.ts) enforces this in Bun tests, Playwright, and the demo. It clears Git config, prepends refusing stubs on `PATH`, unsets `VISOR_CLI_PATH`/`VISOR_CLI_ENTRY`/`VISOR_CLI_OUT`, and fails on real CLI spawns, `dscacheutil`/`getent`, daemon launches missing `--owner-environment-ready`, real/missing `HOME`, or non-loopback network calls. Product code avoids `Bun.$` because it bypasses this guard; unwrapped child entries need an explicit `env`, and account-lookup code (like `ensureBackend`) takes an injected `account`.
 
 ## Gates
 
-`bun install` installs the hooks (`tooling/git-hooks.ts`). Fix what `bun run check` reports instead of suppressing it.
+`bun install` wires Git hooks via `tooling/git-hooks.ts`. Fix reported issues instead of suppressing them.
 
-- `pre-commit` runs statement spacing, then Bun's formatter, on staged files, then all of `check`. `pre-merge-commit` checks the merge result. Cherry-picks, rebases and fast-forwards run no hook.
-- `check` ([`tooling/check.ts`](../../tooling/check.ts)) takes about 20 seconds: types, format, generated files, lint, Fallow, the React Compiler, size budgets and the `bun run` commands docs name. It checks the working tree, not the index, and runs no tests.
-- Run by hand: `bun run frame:test:kotlin` after Android changes, end-to-end and visual tests, `bun run storybook:test`, `bun run build`, the bench and `bun run health:coverage`. Nothing checks paths and links in docs. `health:coverage` writes `coverage/`, which later health runs reuse until you delete it.
-- Fallow fails on any finding: `fallow:affected` on what a branch adds, `health` on complexity or a score under 92, `dead-code` on unused code or more than 55% entry points. Fix a false finding with the narrowest `.fallowrc.jsonc` setting or a reasoned `fallow-ignore-next-line`.
-- `bun run lint` fails on any warning, React Doctor's rules included, and runs swift-format and SwiftLint over the iPhone app. Turn a rule off per folder in `bunfig.toml` with the reason, not per line. `max-lines-per-function` allows 80 lines; split a function when its parts do separate jobs, not to fit.
-- `app:compiler` and `cli:compiler` fail on any React Compiler diagnostic, a skipped component included.
-- Storybook's axe audit allows only the contrast failures in [`contrast.ts`](../../apps/app/.storybook/contrast.ts), and doesn't replace keyboard and screen reader review.
+- `pre-commit` runs statement spacing, Bun formatting on staged files, and `bun run check`; `pre-merge-commit` checks merges (cherry-picks, rebases, and fast-forwards skip hooks).
+- `bun run check` ([`tooling/check.ts`](../../tooling/check.ts), ~20 s) validates types, formatting, generated files, lint, Fallow, React Compiler, size budgets, and `bun run` commands named in docs against the working tree (no tests).
+- Run `bun run frame:test:kotlin`, E2E/visual tests, `bun run storybook:test`, `bun run build`, bench, and `bun run health:coverage` manually (`health:coverage` writes `coverage/`, reused until deleted). Doc links and paths aren't auto-checked.
+- Fallow fails on `fallow:affected` branch issues, `health` complexity or score <92, and `dead-code` unused code or >55% entry points. Handle false positives with narrow `.fallowrc.jsonc` rules or reasoned `fallow-ignore-next-line`.
+- `bun run lint` fails on warnings (including React Doctor, `swift-format`, and SwiftLint). Disable rules per folder in `bunfig.toml` with a reason, not inline. `max-lines-per-function` is 80 lines; split by responsibility, not line count.
+- `app:compiler` and `cli:compiler` fail on any React Compiler diagnostic, including skipped components.
+- Storybook's axe audit allows only [`contrast.ts`](../../apps/app/.storybook/contrast.ts) exceptions and doesn't replace manual keyboard/screen-reader checks.
 
 ### CI and releases
 
-- The [Checks workflow](../../.github/workflows/checks.yml) runs `check`, the bun and browser tests in two shares, and Kotlin when Android changed. Pull requests run what the change reaches. There's no paid CI, so workflows run by themselves only on a public repository.
-- A `v<version>` tag runs the [Release workflow](../../.github/workflows/release.yml), which needs a matching `apps/app/package.json` version, a `CHANGELOG.md` section and the secrets its header lists. `bun run release:secrets` sets them. Run `notarytool` under `caffeinate -d` and keep the screen unlocked. The frame keystore must match the installed app's. `bun run release:cask` writes the Homebrew cask.
+- [Checks workflow](../../.github/workflows/checks.yml) runs `check`, sharded Bun and browser tests (2 shards), and Kotlin when Android changed; PRs run affected tests only.
+- Pushing a `v<version>` tag triggers [Release workflow](../../.github/workflows/release.yml) (requires matching `apps/app/package.json` version, `CHANGELOG.md` entry, and secrets from `bun run release:secrets`). Run `notarytool` under `caffeinate -d` with screen unlocked, keep the frame keystore matching the installed app, and update Homebrew with `bun run release:cask`.
 
 ## What to test
 
-Add a test only for a real regression existing tests would miss: stage flow, the workflow guard, auth and origin checks, input validation, settings persistence. Skip markup, copy, CSS and library behavior unless the text is a contract.
+Write tests only for real regressions missed by existing coverage (stage transitions, workflow guards, auth/origin checks, schema validation, settings persistence). Skip static markup, copy, CSS, and third-party behavior unless text is a contract.
 
-- Assert behavior, not its written form. Find items by label or role, not JSON fragments or class names, and run generated code instead of reading it.
-- Don't copy a table from the code as the expected value, rebuild it with the code's own expression, or read back what the fixture set.
-- No snapshot tests. Visual baselines are the exception, because a person reviews them.
-- Don't repeat in a slower layer what a faster one asserts.
+- Assert observable behavior via labels or roles, not JSON fragments or CSS classes; execute generated code rather than matching its source text.
+- Never mirror production lookup tables or formulas in expectations, or assert back fixture setup values.
+- No snapshot tests except human-reviewed visual baselines.
+- Don't duplicate fast-layer assertions in slower layers.
 
 ## How
 
-- Use the cheapest layer that proves it. App behavior goes through `openFixtureApplication` with `MemoryStorage` and a scripted model. Exercise real wiring, and fake third-party tools through injectable seams.
-- Never call paid models, live Jira, GitHub or workplace services. Pass fixture executable paths explicitly.
-- Wait on a signal, never a sleep: `settleChat` from [`application.fixture.ts`](../../apps/app/src/server/runtime/application.fixture.ts) or `eventually` from `@visor/testing/eventually.fixture`. Before asserting something didn't happen, wait for something that should.
-- Prove code wrote nothing by comparing folders with [`write-probe.fixture.ts`](../../apps/app/src/server/models/write-probe.fixture.ts), not a watcher. A test that needs a real watcher keeps writing until it hears the change.
-- Never bound a test by the clock. If a limit is the behavior, let the test control what would hang.
-- Delete tests a change makes obsolete. Only tests and test tooling import [`@visor/testing`](../../packages/testing/README.md).
+- Pick the cheapest layer that proves the behavior. Exercise app flows via `openFixtureApplication` with `MemoryStorage`, scripted models, and injected tool fakes.
+- Never hit paid models, live Jira, GitHub, or workplace services; pass fixture CLI paths explicitly.
+- Wait on signals instead of sleeps using `settleChat` ([`application.fixture.ts`](../../apps/app/src/server/runtime/application.fixture.ts)) or `eventually` (`@visor/testing/eventually.fixture`). To prove something didn't happen, wait for something that did first.
+- Verify no writes by diffing dirs with [`write-probe.fixture.ts`](../../apps/app/src/server/models/write-probe.fixture.ts); tests needing real watchers keep writing until an event fires.
+- Never assert wall-clock timeouts; control the blocking operation from the test instead.
+- Delete obsolete tests. Only tests and test tooling may import [`@visor/testing`](../../packages/testing/README.md).
 
 ## Component tests
 
-Components run in process on happy-dom; [`FilterMenu.test.tsx`](../../apps/app/src/web/shared/filters/FilterMenu.test.tsx) shows the pattern.
+Run in-process on happy-dom (see [`FilterMenu.test.tsx`](../../apps/app/src/web/shared/filters/FilterMenu.test.tsx)):
 
-- Start with `/** @vitest-environment happy-dom */`. Render with `renderWebComponent` ([`render.fixture.tsx`](../../apps/app/src/web/testing/render.fixture.tsx)) or, for shared controls, `renderComponent`. Answer fetches with `handleRequest`; unanswered ones fail. Pass `timeZone` for tests that read dates.
-- Drive React Aria widgets with `aria.createTester` and the rest with `user`, by role and name. Wrap other state changes in `act`.
-- The preload resets the DOM, query clients, persisted stores, `localStorage` and `fetch` after each test. Reset other module stores yourself, or register `restoreAfterTest`.
-- Use a browser test for trusted keys (Vim, pickers), layout and geometry, phone sheets, touch, native focus and scrolling, CodeMirror, and desktop code. happy-dom also breaks on `:has()` lists, Autocomplete typing, virtual lists and date segments.
+- Add `/** @vitest-environment happy-dom */`, render via `renderWebComponent` ([`render.fixture.tsx`](../../apps/app/src/web/testing/render.fixture.tsx)) or `renderComponent`, stub all fetches with `handleRequest` (unhandled fetches fail), and pass `timeZone` for date tests.
+- Drive React Aria controls with `aria.createTester`, everything else with `user` by role/name, wrapping external state changes in `act`.
+- The preload resets DOM, QueryClient, persisted stores, `localStorage`, and `fetch` after each test; reset custom module stores manually or via `restoreAfterTest`.
+- Move to browser tests for trusted keys (Vim, pickers), geometry, phone sheets, touch, native focus/scroll, CodeMirror, desktop code, or happy-dom bugs (`:has()`, Autocomplete typing, virtual lists, date segments).
 
 ## Browser tests
 
-[`playwright.config.ts`](../../playwright.config.ts) runs `Name.browser.ts` files. A global setup builds every fixture page once. See [`Navigation.browser.ts`](../../apps/app/src/web/vim/Navigation.browser.ts).
+[`playwright.config.ts`](../../playwright.config.ts) runs `Name.browser.ts` after a global setup builds all fixture pages once (see [`Navigation.browser.ts`](../../apps/app/src/web/vim/Navigation.browser.ts)):
 
-- Import `test` and `expect` from [`@visor/testing/browser.fixture`](../../packages/testing/src/browser.fixture.ts) or a feature fixture. Look for an existing page fixture first.
-- Open pages as `openFixture(new URL('./Thing.fixture.tsx', import.meta.url))`, exactly that form, which the setup searches for. Files named `.browser.tsx` or with `.test.` in the name never run.
-- Answer `/api/` with `fakeBackend` before opening the page. The rest is a 404, and nothing reaches the network.
-- Use real input. Send sequences like `gg` with `typeSequence`, since the keymap drops keys more than 800 ms apart.
-- Use web-first assertions and `expect.poll`; never sleep, retry or raise a timeout. Arm `scrollEnd` before scrolling, wait for `animationsDone`, `document.fonts.ready` and `sheetSettled` before reading.
-- Prove a negative after a positive: `backendCaughtUp(page)` waits for requests to land, and `page.clock` runs out timers.
-- Load an unpacked extension with `test.use({ extension: folder })`, in Playwright's Chromium (`bunx playwright install chromium`).
-- Tools outside tests launch Chrome with `chromeExecutable()` from [`chrome.ts`](../../packages/testing/src/chrome.ts).
-- Run a new test with `--repeat-each=3`.
+- Import `test` and `expect` from [`@visor/testing/browser.fixture`](../../packages/testing/src/browser.fixture.ts) or a feature fixture, reusing existing fixture pages where possible.
+- Call `openFixture(new URL('./Thing.fixture.tsx', import.meta.url))` in that exact form so global setup discovers it. `.browser.tsx` and `*.test.*` files are ignored.
+- Register `/api/` routes via `fakeBackend` before opening the page (unmatched routes 404; network is blocked).
+- Send real input, using `typeSequence` for multi-key chords like `gg` (the keymap drops keys >800 ms apart).
+- Use web-first assertions and `expect.poll` (never sleeps, retries, or raised timeouts). Arm `scrollEnd` before scrolling, and await `animationsDone`, `document.fonts.ready`, and `sheetSettled` before measuring.
+- Prove negatives after positives using `backendCaughtUp(page)` and `page.clock`.
+- Load unpacked extensions via `test.use({ extension: folder })` in Playwright Chromium (`bunx playwright install chromium`). Non-test tools resolve Chrome via `chromeExecutable()` ([`chrome.ts`](../../packages/testing/src/chrome.ts)).
+- Verify new browser tests with `--repeat-each=3`.
 
 ## Database migrations
 
-1. Change `apps/app/src/server/database/schema.ts`.
-2. Run `bun run db:generate` (`--custom --name NAME` for a data step) and commit the migration, metadata and `migrations/embedded.ts` together.
+1. Edit `apps/app/src/server/database/schema.ts`.
+2. Run `bun run db:generate` (`--custom --name NAME` for data migrations) and commit the SQL, metadata, and `migrations/embedded.ts` together.
 3. Run `bun run db:check` and [`migrate.test.ts`](../../apps/app/src/server/database/migrate.test.ts).
 
-Never edit a shipped migration or use `drizzle-kit push`. Inspect a profile only on a copy, with `bun run db:migrate PATH` or `bun run db:studio PATH`.
+Never edit shipped migrations or run `drizzle-kit push`. Inspect profiles only on copies via `bun run db:migrate PATH` or `bun run db:studio PATH`.
 
 ## Demo
 
-`bun run dev:demo` starts a throwaway Visor on port 3142 with a scripted model and fixture services (`--help` lists options). It never reads your profile, and Ctrl-C deletes its data. It prints `Visor demo is idle.` once seeded work finishes. Native menus, notifications and the browser pane still need a manual check in the desktop app.
+`bun run dev:demo` launches an isolated demo on port 3142 with scripted models and fixture services (`--help` for flags), printing `Visor demo is idle.` once seeded and deleting its data on Ctrl-C. Native menus, notifications, and the browser pane still require manual desktop verification.
 
 ## End-to-end and visual tests
 
-[`playwright.e2e.config.ts`](../../playwright.e2e.config.ts) builds this checkout and runs the demo on it, frozen at [`clock.ts`](../../apps/app/e2e/clock.ts)'s instant.
+[`playwright.e2e.config.ts`](../../playwright.e2e.config.ts) builds this checkout and runs the demo frozen at [`clock.ts`](../../apps/app/e2e/clock.ts):
 
-- Keep end-to-end tests to flows that need the full stack. All tests share one demo, so put back what you change, and a test that advances a ticket owns that ticket. Open pages with `visit` from [`demo.fixture.ts`](../../apps/app/e2e/demo.fixture.ts).
-- Baselines are made only in the pinned `linux/arm64` container ([`container.ts`](../../apps/app/e2e/container.ts)). Never commit ones made elsewhere. A Playwright upgrade changes the image tag in `container.ts`, the `Dockerfile` and docs, then renews every baseline.
-- To add a screen, call `capture` from [`screen.fixture.ts`](../../apps/app/e2e/visual/screen.fixture.ts), run `bun run e2e:visual:update`, look at the PNG and commit it. Mask new live areas there instead of raising tolerance.
-- The [E2E workflow](../../.github/workflows/e2e.yml) runs visual tests only when started by hand.
+- Reserve E2E for full-stack flows. All tests share one demo, so restore mutations and keep ticket-advancing tests exclusive per ticket; open pages via `visit` ([`demo.fixture.ts`](../../apps/app/e2e/demo.fixture.ts)).
+- Record visual baselines only inside the pinned `linux/arm64` container ([`container.ts`](../../apps/app/e2e/container.ts)). Upgrading Playwright requires updating the tag in `container.ts`, `Dockerfile`, and docs, then regenerating all baselines.
+- Add screens with `capture` ([`screen.fixture.ts`](../../apps/app/e2e/visual/screen.fixture.ts)), run `bun run e2e:visual:update`, review PNGs, and mask live areas instead of raising tolerances.
+- [E2E workflow](../../.github/workflows/e2e.yml) runs visual tests manually only.
 
 ### iPhone snapshots
 
-- `apps/ios/VisorSnapshotTests` draws key views with Point-Free's swift-snapshot-testing, at the exact version the Xcode project and `Package.resolved` pin, and compares them with the PNGs in its `__Snapshots__` folder. It covers Home's greeting and cards, each kind of Needs you row, a transcript with a tool call, the chat composer at rest and open, the new chat composer, the terminal's composer and key bar, the runs' Live Activity on the Lock Screen and in the island, and the usage sheet.
-- The data is VisorKit's captured fixtures, which `FixtureVisor` serves in place of the server, and the debug build's stand-in Live Activity runs. A view that reads the clock takes its time from the test, so Home always greets for 10 in the morning.
-- `bun run ios:snapshots` compares and `--update` records. [`ios-snapshots.ts`](../../tooling/ios-snapshots.ts) makes an iPhone 17 on iOS 27.2 (24B8117) in dark mode for each run and deletes it after, since simulators and iOS builds draw text and glass differently. The tests draw in One Dark at the screen's scale with Reduce Motion on, and fail outside that script. Glass antialiases a few pixels differently each run, so a pixel may differ by a CIE delta E of 5, and one in ten thousand by more, about 300 pixels of a screen.
-- The tests read references beside their source, so the snapshot target leaves PNGs out of its bundle with `EXCLUDED_SOURCE_FILE_NAMES`. Xcode ignores a folder exception there and copies them, with a libpng warning for each.
-- Make and compare references on the same Mac, and look at each changed PNG before committing it. A failed run leaves the images it drew in `test-results/ios-snapshots`.
-- The run builds the app from scratch, and a warning in that build fails it, since the compiler still lets a few concurrency warnings through.
+- `apps/ios/VisorSnapshotTests` renders key views with pinned `swift-snapshot-testing` against PNGs in `__Snapshots__` (Home greeting/cards, Needs you rows, transcript with tool call, chat/new-chat composers, terminal composer/key bar, Lock Screen/island Live Activities, usage sheet).
+- Uses `FixtureVisor` over `VisorKit`'s captured fixtures, debug stand-in Live Activities, and a fixed 10:00 AM test clock.
+- Run `bun run ios:snapshots` (`--update` to record). [`ios-snapshots.ts`](../../tooling/ios-snapshots.ts) boots a fresh iPhone 17 on iOS 27.2 (24B8117) in dark mode (One Dark, Reduce Motion on) and deletes it afterward; running outside this script fails. Tolerance allows CIE delta E of 5 per pixel and 1 in 10,000 pixels (~300 px) beyond that for glass antialiasing.
+- Snapshot PNGs sit beside source and are excluded from the app bundle via `EXCLUDED_SOURCE_FILE_NAMES` (Xcode ignores folder exceptions and emits libpng warnings).
+- Record and compare on the same Mac, inspect diffs before committing, and check failures in `test-results/ios-snapshots`. The run builds from scratch and fails on any compiler or concurrency warning.
 
 ## Performance
 
-The [bench](bench.md) owns commands and metrics.
+See [bench](bench.md) for commands and metrics.
 
-- Prove a performance change with `bun run bench --compare`. After an intended change, run the bench three times, then `bun run bench:baseline`, and commit the baseline.
-- Sizes gate first loads, since timings are too noisy: a page past its budget in [`first-load-budget.ts`](../../apps/app/desktop/first-load-budget.ts), or a chunk past 500 kB, fails the build. Raise a budget only for code needed before render.
-- Count work instead of timing it with [`work-count.fixture.ts`](../../apps/app/src/server/work-count.fixture.ts). A known cost is an `it.failing` test naming the finding.
-- Microbenchmarks go in `<module>.bench.ts` beside the code.
+- Prove performance changes with `bun run bench --compare`. After intentional shifts, run three times, update with `bun run bench:baseline`, and commit.
+- Bundle sizes gate first loads, failing the build past [`first-load-budget.ts`](../../apps/app/desktop/first-load-budget.ts) or 500 kB per chunk (raise budgets only for pre-render necessities).
+- Count operations instead of timing them via [`work-count.fixture.ts`](../../apps/app/src/server/work-count.fixture.ts), marking known costs with `it.failing`. Colocate microbenchmarks as `<module>.bench.ts`.

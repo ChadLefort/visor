@@ -5,7 +5,7 @@ description: Where each setting lives, how saving works, and the sidebar, instru
 
 ## Pages and search
 
-Settings is one page per section, at `/settings/<section>`, grouped down the side:
+Settings uses one page per section at `/settings/<section>`, grouped in the sidebar:
 
 | Group       | Sections                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -16,89 +16,71 @@ Settings is one page per section, at `/settings/<section>`, grouped down the sid
 | This Mac    | Mac app window, Background, macOS permissions, Simulators                                                                 |
 | Advanced    | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator and error reports) |
 
-The side list's top row has two icon buttons, Back to Visor and the collapse toggle. Collapsed, the list becomes a rail with the two stacked.
+`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. **This Mac** sections and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear only in the Mac app on its own backend.
 
-`/settings` opens the first section, or the list of sections on a phone. Image generation shows only where the build has its sign-in, and This Mac's sections only in the Mac app on its own backend. The same goes for Browser's **Let linked instances use this Mac's browser pane**, which [lends the pane](/docs/settings/desktop/#chats-from-linked-instances) to linked instances' chats. Google and Home Assistant connect on the Bot's Connectors page. Discord, Vaultwarden, Homepage, Immich and Beszel live there too. See [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
+Bot connectors live on the Bot's Connectors page, including [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), Vaultwarden, Homepage, [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
 
-A switch, or a pick of a few like Manual or Auto, applies the moment you change it, and so does turning a view on or off in Sidebar. If the save fails, it flips back and a message says why. **Start assigned Jira tickets automatically** asks before it turns on, since agents then start work on their own.
+Saving works in two ways:
 
-Everything you type or arrange, like paths, numbers, the rail's order or a Jira mapping, waits for the save bar, which names what it holds. Every section shares that draft, so changes made on one page stay while you move to another. **Save changes** saves them all, and **Discard** drops them. A switch you flip meanwhile saves on its own and stays when you save or discard the rest. Leaving Settings with unsaved changes asks first. A theme being edited asks before leaving its page. A workflow's stages save with their own **Save workflow**, switches included.
+- **Immediate.** Switches, small radio picks (like Manual or Auto) and Sidebar feature toggles save immediately. If a save fails, the control reverts and reports the error. **Start assigned Jira tickets automatically** asks for confirmation first, since agents then begin work without asking.
+- **Draft bar.** Text fields, numbers, rail order and Jira mappings collect in one shared draft across all sections. Use **Save changes** to apply them or **Discard** to drop them. Leaving Settings or an unsaved theme editor prompts you first. Workflow stages save separately with **Save workflow**, switches included.
 
-Search in the side list matches each setting's name, the section's name and a few other words, and lists the results by section. A result opens its page, scrolls to the setting and focuses it.
+Search in the sidebar matches setting names, section names and keywords, then jumps to and focuses the matching control.
 
-To go through first-run setup again, open Settings, Account and choose **Run setup again**. Everything you set before stays until you change it.
+To revisit first-run setup without losing existing values, open Settings, Account and choose **Run setup again**.
 
 ## Sidebar
 
-Settings, Sidebar arranges the rail and turns features off. It needs no restart.
+Settings, Sidebar lets you reorder the rail and toggle features without restarting.
 
-- Each feature's switch applies at once. Drag a row, or focus it and press Alt+Up or Alt+Down, to move it. Add a divider to start a group and remove one to join two. The order and dividers wait for **Save changes**. Reset to default puts the rail's original groups back for you to save, and turns every feature back on at once.
-- Development and Chats are always on. A feature turned off leaves the rail, the command palette, the Mac app's Go menu and its key, its rows in Needs you, and the list of keys in Settings, Keyboard. Its pages say that it's turned off, with a link back here.
-- Calendar off stops event reminders and their Needs you rows on every device. Todos off does the same for todos.
-- Bot off hides the Bot's pages and its cron list, but its crons, heartbeat and connectors keep running.
+- **Toggles and order.** Feature switches apply immediately. Drag rows (or press Alt+Up / Alt+Down) to reorder, and add or remove dividers to group them. Order and dividers wait for **Save changes**. **Reset to default** restores the original groups as a draft and re-enables every feature immediately.
+- **Hidden features.** Development and Chats stay on. Turning off another feature removes it from the rail, command palette, Mac Go menu, Needs you and Settings, Keyboard. Direct links to disabled pages explain that the feature is off.
+- **Background behavior.** Turning Calendar or Todos off stops their reminders and Needs you rows across devices. Turning Bot off hides its pages and cron list, while its crons, heartbeat and connectors keep running.
 
-GitHub needs the `gh` CLI and Jira needs a Jira token. Without them, those views leave the rail, the palette and the Go menu. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/).
+GitHub requires the `gh` CLI and Jira requires a Jira token; without them, those views stay hidden. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/).
 
 ## Instructions and subagents
 
-Settings, Instructions and subagents edits your instructions files, your [subagent definitions](/docs/using/subagents/) and your [councils](/docs/using/councils/) in the Markdown editor. **All projects** shows what every conversation gets, and each project's tab shows that project's own files. Pick a file in the list and it opens beside it, with its own Save and Discard.
+Settings, Instructions and subagents edits your instructions files, [subagent definitions](/docs/using/subagents/) and [councils](/docs/using/councils/) in Markdown. **All projects** covers files shared by every conversation, while each project tab shows that project's files. Each file saves or discards independently, keeps unsaved edits when you switch files or projects, and prompts before you leave the page.
 
-An unsaved edit stays while you open another file or another project, and the list marks the file **Unsaved**. Visor asks before you leave the page with one. Edit project links here with its project picked.
-
-Beside the list, the editor fills the card down to Discard and Save, so it has no bar to drag. Where the list sits above it, on a narrow window, drag the bar along the editor's bottom edge to make it taller or shorter. The other Markdown editors in Visor have the bar too, and a stage's prompt has it once the stage's form stacks into one column. Each place keeps its own height on this device, and the files on this page share one. A double click on the bar puts the height back.
-
-A file with saved text opens on Preview, and a new or empty one, or one with unsaved text, on Write. Press Enter on its tabs, or `i` with Vim on, to start writing.
-
-Markdown editors have a **Focus** button beside Write and Preview. It fills the window with the same editor, so the text, the cursor and undo come along, and the page's Save sits at the top. Press it again, or Esc, to go back. With Vim on, the first Esc leaves insert mode and the second leaves focus mode. Going in or out never saves or discards anything. A comment box among a file's lines in Code has no Focus button.
-
-Ctrl+S, or ⌘S on a Mac, saves from any Markdown editor whose page has a Save, in focus mode or not. That covers instructions files and definitions, the persona, the heartbeat, a cron's prompt, a description and the workflow. Code saves a file with the same key, so changing **Save the file or form you're editing** in Settings, Keyboard changes both. In a comment box, which sends with its own button, and in a todo's notes, which save with the dialog's Save, the key does nothing.
+Markdown editors open saved files in Preview and empty or edited files in Write (press Enter on tabs, or `i` in Vim mode, to edit). Use **Focus** to expand the editor to fill the window (Esc exits; in Vim mode, press Esc twice). Ctrl+S (⌘S on macOS) saves any Markdown editor whose page has a Save button, sharing the **Save the file or form you're editing** binding in Settings, Keyboard. It does nothing in Code comment boxes or todo notes.
 
 ### Global instructions
 
-**All projects** has your own `AGENTS.md`. It lives in the profile folder, `~/.config/visor` by default. Visor reads it each turn into every conversation on the instance: chats with and without a project, tasks, crons and subagents. A missing or empty file adds nothing.
+**All projects** edits `AGENTS.md` in your profile folder (`~/.config/visor` by default). Visor loads it into the system prompt on every turn for all conversations, including chats, tasks, crons and subagents. More specific instructions take precedence in order: project `AGENTS.md`, conversation instructions, then your message.
 
-It goes first in the system prompt and tells the agent that more specific instructions win where they disagree: a project's `AGENTS.md`, the conversation's own instructions, then what you say in it.
-
-The file can be a symbolic link, for example to `~/.pi/agent/AGENTS.md` so Pi in the terminal shares it. Settings shows the path and, for a link, its target. Saving writes through the link and keeps it. Saving through a link to a file that doesn't exist yet creates the file where the link points.
-
-A missing file says saving creates it. A file Visor can't read or write shows a plain error, and Save stays off, so nothing is overwritten. A sandboxed conversation can't read or change this file, since the sandbox hides the profile. Ordinary conversations run without a sandbox, so an agent there can read it like any program you run. A link's target is only as protected as its own folder.
+The file can be a symlink, such as to `~/.pi/agent/AGENTS.md` to share it with Pi in the terminal. Saving writes through the symlink and creates the target if it doesn't exist yet. Unreadable or unwritable files disable Save. Sandboxed conversations can't read the profile folder, whereas normal unsandboxed conversations can read it like any local program.
 
 ### A project's AGENTS.md
 
-A project's tab opens the `AGENTS.md` at the project's root. Visor reads it each turn into every conversation that works in the project: chats, tickets, tasks and their subagents. It goes after your global instructions and wins where the two disagree.
+A project tab opens `AGENTS.md` at the project root. Visor loads it on every turn for chats, tickets, tasks and subagents in that project, after global instructions.
 
-- A conversation reads the file in the folder it works in. In a worktree that's the worktree's own copy.
-- Visor reads `AGENTS.md`, or `CLAUDE.md` when a folder has no `AGENTS.md`. For a project with only a `CLAUDE.md`, the page says Visor loads that file. Saving an `AGENTS.md` there replaces it.
-- A folder inside the project can have its own file. Visor adds it once the agent reads, edits or writes a file under that folder, and it stays for the rest of the conversation. Commands, `grep` and `find_files` don't add one.
-- Visor skips a folder that Git ignores, like `node_modules`, so a package's own instructions stay out. An ignored file still loads when its folder isn't ignored.
-- Visor cuts a file at 60,000 characters. It loads up to 120,000 characters of the project's files and another 120,000 of folders' files, from at most 30 folders in one conversation.
-- A chat outside every project loads none. Neither does one that works in your home folder.
-- A sandboxed chat skips a file that links to something the sandbox hides.
-
-Saving changes the file in your checkout, and Visor doesn't commit it. A worktree has its own copy of the repository, so new worktrees get the change once it's committed.
+- Conversations read from their working directory, so worktrees use their own copy. Saving edits your checkout without committing; commit changes for new worktrees to pick them up.
+- If a folder has no `AGENTS.md`, Visor falls back to `CLAUDE.md`. Saving an `AGENTS.md` replaces it.
+- Nested folder instruction files load once the agent reads, edits or writes a file in that folder, and stay loaded for the conversation. Shell commands, `grep` and `find_files` don't trigger them.
+- Git-ignored folders (such as `node_modules`) are skipped. Ignored files inside non-ignored folders still load.
+- **Limits.** 60,000 characters per file, 120,000 characters for project root files and 120,000 characters across up to 30 nested folders per conversation.
+- Chats outside projects or in your home folder load no project instructions. Sandboxed chats skip symlinks pointing outside the sandbox.
 
 ### Subagents
 
-The list shows each definition with its icon and color, and the folder it's in. **New** asks for a name and starts the definition from a short template. The file goes in Visor's folder, which is `agents` in the profile folder under **All projects** and `.visor/agents` in a project. A definition that already exists saves where it is.
+**New** creates a subagent definition from a template in `<profile>/agents` (All projects) or `.visor/agents` (per project). Existing definitions save in place.
 
-- The editor holds the whole file, front matter included. Its heading shows the icon, color, model and thinking level Visor reads from the text as you type.
-- Visor checks the front matter before it saves. With a mistake in it, the page says what's wrong and Save stays off. The list marks a file that already has a mistake **Has a mistake**, and it still opens so you can fix it.
-- **Rename** changes the file's name, which is the name conversations mention. **Delete** removes the file. For a symbolic link, both act on the link and leave the file it points to.
-- A project's tab lists its own definitions first, then the ones from **All projects**. **Replaced** marks a definition that another one of the same name wins over. See [where definitions come from](/docs/using/subagents/#where-definitions-come-from).
-
-A project's definitions are files in your checkout, like its `AGENTS.md`. A worktree with definitions of its own uses those, so new worktrees get a change once it's committed.
+- The editor covers the full file, including front matter, and validates front matter before saving. Invalid files disable Save and show **Has a mistake** in the list.
+- **Rename** changes the filename (and the `@` mention name). **Delete** removes the file. On symlinks, both act on the link without touching its target.
+- Project tabs list project definitions before global ones, marking overridden definitions **Replaced**. See [where definitions come from](/docs/using/subagents/#where-definitions-come-from).
+- Project definitions live in your checkout; commit changes for new worktrees to include them.
 
 ### Councils
 
-**Councils** lists your [council files](/docs/using/councils/#council-files) under the subagents, each with the folder it's in: **Profile folder** or **Pi prompts** under **All projects**, and `.visor/councils` or `.pi/prompts` in a project. Only Pi prompts with a `bestOfN` block show, and one in a subfolder shows by its own name.
+**Councils** lists [council files](/docs/using/councils/#council-files) from `<profile>/councils` or Pi prompts under **All projects**, and `.visor/councils` or `.pi/prompts` per project. Only Pi prompts with a `bestOfN` block appear.
 
-- **New** asks for a name and starts the council from a template that runs as it is, with two Reviewer workers and a Reviewer that checks them. The file goes in Visor's folder, `councils` in the profile folder under **All projects** and `.visor/councils` in a project.
-- The editor holds the whole file. Its heading sums up what Visor reads from the text as you type, like "Council for all projects · 2 workers · 1 reviewer · Review only", with any models the lineup names.
-- Visor checks the text before it saves. With a mistake in it, the page says what's wrong and that conversations can't start the council until it's fixed, and Save stays off. A Pi prompt saved without its `bestOfN` block would stop being a council, so the page says "Keep the bestOfN block, or this stops being a council." The list marks a file that already has a mistake **Has a mistake**, and it still opens so you can fix it.
-- **Rename** changes the file's name, which conversations mention after `@council:`. **Delete** removes the file. For a symbolic link, both act on the link and leave the file it points to.
-- A project's tab lists its own councils first, then the ones from **All projects**. **Replaced** marks a council that another one of the same name wins over, and **Replaces** one that wins over another. See [where Visor finds them](/docs/using/councils/#where-visor-finds-them).
+- **New** creates a runnable template (two Reviewer workers and one Reviewer) in `<profile>/councils` or `.visor/councils`.
+- Visor validates the file before saving and disables Save on errors. Removing the `bestOfN` block from a Pi prompt turns it back into an ordinary prompt, which Visor blocks on save.
+- **Rename** updates the `@council:` name and **Delete** removes the file; on symlinks, both affect only the link.
+- Project tabs list project councils before global ones, with **Replaced** and **Replaces** badges when names collide. See [where Visor finds them](/docs/using/councils/#where-visor-finds-them).
 
-When a folder holds more councils or files than Visor reads, the list says so under the folder's councils.
+If a folder exceeds Visor's scan limit, the list notes it below that folder's entries.
 
 ## Paths and ports
 
@@ -110,83 +92,73 @@ When a folder holds more councils or files than Visor reads, the list says so un
 | Agents directory, under Instructions and subagents | Global subagent definitions offered by `@` and `list_agents`                            |
 | Ports, under Advanced                              | The range assigned to dev servers                                                       |
 
-Settings, Projects lists your projects with **Add a project**. Each project's worktrees go in a folder beside it, like `~/development/site.worktrees` for `~/development/site`. Each project shows the provider the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor) manages its worktrees with. Each project's pencil opens **Edit project**, where it can name a worktree folder and a workflow of its own. See [projects and worktrees](/docs/using/projects-and-worktrees/). Settings, Jira links each Jira project key to the projects its tickets work in and the workflow they follow. See [Jira](/docs/connect/jira/#intake).
+Settings, Projects lists your repositories with **Add a project** and shows the worktree provider from the [`visor` CLI](/docs/settings/cli/#what-it-offers-visor). Worktrees default to a sibling folder such as `~/development/site.worktrees` for `~/development/site`. Use **Edit project** to override a project's worktree folder or workflow. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
-**Clone folder**, under the project list, is where this instance clones a repository it hasn't got, when another of your linked instances sends it a run. It's empty by default, which refuses. See [the clone folder](/docs/using/orchestration/#the-clone-folder).
+**Clone folder**, below the project list, sets where this instance clones missing repositories for runs sent by linked instances. It's empty by default, which refuses incoming clones. See [the clone folder](/docs/using/orchestration/#the-clone-folder).
 
-Agents directory sits under Subagents in Instructions and subagents, on the All projects tab. Skills directory is on the Skills tab of Tools, skills and MCP. It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR` when set. Changes apply to the next catalog read and delegation without restarting. Visor also reads `agents` in the profile folder, and a project's `.visor/agents` and `.pi/agents`, whose definitions override global ones with the same name. See [subagents](/docs/using/subagents/#where-definitions-come-from).
+Settings, Jira maps each Jira project key to its repositories and workflow. See [Jira](/docs/connect/jira/#intake).
 
-Project and folder changes apply to new tasks immediately. Network, browser and Jira intake changes need a restart.
+Agents directory lives on the All projects tab of Instructions and subagents (Skills directory lives on Tools, skills and MCP). It defaults to `~/.pi/agent/agents`, or `agents` under `PI_CODING_AGENT_DIR`, and takes effect without restarting. Visor also reads `<profile>/agents`, `.visor/agents` and `.pi/agents`, with project definitions overriding global ones. See [subagents](/docs/using/subagents/#where-definitions-come-from).
+
+Project and folder changes apply immediately to new tasks. Network, browser and Jira intake changes require a restart.
 
 ## Workflow
 
-Settings, Workflow holds **Default mode for new tasks**, Manual or Auto. Manual pauses after each stage. Auto keeps going until Visor needs you. Once a Jira token is set, it also offers **Start assigned Jira tickets automatically** and **Check Jira every** so many seconds. See [how Visor works](/docs/getting-started/how-visor-works/).
+Settings, Workflow sets **Default mode for new tasks** to Manual (pause after each stage) or Auto (continue until Visor needs you). With a Jira token configured, it also controls **Start assigned Jira tickets automatically** and the **Check Jira every** polling interval. See [how Visor works](/docs/getting-started/how-visor-works/).
 
 ### Chat cleanup
 
-Settings, Workflow also controls how long chats are kept. By default, Visor removes chats outside a project two days after their last message and project chats after 30 days. Chats outside a project include cron runs, Discord DMs and the day's voice chats. Set either duration to `0` to keep those chats.
+Settings, Workflow sets how long Visor retains chats before deleting them. Defaults are 2 days after the last message for non-project chats (cron runs, Discord DMs, voice chats) and 30 days for project chats. Set either to `0` to keep chats indefinitely.
 
-Cleanup never removes tickets or local tasks. It also keeps a chat that is:
+Cleanup runs hourly and never removes tickets, local tasks, or chats that are:
 
-- Pinned, running, waiting on your answer or blocked.
-- In a worktree with uncommitted changes.
-- Snoozed, until it wakes.
-- Linked from a todo, an event or an agent schedule.
-
-The cleanup task checks every hour. Setting changes take effect on its next check.
+- Pinned, running, waiting for your reply or blocked.
+- Using a worktree with uncommitted changes.
+- Snoozed until they wake.
+- Linked from a todo, calendar event or agent schedule.
 
 ## Workflow stages
 
-Settings, Workflow stages sets the stages that tickets and coding tasks go through, in order. Visor ships two workflows. **Default** runs Research to Babysit and suits any repository. **Research only** has one read-only stage, Research, which answers what was asked and changes no files. Change them to fit your team, then choose **Save workflow**.
+Settings, Workflow stages configures the ordered stages for tickets and coding tasks. Visor ships two workflows: **Default** (Research through Babysit) and **Research only** (one read-only Research stage). Choose **Save workflow** to apply changes.
 
 ### Workflows
 
-The row at the top lists **Default** first, then your other workflows. Pick one to show its stages below.
+Select a workflow from the top bar to edit its stages:
 
-- **New workflow** adds a workflow named "New workflow" with Default's stages.
-- **Duplicate** copies the shown workflow, like "Research only copy".
-- **Rename** names the shown workflow. Its id stays the same, so work that follows it keeps following it.
-- **Remove** asks first. Projects and work that follow the workflow follow Default instead, and so do the tickets of any Jira key that picked it. The confirmation names those keys.
+- **New workflow** creates a workflow copied from Default's stages.
+- **Duplicate** copies the selected workflow.
+- **Rename** changes the name without changing the ID, so existing references stay intact.
+- **Remove** deletes the workflow after confirmation, reassigning its projects, Jira keys and work to Default. Default can't be renamed or removed; Research only can.
 
-Default can't be renamed or removed. Research only can, like any workflow you made.
+**Save workflow** saves all workflows at once. Visor supports up to 10 custom workflows beside Default, sharing a combined limit of about 24,000 characters. You can't edit workflows while another Settings section has unsaved changes.
 
-One **Save workflow** saves every workflow, and a removed workflow goes when you save. Visor keeps up to 10 workflows beside Default. They share a limit of about 24,000 characters, so long instructions in one leave less room for the others. Past either limit, the row says so and Save stays off. While another section has unsaved changes, the page says "Save or discard your other changes to edit the workflow."
-
-A Jira ticket follows the workflow its project key picks in [Settings, Jira](/docs/connect/jira/#intake). Local tasks and chats in a project follow the workflow the project picks under [Edit project](/docs/using/projects-and-worktrees/#a-projects-workflow). Anything else follows Default. A conversation can also [name a workflow](/docs/using/conversations/#workflows) with `@workflow:`.
+Jira tickets follow their project key's workflow in [Settings, Jira](/docs/connect/jira/#intake), local tasks and project chats follow [Edit project](/docs/using/projects-and-worktrees/#a-projects-workflow), and everything else uses Default. Conversations can also pick one inline with `@workflow:` ([workflows](/docs/using/conversations/#workflows)).
 
 ### Stages
 
-The canvas draws each stage as a numbered circle in the order it runs, with its name and tags for its rules: **Off**, **Read-only**, **Can skip**, **Needs PR**, **Jira**, **Council** when it names one, how many checks it runs, and **Worktree** on the first stage that can change files, where the worktree is made. A stage that's off has a dashed ring. Click a stage, or focus it and press Enter, to pick it and change it below, or **Add stage** at the end of the rail. Its lines, as the legend under it says:
+The canvas renders stages in order with tags for their rules (**Off**, **Read-only**, **Can skip**, **Needs PR**, **Jira**, **Council**, check count and **Worktree** on the first writable stage). Narrow windows switch to a vertical list (and phones open stages in a sheet).
 
-- **Next stage**, a solid arrow from each stage to the one after it.
-- **Can be left out**, a dashed arc over a stage the first stage can skip, from the stage before it to the one after.
-- **The picked stage can go back**, arcs from the picked stage to the earlier stages it can return to.
+On the canvas, drag a stage's right handle onto another stage to change order, drag its top handle onto an earlier writable stage to allow returning there (press Delete on a return arc to remove it), drag stages to reposition them, and use **Tidy up** or **Fit to view** to reset the layout. All changes are also available in the stage form.
 
-To connect stages, drag from a stage's right handle onto the stage that should come next. That stage moves to straight after it. Each stage has one next stage, apart from the fork into the [split lane](#the-split-lane), which Visor draws itself. Drag from a stage's top handle onto an earlier stage that can change files to let it go back there. A stage it can't go to is marked as refused. Focus a way back and press Delete to remove it. Drag a stage, or pick it and use the arrow keys, to move it on the canvas. **Save workflow** keeps where every stage sits, and **Tidy up** puts them all back in a row. Drag the background to pan, pinch or hold Ctrl and scroll to zoom, and **Fit to view** brings every stage back into view. Plain scrolling scrolls the page.
+Each stage configures:
 
-Everything the canvas does, the stage's form does too: **Move earlier** and **Move later**, **Can go back to** and the switches. Where the page hasn't room for six stages side by side, like on a phone or in a narrow window with the Settings list open, the stages show as a list instead. It runs top to bottom, each stage says where it can go back to, and the picked stage's form sits below it. On a phone, a stage opens in a sheet.
+- **Name.** Display name shown across Visor.
+- **What the agent is told.** Markdown instructions for the stage. Name custom skills and any [add-on skill](/docs/install/first-launch/#7-skills) after the bundled skill it extends.
+- **Commands that check the work.** Up to 20 shell commands (one per line, max 500 characters each) named to the agent.
+- **Run this stage.** Turn off to skip the stage without deleting it.
+- **Read-only.** Blocks file edits, mutating commands, worktree creation and starting chats.
+- **The first stage can leave it out.** Allows the first stage to skip this stage when unneeded (for example, Reproduce).
+- **Needs a pull request to finish.** Requires a linked PR before the stage can complete (used by Publish).
+- **Jira tickets can move here.** Allows transitioning the Jira ticket during this stage (Publish and Babysit by default).
+- **Council.** Assigns a [council](/docs/using/councils/#a-council-on-a-workflow-stage) to propose on entry (or start automatically in Auto). Unavailable on split lane Split and Run stages. If a project lacks the named council, the agent runs the stage alone.
+- **Can go back to.** Earlier writable stages the agent may return to for rework. Stacked pull request parts restart at the earliest selected stage.
+- **Move earlier**, **Move later**, **Duplicate** and **Remove.** Reorder, copy or delete the stage.
 
-For the picked stage:
+**Pull requests and Jira** settings apply globally across all workflows. **Open pull requests as drafts** creates draft PRs, and **Statuses tickets can move to** restricts allowed Jira transitions (pick from board chips or add names under **Add status**; empty allows any). Agents only transition tickets and never comment or edit other fields.
 
-- **Name** is what you see everywhere the stage shows.
-- **What the agent is told** at the start of the stage. Name your own skills here, like the ones your team uses for code style or browser sign-in, and any [add-on skill](/docs/install/first-launch/#8-skills) after the bundled skill it builds on. It's written in Markdown, in the same editor as Settings, Instructions, and **Preview** shows it rendered.
-- **Commands that check the work** go one per line in a small shell editor with a number for each line. Visor names them to the agent in that stage. Up to 20, each up to 500 characters.
-- **Run this stage** off keeps it in the list without running it.
-- **Read-only** stops file edits, commands that change things, preparing a worktree and starting chats.
-- **The first stage can leave it out** lets the first stage skip it for work that doesn't need it, like Reproduce for a fix with nothing to reproduce. A stage left out shows as not needed.
-- **Needs a pull request to finish** means the stage can't be reported done until a pull request is linked, as Publish does.
-- **Jira tickets can move here** lets the agent move its ticket in that stage, Publish and Babysit by default.
-- **Council** picks a [council](/docs/using/councils/#a-council-on-a-workflow-stage) for the stage, or **None**. As the form says, "Visor proposes this council when work reaches the stage. In Auto it starts by itself." The list holds your global councils and every project's, each marked **reviews** or **makes changes**, or **can't run** when its file has a mistake. A council that's gone shows as **missing**. Work in a project that has no council of that name does the stage itself. The split lane's Split and Run stages can't name one.
-- **Can go back to** picks the earlier stages that can change files that the agent may return to from this one, like when a review finds real rework. A next stacked part starts again at the earliest of them.
-- **Move earlier**, **Move later**, **Duplicate** and **Remove** change the stages. Remove is only here, never a key on the canvas.
+Edits apply to tasks that haven't finished their first stage. Tasks past the first stage keep their planned stages (skipping any deleted stage) while picking up updated names, instructions and rules. Every workflow requires at least one enabled stage, the first enabled stage can't be skippable, and agents never merge, deploy or push the default branch.
 
-**Pull requests and Jira** applies to every workflow. **Open pull requests as drafts** opens them as drafts for you to mark ready, and **Statuses tickets can move to** limits where the agent can move a ticket, like `In Review`. With a board from Jira, its statuses show as chips to pick. Add any other status by name under **Add status**, with Enter or a comma. One the board doesn't have is marked **not on the board**. With none picked, any status is allowed. Agents still only move a ticket, never comment or change anything else.
-
-Work starts at the first stage that runs, which plans the rest. When it's done, the work's stages are the ones that run, without those it left out. Changes apply to work that hasn't finished its first stage yet. Work past it keeps the stages it planned, with their names, instructions and rules as they are now. When the work gets to a planned stage you removed, Visor skips it.
-
-Visor's own rules don't change with the workflow. Agents never merge, deploy or push the default branch. A workflow needs at least one stage that runs, and the first one that runs can't be one the work leaves out.
-
-**Import workflow file** and **Export workflow file** act on the shown workflow. Import fills its stages from a JSON file, like one a teammate shared. On Default it also takes the file's pull request and Jira rules. Export saves the shown workflow as a file, with the pull request and Jira rules every workflow shares. **Use the default workflow** on Default puts Visor's stages and rules back, and **Use the shipped Research only** on Research only puts its stage back. A workflow you made has no such button. None of them saves until you do. A workflow file lists its stages in order:
+Use **Import workflow file** and **Export workflow file** to share workflows as JSON (importing onto Default also updates global PR and Jira rules). **Use the default workflow** and **Use the shipped Research only** restore built-in defaults as unsaved drafts.
 
 ```json
 {
@@ -221,78 +193,73 @@ Visor's own rules don't change with the workflow. Agents never merge, deploy or 
 }
 ```
 
-Work in flight and its agent call a stage by its `id`. An id is lowercase letters, digits and hyphens, starting with a letter, up to 40 characters. A stage you add in Settings gets an id of its own, like `stage-k3x9q2ab`. That id never changes and is never reused, so renaming the stage or removing another stage never mixes up work in flight.
+Stage IDs use lowercase letters, digits and hyphens, starting with a letter, up to 40 characters. Added stages receive permanent IDs (like `stage-k3x9q2ab`) that are never reused, keeping in-flight tasks aligned across renames and deletions.
 
 ### The split lane
 
-With [Orchestrator](#orchestrator) on, every workflow gains a split lane, the stages a ticket or local task goes through when it [splits into runs](/docs/using/orchestration/). In a workflow that changes files, Visor adds Split, Run and Combine before the first stage that can go back to an earlier one. In Default that's Validate. In a workflow that changes no files, like Research only, the lane is Split, Run and Report, at the end.
+With [Orchestrator](#orchestrator) enabled, workflows gain a split lane for tasks that [split into runs](/docs/using/orchestration/). Writable workflows insert Split, Run and Combine before the first stage that can return (Validate in Default); read-only workflows append Split, Run and Report at the end.
 
-The canvas forks after the first stage. One way, labelled **Do it here**, holds the stages work does itself when it doesn't split, like Branch, Reproduce and Implement in Default. The other, labelled **Split it**, holds the lane. Both ways join at the stage after the lane. The list shows the same stages under **Stages**, **Do it here**, **Split it** and **Then**.
+After the first stage, the workflow forks into **Do it here** (normal execution) and **Split it** (the split lane), rejoining afterward. Lane stages move only within the lane and can't be duplicated or removed; turn Split off to prevent splitting. Stages after the lane can return to Run and Combine.
 
-The lane's stages stay together. A lane stage moves only within the lane, and any other stage moves past the whole lane, never into it. The canvas refuses a next line that would take a stage into the lane or out of it. Lane stages can't be duplicated or removed, so turn the Split stage off to stop a workflow splitting. Everything else about a lane stage changes as it does for any stage. A stage after the lane can go back to Run and Combine.
+Each lane stage has a **What this stage does** role:
 
-A lane stage's form has **What this stage does**:
+- **Waits for Start.** Proposes the split plan and pauses until you press Start.
+- **Starts runs.** Launches one run per line and waits for all runs to hand back.
+- **The work itself.** Standard stage such as Combine or Report.
 
-- **Waits for Start** is the stage where the agent proposes the lines. It ends when you press Start.
-- **Starts runs** is the stage where Visor starts a run for each line. It waits until every run has handed back.
-- **The work itself** is an ordinary stage, like Combine or Report.
+A lane requires one **Waits for Start** stage followed by one **Starts runs** stage. On **Starts runs**, **A run hands back after** picks the final stage each run executes before returning its branch (defaulting to **The last stage it stands in for**, Validate in Default, and always before any PR or Jira stage). Runs started from chats use this stop point even with Orchestrator off. See [runs from a chat](/docs/using/orchestration/#runs-from-a-chat).
 
-A lane needs one stage that waits for Start and, after it, one that starts runs. The stage that starts runs has **A run hands back after**. Each run does the stages from the fork through the one it names, for its own part, then hands its branch back. **The last stage it stands in for** is the last stage of **Do it here**. The other choices are the stages outside the lane. A run has to hand back before any stage that opens a pull request or moves a ticket. In Default, runs hand back after Validate.
-
-A run a chat starts doesn't go through the lane, but it stops by default where this setting says, even with Orchestrator off. See [runs from a chat](/docs/using/orchestration/#runs-from-a-chat).
-
-Turning Orchestrator on doesn't count as an edit. Visor shows its own lane in each workflow, and when you save a workflow with Orchestrator on, that lane becomes the workflow's own. Turning Orchestrator off hides every lane and the ways back to it, and new work stops using them. Visor keeps them in the workflow. Saving with Orchestrator off puts each hidden lane back where it was, and it shows again when you turn Orchestrator on.
+Enabling Orchestrator shows the default lane without marking the workflow dirty until you save. Disabling it hides saved lanes without deleting them.
 
 ## Orchestrator
 
-The **Orchestrator** switch in Settings, Advanced lets tickets and local tasks split their work into runs through the [split lane](#the-split-lane). It's off by default and saves the moment you flip it. A chat starts runs with the switch on or off. See [splitting work](/docs/using/orchestration/).
+The **Orchestrator** switch in Settings, Advanced enables the [split lane](#the-split-lane) for tickets and local tasks. It's off by default and saves immediately. Chats can start runs whether this switch is on or off. See [splitting work](/docs/using/orchestration/).
 
 ## Models
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
-Settings, Models chooses the default model and thinking level for new tasks and chats, fast mode, and how long conversations stay in the provider's cache. **Models in the picker** chooses which models the pickers offer, provider by provider. See [favorites and models in the picker](/docs/connect/models/#favorites-and-models-in-the-picker). [Model providers](/docs/connect/models/) covers signing in to providers, unavailable models and fast mode.
+Settings, Models configures the default model, thinking level, fast mode and provider cache duration. **Models in the picker** controls which models appear per provider. See [favorites and models in the picker](/docs/connect/models/#favorites-and-models-in-the-picker) and [model providers](/docs/connect/models/).
 
 ## GitHub
 
 ![Settings, GitHub, where Repositories is set to All, Only mine or Only my organizations'](../../../../assets/screenshots/settings-github.webp)
 
-Settings, GitHub chooses whose pull requests and runs appear on this instance: **All**, **Only mine** or **Only my organizations'**. It isn't shared with linked instances, and it doesn't limit Visor's own `gh` calls. See [GitHub](/docs/connect/github/).
+Settings, GitHub filters which pull requests and workflow runs appear on this instance: **All**, **Only mine** or **Only my organizations'**. This setting stays local to the instance and doesn't restrict Visor's own `gh` calls. See [GitHub](/docs/connect/github/).
 
 ## Jira
 
-Settings, Jira shows the Jira site and account Visor reads as, the **Default board** devices open until they pick their own, the **Project keys Visor links** with each key's projects and workflow, **Refresh boards**, and the workflow mapping from the default board's columns to Visor's stages. See [Jira](/docs/connect/jira/#settings-jira).
+Settings, Jira shows the connected Jira site and account, the **Default board** for devices without a local selection, **Project keys Visor links** (with each key's projects and workflow), **Refresh boards** and the column-to-stage workflow mapping. See [Jira](/docs/connect/jira/#settings-jira).
 
 ## Project appearance
 
-Choose **Edit project** from the project's ellipsis or context menu. The page has a display name, bar color and icon, labelled color swatches, a sidebar preview, Save and Cancel. The folder path stays in an expandable detail.
+Open **Edit project** from a project's menu to set its display name, theme palette bar color and icon. Automatic icons scan the project's ICO, PNG, GIF, WebP and JPEG favicons (preferring root files over nested folders) and fall back to Folder if missing, invalid, oversized or SVG-only. You can also pick Folder, Code, Globe, Terminal or Book manually.
 
-Colors use the theme palette. The automatic icon searches the project's ICO, PNG, GIF, WebP and JPEG favicons, preferring ones at the root over those nested in app and package folders. Missing, unsafe, oversized or SVG-only icons fall back to the folder icon. You can choose Folder, Code, Globe, Terminal or Book instead.
-
-Appearance stays on this instance and follows the project in sidebar rows, cards, project headers, new chats and search results. A display name change never renames the repository folder or changes its Git identity, chats or pins.
+Appearance stays local to this instance. Changing a display name doesn't rename the repository folder or affect its Git identity, chats or pins.
 
 ## Error reports
 
-Visor can send crash and error reports to Sentry (sentry.io) so bugs get found and fixed. It's off by default. Nothing loads or leaves your computer until you turn on **Send error reports** in Settings, Advanced. The switch saves the moment you flip it, and turning it off stops sending right away.
+Visor can send crash and error reports to Sentry (sentry.io). Reporting is off by default; nothing loads or leaves your computer until you enable **Send error reports** in Settings, Advanced (saves immediately).
 
-A report has the error's message, the stack trace, Visor's version and build, and your operating system, plus your browser for the web app. Visor takes file names, paths, links, quoted text and anything that looks like a secret out of the message, and cuts it to 200 characters. The stack trace names Visor's own code, with the folders it sits in and the address you reached Visor at left out.
+Reports include:
 
-The backend also sends stats for each agent run: its model and provider, how long it took and whether it failed, and the name of each tool it called, also with how long it took and whether it failed. A tool from an MCP server is only ever called "mcp", since its names can say who you work for. Nothing else about a run goes with them. A run that's already going when you turn reports on isn't counted, and the next one is. They stop when you turn reports off.
+- **Errors.** Scrubbed error message (filenames, paths, links, quoted text and secret-like strings stripped, capped at 200 characters), stack trace of Visor's own code (without local folders or URLs), Visor version/build, OS and browser.
+- **Agent run stats (backend).** Model, provider, duration, pass/fail and tool durations/outcomes. MCP tools are reported only as `"mcp"`. Only runs started after enabling reports are counted.
 
-A report never has your code, file contents, prompts or chat messages. It never has what agents were asked or answered, a tool's arguments or results, or token counts. It never has paths to your files and folders, your IP address or who you are, usage analytics, session recordings or screenshots. Visor also drops the request, the breadcrumbs, the machine's name and any user from every report.
+Reports never include code, file contents, prompts, chat messages, tool arguments or results, token counts, file paths, IP addresses, user identity, usage analytics, session recordings, screenshots, HTTP requests, breadcrumbs or hostnames.
 
-Reports come from three places:
+Three clients report when enabled:
 
-- The backend sends errors nobody caught, failed requests, Pi Durable failures, anything it logs as an error and the run stats above. A Pi Durable failure says which model and provider its run was on. Other errors don't.
-- The web app sends errors nobody caught, errors a page throws and failed requests, except ones the app expects like a refusal or a missing item.
-- The iPhone app sends crashes and requests that fail with a server error.
+- **Backend.** Uncaught errors, failed requests, Pi Durable failures (with model and provider), error-level logs and run stats.
+- **Web app.** Uncaught errors, page errors and unexpected failed requests.
+- **iPhone app.** Crashes and server-error responses. Its switch lives in Settings, Error reports and caches the last setting to catch launch crashes.
 
-The backend decides, and the web app and the iPhone app ask it. On the iPhone the same switch is in Settings, Error reports. Turning the switch on in one starts reporting in the others the next time they open. The iPhone app remembers the last answer so it can report a crash while it launches.
+Toggling the switch on one client updates the others the next time they open.
 
 ### Turning reports off from the environment
 
-Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything but empty, `0` or `false` in the environment Visor runs in turns reports off whatever the switch says. Settings then shows the switch off and disabled, and names the variable. Add the line to your shell profile, like `export DO_NOT_TRACK=1` in `~/.zshrc`.
+Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything other than empty, `0` or `false` (for example `export DO_NOT_TRACK=1` in `~/.zshrc`) disables reporting regardless of the switch, showing it off and disabled in Settings.
 
-The backend reads them once, when it starts, so a variable added while Visor runs counts from the next start. The Mac app starts it with [the environment from the last launch](/docs/settings/desktop/#your-shell-environment), so a variable you've just added applies from the next launch, or at once after you stop or restart the backend.
+The backend reads these variables on startup. On macOS, the desktop app uses [the environment from the last launch](/docs/settings/desktop/#your-shell-environment), so stop or restart the backend to pick up a newly added variable immediately.
 
-A build made from source has no Sentry address, so Settings says reports are unavailable and nothing loads. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB` and `VISOR_SENTRY_DSN_IOS` to try reports against your own Sentry project. Release builds carry Visor's own addresses, and the same variables replace them.
+Source builds include no Sentry DSN, so reporting shows as unavailable. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB` and `VISOR_SENTRY_DSN_IOS` to send reports to your own Sentry project or override release defaults.

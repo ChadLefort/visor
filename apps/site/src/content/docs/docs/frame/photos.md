@@ -3,34 +3,32 @@ title: Photos
 description: Show your recent Immich photos or an album on the wall frame, and choose their order, timing and fit.
 ---
 
-While nobody touches it, the [wall frame](/docs/frame/overview/) shows your recent [Immich](/docs/connect/immich/) photos or one album, with the cards you chose over them. Connect Immich first with an API key. [Tokens and keys](/docs/connect/tokens/) says where to make one.
+When idle, the [wall frame](/docs/frame/overview/) cycles through your recent [Immich](/docs/connect/immich/) photos or a chosen album behind your overlay cards. Connect Immich first using an API key (see [Tokens and keys](/docs/connect/tokens/)).
 
-In Settings, Frame, **Photos** chooses where the photos come from, their order and how long each photo stays, from 5 seconds to an hour. The frame's [quick controls](/docs/frame/quick-controls/#photos) choose the source and order too, and can pause the slideshow on that frame.
+Configure source, order and display duration (5 seconds to 1 hour) under Settings, Frame, **Photos**. The frame's [quick controls](/docs/frame/quick-controls/#photos) also change source and order and can pause the slideshow locally.
 
-| Order    | What the frame does                                           |
-| -------- | ------------------------------------------------------------- |
-| In order | Goes through the photos in the source's own order             |
-| Shuffled | Shows every photo once in a random order, then shuffles again |
-| Random   | Picks any photo each time, never the same one twice in a row  |
+| Order    | Behavior                                                 |
+| -------- | -------------------------------------------------------- |
+| In order | Plays photos in the source's original order              |
+| Shuffled | Plays every photo once in random order, then reshuffles  |
+| Random   | Picks any photo each time, avoiding back-to-back repeats |
 
-On the frame, swipe across a photo to go to the next or the previous one. A tap opens the tabs.
+Swipe across a photo to move forward or back, or tap to open the tabs.
 
 ## Where the photos come from
 
-The menu beside the thumbnails starts with **Recent photos**, then your albums by name, then **No photos**. Beside it, Settings shows **Your last 120** or how many photos the album holds, and the thumbnails show what the frame shows.
+Pick **Recent photos**, any Immich album, or **No photos**. Settings previews the selected set and shows its count.
 
-**Recent photos** are the newest 120 photos on your Immich timeline, newest first. Videos stay out, and so do the photos you archived, hid, locked away or moved to the trash. Visor looks again every quarter hour, so a photo you take shows up on the frame soon after Immich has it. It reads them with the same `asset.read` permission the albums need. If Immich refuses, Settings asks you to give Visor's Immich key `asset.read`.
-
-An album shows its own photos in its own order.
+- **Recent photos** pulls your newest 120 timeline photos (skipping videos and archived, hidden, locked or trashed items) and refreshes every 15 minutes. Requires `asset.read` on your Immich key.
+- **Albums** send up to 500 photos (no videos) in album order.
 
 ## How a photo fits
 
-**Fit** is **Whole photo** or **Fill the screen**. A whole photo fills the screen only when that crops at most a tenth of it. Otherwise the frame shows all of it on the theme's background. Two portrait photos in a row show side by side.
+- **Whole photo** displays the entire image on your theme background unless filling the screen crops 10% or less. Two consecutive portrait photos display side by side.
+- **Fill the screen** crops around faces detected by Immich (weighting larger faces higher, requires `face.read`). Without faces, Visor detects a prominent subject on a small copy and crops around it, defaulting slightly above center if none stands out. Visor caches these results per photo, rechecking photos without faces once after a day.
 
-Filling the screen crops around the faces Immich found, with bigger faces counting more. Immich only finds people's faces, so for a photo without any, such as one of a pet, Visor looks at a small copy of the photo for a subject that stands out from its background and crops around that. When nothing clearly stands out, as in a landscape, the crop keeps a point a little above the middle. If Immich refuses to say where faces are, Settings asks you to give Visor's Immich key `face.read`. Visor asks Immich about each photo once, and again a day later about photos where it hadn't found faces yet. It looks for a photo's subject once, and again only if the photo is edited.
-
-Visor sends an album's photos, not its videos, up to 500, each at most 1280 by 800 pixels. A frame loads only the photos of the chosen source. A paired frame can change that source from its [quick controls](/docs/frame/quick-controls/), as Settings can. The frame never talks to Immich itself, and Immich's key never leaves Visor. [Immich](/docs/connect/immich/#photos-on-the-frame) has how Visor keeps the photos.
+Photos are capped at 1280 by 800 pixels and served through Visor so the frame never contacts Immich or receives its API key. Paired frames can switch sources from [quick controls](/docs/frame/quick-controls/). See [Immich](/docs/connect/immich/#photos-on-the-frame) for caching details.
 
 ## The cards over the photos
 
-The clock, the weather now, the next events, due todos and Needs you can sit over the photos, anywhere on the grid. Edit them from **Photos** in the [Screens editor](/docs/frame/screens/#the-cards-over-the-photos), with how see-through their panels are and how much the photo behind them blurs.
+Place the clock, current weather, upcoming events, due todos and Needs you anywhere on the idle screen from **Photos** in the [Screens editor](/docs/frame/screens/#the-cards-over-the-photos), along with panel opacity and background blur.

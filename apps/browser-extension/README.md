@@ -1,6 +1,6 @@
 # Visor for Chrome
 
-Visor's Chrome extension: it adds page screenshots and element captures to a desktop conversation draft, and can let one conversation control a tab you approve.
+Chrome extension that attaches page screenshots and element captures to a desktop conversation draft, and lets an approved conversation control a browser tab.
 
 ## Run, build and test
 
@@ -13,12 +13,12 @@ bun test apps/browser-extension/
 bun run test:browser browser-extension/
 ```
 
-Load `dist` at `chrome://extensions` with **Load unpacked**, and choose **Reload** on its card after rebuilding.
+Load `dist` at `chrome://extensions` with **Load unpacked**, then click **Reload** on its card after rebuilding.
 
 ## Where it fits
 
-A private workspace app, `@visor/browser-extension`. It imports shared wire schemas from `@visor/shared` and small controls from `@visor/ui`, never the app or the CLI. The root `build`, `typecheck` and `check` include it.
+This is a private workspace app, `@visor/browser-extension`. It imports shared wire schemas from `@visor/shared` and controls from `@visor/ui`, never the app or the CLI. Root `build`, `typecheck`, and `check` include it.
 
 ## Docs
 
-Using it: [connect the browser extension](https://visor.chadlefort.com/docs/connect/browser-extension/) and [capture and agent control](https://visor.chadlefort.com/docs/using/browser-extension/). Source layout, tooling and validation: [browser extension development](../../docs/internal/browser-extension.md).
+See [connect the browser extension](https://visor.chadlefort.com/docs/connect/browser-extension/) and [capture and agent control](https://visor.chadlefort.com/docs/using/browser-extension/) for usage. See [browser extension development](../../docs/internal/browser-extension.md) for source layout, tooling, and validation.

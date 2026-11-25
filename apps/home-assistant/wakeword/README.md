@@ -1,16 +1,16 @@
 # Hey Visor wake word
 
-A [microWakeWord](https://github.com/kahrendt/microWakeWord) model for "Hey Visor" that the Home Assistant Voice Preview Edition (Voice PE) runs on its ESP32-S3, and the recipe that trained it.
+On-device [microWakeWord](https://github.com/kahrendt/microWakeWord) model for "Hey Visor" running on the Home Assistant Voice Preview Edition (ESP32-S3), plus its training recipe.
 
-- `hey_visor.tflite` and `hey_visor.json`: the quantized streaming model and its ESPHome manifest.
-- `setup.sh`, `download.py`, `generate.py`, `features.py`, `training_parameters.yaml`, `train.sh`, `evaluate.py`: the recipe, in the order it runs. `arena.py` measures the model's tensor arena for the manifest.
-- `requirements-*.in` and the pinned `requirements-*.txt` they resolve to.
+- `hey_visor.tflite` and `hey_visor.json` are the quantized streaming model and ESPHome manifest.
+- `setup.sh`, `download.py`, `generate.py`, `features.py`, `training_parameters.yaml`, `train.sh`, and `evaluate.py` run the training pipeline in order; `arena.py` measures tensor arena size.
+- `requirements-*.in` resolve to the pinned `requirements-*.txt` files.
 
 ## How well it works
 
-`hey_visor.tflite` is 62,304 bytes (SHA-256 `2f4aeb6a…542f`); the stock models are 52 to 81 KB. It runs in a 25,607 byte tensor arena, measured with TFLite Micro, and the manifest asks for 32,000. The stock manifests leave 12 and 33% over the same measurement (hey_jarvis needs 20,333 and asks for 22,860; okay_nabu 27,877 and 37,000). `minimum_esphome_version` is 2024.7.0, when ESPHome took v2 manifests; ESPHome 2026.10.2 validates the pair.
+`hey_visor.tflite` is 62,304 bytes (SHA-256 `2f4aeb6a...542f`), comparable to stock models (52 to 81 KB). TFLite Micro measures a 25,607-byte tensor arena and the manifest requests 32,000 bytes (stock `hey_jarvis` uses 20,333 / 22,860; `okay_nabu` uses 27,877 / 37,000). `minimum_esphome_version` is `2024.7.0`, validated with ESPHome `2026.10.2`.
 
-Every number below is from audio the model never trained on, run the way the device runs it: the C feature frontend, 30 ms steps, the average of the last 5 probabilities against the cutoff.
+All metrics below come from unseen evaluation audio streamed through the C feature frontend (30 ms steps, 5-frame probability average). **Moderately** is the manifest default.
 
 | Sensitivity    | Cutoff (of 255) | False accepts per hour, LibriSpeech | False accepts per hour, DiPCo | Recall, unseen Piper voices: quiet / noisy | Recall, macOS voices: quiet / noisy |
 | -------------- | --------------- | ----------------------------------- | ----------------------------- | ------------------------------------------ | ----------------------------------- |
@@ -18,24 +18,19 @@ Every number below is from audio the model never trained on, run the way the dev
 | **Moderately** | **0.85 (217)**  | **0.38**                            | **0**                         | **78% / 60%**                              | **67% / 55%**                       |
 | Very           | 0.75 (191)      | 0.89                                | 0.56                          | 85% / 71%                                  | 70% / 59%                           |
 
-Moderately is the manifest's default.
+- **False accepts.** LibriSpeech dev/test (21.3 h) and DiPCo (5.3 h, microWakeWord's benchmark). On LibriSpeech, stock `hey_jarvis` hits 0.05/h (cutoff 0.97) and `okay_nabu` hits 0.14/h (0.85).
+- **Recall.** 264 unseen Piper clips (55 speakers, 24 voices) and 100 macOS `say` clips (50 voices, including novelty voices). Noisy mixes add held-out reverb, music, and noise at -5 to 10 dB SNR.
+- **Pauses and near misses.** Pausing after "hey" ("Hey, Visor") drops Moderately Piper recall to 58% quiet / 39% noisy. Across ~120 clips each at Moderately, 15 phrases ("hey visa", "visit her", "hey jarvis", "visors", "a sun visor", "the supervisor", "hey Lisa", "hey wizard", etc.) never trigger; "Hey Ivan" triggers 9%, "advisor" 3%, and "hey diver" 2.5%.
+- **Held-out training voices.** Against DiPCo, recall hits 80% with zero false accepts from cutoff 0.79 up.
 
-- **False accepts:** LibriSpeech is its dev and test sets, 21.3 hours of read audiobooks, each chapter streamed as one recording. DiPCo is microWakeWord's test audio, a 5.3-hour dinner party, scored by its own test; the official firmware's sensitivity cutoffs are chosen on it. On the same LibriSpeech run the stock hey_jarvis makes 0.05 per hour at its default (0.97) and okay_nabu 0.14 (0.85).
-- **Recall:** "Hey Visor" as 264 clips from 55 Piper speakers (24 voices) and 100 from 50 macOS `say` voices, some of them novelty voices like Bubbles and Boing that nothing recognizes. Noisy adds the recipe's augmentation from audio held out of training: room reverb, music and sound at -5 to 10 dB signal to noise.
-- **A pause** after "hey" hurts: "Hey, Visor" spoken with a clear comma is caught 58% quiet and 39% noisy by Piper voices at Moderately, and less with macOS voices, which pause longer.
-- **Near misses** at Moderately, about 120 clips each from the same unseen voices: "hey visa", "visit her", "hey jarvis", "visors", "a sun visor", "the supervisor", "hey Lisa", "hey wizard" and seven more never trigger it. "Hey Ivan" does 9% of the time, "advisor" 3% and "hey diver" 2.5%.
-- **The recipe's own test** (held-out clips from the training voices, against DiPCo) reaches 80% recall with no false accepts from cutoff 0.79 up.
-
-Read honestly: at the stock models' false-accept rate (Slightly) it catches about two of three clean phrases from voices it never heard, and half in noise. That's usable, not as good as Nabu Casa's models. Synthetic test voices are only a stand-in for people, so try it at Moderately on the device and move a step either way.
-
-A first round, the notebook's recipe with more data, scored better on its own test but worse on new voices: at 0.09 false accepts per hour on LibriSpeech it caught 59% quiet and 35% noisy. Adding the two multi-speaker Piper voices and SpecAugment gave the model above.
+At stock false-accept rates (Slightly), unseen recall is roughly two-thirds quiet and half noisy, behind Nabu Casa's stock models. Start at Moderately on hardware and tune from there. Adding multi-speaker Piper voices and SpecAugment raised recall at 0.09 FA/h from 59% / 35% to 69% / 50%.
 
 ## Install on the Voice PE
 
-The model goes in the Voice PE's firmware: ESPHome builds it in, and the device runs it on the ESP32-S3 beside the official wake words. Home Assistant's openWakeWord service isn't involved.
+ESPHome compiles the model into the Voice PE firmware to run directly on the ESP32-S3 alongside stock wake words without Home Assistant's openWakeWord service.
 
-1. Put `hey_visor.json` and `hey_visor.tflite` together in a folder the Device Builder can read, for example `/config/esphome/wakeword/` in Home Assistant (the folder holding the device YAMLs). The manifest names the model by its bare file name, so the pair works in any folder.
-2. Add the model to the device YAML's `micro_wake_word` models. A relative path is read from the YAML's folder:
+1. Place `hey_visor.json` and `hey_visor.tflite` together in a folder readable by Device Builder, such as `/config/esphome/wakeword/`. The manifest references the `.tflite` by filename alone.
+2. Add the model under `micro_wake_word` in your device YAML (paths resolve relative to the YAML folder):
 
    ```yaml
    micro_wake_word:
@@ -44,18 +39,16 @@ The model goes in the Voice PE's firmware: ESPHome builds it in, and the device 
          id: hey_visor
    ```
 
-   Once this repository is public, `github://ChadLefort/visor/apps/home-assistant/wakeword/hey_visor.json@<commit>` works the same without copying files.
+   Once this repository is public, `github://ChadLefort/visor/apps/home-assistant/wakeword/hey_visor.json@<commit>` works without copying files.
 
-3. Install the firmware wirelessly from the Device Builder.
-4. In Home Assistant, open the Voice PE's device page and pick **Hey Visor** as its wake word.
+3. Install the firmware wirelessly from Device Builder.
+4. Select **Hey Visor** on the Voice PE device page in Home Assistant.
 
-The manifest's `probability_cutoff` is the default sensitivity. The firmware's **Wake word sensitivity** select can set the others below with `id(hey_visor).set_probability_cutoff(<0 to 255>)`, the cutoff times 255 rounded, as the official firmware does for its models.
+The manifest `probability_cutoff` sets the default sensitivity. Wire the firmware's **Wake word sensitivity** select using `id(hey_visor).set_probability_cutoff(<0 to 255>)` (rounded cutoff * 255).
 
 ## Licenses
 
-**The model may be committed and shared, but only for non-commercial use.** It's derived from training data under non-commercial terms. So `hey_visor.tflite` and `hey_visor.json` are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), with credit to the sources below. Everything else in this folder (the recipe) is under the repository's MIT license.
-
-What went into the model:
+**`hey_visor.tflite` and `hey_visor.json` are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for non-commercial use only** due to upstream training data terms. The training scripts in this folder use the repository's MIT license.
 
 | Piece                                                                                                                   | Used for                               | License                                                                                                                            |
 | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -65,16 +58,14 @@ What went into the model:
 | [Piper VCTK and L2-ARCTIC voices](https://huggingface.co/rhasspy/piper-voices)                                          | voices of 12,000 training clips        | MIT voices; VCTK data CC BY 4.0, **L2-ARCTIC data CC BY-NC 4.0**, both fine-tuned from lessac (Blizzard 2013, non-commercial)      |
 | [microWakeWord negative spectrograms](https://huggingface.co/datasets/kahrendt/microwakeword)                           | negatives, ambient validation and test | **CC BY-NC 4.0**, from CHiME-6, DiPCo (CDLA-Permissive 1.0), LibriSpeech, VOiCES (CC BY 4.0), FMA, FSD50K and WHAM! (CC BY-NC 4.0) |
 | [MIT environmental impulse responses](https://huggingface.co/datasets/davidscripka/MIT_environmental_impulse_responses) | room reverberation                     | **unknown** (MIT McDermott lab survey, no license stated)                                                                          |
-| [AudioSet](https://huggingface.co/datasets/agkphysics/AudioSet) balanced train, 4 parts                                 | background noise                       | labels CC BY 4.0; the audio is YouTube uploaders'                                                                                  |
-| [FMA extra-small](https://huggingface.co/datasets/mchl914/fma_xsmall)                                                   | background music                       | tagged MIT, but FMA tracks carry their artists' Creative Commons terms, some NC or ND                                              |
+| [AudioSet](https://huggingface.co/datasets/agkphysics/AudioSet) balanced train, 4 parts                                 | background noise                       | labels CC BY 4.0; audio belongs to YouTube uploaders                                                                               |
+| [FMA extra-small](https://huggingface.co/datasets/mchl914/fma_xsmall)                                                   | background music                       | tagged MIT, but individual tracks carry artists' Creative Commons terms (some NC or ND)                                            |
 
-The binding term is CC BY-NC 4.0, from the negative spectrograms and the L2-ARCTIC voice; the impulse responses, AudioSet and FMA audio don't allow more. microWakeWord's notebook says the same: models trained on this data are for non-commercial personal use.
-
-Used only for testing, never in the model: LibriSpeech dev and test (CC BY 4.0), the other Piper voices (each voice's own license, some research-only) and macOS's `say` voices. None of that audio is committed.
+Negative spectrograms and L2-ARCTIC bind the model to CC BY-NC 4.0, matching microWakeWord's non-commercial personal-use guidance. LibriSpeech dev/test (CC BY 4.0), unseen Piper voices, and macOS `say` voices were used only for evaluation and are not committed.
 
 ## Train it again
 
-On a Mac with Apple Silicon, uv and about 110 GB free (it filled 101 GB, 57 of them spectrogram features). After the downloads it took about 2.5 hours on an M1 Pro with 16 GB, shared with other work: about 30 minutes generating clips, 45 making features, 65 training and 5 evaluating.
+Training on Apple Silicon requires `uv` and ~110 GB free disk space (uses 101 GB, including 57 GB of spectrogram features). After downloads, an M1 Pro (16 GB) finishes in ~2.5 hours (30 min generation, 45 min features, 65 min training, 5 min evaluation).
 
 ```sh
 root=~/wakeword
@@ -91,11 +82,11 @@ $root/venv-mww/bin/python -I evaluate.py $root \
 
 ### Where it departs from the notebook
 
-The steps, augmentation, model shape and training flags are microWakeWord's `basic_training_notebook.ipynb`. The changes:
+The recipe follows microWakeWord's `basic_training_notebook.ipynb` with six changes:
 
-- **Data the notebook can't reach any more:** AudioSet's `bal_train09.tar` is gone from Hugging Face, so 4 of its Parquet parts stand in. The notebook's macOS fork of pymicro-features no longer builds; pymicro-features 2.0.2 on PyPI has macOS wheels and the same API. TensorFlow 2.21 no longer installs TensorBoard, which training needs, so it's pinned.
-- **More and harder data:** 40,000 positives instead of 1,000, with wider speed, noise and speaker-blend settings, 8,000 more from Piper's VCTK and L2-ARCTIC voices (133 speakers with accents the generator lacks), and 24,000 near misses ("hey visa", "advisor", "visit her", "hey jarvis", "hey glados" and 50 more in `generate.py`) as a negative feature set. The generator walks speaker pairs in order, so a run that size would only reach the first 50 of the 800 voices it uses as the first speaker; `generate.py` shuffles the order with a fixed seed.
-- **SpecAugment on:** two time and two frequency masks of up to 5, where the notebook has none.
-- **Longer training, chosen for false accepts:** 30,000 steps instead of 10,000, and the kept weights are the best recall among those under 0.5 false accepts per hour on the ambient validation audio, instead of best recall alone.
-- **An honest test:** 10% of the impulse responses and background audio is held out, and `evaluate.py` tests on voices no training clip used, in that held-out noise, through the device's streaming path.
-- **Gentler on a shared machine:** downloads are capped at 8 MB/s and resume; training uses 6 + 2 TensorFlow threads; the generator runs batches of 32.
+- **Updated dependencies.** Uses 4 AudioSet Parquet parts (replacing the removed `bal_train09.tar`), PyPI `pymicro-features` 2.0.2 macOS wheels, and pinned TensorFlow/TensorBoard versions.
+- **Expanded data.** Generates 40,000 shuffled positives (vs. 1,000 sequential pairs), 8,000 Piper VCTK/L2-ARCTIC clips (133 accented speakers), and 24,000 negative near misses across 55 phrases in `generate.py`.
+- **SpecAugment.** Enables two time and two frequency masks up to width 5.
+- **Training and selection.** Trains 30,000 steps (vs. 10,000) and picks the best recall under 0.5 false accepts/hour on ambient validation audio.
+- **Unseen evaluation.** Holds out 10% of reverb and noise clips and evaluates unseen voices through the streaming path in `evaluate.py`.
+- **Resource caps.** Caps downloads at 8 MB/s with resume, uses 6 + 2 TensorFlow threads, and generates in batches of 32.

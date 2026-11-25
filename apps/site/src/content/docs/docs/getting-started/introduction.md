@@ -11,22 +11,22 @@ Visor's backend keeps your conversations in a private profile folder, uses your 
 
 ## What you need
 
-- A Mac with Apple silicon, or an x86-64 Linux machine running Ubuntu 24.04, Fedora 42, Arch or a close relative.
-- An account with at least one model provider: a Claude plan through Claude Code, ChatGPT, GitHub Copilot, or an API key for OpenRouter, Google Gemini, xAI and others.
-- `git`. On a Mac it comes with Apple's command line developer tools. If `git --version` asks for them, run `xcode-select --install`. The GitHub CLI (`gh`) and the Jira CLI (`jira`) are optional. Without them, Visor leaves out its GitHub and Jira pages.
+- An Apple silicon Mac, or an x86-64 Linux machine (Ubuntu 24.04, Fedora 42, Arch or derivatives).
+- At least one model provider account (Claude Code, ChatGPT, GitHub Copilot, or an API key for OpenRouter, Google Gemini, xAI and others).
+- `git` (on macOS, run `xcode-select --install` if `git --version` prompts). The GitHub CLI (`gh`) and Jira CLI (`jira`) are optional; without them, Visor hides those pages.
 
 ## Get going
 
-1. Install the app: [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/). To build it yourself, see [run from source](/docs/install/from-source/).
-2. Open it. The [setup page](/docs/install/first-launch/) asks for your name, a theme, a model sign-in, your tools, Jira if you use it, skills and the folder your repositories live in.
+1. Install the app on [macOS](/docs/install/macos/) or [Linux](/docs/install/linux/), or [run from source](/docs/install/from-source/).
+2. Open Visor and complete the [setup page](/docs/install/first-launch/) (name, theme, model provider, tools, optional Jira, skills and projects).
 3. [Start your first chat](/docs/getting-started/first-chat/).
 
-Then connect what you use: [GitHub](/docs/connect/github/), [Jira](/docs/connect/jira/), [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/) or the [Chrome extension](/docs/connect/browser-extension/).
+Connect other integrations as needed: [GitHub](/docs/connect/github/), [Jira](/docs/connect/jira/), [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/) or the [Chrome extension](/docs/connect/browser-extension/).
 
 ## What Visor won't do
 
-Workflow agents never merge a pull request, push the default branch or deploy. In Jira they only move a ticket, by default once they hand off a pull request. You can merge from the app yourself after you confirm. [How Visor works](/docs/getting-started/how-visor-works/) covers the flow and its limits.
+Workflow agents never merge pull requests, push to the default branch or deploy. In Jira they only transition tickets (by default after opening a PR). You merge PRs yourself after confirming. See [how Visor works](/docs/getting-started/how-visor-works/) for the full flow and limits.
 
 ## Built on
 
-Visor runs every conversation on [Pi and Pi Durable](https://github.com/earendil-works/pi), the agent and the durable runtime by Mario Zechner and Earendil. The desktop app uses [Electrobun](https://electrobun.dev). Visor is MIT licensed.
+Visor runs conversations on [Pi and Pi Durable](https://github.com/earendil-works/pi) by Mario Zechner and Earendil, uses [Electrobun](https://electrobun.dev) for the desktop app, and is MIT licensed.

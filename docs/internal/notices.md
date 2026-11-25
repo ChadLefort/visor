@@ -1,34 +1,36 @@
 # Third-party notices
 
-Each download carries the licences of the third-party code in it, and the repository's [`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md) sums them up. `bun run notices` writes them all; `bun run notices:check`, part of `bun run check`, fails when one is stale, as does `tooling/notices/notices.test.ts`. Never edit a notices file by hand.
+Every deliverable ships with its third-party licenses, summarized at [`THIRD-PARTY-NOTICES.md`](../../THIRD-PARTY-NOTICES.md). Run `bun run notices` to regenerate all notice files; `bun run notices:check` (in `bun run check`) and `tooling/notices/notices.test.ts` fail when any file is stale. Never edit notice files by hand.
 
 ## Where they travel
 
-| Download                     | Notices file                                                | In the download                                                 |
-| ---------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------- |
-| Desktop app, macOS and Linux | `apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md`          | The app's `licenses` folder; `desktop/stage.ts` copies it there |
-| `visor` CLI                  | `apps/cli/src/THIRD-PARTY-NOTICES.md`                       | Compiled into the binary; `visor licenses` prints it            |
-| Browser extension            | `apps/browser-extension/THIRD-PARTY-NOTICES.md`             | The extension's folder; `build.ts` copies it there              |
-| Frame's Android app          | `apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md` | The APK's assets                                                |
+| Download                      | Notices file                                                | Bundled location                                      |
+| ----------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
+| Desktop app (macOS and Linux) | `apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md`          | App `licenses/` folder (copied by `desktop/stage.ts`) |
+| `visor` CLI                   | `apps/cli/src/THIRD-PARTY-NOTICES.md`                       | Embedded in binary (`visor licenses`)                 |
+| Browser extension             | `apps/browser-extension/THIRD-PARTY-NOTICES.md`             | Extension folder (copied by `build.ts`)               |
+| Frame Android app             | `apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md` | APK assets                                            |
 
-The frame's web page ships inside the desktop app, so the desktop app's file covers it.
+The desktop app's notice file also covers the wall frame web page shipped inside it.
 
 ## How it knows what a download carries
 
-| Path                            | Does                                                                                                                                                                 |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tooling/notices/downloads.ts`  | Each download's entry files, which packages it copies whole and which platforms it builds for                                                                        |
-| `tooling/notices/packages.ts`   | Follows every import from the entries through the repository and into each package, as a bundler would, and the whole copies' dependencies, as the stage copies them |
-| `tooling/notices/licenses.ts`   | Reads each package's `license`, its licence and NOTICE files (and those under `vendor/`) and copyright lines, and flags what needs a decision                        |
-| `tooling/notices/components.ts` | What has no lockfile: Bun, Electrobun and CEF, agent-desktop, fonts, skills, art and the Android libraries, each checked against the file that pins its version      |
-| `tooling/notices/texts/`        | Licence texts kept from upstream, as their sources say                                                                                                               |
+| Path                            | Role                                                                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `tooling/notices/downloads.ts`  | Entrypoints, whole-copied packages, and target platforms per deliverable                                                      |
+| `tooling/notices/packages.ts`   | Walks imports from entrypoints and whole-copied package dependencies                                                          |
+| `tooling/notices/licenses.ts`   | Reads package `license`, LICENSE/NOTICE files (including `vendor/`), and copyright lines; flags items needing review          |
+| `tooling/notices/components.ts` | Non-lockfile components (Bun, Electrobun/CEF, agent-desktop, fonts, skills, art, Android libs) validated against version pins |
+| `tooling/notices/texts/`        | Vendored upstream license texts                                                                                               |
 
-The import walk can list a package a bundler tree-shakes away, so the files can list a little more than ships. It can't follow an import whose name is computed, which is how packages load their native builds, so every reached package's platform-only optional dependencies are added too. Another platform's native build (Linux's on a Mac) isn't installed, so its version comes from `bun.lock` and its licence from the installed build of the same release, and its row says which platform it's for. The generator fails when `node_modules` doesn't match `bun.lock`, when Electrobun's version or the Android app's dependencies change without `components.ts` following, or when a font licence it doesn't know appears.
+The static import walk may include tree-shaken packages. Because computed dynamic imports (used by native bindings) can't be traced statically, the generator also includes platform-specific optional dependencies for every reached package, reading uninstalled platform versions from `bun.lock` and licenses from the matching installed release.
+
+Generation fails if `node_modules` drifts from `bun.lock`, if Electrobun or Android dependency versions change without updating `components.ts`, or if an unrecognized font license appears.
 
 ## When something changes
 
-- A new or updated npm dependency needs only `bun run notices` and the files it writes.
-- A new Electrobun release: check the CEF version it bundles and update `ELECTROBUN` in `components.ts`.
-- A new Android dependency: add it to `ANDROID` in `components.ts`, with what its POM pulls in.
-- A package that ships no licence text gets a "Licence text missing" flag. Keep its upstream text in `texts/` and give it as the package's fallback in `downloads.ts`, as Pi's is.
-- Anything in "Needs attention" in the root file is a decision for the owner, not something to silence in the generator.
+- **Added or updated npm dependency.** Run `bun run notices` and commit the updated files.
+- **New Electrobun release.** Check its bundled CEF version and update `ELECTROBUN` in `components.ts`.
+- **New Android dependency.** Add it and its POM transitive deps to `ANDROID` in `components.ts`.
+- **Missing license text.** When flagged "Licence text missing", save the upstream text in `texts/` and wire it as a fallback in `downloads.ts` (like Pi).
+- **Needs attention.** Leave items in the root file's "Needs attention" section for owner review rather than silencing them.

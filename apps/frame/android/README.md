@@ -1,29 +1,31 @@
 # Visor frame app
 
-The Android app for Visor's wall frame. By default it draws the frame natively: the album crossfading with the time, weather, what's next and what needs you over it; a dim clock at night; on a tap, the Today, Home and Weather tabs; and Sentinel while a Home Assistant voice satellite listens, thinks and speaks. The owner menu can switch it to the **web version**, one full-screen WebView on Visor's frame page, `<origin>/frame/`. Both talk to the same Visor routes and stream, `packages/shared/src/frame.ts`.
+Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and renders Sentinel during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/shared/src/frame.ts`).
 
-It runs on Android 6 (API 23) and later and targets API 28. Kotlin with Android Views and Canvas only: no Jetpack Compose and no AndroidX in the app (the instrumented tests use AndroidX's test runner). OkHttp with its SSE module is the only library.
+The app supports Android 6 (API 23) and later and targets API 28. It uses Kotlin with Android Views and Canvas only (no Jetpack Compose or AndroidX in production code; instrumented tests use the AndroidX test runner). OkHttp and its SSE module are the only runtime dependencies.
 
-- **Pinned certificate and Visor's authority.** The setup code carries the SHA-256 of Visor's LAN certificate and of Visor's certificate authority. Once a connection the pin trusts is up, the app fetches the authorities from the public `/api/frame/authorities`. That's the group's authority while Visor is linked, then Visor's own. The app keeps them if the one the code named is among them. A frame paired before codes named an authority keeps whatever Visor hands it, so it moves to the authority on its next connection with no new code. From then on it trusts the pinned certificate and any server certificate an authority signed (`Trust.kt`), so a renewed certificate, or one Visor issues for a new name, keeps working. Native requests go through a TrustManager that makes that check and no other. The web version and the camera view proceed past a certificate error only for those certificates. Nothing checks dates, so a frame whose clock reset after a power cut still reaches Visor. The app asks again at each start and every six hours, and names the authorities it holds in `x-visor-frame-ca`, which Settings, Frame shows as "trusts Visor's authority". Pinning also lets OkHttp's disk cache keep photos, which the WebView couldn't.
-- **No name check.** The frame reaches Visor by address, since Android 6 resolves no `.local` names. Visor's certificates name only `visor-<name>.local`, because Bun refuses an address under the authority's name constraints. So the frame never matches a certificate's names against the address. The cost is that any certificate the authority signed passes for Visor, including another linked instance's from the group's authority, and so would an old certificate whose key leaked, since nothing expires. Both need the authority's key or a key from one of the owner's own instances.
-- **Visor only.** Every native request off Visor's origin (scheme, host and port) fails, and redirects aren't followed. In the web version, navigation and requests to another origin are blocked. Plain http works only to `127.0.0.1` and `localhost`, for development. No JavaScript bridge, file access or new windows.
-- **Setup from adb only.** Pairing, a new address, remote debugging, the Home toggle and the web version switch are read only through the `.Setup` entry, which needs `android.permission.DUMP`. The adb shell holds it; other apps on the frame can't get it. The launcher and Home entries ignore launch extras.
-- **On its own.** The stream reconnects with backoff (a second, doubling to a minute) and, once Visor has pinged, treats 70 seconds of silence as a dead link. While it's down the frame keeps the last good data and says how old it is. A 401 shows the pair screen; a certificate the frame doesn't trust shows "Visor's certificate changed" and waits for **Try again**.
-- **Idle is free.** While idle only the photo timer and the minute's clock run. Photos are decoded into two bitmaps exactly the screen's size, reused for every photo, so nothing scales while drawing; a new one fades in as a hardware layer over the old, with no background behind them and the widgets outside the fade. The screen draws nothing between swaps. Under the dashboard only the photo on screen is kept (one screen-sized bitmap, about 4 MB, and its blurred copy), so going back needs no decode: the dashboard stays whole until the photos have their slide up (or none can come, or 2.5 s pass), then the photos, clock and cards fade in over it in 500 ms, taking every tap as they come. The dashboard comes back over the photo the same way, in 180 ms. When the owner blurs the photo behind the idle cards (`panelBlur`; Android 6 has no RenderEffect), each photo gets a copy a quarter its size, blurred off the main thread with three box blurs as it's decoded (`PhotoBlur`), and its layer draws that copy back, filtered, under each card's panel, so the blur crossfades with its photo; the panels themselves are the theme's background at `panelOpacity`. At night the photos stop and the backlight goes to the owner's night level; by day the window takes their day level, or keeps the system's brightness without one. Nothing runs in the background: the stream closes when the app isn't on screen, and the only lock is keeping the screen on.
+## Security and runtime behavior
+
+- **Certificate pinning and CA trust.** Setup codes carry SHA-256 fingerprints for Visor's LAN certificate and CA. Once connected, the app fetches `/api/frame/authorities` (group CA when linked, then Visor's own) and stores them if the code's CA matches (legacy frames accept the first fetch). `Trust.kt` trusts the pinned cert and any cert signed by those CAs without checking dates (so clock resets after power loss still connect). The app refreshes authorities on launch and every six hours, sending `x-visor-frame-ca`, and uses OkHttp's disk cache for photos.
+- **No hostname verification.** Android 6 cannot resolve `.local` names, so the frame connects by IP while Visor certs only list `visor-<name>.local` (Bun rejects IPs under CA name constraints). The app skips hostname checks; any cert signed by a trusted CA is accepted.
+- **Origin lock.** Native requests reject cross-origin URLs and never follow redirects; WebView blocks cross-origin navigation and requests. Plain HTTP is allowed only for `127.0.0.1` and `localhost` during development. No JS bridge, file access, or pop-up windows exist.
+- **ADB-only setup.** Pairing, URL changes, remote debugging, Home toggle, and web-mode switches go through `.Setup`, protected by `android.permission.DUMP` (held by `adb shell`, unavailable to normal apps). Launcher and Home activities ignore extras.
+- **Reconnects.** SSE reconnects with exponential backoff (1 s to 60 s) and treats 70 s of silence after a ping as dead. While offline, the frame shows cached data with its age. HTTP 401 opens the pair screen; untrusted certificates show "Visor's certificate changed" with a **Try again** action.
+- **Idle efficiency.** Idle mode runs only the photo timer and minute clock, reusing two screen-sized bitmaps with hardware-layer fades (500 ms back to idle, 180 ms to dashboard, 2.5 s fallback). Optional card blur (`panelBlur`) computes a quarter-size three-pass box blur off the main thread (`PhotoBlur`) under `panelOpacity` panels. Night mode stops photos and applies night backlight; leaving the foreground closes the stream.
 
 ## What the owner sets
 
-The stream's `layout` section, from Visor's Settings, Frame, applies live. Each tab, and the idle screen, is a 16 by 10 grid of 80 px cells with the header in row 0; every card sits at its cells and picks what to show from its size. A thermostat is a number when small, a row with its steps from 6 wide, and from 5 by 4 a three-quarter dial (drawn with Canvas) whose thumb a finger drags to a new target. A numeric sensor adds its day's graph from the `history` section from 5 wide, and weather now its sky and condition and then its details as it grows. Lists show as many rows as fit. Area chips over a tab show one area's entity cards. Camera cards keep a slot that a camera host fills while the tab shows. The scale multiplies sizes as views are made, so text stays crisp, never under 16 px for body text, and touch targets stay at least 48 px.
+Live `layout` updates from Settings, Frame arrange tabs and idle cards on a 16x10 grid of 80 px cells (header in row 0). Cards adapt to their cell size, growing typography and visuals within bounds while dropping optional elements before overflowing. Body text stays at least 16 px, touch targets stay at least 48 px, and only names truncate with `...`.
 
-Every card lays out from its size in pixels, which the grid tells it before measuring it: big numbers, the dial, graphs and icons grow with the card between a least and a most, and what doesn't fit steps aside (a list's last rows, a row's extra words, a thermostat's footer) rather than overlapping or being cut off. Only names may end in "…". The dial's minus and plus sit in its ring's open bottom when they fit clear of the reading, else beside it, else under it.
-
-A dimmable light below 4 high has a slider across its card: a drag sets the brightness (sent at most every 250 ms and once on release, one call at a time) without swiping tabs, and the icon turns it on or off. From 4 high it has the tall bar. Each brightness slider, here and on the light's screen, marks the card's five `steps` (10, 30, 50, 75 and 100 unless the owner chose others): a tap near a mark sets exactly that step and a drag snaps to one within 3%. From 3 high and 4 wide, where five fit, the steps are buttons too. The header's Quick controls open the same sheet as the web page's (`ui/QuickSheet.kt`): brightness, Stay awake, the night clock now, the photos' source and order, the pause (kept in the app's preferences) and the frame's info, whose Reload recreates the activity. Each request carries the app's version in `x-visor-frame-app`, and the frame tells Visor what it shows (`POST /api/frame/showing`: `idle`, `night`, a tab's id or `voice`) once each change settles, for Settings, Frame. The dashboard goes back to the photos the layout's `idleAfter` seconds after the last touch (a minute unless the owner chose otherwise, never with 0), and to the night clock when night hours begin. The owner's `title` and `icon` on a card, and `icon` on a tab, stand in for the defaults; the icons, the weather's conditions, colors and skies, the layout's grid, choices and default, the API's paths and the cases the ports of the shared card rules are tested against are generated from `@visor/shared` by `tools/generate.ts`. The stream sections the parsing tests read are the web frame's fixtures, written by `bun run --cwd apps/frame sections`.
-
-Photos fill the screen only when that crops at most a tenth of them either way (or the owner chose fill); otherwise they show whole on the theme's ground. Two portrait photos in a row share the screen as one slide. The album plays in its own order, shuffled or at random, as the photos section says. On the photos, a swipe across goes to the next or the previous slide and a tap opens the dashboard; two fingers held still stay the owner menu's.
+- **Card layouts.** Thermostats scale from a numeric readout to a stepped row (>=6 wide) to a Canvas three-quarter dial (>=5x4, with minus/plus placed inside, beside, or below the ring). Numeric sensors add a `history` graph at >=5 wide; weather cards expand from sky and condition to full details; lists show as many rows as fit; area chips filter a tab; camera slots host live views while visible.
+- **Lights.** Dimmable lights under 4 cells tall show a horizontal slider (throttled to 250 ms plus release, icon toggles power); >=4 tall show a vertical bar. Sliders mark five configurable `steps` (default `10, 30, 50, 75, 100`) that snap on tap or within 3% on drag, and render step buttons at >=3x4.
+- **Quick controls and state.** The header button opens `ui/QuickSheet.kt` for brightness, Stay awake, night clock, photo source/order, local pause, and Reload. Every request sends `x-visor-frame-app`, and settled screen changes post to `POST /api/frame/showing` (`idle`, `night`, tab ID, or `voice`). The dashboard returns to idle after `idleAfter` seconds (default 60, `0` disables) or at night hours.
+- **Shared definitions.** Custom card `title`/`icon` and tab `icon` override defaults. `tools/generate.ts` generates icons, weather data, layout defaults, API paths, and shared card test cases from `@visor/shared`. Parsing tests read fixtures written by `bun run --cwd apps/frame sections`.
+- **Photos.** Photos fill the screen only when cropping stays under 10% (unless fill mode is set), otherwise they fit whole. Consecutive portrait photos pair on one slide. Horizontal swipes change slides, a tap opens the dashboard, and a two-finger hold opens the owner menu.
 
 ## Build
 
-Needs a JDK 17 and the Android SDK command-line tools with build-tools and a platform. Gradle comes from the wrapper; Bun runs a small generator before each compile.
+Requires JDK 17 and the Android SDK command-line tools (`build-tools;34.0.0` and `platforms;android-34`). Gradle uses the wrapper, and Bun runs code generation before compiling.
 
 ```sh
 brew install --cask android-commandlinetools
@@ -31,63 +33,60 @@ sdkmanager --sdk_root="$ANDROID_HOME" "build-tools;34.0.0" "platforms;android-34
 bun run --cwd apps/frame build:apk
 ```
 
-This runs the JVM tests, then writes `apps/frame/android/build/visor-frame.apk`, which Git ignores. Inside `apps/frame/android`, `./gradlew testReleaseUnitTest` runs only the JVM tests and `./gradlew assembleDebug` builds a debug APK.
+This runs JVM tests and writes `apps/frame/android/build/visor-frame.apk` (git-ignored). Inside `apps/frame/android`, run `./gradlew testReleaseUnitTest` for JVM tests or `./gradlew assembleDebug` for a debug APK.
 
-- `tools/generate.ts` (run by Gradle, so `bun` must be on PATH, or pass `-Pbun=<path>`) writes Sentinel's pixels from `@visor/brand` and One Dark's colors from the design system as Kotlin, into `build/generated/visor`.
-- The fonts in `src/main/assets/fonts/` are Roboto 300 to 600 and JetBrains Mono 400 and 500, cut to Latin as static TTFs from the app's own fonts. Rerun `bun run --cwd apps/frame fonts:android` (it needs `uvx`) when those change.
-- The launcher icon is Sentinel, written into `res/mipmap-*` by `bun run brand:build` from `packages/brand`.
+- `tools/generate.ts` (invoked by Gradle; requires `bun` on `PATH` or `-Pbun=<path>`) generates Sentinel pixels and One Dark colors into `build/generated/visor`.
+- `src/main/assets/fonts/` holds Latin-subset static TTFs (Roboto 300-600, JetBrains Mono 400-500). Rerun `bun run --cwd apps/frame fonts:android` (requires `uvx`) when app fonts change.
+- `bun run brand:build` updates Sentinel launcher icons in `res/mipmap-*` from `packages/brand`.
 
-Without a release keystore the APK is signed with the debug keystore in `~/.android`, so keep using the same machine or keystore for updates: Android won't install an update signed with another key. For a release key:
+Without release signing variables, Gradle signs with `~/.android`'s debug keystore; keep the same machine or keystore so Android permits in-place updates (including upgrades from the legacy Java kiosk). For release signing, bump `VERSION_CODE` on every update:
 
 ```sh
 VISOR_FRAME_KEYSTORE=~/keys/visor-frame.jks VISOR_FRAME_KEYSTORE_PASS=... VISOR_FRAME_KEY_ALIAS=frame \
   VERSION_CODE=2 bun run --cwd apps/frame build:apk
 ```
 
-Raise `VERSION_CODE` for every update you install over an older one. The Java kiosk this replaces signed with the same debug keystore, so an install over it keeps the pairing.
-
 ## Install and pair
 
-With the frame on USB or `adb connect <frame-ip>:5555`:
+Connect the frame via USB or `adb connect <frame-ip>:5555` and install:
 
 ```sh
 adb install -r apps/frame/android/build/visor-frame.apk
 ```
 
-In Visor, open **Settings, Frame** and make a setup code. It holds for 10 minutes and works once. Run the command Visor shows:
+Create a single-use setup code (valid 10 minutes) in Visor's **Settings, Frame** and run:
 
 ```sh
 adb shell am start -n com.visor.frame/.Setup --es setup <code>
 ```
 
-The app saves Visor's address and the fingerprints, then posts the code to `/api/frame/pair` itself and keeps the frame's cookie in its private storage, with no expiry of its own: a frame whose clock was wrong at boot would otherwise lose it once the clock is set. Visor's 401 says when it's no longer good. Wi-Fi often comes up after the app at boot, so a code that never reached Visor is tried again; one Visor refused shows "This setup code didn't work". A setup that Android replays (from Recents, or when it restores the app after ending its process) is ignored, so a used code never pairs again. In the web version the page does the pairing, as the kiosk did.
+The app saves Visor's URL and certificate fingerprints, pairs via `/api/frame/pair`, and stores the frame cookie without a local expiry (preventing premature expiry if the clock is wrong at boot; HTTP 401 invalidates it). Unsent codes retry once Wi-Fi comes up, rejected codes show "This setup code didn't work", and replayed Recents intents are ignored. Web mode pairs in the page itself.
 
-If Visor moves to another address with the same certificate, point the frame at it; the pin stays:
+To point an existing frame at a new URL with the same certificate:
 
 ```sh
 adb shell am start -n com.visor.frame/.Setup --es url https://192.0.2.30:8443
 ```
 
-The frame's cookie belongs to the old address, so make a new setup code when the frame asks to pair again. A new certificate from an authority the frame holds needs nothing. Any other certificate needs a new setup code; until then the frame says "Visor's certificate changed".
+Because cookies are origin-scoped, generate a new setup code when prompted. Renewed certs signed by a trusted CA need no action; any other cert requires a new setup code.
 
 ## Updates from Visor
 
-Once a frame runs a build with updates, Visor's Settings, Frame sends it the next one over the stream, with no cable; that first build still goes on with `adb install` once. The owner gives Visor the APK there, or a build machine posts it to the same route with the owner's session: the APK's bytes as the body of `POST /api/frame-settings/app`, with an `Origin` naming Visor. Visor reads the package, version code and signing certificate from the file itself (`apps/app/src/server/frame/apk.ts`) and keeps only `com.visor.frame`.
+Once a frame runs an update-capable build (installed once with `adb install`), Settings, Frame pushes APKs over the stream. Upload an APK in Settings or POST raw APK bytes to `POST /api/frame-settings/app` with an authenticated session and `Origin` header. Visor inspects package ID, version code, and signing certificate directly (`apps/app/src/server/frame/apk.ts`) and accepts only `com.visor.frame`.
 
-- **What the frame says.** Every request carries the app's version code in `x-visor-frame-build` and the SHA-256 of its signing certificate in `x-visor-frame-signer`, beside `x-visor-frame-app`. Settings, Frame offers an update only when Visor's APK is signed by that certificate and its version code is higher, or the same when the owner asks to reinstall: Android refuses anything else.
-- **The event.** Visor sends that frame alone an `update` event on its stream, with the version, size and SHA-256 (`FrameUpdatePushSchema`); the app makes its updater and card only then. It downloads `GET /api/frame/update/apk`, which answers only a paired frame's cookie, over the pinned client, streaming into `cache/update/frame.apk.part`, which it renames only when the size and hash match and the file is synced (`update/Update.kt`). Anything else, a cut connection or a power cut included, leaves no APK; the next update, a boot or the next install deletes what's left.
-- **The checks.** Before Android sees it, the frame reads the file with `PackageManager.getPackageArchiveInfo` and refuses it unless it's `com.visor.frame`, signed by exactly the installed app's certificates, the announced version code, and newer (or the same, for a reinstall). Then it writes the file into a `PackageInstaller` session and deletes its own copy, so no other app can read or swap it.
-- **The install.** Android 6 lets an app that isn't a system app or the device owner install through a session only with the owner's tap on Android's own screen, and only while Unknown sources (Settings, Security) is on, as for the `ACTION_INSTALL_PACKAGE` intent, which on Android 6 takes only a `file:` URI another app can read. So the frame checks Unknown sources first: off, its card says where to turn it on and offers Android settings. On, it commits the session; Android answers with its install screen, which the frame opens over itself, and the card says to tap Install. If the app is the device owner, the session installs with no screen. Android never installs a lower version code from an app (that takes `adb install -d`), and nothing here uses root or `su`.
-- **Coming back.** Android ends the app it replaces. `MY_PACKAGE_REPLACED`, sent only to the new app, reaches `BootReceiver`, which opens the frame again, as boot does, when it's paired.
-- **What Visor sees.** The frame reports `downloading`, `downloaded`, `waiting`, `installing`, `blocked` or `failed` with the reason at `POST /api/frame/update`; Visor marks it updated when the frame reconnects with the new version code. The web version has no part in it: switch a frame to the native version to update it.
+- **Version advertisement.** Requests include `x-visor-frame-build`, `x-visor-frame-signer` (signing cert SHA-256), and `x-visor-frame-app`. Settings offers an update only for a matching signer with a higher version code (or equal for reinstall).
+- **Download and verification.** Visor pushes an `update` event (`FrameUpdatePushSchema`) with version, size, and SHA-256. `update/Update.kt` streams `GET /api/frame/update/apk` over the pinned client to `cache/update/frame.apk.part`, verifies size and hash, fsyncs, and renames; partial files are deleted on failure or boot.
+- **Pre-install checks.** `PackageManager.getPackageArchiveInfo` verifies package `com.visor.frame`, exact signing certificate match, expected version code, and non-downgrade before writing into a `PackageInstaller` session and deleting the cached file.
+- **Installation.** On Android 6, non-device-owner installs require **Unknown sources** (Settings, Security) and an interactive tap on Android's installer UI. Device owners install silently without prompts. Downgrades require `adb install -d`, and root/`su` is never used.
+- **Restart and reporting.** After replacement, `MY_PACKAGE_REPLACED` triggers `BootReceiver` to relaunch the frame. The app reports `downloading`, `downloaded`, `waiting`, `installing`, `blocked`, or `failed` to `POST /api/frame/update`. Switch back to native mode to update a frame running web mode.
 
-To install updates with no tap, make the app the device owner, once, over USB:
+To enable silent updates, set the app as device owner once over USB (requires Android 6 with one user, no accounts, and no existing device owner; disables Android 6 backup and blocks uninstall until cleared):
 
 ```sh
 adb shell dpm set-device-owner com.visor.frame/.FrameAdmin
 ```
 
-`FrameAdmin` asks for no policies. Android 6 allows this only on a frame with one user and no accounts, and only if no other app is the device owner already. A device owner can't be uninstalled until it gives that up, and Android 6 turns off its backup service when one is set. To undo it:
+`FrameAdmin` requests no policies. To clear device owner status:
 
 ```sh
 adb shell am start -n com.visor.frame/.Setup --ez owner false
@@ -95,41 +94,39 @@ adb shell am start -n com.visor.frame/.Setup --ez owner false
 
 ## Start at boot
 
-Once paired, the app opens itself when the frame finishes booting, on Android 6 to 9. Android 10 and later don't let an app open a screen from the background, so there make it the Home app. Making it the Home app also brings it back after the Home button or a crash, on any version. Turn on its Home entry and pick it:
+Paired frames auto-launch at boot on Android 6 through 9. On Android 10 and later (or to recover from the Home button and crashes on any version), enable and select the app as the Home launcher:
 
 ```sh
 adb shell am start -n com.visor.frame/.Setup --ez home true
 adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME
 ```
 
-Tap **Visor frame** and **Always** on the frame. Android 6 has no `cmd package set-home-activity`; on newer frames that have it, `adb shell cmd package set-home-activity com.visor.frame/.Home` does the same. Keep another launcher installed. To undo, pick another Home app in Settings, then run the first command with `--ez home false`.
+Pick **Visor frame** and **Always** (on newer Android versions, `adb shell cmd package set-home-activity com.visor.frame/.Home` also works). Keep another launcher installed. To undo, switch Home apps in Settings and run the first command with `--ez home false`.
 
 ## Owner menu
 
-Hold two fingers still on the screen for 1.5 seconds, at least an inch apart (some panels read closer fingers as one touch). The menu offers:
+Hold two fingers still on the screen for 1.5 seconds, at least one inch apart:
 
-- **Reload** reconnects to Visor now (in the web version, opens the frame page again) and starts the retry delay over.
-- **Use web version** shows Visor's frame page in a WebView instead of the native screens, with the same pinning and origin lock; **Use native version** switches back. The choice is kept across restarts. Switching hands the frame's cookie across, so neither side needs pairing again.
-- **Android settings** opens Settings, for Wi-Fi and the like.
-- **Forget pairing** asks first, then clears the address, the pin, the cookie and the page's storage. Remove the frame in Visor's Settings, Frame too.
+- **Reload.** Reconnects to Visor (or reloads the web page) and resets retry backoff.
+- **Use web version / Use native version.** Persists the mode toggle across restarts and hands the session cookie across without re-pairing.
+- **Android settings.** Opens system Settings for Wi-Fi and device configuration.
+- **Forget pairing.** Confirms, then clears URL, pin, cookie, and WebView storage. Remove the frame in Visor's Settings, Frame as well.
 
 ## Logs and debugging
 
-The app logs under the `VisorFrame` tag. It logs Visor's origin but never the setup or pairing code, the cookie or a section's data.
+Logs use the `VisorFrame` tag and record Visor's origin without logging setup codes, cookies, or section payloads:
 
 ```sh
 adb logcat -s VisorFrame chromium
 ```
 
-WebView remote debugging (for the web version) is off unless a launch through `.Setup` asks for it, and any later launch without the extra turns it off again:
+Enable WebView remote debugging for a single launch (later launches without the flag turn it off), then open `chrome://inspect`:
 
 ```sh
 adb shell am start -n com.visor.frame/.Setup --ez debug true
 ```
 
-Then open `chrome://inspect` in Chrome on a computer with the frame on USB (or `adb connect`). Remember the 1 GB frame: DevTools itself costs memory and CPU, so take measurements with it closed.
-
-To switch to the web version or back without the owner menu's two-finger hold (for camera tests, say), launch `.Setup` with `web`; the frame remembers it, as it does the owner menu's choice:
+Close DevTools when measuring performance on 1 GB hardware. To toggle web mode from adb without the two-finger gesture:
 
 ```sh
 adb shell am start -n com.visor.frame/.Setup --ez web true
@@ -138,11 +135,28 @@ adb shell am start -n com.visor.frame/.Setup --ez web false
 
 ## Tests
 
-- **JVM:** `./gradlew testReleaseUnitTest` checks setup codes, pinning and the origin lock, every stream section's parsing, the markdown parser (against the web frame's cases in `src/today/markdown-cases.ts`, and hostile replies), the QR encoder (against `src/today/qr-cases.ts`: a reference encoder's codes at every version's limit and the specification's own values), the stream's reconnects against a local server, cookies, the API, formatting, the night hours, the weather's wording, entity states, the motion table, the voice gate, optimistic values, the theme's derived colors (against the web page's values) and Sentinel's pixels (against `@visor/brand`'s).
-- **On an emulator:** `tools/device-test.sh` boots an Android 6 arm64 emulator at 1280 by 800, 160 dpi and 1 GB (`tools/emulator.sh`), starts the fake Visor (`tools/fake-visor.fixture.ts`, which wraps the web frame's own fixture server and adds PNG photos and a forecast), reaches it through `adb reverse` and runs the instrumented tests: every card kind at sizes from 3 by 2 to 16 by 9 at each scale (ContactSheetTest, which checks nothing overlaps, spills, is cut short but names or is a tap target under 48 px, and leaves one contact sheet per kind in `build/contact-sheets`), the light slider's throttled drag and its steps, pairing, idle to active and back, a light toggle and its rollback, the lock's question, the voice phases, the theme, Weather, Today's details (an event's and a to-do's card, a chat read only with Talk about it, a linked instance's report under its name and badge in each theme, a reply's markdown and a tapped link's modal with its QR code, captured as `chat-link-qr.png` for a real decoder to read, the full weather, each captured to `/sdcard/Download/visor-today-details`), every markdown case as a reply and the link modal at each scale (MarkdownSheetTest, contact sheets per scale beside the cards', and the heaviest reply's time to lay out), night dimming, the quick controls (QuickControlsTest: the window's backlight by day and at night, Stay awake, the night clock now, the photo choices, the pause and Reload), the docked voice panel's look, reconnecting and the web version switch. It needs the emulator and the image: `sdkmanager emulator platform-tools "system-images;android-23;google_apis;arm64-v8a"`. Nothing reaches a real Visor, Home Assistant or Immich. The fake Visor refuses writes without an `Origin`, as Visor's LAN sharing does. Every script pins `adb` and Gradle's connected tests to the emulator (`ANDROID_SERIAL=emulator-5584`) and checks it's an emulator first, so a real frame plugged into the same Mac is never touched.
-- **Updates:** `AppUpdateTest` (instrumented) checks the frame says its build and signer, refuses an APK signed by another key, another app, a file that isn't the announced one and the version it runs, says where to turn on Unknown sources, opens Android's install screen and reports a cancel, and comes back after `MY_PACKAGE_REPLACED`, with the fake Visor serving Visor's test APKs and this build. It never installs over the app under test. `tools/update-test.sh` does: it builds version codes 1 and 2 with the same key, installs and pairs 1, has the fake Visor offer 2, taps Install on Android's screen, and checks 2 is installed, back on screen by itself and reconnected with its new version code. Neither proves the owner's hardware: run an update on the real frame once.
-- **Budgets:** after `./gradlew assembleRelease`, `tools/budgets.sh` measures the APK's size, the cold start to the first photo, the steady PSS, frames and CPU while idle between swaps, frames during exactly one crossfade and during tab switches, with their percentiles and the UI thread's and the render thread's share, and how long each tapped screen takes from a cold start, first and again, from the app's own log. A tap that brings a screen logs one line under `VisorFrame`, `Shown <tab or detail> first|again: click, build, bind, layout, draw, total` in milliseconds, naming the screen and nothing it shows. The emulator draws with SwiftShader, a software GPU, unless started with `EMULATOR_GPU=host tools/emulator.sh start` (the Mac's GPU through Metal); stop it first with `tools/emulator.sh stop`.
+### JVM tests
+
+`./gradlew testReleaseUnitTest` tests setup codes, pinning, origin locking, stream parsing, markdown parsing (`src/today/markdown-cases.ts`), QR encoding (`src/today/qr-cases.ts`), SSE reconnects, cookies, API calls, formatting, night hours, weather wording, entity states, motion rules, voice gating, optimistic updates, derived theme colors, and Sentinel pixels.
+
+### Emulator tests
+
+Install the emulator image with `sdkmanager emulator platform-tools "system-images;android-23;google_apis;arm64-v8a"`. Every script pins `ANDROID_SERIAL=emulator-5584` and verifies it targets an emulator so physical frames are never touched.
+
+`tools/device-test.sh` boots a 1280x800, 160 dpi, 1 GB Android 6 arm64 emulator (`tools/emulator.sh`), runs `tools/fake-visor.fixture.ts` over `adb reverse` (enforcing `Origin` checks, touching no live services), and executes instrumented tests:
+
+- `ContactSheetTest` checks all card types from 3x2 to 16x9 across scales for overlap, overflow, clipping, and >=48 px targets, saving sheets to `build/contact-sheets`.
+- `MarkdownSheetTest` verifies all markdown replies and link QR modals across scales, plus layout timing for the heaviest reply.
+- `QuickControlsTest` and UI tests cover light sliders and steps, pairing, idle transitions, light toggles and rollbacks, lock confirmation, voice phases, themes, Weather, Today details (including `chat-link-qr.png` under `/sdcard/Download/visor-today-details`), night dimming, docked voice UI, reconnects, and web-mode switching.
+
+### Update tests
+
+`AppUpdateTest` verifies build/signer headers, rejection of mismatched signers/packages/hashes/versions, Unknown sources handling, install prompt cancellation, and `MY_PACKAGE_REPLACED` recovery without overwriting the test app. `tools/update-test.sh` runs a full v1-to-v2 install, pair, push, tap, relaunch, and reconnect cycle on the emulator. Run one real-device update to verify target hardware.
+
+### Performance budgets
+
+After `./gradlew assembleRelease`, `tools/budgets.sh` measures APK size, cold start to first photo, steady PSS, idle frames/CPU, crossfade and tab-switch frame percentiles (UI and render threads), and screen open timings logged as `Shown <tab or detail> first|again: click, build, bind, layout, draw, total` under `VisorFrame`. The emulator uses SwiftShader by default; pass `EMULATOR_GPU=host tools/emulator.sh start` after `tools/emulator.sh stop` to use Metal.
 
 ## Credits
 
-The two-finger menu, immersive mode, Home toggle and retry on a failed load are adapted from the Home HQ kiosk in [wesbos/photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard), MIT licensed, Copyright (c) 2026 Wes Bos. The licence is in `MainActivity.kt`. Icons are [Lucide](https://lucide.dev)'s, ISC licensed.
+The two-finger menu, immersive mode, Home toggle, and load retry logic are adapted from Home HQ in [wesbos/photo-frame-dashboard](https://github.com/wesbos/photo-frame-dashboard) (MIT, Copyright (c) 2026 Wes Bos; license in `MainActivity.kt`). Icons are from [Lucide](https://lucide.dev) (ISC).

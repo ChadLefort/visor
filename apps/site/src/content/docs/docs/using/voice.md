@@ -5,52 +5,46 @@ description: Record voice messages, hear Visor reply and pick its voice.
 
 ## Record and listen
 
-Voice runs on your computer. Whisper transcribes messages and Piper speaks replies. Both run through ffmpeg and use `~/.config/visor/voice`.
+Voice runs locally via ffmpeg, Whisper for transcription, and Piper for speech, storing data in `~/.config/visor/voice`. See [Set up voice](/docs/connect/voice/) to install them.
 
-[Set up voice](/docs/connect/voice/) covers installing ffmpeg, Whisper and Piper.
+Use the composer mic in any chat, ticket, or subagent. The desktop app requests macOS microphone access on first use, and Visor sends the message once Whisper transcribes it. Discord voice messages use the same transcription and receive voice replies.
 
-The composer mic records in every conversation, including tickets and subagents. Visor sends the message once Whisper has transcribed it. Discord voice messages go through the same transcription. Recordings stay in `voice/clips` and show as players with a waveform and transcript. Visor reads the transcript. The desktop app asks macOS for microphone access on the first recording.
-
-A reply to a Discord voice message returns as a voice message.
+Recordings save in `voice/clips` with a waveform and transcript; Visor reads the transcript.
 
 ### Enable spoken replies in the app
 
-Spoken replies start off in every app conversation. Once Piper is set up:
+Spoken replies start off. Once Piper is installed:
 
-- Bot, Voice, **Listen on Visor's replies** turns it on everywhere.
-- `/voice` in a composer toggles that conversation for this browser, overriding the global switch.
+- Bot, Voice, **Listen on Visor's replies** enables spoken replies globally.
+- `/voice` in a composer toggles the current chat for this browser, overriding the global switch.
 
-While it's on, replies to voice messages come with speech and other replies offer Listen. Visor generates speech once for each voice and wording and caches it beside the recordings. Switching voices never replays the other voice's clips.
+When enabled, replies to voice messages speak automatically and text replies offer **Listen**. Speech caches once per voice and wording beside recordings.
 
-In a projectless chat, the agent can choose to speak with `voice_note`, which it loads through `tool_search`. A briefing is one use. The clip plays below the reply in the app, and on Discord it follows the reply as a voice message.
+In projectless chats, agents can load `voice_note` via `tool_search` to send spoken clips like briefings, playing below the reply in Visor or as a follow-up voice message on Discord.
 
 ### Choose a voice
 
-Bot, Voice, **Visor speaks as** picks the Piper voice for everything Visor says: Listen and spoken replies in the app, `voice_note` and Discord voice replies. The choice applies to every device, and **Preview** plays the selected voice.
+Bot, Voice, **Visor speaks as** sets the Piper voice across devices for app speech, `voice_note`, and Discord replies, with **Preview**.
 
-| Voice              | Model                                                                                          | License    |
-| ------------------ | ---------------------------------------------------------------------------------------------- | ---------- |
-| GLaDOS, by default | [dnhkng/GlaDOS](https://github.com/dnhkng/GlaDOS)                                              | MIT        |
-| HAL 9000           | [campwill/HAL-9000-Piper-TTS](https://huggingface.co/campwill/HAL-9000-Piper-TTS), by campwill | Apache-2.0 |
+| Voice           | Model                                                                                          | License    |
+| --------------- | ---------------------------------------------------------------------------------------------- | ---------- |
+| GLaDOS, default | [dnhkng/GlaDOS](https://github.com/dnhkng/GlaDOS)                                              | MIT        |
+| HAL 9000        | [campwill/HAL-9000-Piper-TTS](https://huggingface.co/campwill/HAL-9000-Piper-TTS), by campwill | Apache-2.0 |
 
-Each voice downloads into the voice folder the first time Visor speaks in it, from a pinned release or commit. Visor checks the model and its config against pinned SHA-256 checksums and deletes a download that doesn't match. HAL 9000's model is about 64 MB.
+Voices download into `~/.config/visor/voice` on first use from a pinned release or commit and verify against SHA-256 checksums, deleting mismatches. HAL 9000 is ~64 MB.
 
 ## Home Assistant voice
 
-With [Home Assistant voice](/docs/connect/voice/#connect-home-assistant-voice) set up, Home Assistant assistants can send speech or typed Assist requests to Visor and speak its replies.
+With [Home Assistant voice](/docs/connect/voice/#connect-home-assistant-voice) set up, Home Assistant sends spoken or typed Assist requests to Visor and speaks replies.
 
 ### Conversation and model behavior
 
-Each day's spoken and typed Assist requests share one Home Assistant chat named for that day. Visor answers in one or two sentences without Markdown and acts on clear requests without asking first, except for locks, garage doors and alarms.
+Each day's Assist requests share one Home Assistant chat named for that day. Visor replies in one or two plain sentences without Markdown and executes clear actions without asking, except locks, garage doors, and alarms.
 
-It also keeps your [todos and calendar](/docs/using/planning/#add-todos-and-events-from-a-chat): "add cat litter to my todos", "mark garbage day done", "what's on my calendar tomorrow" or "put the dentist on my calendar Tuesday at 3".
+It also manages [todos and calendar](/docs/using/planning/#add-todos-and-events-from-a-chat) items like adding todos, completing tasks, or checking and scheduling events.
 
-Voice's Model setting picks the model and thinking level. A faster model answers sooner. Saving a change also moves today's chat to that model. Clear the setting to go back to your default. Voice's Fast mode also answers sooner, on models with a fast tier.
-
-The assistant keeps listening only when Visor asks a question with options. If it reopened its mic after every question, a speaker could hear its own reply.
+Voice's **Model** setting picks model and thinking level, moving today's chat on save; clear to restore your default. **Fast mode** speeds up replies on models with a fast tier. The assistant reopens its mic only when Visor asks a question with options so speakers do not hear themselves.
 
 ### Timeouts
 
-A request still running after 50 seconds gets a spoken "still on it". The final answer still lands in the chat.
-
-Visor waits up to two minutes for a reply before the connection gives up. That also leaves time for Whisper to work through a long recording.
+Requests running past 50 seconds speak "still on it" while finishing in chat. Connections time out at 2 minutes to allow long Whisper transcriptions.

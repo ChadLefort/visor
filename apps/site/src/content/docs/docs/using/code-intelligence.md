@@ -5,7 +5,7 @@ description: Language servers, suggestions, navigation, symbols, rename, lint an
 
 ## Language servers and trust
 
-TypeScript and JavaScript use the bundled TypeScript 7 language server. Other languages use installed servers:
+TypeScript and JavaScript use the bundled TypeScript 7 server. Other languages use installed servers:
 
 | Language        | Server                       |
 | --------------- | ---------------------------- |
@@ -14,107 +14,95 @@ TypeScript and JavaScript use the bundled TypeScript 7 language server. Other la
 | Go              | gopls                        |
 | JSON, CSS, HTML | vscode-langservers-extracted |
 
-Visor looks on the login shell's PATH, captured when the backend starts, then in Homebrew, Cargo and Go install locations. It does not bundle these optional servers.
+Visor checks the login shell PATH captured at backend start, then Homebrew, Cargo, and Go install directories. These optional servers are not bundled.
 
-Without a server, the file stays plain and shows no error. **Language server status** in the palette, or a key requiring the server, explains what to install. Files without a server can suggest words from the file with insert-mode Ctrl-N or Ctrl-Space.
+Without a server, files stay plain with no error, and insert-mode Ctrl-N or Ctrl-Space completes words from the file. **Language server status** in the palette explains what to install.
 
-The page names a language, and the backend selects the program and settings. Requests cannot choose an executable. Servers get a small environment with only what they need, plus relocated Rust or Go toolchain paths when needed. They never get a token.
-
-Language servers can execute project code like a normal editor. For example, rust-analyzer reads `rust-analyzer.toml` and runs `cargo check` on save, including build scripts and macros.
+The backend selects binaries and settings by language; page requests cannot pick executables. Servers run in a minimal environment with relocated Rust or Go toolchain paths when needed, and never receive tokens. Like any editor, servers can execute project code, such as `rust-analyzer` reading `rust-analyzer.toml` and running `cargo check`, build scripts, and macros on save.
 
 ### Indexed-file boundary
 
-Servers accept questions only about indexed files inside their folder. For a definition in an ignored file such as `node_modules`, the status line names it instead of opening it. References there are left out. An indexed file's hover and diagnostics can still show types imported from an ignored file.
+Servers only answer queries for indexed files inside the project folder. Definitions in ignored paths like `node_modules` show their path in the status line instead of opening, and references there are omitted. Hover and diagnostics still reflect types imported from ignored files.
 
 ## Suggestions and navigation
 
-Suggestions open while typing, with documentation beside them. Accepting a suggestion from another file adds its import.
+Autocomplete opens while typing with docs beside it, adding imports for cross-file symbols.
 
-| Key                       | Action                                                             |
-| ------------------------- | ------------------------------------------------------------------ |
-| Ctrl-N / Ctrl-P           | Next / previous suggestion                                         |
-| Enter, Tab or Ctrl-Y      | Accept suggestion                                                  |
-| Ctrl-E                    | Close suggestions                                                  |
-| Ctrl-Space in insert mode | Open suggestions                                                   |
-| Esc                       | Close suggestions and leave insert mode                            |
-| `gd`                      | Definition                                                         |
-| `gy`                      | Type definition                                                    |
-| `gI`                      | Implementation                                                     |
-| `gr` or Space `r r`       | References with preview; one other reference opens directly        |
-| `K`                       | Hover type, using the file's syntax colors                         |
-| `gK`                      | Call signature; also appears while typing arguments                |
-| `]d` / `[d`               | Next / previous diagnostic                                         |
-| `gA`                      | Add the current line's diagnostic to the next message as a comment |
-| `gO` or Space `s s`       | File symbols with preview                                          |
-| Space `s S`               | Project symbols with preview, excluding unlisted files             |
-| Space `x x`               | This file's errors and warnings with preview                       |
-| Space `c h`               | Incoming/outgoing calls with preview; Tab switches direction       |
-| Space `c R`               | Restart language server                                            |
-| Ctrl-O / Ctrl-I           | Back / forward through jumps, across files                         |
+| Key                       | Action                                              |
+| ------------------------- | --------------------------------------------------- |
+| Ctrl-N / Ctrl-P           | Next / previous suggestion                          |
+| Enter, Tab, Ctrl-Y        | Accept suggestion                                   |
+| Ctrl-E                    | Close suggestions                                   |
+| Ctrl-Space in insert mode | Open suggestions                                    |
+| Esc                       | Close suggestions and leave insert mode             |
+| `gd`                      | Definition                                          |
+| `gy`                      | Type definition                                     |
+| `gI`                      | Implementation                                      |
+| `gr`, Space `r r`         | References with preview; jumps directly if only one |
+| `K`                       | Hover type with syntax colors                       |
+| `gK`                      | Call signature; also shown while typing arguments   |
+| `]d` / `[d`               | Next / previous diagnostic                          |
+| `gA`                      | Add line diagnostic to next message as comment      |
+| `gO`, Space `s s`         | File symbols with preview                           |
+| Space `s S`               | Project symbols, excluding unlisted files           |
+| Space `x x`               | Current file errors and warnings                    |
+| Space `c h`               | Incoming/outgoing calls; Tab switches direction     |
+| Space `c R`               | Restart language server                             |
+| Ctrl-O / Ctrl-I           | Back / forward through jumps across files           |
 
-Esc dismisses hover and call signatures. Call hierarchy excludes unlisted files. Diagnostics lists contain only the current file because the server has no project-wide report.
+Esc closes hover and signatures. Call hierarchy skips unlisted files, and diagnostics cover only the current file.
 
-Jump history lasts per project until reload. With Vim on, Ctrl-O and Ctrl-I also navigate pages elsewhere, as H and L do, including from the composer's normal mode.
+Jump history lasts per project until reload. With Vim on, Ctrl-O and Ctrl-I also navigate pages elsewhere, including from composer normal mode, like H and L.
 
-Other uses of the name under the cursor highlight after it settles. Space `u h` enables inlay hints, off by default and saved per device.
+Other occurrences of the symbol under the cursor highlight after a pause. Space `u h` toggles inlay hints, off by default and saved per device.
 
-Alt-o or Ctrl-Space outside insert mode expands the selection. Alt-i or Backspace while selecting contracts it. This uses the language server if already running, otherwise the syntax tree. Without Vim, only Alt-o and Alt-i apply; insert-mode Ctrl-Space still opens suggestions.
+Alt-o or Ctrl-Space outside insert mode expands the selection; Alt-i or Backspace contracts it, using a running server or the syntax tree. Without Vim, use Alt-o and Alt-i.
 
 ## Symbol panel and breadcrumbs
 
-Space `c s`, the status-line button or the palette opens a nested symbol tree at the code's right edge. Its width and open state persist per device. It starts closed and is omitted on phones.
+Press Space `c s`, click the status-line button, or use the palette to toggle the right-hand symbol tree. It starts closed, is omitted on phones, and saves width and state per device.
 
-The panel marks and follows the current symbol, and refreshes after typing pauses and on file switches. It makes no requests unless it or breadcrumbs are enabled. Opening it with editing off starts the language server. If none is available, the panel says so.
+The panel tracks the cursor and refreshes after typing pauses or file switches. It makes no requests unless the panel or breadcrumbs are enabled, and opening it starts the server even in read-only mode. Press Ctrl+L to focus it from the editor, navigate with `j`, `k`, `h`, `l`, `gg`, `G`, filter with `/` or letters, press Enter to jump, and press Esc to return.
 
-Click or Enter jumps to a symbol. Ctrl+L reaches the list from the code. In the list, `j`, `k`, `h`, `l`, `gg` and `G` navigate, `/` or another letter filters, and Esc returns to the code.
-
-Breadcrumbs above the code show the path and enclosing symbols from the same server response. With editing off and no running server, they show no symbols. A symbol crumb jumps to the symbol, and a folder crumb reveals the folder in the tree. Settings, Editor or the palette disables breadcrumbs per device.
+Breadcrumbs above the editor share the same server response and show no symbols in read-only mode until a server runs. Click a symbol crumb to jump or a folder crumb to reveal it in the tree. Disable breadcrumbs per device in Settings, Editor or the palette.
 
 ## Rename, code actions and undo
 
-These actions require editing to be on:
+These actions require editing on:
 
-| Key         | Action                                             |
-| ----------- | -------------------------------------------------- |
-| Space `c r` | Rename across the project, from a box at the word  |
-| Space `c a` | List code actions, such as adding a missing import |
-| Space `c o` | Organize imports directly                          |
-| Space `c u` | Undo the latest eligible cross-file change         |
+| Key         | Action                             |
+| ----------- | ---------------------------------- |
+| Space `c r` | Rename across project              |
+| Space `c a` | Code actions, like missing imports |
+| Space `c o` | Organize imports                   |
+| Space `c u` | Undo latest cross-file change      |
 
-Actions edit the open file in place. Changes to other files save immediately through normal save checks, together with the open file unless it already had unsaved edits. An affected other file with unsaved edits blocks the action until saved.
+Actions edit the open file in place and save changes to other files immediately via normal save checks, saving the open file too unless it already had unsaved edits. Unsaved edits in another affected file block the action.
 
-After a cross-file action, the status line offers Undo as long as the open file stays unchanged. Undo restores other files' previous text with revision checks and undoes the open file's part as one ordinary edit. It names any file that changed since or has unsaved edits, and continues with the others. Tree moves use [their own undo](/docs/using/code/#trash-undo-and-path-safety).
+Status-line Undo, or Space `c u`, works while the open file stays unchanged. It restores other files via revision checks, undoes the open file as one edit, and lists skipped files. Tree moves use [their own undo](/docs/using/code/#trash-undo-and-path-safety).
 
 ## Lint diagnostics
 
-Visor runs `bun lint` for JavaScript and TypeScript after typing pauses, including unsaved edits, only when the project has `[lint]` in `bunfig.toml`, `.oxlintrc.json` or an ESLint config. Biome config doesn't count. Visor doesn't lint projects without lint settings.
+Visor runs `bun lint` for JS and TS after typing pauses, including unsaved edits, when the project has `[lint]` in `bunfig.toml`, `.oxlintrc.json`, or an ESLint config. Biome configs are ignored, and lint never runs in read-only mode.
 
-Lint marks share TypeScript's diagnostic display and include the rule name. `]d`, `[d`, Space `x x` and `gA` handle them too. Lint does not run with editing off, even if a language server has started.
-
-A project's `eslint.config.js` and lint plugins are code. Linting executes them with a limited environment containing only what they need.
+Lint diagnostics share the TypeScript display with rule names and work with `]d`, `[d`, Space `x x`, and `gA`. `eslint.config.js` and lint plugins run in a minimal environment.
 
 ## Copilot suggestions
 
-Copilot suggestions are on by default. GitHub's Copilot language server shows dim inline text after a typing pause, in insert mode when Vim is enabled. Suggestions send what you type to GitHub. The server uses an existing Copilot sign-in from `~/.config/github-copilot`, including one left by another editor.
+Copilot suggestions are on by default and show dim inline text after typing pauses, in insert mode with Vim on. Typed text goes to GitHub using an existing sign-in in `~/.config/github-copilot`.
 
-The desktop app doesn't include the server, which is about 100 MB. Download it from the Tools step of setup, or with **Download Copilot** under the switch in Settings, Editor. Visor fetches the version it was built with from npm, checks it against that release's checksum, and keeps it in `~/.config/visor/copilot-language-server`. **Remove** in Settings, Editor deletes it again; turning suggestions off leaves it in place. A checkout uses the server its own install has.
+The desktop app does not bundle the ~100 MB server. Download it during setup Tools or via **Download Copilot** in Settings, Editor. Visor fetches its pinned npm version, verifies its checksum, and installs it to `~/.config/visor/copilot-language-server`. **Remove** deletes it; turning suggestions off leaves it installed. Source checkouts use their own installed copy.
 
-- Tab accepts the whole suggestion, unless the suggestions menu is open and owns Tab.
+- Tab accepts the full suggestion unless the autocomplete menu is open.
 - Alt+→ accepts the next word.
 - Esc or cursor movement dismisses it.
 
-Settings, Keyboard changes the first two keys. **Copilot suggestions** in Settings, Editor turns it on or off per device, as **Toggle Copilot suggestions** in the palette does. The status line reports when it is signed out.
-
-Copilot runs alongside language servers, one process for each of up to two folders, and only receives indexed files. The backend starts it as Visor in the file's folder. Page requests can't change its sign-in location or settings.
+Rebind the first two keys in Settings, Keyboard. Toggle per device in Settings, Editor or via **Toggle Copilot suggestions** in the palette. The status line notes sign-out. Copilot runs up to two folder processes on indexed files only, and page requests cannot alter its sign-in path or settings.
 
 ## Server lifetime and failures
 
-With editing enabled, opening a file starts its language server on demand. With editing off, reading alone doesn't start one. Navigation, hover, symbol search or opening the symbol panel does. Once started, it follows the same lifetime rules.
+With editing on, opening a file starts its server. With editing off, only navigation, hover, symbol search, or opening the symbol panel starts one.
 
-A server stops one minute after its last file closes or after the page has been hidden for a minute. TypeScript, Rust, Python and Go can each use most of a gigabyte on a large repository, so only one of those runs at a time. Another folder, window or language takes it over.
+Servers stop 1 minute after their last file closes or the page hides. Only one heavy server for TypeScript, Rust, Python, or Go runs at a time, yielding to another folder, window, or language. Up to three lightweight servers for JSON, CSS, and HTML run alongside it.
 
-JSON, CSS and HTML keep only open files and allow up to three servers beside the larger one.
-
-If a server exits, its diagnostics and keys disappear and Language server status explains why. After three exits soon after starting, Visor waits five minutes before starting it again. Returning to a window starts the server again, subject to that failure delay.
-
-Diagnostics refresh after edits, when the window returns and every 15 seconds, so agent edits and `git pull` changes appear.
+Crashed servers clear diagnostics and keys and explain why in **Language server status**. Three rapid exits trigger a 5-minute cooldown. Diagnostics refresh on edits, window focus, and every 15 seconds so agent edits and `git pull` updates appear.

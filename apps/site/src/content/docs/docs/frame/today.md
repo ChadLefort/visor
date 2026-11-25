@@ -3,20 +3,17 @@ title: Today
 description: What needs you, the day's events, your todos and what's working, on the wall frame.
 ---
 
-A tap on the [wall frame](/docs/frame/overview/)'s photos opens Today. A new frame's Today puts Events across the top beside the weather now, with Needs you, Todos and Working under them. Move or resize them in the [Screens editor](/docs/frame/screens/), or put the same cards on any tab. A tab you arranged before keeps your arrangement.
+Tapping the [wall frame](/docs/frame/overview/)'s photos opens Today. By default it shows Events and current weather across the top, with Needs you, Todos and Working below. Rearrange or place these cards on any tab in the [Screens editor](/docs/frame/screens/).
 
 ![Today on the frame: Next up is the Enrichment standup in 24 minutes with the day as a line under it, the weather beside it, and Needs you, Todos and Working below](../../../../assets/screenshots/frame-today.webp)
 
-- **Events** come from Visor's own calendar, [Home Assistant](/docs/connect/home-assistant/)'s and [Google](/docs/connect/google/)'s, as the Calendar page reads them. With Calendar turned off in the sidebar, there are none. When the card is large enough, it shows the next event big with how soon it starts, the one after it, and the rest of the day as a line.
-- **Todos** shows every open todo: overdue ones first, oldest first, then today's and upcoming ones by due date, then those without a date in your list's order. Its box checks a todo off and back on.
-- **Working** lists what runs now, and the scheduled jobs grouped by the day they're next on. One due within the hour says how soon in the accent.
-- With nothing to show, Needs you, Events and Todos say so the way the desktop's home does.
+- **Events.** Combines Visor, [Home Assistant](/docs/connect/home-assistant/) and [Google](/docs/connect/google/) calendars (empty if Calendar is turned off in the sidebar). Larger cards highlight the next event with a countdown, the following event and a day timeline.
+- **Todos.** Lists open todos ordered by overdue (oldest first), today and upcoming by due date, then undated items in list order. Tap checkboxes to toggle completion.
+- **Working.** Lists active runs and upcoming scheduled jobs grouped by day, highlighting jobs due within the hour.
 
-With [linked instances](/docs/settings/instances/#link-instances), Needs you and Working also list what waits on you and what runs on the others, each with the instance it's on and that instance's badge.
+With [linked instances](/docs/settings/instances/#link-instances), Needs you and Working include items from linked instances tagged with their instance badge.
 
 ## What a tap can do
-
-Needs you on the frame offers the actions Visor can take for each row:
 
 | Row                                         | Actions                                    |
 | ------------------------------------------- | ------------------------------------------ |
@@ -26,20 +23,20 @@ Needs you on the frame offers the actions Visor can take for each row:
 | A due todo                                  | Mark it done, or dismiss it until tomorrow |
 | An event about to start, or a model problem | Dismiss it                                 |
 | A server down, or a disk past 90% full      | Dismiss it                                 |
-| A conversation on a linked instance         | None; answer it on that instance           |
+| A conversation on a linked instance         | None (answer it on that instance)          |
 
-If something changed in Visor since the frame drew it, the frame shows the latest instead of acting. Jira handoffs and pull requests aren't on the frame. They stay in the app.
+If state changed on Visor since the frame rendered, the frame refreshes instead of acting. Jira handoffs and pull requests stay in the Visor app.
 
 ## Details
 
-- **An event** opens as a card over Today: its time, how soon it starts, where it is, its calendar and its notes. A link in the notes shows only its site, because the frame can't open it and a meeting link can carry its password. Visor leaves out a written passcode, and any row with nothing to say. Close it, or tap outside it.
-- **A todo** opens as a card the same way, with its due day, its notes, whether it repeats and its links, and **Mark done** checks it off from there. A linked chat the frame can show opens its conversation. Other chats and tickets show their titles, and web pages show their sites, since the frame has no browser.
-- **A chat on Working or in Needs you** opens its conversation, read only: your messages and Visor's answers with their formatting (headings, bold and italics, lists, quotes, tables, inline code and code blocks), without tools or anything that looks like a secret. A report from a chat Visor handed to a [linked instance](/docs/settings/instances/#link-instances) shows in its place under that instance's name and badge, without its link to the chat there. A badge with a system's logo shows the instance's first letter. Tapping a link opens it in a window with a QR code of its address and the address under it. The frame has no browser, so scan the code with your phone to open it there. A very long address (over about 2,300 characters) shows without a code. Only chats outside every project open. Tickets, project chats, sandboxed chats and scheduled jobs don't open. **Talk about it** hands the chat to a voice satellite. See [Voice](/docs/frame/voice/#talk-about-a-chat).
-- **A chat on a linked instance** opens the same way under that instance's badge, read from that instance, which shows only what its own frame would. It has no **Talk about it**, since voice answers only this instance's chats. Answer it on that instance. Both instances need this version of Visor.
-- **A weather card** opens the full weather: now, with feels like and the day's high and low; up to six of wind, humidity, the UV index, dew point, pressure, visibility and cloud cover, those Home Assistant reports; the next 12 hours with their rain chances, sunrise and sunset; and the next 7 days.
+- **Events.** Tap to open an overlay with time, countdown, location, calendar and notes. Links show only their domain (hiding meeting URLs and passcodes).
+- **Todos.** Tap to open due date, notes, recurrence, links and **Mark done**. Linked non-project chats open directly; other chats, tickets and web pages show titles or domains.
+- **Local chats (Working or Needs you).** Non-project chats open read-only with formatted messages, stripping tools and secrets. Reports delegated to a [linked instance](/docs/settings/instances/#link-instances) appear inline under that instance's badge. Tapping a link opens a QR code for your phone (omitted for URLs over ~2,300 characters). Tickets, project chats, sandboxed chats and scheduled jobs do not open. Tap **Talk about it** to continue on a voice satellite (see [Voice](/docs/frame/voice/#talk-about-a-chat)).
+- **Linked-instance chats.** Open read-only under that instance's badge when both instances run a compatible Visor version. **Talk about it** is unavailable because voice only serves the local instance.
+- **Weather card.** Opens current conditions, feels-like, high/low, up to six Home Assistant readings (wind, humidity, UV index, dew point, pressure, visibility, cloud cover), 12-hour forecast with rain chance and sunrise/sunset, and 7-day outlook.
 
 ## Weather
 
-The Weather tab shows Home Assistant's first weather entity: the weather now on its condition's sky with its readings, the next 12 hours and the next 7 days.
+The Weather tab displays Home Assistant's first weather entity with current conditions, readings, 12-hour forecast and 7-day outlook.
 
 ![The Weather tab: 48 degrees and partly cloudy with rain likely from 6 PM, wind, humidity, UV index, dew point, pressure and visibility, the next 12 hours with their rain chances and sunrise and sunset, and 7 days of highs and lows](../../../../assets/screenshots/frame-weather.webp)

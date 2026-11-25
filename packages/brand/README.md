@@ -1,6 +1,6 @@
 # @visor/brand
 
-Visor's brand: Sentinel's pixels, the brand colours and wordmark, and every icon, banner and logo drawn from them.
+Sentinel pixel art, brand colors, the wordmark, and the icons, banners, and logos generated from them.
 
 ## Run, build and test
 
@@ -12,8 +12,8 @@ bun test packages/brand/
 
 ## Where it fits
 
-It imports only `@visor/shared` and has no React. Apps, `@visor/ui` and `@visor/cli-shared` import it. The React mark, `SentinelMark`, lives in `@visor/ui`.
+This package imports only `@visor/shared` and has no React dependency. Apps, `@visor/ui`, and `@visor/cli-shared` import it. The React component `SentinelMark` lives in `@visor/ui`.
 
 ## Docs
 
-Where each file is, changing the mark and adding an asset: [brand internals](../../docs/internal/brand.md).
+See [brand internals](../../docs/internal/brand.md) for file locations, updating the mark, and adding assets.

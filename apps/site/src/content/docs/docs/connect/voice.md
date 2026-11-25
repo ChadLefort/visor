@@ -3,86 +3,82 @@ title: Voice
 description: Install the local speech tools Visor uses to hear and speak, allow the microphone, and connect Home Assistant's voice assistants.
 ---
 
-Visor hears and speaks on your own machine. Whisper turns voice messages into text and Piper speaks replies, both through ffmpeg. Nothing goes to a cloud speech service. [Using voice](/docs/using/voice/) covers recording, listening and choosing a voice.
+Visor transcribes speech with Whisper and speaks replies with Piper through ffmpeg, all locally with no cloud speech service. [Using voice](/docs/using/voice/) covers recording, playback and picking voices.
 
 ## Install the speech tools
 
-On a checkout, `bun run setup` installs them where it can. With Homebrew, on macOS or Linux, it installs ffmpeg, whisper.cpp and uv, then Piper through uv. On Linux without Homebrew it gets ffmpeg and pipx from apt, and you build `whisper-cli` yourself from [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
+In a checkout, `bun run setup` installs what it can. With Homebrew (macOS or Linux), it installs `ffmpeg`, `whisper.cpp`, `uv` and Piper via `uv`. On Linux without Homebrew, it installs `ffmpeg` and `pipx` from apt, and you build `whisper-cli` from [whisper.cpp](https://github.com/ggml-org/whisper.cpp).
 
-To install them by hand on macOS:
+To install manually on macOS:
 
 ```sh
 brew install ffmpeg whisper-cpp uv
 uv tool install piper-tts
 ```
 
-Then save a Whisper ggml model as `whisper.bin` in `~/.config/visor/voice`, for example `ggml-base.en.bin` from [whisper.cpp's models](https://huggingface.co/ggerganov/whisper.cpp).
+Save a Whisper ggml model (such as `ggml-base.en.bin` from [whisper.cpp's models](https://huggingface.co/ggerganov/whisper.cpp)) as `~/.config/visor/voice/whisper.bin`.
 
-Open **Bot**, **Voice** to check. Until everything is there it says "Finish setting up speech" and lists what's still missing, like "ffmpeg (brew install ffmpeg)". Visor checks hearing and speaking separately, so you can have one without the other.
+Check **Bot**, **Voice** to verify setup. Hearing and speaking are checked independently, so you can enable either alone.
 
 ## Allow the microphone
 
-The desktop app asks macOS for microphone access on your first recording. If you denied it, Visor says "Visor can't use the microphone. Allow it in System Settings, Privacy & Security, Microphone." Turn Visor on there and record again.
+The desktop app requests macOS microphone permission on your first recording. If denied, enable Visor under System Settings, Privacy & Security, Microphone and try again.
 
 ## Turn on spoken replies
 
-Bot, Voice, **Listen on Visor's replies** gives every reply a Listen button, and voice messages get a spoken reply. `/voice` in a composer changes it for one conversation. **Visor speaks as** picks the voice, with **Preview**. Each voice downloads the first time Visor uses it.
+Under Bot, Voice, enable **Listen on Visor's replies** to add a Listen button to replies and speak responses to voice messages (`/voice` toggles this per chat). Pick a voice under **Visor speaks as** with **Preview**. Voices download on first use.
 
 ## Connect Home Assistant voice
 
-This lets Home Assistant's voice assistants send speech or typed Assist requests to Visor and speak its replies. It needs [Home Assistant connected](/docs/connect/home-assistant/) and [Share on this network](/docs/settings/instances/#share-on-this-network) on, so Home Assistant can reach Visor at its network name, like `visor-m3.local`. Without sharing, the card says "Voice needs Share on this network, in Settings, Instances, so Home Assistant can reach Visor."
+Home Assistant voice assistants can send spoken or typed Assist requests to Visor and speak its replies. You need [Home Assistant connected](/docs/connect/home-assistant/) and [Share on this network](/docs/settings/instances/#share-on-this-network) enabled so Home Assistant can reach Visor on your LAN (such as `visor-m3.local`).
 
-Anyone who can speak or type to that assistant reaches an ordinary, unsandboxed Visor chat, with a shell on this machine and your connected accounts. Pair it only with assistants that only people you trust can use.
+Anyone able to talk or type to that assistant gets an ordinary, unsandboxed Visor chat with a shell and your connected accounts. Pair only trusted assistants.
 
-1. In Bot, Connectors, Home Assistant, choose **Set up voice**. Visor shows a **Setup code** once. It holds Visor's address, a Home Assistant key and the certificate's fingerprint, which Home Assistant pins instead of trusting your local CA.
-2. Copy the `custom_components/visor` folder from Visor's repository, at `apps/home-assistant/custom_components/visor`, into Home Assistant's `custom_components` folder, and restart Home Assistant. From a checkout, `bun run home-assistant:copy -- <config>` does it, where `<config>` is Home Assistant's config folder (the one holding `configuration.yaml`), as a local path or `host:/path` over SSH. Run it again to update the integration.
+1. Under Bot, Connectors, Home Assistant, choose **Set up voice** to generate a one-time **Setup code** containing Visor's address, a key and the certificate fingerprint.
+2. Copy `apps/home-assistant/custom_components/visor` into Home Assistant's `custom_components` folder and restart Home Assistant. From a checkout, run `bun run home-assistant:copy -- <config>` where `<config>` is the folder containing `configuration.yaml` (local path or `host:/path` over SSH). Re-run to update.
 3. In Home Assistant, open Settings, Devices & services, **Add integration**, choose **Visor** and paste the code.
-4. Under Settings, Voice assistants, choose Visor as an assistant's conversation agent.
+4. Under Settings, Voice assistants, set Visor as the assistant's conversation agent.
 
-Each day's requests share one chat. It starts with Home Assistant, todos and the calendar ready to use, so a request doesn't wait while Visor finds them. Each request carries the time it was asked, so "what time is it" or "remind me tomorrow" needs no lookup. When a reply asks you something, the assistant keeps listening for your answer, so you don't say the wake word again. For the quickest replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
+Each day's requests share one chat preloaded with Home Assistant, todos, calendar and the request timestamp. When Visor asks a follow-up question, the assistant keeps listening without needing the wake word again. For faster replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
 
-**New setup code** replaces the old key. **Turn off voice** removes it.
+Use **New setup code** to rotate the key or **Turn off voice** to remove it.
 
 ## Theme a Voice PE's light ring
 
-A Home Assistant Voice Preview Edition can light its ring in your Visor theme. Turn on **Match the theme** under Bot, Connectors, Home Assistant, **Voice PE light ring**. Visor finds each Voice PE's LED Ring light through Home Assistant and changes no other light.
+Enable **Match the theme** under Bot, Connectors, Home Assistant, **Voice PE light ring** to match Home Assistant Voice Preview Edition rings to your Visor theme. Visor updates each Voice PE's LED Ring light on connect and on theme changes using your chosen **Brightness** and **While idle** mode (off or glowing in the accent; official firmware applies the same brightness to both, minimum 20%).
 
-Whenever Visor connects to Home Assistant, and whenever you choose or edit a theme, Visor sets each ring to the theme's accent at the **Brightness** you pick. **While idle** chooses whether the ring then stays off or glows in the accent. Off still keeps the color for the listening and thinking animations. The official firmware uses the same brightness for both, at least 20%.
-
-This works with the Voice PE's factory firmware, with a build of the official firmware from the ESPHome Device Builder, and with Visor's firmware below. The official animations take their color from the LED Ring light. They keep their own motion, and errors and the mute markers stay red. Visor finds a Voice PE by the maker and model Home Assistant lists for it. For a Device Builder build, it looks for an LED Ring light and a voice assistant on the same device. Visor sends a ring only what it's missing, so restarting Home Assistant doesn't flash it.
+This works with factory firmware, ESPHome Device Builder builds and Visor's firmware below. Official animations use the LED Ring color while keeping their own motion and red error/mute indicators. Visor sends updates only when values differ so Home Assistant restarts do not flash the ring.
 
 ### Visor's Voice PE firmware
 
-Visor's firmware for the Voice PE also moves the ring like Sentinel, in your theme's colors:
+Visor's firmware animates the Voice PE ring like Sentinel in your theme's colors while keeping all official behavior (timers, volume, headphone jack, setup and factory reset):
 
-| Voice phase | The ring                                                       |
-| ----------- | -------------------------------------------------------------- |
-| Wake        | Rises to the accent in about 180 ms                            |
-| Listening   | Breathes unevenly in the accent, every 2.6 s                   |
-| Thinking    | A 3-LED arc steps across the top half and back, 1.4 s a cycle  |
-| Speaking    | Pulses in the accent with uneven peaks, every 1.1 s            |
-| Error       | Pulses in the theme's danger color three times                 |
-| Muted       | The microphone and speaker markers in the theme's danger color |
+| Voice phase | Ring behavior                                              |
+| ----------- | ---------------------------------------------------------- |
+| Wake        | Rises to the accent in ~180 ms                             |
+| Listening   | Breathes unevenly in the accent every 2.6 s                |
+| Thinking    | 3-LED arc steps across the top half and back every 1.4 s   |
+| Speaking    | Pulses in the accent with uneven peaks every 1.1 s         |
+| Error       | Pulses three times in the theme's danger color             |
+| Muted       | Microphone and speaker markers in the theme's danger color |
 
-Everything else, like timers, volume, the headphone jack, setup and factory reset, is the official firmware's. Visor sends the whole palette to it each time it themes the ring.
+Install it from Home Assistant's ESPHome Device Builder add-on:
 
-You install it yourself from Home Assistant's ESPHome Device Builder add-on:
+1. Find the Voice PE under Discovered, choose **Take control**, name it and install the default YAML.
+2. Open **Edit** on the device YAML and note its `name`, `friendly_name` and `api` `encryption` `key`.
+3. Replace the file with [`visor-voice-pe.yaml`](https://github.com/ChadLefort/visor/blob/main/apps/home-assistant/esphome/visor-voice-pe.yaml) from `apps/home-assistant/esphome/`, restoring `name`, `friendly_name` and `api_encryption_key` under `substitutions`.
+4. Choose **Install**, **Wirelessly** (the first build takes a while).
 
-1. In the Device Builder, find the Voice PE under Discovered and choose **Take control**, then give it a name and install the YAML it offers. This keeps the official firmware but builds it on your Device Builder.
-2. Open the device's YAML (**Edit**). Note its `name`, `friendly_name` and the `api` `encryption` `key`.
-3. Replace the whole file with [`visor-voice-pe.yaml`](https://github.com/ChadLefort/visor/blob/main/apps/home-assistant/esphome/visor-voice-pe.yaml) from Visor's repository, at `apps/home-assistant/esphome/`. Under `substitutions`, put back your `name` and `friendly_name`, and set `api_encryption_key` to the key you noted.
-4. Choose **Install**, then **Wirelessly**. The first build takes a while.
+Home Assistant keeps the existing device and entities, and Visor detects the firmware via its `set_visor_palette` action.
 
-Home Assistant keeps the device and its entities. Visor finds the firmware by its `set_visor_palette` action.
-
-To go back to the official firmware, replace the YAML with the one the Device Builder made in step 1 (`packages:` pointing at `github://esphome/home-assistant-voice-pe/home-assistant-voice.yaml`) and install it wirelessly again. To return to the factory build with Nabu Casa's updates, use the [Voice PE web installer](https://esphome.github.io/home-assistant-voice-pe/) over USB.
+To revert to official firmware, restore the step 1 YAML (`packages:` pointing to `github://esphome/home-assistant-voice-pe/home-assistant-voice.yaml`) and install wirelessly. To restore factory firmware with Nabu Casa updates, use the [Voice PE web installer](https://esphome.github.io/home-assistant-voice-pe/) over USB.
 
 ## When it fails
 
-| Message                                                                 | What to do                                                                |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Visor can't hear yet: set up speech under Bot, Voice.                   | Install ffmpeg and whisper.cpp and add `whisper.bin`, as above.           |
-| Visor didn't catch any words. Try again a little closer to the mic.     | The recording was silent or too quiet.                                    |
-| Couldn't download the voice                                             | Check the network, then preview the voice again.                          |
-| The voice didn't match its published checksum, so Visor deleted it.     | Try again later. Visor only keeps a download that matches.                |
-| Turn on Share on this network first, so Home Assistant can reach Visor. | Set a password, turn on **Share on this network**, then **Set up voice**. |
+| Problem                  | What to do                                                                |
+| ------------------------ | ------------------------------------------------------------------------- |
+| Speech input unavailable | Install `ffmpeg` and `whisper.cpp`, and add `whisper.bin` as above.       |
+| No words recognized      | Recording was silent or too quiet. Speak closer to the microphone.        |
+| Voice download failed    | Check your network and preview the voice again.                           |
+| Voice checksum mismatch  | Retry later. Visor deletes downloads that fail verification.              |
+| Network sharing disabled | Set a password, turn on **Share on this network**, then **Set up voice**. |

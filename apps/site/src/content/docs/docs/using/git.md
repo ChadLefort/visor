@@ -3,77 +3,71 @@ title: 'Git: changes, history and the graph'
 description: Stage and discard changes, read a checkout's history and graph, and move branches and commits from the Git panel in Code and in chats.
 ---
 
-The Git panel shows one checkout, either a Code folder or the worktree or repository a chat works in. Visor's server reads Git and lays out the graph, and the panel draws what it sends.
+The Git panel inspects one checkout, either a Code folder, worktree, or chat repository. Visor's server reads Git and lays out the graph for the panel.
 
 ## Open it
 
-In Code on a wider screen than a phone's, the branch button in the toolbar shows or hides the panel on the right. The address keeps it, so a link to Code opens with Git showing.
+- **In Code.** On screens wider than a phone, the toolbar branch button toggles the right panel and stores its state in the URL.
+- **In a chat.** Click **Git** in the toolbar or press `Mod+G` to open the panel beside the transcript, or as a window on narrow screens, replacing View diff.
 
-In a chat with a repository, the **Git** button in the conversation's toolbar, or Mod+G, shows the panel beside the transcript. A narrow window opens Git as a window instead. It took the place of View diff.
-
-The panel has two tabs, **Changes** and **History**. The branch row at the top shows how far the branch is ahead of and behind its upstream. Pick it to see where the branch stands against its upstream and the default branch, with **Pull**, **Push** and **Rebase onto main**.
+The panel has **Changes** and **History** tabs. The top branch row shows ahead and behind counts and opens upstream and default-branch status with **Pull**, **Push**, and **Rebase onto main**.
 
 ## Changes
 
-Changes lists **Staged** and **Unstaged** files as a tree, or as one row per file with the list button. The choice is saved on this device.
+Changes lists **Staged** and **Unstaged** files as a tree or flat list, saved per device.
 
-- In the list, hovering a file shows **Stage** or **Unstage**, **Discard** and **Open**.
-- In the tree, a row's action button or a right-click opens the same choices for that file, a folder or a whole side.
-- Picking a file opens its diff in a tab, each hunk with **Stage hunk** or **Unstage hunk** and **Discard**. The tab switches between the unstaged and staged diffs.
+- Hover a list row, or right-click or use the action button in the tree, to **Stage**, **Unstage**, **Discard**, or **Open** a file, folder, or section.
+- Click a file to open its diff tab with **Stage hunk**, **Unstage hunk**, **Discard**, and an unstaged/staged toggle.
 
-Staging and unstaging run at once. Discarding asks first and says what would be lost. A new file Git has never seen goes to the Trash, so you can put it back from there.
+Staging and unstaging run at once. Discarding asks first and moves untracked files to Trash.
 
-**Ask Visor to commit** messages the chat working in the checkout, or starts one for a Code folder. The **⋯** menu has **Commit staged files**, which opens a message field, plus **Pull**, **Push**, **Rebase onto main** and **Discard all changes**.
+**Ask Visor to commit** messages the checkout's chat or starts one for Code. The `...` menu holds **Commit staged files**, **Pull**, **Push**, **Rebase onto main**, and **Discard all changes**.
 
-A chat's panel also compares **Against main** and **Against base**. Those lists are read-only; only the working tree stages. Its diffs keep review comments, viewed files and **Send review to Visor**.
+Chat panels also include read-only **Against main** and **Against base** views, keeping review comments, viewed files, and **Send review to Visor**.
 
 ### When an operation stops
 
-If a rebase, merge or cherry-pick stops on conflicts, Changes shows the conflicted files with **Continue**, **Abort** and **Ask Visor to resolve**. Continue waits until no conflicts are left.
+When a rebase, merge, or cherry-pick hits conflicts, Changes lists conflicted files with **Continue**, disabled until resolved, **Abort**, and **Ask Visor to resolve**.
 
-A rebase or a rewrite of the branch's commits won't start while tracked files have changes. Instead, its dialog offers **Stash, rebase, restore**, which stashes the changes, runs it and puts them back. If putting them back conflicts, the files show as conflicted, the stash stays in Git's stash list, and the toast still offers **Undo**.
+Rebasing or rewriting commits with modified tracked files offers **Stash, rebase, restore**. If restoring conflicts, the files show as conflicted, the stash stays in Git's stash list, and the toast offers **Undo**.
 
 ## History and the graph
 
-History shows the branch, its upstream and the default branch as a graph, with branch, remote, tag and HEAD labels on commits. Picking a commit opens it in a tab: its subject, **Copy SHA**, its line counts, a file tree and each file's diff. The subject opens the rest of the message, who wrote it and when. On a phone or a narrow pane it starts as one line, and it scrolls away with the diff.
+History graphs the current branch, its upstream, and the default branch with branch, remote, tag, and HEAD labels. Clicking a commit opens its tab with subject, **Copy SHA**, line counts, file tree, and diffs. Click the subject for the full message, author, and date.
 
-**Full graph** opens the **Graph** tab with every branch. Its toolbar has:
+**Full graph** opens the **Graph** tab for every branch:
 
-- **Search**, which finds commits by SHA (four or more characters), message, or author name or email. It hides nothing. The graph highlights each match and the field counts them. The up and down arrows step through them, loading more history until the next one shows, and Enter opens the current one.
-- The branch picker, which searches every branch, remote branch and tag, grouped under Current, Local, Remote and Tags. Checking one focuses the graph on it: its history takes the leftmost lanes and the rest fades. A branch label's menu has **Focus** and **Unfocus** too.
-- The author picker, which lists everyone who committed, with counts, and fades other authors' commits.
-- **Remotes**, which shows or hides remote branches.
+- **Search.** Matches SHA of 4+ characters, message, or author name or email. Highlights and counts matches without hiding rows; up/down arrows step through them, loading more history as needed, and Enter opens the selected commit.
+- **Branch picker.** Searches Current, Local, Remote, and Tags. Checking one focuses it in the leftmost lanes and fades the rest; branch labels also offer **Focus** and **Unfocus**.
+- **Author picker.** Lists committers with counts and fades other authors.
+- **Remotes.** Shows or hides remote branches.
 
-Each focus and author shows as a chip below the toolbar, and **Hide others** there leaves out what would fade. Hiding other authors lists their commits newest first, without lanes.
+Active focus and author chips appear below the toolbar with **Hide others**. Hiding other authors switches to a lane-free list, newest first. On iPhone, History has the same search, an **Authors** sheet, and **Focus** in branch and commit long-press menus.
 
-On iPhone, History has the same search, an **Authors** sheet, and **Focus** in the branch menu and in a commit's long-press menu.
+Lists load 200 commits at a time and render only visible rows. If a repo lacks a commit-graph, Visor builds one in the background, at most once a day per repo and one at a time. Extra lanes merge into the last lane with a count.
 
-Both lists fetch 200 commits at a time as you scroll and draw only the rows on screen. The first time either opens on a repository without a commit-graph, Visor writes one in the background, which makes later history reads faster. It writes at most one a day for each repository and one at a time, and the lists work as usual meanwhile. When a graph has more lines than the panel has lanes for, the extra lines share the last lane, and its row shows how many.
-
-With Vim on, `j` and `k` move through commits and files, Enter opens one, and the menu key opens a row's menu.
+With Vim on, `j` and `k` navigate commits and files, Enter opens one, and the menu key opens the row menu.
 
 ## Drag and drop
 
-Dragging a branch label or a commit marks it, and every label it can land on gets an outline. The label under it says what a drop would do, like "Rebase onto main". Dropping opens a menu right there with each action it offers. Choosing one shows the server's preview in the same place, with **Confirm** and **Cancel**. Esc or a click elsewhere cancels.
+Drag a branch label or commit onto a highlighted target to open its action menu and inline server preview with **Confirm** and **Cancel**, or press Esc to cancel. With the keyboard, arrow to a branch label, press Enter to pick it up, Tab to a target, and press Enter to drop.
 
-From the keyboard, move to a branch label with the arrow keys and press Enter to pick it up, Tab to a label to drop it on, and press Enter again.
-
-| Drag                                    | Onto                   | Offers                                                            |
-| --------------------------------------- | ---------------------- | ----------------------------------------------------------------- |
-| A branch label                          | Another branch label   | Merge or Fast-forward, and Rebase onto for the checked-out branch |
-| A commit                                | A branch label         | Cherry-pick                                                       |
-| One of the checked-out branch's commits | Above or below another | Reorder                                                           |
-| One of the checked-out branch's commits | Another of its commits | Squash or Fix up                                                  |
-| A branch label                          | A remote branch label  | Push to that remote                                               |
+| Drag                        | Onto                   | Offers                                                     |
+| --------------------------- | ---------------------- | ---------------------------------------------------------- |
+| A branch label              | Another branch label   | Merge, Fast-forward, or Rebase onto for checked-out branch |
+| A commit                    | A branch label         | Cherry-pick                                                |
+| A checked-out branch commit | Above or below another | Reorder                                                    |
+| A checked-out branch commit | Another of its commits | Squash or Fix up                                           |
+| A branch label              | A remote branch label  | Push to that remote                                        |
 
 ## Menus
 
-Right-click a commit to open its menu. On a phone, press and hold it; with Vim on, use the menu key. The menu can open the commit, check it out, start a branch there, merge it into the checked-out branch or rebase that branch onto it, cherry-pick or revert it, reset the branch to it (soft, mixed or hard) and copy its SHA. A branch label's menu checks it out, starts a branch, focuses on it, merges, rebases, pushes or deletes it.
+Right-click a commit, long-press on phone, or press the menu key with Vim to open it, check it out, start a branch, merge, rebase onto it, cherry-pick, revert, reset soft, mixed, or hard, or copy its SHA. A branch label's menu checks it out, starts a branch, focuses, merges, rebases, pushes, or deletes it.
 
-Each one previews where you opened it before it runs. A hard reset's preview says which uncommitted changes Undo can't bring back.
+Each action previews inline first. Hard reset previews list uncommitted changes Undo cannot restore.
 
 ## Confirm and undo
 
-Every action except staging, unstaging and committing shows the server's summary first, such as "Rebase TEST-431 (3 commits) onto main", with what it carries, what it would lose and where it would stop. When an action can't run, like a pull whose branches have both moved on, the dialog offers the server's alternatives instead.
+Every action except staging, unstaging, and committing previews the server summary first, showing what moves, what could be lost, and where it stops, plus alternatives when blocked.
 
-If an agent is working in the checkout, Visor asks before running anyway. An action that moves history shows **Undo** in its toast.
+Visor asks before acting when an agent is working in the checkout. Actions that rewrite or move history show **Undo** in their toast.

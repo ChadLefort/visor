@@ -1,59 +1,59 @@
 # Improvements and feature cleanup
 
-What's still open. Done work comes off this list; Git history keeps it.
+Open items only. Remove finished work; Git history tracks it.
 
 ## Needs a physical iPhone
 
-- **Agent diff lag.** Long agent diffs may still lag near the bottom. Check on a real device.
-- **Native paste in an empty conversation input.** Unknown whether the native menu reliably appears there. Don't add timing hacks or a fake menu.
+- **Agent diff lag.** Long diffs may still lag near the bottom; verify on hardware.
+- **Native paste in an empty conversation input.** Verify whether the native paste menu reliably opens. Do not add timing hacks or a custom menu.
 
 ## Small fixes
 
-- **PR comment identity.** A comment once showed no username or avatar. Tests cover the posting path, but the live symptom never reproduced. Recheck on a real PR.
-- **Usage's Refresh stands alone on a phone**, since phones hide the heading. Move it into the top card's heading there.
-- **Bot's crons filter clips its placeholder at 360 wide** ("Filter cro"). Shorten it or make Show crons icon-only.
-- **Usage has no phone baseline.** The demo's percentages drift with the clock and reorder the limits (`apps/app/src/demo/models.ts`).
+- **PR comment identity.** One comment appeared without username or avatar. Posting tests pass, but the live bug didn't reproduce; recheck on a real PR.
+- **Usage Refresh on phones.** Phones hide the page heading, leaving Refresh orphaned; move it into the top card heading.
+- **Bot crons filter at 360 px.** Placeholder clips ("Filter cro"); shorten it or make Show crons icon-only.
+- **Usage phone baseline.** Demo percentages drift with the clock and reorder limits (`apps/app/src/demo/models.ts`).
 
 ## Performance
 
-Prove every fix with `bun run bench --compare` against the baseline.
+Verify every change with `bun run bench --compare` against the baseline.
 
-- **`/development/$key`** has the most blocking time (about 25 ms) and about 2,000 DOM nodes. The profile is React's first render of a dense page, and the composer's editor forces an early layout as it mounts.
-- **Memory.** Pages grow about 5.5 MB per ten router rounds, mostly V8 code plus about 150 KB of app objects with `create`/`update`/`reconfigure` closures, likely an editor or overlay. Leads:
-  - Bundle react-aria, react-stately and react-aria-components into the SSR build (`ssr.noExternal`); they load as about 1,300 modules.
-  - better-auth (about 26 MB) and typebox, still used by pi-ai and pi-coding-agent, load at startup.
-  - An idle timeout for language servers while the editor stays open.
+- **`/development/$key`.** Highest blocking time (~25 ms) and ~2,000 DOM nodes, driven by React's initial render and the composer editor forcing early layout on mount.
+- **Memory.** Pages grow ~5.5 MB per 10 router rounds, mostly V8 code plus ~150 KB of app objects retaining `create`/`update`/`reconfigure` closures (likely an editor or overlay). Leads:
+  - Bundle `react-aria`, `react-stately`, and `react-aria-components` into SSR (`ssr.noExternal`); they currently load ~1,300 modules.
+  - `better-auth` (~26 MB) and `typebox` (used by `pi-ai` and `pi-coding-agent`) load eagerly at startup.
+  - Add an idle timeout for language servers while the editor stays open.
 
 ## Later features
 
-Agree on scope before starting each one.
+Agree on scope before starting.
 
-- **Git staging and conflict polish.** Stage single hunks, and run a conflict's Continue and "Ask Visor to resolve" end to end. Visor isn't meant to be a full Git client, so only if it earns its place.
-- **"Against a commit" on a detached HEAD.** The phone's commit picker lists HEAD with main and its upstream, since the server's focus only takes named refs.
+- **Git staging and conflict polish.** Single-hunk staging and end-to-end verification of conflict Continue and "Ask Visor to resolve", only if warranted (Visor is not a full Git client).
+- **"Against a commit" on detached HEAD.** The phone commit picker lists HEAD alongside `main` and upstream because server focus accepts only named refs.
 
 ### Agent VMs: Boxery and DevVM
 
-[Agent VMs with Boxery](experiments/boxery.md): not for coding isolation. Boxery fits parallel desktop work, on a Mac with room for a VM. Try it when a real task needs a GUI the Chrome tools can't drive.
+See [Agent VMs with Boxery](experiments/boxery.md). Not for coding isolation; evaluate Boxery for parallel desktop work on a Mac with headroom when Chrome tools aren't enough.
 
 ### Proactive agents
 
-Builds on crons and conversations. The pause switch and daily spend cap already cover crons and the heartbeat.
+Extends crons and conversations under the existing pause switch and daily spend cap:
 
-- Per-cron memory carried between its chats.
-- A per-item "Let an agent handle it" option on todos and events, with a setting for the default. Nothing runs on items not opted in.
-- A triage cron starts a conversation for each opted-in todo it can move. Agents prepare and report in Needs you; finishing needs the owner's OK unless the item allows "Finish it if you can".
-- Events can prepare ahead through the event-linked agent.
+- Per-cron memory persisted across chats.
+- Opt-in "Let an agent handle it" flag on todos and events, with a default setting. Unopted items never trigger agents.
+- A triage cron starts a conversation per opted-in todo, reporting to Needs you and requiring owner approval to finish unless "Finish it if you can" is enabled.
+- Events prepare ahead through their linked agent.
 
-Todos never start themselves; that would break the [product contract](north-star.md).
+Todos never self-start; that violates the [product contract](north-star.md).
 
 ### iPhone widgets, controls and Shortcuts
 
-Drawn on the [Visor iOS canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf#artboard-Widgets).
+Designed on the [Visor iOS canvas](https://claude.ai/artifact/Pegyn9nkfvQ1RM5TEmgawf#artboard-Widgets):
 
-- **Interactive widgets.** Needs you with Approve (behind Face ID) and Answer, a run with its stage ring, and Ask Visor.
-- **More controls.** a Needs you count and New chat.
-- **Shortcuts.** Siri intents' results handed to the next action, and parameter summaries.
+- **Interactive widgets.** Needs you with Face ID Approve and Answer, active run with stage ring, and Ask Visor.
+- **More controls.** Needs you count and New chat.
+- **Shortcuts.** Pass Siri intent results to subsequent actions, plus parameter summaries.
 
 ## Explorations
 
-**Bun AOT.** `bun build --compile --aot` isn't in Bun 1.4.5. It speeds typed code only, and most of the backend's heap is untyped library code. It helps the download only if its executable becomes the app's one Bun, which needs Electrobun to accept a custom runtime. Revisit once it's stable.
+- **Bun AOT.** `bun build --compile --aot` is absent in Bun 1.4.5, accelerates typed code only (most backend heap is untyped library code), and saves download size only if Electrobun accepts a custom Bun runtime. Revisit once stable.

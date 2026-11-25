@@ -1,93 +1,89 @@
 # @visor/ui
 
-Shared controls, overlays, keys, Vim, themes and styles. It uses [React Aria Components](https://react-spectrum.adobe.com/react-aria/components.html) and the tokens in [`DESIGN.md`](../../DESIGN.md), and may import only `@visor/brand`, `@visor/shared` and npm packages.
+Shared controls, overlays, keybindings, Vim navigation, themes, and styles built on [React Aria Components](https://react-spectrum.adobe.com/react-aria/components.html) and [`DESIGN.md`](../../DESIGN.md) tokens. May import only `@visor/brand`, `@visor/shared`, and npm packages.
 
 ## Rules
 
-- A component belongs here only when several features need it, and it must not depend on tickets, conversations or the dashboard.
-- Import each file by its own path, like `@visor/ui/controls` or `@visor/ui/commands/registry`. Add a path to `package.json`'s `exports` only when another package imports it.
-- Use color tokens, never hex. Global styles and fonts live in `packages/ui/src/assets/`; feature CSS stays with its feature.
-- `api.ts` has `call` for a feature's Hono client, and `request` and `post`, which check answers with a schema.
-- Commands go in `commands/registry.ts`, which the palette, leader keys and which-key all read.
+- Add a component here only when multiple features need it, with zero dependency on tickets, conversations, or dashboard state.
+- Import modules by subpath (`@visor/ui/controls`, `@visor/ui/commands/registry`); expose paths in `package.json` `exports` only for cross-package consumers.
+- Use design tokens, never raw hex colors. Global styles and fonts live in `packages/ui/src/assets/`; feature CSS stays with its feature.
+- `api.ts` exports `call` for feature Hono clients, plus schema-validated `request` and `post`.
+- Register commands in `commands/registry.ts` so the palette, leader keys, and which-key share one source.
 
 ## Forms
 
-Use TanStack Form with React Aria fields and the [draft helpers](../../packages/ui/src/form.ts).
+Build forms with TanStack Form, React Aria fields, and [`packages/ui/src/form.ts`](../../packages/ui/src/form.ts):
 
-- Bind controls through `form.Field` with `field.state.value` and `field.handleChange`. Other render-time reads use `useSelector(form.store, ...)`, not `form.state`.
-- Spread `draftForm(defaults, check)` into `useForm` when a draft must pass a check. Shared rules go in that check so `canSubmit` is right on first render.
-- Submit with `onDraftSubmit` or `submitDraft`, and reset with `resetDraft` so validation resets too.
-- Await `mutateAsync` in `onSubmit`, disable fields while submitting, and keep the draft on failure. A refused save raises an error toast with the reason. `ErrorNotice` is for problems with the draft itself and errors inside a dialog.
-- Keep React Aria validation and `FieldError`. Pass server field errors to `Form.validationErrors` by field `name`.
-- In Settings, a switch or a small pick saves at once through `useSettingChanges` (`apps/app/src/web/settings/setting-changes.ts`), which rolls back with a toast if refused. Anything typed or edited as a set stays in the draft and the Save bar. Jira intake confirms before it turns on, since it starts agents by itself.
-- Defaults follow their source until the first edit. Copy them into state only when the draft must keep its first defaults.
+- Bind fields with `form.Field` (`field.state.value`, `field.handleChange`) and read other render state via `useSelector(form.store, ...)`, never `form.state`.
+- Spread `draftForm(defaults, check)` into `useForm` so shared validation computes `canSubmit` on first render.
+- Submit via `onDraftSubmit` or `submitDraft`; reset via `resetDraft` so validation clears too.
+- Await `mutateAsync` in `onSubmit`, disable inputs while submitting, and preserve the draft on error. Show refused saves in an error toast; reserve `ErrorNotice` for draft-level or dialog errors.
+- Keep React Aria validation and `FieldError`, mapping server field errors to `Form.validationErrors` by field `name`.
+- In Settings, toggles and single picks save immediately via `useSettingChanges` (`apps/app/src/web/settings/setting-changes.ts`, rolling back with a toast on error). Text inputs and grouped edits stay in drafts with the Save bar. Jira intake requires confirmation because it auto-starts agents.
+- Let defaults track their source until first edit; snapshot them into state only when initial defaults must stick.
 
 ## Toasts
 
-Raise one with `toast` from [`toast.ts`](../../packages/ui/src/toast.ts). The app root mounts `Toasts` once, so a toast outlives its component.
+Call `toast` from [`toast.ts`](../../packages/ui/src/toast.ts). The app root mounts `Toasts` once so notifications survive unmounts:
 
-- Kinds are `show`, `success`, `info`, `warning` and `error`; warnings and errors stay until closed.
-- Text is plain. Pass `error` to show a failure through `errorText`, or `detail` for your own words. At most one action; `retry` is shorthand for Try again.
-- Repeating the same plain toast refreshes it. A toast with an action never merges, so each Undo keeps its row; pass `id` to refresh one on purpose.
-- Three show at once, and timers pause on hover, focus or a hidden page. F6 reaches the region. It sits above popovers and dialogs, and `--toast-inset-top` keeps it below the top bar.
-- `useOptimisticChanges` takes `failed`, like `move PROJ-1 to Done`, and rolls back a refused change with "Couldn't move PROJ-1 to Done". `retry: true` adds Try again, for changes that are safe to repeat.
+- Supports `show`, `success`, `info`, `warning`, and `error` (warnings and errors persist until dismissed).
+- Plain text only. Pass `error` (formatted via `errorText`) or `detail`, and at most one action (`retry` adds "Try again").
+- Duplicate plain toasts refresh in place; toasts with actions never auto-merge so Undo rows stay distinct (pass `id` to update explicitly).
+- Up to 3 display at once, pausing timers on hover, focus, or hidden tabs. `F6` focuses the region, which sits above popovers/dialogs below `--toast-inset-top`.
+- `useOptimisticChanges` takes a `failed` phrase (e.g. `move PROJ-1 to Done`), rolling back with "Couldn't move PROJ-1 to Done" and optionally adding `retry: true` for idempotent actions.
 
 ## Client state and persistence
 
-- TanStack Query holds server data and Router search params hold linkable state. Client state uses one Zustand store per feature, with per-item values in a map. Use plain `createStore` when state also lives outside React.
-- Persist through [`persistedStore`](../../packages/ui/src/state/persisted.ts). Never touch browser storage directly or use session storage.
-- Keys are `visor:<feature>:<name>`. Validate stored data in `accept`; a value that fails gives the defaults, so a shape change needs no migration.
-- Local storage is for first-paint preferences, `storage: 'indexeddb'` for large or growing data.
-- Read with selectors (`useStore(store, state => state.x)`) or `subscribeTo`. Read through `latest(store)` before computing an update from a stored value, so a cross-window update isn't lost.
-- Changing a key must not reset preferences. Carry values over, mark the carry-over code, and remove it once every install has migrated.
-- Head scripts that run before modules read stores through `storedStateScript`. The review-baseline IndexedDB store is the only other direct storage. Don't build custom listener sets or `useSyncExternalStore` containers.
-- A skeleton whose rows vary in height draws the shape the page last showed: `useRememberHeights` and `useRememberedHeights` in [`remembered-heights.ts`](../../apps/app/src/web/shared/remembered-heights.ts). Pass the list only once its rows are real. Richer shapes keep a store beside their feature, like `runs/run-shape.ts`. The bench's [layout shift](bench.md#layout-shift) group measures these.
+- TanStack Query owns server data, Router search params own linkable state, and each feature uses one Zustand store (with maps for per-item data, or plain `createStore` when read outside React).
+- Persist only via [`persistedStore`](../../packages/ui/src/state/persisted.ts) (never raw browser storage or `sessionStorage`). Use keys shaped `visor:<feature>:<name>` and validate in `accept` so invalid or outdated shapes fall back to defaults without migrations.
+- Use local storage for first-paint preferences and `storage: 'indexeddb'` for large or growing data.
+- Read with selectors (`useStore(store, state => state.x)`) or `subscribeTo`, calling `latest(store)` before deriving updates from stored values so cross-window writes aren't lost.
+- When renaming a storage key, carry over old values, mark the migration code, and remove it once installs migrate.
+- Pre-module head scripts read stores through `storedStateScript` (the review-baseline IndexedDB store is the sole direct-storage exception). Avoid custom listener sets or `useSyncExternalStore` wrappers.
+- Variable-height skeletons reuse last rendered heights via `useRememberHeights` / `useRememberedHeights` ([`remembered-heights.ts`](../../apps/app/src/web/shared/remembered-heights.ts), passed only real rows) or a feature store like `runs/run-shape.ts`, verified by [layout shift](bench.md#layout-shift).
 
 ## Keyboard navigation
 
-Editable bindings live in [the shared keymap](../../packages/shared/src/keybindings.ts). Match keys through `keys/keymap.ts`, not `event.key`.
+Editable shortcuts live in [the shared keymap](../../packages/shared/src/keybindings.ts). Match keys via `keys/keymap.ts`, never `event.key`.
 
 ### How Vim finds panes
 
-With Vim on, one capture-phase handler (`apps/app/src/web/vim/useVimNavigation.ts`) reads every key nobody else claimed. `packages/ui/src/vim` finds panes from page structure:
+When Vim is enabled, a single capture-phase listener (`apps/app/src/web/vim/useVimNavigation.ts`) intercepts unclaimed keys, and `packages/ui/src/vim` detects panes from DOM structure:
 
-- Always: `aside`, `#main-content` and `data-vim-pane`.
-- By structure: `main`, `nav`, `header`, `footer`, `[role="toolbar"]`, `[role="region"]`, and a `section` or `article` with an `h1` to `h3` or `aria-labelledby`.
-- In a dialog: standalone tab lists, listboxes, grids and trees. An open dialog's panes are the only ones.
-- A dialog marked `data-vim-window`, like the Git window, is a window of its own: its panes dim as the page's do, and it takes the leader keys and which-key.
-- Never inside a marked pane, `data-vim-list`, control, scroll or scope view, widget, `article` or `li`.
+- **Always panes.** `aside`, `#main-content`, and `[data-vim-pane]`.
+- **Structural panes.** `main`, `nav`, `header`, `footer`, `[role="toolbar"]`, `[role="region"]`, and `section`/`article` with `h1`-`h3` or `aria-labelledby`.
+- **Dialogs.** Only an open dialog's panes (including standalone tab lists, listboxes, grids, and trees) are active. Dialogs marked `data-vim-window` (like Git) act as full windows with pane dimming, leader keys, and which-key.
+- **Exclusions.** Never inside a marked pane, `data-vim-list`, control, scroll/scope view, widget, `article`, or `li`.
 
-Moves start in the innermost pane holding focus. A pane that holds others is their frame and lands only on its own content. Menus and listboxes in non-modal popovers keep every key.
+Navigation starts from the innermost focused pane; container panes land only on their direct content. Non-modal popover menus and listboxes keep all keys.
 
 ### Keys
 
-- `Ctrl+H/J/K/L` move to the nearest pane by layout, even one scrolled off screen, and land where focus last was or on `data-vim-pane-focus`. A pane in parts is as near as its nearest part.
-- `Space w` and a letter jump to an area registered with `usePaneJump` (`apps/app/src/web/vim/usePaneJump.ts`); Code keeps `Space w` for its splits, apart from `Space w g` for Git. A command the jump `replaces` can show a hidden area first and call `jumpOnceShown`, and the jump lands once the area mounts. The landed pane is marked `data-vim-landed` and the rest dims until the next input (`liftPane` in `packages/ui/src/vim/regions.ts`).
-- Inside a pane, `j`/`k` move through rows, `h`/`l` through controls, `gg`/`G` to the ends and `{`/`}` between sections. Enter presses. Space starts the leader on buttons, links, tabs and rows, and keeps its meaning on checkboxes, switches, radios, sliders and options. `H`/`L` switch tabs, or go back and forward when there are none.
-- Vim text boxes and one-line fields take pane keys in normal mode. A picker prompt keeps `Ctrl+J`/`Ctrl+K` for its results unless it's a pane of its own. A focused `data-vim-scope` view gets every key but the pane keys.
-- The shared `Input` gives one-line fields picker-style Vim through `useTextFieldVim`. Esc or `insert.leave` (`jj` by default) enters normal mode and sets `data-vim="normal"`. Fields where Esc closes something (in a dialog or popover, a combo box, a scope view) skip it. Pass `vim={false}` when keys mean something else.
+- `Ctrl+H/J/K/L` jump to the nearest pane (including off-screen or multi-part panes), landing on last focus or `data-vim-pane-focus`.
+- `Space w <key>` jumps to regions registered with `usePaneJump` (`apps/app/src/web/vim/usePaneJump.ts`; Code reserves `Space w` for splits except `Space w g` for Git). Commands using `replaces` can reveal hidden areas and call `jumpOnceShown`. The landed pane gets `data-vim-landed` and dims siblings until next input (`liftPane` in `packages/ui/src/vim/regions.ts`).
+- Inside a pane, `j`/`k` step rows, `h`/`l` step controls, `gg`/`G` jump ends, `{`/`}` jump sections, `Enter` activates, `H`/`L` switch tabs (or history), and `Space` opens the leader on buttons/links/tabs/rows while keeping native behavior on checkboxes, switches, radios, sliders, and options.
+- Normal-mode text inputs accept pane keys. Picker prompts keep `Ctrl+J`/`Ctrl+K` for results unless marked as their own pane; `data-vim-scope` views keep all keys except pane jumps.
+- Shared `Input` enables picker-style Vim via `useTextFieldVim` (`Esc` or `insert.leave`, default `jj`, sets `data-vim="normal"`), skipping fields where `Esc` closes a dialog, popover, combo box, or scope view. Pass `vim={false}` to disable.
 
 ### Overrides
 
-Use these only when structure can't say it:
+Use only when semantic markup isn't enough:
 
-- `data-vim-pane` makes a pane; a name merges parts into one (`data-vim-pane="run-header"`); `"off"` folds an area into its parent.
-- `data-vim-controls` makes a pane's controls a row for `h` and `l`.
-- `data-vim-pane-focus` is the landing spot.
-- `data-vim-list` and `data-vim-item` mark rows; `data-vim-list="controls"` makes a list's controls its rows. Grids, listboxes, trees and menus count without marking.
-- `data-vim-stop` marks a control between rows, like Show more; `data-vim-section` a section's heading toggle. Leave icon buttons in rows unmarked.
-- `data-vim-columns` and `data-vim-column` mark lanes; `data-vim-tabs` marks links or buttons that act as tabs.
-- `data-vim-scroll` marks a view that scrolls itself; `data-vim-scope` a view that owns all its keys, like the editor. `data-vim-scope="off"` returns an area inside one to the page's keys, like Git beside Code.
+- `data-vim-pane` creates a pane (a shared value like `data-vim-pane="run-header"` merges parts; `"off"` folds into parent).
+- `data-vim-controls` groups controls into an `h`/`l` row; `data-vim-pane-focus` sets the landing target.
+- `data-vim-list` and `data-vim-item` mark rows (`data-vim-list="controls"` treats controls as rows; grids, listboxes, trees, and menus work automatically).
+- `data-vim-stop` marks controls between rows (e.g. Show more); `data-vim-section` marks section toggles (leave row icon buttons unmarked).
+- `data-vim-columns` / `data-vim-column` mark lanes; `data-vim-tabs` marks tab-like buttons or links.
+- `data-vim-scroll` marks self-scrolling views; `data-vim-scope` owns all keys (like the editor), with `data-vim-scope="off"` re-enabling page keys inside a scope (like Git beside Code).
 
 ### New pages and sections
 
-- Use `header`, `nav`, `aside` and `footer` for what they are, and give sections a heading or `aria-labelledby`.
-- Build from shared pieces that carry their markup, like `FilterBar`, `BoardColumn`, `FeedComposer` and React Aria tab lists.
-- Add a browser test with Vim on that `Ctrl+J`/`Ctrl+K` reach each area and `j`/`k` move through its rows.
+- Use semantic `header`, `nav`, `aside`, `footer`, and titled/labelled `section` elements, composing shared components like `FilterBar`, `BoardColumn`, `FeedComposer`, and React Aria tab lists.
+- Add a browser test with Vim enabled verifying `Ctrl+J`/`Ctrl+K` reach every pane and `j`/`k` step rows.
 
 ## Phone layout
 
-- A bar pinned to the bottom of a phone layout spreads `PINNED_BAR` (`apps/app/src/web/shared/layout/pinned-bar.ts`). While the keyboard is up for a field outside it, the bar hides but stays mounted, so code that focuses into a bar calls `showPinnedBar` first.
-- Phone composer chips show while it's in use (`data-typing`). Focus can't hold them, because iOS doesn't focus a tapped button, and they only hide, so the model picker stays mounted.
+- Bottom-pinned phone bars spread `PINNED_BAR` (`apps/app/src/web/shared/layout/pinned-bar.ts`). When the keyboard opens for an outside field, the bar hides without unmounting, so focus callers must invoke `showPinnedBar` first.
+- Phone composer chips toggle via `data-typing` (hiding instead of unmounting so the model picker stays mounted) because iOS doesn't move focus to tapped buttons.
 
 See [the monorepo guide](monorepo.md) for the package map.

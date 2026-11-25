@@ -1,125 +1,125 @@
 # Managed commands
 
-`visor managed <command>` prepares worktrees and runs dev servers for Visor. Each call reads one JSON object on stdin and, except for `exec`, writes one JSON line: `{"ok":true,"result":...}`, or `{"ok":false,"error":"..."}` with exit 1. `exec` streams the child's output and returns its exit code.
+`visor managed <command>` prepares worktrees and runs dev servers for Visor. Each command reads one JSON object on stdin and writes one JSON line (`{"ok":true,"result":...}` or `{"ok":false,"error":"..."}` with exit 1), except `exec`, which streams child output and returns its exit code.
 
-Every request names its repository, `sourceRepo` for `provider`, `services`, `prepare` and `doctor` and `workspace` for the rest. visor picks the provider, never the app: the providers that claim repositories, tried in order, then `generic`. This repository's visor has only `generic`; a [visor of your own](../../packages/cli-shared/README.md#building-your-own-visor) can add more. Other things a CLI can do are its [capabilities](cli.md#capabilities).
+Every request identifies a repo via `sourceRepo` (`provider`, `services`, `prepare`, `doctor`) or `workspace` (all others). The CLI selects the provider by trying repo-claiming providers in order before falling back to `generic`. This repo ships only `generic`; [custom visors](../../packages/cli-shared/README.md#building-your-own-visor) can add more. See [capabilities](cli.md#capabilities) for other CLI features.
 
 ## Commands
 
-Paths are absolute POSIX paths, and managed worktrees run on macOS and Linux. The [shared schemas](#source-and-builds) hold every field.
+All paths are absolute POSIX paths, running on macOS and Linux. Full field definitions live in [shared schemas](#source-and-builds).
 
 | Command    | Input                                                         | Result                                                           |
 | ---------- | ------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `provider` | `{sourceRepo}`                                                | `{id, generic}`                                                  |
-| `doctor`   | `{sourceRepo}`                                                | `{ok, problems}`, the repository against the container plan      |
+| `doctor`   | `{sourceRepo}`                                                | `{ok, problems}` against container plan                          |
 | `services` | `{sourceRepo}`                                                | `[{id, kind, dependencies, setupFiles}]`                         |
 | `prepare`  | `{sourceRepo, root, name, branch, setupFiles?, host?, mode?}` | `{workspace, branch, baseCommit, created?, copied?, installed?}` |
 | `start`    | `{workspace, services, portRange?, host?, mode?}`             | `{services: [{service, port, origin}], container?, notes?}`      |
-| `restart`  | `{workspace, services?}`                                      | The restarted services, host only                                |
+| `restart`  | `{workspace, services?}`                                      | Restarted services (host only)                                   |
 | `phone`    | `{workspace, service}`                                        | `{service, port, urls}`                                          |
 | `status`   | `{workspace}`                                                 | `{running, services, phone?, container?}`                        |
 | `stop`     | `{workspace}`                                                 | `{stopped}`                                                      |
 | `remove`   | `{workspace}`                                                 | `{removed: true}`                                                |
-| `exec`     | `{workspace, argv, cwd?}`                                     | Raw output and the child's exit code                             |
+| `exec`     | `{workspace, argv, cwd?}`                                     | Raw output and child exit code                                   |
 
-- `portRange` defaults to 3000-3999 on the host. Omit it for containers.
-- An endpoint keeps the real listening `port` even when `origin` is a proxy URL.
+- `portRange` defaults to 3000-3999 on the host and is omitted for containers.
+- Endpoints report the real listening `port` even when `origin` is a proxy URL.
 
 ## Files visor keeps
 
-All in the worktree's Git directory (`git rev-parse --absolute-git-dir`), never its source tree:
+Per-worktree state lives in the worktree Git dir (`git rev-parse --absolute-git-dir`), never the source tree:
 
-- `managed.json`, the services, ports and phone servers
+- `managed.json` for services, ports, and phone servers
 - `managed-<service>.log` and `managed-phone-<service>.log`
-- `managed-routing.json`, the saved host and source repository name
-- `managed-container.json`, the container's Compose project
+- `managed-routing.json` for saved host and source repo name
+- `managed-container.json` for the Compose project
 - `managed-compose.json` and the generic provider's fallback `devcontainer.json`
-- `managed-container.log`, a failed infrastructure or install command's output, with secrets dropped
+- `managed-container.log` for failed infra/install output (secrets stripped)
 
-Machine-wide, under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`): `managed-ports.json`, the port leases under a file lock, and `managed-proxy/`, the proxy's routes. Every visor must share the same config home. When moving an installation, keep the leases and recreate the proxy with its new bind mount.
+Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`) in `managed-ports.json` (locked port leases) and `managed-proxy/` (proxy routes). All visors share this config home; when moving an install, keep leases and recreate the proxy with the new bind mount.
 
 ## Host worktrees
 
-- `prepare` makes `root/name` on `branch` from local `main` or `master` without fetching, or reuses a worktree already on that branch. It copies setup files that exist in the source and are missing from the worktree, never replacing local edits, then installs with the lockfile's package manager unless `node_modules` is there.
-- `start` adds dependencies, reserves ports and launches each service in its own process group with `PORT` set. It waits up to three minutes for every port. The same running set returns its existing endpoints. If one exits first, it stops the rest and returns the end of its log.
-- `stop` and `remove` send SIGTERM to the recorded process groups, then SIGKILL after ten seconds, and release their ports, phone servers included.
-- A folder that's gone or isn't a Git worktree: `stop`, `remove` and `status` say nothing runs there, and the other commands refuse it by name.
-- Visor owns ticket and worktree associations, backend recovery and stop timing. The CLI owns its processes and resources.
+- `prepare` creates `root/name` on `branch` from local `main` or `master` (no fetch) or reuses an existing worktree on that branch. It copies missing setup files without overwriting local edits and installs via the lockfile's package manager unless `node_modules` exists.
+- `start` adds dependencies, leases ports, starts each service in its own process group with `PORT`, and waits up to 3 minutes for all ports. Starting the same running set returns existing endpoints; if one exits early, the rest stop and its log tail is returned.
+- `stop` and `remove` send SIGTERM to recorded process groups, SIGKILL after 10 s, and release ports (including phone servers).
+- For missing or non-worktree folders, `stop`, `remove`, and `status` report nothing running; other commands error by name.
+- Visor owns ticket associations, backend recovery, and stop timing. The CLI owns processes and resources.
 
 ### Managed service recovery
 
-- Call `prepare_workspace` once. Calling it again can restart services and reassign their ports.
-- Its report gives the checkout-built or bundled CLI path as a JSON string. Quote it for the shell, and never substitute one from PATH.
-- After preparation, agents may inspect, start, stop and restart **only this workspace's managed host services** without asking. Creating or removing worktrees isn't part of that.
-- Check readiness with `managed status` and `{ "workspace": "/absolute/path" }`, and read the logs in the Git directory.
-- `managed restart` with `{ "workspace": "...", "services": ["api"] }` restarts only those recorded services, without their dependencies; omit `services` for all. It keeps the environment, ports and URLs. `stop` then `start` may assign new ports, and `stop` affects every recorded service.
-- Restart fails, without signalling anyone, when a stopped service's port is still taken two seconds later. It never touches `visor-managed-proxy`.
-- Restart a service after changing its API source, migrations or env files. Dev servers may not reload them.
-- Never kill arbitrary ports or another workspace's services unless the owner asks. Report port conflicts instead, and keep managed env files intact.
-- Restart is host only. In a container workspace, Visor runs `managed status`, `start` and `stop` on the host when each is its own bash call, so recover with stop then start.
+- Call `prepare_workspace` once; calling it again may restart services and reassign ports.
+- Always invoke the checkout or bundled CLI path returned by `prepare_workspace` (quoted for the shell), never a binary on PATH.
+- After prep, agents may inspect, start, stop, and restart **only this workspace's managed host services** without asking (never create or remove worktrees).
+- Check health with `managed status` (`{"workspace": "/absolute/path"}`) and inspect logs in the Git dir.
+- `managed restart` (`{"workspace": "...", "services": ["api"]}`) restarts only those recorded services without dependencies (omit `services` for all), keeping env, ports, and URLs. `stop` plus `start` affects all services and may reassign ports.
+- Restart fails without killing anything if a stopped service's port stays occupied after 2 s, and never touches `visor-managed-proxy`.
+- Restart services after editing API code, migrations, or env files since dev servers may not reload them.
+- Never kill arbitrary ports or other workspaces' services; report port conflicts and leave managed env files untouched.
+- Restart is host-only. In container workspaces, recover with separate `managed stop` and `managed start` bash calls (which Visor runs on the host).
 
 ## Phone mode
 
-- A provider can serve a host client to a phone through its `phone` hook, and lists the `phone` capability. The generic provider has none and refuses. Containers refuse with "Phone mode isn't available for dev container worktrees yet."
-- The phone server binds `0.0.0.0` on a port in 3100-3199 from the same leases, with a URL per non-internal IPv4 interface. An existing one returns its current port and URLs.
-- It uses the worktree's running API ports and doesn't start them; the provider's error, like `Start api first.`, says which.
-- `status` reports phone servers apart from `running` and `services`. Stop, remove and restarting APIs with another service set stop them too.
+- Providers with a `phone` hook advertise the `phone` capability. `generic` refuses, and containers refuse with "Phone mode isn't available for dev container worktrees yet."
+- Phone servers bind `0.0.0.0` on a leased port in 3100-3199, returning a URL per non-internal IPv4 interface (reusing an active one if present).
+- Requires running API ports and won't auto-start them (errors name the missing service, such as `Start api first.`).
+- `status` reports phone servers separately from `running` and `services`. Stopping, removing, or restarting APIs with a different service set also stops phone servers.
 
 ## Named worktree URLs
 
-- `prepare` and `start` accept a DNS label `host`, like a lowercased ticket key. The first one is saved and can't change; stop and remove keep it. Adding one to running container services needs stop and start.
-- With a host, origins are `http://<host>.<service>.<repo>.localhost`, the repo label taken from the source folder's name; without one, `http://127.0.0.1:<port>` and no proxy. A provider that declares `hosts` uses `http://<host>.<name>.<domain>.localhost` and requires a host for containers.
-- Container `start` and `status` always include `container: {project}`.
-- A provider's launches set the environment its apps read their named origins from, while `*_PORT` stays the real port.
+- `prepare` and `start` accept a DNS label `host` (like a lowercased ticket key). The first saved host is immutable across stop and remove; adding one to running containers requires stop then start.
+- With a host, origins are `http://<host>.<service>.<repo>.localhost` (using the source folder name); without one, `http://127.0.0.1:<port>` with no proxy. Providers declaring `hosts` use `http://<host>.<name>.<domain>.localhost` and require a host for containers.
+- Container `start` and `status` always return `container: {project}`.
+- Provider launches expose named origins in env vars while keeping `*_PORT` set to the real port.
 
 ### Shared proxy
 
-- One Docker container, `visor-managed-proxy` (`traefik:v3.7.15`), started under a machine-wide lock when a start has a host. Managed stop and remove never stop it or its network.
-- Its Docker context is the one whose engine holds it, running before stopped, so a current context on another engine can't make port 80 look taken. Without it anywhere, the current context while its engine answers, then any that does. Every managed docker and Dev Containers command runs there, since stacks join the proxy's networks. A `DOCKER_CONTEXT` or `DOCKER_HOST` in the environment wins.
-- It binds `127.0.0.1:80`, except on Kiri, which publishes `80:80` on every interface: Kiri's engine runs as the user, and only root can bind a low port to one address.
-- The dashboard is `http://proxy.visor.localhost/dashboard/`. Worktree hosts always have three labels, so none can take it. No TLS.
-- Host services bind on all interfaces so Docker Desktop reaches them. Only requested apps and their dependencies get routes.
-- A port 80 conflict error names the port. Look for another Traefik, web server or Docker binding with `lsof`.
+- One Docker container, `visor-managed-proxy` (`traefik:v3.7.15`), starts under a machine-wide lock whenever a start specifies `host`. Managed stop and remove never stop it or its network.
+- Docker context selection picks the engine already holding the proxy (running before stopped), else the current reachable context, else any reachable context. `DOCKER_CONTEXT` or `DOCKER_HOST` overrides this. All managed Docker and Dev Containers commands use the chosen context so stacks share the proxy network.
+- Binds `127.0.0.1:80`, except on Kiri where rootless engines publish `80:80` on all interfaces.
+- Dashboard sits at `http://proxy.visor.localhost/dashboard/` (no TLS; three-label worktree hosts cannot collide).
+- Host services bind all interfaces so Docker Desktop reaches them. Only requested apps and their dependencies get routes.
+- Port 80 conflicts name the port; check `lsof` for another Traefik, web server, or Docker listener.
 
 ## Container mode
 
-- `mode: "container"` on `prepare` saves the mode, and later operations follow it, even after stop or removal. `start` may assert it but can't change it.
-- Prerequisites: Docker Desktop with Compose; Node 20 or newer for the generic provider; the pinned `@devcontainers/cli` beside Visor's CLI, never `npx` or a global one; and `bash`, `setsid` and `base64` in the image. Start from a fresh worktree without host `node_modules`.
-- Each worktree is its own Compose project, `visor-devcontainer-<host or hash>`, since a project's `down` removes all its containers. Every container carries `pi.workspace=<worktree path>`, and commands refuse projects with foreign or unlabelled containers. A shared lock serializes mutations.
-- A provider can generate its own plan (`ContainerPlan` in `packages/cli-shared/src/managed/provider.ts`) with a `check` that `prepare` and `doctor` run, plus `restore`, `refresh` and `notes`.
-- Docker assigns ports on `127.0.0.1`. Changing a running service set needs stop first.
+- `prepare` with `mode: "container"` locks the mode across stops and removals; `start` can assert it but never change it.
+- Requires Docker Desktop with Compose, Node 20+ for `generic`, pinned `@devcontainers/cli` beside Visor's CLI (never `npx` or global), and `bash`, `setsid`, and `base64` in the image. Start from a clean worktree without host `node_modules`.
+- Each worktree gets Compose project `visor-devcontainer-<host or hash>`, labeling every container `pi.workspace=<worktree path>`. Commands refuse projects with foreign or unlabelled containers, and a shared lock serializes mutations.
+- Providers can define a `ContainerPlan` (`packages/cli-shared/src/managed/provider.ts`) with `check` (for `prepare` and `doctor`), `restore`, `refresh`, and `notes`.
+- Docker assigns ports on `127.0.0.1`. Changing the active service set requires `stop` first.
 
 ### The generic provider
 
-- Uses Dev Containers CLI 0.90.0 with `.devcontainer/devcontainer.json` or `.devcontainer.json`, Compose-based only. A nonempty `initializeCommand` is refused, since the CLI runs it on the host. Create, start and attach hooks are skipped because they can prompt for the owner's credentials.
-- Installs by lockfile with Bun, pnpm, Yarn or npm, frozen. It keeps the `astro-site` service id and runs the `dev` script with `--host 0.0.0.0` and `--port`, which the script must accept.
-- A config must publish a Docker port; editor-only `forwardPorts` isn't enough.
+- Runs Dev Containers CLI 0.90.0 against Compose-based `.devcontainer/devcontainer.json` or `.devcontainer.json`. Rejects nonempty `initializeCommand` (runs on host) and skips create/start/attach hooks (may prompt for credentials).
+- Installs frozen dependencies by lockfile (Bun, pnpm, Yarn, or npm). Uses service id `astro-site` and runs `dev` with `--host 0.0.0.0` and `--port`.
+- Configs must publish a Docker port; editor-only `forwardPorts` is insufficient.
 
 ### Credentials
 
-- A cold install gets registry logins over stdin, only for the registries the repository's own `.npmrc` or `.yarnrc.yml` names, since install scripts can read whatever they're given. They come from `~/.npmrc`, or `gh auth token` for GitHub Packages.
-- The temporary npmrc lives at `/dev/shm/managed-npmrc` and goes when the install ends, fails or is cancelled.
-- Credentials never enter argv, Docker's environment, images, generated config or saved state. Logs and errors drop them and anything token-shaped.
+- Cold installs pass registry logins over stdin only for registries named in the repo's `.npmrc` or `.yarnrc.yml`, sourced from `~/.npmrc` or `gh auth token` (GitHub Packages).
+- Writes temporary credentials to `/dev/shm/managed-npmrc` and removes it on exit, failure, or cancellation.
+- Credentials never enter argv, Docker env, images, generated configs, or saved state. Logs and errors scrub them and token-shaped strings.
 
 ### Cancellation and command supervision
 
-An in-container Bash supervisor runs installs and agent commands. The CLI sends a heartbeat every 500 ms. A signal, stdin closing, two seconds without a heartbeat or the CLI parent going away sends TERM to the command's group, then KILL 500 ms later. Children that leave the group are out of its reach.
+An in-container Bash supervisor wraps installs and agent commands while the CLI sends a 500 ms heartbeat. Signals, closed stdin, 2 s without a heartbeat, or parent exit send SIGTERM to the command's process group, then SIGKILL 500 ms later (children leaving the process group escape it).
 
 ### Stop, remove and exec
 
-- `stop` keeps containers, network, volumes and initialization, so the next start skips install, migration and seed.
-- `remove` runs `compose down --volumes --remove-orphans`. Remove before deleting the worktree, so cleanup still has its state.
-- `exec` needs a running container; in a host worktree it runs in the checkout. `argv` is passed literally with no TTY, and `cwd` must be relative and stay inside. Protocol errors exit 2.
-- A failed cleanup keeps its state for a retry. A failed start stops what it owns and keeps volumes.
+- `stop` preserves containers, network, volumes, and initialization so the next start skips install, migration, and seed.
+- `remove` runs `compose down --volumes --remove-orphans`. Run it before deleting the worktree so metadata stays available.
+- `exec` requires a running container (in host worktrees it runs locally), passes `argv` literally without a TTY, and enforces a relative `cwd` inside the worktree. Protocol errors exit 2.
+- Failed cleanups keep state for retry; failed starts stop owned containers while keeping volumes.
 
 ### Limits and validation status
 
-- Git and the owner's Jira and GitHub logins stay on the host. Copied env files may hold external settings. Containers are development environments, not network sandboxes.
-- Forced cancellation was checked once with a throwaway Docker stack. Fake-runner tests don't cover live Docker or image pulls. See [Visor's routing and runtime limits](dev-containers.md).
+- Git and Jira/GitHub logins stay on the host, and copied env files may contain external config. Containers are dev environments, not network sandboxes.
+- Forced cancellation was checked once on a throwaway Docker stack; fake-runner tests do not exercise live Docker or image pulls. See [dev container limits](dev-containers.md).
 
 ## Source and builds
 
-- Schemas: `ManagedRequests`, `ManagedResults` and `ManagedReplySchema` in [`managed-protocol.ts`](../../packages/shared/src/managed-protocol.ts), with shapes in [`managed-services.ts`](../../packages/shared/src/managed-services.ts). Visor and the CLI both validate with them.
-- Implementation: `packages/cli-shared/src/managed/{workspaces,containers,proxy}`, and `generic-provider.ts` for the generic provider. A visor of your own supplies its providers in its entry.
-- `bun run cli:build` compiles visor with the React Compiler, and any compiler diagnostic fails it. `bun run build` includes it.
-- Visor runs the checkout's `apps/cli/dist/visor` or the bundled copy, never one on PATH. `bun run cli:install` only changes the terminal symlink, and refuses to overwrite another installation.
+- Schemas live in [`managed-protocol.ts`](../../packages/shared/src/managed-protocol.ts) (`ManagedRequests`, `ManagedResults`, `ManagedReplySchema`) and [`managed-services.ts`](../../packages/shared/src/managed-services.ts); both Visor and the CLI validate against them.
+- Implementation lives in `packages/cli-shared/src/managed/{workspaces,containers,proxy}` and `generic-provider.ts`. Custom visors pass providers in their entry.
+- `bun run cli:build` compiles with the React Compiler and fails on any diagnostic (`bun run build` includes it).
+- Visor invokes `apps/cli/dist/visor` or its bundled copy, never PATH. `bun run cli:install` updates only the terminal symlink and refuses to overwrite other installs.

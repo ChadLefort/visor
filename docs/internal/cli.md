@@ -1,12 +1,12 @@
 # visor CLI internals
 
-How the `visor` CLI is built, what it tells Visor, and the machine interfaces Visor calls. The user guide is the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/).
+How the `visor` CLI builds, advertises capabilities, and talks to Visor. For user documentation, see the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/).
 
 ## Capabilities
 
-This repository builds one `visor`, from `apps/cli/src/index.ts`, with the shared commands and the generic managed provider. Its id is `default`, so its config and history live in `~/.config/visor/default/`. A visor built elsewhere on [`@visor/cli-shared`](../../packages/cli-shared/README.md#building-your-own-visor) can add commands, providers, deploys and other capabilities, and Visor runs it through [`VISOR_CLI_PATH`](#using-your-own-visor).
+This repo builds one `visor` binary from `apps/cli/src/index.ts` with shared commands and the generic managed provider. Its id is `default`, storing config and history in `~/.config/visor/default/`. External CLIs built on [`@visor/cli-shared`](../../packages/cli-shared/README.md#building-your-own-visor) can add commands, providers, deploys, and capabilities, and run via [`VISOR_CLI_PATH`](#using-your-own-visor).
 
-The app never asks which visor it has, only what it offers, through `visor capabilities`, and shows a feature only when it's offered. The contract is `packages/shared/src/cli-capabilities.ts`:
+The app queries `visor capabilities` instead of checking which CLI is installed, gating features on what the CLI advertises (`packages/shared/src/cli-capabilities.ts`):
 
 ```json
 {
@@ -16,23 +16,23 @@ The app never asks which visor it has, only what it offers, through `visor capab
 }
 ```
 
-- Add fields and capabilities to version 1, which older readers ignore. Bump `version` only for a change an older reader would misread.
-- The app reads `version` first. Any other version reads as `unsupported`, and a CLI that answers with an error or help text reads as `missing`. Either way the app offers nothing beyond the managed protocol.
-- `runVisor` adds `workspaces` and `environment-check` itself, and `deploy` when the entry has a `deployJson`, so they can't disagree with what it does. An entry lists anything else, like `phone` for a provider's [phone mode](managed-protocol.md#phone-mode).
-- `cli.name` is optional, one plain line of up to 32 characters; a bad one is dropped. Unknown capabilities gate nothing.
-- The backend asks once per build, keyed by the binary's path, size and modification time (`apps/app/src/server/cli/capabilities.ts`). A probe that times out (5 seconds) or can't start isn't cached. `/api/tools` hands the answer to the web, where `useCliOffers` gates the Deploy tab.
+- Extend v1 with new fields and capabilities (older readers ignore them). Bump `version` only for breaking changes.
+- The app checks `version` first. Other versions resolve as `unsupported`, and errors or help text resolve as `missing`; either disables everything beyond the managed protocol.
+- `runVisor` auto-adds `workspaces`, `environment-check`, and `deploy` (when the entry defines `deployJson`). Entries declare extra capabilities like `phone` ([phone mode](managed-protocol.md#phone-mode)).
+- `cli.name` is optional (single plain line, max 32 chars; invalid values are dropped). Unknown capabilities are ignored.
+- The backend probes once per binary path, size, and mtime (`apps/app/src/server/cli/capabilities.ts`), with a 5 s timeout and no caching on failure. `/api/tools` passes the result to the web, where `useCliOffers` gates the Deploy tab.
 
 ### Using your own visor
 
-`VISOR_CLI_PATH` in the backend's environment names a visor built elsewhere, and `cliExecutable` (`apps/app/src/server/cli/executable.ts`) returns it in place of the bundled or checkout copy.
+Setting `VISOR_CLI_PATH` in the backend environment makes `cliExecutable` (`apps/app/src/server/cli/executable.ts`) return that binary instead of the bundled or checkout build.
 
-- It must be an absolute path to an existing executable. Anything else throws, with no fallback, PATH lookup or `~` expansion.
-- Every caller goes through `cliExecutable` or `cliBuild`, so capabilities, providers, deploys, usage and managed workspaces all use it.
-- `BACKEND_ONLY_ENVIRONMENT` (`apps/app/src/server/processes/environment.ts`) unsets it, `VISOR_CLI_ENTRY` and `VISOR_CLI_OUT` in chats' shells and `visor managed` runs, and the sandbox never passes them. The sandbox may only read the file (`visorCliRules` in `apps/app/src/server/sandbox/profile.ts`), since the backend runs it outside the sandbox.
-- In a container workspace, a command that runs it with `managed` stays on the host whatever the file is called.
-- Tests, Playwright and the demo unset all three, so they run the checkout's CLI or a stand-in the test passes. `bun run dev` and the installed app keep them.
+- Must be an absolute path to an existing executable. Invalid values throw with no fallback, PATH search, or `~` expansion.
+- All callers route through `cliExecutable` or `cliBuild`, covering capabilities, providers, deploys, usage, and managed workspaces.
+- `BACKEND_ONLY_ENVIRONMENT` (`apps/app/src/server/processes/environment.ts`) strips `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY`, and `VISOR_CLI_OUT` from chat shells and `visor managed` runs, and the sandbox omits them. Sandbox rules allow reading the binary only (`visorCliRules` in `apps/app/src/server/sandbox/profile.ts`) since the backend runs it unsandboxed.
+- In container workspaces, commands invoking the CLI with `managed` stay on the host regardless of binary filename.
+- Tests, Playwright, and the demo clear all three variables so they run the checkout CLI or a test fixture. `bun run dev` and the installed app keep them.
 
-Each entry lists its managed providers: ones that claim a repository, tried in order, then the generic one. `visor managed provider` reports the pick, so the app never reads a repository's `package.json`. The backend asks once per repository and CLI build, with a 10-second limit, and asks again after a failure (`createRepositoryProvider` in `apps/app/src/server/repositories/repositories.ts`). Tests and the demo pass `repositoryProvider` in `ApplicationOptions`.
+Each CLI entry orders its custom managed providers ahead of `generic`. `visor managed provider` reports the matching provider so the app never reads a repo's `package.json`. The backend caches the result per repo and CLI build (10 s timeout, uncached on failure) via `createRepositoryProvider` in `apps/app/src/server/repositories/repositories.ts`. Tests and the demo inject `repositoryProvider` in `ApplicationOptions`.
 
 ## Build and install
 
@@ -42,48 +42,48 @@ bun run cli:build
 bun run cli:install
 ```
 
-- `cli:build` writes `apps/cli/dist/visor`. `VISOR_CLI_OUT` writes it elsewhere, and `VISOR_CLI_ENTRY` builds an outside entry, which requires `VISOR_CLI_OUT` so it never replaces `apps/cli/dist/visor`.
-- `cli:install` links the binary into `~/.local/bin/visor`, or `BIN_DIR`. It refuses to overwrite a regular file or another checkout's link and changes no shell startup files. `bun run cli:uninstall` removes only this checkout's link; use the same `BIN_DIR`.
-- These links are for your terminal. Visor runs its own checkout-built or bundled binary, never one from PATH.
-- Source `apps/cli/bin/visor-wrapper.sh` so `visor wt create` can move you into the new worktree outside Herdr or tmux. If the shell defines `visor_prerun`, the wrapper calls it with the arguments before each run.
-- Install completions with `visor completions > "$ZSH_CACHE_DIR/completions/_visor"` and regenerate them when commands change.
+- `cli:build` outputs `apps/cli/dist/visor`. Set `VISOR_CLI_OUT` to change the output path, and `VISOR_CLI_ENTRY` to build an external entry (requires `VISOR_CLI_OUT` so it never overwrites `apps/cli/dist/visor`).
+- `cli:install` symlinks into `~/.local/bin/visor` (or `BIN_DIR`), refusing to overwrite regular files or other checkouts' links and leaving shell profiles untouched. `bun run cli:uninstall` removes only this checkout's link (with matching `BIN_DIR`).
+- Terminal links are for shell use only; Visor runs its checkout or bundled binary, never one from PATH.
+- Source `apps/cli/bin/visor-wrapper.sh` so `visor wt create` can `cd` into new worktrees outside Herdr or tmux. If `visor_prerun` is defined, the wrapper calls it with the arguments before each run.
+- Generate zsh completions with `visor completions > "$ZSH_CACHE_DIR/completions/_visor"` after command changes.
 
 ## Worktrees and dev containers
 
-The [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) covers `visor wt` and the TUI. Worktrees › Dev containers runs a worktree in a [dev container](dev-containers.md) through `visor managed`, the way Visor does, without `wt create`'s host install or checkout hooks. A repository without `.devcontainer/devcontainer.json` or `.devcontainer.json` gets the generic Node 24 container after you agree, and a worktree that already ran on the host can't become a container.
+See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `visor wt` and the TUI. **Worktrees > Dev containers** launches a worktree in a [dev container](dev-containers.md) via `visor managed`, skipping `wt create`'s host install and checkout hooks. Repos without `.devcontainer/devcontainer.json` or `.devcontainer.json` prompt to use a generic Node 24 container; host-run worktrees can't convert to containers.
 
 ## Machine interfaces
 
-Visor calls these, and each keeps its own arguments and JSON.
+Visor invokes these subcommands with stable arguments and JSON shapes:
 
-- `visor capabilities`, [above](#capabilities).
-- `visor managed <command>` prepares worktrees and runs dev servers, for the provider that claims the repository named by `sourceRepo` or `workspace`. See [the managed contract](managed-protocol.md). Agents may restart their own host workspace's services with `visor managed restart`, which keeps ports and URLs; see [managed service recovery](managed-protocol.md#managed-service-recovery).
-- `visor --ai-usage-json` returns sanitized account limits for one provider family. See [usage protocol v2](../../apps/cli/USAGE-PROTOCOL.md).
-- `visor durable <start|status|stop|share|unshare>` manages the backend, and `visor durable appearance [--theme ID]` prints the owner's appearance as JSON.
-- `visor deploy-json` plans and dispatches deploys for the Deploy tab, for an entry with a `deployJson`. Schemas are in `packages/shared/src/deploy.ts`.
+- `visor capabilities` (see [above](#capabilities))
+- `visor managed <command>` for worktree prep and dev servers via the provider claiming `sourceRepo` or `workspace` ([managed contract](managed-protocol.md)). Agents may run `visor managed restart` on their own host workspace ([managed service recovery](managed-protocol.md#managed-service-recovery)).
+- `visor --ai-usage-json` for sanitized provider account limits ([usage protocol v2](../../apps/cli/USAGE-PROTOCOL.md))
+- `visor durable <start|status|stop|share|unshare>` for backend control, and `visor durable appearance [--theme ID]` for JSON appearance output
+- `visor deploy-json` for Deploy tab planning and dispatch when `deployJson` is defined (schemas in `packages/shared/src/deploy.ts`)
 
-Workflow agents never deploy. `visorDeploys` in `apps/app/src/server/workflow/command-analysis.ts` refuses `deploy` or `deploy-json` as the first word after:
+Workflow agents cannot deploy. `visorDeploys` (`apps/app/src/server/workflow/command-analysis.ts`) blocks `deploy` or `deploy-json` as the first argument after:
 
-- `visor` by any path, or this checkout's launcher, entry or `dev` script;
-- the file `VISOR_CLI_PATH` names, by path, file name (any case on a Mac), link, or PATH lookup;
-- any JavaScript or TypeScript file run through `bun`, `bunx`, `npx`, `node` or `tsx`, or by its own path.
+- `visor` at any path, or this checkout's launcher, entry, or `dev` script
+- `VISOR_CLI_PATH` by path, filename (case-insensitive on macOS), symlink, or PATH lookup
+- Any JS/TS file invoked directly or via `bun`, `bunx`, `npx`, `node`, or `tsx`
 
-It misses a renamed copy of that file, a runner option with a value before the script (`node -r ./shim.js src/index.js deploy`), and a deploy word from a variable when the program isn't a visor. `gh` and API workflow dispatches are refused separately.
+A renamed copy of the file, a runner flag taking a value before the script (`node -r ./shim.js src/index.js deploy`), or a variable holding `deploy` for a non-visor binary bypass this check. `gh` and API workflow dispatches are blocked separately.
 
 ## AI usage
 
-`visor usage` lays out provider limits like the app's Usage page. Anthropic limits are per account across all clients, so the CLI caches its last good result in `~/.cache/visor/anthropic-usage.json` (respecting `XDG_CACHE_HOME`) for a minute, and after a 429 backs off 1, 2, 4 and up to 15 minutes while showing cached numbers. Other providers are read through the pi-usage extension in the CLI's own Pi session (`packages/cli-shared/src/features/ai-usage/pi-usage`).
+`visor usage` matches the app's Usage page. Anthropic limits are account-wide, so the CLI caches the last good response in `~/.cache/visor/anthropic-usage.json` (respecting `XDG_CACHE_HOME`) for 1 minute and backs off 1, 2, 4, up to 15 minutes on HTTP 429 while showing cached values. Other providers use `pi-usage` (`packages/cli-shared/src/features/ai-usage/pi-usage`).
 
 ## Shared implementation
 
-`@visor/cli-shared` holds the OpenTUI UI, config, usage, repository commands and managed workspaces that [`visor`](../../apps/cli/README.md) and outside visors build on.
+`@visor/cli-shared` provides the OpenTUI UI, config, usage, repo commands, and managed workspaces for [`visor`](../../apps/cli/README.md) and external visors.
 
-- It has no `exports` map. `@visor/cli-shared/*` resolves to `src/*` through each CLI project's `tsconfig.json` paths. The app never imports it.
-- What outside visors import from it and from `@visor/shared`, `@visor/brand` and `@visor/testing` is listed under `ignoreExports` in `.fallowrc.jsonc`, and `tooling/outside-visor-surface.test.ts` fails when one stops being exported.
-- `bun bin/visor.ts` runs visor from source. The entry hands its id, config, sections, providers and capabilities to `runVisor`. The generic provider is `genericProvider` in `packages/cli-shared/src/managed/generic-provider.ts`.
-- Managed schemas live in [`packages/shared/src/managed-protocol.ts`](../../packages/shared/src/managed-protocol.ts), and the CLI validates inputs and results with them. Code sits under `src/managed/workspaces`, `containers` and `proxy`. A provider that needs fixed proxy names declares them as `hosts` rather than shared code checking its name.
-- State lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`), one subfolder per visor id, never in the app's root `config.json`. All visors share `managed-ports.json` and `managed-proxy/` there. Usage caches live under `$XDG_CACHE_HOME/visor`.
+- Uses `tsconfig.json` paths (`@visor/cli-shared/*` -> `src/*`) with no `exports` map; the app never imports it.
+- External visor exports across `@visor/cli-shared`, `@visor/shared`, `@visor/brand`, and `@visor/testing` are listed in `.fallowrc.jsonc` (`ignoreExports`) and guarded by `tooling/outside-visor-surface.test.ts`.
+- `bun bin/visor.ts` runs from source via `runVisor`; `genericProvider` lives in `packages/cli-shared/src/managed/generic-provider.ts`.
+- Managed schemas live in [`packages/shared/src/managed-protocol.ts`](../../packages/shared/src/managed-protocol.ts), with implementation under `src/managed/{workspaces,containers,proxy}`. Providers needing fixed proxy names declare `hosts` instead of branching on names.
+- State lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/visor`) in one folder per visor id, never in the app's `config.json`. All visors share `managed-ports.json` and `managed-proxy/` there; usage caches live in `$XDG_CACHE_HOME/visor`.
 
 ### Checks
 
-Run `bun test apps/cli/ packages/cli-shared/ --parallel=4`, `bun run typecheck`, `bun run lint` and `bun run cli:compiler` from the repository root, so the credential-isolating preload applies.
+Run `bun test apps/cli/ packages/cli-shared/ --parallel=4`, `bun run typecheck`, `bun run lint`, and `bun run cli:compiler` from the repo root so the credential-isolating preload applies.

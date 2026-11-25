@@ -1,44 +1,44 @@
 # @visor/editor
 
-Visor's in-app code editor and Code view, for contributors. It uses CodeMirror 6, Vim bindings, language servers and the app's themes, menus and keys. The app compiles this package's TypeScript source directly; there is no separate build step.
+Visor's in-app code editor and Code view, built on CodeMirror 6, Vim bindings, language servers, and Visor themes, menus, and keybindings. The app compiles this package's TypeScript source directly with no separate build step.
 
-The [Code view docs](https://visor.chadlefort.com/docs/using/code/) describe its features and keys. Space `?` lists every key in the app.
+For features and shortcuts, see the [Code view docs](https://visor.chadlefort.com/docs/using/code/) or press Space `?` in the app.
 
 ## Where things are
 
-Everything's grouped by feature under `src`, with tests beside their source and each feature's CSS in its own `assets`.
+Features live under `src/` with colocated tests and per-feature CSS in `assets/`.
 
-| Folder         | Holds                                                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `browser/`     | The Code view: `CodeBrowser`, the panes and split, opening a file, and where the view remembers it was                                                                                |
-| `file-editor/` | The editor itself: `FileEditor`, `useFileEditor`, the session (`session.ts`) and CodeMirror setup (`setup.ts`), saving, drafts, undo across files, folds, indent, autosave and syntax |
-| `vim/`         | Vim bindings, the composer's Vim, text objects, surround, the `:` prompt and paths, mappings, and which-key's list of editor keys                                                     |
-| `lsp/`         | The language server client (`file-editor-lsp.ts`) and everything built on it: completion, diagnostics, rename, signature help, lint                                                   |
-| `symbols/`     | The symbol map, breadcrumbs, and the pickers for symbols, references and calls                                                                                                        |
-| `finder/`      | Find files, search across the project, and replace, with its preview and undo                                                                                                         |
-| `tree/`        | The file tree, and what you can do with its files and folders                                                                                                                         |
-| `tabs/`        | Tabs, their menu, recent and reopened files, and Save all                                                                                                                             |
-| `comments/`    | Comments in the file, and asking an agent about the code                                                                                                                              |
-| `review/`      | Live changes from disk, Accept and Reject, and Compare                                                                                                                                |
-| `git/`         | Change markers, their popup and commands                                                                                                                                              |
-| `run/`         | Running tests and tasks in the terminal beside the code                                                                                                                               |
-| `open-in/`     | Opening a file in an installed editor, like Zed or VS Code                                                                                                                            |
-| `code-view/`   | The read-only code and diff display: Pierre, Shiki and the highlighting worker                                                                                                        |
+| Folder         | Contents                                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `browser/`     | Code view (`CodeBrowser`), panes, splits, file opening, and view state                                                                                      |
+| `file-editor/` | `FileEditor`, `useFileEditor`, sessions (`session.ts`), CodeMirror setup (`setup.ts`), saving, drafts, cross-file undo, folds, indent, autosave, and syntax |
+| `vim/`         | Vim bindings, composer Vim, text objects, surround, `:` prompt and paths, mappings, and which-key labels                                                    |
+| `lsp/`         | Language server client (`file-editor-lsp.ts`), completion, diagnostics, rename, signature help, and lint                                                    |
+| `symbols/`     | Symbol map, breadcrumbs, and symbol, reference, and call pickers                                                                                            |
+| `finder/`      | File finder, project search, and search-and-replace with preview and undo                                                                                   |
+| `tree/`        | File tree and file/folder actions                                                                                                                           |
+| `tabs/`        | Tabs, tab menu, recent/reopened files, and Save all                                                                                                         |
+| `comments/`    | Inline comments and asking an agent about code                                                                                                              |
+| `review/`      | Disk diffs, Accept/Reject, and Compare                                                                                                                      |
+| `git/`         | Gutter change markers, popup, and commands                                                                                                                  |
+| `run/`         | Running tests and tasks in the side terminal                                                                                                                |
+| `open-in/`     | Opening files in external editors (Zed, VS Code)                                                                                                            |
+| `code-view/`   | Read-only code and diff viewer (Pierre, Shiki, highlighting worker)                                                                                         |
 
-The root holds shared code:
+Shared root modules:
 
-- `host.tsx` defines the app integration.
-- `queries.ts` makes backend requests.
+- `host.tsx` defines `EditorHost`.
+- `queries.ts` wraps backend requests.
 - `tab-commands.ts` lists command IDs.
-- `settings/store.ts` holds this device's editor settings, like whether it edits in Visor.
+- `settings/store.ts` holds per-device editor settings (such as in-app editing).
 
 ### File sessions
 
-Start with `file-editor/session.ts` to understand open files. Sessions live outside React so switching tabs does not lose state. `FileEditor` renders the session; `useFileEditor` connects them.
+Open file state lives in `file-editor/session.ts` outside React so switching tabs keeps undo history and drafts intact. `FileEditor` renders a session, and `useFileEditor` binds them.
 
 ## Using it
 
-The editor never imports the app. What it needs comes through an `EditorHost`, which the app provides once, above everything that uses the editor:
+The editor never imports the app. The app provides an `EditorHost` once above all editor views:
 
 ```tsx
 import { EditorHostContext } from '@visor/editor/host';
@@ -48,35 +48,37 @@ import { EditorHostContext } from '@visor/editor/host';
 </EditorHostContext>;
 ```
 
-The app's host is [`apps/app/src/web/code/editor-host.ts`](../../apps/app/src/web/code/editor-host.ts). `EditorHost` in `host.tsx` lists what it supplies: navigation, the agent, comment components, diff and Markdown views, folder watching and the terminal pane.
+[`apps/app/src/web/code/editor-host.ts`](../../apps/app/src/web/code/editor-host.ts) implements `EditorHost`, supplying navigation, agent actions, comment/diff/Markdown views, folder watching, and the terminal pane.
 
 ### Routing and backend
 
-`CodeBrowser` receives view state as props, keeping the router in the app. [`apps/app/src/web/code/CodeRoute.tsx`](../../apps/app/src/web/code/CodeRoute.tsx) drives it from the URL.
+`CodeBrowser` takes view state as props so routing stays in the app via [`apps/app/src/web/code/CodeRoute.tsx`](../../apps/app/src/web/code/CodeRoute.tsx).
 
-The app's `apps/app/src/server/code` backend owns file reads and saves, FFF search and language server processes. It serves only files FFF lists, so Git-ignored files stay out of reach.
+`apps/app/src/server/code` owns file I/O, FFF search, and language server processes. It serves only FFF-indexed files so Git-ignored files stay unreachable.
 
 ## Working on it
 
 ### Package boundaries
 
-- Put code editing and reading features here. Reusable UI belongs in [`@visor/ui`](../../packages/ui/README.md); rules also needed by the server belong in [`@visor/shared`](../../packages/shared/README.md).
-- Use relative imports within the package. Add a file to `package.json` exports only when app code needs it. App tests and fixtures reach anything else through `@visor/editor/testing/<path with extension>`, which only test and fixture files may import.
-- Add app dependencies through `EditorHost`, never an import from `apps/app/src/`. `tooling/package-boundaries.test.ts` enforces this.
-- Give new features their own folder. See [`AGENTS.md`](../../AGENTS.md).
+- Keep code editing and reading features here. Reusable controls go in [`@visor/ui`](../../packages/ui/README.md); client/server shared rules go in [`@visor/shared`](../../packages/shared/README.md).
+- Use relative imports internally. Export only files needed by app code in `package.json`; app tests and fixtures access internal modules via `@visor/editor/testing/<path with extension>`.
+- Pass new app dependencies through `EditorHost`, never by importing `apps/app/src/` (enforced by `tooling/package-boundaries.test.ts`).
+- Put each new feature in its own folder (see [`AGENTS.md`](../../AGENTS.md)).
 
 ### Keys, read-only mode and tests
 
-- The owner's keymap lives in `@visor/shared/keybindings`. A new Space key is offered by its command registration through `leader` metadata. Editor Vim bindings and guide labels share `vim/bindings.ts`.
-- Features must work or hide themselves when Edit files in Visor is off. Read-only files still support navigation, comments and reviews.
-- Editor browser tests live beside the components and Vim or LSP sources. Their fixtures supply a neutral `EditorHost` and local UI preferences. App integration tests for leaders, comment delivery, terminal and routes stay in `apps/app/src/web/code` and use the package browser harnesses.
+- Owner keybindings live in `@visor/shared/keybindings`. Register Space shortcuts via `leader` metadata on commands; Vim bindings and guide labels share `vim/bindings.ts`.
+- Every feature must work or hide itself when **Edit files in Visor** is off. Read-only mode still supports navigation, comments, and reviews.
+- Colocate editor browser tests beside components, Vim, and LSP modules using a neutral `EditorHost` fixture. App integration tests (leaders, comment delivery, terminal, routes) stay in `apps/app/src/web/code` using package browser fixtures.
 
 ### React Aria inside CodeMirror
 
-Don't render React Aria's `Tabs`, `Select`, `ComboBox` or `TagGroup` inside CodeMirror's content. They render their children into a hidden `<template>` where they're placed, and React Aria patches `firstChild`, so React's traversal through a focused contenteditable enters the template and can't get out. The commit throws outside any error boundary and the page stops updating until reload. `contenteditable="false"` on the widget doesn't help; popovers are safe because they render in the page's body. That's why comments use `MarkdownEditor`'s `compact` mode (plain buttons for Write and Preview) and `ConversationPicker.tsx` uses a `DialogTrigger`.
+Never render React Aria `Tabs`, `Select`, `ComboBox`, or `TagGroup` inside CodeMirror content. They mount children in a hidden `<template>` and patch `firstChild`, trapping React's focused contenteditable traversal and crashing outside error boundaries (`contenteditable="false"` doesn't help).
+
+Popovers are safe because they portal to `document.body`, so comments use `MarkdownEditor` in `compact` mode (plain buttons) and `ConversationPicker.tsx` uses `DialogTrigger`.
 
 ### Vim operator names
 
-New operators must not end in `a` or `i`: Vim treats a repeated last letter as "this line", so an operator like `ga` would make `gaa` swallow `gaaf`. That's why pointing at code is `gs`.
+Never end a new operator in `a` or `i`. Vim treats a doubled final letter as "this line", so `ga` would make `gaa` swallow `gaaf`. That's why pointing at code uses `gs`.
 
-The rest of the structure is in [the monorepo guide](monorepo.md).
+See [the monorepo guide](monorepo.md) for package structure.

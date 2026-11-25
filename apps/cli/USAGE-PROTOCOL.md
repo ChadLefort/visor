@@ -1,14 +1,14 @@
 # Read-only usage JSON API v4
 
-`visor --ai-usage-json` queries account usage without a TUI, in either build. Use the flag alone. This interface does not use the managed workspace protocol, scheduler or config wizard. The interactive `visor usage` view is separate.
+`visor --ai-usage-json` queries account usage without launching a TUI. Pass the flag alone. It skips the managed workspace protocol, scheduler, and config wizard, and is separate from `visor usage`.
 
-The app and visor share one definition of the contract in [`packages/shared/src/models/provider-usage.ts`](../../packages/shared/src/models/provider-usage.ts): the request schema, the families and their labels, the limit and reset label patterns, the limit and reading caps and the credential sources. visor reads each family through one entry in `USAGE_READERS`, in `packages/cli-shared/src/features/ai-usage/providers.ts`.
+The app and CLI share the contract in [`packages/shared/src/models/provider-usage.ts`](../../packages/shared/src/models/provider-usage.ts). Each family maps to one reader in `USAGE_READERS` (`packages/cli-shared/src/features/ai-usage/providers.ts`).
 
-Version 4 added each limit's `kind`, and `model` for a model's own window. Version 3 replaced version 2's `codex` and `github-copilot` families with one family per Pi provider, and added `amount`, `readings` and a filled `resetAt`. A request in an older version gets `INVALID_REQUEST`, so a Visor and a visor from either side of a change don't read each other's usage. Rebuild the CLI with the app.
+Version 4 added `kind` and per-model `model`. Version 3 replaced v2's `codex` and `github-copilot` families with per-Pi-provider families and added `amount`, `readings`, and `resetAt`. Older versions return `INVALID_REQUEST`, so rebuild the CLI with the app.
 
 ## Send a request
 
-Send one JSON object, then close stdin:
+Write one JSON object to stdin and close it:
 
 ```sh
 printf '%s\n' '{"protocolVersion":4,"family":"openai-codex"}' | visor --ai-usage-json
@@ -19,66 +19,56 @@ printf '%s\n' '{"protocolVersion":4,"family":"openai-codex"}' | visor --ai-usage
 | `protocolVersion` | `4`                                                   |
 | `family`          | `anthropic`, `claude-code`, or a Pi provider id below |
 
-A request selects one family. `anthropic` is Pi's Anthropic sign-in and `claude-code` is Claude Code's own. visor reads both itself. Every other family is a Pi provider read through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension: `openai-codex`, `openai`, `github-copilot`, `openrouter`, `fireworks`, `vercel-ai-gateway`, `opencode-go` and `xai`. pi-usage reads more providers than these. visor asks only for these.
+`visor` reads `anthropic` (Pi's Anthropic sign-in) and `claude-code` directly. Other families go through [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), limited to `openai-codex`, `openai`, `github-copilot`, `openrouter`, `fireworks`, `vercel-ai-gateway`, `opencode-go`, and `xai`.
 
-`anthropic` and `claude-code` switched off in visor's config, `~/.config/visor/default/config.json`, return no account. A visor of your own reads the config under its own id. A selector does not guarantee credentials or usage data are available.
-
-The API rejects unknown fields, credentials, unsupported families or versions, extra arguments, multiple JSON values, input over 4096 bytes and stdin left open for more than two seconds.
-
-Source installs can run `bin/visor.ts` with Bun. Its shebang uses `bun --no-env-file`. Do not wrap this API in `pnpx` or substitute a stale compiled install.
+Disabling `anthropic` or `claude-code` in `~/.config/visor/default/config.json` (or a custom CLI's config dir) returns no account. The CLI rejects unknown fields, passed credentials, unsupported families/versions, extra args, multiple JSON values, input over 4096 bytes, and stdin open past two seconds. Source installs run `bin/visor.ts` with `bun --no-env-file`; never wrap in `pnpx` or use a stale binary.
 
 ## Read existing credentials safely
 
-The caller never sends credentials. The API never calls login or logout. It refreshes and writes only Pi's own sign-ins, through Pi, and [Claude Code's credentials file](#refresh-claude-codes-credentials-file). Claude Code on macOS may run `security find-generic-password` to read its Keychain entry. macOS may ask for access once, and **Always Allow** keeps later reads quiet. `github-copilot` read from an organization's pool runs `gh auth token`, [below](#github-copilot-from-an-organizations-pool). No other helper runs.
+Callers never pass credentials, and this mode never runs login or logout. It refreshes only Pi sign-ins (via Pi) and [Claude Code's credentials file](#refresh-claude-codes-credentials-file). The only external helpers run are `security find-generic-password` for Claude Code on macOS (pick **Always Allow** to stop repeat prompts) and `gh auth token` for [organization Copilot pools](#github-copilot-from-an-organizations-pool).
 
 ### Pi's sign-ins and pi-usage
 
-visor starts one Pi session of its own for usage: Pi's model runtime over `~/.pi/agent`, or `PI_CODING_AGENT_DIR`, with only pi-usage and visor's listener loaded. It loads no tools, skills, context files, MCP servers or the owner's other extensions. It starts no child processes, never prompts and writes nothing to its working folder. That folder is one shared empty folder, `visor-usage` in the system temp folder, so none is left behind however the process ends. The session selects a placeholder model so pi-usage reads only the provider it's asked about. visor asks pi-usage over its process-local `usage:query:v1` channel with `refresh: true`, as its [usage API](https://github.com/narumiruna/pi-extensions/blob/main/packages/pi-usage/docs/api/usage-v1.md) defines.
+`visor` starts an isolated Pi session on `~/.pi/agent` (or `PI_CODING_AGENT_DIR`) loading only `pi-usage` and its listener, with no tools, skills, context files, MCP servers, user extensions, or child processes, inside an empty shared temp dir (`visor-usage`). It selects a placeholder model and queries `usage:query:v1` with `refresh: true` ([usage API](https://github.com/narumiruna/pi-extensions/blob/main/packages/pi-usage/docs/api/usage-v1.md)).
 
-Pi resolves each provider's credential and refreshes an OAuth sign-in within five minutes of its expiry, under its own lock, writing `auth.json` as Pi in a terminal would. pi-usage sends a credential only to its provider's official usage endpoint and checks the provider's resolved origin first. visor turns redirects off for those endpoints, for the usage session's own requests only. A credentials file that isn't a regular file fails the read rather than block.
+Pi refreshes OAuth tokens within five minutes of expiry under lock, updating `auth.json`. `pi-usage` checks provider origins before sending credentials, `visor` disables HTTP redirects for usage requests, and non-regular credential files fail immediately. For `anthropic`, `visor` reads plan windows and Claude extra usage (monthly spend and limit) in one request using Pi's token.
 
-For `anthropic`, visor reads the plan windows and Claude extra usage itself in one request to Anthropic's usage endpoint, with the access token Pi resolves. Extra usage carries this month's spend and the monthly limit.
+| Family       | Credential                     | Reports                                                       |
+| ------------ | ------------------------------ | ------------------------------------------------------------- |
+| Anthropic    | Pi's `anthropic` OAuth sign-in | Plan windows and extra usage spend against its monthly limit  |
+| Claude Code  | File, or macOS Keychain        | Plan windows                                                  |
+| Pi providers | Pi's sign-in or key            | Windows, allowances, balances, and spend reported by pi-usage |
+| Copilot pool | GitHub CLI login               | Organization included credits and additional usage spend      |
 
-| Family       | Credential                     | Reports                                                        |
-| ------------ | ------------------------------ | -------------------------------------------------------------- |
-| Anthropic    | Pi's `anthropic` OAuth sign-in | Plan windows, and extra usage spend against its monthly limit  |
-| Claude Code  | File, or macOS Keychain        | Plan windows                                                   |
-| Pi providers | Pi's sign-in or key            | What pi-usage reports: windows, allowances, balances and spend |
-| Copilot pool | The GitHub CLI login           | An organization's included credits, and additional usage spend |
-
-An API key in place of an OAuth sign-in for `anthropic`, `openai-codex`, `github-copilot` or `xai` has no usage to read, and returns no account. The newer `openai` sign-in reports a plan status reading and no windows unless pi-usage's own Codex companion setting is on.
+API keys instead of OAuth sign-ins for `anthropic`, `openai-codex`, `github-copilot`, or `xai` return no account. `openai` reports plan status only unless `pi-usage`'s Codex companion setting is enabled.
 
 ### GitHub Copilot from an organization's pool
 
-When an organization pays for the owner's Copilot seat, the seat itself reports no limit. The organization's seats share one pool of included AI credits. Visor's Settings, Providers saves which organization to read in `usage-accounts.json` in Visor's shared config folder, `$XDG_CONFIG_HOME/visor` or `~/.config/visor`, which every visor build reads:
+Organization-paid Copilot seats share one included AI credit pool. Settings, Providers saves the org in `usage-accounts.json` under `$XDG_CONFIG_HOME/visor` or `~/.config/visor`:
 
 ```json
 { "github-copilot": { "organization": "acme" } }
 ```
 
-No file, no `github-copilot` key, or a file that isn't a small regular file of this shape reads the owner's own seat through pi-usage. The request doesn't change with the choice.
+Without a valid `github-copilot` entry, `visor` falls back to the personal seat via `pi-usage`. For org pools, `visor` runs `gh auth token` (requires an org owner or billing manager) against GitHub API version `2026-03-10`:
 
-Pi's Copilot sign-in can't read an organization's billing, so visor reads it with the GitHub CLI's login, from `gh auth token`, which needs an owner or billing manager of the organization. It asks GitHub, with API version `2026-03-10`:
+- `/organizations/{org}/settings/billing/usage/summary?product=Copilot` returns monthly `copilot_ai_unit` credits (`grossQuantity` used, `netAmount` USD beyond the pool).
+- `/orgs/{org}/copilot/billing` returns the plan and seat count (1,900 credits per Business seat, 3,900 per Enterprise seat; other plans or zero seats omit `limit` and set `percentage` to `null`).
 
-- `/organizations/{org}/settings/billing/usage/summary?product=Copilot`, for the month's `copilot_ai_unit` credits. `grossQuantity` is what's used and `netAmount` the dollars spent beyond the pool.
-- `/orgs/{org}/copilot/billing`, for the plan and the seats. GitHub doesn't report the pool's size, so visor counts 1,900 credits for each Copilot Business seat and 3,900 for each Enterprise seat. Without seats, or for another plan, the limit has no `limit` amount and a null percentage.
-
-The account has `accountName` set to the organization and `credentialSource` `github-cli`. Its one limit is `Included credits`, with `amount` `{used, limit, unit: "count"}` and `resetAt` at midnight UTC on the first of next month, and its one reading is `Additional usage` in `usd`. No GitHub CLI login, or one GitHub rejects, is `SIGN_IN_REQUIRED`. A login that can't read the organization's billing, or a `gh` that can't run, is `USAGE_UNAVAILABLE` with `provider-error`.
+The account sets `accountName` to the org and `credentialSource` to `github-cli`, with limit `Included credits` (`amount: {used, limit, unit: "count"}`, `resetAt` midnight UTC on the 1st of next month) and reading `Additional usage` (`usd`). Missing/rejected `gh` logins return `SIGN_IN_REQUIRED`; permission or `gh` errors return `USAGE_UNAVAILABLE` with `errorReason: "provider-error"`.
 
 ### Refresh Claude Code's credentials file
 
-Claude Code's file login, `~/.claude/.credentials.json` or the one under `CLAUDE_CONFIG_DIR`, lasts about eight hours, and Claude Code refreshes it only while it runs. When its `expiresAt` is within five minutes, or the usage API answers 401, the API refreshes it the way Claude Code does, with the same lock, re-read, compare and single-link rules as the Codex login:
+Claude Code's file token (`~/.claude/.credentials.json` or under `CLAUDE_CONFIG_DIR`) expires in ~8 hours. Within five minutes of `expiresAt` or on HTTP 401, `visor` refreshes it under the same lock, re-read, compare, and single-link checks used for Codex:
 
-1. Posts the refresh grant as JSON to `https://platform.claude.com/v1/oauth/token` with Claude Code's client ID.
-2. Writes `claudeAiOauth.accessToken`, `refreshToken` and `expiresAt`, in milliseconds, back through a temporary file and a rename. Scopes, plan and every other field stay as they were, and so does the file's mode. A response without a new refresh token keeps the old one.
+1. POST the refresh grant JSON to `https://platform.claude.com/v1/oauth/token` with Claude Code's client ID.
+2. Atomically write `claudeAiOauth.accessToken`, `refreshToken` (keeping the old one if omitted), and `expiresAt` (ms) via temp file and rename, preserving mode and other fields.
 
-An `invalid_grant` answer, for a refresh token that's expired or revoked, reports the account with `errorCode: "SIGN_IN_REQUIRED"` and leaves the file alone. Run `claude` and `/login`. The macOS Keychain entry is never refreshed or written.
-
-Discovery checks only fixed supported locations and never walks ancestor directories. Unsafe or malformed files return sanitized unavailable results.
+An `invalid_grant` response leaves the file alone and returns `SIGN_IN_REQUIRED` (run `claude` and `/login`). macOS Keychain entries are never written. Discovery checks only fixed paths without walking ancestors, and unsafe or malformed files return sanitized unavailable errors.
 
 ## Read a response
 
-Stdout contains exactly one UTF-8 JSON object and a newline. A completed observation exits 0, even when the account is unavailable or missing. Protocol, deadline and transport failures exit 1 with a fixed sanitized error. Stderr and raw provider errors are not response fields.
+Stdout emits one UTF-8 JSON object and a newline. Completed observations exit 0 even when missing or unavailable; protocol, deadline, and transport errors exit 1 with a sanitized error. Stderr and raw provider errors never appear in responses.
 
 ```json
 {
@@ -110,28 +100,25 @@ Stdout contains exactly one UTF-8 JSON object and a newline. A completed observa
 
 ### Account and status
 
-Each family has one account at most. `account` is `null` when the family has no sign-in, or its config switch is off.
+Each family returns one account at most, or `null` if unconfigured or disabled.
 
-- `label` is the family's fixed name, such as `Anthropic`, `Claude Code` or `Codex`. It never carries raw metadata, tokens, account identifiers or credential paths.
-- `accountName`, when present, says which account it is for the owner's own views: the email, or else the organization, from Anthropic's OAuth profile for `anthropic`, or from Claude Code's own `.claude.json` for `claude-code`, or the organization whose Copilot pool `github-copilot` reads.
-- `credentialSource` is `pi-oauth` for Pi's Anthropic sign-in, `claude-code`, `pi` for a pi-usage provider, `github-cli` for an organization's Copilot pool, or `unknown`.
-- `status` is `success`, `error` or `not-configured`. An error account has an empty `limits` array, no raw error text and `errorCode: "USAGE_UNAVAILABLE"`, or `"SIGN_IN_REQUIRED"` when the sign-in has to be renewed. Only a definite refusal is `SIGN_IN_REQUIRED`: a token endpoint answering `invalid_grant`, 400, 401 or 403, or Anthropic refusing a token Pi had just refreshed. A failure a later read may get past keeps `USAGE_UNAVAILABLE` and says why in `errorReason`: `network`, `timeout`, `rate-limited` or `provider-error`. Caller caches keep their last good reading through those, marked stale, and drop it for `SIGN_IN_REQUIRED`.
+- `label` is the fixed family name (`Anthropic`, `Claude Code`, `Codex`) without metadata, tokens, IDs, or paths.
+- `accountName` (optional) holds the email or org from Anthropic's OAuth profile, `.claude.json`, or the Copilot org pool.
+- `credentialSource` is `pi-oauth`, `claude-code`, `pi`, `github-cli`, or `unknown`.
+- `status` is `success`, `error`, or `not-configured`. Errors set `limits: []`, omit raw text, and set `errorCode` to `SIGN_IN_REQUIRED` or `USAGE_UNAVAILABLE`.
+- Definite auth refusals (`invalid_grant`, token refresh 400/401/403, or Anthropic rejecting a freshly refreshed token) return `SIGN_IN_REQUIRED`, clearing caller caches. Transient errors return `USAGE_UNAVAILABLE` with `errorReason` (`network`, `timeout`, `rate-limited`, `provider-error`), letting callers keep stale data.
 
 ### Limits, amounts and readings
 
-`limits` are allowances. `windowMinutes`, when present, is how long a window runs, and the apps pick its icon by it. `percentage` is the used share, never inferred from a balance. It's a window's own percentage, or used against limit for an allowance counted in money or units. It's `null` when the provider gave no limit. Zero means a reported zero. `percentageMeaning` is always `used`. The machine layer preserves values above 100.
+`limits` describe allowances (`windowMinutes` picks client icons). `percentage` is always used share (`percentageMeaning: "used"`), `null` without a limit, and preserved above 100.
 
-`amount` appears on an allowance counted in money or units: `used`, `remaining` and `limit` as reported, missing when not reported, with `unit` `usd`, `currency` or `count`. A `currency` amount also carries `currency`, an ISO code, when known. Anthropic's `Extra usage` carries its spend and monthly limit this way.
+`amount` carries optional `used`, `remaining`, `limit`, and `unit` (`usd`, `currency`, `count`, plus ISO `currency` when known), used by monetary/unit limits including Anthropic's `Extra usage`. `readings` report extra metrics (balances, monthly spend, plan status) without combining across providers or currencies.
 
-`readings` are what an account reports beside its limits, like a prepaid balance, spend this month or a plan's status. Each keeps its own label, unit and currency. They're never combined across providers or currencies.
-
-`kind` says what a limit counts. `window` is a window of time and `model` is one model's own window, with the model's name in `model`. `extra` is Anthropic's extra usage, and `credits` is an allowance counted in money or units. Visor's own Anthropic readers name windows from a fixed list, like `5-hour limit`, and put the model first in a model's window, like `Fable Weekly limit`. pi-usage names its windows by their length, like `5-hour limit` or `Weekly limit`, with the model first for a model's own, like `GPT-Codex-Spark Weekly limit`. Other names are the provider's, cleaned of control characters and cut to 80 characters.
-
-`resetLabel` is the human-formatted time in the process timezone, or null. `resetAt` is the same instant as an ISO time when the reader knows it, and null otherwise. Anthropic's own windows give only the label. Optional `banked: {count, expiresLabel}` reports Codex rate limit resets banked for later; it is absent when the account has none.
+`kind` is `window`, `model` (sets `model`), `extra` (Anthropic extra usage), or `credits`. Window labels follow patterns like `5-hour limit`, `Weekly limit`, `Fable Weekly limit`, or `GPT-Codex-Spark Weekly limit`; provider labels strip control chars and cap at 80 chars. `resetLabel` is formatted in the process timezone or `null`, `resetAt` is ISO when known (absent on Anthropic windows), and optional `banked: {count, expiresLabel}` reports banked Codex resets.
 
 ### Freshness
 
-visor fetches machine observations fresh. They neither read nor write the human Anthropic cache. `observedAt` records completion. `cacheAgeMs: 0` and `stale: false` describe that exchange, including errors. Caller caches must advance age and mark retained observations stale after failure.
+Queries always fetch fresh data and never touch the human Anthropic cache. `observedAt` records completion; `cacheAgeMs: 0` and `stale: false` describe the exchange, including errors. Caller caches track age and mark retained entries stale after failures.
 
 ### Errors
 
@@ -143,7 +130,7 @@ visor fetches machine observations fresh. They neither read nor write the human 
 }
 ```
 
-Malformed input uses `INVALID_REQUEST` and `Invalid usage JSON request.`. Do not fall back to a TUI or another private interface on error.
+Malformed input returns `INVALID_REQUEST` with `Invalid usage JSON request.`. Never fall back to a TUI or private interface on error.
 
 ## Bounds and cancellation
 
@@ -157,11 +144,11 @@ Malformed input uses `INVALID_REQUEST` and `Invalid usage JSON request.`. Do not
 | Readings           | 16                                                                   |
 | Output             | 65536 bytes                                                          |
 
-Excess counts fail rather than return an arbitrary subset. Fetches use the query cancellation signal, and pi-usage's requests end with it. SIGINT or SIGTERM cancels the owned query, and the usage session closes before the process exits. Machine mode starts no detached children.
+Exceeding any limit fails the query without truncation. Fetches honor the query abort signal, SIGINT/SIGTERM cancel queries and close the Pi session before exit, and no detached children spawn.
 
 ## Validate without real credentials
 
-From Visor's root:
+From the repository root:
 
 ```sh
 bun --no-env-file test --isolate \
@@ -172,6 +159,6 @@ bun --no-env-file test --isolate \
   ./packages/cli-shared/src/features/ai-usage/providers/copilot-organization.test.ts
 ```
 
-The smoke tests create a temporary HOME with fake Pi sign-ins, preload a fake fetch, and invoke the source entry point. They check bounded invalid requests, a Codex account read through pi-usage, Pi renewing an expired Anthropic sign-in and saving it, malformed, oversize, symlinked and FIFO credentials, and pre-aborted queries. No real credentials or providers are needed.
+Tests run against a temp `HOME` with fake Pi sign-ins and a preloaded fake `fetch`, covering request bounds, `pi-usage` Codex reads, Anthropic OAuth refresh, invalid/symlink/FIFO credentials, and pre-aborted queries.
 
-See the [request and response types](../../packages/shared/src/models/provider-usage.ts), the [machine implementation](../../packages/cli-shared/src/features/ai-usage/json.ts) and [the pi-usage host](../../packages/cli-shared/src/features/ai-usage/pi-usage/host.ts).
+See the [request and response types](../../packages/shared/src/models/provider-usage.ts), [machine implementation](../../packages/cli-shared/src/features/ai-usage/json.ts), and [pi-usage host](../../packages/cli-shared/src/features/ai-usage/pi-usage/host.ts).

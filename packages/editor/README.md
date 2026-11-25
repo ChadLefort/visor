@@ -1,10 +1,10 @@
 # @visor/editor
 
-Visor's in-app code editor and Code view: CodeMirror 6 with Vim, language servers, comments for agents and live review of their changes.
+Visor's in-app code editor and Code view, built on CodeMirror 6 with Vim mode, language servers, agent comments, and live diff review.
 
 ## Run, build and test
 
-It's TypeScript source with no build step; the app compiles it. From the repository root:
+This package is TypeScript source with no build step; the app compiles it. From the repository root:
 
 ```sh
 bun test packages/editor/
@@ -14,8 +14,8 @@ bun run typecheck
 
 ## Where it fits
 
-Dependencies point one way: app, then editor, then `@visor/ui`, then `@visor/shared`. The editor never imports the app; the app hands it what it needs through `EditorHost` in `src/host.tsx`.
+Dependencies flow one way from app to editor, then `@visor/ui`, then `@visor/shared`. The editor never imports the app. Instead, the app supplies host capabilities through `EditorHost` in `src/host.tsx`.
 
 ## Docs
 
-Using it: [the Code view](https://visor.chadlefort.com/docs/using/code/). Layout, the host, routing and the rules for working on it: [editor internals](../../docs/internal/editor.md).
+See [the Code view](https://visor.chadlefort.com/docs/using/code/) for usage and [editor internals](../../docs/internal/editor.md) for layout, host wiring, routing, and contributor rules.

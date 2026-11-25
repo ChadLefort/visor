@@ -3,49 +3,44 @@ title: Home Assistant
 description: Let Visor read and control Home Assistant, show its calendars, and talk to its voice assistants.
 ---
 
-With Home Assistant connected, chats without a project can read states and call services, Calendar shows Home Assistant's calendars, and Home shows a line of weather. Home Assistant's voice assistants can also talk to Visor. That's a separate step, under [voice](/docs/connect/voice/#connect-home-assistant-voice).
-
-Configure it under **Bot**, **Connectors**, **Home Assistant**.
+Connect Home Assistant under **Bot**, **Connectors**, **Home Assistant** so chats without a project can inspect entities and call services, Calendar displays Home Assistant calendars, and Home shows local weather. Connecting Home Assistant's voice assistants is a separate step under [voice](/docs/connect/voice/#connect-home-assistant-voice).
 
 ## Before you start
 
-Make a long-lived access token in Home Assistant: open your profile, go to the **Security** tab, and choose **Create token** at the bottom under Long-lived access tokens. Copy it now, because Home Assistant shows it once.
+Create a long-lived access token in Home Assistant. Open your profile, go to the **Security** tab, and choose **Create token** under Long-lived access tokens. Copy it immediately because Home Assistant shows it once.
 
 ## Connect
 
-1. In Visor, open Bot, Connectors, Home Assistant.
-2. In **Address**, enter where Home Assistant opens in your browser, like `http://homeassistant.local:8123`.
-3. Paste the token into **Access token**.
-4. Choose **Save changes**.
+1. Open **Bot**, **Connectors**, **Home Assistant**.
+2. Enter your Home Assistant URL in **Address**, such as `http://homeassistant.local:8123`.
+3. Paste the token into **Access token** and choose **Save changes**.
 
-The card then says "Connected to" your Home Assistant's location, with its version and whether voice is on. The Bot page's header shows **Home Assistant connected**.
-
-Changing the address later needs the token again. Visor never sends a saved token to a different server.
+Visor shows the connected location, version and voice status. Changing the address later requires pasting the token again, because Visor never sends a saved token to a different server.
 
 ## What agents can do
 
-Chats without a project get a `home_assistant` tool that lists entities, reads states, lists services and calls them. It refuses services that run code, such as `shell_command` and `python_script`, however the name is capitalized. Spoken requests act on clear requests without asking, except locks, garage doors and alarms.
+Chats without a project get the `home_assistant` tool to list entities, read states, and list or call services. It blocks code-executing services such as `shell_command` and `python_script` regardless of capitalization. Voice requests run directly without confirmation except for locks, garage doors and alarms.
 
 ## Calendars and weather
 
-Calendar shows the events from every Home Assistant calendar, read-only, with an orange house mark in the legend. Visor reads them again at most every two minutes. Settings, Calendars has a **Show** switch for each, and one that turns Home Assistant's calendars off together. See [todos and calendar](/docs/using/planning/#home-assistant-calendars).
+Calendar shows Home Assistant's calendars as read-only and refreshes them at most every two minutes. Toggle individual calendars or all of them under Settings, Calendars. See [todos and calendar](/docs/using/planning/#home-assistant-calendars).
 
-Home's greeting shows the weather from your first `weather.*` entity, like "62° and partly cloudy".
+Home's greeting shows the weather from your first `weather.*` entity.
 
 ## On the wall frame
 
-A [wall frame](/docs/frame/overview/) shows the devices you pin to it on its [Home tab](/docs/frame/home/), with its [cameras and doorbell](/docs/frame/cameras/), the [weather](/docs/frame/today/#weather) and [voice](/docs/frame/voice/). Visor talks to Home Assistant for the frame, and its token never reaches the frame.
+A [wall frame](/docs/frame/overview/) displays pinned devices on its [Home tab](/docs/frame/home/), along with [cameras and doorbell](/docs/frame/cameras/), [weather](/docs/frame/today/#weather) and [voice](/docs/frame/voice/). Visor proxies all requests so the token never reaches the frame.
 
 ## Disconnect
 
-Choose **Remove** under the access token, then **Save changes**. **Keep** undoes it before you save. **Turn off voice** removes only the voice key.
+Choose **Remove** under the access token, then **Save changes**. **Keep** cancels before saving. **Turn off voice** removes only the voice key.
 
 ## When it fails
 
-| Message                                                                                            | What to do                                                              |
-| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Home Assistant rejected the access token.                                                          | Make a new long-lived token and paste it.                               |
-| Home Assistant did not answer.                                                                     | Check the address opens from the machine running Visor's backend.       |
-| Provide the Home Assistant address and a long-lived access token from your Home Assistant profile. | The address must be a web address and the token at least 20 characters. |
+| Problem               | What to do                                                          |
+| --------------------- | ------------------------------------------------------------------- |
+| Token rejected        | Create a new long-lived access token and paste it.                  |
+| No answer             | Confirm the address opens from the machine running Visor's backend. |
+| Invalid address/token | Enter a full web URL and a token of at least 20 characters.         |
 
-The card says **Can't reach it** and the header **Can't reach Home Assistant** while it's unreachable.
+When unreachable, the card shows **Can't reach it** and the header shows **Can't reach Home Assistant**.

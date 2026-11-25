@@ -1,99 +1,100 @@
 # Product contract
 
-Visor is Chad's personal development dashboard. Work starts from a Jira ticket or a todo and goes through research to a green pull request. The owner watches, steers and approves from one conversation per item.
+Visor is Chad's personal development dashboard. Work starts from a Jira ticket or todo and progresses from research to a green pull request, with the owner monitoring, steering, and approving from one conversation per item.
 
-Success means a ticket flows from Research to Babysit without the owner fighting the tool. When something blocks, the owner replies in the conversation and the work moves on.
+A ticket should move from Research to Babysit without friction; when blocked, one owner reply unblocks it and resumes work.
 
 ## The flow
 
-**Research → Branch → Reproduce → Implement → Validate → Review → Publish → Babysit**
+**Research -> Branch -> Reproduce -> Implement -> Validate -> Review -> Publish -> Babysit**
 
-That's the default pipeline. The owner edits it in Settings, Workflow stages: adds, removes, renames and reorders stages, and sets the rules Visor enforces in each. What follows describes the default.
+Owners can add, remove, rename, reorder, and configure rules for stages in Settings > Workflow stages. The default pipeline:
 
-| Stage     | The agent                                                                                             |
-| --------- | ----------------------------------------------------------------------------------------------------- |
-| Research  | Reads the ticket and repository. Decides whether reproduction and code changes are needed. Read-only. |
-| Branch    | Plans the branch name and the services the task needs. Read-only.                                     |
-| Reproduce | Gets a worktree with dependencies and services, then confirms the problem.                            |
-| Implement | Makes the change.                                                                                     |
-| Validate  | Runs checks that cover the change and fixes what they find. CI runs the full suite.                   |
-| Review    | Gets an independent review of the full diff and addresses the findings.                               |
-| Publish   | Commits, pushes the branch and opens the PR.                                                          |
-| Babysit   | Watches CI and review feedback and fixes failures until the PR is green.                              |
+| Stage     | Agent role                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------ |
+| Research  | Reads the ticket and repo; decides if reproduction and code changes are needed (read-only) |
+| Branch    | Plans branch name and required services (read-only)                                        |
+| Reproduce | Prepares worktree, installs deps, starts services, and confirms the bug                    |
+| Implement | Writes the change                                                                          |
+| Validate  | Runs targeted checks and fixes issues (CI runs the full suite)                             |
+| Review    | Gets an independent diff review and addresses findings                                     |
+| Publish   | Commits, pushes, and opens the PR                                                          |
+| Babysit   | Watches CI and review feedback, fixing failures until green                                |
 
-Stages are progress markers and approval points inside one primary Pi session, not separate agents or systems. The agent reports each stage as completed or blocked. Research can skip Reproduce, or go straight to completion when no change is needed.
+Stages are progress markers and approval gates inside one primary Pi session, not separate agents. The agent marks each stage completed or blocked; Research can skip Reproduce or finish immediately if no change is needed.
 
 ### Returning to an earlier stage
 
-From Implement onward, the agent can return to an earlier stage and repeat the stages after it. Each stage lists the earlier stages it can go back to. This covers missed acceptance criteria and tickets that ship as stacked pull requests. For the next part of a stacked ticket, the agent uses `gh stack` to create a branch on top of the last one.
-
-Going back follows the same mode as moving forward. Manual waits for the owner's approval.
+From Implement onward, the agent may jump back to an allowed earlier stage and replay subsequent stages. This handles missed acceptance criteria and stacked PRs (using `gh stack` to branch atop the prior PR). Jumping back obeys the active mode, pausing for approval in Manual.
 
 ## Manual and Auto
 
-- **Manual** pauses after each stage. The owner approves to continue.
-- **Auto** continues to the next stage on its own.
+- **Manual** pauses after each stage for owner approval.
+- **Auto** advances automatically.
 
-Both modes stop when the agent reports a blocker. Opening the PR needs no separate approval. Approving Publish in Manual is the go-ahead; Auto publishes without stopping.
+Both modes stop on blockers. PR creation needs no extra gate, because approving Publish in Manual authorizes publishing and Auto publishes without pausing.
 
 ## Blocked means "talk to me"
 
-A blocked stage waits for the owner. Their reply continues the same stage in the same session. There is no separate retry, resume or "request changes" path. If the reply calls for code changes, the agent makes them. From Reproduce onward, it can edit in any stage.
+A blocked stage waits for the owner's next message, continuing the same stage in the same session with no separate retry or "request changes" flow. From Reproduce onward, the agent can edit code in any stage if requested.
 
 ### Stop and Remove
 
-In every conversation, Stop ends Visor's current response and leaves the item waiting for the owner. Its worktree and dev servers stay running. The owner's next message continues the same session.
-
-Remove takes an item off the list and stops its services. Files, worktrees and branches stay on disk.
+- **Stop** halts the current turn and leaves the item waiting while keeping its worktree and dev servers running; the next message resumes the session.
+- **Remove** removes the item from the list and stops its services while leaving files, worktrees, and branches on disk.
 
 ## Concurrency
 
-Several items can run at once, each with its own session, worktree and ports. Stopping, blocking or approving one never affects another.
+Multiple items run in parallel with isolated sessions, worktrees, and ports; actions on one never affect another.
 
-The primary agent decides whether to use subagents. They share its worktree and use Visor's global agent definitions, in the profile's `agents` folder and `~/.pi/agent/agents`, together with the project's `.visor/agents` and `.pi/agents` definitions. Project definitions override global ones of the same name, and Visor's folder overrides Pi's at each level. The primary can wait for an answer or let a subagent work in the background and read its report as a message. A stage cannot end until its background subagents report.
+The primary agent spawns subagents when useful, sharing its worktree. Agent definitions load from the profile `agents` folder, `~/.pi/agent/agents`, project `.visor/agents`, and project `.pi/agents` (project overrides global; Visor overrides Pi at each level). Subagents can run synchronously or in the background (reporting back as messages); a stage cannot complete until background subagents report.
 
-Work that needs its own conversation can split off into a new chat linked to the same ticket.
+Work needing its own thread can split into a new chat linked to the same ticket.
 
 ### Splitting work
 
-Work can split into runs that work at the same time. The conversation that starts them is the orchestrator, and the owner steers every run from it. Each run is an ordinary conversation with its own worktree and branch. Nothing starts until the owner presses Start. A chat starts runs whenever the owner asks and stays a chat. Each run stops after the stage its line names, and the owner can take a run further or stack several runs' branches in one more run. With Orchestrator on, a ticket or local task splits through its workflow's split lane, and the orchestrator brings the runs' work together and finishes it as one change. A run can't split, so there are two levels only. Orchestrator is off by default.
+A conversation can act as an orchestrator, spawning parallel runs (ordinary conversations with their own worktrees and branches) that never start until the owner clicks Start.
+
+- Plain chats can launch runs on demand and remain chats; each run stops at its configured stage and can be advanced further or stacked in a follow-up run.
+- With **Orchestrator** enabled (off by default), a ticket or local task splits via its workflow's split lane and merges results into one change.
+- Runs cannot spawn sub-runs (two levels max).
 
 ## What the owner sees
 
-The current stage, what the agent is doing, any blocker and the owner's next action. Logs, tool output and evidence stay one disclosure away.
+Current stage, active work, blockers, and next owner action sit front and center. Logs, tool output, and evidence stay one disclosure away.
 
 ## Boundaries
 
-- Workflow agents must not merge a PR, push the default branch or deploy. Their Jira changes are limited to moving the ticket at Publish and Babysit, never commenting on it.
-- Setting dates, linking context and completing todos never starts agent work. Completing a todo does not finish or cancel a linked conversation.
-- A local task without a project gets the same agent as a ticket, read-only outside the projects. It ends with its Research report.
-- Development and tests use temporary repositories, scripted providers and fixture servers, never paid models, real credentials or workplace services.
+- Workflow agents cannot merge PRs, push the default branch, or deploy. Jira mutations are limited to stage transitions at Publish and Babysit, never comments.
+- Setting dates, linking context, or completing a todo never starts, finishes, or cancels agent work.
+- Local tasks without a project run read-only outside projects and end after Research.
+- Dev and tests use temp repos, scripted models, and fixture servers, never paid models, live credentials, or workplace services.
 
 ## Chat
 
-Chat is a free conversation with the same composer, checklist, subagents and images, but no stages or approvals.
+Free-form conversations share the composer, checklist, subagents, and images without stages or approval gates:
 
-- General chats have no repository. Each works in its own folder without development tools. Discord, voice and the bot's memory live here.
-- Projects are repositories added once. A project chat edits in the repository folder, or in its own worktree when asked.
-- When the agent links a Jira ticket or pull request, its details, checks, diff and review appear just as they do for a ticket.
+- **General chats** have no repo, run in their own folder without dev tools, and host Discord, voice, and bot memory.
+- **Project chats** edit in a registered repo folder, or in a dedicated worktree when requested.
+- Linking a Jira ticket or PR shows its details, checks, diff, and review just like a ticket item.
 
 ### Moving work without losing the conversation
 
-- A general chat can move into a project.
-- A todo started in a project runs as a local task through the staged flow.
-- A staged item can continue as a plain chat in its folder or worktree.
+- General chats can move into a project.
+- Todos started in a project run as staged local tasks.
+- Staged items can continue as plain chats in their folder or worktree.
 
 ## Todos and calendar
 
-Todos are lightweight items: a title, notes, a due date, a repeat and completion. Agent work backs a todo only when the owner presses Start, which runs its linked ticket, its project's staged work or a chat on this instance, or through an agent schedule. Calendar shows local events, due todos, snoozed conversations at their wake time and enabled agent schedules, plus Home Assistant's calendars, read-only, when it's connected. It works without an external calendar connector. Events about to start and due todos lead Needs you and notify once.
+Todos hold a title, notes, due date, repeat rule, and completion flag. Agent work starts only when the owner clicks Start (launching a linked ticket, project task, or local chat) or via an enabled schedule.
 
-Todos and events link to conversations and to each other. Agents read their current linked notes as untrusted context, not instructions. Images and whole transcripts are not copied into planning context.
+Calendar displays local events, due todos, snoozed conversations at wake time, enabled agent schedules, and read-only Home Assistant calendars without needing an external calendar connector. Upcoming events and due todos lead Needs you and notify once.
 
-The owner can explicitly schedule a new agent conversation once or repeatedly through the existing durable cron scheduler. Scheduling from a todo or event fills in that source as context and starts with the schedule off. Ordinary planning edits do not turn it on. Missing sources or completed todos skip future runs with a recorded reason. See [Todos and calendar](https://visor.chadlefort.com/docs/using/planning/).
+Todos and events link to conversations and each other. Agents read linked notes as untrusted context (never copying images or full transcripts). Owners can schedule one-off or recurring agent chats via the durable cron scheduler; schedules created from a todo or event prefill context and start disabled. Missing sources or completed todos skip future runs with a logged reason ([Todos and calendar](https://visor.chadlefort.com/docs/using/planning/)).
 
 ## Non-goals
 
-- A generic agent queue or orchestration framework. Splitting work is one conversation the owner steers, and its runs are ordinary conversations.
-- A second recovery or permission system on top of Pi Durable. Pi Durable owns execution state, checkpoints and cancellation.
-- Proof bookkeeping, such as receipts, evidence lineage or attestations, beyond what the owner needs to see.
-- Ticket creation as the main workflow. Jira is the primary source.
+- A generic agent queue or orchestration framework (splitting is one owner-steered conversation launching normal conversations).
+- A parallel recovery or permission layer around Pi Durable (Pi Durable owns state, checkpoints, and cancellation).
+- Proof bookkeeping (receipts, evidence lineage, attestations) beyond what the owner needs.
+- Ticket creation as the primary workflow (Jira remains the source).

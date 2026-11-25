@@ -3,166 +3,151 @@ title: Model providers
 description: Use Claude Code's sign-in, or sign in to Anthropic, OpenAI, GitHub Copilot or an API-key provider, choose a default model, and what happens when a model stops working.
 ---
 
-Visor runs every conversation on a model from a provider you sign in to. The list of providers and models comes from [Pi](https://github.com/earendil-works/pi), the agent under Visor, so it grows as Pi adds providers. Visor saves sign-ins in Pi's `~/.pi/agent/auth.json`, the same file Pi uses in your terminal, so a sign-in made in either works in both.
+Visor runs conversations on models from providers you sign in to through [Pi](https://github.com/earendil-works/pi). Visor saves credentials in `~/.pi/agent/auth.json`, so sign-ins work in both Visor and Pi in your terminal.
 
 ## Sign in
 
-Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, Antigravity, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Another provider you signed in to with Pi still shows, so you can sign out of it. Its models keep working in the pickers and chats like any other.
+Sign in during setup's **Models** step or in Settings, Providers. Visor lists providers it can track usage for (Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, Antigravity, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go) plus any other provider you signed in to with Pi.
 
-Both pages list what you're signed in to under **Connected**, with the account when Visor knows it, and a menu to **Reconnect** or **Sign out** of a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. The rest are under **Add a provider**, each with **Sign in**, or **Add key** for one that only takes an API key. Either opens a sheet to finish in. A provider that takes both shows **Use an API key instead** in its sheet. Setup shows Claude Code, Codex, GitHub Copilot and Antigravity first, and **More providers** shows the rest. Settings, Providers shows them all. Settings, Models picks models but doesn't sign in.
+**Connected** lists active providers with **Reconnect** and **Sign out** actions (Claude Code manages its own sign-in). **Add a provider** offers **Sign in**, **Add key**, or **Use an API key instead** inside the sign-in sheet. Setup shows Claude Code, Codex, GitHub Copilot and Antigravity first behind **More providers**, while Settings, Providers lists all of them.
 
-You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copies of the [Claude Code](#claude-through-claude-code) and [Antigravity](#antigravity) providers. If you already use Pi, Visor picks up what it has set up. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show under **Connected** straight away.
-
-A Pi package that adds a provider works in Visor too. Install it with `pi install`, and its models show in Visor without a restart. Visor loads only the part of a package that adds a provider, not its commands or anything else it does in Pi's terminal app.
+You do not need Pi installed. Visor bundles Pi's libraries along with its own [Claude Code](#claude-through-claude-code) and [Antigravity](#antigravity) providers. If you already use Pi, Visor reads `~/.pi/agent/auth.json`, custom models in `models.json`, and your default model, thinking level and `enabledModels` in `settings.json`. Provider packages installed with `pi install` appear without restarting Visor (only the provider loads, not Pi terminal commands).
 
 ![Settings, Models, with the Default model picker, Thinking, Fast mode, Keep conversations cached for, Custom model IDs and the top of Models in the picker](../../../../assets/screenshots/settings-models.webp)
 
-**Sign in** opens a sheet titled **Sign in to** and the provider's name. It walks you through the provider's own method. While it waits, **Cancel** stops it. When it's done, the sheet closes and the provider moves up to **Connected**. If it fails, the sheet shows the provider's message, or "Sign-in failed.", with **Try again**.
-
 ### Anthropic
 
-**Anthropic bills what Visor runs at API prices, not against your Claude plan.** You still sign in with your Claude account. To run Claude on your plan, use [Claude Code](#claude-through-claude-code) instead. The Anthropic card in setup says the same.
+**Anthropic bills Visor runs at API prices, not against your Claude plan.** To use your Claude plan, use [Claude Code](#claude-through-claude-code) instead.
 
 1. Choose **Sign in** on the Anthropic card.
 2. Choose **Open sign-in page**, sign in to Claude and approve Visor.
-3. If the page gives you a code, paste it into the field Visor shows and choose **Continue**.
+3. If prompted with a code, paste it into Visor and choose **Continue**.
 
 ### OpenAI
 
-Signs in with your ChatGPT account, the same way: **Sign in**, **Open sign-in page**, approve Visor.
+Signs in with your ChatGPT account via **Sign in**, **Open sign-in page** and approving Visor.
 
 ### Codex
 
-Pi's older ChatGPT sign-in, the one Codex uses. It runs the same GPT models on your ChatGPT plan, and it's the one whose plan usage shows on the Usage page. Sign in the same way as OpenAI. Its models show in the pickers under **Codex**.
+Uses Pi's older ChatGPT sign-in to run GPT models on your ChatGPT plan and report plan usage on the Usage page. Sign in the same way as OpenAI. Models appear under **Codex**.
 
 ### GitHub Copilot
 
-Uses a device code.
+Uses a device code:
 
 1. Choose **Sign in** on the GitHub Copilot card.
-2. Visor asks for a GitHub Enterprise domain. Leave it blank for github.com and choose **Continue**.
-3. Choose **Copy code**, then **Open github.com**, paste the code and authorize.
+2. Enter a GitHub Enterprise domain, or leave it blank for `github.com`, and choose **Continue**.
+3. Choose **Copy code**, open `github.com`, paste the code and authorize.
 
 ### Antigravity
 
-Signs in with a Google account and runs Gemini on its Google AI plan. Here Antigravity is the agent. Google's own Antigravity server edits files and runs commands in the chat's folder, and the chat shows each step on the cards Visor's tools use.
+Signs in with a Google account to run Gemini on your Google AI plan. Google's Antigravity server executes file edits and commands directly in the chat folder while Visor renders each step as tool cards.
 
-1. Choose **Sign in** on the Antigravity card. The first time, Visor downloads Google's server, a large file, and shows its progress.
+1. Choose **Sign in** on the Antigravity card. On first use, Visor downloads Google's server.
 2. Choose **Open sign-in page**, sign in to Google and approve.
-3. Google then sends the browser to an address on `127.0.0.1`. If that page doesn't load, paste its address into the sheet and choose **Continue**.
+3. If the final `127.0.0.1` redirect page fails to load, paste its URL into the sheet and choose **Continue**.
 
-Antigravity keeps its own conversation for each chat. Visor sends it only your new message, with no system prompt, tools or history. Editing an earlier message starts a fresh conversation with what you kept.
+Key differences with Antigravity:
 
-Visor's own tools reach it through [Visor's MCP server](/docs/using/agent-tools/#visor-as-an-mcp-server). Signing in also adds a `visor` entry to `~/.gemini/config/mcp_config.json`, so Google's Antigravity app and the `agy` command get those tools too, and the card says "Visor's tools were added to Antigravity as an MCP server." Visor owns that entry. It rewrites it while you're signed in, removes it when you sign out and leaves your other entries alone.
-
-Antigravity runs in YOLO mode, and there's no setting for it. Visor never approves anything for you, so when Antigravity asks something, the question shows in the chat and under Needs you.
-
-You can pick it anywhere you pick a model, workflows and subagents included. A sandboxed chat can't use it, because its tools run outside the [sandbox](/docs/using/agent-tools/#sandbox). `/compact` asks Antigravity to compact its own conversation.
-
-**Sign out** removes the sign-in from Pi and Antigravity, the Keychain one too on a Mac, and Antigravity's saved sessions.
+- **Conversation state.** Antigravity maintains its own thread. Visor sends only your latest message, and editing an earlier message starts a fresh thread with the kept messages. `/compact` asks Antigravity to compact its own history.
+- **Visor tools.** Visor exposes its tools via [Visor's MCP server](/docs/using/agent-tools/#visor-as-an-mcp-server) and manages a `visor` entry in `~/.gemini/config/mcp_config.json` (rewritten while signed in, removed on sign-out, leaving other entries untouched).
+- **Approvals and sandbox.** Antigravity runs in YOLO mode with no toggle, surfacing any questions it asks in chat and Needs you. It cannot run in sandboxed chats because its tools execute outside the [sandbox](/docs/using/agent-tools/#sandbox).
+- **Signing out.** **Sign out** removes credentials from Pi, Antigravity, macOS Keychain and Antigravity's saved sessions.
 
 ### Claude through Claude Code
 
-If you use Claude Code with a Claude plan, Visor runs Claude through Claude Code's own sign-in, on that plan. There's nothing to set up in Visor. When Claude Code is installed and signed in, **Claude Code** shows under **Connected**, and its `claude-code` models are in the list.
+Visor runs Claude on your Claude plan through Claude Code's existing sign-in. Once Claude Code is installed and signed in, **Claude Code** appears under **Connected** with `claude-code` models.
 
-Until it is, setup shows **Use your Claude subscription**, with how:
+To connect it:
 
-1. Install Claude Code, if you haven't.
-2. Sign in with your plan, in a terminal:
+1. Install Claude Code.
+2. Sign in from a terminal:
 
    ```sh
    claude auth login
    ```
 
-3. Come back to Visor. Claude Code shows under **Connected**, with its models.
+3. Return to Visor to see **Claude Code** under **Connected**.
 
-Claude Code keeps this sign-in, not Visor or Pi, so **Sign in** on the card can't do it for you. Sign out in Claude Code too. Visor ships its copy of the [`pi-claude-code`](https://github.com/earendil-works/pi-claude-code) provider. If you also installed that package with Pi, Visor uses its own copy.
+Claude Code owns its sign-in and sign-out. Visor ships its own copy of [`pi-claude-code`](https://github.com/earendil-works/pi-claude-code), which takes precedence if you also installed it in Pi.
 
 ### Claude Code or Anthropic
 
-**Only Claude Code runs on your Claude plan. Anthropic bills at API prices.**
+**Only Claude Code uses your Claude plan. Anthropic bills at API rates.**
 
-- **Claude Code** uses the sign-in Claude Code already has, and Visor's requests run through the `claude` command, on your plan. It needs Claude Code installed.
-- **Anthropic** signs Visor in to your Claude account on its own, through a sign-in page, and bills what Visor runs at API prices. It doesn't need Claude Code. Pi saves this sign-in in `~/.pi/agent/auth.json`, so Pi in your terminal can use it too.
+- **Claude Code** runs requests through the local `claude` CLI using your Claude plan.
+- **Anthropic** signs in directly via OAuth, bills at API rates, needs no Claude Code install, and saves credentials in `~/.pi/agent/auth.json`.
 
-You can use both, and pick the model per chat.
+You can enable both and pick models per chat.
 
 ### API keys
 
-**Add key** on Fireworks, Vercel AI Gateway or OpenCode Go, or **Use an API key instead** in another provider's sheet, opens "Add your" provider "key", which asks for the key in a masked field. **Save key** saves it in Pi, and the provider moves up to **Connected**.
-
-A key in your environment, like `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY`, also makes that provider's models available, without showing it as connected.
+Use **Add key** (on Fireworks, Vercel AI Gateway or OpenCode Go) or **Use an API key instead** to save a key in Pi. Environment variables such as `ANTHROPIC_API_KEY` or `OPENROUTER_API_KEY` also expose a provider's models without marking it connected.
 
 ### Custom and local models
 
-To add providers or models Pi doesn't list, including a local server that speaks the OpenAI API, put them in Pi's `~/.pi/agent/models.json`. Visor reads it and lists those models in Settings, Models. Setup doesn't offer them. **Custom model IDs** in Settings, Models takes a **Provider ID** and **Model ID** typed by hand.
+Add unlisted providers or OpenAI-compatible local servers to `~/.pi/agent/models.json`, and Visor lists them in Settings, Models. You can also add entries manually under **Custom model IDs** with a **Provider ID** and **Model ID**.
 
 ### Sign out
 
-Visor doesn't sign out of providers. Remove a sign-in with Pi in a terminal, or delete its entry from `~/.pi/agent/auth.json`.
+Use **Sign out** from a provider's menu under **Connected** in Settings, Providers (sign out of Claude Code in Claude Code itself). You can also sign out with Pi in a terminal or remove the entry from `~/.pi/agent/auth.json`.
 
 ## Choose a default model
 
-Settings, Models sets what new tasks and chats start on.
+Settings, Models configures defaults for new chats and tasks:
 
-- **Default model** is the model new chats, tasks, crons and the heartbeat use unless they name another. Until you choose one, and when Pi has no default either, they start on the first model with a working sign-in. For Claude Code that's its recommended model, **Default**.
-- **Thinking** sets the default thinking level, from the levels the model supports.
-- **Fast mode** asks for faster answers at about twice the usage, on models that have a fast tier, like OpenAI's GPT models through the API or a ChatGPT login.
-- **Keep conversations cached for** is five minutes or one hour. One hour is the default. Replies within that window read history from the provider's cache. After it expires, a long conversation is slow to resume. Writing to the cache costs a little more with the hour.
+- **Default model** applies to new chats, tasks, crons and the heartbeat unless overridden. Without one set in Visor or Pi, Visor picks the first working model (**Default** for Claude Code).
+- **Thinking** sets the default thinking level from what the model supports.
+- **Fast mode** requests faster responses at roughly twice the usage on models with a fast tier (such as OpenAI GPT models).
+- **Keep conversations cached for** chooses five minutes or one hour (default). Keeping the cache warm for an hour costs slightly more to write, but avoids slow resumes on long threads.
 
 ### Favorites and models in the picker
 
 ![Settings, Models, Models in the picker: Find a model… above the providers, Anthropic on Only chosen with Claude Haiku 5.5 switched off, and Ollama on All models](../../../../assets/screenshots/settings-models-picker.webp)
 
-Model pickers offer every model your signed-in providers have, grouped by provider. Star a model in any picker to make it a favorite. Favorites come first, under **Favorites**, and the **Favorites** toggle shows only them.
+Star any model in a picker to list it under **Favorites** and filter with the **Favorites** toggle.
 
-**Models in the picker**, in Settings, Models, narrows the list. Each provider offers **All models**, including ones it adds later, or **Only chosen**, with a switch for each model. With **Only chosen**, a model the provider adds later stays hidden until you turn it on. **Find a model…** finds one across providers. The model a chat or a default is using stays in its picker, tagged **hidden**. **Choose models** at the foot of a picker opens this section.
+Under Settings, Models, **Models in the picker** sets each provider to **All models** (including future additions) or **Only chosen** (manual per-model switches, hiding new additions until enabled). Use **Find a model...** to search across providers, or open this section from **Choose models** at the bottom of any picker. An active default or chat model that is hidden remains visible tagged **hidden**.
 
-Visor keeps favorites and this choice in its own database. Until you change anything here, an `enabledModels` list in Pi's `~/.pi/agent/settings.json` sets what each provider starts with.
+Visor stores favorites and picker visibility in its database, seeded initially from `enabledModels` in `~/.pi/agent/settings.json`.
 
 ## Pick a model for one chat
 
-The model chip in a conversation's status line picks the model for the next request. It doesn't change a request that's already running. Its picker has **Search models…**, a **Favorites** toggle and provider filters. A separate chip sets the **Thinking level**. A pick, or a star on a favorite, shows at once. If Visor refuses it, the earlier choice comes back and a toast says why, with **Try again**. You can also start a message with a model mention, like `@anthropic/claude-opus-5-5:high`, to switch before Visor reads it. See [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).
+Use the model chip in a conversation's status line (with **Search models...**, **Favorites** and provider filters) and the **Thinking level** chip to set the model for the next request without interrupting a running one. You can also start a message with a model mention such as `@anthropic/claude-opus-5-5:high`. See [mentions](/docs/using/conversations/#mention-instances-models-subagents-and-files).
 
 ## Unavailable models
 
-A saved model can stop working in two ways:
+A saved model becomes unavailable in two cases:
 
-- **It left the catalog.** Its provider is signed out, or no longer offers it. Visor says the provider "isn't signed in here, or no longer offers it".
-- **The provider refused it.** The provider still lists it but turns runs down for your plan, subscription or permissions. Visor says the provider "refused it", with the reason: subscription, plan, no access or not offered.
+- **Left the catalog.** The provider is signed out or no longer offers the model.
+- **Refused by provider.** The provider rejected runs for your plan, subscription or permissions.
 
-Rate limits, quotas, timeouts, server errors and a rejected sign-in, like an expired login or a bad API key, don't mark a model. An expired login takes the provider's models out of the catalog until you sign in again. Then they come back at once.
+Rate limits, quotas, timeouts, server errors and expired logins do not mark a model refused. An expired login removes the provider's models until you sign in again.
 
-Wherever you pick a model, an unavailable one shows **Unavailable** with the reason. Settings, Models says the model "is unavailable" and to pick another, since new chats can't start on it. A refused model offers **Try it again**, which clears the refusal so the next run tries it. Signing in to the provider again clears its refusals.
+Unavailable models display **Unavailable** with the reason in pickers and Settings, Models. Refused models offer **Try it again** (and re-signing clears all refusals for that provider).
 
 ### In a chat
 
-Chats never switch models on their own. The model chip says **Unavailable**, and Send reads **Pick another model to send**. Enter or Send then opens the picker instead of sending. A message that starts with a mention of another model still sends, because it switches first.
+Chats never switch models automatically. The model chip reads **Unavailable** and Send opens the picker unless your message starts with another model's mention.
 
 ### In crons, the heartbeat and voice
 
-Work that runs on its own falls back to your default model and says so in the chat, like "Ran on Claude Opus 5.5 because" the cron's model "is unavailable". A Needs you row asks you to **Pick another model**. If the default can't run either, the run stops with "Didn't run:" and the reason, and the row says the default model is unavailable too.
+Automated runs fall back to your default model, note the fallback in chat (for example, running on Claude Opus 5.5), and add a Needs you row to **Pick another model**. If the default model is also unavailable, the run stops with the error.
 
 ## Image generation
 
-Settings, Image generation lets agents make images with your ChatGPT subscription's image quota when you ask. It's a separate sign-in from the OpenAI one for models, and it shows only in builds that include it. Sign in on its card. When you sign in to Visor on another machine, the browser ends up on a page that won't load. Paste that page's address into the field Visor shows.
+In builds that include it, Settings, Image generation lets agents generate images using your ChatGPT image quota via a separate sign-in. On remote machines where the browser callback fails to load, paste the callback URL into Visor.
 
 ## Usage
 
-The **Usage** page (⌘9) shows each provider account's limits, the window closest to its limit first, and when each resets. At the top, **Limit to watch** shows the fullest of the limits the usage rings follow. Visor reads every signed-in provider again about every five minutes, whether or not the page is open. A reading it couldn't refresh stays in view, marked out of date. A sign-in that has expired for good says **Sign in again to read this account's usage** instead. Pi refreshes its own sign-ins as it would for a chat, and Visor refreshes Claude Code's credentials file before it expires.
+The **Usage** page (`⌘9`) lists each signed-in account's limits (fullest window first) and reset times, with **Limit to watch** at the top showing the fullest tracked window. Visor polls providers roughly every five minutes even when the page is closed, marks stale readings out of date, prompts re-authentication on expired sign-ins, and automatically refreshes Pi and Claude Code credentials.
 
-Anthropic, through Pi's sign-in, and Claude Code, through Claude Code's own, are separate accounts with separate cards. Each card shows the account's plan windows when it has them, and its **Extra usage** while that's on: what you've spent this month against the monthly limit, in your account's currency. An account with extra usage is billed by it, so when a chat runs on that account its usage ring follows extra usage.
-
-Antigravity shows its 5-hour and weekly limits for each group of models it reports. Google's server reads them without spending any. Visor reads them only after you sign in to Antigravity in Visor.
-
-Visor reads the other providers through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension, for any you're signed in to in Pi: Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go and xAI. Each shows what its provider reports: windows as percentages, allowances with what's used and what's left, and balances or spend as amounts of their own. A balance is never shown as a share of a limit. The newer OpenAI sign-in reports no usage of its own; for ChatGPT plan usage, use the Codex sign-in.
+- **Anthropic and Claude Code** appear on separate cards with plan windows and **Extra usage** spend against monthly caps. When extra usage is active, a chat's usage ring tracks it. Claude plans with separate model limits (such as Fable's weekly window) show them beside the main weekly window.
+- **Antigravity** reports 5-hour and weekly limits per model group without consuming quota once signed in through Visor.
+- **Other providers** (Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go, xAI) read through [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), showing percentages, allowances or balances as reported. Use **Codex** for ChatGPT plan usage, because the newer OpenAI sign-in does not report usage. Codex accounts with banked resets show the count and next expiry.
 
 ### Copilot through an organization
 
-When an organization pays for your Copilot seat, your own seat reports no limit: the organization's seats share one pool of included AI credits each month. To see that pool, open the menu on the GitHub Copilot row in Settings, Providers, and under **Usage from** pick the organization instead of **Personal**. The list shows the organizations that give you your Copilot seat.
+Organization-paid Copilot seats share a monthly AI credit pool instead of per-seat limits. To track it, open the GitHub Copilot menu in Settings, Providers and switch **Usage from** from **Personal** to your organization.
 
-GitHub lets only an organization's owners and billing managers read its billing, and Pi's Copilot sign-in can't read it at all, so Visor reads it with your GitHub CLI login. Each organization says **Uses your GitHub CLI login**, or that it needs an owner or billing manager's login. Without a GitHub CLI login, run `gh auth login` first.
-
-The GitHub Copilot card then shows **Included credits**, how much of the pool the organization's seats have used this month. The pool resets at midnight UTC on the first of the month. **Additional usage** is what the organization has spent beyond the pool. GitHub doesn't report the pool's size, so Visor counts 1,900 credits for each Copilot Business seat and 3,900 for each Copilot Enterprise seat. For another plan it shows only what's used. `visor usage` and `visor --ai-usage-json` read the same pool.
-
-A Claude subscription that limits Fable on its own shows Fable's weekly window beside the account's weekly one, and a Codex account with banked resets shows how many it has and when the next expires. Each appears only when the account has it.
+Reading organization billing requires an organization owner or billing manager signed in via `gh auth login`, because Pi's Copilot sign-in cannot read billing. The card displays **Included credits** (resetting at midnight UTC on the 1st) and **Additional usage**. Because GitHub does not report total pool size, Visor estimates 1,900 credits per Business seat and 3,900 per Enterprise seat, showing only usage for other plans. `visor usage` and `visor --ai-usage-json` read the same pool.

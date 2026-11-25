@@ -1,10 +1,10 @@
 # @visor/cli-shared
 
-The terminal UI, config, account usage, repository commands and managed workspaces that [`visor`](../../apps/cli/README.md) uses, and that a visor of your own builds on.
+Shared terminal UI, config, AI usage, repository commands, and managed workspace code used by [`visor`](../../apps/cli/README.md) and external custom CLIs.
 
 ## Run, build and test
 
-It's source the CLI builds; there's no `exports` map, and `@visor/cli-shared/*` resolves through each CLI project's `tsconfig.json` paths. From the repository root:
+The CLI builds directly from this source. There is no `exports` map, so each CLI project resolves `@visor/cli-shared/*` through `tsconfig.json` paths. From the repository root:
 
 ```sh
 bun test apps/cli/ packages/cli-shared/ --parallel=4
@@ -13,37 +13,37 @@ bun run cli:compiler
 
 ## Where it fits
 
-Only the CLI imports it, and visors built outside this repository. Visor's app never does.
+Only `apps/cli` and external custom CLIs import this package. The main Visor app never imports it.
 
 ## Building your own visor
 
-A visor whose source lives outside this repository is an entry file that hands `runVisor` from `cli/visor` what makes it. `runVisor` answers Visor's machine interfaces from that, and runs the shared commands and terminal UI for everything else:
+An external CLI is an entry file that passes its configuration to `runVisor` from `cli/visor`. `runVisor` handles Visor's machine interfaces and runs the shared commands and terminal UI.
 
-- `id` and `version`, which `visor capabilities` reports and which names its state folder
-- `name`, optional, what Settings, Projects calls it, like `'Acme'`: one line of up to 32 printable characters
-- `definition`, `loadConfig` and `status`, for the terminal UI, its config and `visor status`
-- `providers`: `claimed`, providers for the repositories they claim, in order, and `generic` for every other repository; `managed/generic-provider` exports the one this repository's visor uses
-- `commands`, its own commands beside the shared ones
-- `deployJson`, which answers `visor deploy-json` and adds `deploy` to its capabilities, so Visor shows GitHub's Deploy tab
-- `capabilities`, anything else it offers Visor
+- `id` and `version` report in `visor capabilities` and determine the CLI's state directory.
+- `name` (optional) sets the display label in Settings, Projects (single line, up to 32 printable characters, such as `'Acme'`).
+- `definition`, `loadConfig`, and `status` configure the terminal UI, config loading, and `visor status`.
+- `providers` configures `claimed` providers (checked in order for matching repositories) and a `generic` fallback. `managed/generic-provider` exports the default generic provider.
+- `commands` registers extra subcommands alongside the shared ones.
+- `deployJson` implements `visor deploy-json` and adds `deploy` to capabilities so Visor shows the GitHub Deploy tab.
+- `capabilities` declares any extra capabilities exposed to Visor.
 
-Its entry imports only this package and `@visor/shared`, through its own `tsconfig.json` paths to this checkout. Its npm packages are this checkout's copies: `link:` dependencies on the package folders in this checkout's `node_modules`, like `"react": "link:../visor/node_modules/react"`, which `bun install` makes symlinks. Its views and this package's terminal UI share module state in React (the hooks dispatcher), OpenTUI (React's app context, and renderables it checks by class) and TanStack Query (the client context), so a second copy of one of those breaks the terminal UI. `src/cli/visor.test.ts` builds one from `src/cli/visor.fixture.ts` and checks those hooks, so it's the contract an outside visor relies on.
+Import only `@visor/cli-shared` and `@visor/shared` via `tsconfig.json` paths pointing to this checkout. Link shared npm dependencies to this checkout's `node_modules` using `link:` entries (for example, `"react": "link:../visor/node_modules/react"`), which `bun install` resolves as symlinks.
 
-Build it with this checkout's tooling, from the repository root:
+Custom views and the terminal UI share singleton state in React (the hooks dispatcher), OpenTUI (React app context and renderable classes), and TanStack Query (client context). Duplicate copies of any of those break the terminal UI. `src/cli/visor.test.ts` builds a fixture CLI from `src/cli/visor.fixture.ts` to test these hooks.
+
+Build an external CLI from this repository root:
 
 ```sh
 VISOR_CLI_ENTRY=/path/to/my-visor/src/index.ts VISOR_CLI_OUT=/path/to/my-visor/bin/visor bun run cli:build
 ```
 
-- `VISOR_CLI_ENTRY` is the absolute path to its entry file.
-- `VISOR_CLI_OUT` is the absolute path the binary is written to, and it's required with `VISOR_CLI_ENTRY`. The build stops without it, or when it names `apps/cli/dist/visor`, so an outside visor never replaces this checkout's own, which Settings would then call this checkout's build.
-- Before compiling, the React Compiler preflight lints this package from the repository root and the entry's folder from that folder, so the outside tree's own lint config applies.
-- It compiles beside `VISOR_CLI_OUT` and moves the binary there only once it passes, so a failed build, such as one carrying two copies of one of those packages, leaves the visor that was there as it was.
+- `VISOR_CLI_ENTRY` is the absolute path to the external entry file.
+- `VISOR_CLI_OUT` is the absolute output path and is required with `VISOR_CLI_ENTRY`. The build rejects a missing output path or `apps/cli/dist/visor` so an external build never overwrites this checkout's binary.
+- Before compiling, the React Compiler preflight lints this package from the repo root and the entry folder from its own directory so local lint config applies.
+- The build writes beside `VISOR_CLI_OUT` and moves the binary into place only on success, leaving the previous binary intact if compilation or duplicate-package checks fail.
 
-Its own shell setup can define `visor_prerun`, which `apps/cli/bin/visor-wrapper.sh` calls with the arguments before each run.
-
-To have Visor run it, set `VISOR_CLI_PATH` to the binary; the [CLI docs](../../apps/site/src/content/docs/docs/settings/cli.md#using-your-own-visor) cover what the app asks it.
+External shell setups can define `visor_prerun`, which `apps/cli/bin/visor-wrapper.sh` invokes with the CLI arguments before each run. Set `VISOR_CLI_PATH` to point Visor at the compiled binary; see the [CLI docs](../../apps/site/src/content/docs/docs/settings/cli.md#using-your-own-visor).
 
 ## Docs
 
-Managed workspaces, installation and shared state: [CLI internals](../../docs/internal/cli.md#shared-implementation).
+See [CLI internals](../../docs/internal/cli.md#shared-implementation) for managed workspaces, installation, and shared state.

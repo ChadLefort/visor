@@ -1,51 +1,51 @@
 # Pane popups
 
-Electrobun's CEF cancels every popup and reports it as a new-window event, so in the browser pane `window.open` returns null and the opened page has no `window.opener`. Each view's preload ([`popups.ts`](../../apps/app/src/web/browser/popups.ts)) stands in for both, and the pane ([`views.ts`](../../apps/app/src/web/browser/views.ts)) relays between the two tabs. User docs: [sign-in popups](../../apps/site/src/content/docs/docs/settings/desktop.md#sign-in-popups).
+Electrobun's CEF cancels popups and fires a new-window event instead, leaving `window.open` returning `null` and opened pages without `window.opener`. Preloads ([`popups.ts`](../../apps/app/src/web/browser/popups.ts)) emulate both, while the pane ([`views.ts`](../../apps/app/src/web/browser/views.ts)) relays messages between tabs. See the user docs for [sign-in popups](../../apps/site/src/content/docs/docs/settings/desktop.md#sign-in-popups).
 
 ## Messages between the two tabs
 
-- The opener's `window.open` sends the pane the address and gets back a frozen window handle. The popup opens in a tab whose view gives it a `window.opener`.
-- `postMessage` on either side goes to the pane as plain JSON, and the pane delivers it with `executeJavascript` only to a page at the origin the sender named.
-- **A reported origin counts only once its document confirms it.** Any page can call Electrobun's host bridge, so the pane asks the sender's view to confirm with a random token, and the preload confirms only for the document that sent it.
-- **Use `window.origin`, read before the page's scripts run, never `location.origin`.** A page sandboxed by CSP has the opaque origin `"null"` while its location still names the site, so it could otherwise speak for that site. An opaque-origin page sends nothing.
+- `window.open` sends the URL to the pane and receives a frozen window handle; the popup tab receives a `window.opener` proxy.
+- `postMessage` serializes plain JSON through the pane, which delivers via `executeJavascript` only to a page matching the requested target origin.
+- **Document-confirmed origin.** Because any page can call Electrobun's host bridge, the pane challenges the sender view with a random token that the preload confirms only for the sending document.
+- **Read `window.origin` early, never `location.origin`.** CSP-sandboxed pages have opaque origin `"null"` even though `location.origin` still names the site. Reading `window.origin` before page scripts run blocks opaque-origin pages from sending messages.
 
 ## Frames of the opener
 
-Firebase's auth handler, back from the provider, loops over `window.opener.frames`, finds the frame whose URL has its `apiKey` and `appName`, and posts `sendAuthEvent` with a `MessagePort`. It wants `ack` within 50 ms and `done` within 3 s, retrying for 20 s. Without a frame it falls back to `localStorage`, which storage partitioning hides, and ends with `auth/popup-closed-by-user`.
+After OAuth redirect, Firebase's auth handler scans `window.opener.frames` for the iframe whose URL carries `apiKey` and `appName`, then posts `sendAuthEvent` with a `MessagePort` (expecting `ack` in 50 ms and `done` in 3 s, retrying for 20 s). Without that frame it falls back to storage-partitioned `localStorage` and fails with `auth/popup-closed-by-user`.
 
-- **Snapshot.** At `window.open` the opener's preload lists its frames' addresses. The pane keeps only those at the popup's first origin, at most 50, without fragments, since gapi gives Firebase's frame a fragment that changes every load.
-- **Preload.** The handler reads the frames once with no retry, so they're built into the popup view's preload. Electrobun fixes a preload at view creation, so a free popup view is reused only for the same frames. Views are never removed, so a conversation gets at most four popup views with frames; past that, frame messages go nowhere.
-- **Proxies.** A frame proxy shows `location.href` and `origin` only to a page of that frame's origin, and throws `SecurityError` otherwise. Its `postMessage` takes one `MessagePort` and nothing else (`DataCloneError`). It answers `ack` at once, then relays.
-- **Delivery.** Electrobun preloads and `executeJavascript` reach only main frames, so the backend delivers through the CEF DevTools port ([`frames.ts`](../../apps/app/src/server/browser/frames.ts)): attach to the frame's own target (or an in-process child frame), make an isolated world and self-post `window.postMessage(data, location.origin, [port])`. That is a real message from the frame's origin, which Firebase accepts. A popup has one delivery in flight and the pane drops the rest.
-- **Time.** The pane gives a message 2.8 s, so the popup is free before Firebase's next 3 s retry. The backend gets 2.5 s of that. It gives the frame up to 1.5 s and posts nothing with under 0.5 s left, since a reply that can't make it back means the retry delivers the message twice.
+- **Snapshot.** On `window.open`, the opener lists its frames' URLs. The pane keeps up to 50 matching the popup's initial origin, stripping fragments (gapi changes Firebase's fragment on every load).
+- **Preload.** Because Firebase checks `frames` once without retrying, snapshots bake into the popup view's preload. Electrobun locks preloads at creation and views aren't removed, so free popup views reuse only for identical snapshots, capped at 4 frame-enabled popup views per conversation.
+- **Proxies.** Frame proxies expose `location.href` and `origin` only to same-origin pages (otherwise throwing `SecurityError`). Their `postMessage` accepts one `MessagePort` only (`DataCloneError` otherwise), answers `ack` immediately, and relays.
+- **Delivery.** Electrobun preloads and `executeJavascript` reach only main frames, so the backend uses CEF DevTools ([`frames.ts`](../../apps/app/src/server/browser/frames.ts)) to attach to the frame target (or in-process child frame), create an isolated world, and self-post `window.postMessage(data, location.origin, [port])`. Only one delivery runs in flight per popup; concurrent ones drop.
+- **Timeouts.** The pane budgets 2.8 s (freeing the popup before Firebase's 3 s retry) and gives the backend 2.5 s. The backend waits up to 1.5 s for the frame reply and skips posting if under 0.5 s remain to prevent duplicate delivery on retry.
 
 ## The security rule
 
-A popup's message reaches a frame only when all of these hold:
+A popup message reaches an opener frame only when all five checks pass:
 
-1. The popup is linked to the opener tab that opened it, in the same conversation's pane (`views.ts`).
-2. The frame is in the popup's snapshot at the popup's first origin, has the origin the sender reported, and the target origin is that or `*` (`views.ts`).
-3. The sender's document confirms it sent from that origin (`views.ts`, `confirmScript`).
-4. Both tabs belong to the conversation's browser, and the popup's real origin, asked in an isolated world, matches (`desktop.ts`). A sandboxed page answers `"null"`.
-5. The frame target's URL matches the snapshot and its document is still at that origin at the self-post (`frames.ts`).
+1. The popup is linked to its opener tab in the same conversation pane (`views.ts`).
+2. The frame appears in the popup's initial-origin snapshot, matches the sender's reported origin, and target origin is that origin or `*` (`views.ts`).
+3. The sender document confirms the origin via `confirmScript` (`views.ts`).
+4. Both tabs belong to the conversation browser, and the popup's isolated-world origin matches (`desktop.ts`; sandboxed pages return `"null"`).
+5. The frame target URL matches the snapshot and remains at that origin when self-posting (`frames.ts`).
 
-Only plain JSON passes, at most 60 KB per frame message, inside the API's 64 KB body limit. Storage partitioning stays on; Visor adds no Chromium flags for this.
+Only plain JSON up to 60 KB passes (inside the 64 KB API body cap). Chromium storage partitioning stays enabled with no extra flags.
 
 ## Diagnosing a sign-in
 
-Set `VISOR_LOG_LEVEL=debug` in your shell profile and restart Visor. A packaged app logs to `~/.config/visor/backend.log`, a checkout to the terminal. The backend logs one line per popup message to a frame, never its contents, which carry auth tokens: `A popup message got a reply.`, or `A popup message got no reply:` with the step:
+Set `VISOR_LOG_LEVEL=debug` in your shell profile and restart Visor (packaged logs go to `~/.config/visor/backend.log`; checkouts log to terminal). Each frame message logs one content-free line (`A popup message got a reply.` or `A popup message got no reply:` plus the failing step):
 
-| Step                               | Meaning                                                                           |
-| ---------------------------------- | --------------------------------------------------------------------------------- |
-| `registry miss`                    | A tab isn't one of the conversation's tabs with a page, or both are the same page |
-| `no page target`                   | Chrome no longer lists one of the two pages                                       |
-| `origin mismatch`                  | The popup's page or the frame isn't at the origin the message named               |
-| `no frame target`                  | The opener has no frame at that address now                                       |
-| `no reply`                         | The frame didn't answer within 1.5 s, or left that origin                         |
-| `timeout while …`, `error while …` | A step ran past the 2.5 s budget, left too little time to post, or failed         |
+| Step                                   | Meaning                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| `registry miss`                        | Tab not registered for the conversation, or both tabs are the same page |
+| `no page target`                       | Chrome no longer lists one of the two pages                             |
+| `origin mismatch`                      | Popup or frame origin differs from the reported origin                  |
+| `no frame target`                      | Opener has no matching frame at that URL                                |
+| `no reply`                             | Frame didn't reply within 1.5 s or navigated away                       |
+| `timeout while ...`, `error while ...` | Exceeded 2.5 s budget, under 0.5 s left before post, or step errored    |
 
-No such lines beside `POST /api/tickets/:key/browser-frame` in the request log means the popup never sent a frame message, or the pane refused it. In the popup's DevTools, `window.__visorPopups` shows the preload ran, and `window.opener.frames.length` counts the frames it knows.
+If `POST /api/tickets/:key/browser-frame` has no matching log lines, the popup never sent a message or the pane dropped it. In popup DevTools, check `window.__visorPopups` and `window.opener.frames.length`.
 
 ## Tests
 
-`popups.test.ts` runs the preload in a stand-in window, `views.test.ts` covers the pane's rules, and `desktop.test.ts` the backend's origin rule. [`views.browser.ts`](../../apps/app/src/web/browser/views.browser.ts) reproduces Firebase's protocol in real Chrome without Google, through [`view-pages.fixture.ts`](../../apps/app/src/web/browser/view-pages.fixture.ts) and the product's `frames.ts`.
+`popups.test.ts` tests the preload in a mock window, `views.test.ts` tests pane rules, and `desktop.test.ts` tests backend origin checks. [`views.browser.ts`](../../apps/app/src/web/browser/views.browser.ts) replays Firebase's flow in real Chrome without Google using [`view-pages.fixture.ts`](../../apps/app/src/web/browser/view-pages.fixture.ts) and production `frames.ts`.

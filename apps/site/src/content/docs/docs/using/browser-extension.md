@@ -3,79 +3,67 @@ title: Capture pages from Chrome
 description: Send screenshots and element captures from Chrome to a conversation, and let it control a tab.
 ---
 
-Visor's Chrome extension adds screenshots and element captures to a conversation draft in the desktop app. Review or annotate the capture there, then send it yourself. Capturing does not send a message or start agent work.
+Visor's Chrome extension sends screenshots and element captures to a conversation draft in the desktop app. Capturing never sends a message or starts agent work until you send it.
 
-You can also let that conversation control the source tab. This is a separate, default-off switch. You don't need a Visor tab or a Visor sign-in in Chrome for either feature.
-
-To install the extension and pair it with Visor, follow [Connect the browser extension](/docs/connect/browser-extension/). This page covers using it once it's paired.
+A separate default-off switch lets that conversation control the source tab. Neither feature requires a Visor tab or Visor sign-in in Chrome. For setup and pairing, see [Connect the browser extension](/docs/connect/browser-extension/).
 
 ## Choose a destination and capture
 
-1. Keep the destination instance open in the Visor desktop app. A running backend alone is not enough, and a Visor web tab or PWA cannot receive these captures.
-2. Open the website in Chrome and open the extension from that tab.
-3. Choose an **Instance** and a **Conversation**. The list offers open conversations. To send a capture to an archived one, unarchive it in Visor first. If several Visor desktop windows are open, choose the **Desktop window** by its conversation or instance title, then **Use conversation**.
-4. Choose **Capture page** or **Pick element**.
-5. Return to the conversation's desktop draft to review the capture. Existing text and captures stay in place. Send when you're ready.
+1. Keep the destination instance open in the Visor desktop app. A running backend alone, web tab, or PWA cannot receive captures.
+2. Open the target page in Chrome and open the extension popup.
+3. Choose an **Instance** and an open **Conversation**; unarchive archived chats in Visor first. With multiple desktop windows open, select the **Desktop window**, then click **Use conversation**.
+4. Click **Capture page** or **Pick element**.
+5. Review and send the capture from the desktop draft; existing text and captures stay put.
 
-The instance list comes from Visor's synced instances. "This system" identifies the backend you paired with, even when you select another destination. Offline and unchecked instances say so beside their names. An online backend still needs an open desktop receiver to accept a capture.
+Synced instances populate the list, marking the paired backend as "This system" and labeling offline or unchecked ones. Restricted pages like `chrome://`, closed tabs, or navigating to another site disable destination selection.
 
-Once connected, the popup shows **This tab (site) → conversation · instance** at the top, and its footer names the instance it's **Paired with**. On a Chrome page or another page Visor can't use, or after the tab closes or moves to another site, the popup says so instead of offering a destination.
+- **Capture page.** Captures the visible viewport only.
+- **Pick element.** Closes the popup so you pick an element with the mouse or Tab and Enter, or Esc to cancel. Captures a cropped visible screenshot plus selector, text, HTML, and styles for top-level elements only, skipping embedded frames and framework source.
+- **Redaction.** Captures are unredacted, so form values, overlapping UI, and embedded frames inside the bounds stay visible. Hide sensitive content first.
 
-The pressed button shows **Capturing…** while it works, and the result appears right under the buttons. **Capture page** captures the visible viewport, not the whole scrolling page. **Pick element** lets you select with the mouse or Tab and Enter. Escape cancels. Picking closes the popup. If delivery is not confirmed, the page asks you to check the draft before trying again. Reopen the popup for details.
+Destinations belong to one tab and origin. **Change conversation** resets the target; closing the tab, leaving its origin, or revoking backend host permission clears it.
 
-An element capture includes a rectangular screenshot cropped to the element's visible bounds, plus its selector, text, HTML and styles. Off-screen parts are left out. You can select elements on the top-level page, not inside embedded frames. The extension does not capture framework source code.
-
-Captures aren't redacted. Form values, overlapping elements and embedded frames inside the captured area can still appear in the image. Hide sensitive content before capturing, then check the result before sending.
-
-The destination belongs to this tab and source origin. Other tabs do not inherit it. **Change conversation** disconnects the source so you can choose again. Closing the tab, leaving its origin or removing backend host permission invalidates the connection.
-
-Visor reports success only after the desktop accepts the capture. It rejects delivery if the draft is full rather than removing an earlier capture. Delivery waits only briefly. It isn't a queue for an offline desktop. Imported captures follow the existing local draft behavior, not cross-device draft sync.
+Delivery confirms only after the desktop app accepts it. It rejects full drafts without evicting earlier picks, does not queue offline, and uses local drafts rather than cross-device sync.
 
 ## Allow agent control
 
-After choosing a conversation, turn on **Allow agent control** only for a tab you want that conversation to use. Pairing or capturing alone leaves it off.
+After selecting a conversation, enable **Allow agent control** only for tabs you want that chat to drive. Pairing or capturing leaves it off.
 
-The agent can read visible content, take a viewport screenshot, click, fill ordinary text fields, scroll, navigate and submit forms. It uses the tab's signed-in session, so clicks and submissions can change real data. Use a test account and fixture site when testing this feature.
+The agent can read visible content, take unredacted viewport screenshots while the tab is visible, click, fill ordinary text fields, scroll, navigate, and submit forms. Screenshots may downscale to fit limits, and the extension never activates background tabs to take them. Because actions use the tab's signed-in session, use test accounts and fixture sites when testing.
 
-The tools cannot export cookies or browser storage, run arbitrary JavaScript, or fill password and other protected fields. Screenshots are not redacted and may be downscaled to fit the image limit. They require the source tab to be visible. The extension won't activate an unrelated tab or window to take one.
+The agent cannot export cookies or browser storage, run arbitrary JavaScript, or fill password or protected fields.
 
-Approval applies to one conversation, tab and source origin. Disconnecting, reconnecting, re-pairing, closing the tab, leaving its origin or restarting the extension worker requires fresh approval. Grants expire when the worker stops renewing them. Sandboxed conversations cannot use connected tabs, even for inspection. Ticket and task agents still follow their workflow restrictions.
+- **Scope.** Grants cover one conversation, tab, and origin. Disconnecting, reconnecting, re-pairing, closing the tab, leaving its origin, restarting the worker, or grant expiry requires fresh approval. Sandboxed chats cannot use connected tabs, and ticket or task agents keep their workflow limits.
+- **Indicators.** While active, the toolbar badge switches from **Visor** to **Ctrl**, and the chat header shows the Chrome logo and site, or logo only on phones. The chip updates live over the event stream, or on reopen or reconnect when paired with a linked instance.
+- **Stopping.** Toggle off to stop new commands immediately. Already-dispatched actions may still finish and cannot be undone. Visor never retries timed-out actions automatically, so inspect the page first.
 
-While control is on, the popup names the conversation and the site it can act on, and the toolbar badge reads **Ctrl** instead of **Visor**. The conversation's heading in Visor shows a chip with the Chrome logo and the site. Phones show only the logo.
-
-The chip comes and goes as soon as control starts, ends or lapses, through the conversation's event stream. When the extension is paired with a linked instance instead, the change shows the next time the conversation opens, its stream reconnects or control changes here.
-
-Turn the switch off to stop new commands. It remains usable while a capture or agent action is pending. An action already dispatched may finish, and switching off cannot undo it. If an action times out or its result is lost, inspect the page before trying again. Visor never retries these actions on its own.
-
-The [connected-tab tool reference](/docs/using/agent-tools/#connected-chrome-tabs) lists the tools and explains when agents need a fresh page snapshot.
+See the [connected-tab tool reference](/docs/using/agent-tools/#connected-chrome-tabs) for tool details and snapshot rules.
 
 ## Revoke access
 
-In **Settings → Browser extension**, choose **Revoke** for the connection you want to remove. Connections are listed by when they connected. Revoking a connection also ends its agent-control grants. Other connections and existing drafts stay intact. Reconnecting needs a new connection code.
+In Settings, **Browser extension**, click **Revoke** on a connection, listed by connect time. Revoking ends its agent-control grants while keeping other connections and drafts; reconnecting needs a new code.
 
-The popup's **Disconnect**, beside the instance it's paired with, also removes its pairing. If the backend cannot be reached to revoke access, the popup says so. Revoke the old connection in **Settings → Browser extension** when it is reachable again.
+The popup's **Disconnect** also removes its pairing. If the backend is offline, revoke it in Settings later. If verification fails, click **Try again** or **Reconnect** with a new code.
 
-If the popup can't check its pairing, choose **Try again**, or **Reconnect** to forget the pairing and paste a new connection code.
-
-Removing a pairing does not necessarily remove Chrome's host permission. Manage site access at `chrome://extensions` if you also want to remove that permission.
+Removing a pairing may leave Chrome's host permission intact; manage site access at `chrome://extensions`.
 
 ## Permissions and privacy
 
-The extension installs with `activeTab`, `scripting` and `storage`. Opening its toolbar popup grants temporary access to the source tab. Chrome asks separately for access to the backend named in the connection code. Installing it doesn't grant access to every website. That backend can be any HTTPS address, or plain HTTP on this machine or at a `.local` or `.localhost` name.
+The extension requests `activeTab`, `scripting`, and `storage`, granting temporary tab access only when you open the popup. Chrome prompts separately for the backend host in your code, allowing any HTTPS origin, or HTTP on localhost, `.local`, or `.localhost`.
 
-Chrome's backend permission covers a scheme and host, not a single port. For example, `http://127.0.0.1/*` covers HTTP ports on that host. The extension still checks the exact backend origin, including its port, and never follows redirects with its access token.
+Chrome's host permission covers all ports on a scheme and host, like `http://127.0.0.1/*`, but the extension enforces the exact backend origin and port and never follows redirects with its token.
 
-That token stays in extension storage restricted to trusted extension code. Visor stores its hash and revocation details. It is not an owner session cookie or a linked-instance credential, and it does not sync with your profile. Visor forwards requests to linked instances without giving their credentials to Chrome. Backend routes require both the token and the paired extension's origin.
+The token stays in trusted, non-synced extension storage, and Visor stores only its hash and revocation state. It is not a session cookie or linked-instance credential, and Visor proxies linked-instance calls without exposing credentials to Chrome. Backend routes require both the token and paired extension origin.
 
-Element metadata is size-limited and filtered, and captured URLs omit query strings and fragments. These checks do not remove sensitive pixels from screenshots. The extension doesn't record the console or network, crawl the full page, or capture unrelated tabs in the background.
+Element metadata is filtered and size-limited, and captured URLs strip query strings and fragments. The extension never records console or network traffic, crawls full pages, or captures background tabs.
 
 ## Troubleshooting
 
-- If Settings has no Browser extension section, update the desktop app and backend. Reloading the extension cannot add support to an older Visor build.
-- If a connection code has expired or was already used, generate a new one. If you denied host access, choose **Allow access to** again and approve the host shown in the popup, or allow it for the extension at `chrome://extensions`. The popup connects with the code it kept.
-- If a reverse-proxy URL returns 403, pair through the local desktop backend instead. The current Visor reverse proxies reject extension-origin POST requests even when their ordinary web pages load. Signing in again on the web won't fix it.
-- If an instance is offline, check its backend and linked-instance connection. If capture delivery fails while it is online, keep that destination instance open in the desktop app, then retry.
-- If the draft is full, send or remove existing picks before capturing again. The extension will not evict them.
-- If capture fails on `chrome://` or another restricted page, try a normal HTTP or HTTPS page. Open the popup from the source tab and keep it visible while capturing.
-- The popup follows your system's light or dark mode, not Visor's Appearance theme, since the extension can't read that setting.
-- If the popup still shows old behavior after an update, rebuild the extension and reload it, as [updating the extension](/docs/connect/browser-extension/#install-or-update) describes. Check the selected conversation and re-enable control only if you still want it.
+- **Missing Browser extension in Settings.** Update both the desktop app and backend.
+- **Expired code or denied host access.** Generate a new code, or click **Allow access to** or allow the host at `chrome://extensions`.
+- **403 on a reverse-proxy URL.** Pair with the local desktop backend instead; Visor reverse proxies reject extension-origin POST requests.
+- **Offline instance or failed delivery.** Confirm the backend and linked instance are online and the destination instance is open in the desktop app.
+- **Full draft.** Send or remove existing picks before capturing again.
+- **Restricted page.** Use a normal HTTP/HTTPS tab, open the popup there, and keep it visible while capturing.
+- **Popup theme mismatch.** The popup follows system light/dark mode rather than Visor's Appearance theme.
+- **Stale behavior after update.** Rebuild and reload per [updating the extension](/docs/connect/browser-extension/#install-or-update), then re-check conversation and control settings.
