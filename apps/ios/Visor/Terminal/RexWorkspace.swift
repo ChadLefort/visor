@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import TerminalCore
 import VisorKit
 
 /// A Rex session on the phone as it is on the Mac: its tabs and panes, the one pane on screen, and
@@ -12,6 +13,8 @@ final class RexWorkspace {
   private(set) var block: String
   var failure: String?
   var switching = false
+  /// Each pane's screen as the grid last read it, which a card shows until it reads it again.
+  @ObservationIgnored var screens: [String: Terminal] = [:]
   private(set) var acting: RexAction?
   @ObservationIgnored weak var host: TerminalHost?
   private let client: VisorClient

@@ -7,6 +7,7 @@ struct RexQuickSelect: View {
   @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
   @State private var page: String?
+  @State private var shown = false
 
   var body: some View {
     let sessions = workspace.rex?.sessions ?? []
@@ -31,6 +32,7 @@ struct RexQuickSelect: View {
       }
     }
     .tabViewStyle(.page(indexDisplayMode: sessions.count > 1 ? .always : .never))
+    .scaleEffect(shown ? 1 : 1.06)
     .overlay(alignment: .bottom) {
       if let name = sessions.first(where: { $0.id == page })?.name {
         Text(name)
@@ -43,7 +45,10 @@ struct RexQuickSelect: View {
       }
     }
     .background { Palette.bg.ignoresSafeArea() }
-    .onAppear { page = workspace.session }
+    .onAppear {
+      page = workspace.session
+      withAnimation(.snappy(duration: 0.25)) { shown = true }
+    }
     .task {
       if let client = app.client { app.rex.follow(client) }
     }
@@ -66,7 +71,7 @@ private struct RexCard: View {
       workspace.show(session: session, block: pane.id)
     } label: {
       VStack(alignment: .leading, spacing: 8) {
-        RexCardScreen(session: session, block: pane.id)
+        RexCardScreen(workspace: workspace, session: session, block: pane.id)
           .aspectRatio(0.72, contentMode: .fit)
           .clipShape(.rect(cornerRadius: 18))
           .overlay {
@@ -91,11 +96,12 @@ private struct RexCard: View {
   }
 }
 
-/// A tab's screen as it was when the grid opened, drawn small. It reads the end of the pane's output
+/// A pane's screen as it was when the grid opened, drawn small. It reads the end of the pane's output
 /// rather than streaming it, since a stream starts with the whole scrollback and the one on screen
 /// would lose the phone's size to a second stream.
 private struct RexCardScreen: View {
   @Environment(AppModel.self) private var app
+  let workspace: RexWorkspace
   let session: String
   let block: String
   @State private var terminal: Terminal?
@@ -109,6 +115,15 @@ private struct RexCardScreen: View {
       if let terminal { TerminalThumbnail(terminal: terminal).padding(8) }
     }
     .task {
+      // The pane on screen already has its terminal here, so its card needn't wait for Visor.
+      if block == workspace.block, let live = workspace.host?.session.terminal {
+        terminal = live
+
+        return
+      }
+
+      terminal = terminal ?? workspace.screens[block]
+
       guard let client = app.client,
         let screen = try? await RexConnection.screen(client, session: session, block: block),
         let drawn = try? Terminal(columns: max(screen.columns, 1), rows: max(screen.rows, 1))
@@ -116,6 +131,7 @@ private struct RexCardScreen: View {
 
       drawn.setPalette(palette)
       drawn.write(Array(screen.vt.utf8))
+      workspace.screens[block] = drawn
       terminal = drawn
     }
   }
@@ -138,5 +154,10 @@ private struct TerminalThumbnail: UIViewRepresentable {
     return canvas
   }
 
-  func updateUIView(_ canvas: TerminalCanvas, context: Context) {}
+  func updateUIView(_ canvas: TerminalCanvas, context: Context) {
+    guard canvas.terminal !== terminal else { return }
+
+    canvas.terminal = terminal
+    canvas.setNeedsLayout()
+  }
 }

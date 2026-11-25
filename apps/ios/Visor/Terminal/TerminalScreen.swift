@@ -100,11 +100,10 @@ private struct TerminalContent: View {
           TerminalNavPad(host: host, showsPad: $showsPad).transition(.scale.combined(with: .opacity))
         }
       }
-      .scaleEffect(choosing ? 0.9 : 1)
       .overlay {
         if let workspace, choosing {
-          RexQuickSelect(workspace: workspace)
-            .transition(.scale(scale: 1.08).combined(with: .opacity))
+          // Opaque at once, so the terminal never shows through the cards as they come in.
+          RexQuickSelect(workspace: workspace).transition(.asymmetric(insertion: .identity, removal: .opacity))
         }
       }
       .animation(.snappy, value: choosing)

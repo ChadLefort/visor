@@ -3,57 +3,50 @@ import SwiftUI
 struct TerminalSettingsView: View {
   @AppStorage(TerminalSettings.keyBar) private var order = ""
 
-  /// A key, or the heading that starts one of the bar's parts. Keys move between parts by being
-  /// dragged past a heading, which itself stays put.
-  private enum Row: Hashable, Identifiable {
-    case part(Int)
-    case key(KeyBarItem)
+  private enum Part: Int, CaseIterable, Identifiable {
+    case left, middle, right
 
     var id: Self { self }
-  }
 
-  private static let parts = ["Pinned left", "Scrolls", "Pinned right"]
+    var title: String {
+      switch self {
+      case .left: "Pinned left"
+      case .middle: "Scrolls"
+      case .right: "Pinned right"
+      }
+    }
+  }
 
   var body: some View {
     let layout = KeyBarLayout(saved: order)
-    let rows = [layout.left, layout.middle, layout.right].enumerated().flatMap { part, keys in
-      [Row.part(part)] + keys.map(Row.key)
-    }
 
     List {
-      Section {
-        ForEach(rows) { row in
-          switch row {
-          case .part(let part):
-            Text(Self.parts[part])
-              .font(.footnote.weight(.semibold))
-              .foregroundStyle(Palette.muted)
-              .moveDisabled(true)
-          case .key(let item):
-            HStack(spacing: 12) {
-              badge { KeyBarGlyph(item: item) }
-              Text(item.title)
-            }
-          }
-        }
-        .onMove { from, to in
-          var moved = rows
+      ForEach(Part.allCases) { part in
+        let keys = Self.keys(part, in: layout)
 
-          moved.move(fromOffsets: from, toOffset: to)
-          order = Self.layout(moved).saved
+        Section(part.title) {
+          if keys.isEmpty {
+            Text(part == .middle ? "Nothing scrolls" : "Nothing pinned").foregroundStyle(Palette.dim)
+          }
+
+          ForEach(keys) { item in row(item, in: part, layout: layout) }
+            .onMove { from, to in
+              var moved = keys
+
+              moved.move(fromOffsets: from, toOffset: to)
+              order = Self.layout(layout, with: moved, in: part).saved
+            }
+            .deleteDisabled(true)
         }
-        .deleteDisabled(true)
-      } header: {
-        Text("Key bar")
-      } footer: {
-        Text(
-          "Drag a key between the parts. Pinned keys stay at their end while the rest scroll. Panes shows only in a Rex tab with more than one pane."
-        )
+        .listRowBackground(Palette.panel)
       }
-      .listRowBackground(Palette.panel)
 
       Section {
         Button("Put the key bar back", role: .destructive) { order = "" }
+      } footer: {
+        Text(
+          "Drag to sort, and move a key to another part from its menu. Panes shows only in a Rex tab with more than one pane."
+        )
       }
       .listRowBackground(Palette.panel)
     }
@@ -63,27 +56,53 @@ struct TerminalSettingsView: View {
     .toolbarTitleDisplayMode(.large)
   }
 
-  // A key dragged above the first heading still lands in the first part.
-  private static func layout(_ rows: [Row]) -> KeyBarLayout {
-    var parts: [[KeyBarItem]] = [[], [], []]
-    var part = 0
+  private func row(_ item: KeyBarItem, in part: Part, layout: KeyBarLayout) -> some View {
+    HStack(spacing: 12) {
+      KeyBarGlyph(item: item)
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(Palette.text)
+        .frame(width: 30, height: 30)
+        .accessibilityHidden(true)
+      Text(item.title)
+      Spacer()
 
-    for row in rows {
-      switch row {
-      case .part(let next): part = next
-      case .key(let item): parts[part].append(item)
+      Menu {
+        ForEach(Part.allCases.filter { $0 != part }) { other in
+          Button(other.title) { order = Self.move(item, to: other, in: layout).saved }
+        }
+      } label: {
+        Text(part.title).font(.footnote).foregroundStyle(Palette.accent)
       }
+      .accessibilityLabel("Move \(item.title)")
     }
-
-    return KeyBarLayout(left: parts[0], middle: parts[1], right: parts[2])
   }
 
-  private func badge(@ViewBuilder glyph: () -> some View) -> some View {
-    glyph()
-      .font(.system(size: 13, weight: .medium))
-      .foregroundStyle(Palette.text)
-      .frame(width: 30, height: 30)
-      .keyCap(AnyShape(RoundedRectangle(cornerRadius: 8)))
-      .accessibilityHidden(true)
+  private static func keys(_ part: Part, in layout: KeyBarLayout) -> [KeyBarItem] {
+    switch part {
+    case .left: layout.left
+    case .middle: layout.middle
+    case .right: layout.right
+    }
+  }
+
+  private static func layout(_ layout: KeyBarLayout, with keys: [KeyBarItem], in part: Part) -> KeyBarLayout {
+    var changed = layout
+
+    switch part {
+    case .left: changed.left = keys
+    case .middle: changed.middle = keys
+    case .right: changed.right = keys
+    }
+
+    return changed
+  }
+
+  // A key moves to the end of its new part.
+  private static func move(_ item: KeyBarItem, to part: Part, in layout: KeyBarLayout) -> KeyBarLayout {
+    let without = KeyBarLayout(
+      left: layout.left.filter { $0 != item }, middle: layout.middle.filter { $0 != item },
+      right: layout.right.filter { $0 != item })
+
+    return Self.layout(without, with: keys(part, in: without) + [item], in: part)
   }
 }

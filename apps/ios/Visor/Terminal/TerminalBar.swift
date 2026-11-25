@@ -33,7 +33,7 @@ struct KeyBarLayout: Equatable {
   var right: [KeyBarItem]
 
   static let standard = KeyBarLayout(
-    left: [], middle: [.composer, .panes, .snippets, .control, .alt, .escape, .tab, .shiftTab, .clipboard, .dictation],
+    left: [.composer, .panes, .snippets], middle: [.control, .alt, .escape, .tab, .shiftTab, .clipboard, .dictation],
     right: [.pad, .keyboard])
 
   init(left: [KeyBarItem], middle: [KeyBarItem], right: [KeyBarItem]) {
@@ -166,8 +166,15 @@ private func keyShape(_ round: Bool) -> AnyShape {
   round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 9))
 }
 
-private let endSize: CGFloat = 38
-private let keyHeight: CGFloat = 32
+/// Every key is this tall, so the bar's capsules line up.
+private let keySize: CGFloat = 36
+
+extension View {
+  /// A key in the bar is its glyph alone, with a tint behind it only while it's on.
+  fileprivate func barKey(_ shape: AnyShape, on: Bool = false) -> some View {
+    background(on ? Palette.accentSoft : .clear, in: shape).contentShape(shape)
+  }
+}
 
 private struct IconKey<Glyph: View>: View {
   let title: String
@@ -181,8 +188,8 @@ private struct IconKey<Glyph: View>: View {
       glyph()
         .font(.system(size: round ? 15 : 14, weight: .medium))
         .foregroundStyle(active ? Palette.accent : Palette.text)
-        .frame(width: round ? endSize : 34, height: round ? endSize : keyHeight)
-        .keyCap(keyShape(round), on: active)
+        .frame(width: round ? keySize : 34, height: keySize)
+        .barKey(keyShape(round), on: active)
     }
     .buttonStyle(.plain)
     .accessibilityLabel(title)
@@ -257,8 +264,8 @@ private struct ArrowKey: View {
     Image(systemName: "dpad.fill")
       .font(.system(size: round ? 15 : 14, weight: .medium))
       .foregroundStyle(showsPad ? Palette.accent : Palette.text)
-      .frame(width: round ? endSize : 34, height: round ? endSize : keyHeight)
-      .keyCap(keyShape(round), on: showsPad)
+      .frame(width: round ? keySize : 34, height: keySize)
+      .barKey(keyShape(round), on: showsPad)
       .opacity(steering ? 0 : 1)
       .anchorPreference(key: ArrowStickSpot.self, value: .bounds) {
         steering ? ArrowStickSpot.Spot(bounds: $0, leaning: leaning) : nil
@@ -401,8 +408,8 @@ private struct TextKey: View {
         .lineLimit(1)
         .minimumScaleFactor(0.6)
         .padding(.horizontal, round ? 2 : 5)
-        .frame(minWidth: round ? endSize : 36, maxWidth: round ? endSize : nil, minHeight: round ? endSize : keyHeight)
-        .keyCap(keyShape(round))
+        .frame(minWidth: round ? keySize : 36, maxWidth: round ? keySize : nil, minHeight: keySize)
+        .barKey(keyShape(round))
     }
     .buttonStyle(.plain)
     .accessibilityLabel(label)
@@ -421,13 +428,8 @@ private struct StickyKey: View {
     Text(title)
       .font(.mono(12, weight: .semibold))
       .foregroundStyle(state == .locked ? Palette.onAccent : state == .once ? Palette.accent : Palette.text)
-      .frame(minWidth: endSize, minHeight: round ? endSize : keyHeight)
-      .background(
-        state == .locked ? Palette.accent : state == .once ? Palette.accentSoft : Palette.panelLight, in: shape
-      )
-      .overlay {
-        shape.stroke(state == .once ? Palette.accent : state == .off ? Palette.border : .clear, lineWidth: 1)
-      }
+      .frame(minWidth: keySize, minHeight: keySize)
+      .background(state == .locked ? Palette.accent : state == .once ? Palette.accentSoft : .clear, in: shape)
       .contentShape(shape)
       .onTapGesture { state = state == .off ? .once : .off }
       .onLongPressGesture(minimumDuration: 0.35) { state = .locked }
