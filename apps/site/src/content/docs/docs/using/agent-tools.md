@@ -284,7 +284,9 @@ Settings shows server status and tool count. Turning a server off disconnects it
 
 Visor serves its tools over MCP at `http://127.0.0.1:<port>/api/mcp`, the port Visor runs on. Every harness gets the same list, in the current MCP spec and the 2025 one, so a client of either works. Requests from the machine running Visor go through as they are. From any other machine the endpoint asks for the same sign-in as the rest of Visor.
 
-The tools are the ones that act on your things: web search and fetch, memory, searching chats, Home Assistant, Google Workspace, scripts, crons, todos, the calendar, planning context, the browser and connected tabs, devices, the vault, images and voice notes. File, command and code-editing tools are left out, since every harness has its own, and so are the ones that only a workflow stage or a subagent uses. Browser, device, vault, image, voice note and start-a-chat tools are there too. They work in a chat: Antigravity's own chat for its calls, and for any other harness one chat Visor keeps for it, named for the harness (like Claude Code), where you can see what it did. Calls act as you, and a call that fails comes back as an error result the harness's model can read.
+The tools are the ones that act on your things: web search and fetch, memory, searching chats, Home Assistant, Google Workspace, scripts, crons, todos, the calendar, planning context, the browser and connected tabs, devices, the vault, images and voice notes. File, command and code-editing tools are left out, since every harness has its own, and so are the ones only a workflow stage or a subagent uses.
+
+Calls act as you and run in a chat. Antigravity's calls run in its own chat. Any other harness gets one chat of its own, named for it (like Claude Code), where you can see what it did. A call that fails comes back as an error the harness's model can read.
 
 Add it once to each harness.
 

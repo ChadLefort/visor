@@ -1,6 +1,6 @@
 # Antigravity
 
-Antigravity is the agent in its chats, not a model Pi drives. Google allows a client to run its official `antigravity-acp` server and sign in through its own Google flow for one person's interactive use, so Visor sends it only the message that started the turn.
+Antigravity is the agent wherever it's picked, not a model Pi drives. Visor runs Google's own `antigravity-acp` server, lets it sign in with its own Google flow and sends it only the message that started the turn. Visor adds no system prompt, tool list or earlier messages.
 
 ## One turn
 
@@ -10,7 +10,7 @@ Antigravity is the agent in its chats, not a model Pi drives. Google allows a cl
 
 A session is saved per chat in the Pi agent folder's `antigravity-acp-provider/sessions.json`. `runTurn` (`turn.ts`) is the one place that decides: it resumes the saved session only while the fingerprint and the chat's folder match, and otherwise starts a new one. The fingerprint counts the calls to the turn whose result says the prompt was sent (`details.sent`, written just before the prompt), so a turn stopped while starting counts for nothing and one stopped after the prompt counts. A new session that replaces a saved one gets the kept conversation, which the tool reads from the transcript only then: the sent turns and the replies Antigravity gave. A chat with no saved session, as after a switch from another model, starts fresh.
 
-The model gate in `apps/app/src/server/sandbox/native-tools.ts` refuses any request that isn't a generation of a chat outside the sandbox, so compactions and the like never reach it.
+The model gate in `apps/app/src/server/sandbox/native-tools.ts` refuses any request that isn't a recorded turn of a conversation outside the sandbox, so compactions and titles never reach Antigravity.
 
 ## What the chat shows
 
@@ -20,7 +20,7 @@ A question Antigravity asks (a permission request, or fixed choices) waits in th
 
 ## Permissions
 
-Every session is set to `yolo`, the most permissive mode agy advertises, when that mode is on offer (`runUnprompted` in `turn.ts`). There is no choice per chat. Visor still answers nothing itself: whatever agy still asks goes to the owner, as the snapshot's `permission`.
+Every session runs in `yolo`, the most permissive mode agy offers (`runUnprompted` in `turn.ts`), with no choice per chat. Visor answers nothing itself. Whatever agy still asks goes to the owner as the snapshot's `permission`.
 
 ## One server per chat
 
@@ -38,7 +38,7 @@ Signing in adds a `visor` entry (`{ serverUrl }`) to Antigravity's own MCP confi
 
 `prepareChat` (`prepare.ts`) fits a chat to its current model before its turn: on Antigravity it offers the turn tool and turns Visor's own compaction off, on any other model it undoes both. It runs when a chat is created, when its model changes and on every owner message, so a chat made before Antigravity was an agent needs no re-pick.
 
-A manual `/compact` is sent to Antigravity as a message of a normal turn (`compact` in `engine.ts`), so it summarizes its own session. Nothing else Visor writes reaches it: `native-tools.ts` refuses every generation of an Antigravity model that no recorded turn of a conversation made, which covers Visor's own compaction, titles, and any other call of the chat's model. The mcp server for the session is `/api/mcp/chats/<id>`.
+A manual `/compact` is sent to Antigravity as a message of a normal turn (`compact` in `engine.ts`), so it summarizes its own session. Nothing else Visor writes reaches it: `native-tools.ts` refuses every generation of an Antigravity model that no recorded turn of a conversation made, which covers Visor's own compaction, titles, and any other call of the chat's model.
 
 ## Waiting on the owner
 

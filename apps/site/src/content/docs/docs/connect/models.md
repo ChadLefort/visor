@@ -45,7 +45,9 @@ Uses a device code.
 
 ### Antigravity
 
-Signs in with a Google account and runs Gemini models on its Google AI plan. In a chat, Antigravity is the agent: it runs Google's own Antigravity server, which reads and edits files and runs commands with its own tools in the chat's folder. Visor sends it only the message that started the turn, and shows what it does in the chat as it goes, on the same cards Visor's own tools use: commands with their output, file edits as diffs, reads, searches and web pages, and its plan as a checklist.
+Signs in with a Google account and runs Gemini models on its Google AI plan. Antigravity works as the agent. Google's own Antigravity server reads and edits files and runs commands with its own tools in the chat's folder.
+
+The chat shows what it does as it goes, on the same cards Visor's own tools use. Commands show their output, edits show as diffs, and its plan shows as a checklist.
 
 1. Choose **Sign in** on the Antigravity card. The first time, Visor downloads Google's server, a large file, and the sheet shows its progress.
 2. Choose **Open sign-in page**, sign in to Google and approve.
@@ -61,7 +63,7 @@ Antigravity runs in its **YOLO** mode, with no prompts for what it does with its
 
 Visor keeps one Antigravity process running for each chat between your messages, so a new message doesn't wait for it to start. It closes after five idle minutes, when you stop a reply, remove the chat or sign out.
 
-Antigravity answers wherever a model can be picked: in chats, workflows, crons and subagents. Each time, Visor sends it only the message that started the turn. Its own tools run outside the [sandbox](/docs/using/agent-tools/#sandbox), so a sandboxed conversation can't use an Antigravity model and says so. `/compact` asks Antigravity to compact its own conversation, and Visor's automatic compaction stays off for its chats. When Antigravity asks you something, the chat shows under Needs you and sends the usual notification, and the iPhone app shows the same question.
+You can pick Antigravity anywhere you pick a model, including workflows, crons and subagents. Its own tools run outside the [sandbox](/docs/using/agent-tools/#sandbox), so a sandboxed conversation can't use an Antigravity model and says so. `/compact` asks Antigravity to compact its own conversation, and Visor's automatic compaction stays off for its chats. When Antigravity asks you something, the chat shows under Needs you and sends the usual notification, and the iPhone app shows the same question.
 
 **Sign out** removes Pi's saved sign-in and Antigravity's own login, on a Mac the one in the Keychain. Antigravity's saved sessions go too.
 

@@ -9,8 +9,7 @@ export const chatMcpPath = (chat: string) => `${AGENT_MCP_PATH}/chats/${encodeUR
 // Antigravity has these of its own.
 const NATIVE: readonly ToolName[] = ['read', 'write', 'edit', 'bash', 'find_files', 'grep'];
 
-// A workflow stage's or a run's, or what answers later as a message Antigravity refuses, or only
-// Pi's own: nothing for an agent outside Visor's chat to do with them.
+// A stage's, a run's or Pi's own, or one whose result arrives later as a message the caller never sees.
 const WORKFLOW: readonly ToolName[] = [
   'checklist',
   'tidy_up',

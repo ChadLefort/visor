@@ -4,7 +4,7 @@ Visor serves its tools over MCP for Antigravity and every other harness alike. I
 
 ## Who may call
 
-`route.ts` is the whole rule, built from what the API already has: a request from this machine's own address (`isLoopbackAddress`) goes through, with the API's foreign-Origin check and the SDK's loopback Host check against DNS rebinding; any other address needs the API's own sign-in, and the API's Host check. There are no tokens and no settings.
+`route.ts` holds the whole rule, and it reuses what the API already has. A request from this machine's own address (`isLoopbackAddress`) goes through, after the API's foreign-Origin check and the SDK's loopback Host check, which stop DNS rebinding. Any other address needs the API's own sign-in and passes the API's Host check.
 
 ## One tool list
 
