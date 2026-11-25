@@ -35,7 +35,13 @@ struct TerminalsView: View {
     .sensoryFeedback(.success, trigger: drag.drops)
     .navigationTitle("Terminals")
     .toolbar { ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu() } }
-    .task { await load() }
+    .task {
+      guard let client = app.client else { return }
+
+      app.rex.follow(client)
+      await TerminalAgents.shared.load(app)
+    }
+    .onDisappear { app.rex.stopFollowing() }
     .refreshable { await load() }
   }
 
@@ -149,6 +155,7 @@ struct TerminalsView: View {
           RexProgramMark(program: pane.program).frame(width: 20)
         }
         Text(pane.name(number)).font(.subheadline).foregroundStyle(Palette.text)
+        RexStatusMark(status: app.rex.status(of: pane))
       }
       .padding(.leading, 56)
     }
@@ -157,7 +164,8 @@ struct TerminalsView: View {
       drag: drag
     )
     .rexPaneMenu(pane, in: session)
-    .accessibilityLabel("Pane \(pane.name(number))")
+    .accessibilityLabel(
+      ["Pane \(pane.name(number))", app.rex.status(of: pane).label].compactMap { $0 }.joined(separator: ", "))
   }
 
   private func tab(_ window: RexSessions.Window, number: Int) -> some View {
@@ -166,11 +174,14 @@ struct TerminalsView: View {
 
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
-          RexProgramMark(program: window.panes.first { $0.id == window.shown }?.program, size: 14)
+          let shown = window.panes.first { $0.id == window.shown }
+
+          RexProgramMark(program: shown?.program, size: 14)
           Text(window.name(number))
             .font(.body.weight(.medium))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
+          if let shown { RexStatusMark(status: app.rex.status(of: shown)) }
         }
         Text(window.paneCount)
           .font(.caption)

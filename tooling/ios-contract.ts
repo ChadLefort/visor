@@ -60,7 +60,7 @@ import {
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
 } from '@visor/shared/push';
-import { REX_EVENTS, RexActionSchema } from '@visor/shared/rex';
+import { REX_EVENTS, REX_STATUSES, RexActionSchema } from '@visor/shared/rex';
 import {
   EVENTS_AFTER,
   EVENTS_BEFORE,
@@ -198,6 +198,7 @@ export const iosContract = () =>
       terminal: {
         limits: TERMINAL_LIMITS,
         rexActions: rexActions(),
+        rexStatuses: REX_STATUSES,
         fromPalette: terminalFromPalette(),
       },
       needKinds: NEED_ROW_KINDS,

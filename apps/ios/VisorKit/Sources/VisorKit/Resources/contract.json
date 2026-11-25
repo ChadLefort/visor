@@ -4848,6 +4848,7 @@
     "data",
     "exit",
     "resize",
+    "status",
     "needs"
   ],
   "terminal": {
@@ -4882,6 +4883,13 @@
       "move-pane",
       "break-out",
       "new-agent"
+    ],
+    "rexStatuses": [
+      "blocked",
+      "working",
+      "error",
+      "done",
+      "idle"
     ],
     "fromPalette": {
       "background": "panel",
