@@ -105,6 +105,17 @@ const NONCE = 99n;
 
 type Socket = ServerWebSocket<{ path: string; attached: Set<string> }>;
 
+/** What a block's program reports, as its `program_status` gives it. */
+type StatusRecords = { id?: string; state: string }[];
+
+// The root record is the agent's own state; the other is a background task it started.
+const STATUSES = new Map<string, StatusRecords>([
+  [BLOCK, [{ state: 'idle' }, { id: 'task', state: 'working' }]],
+  [BESIDE, [{ state: 'blocked' }]],
+  // A state a newer Rex may add.
+  [TAB, [{ state: 'sleeping' }]],
+]);
+
 /** A request the fake Rex answered, for tests to check what the bridge asked of it. */
 type Call = { method: string; payload: Record<string, unknown> };
 
@@ -117,6 +128,8 @@ const welcome = () => {
   return bytes;
 };
 
+type Statuses = { records: Map<string, StatusRecords>; lag: { ms: number } };
+
 type Payload = {
   args?: { data?: string };
   action?: string;
@@ -124,7 +137,12 @@ type Payload = {
   block_id?: string;
 };
 
-const respond = (written: string[], method: string, payload: Payload, sparse: boolean) => {
+const respond = (
+  written: string[],
+  method: string,
+  payload: Payload,
+  { sparse, statuses }: { sparse: boolean; statuses: Statuses },
+) => {
   switch (method) {
     case 'session.list':
       return sparse ? {} : { sessions: [{ session_id: SESSION, label: 'fixture' }] };
@@ -141,6 +159,10 @@ const respond = (written: string[], method: string, payload: Payload, sparse: bo
       return KEYMAP;
     case TERMINAL.process:
       return { foreground: { cwd: '/work/visor', argv0: '-zsh' } };
+    case TERMINAL.programStatus:
+      return { records: statuses.records.get(payload.block_id ?? '') ?? [] };
+    case 'session.attach_all':
+      return { sessions: [{ session_id: SESSION, label: 'fixture' }] };
     case TERMINAL.title:
       return payload.block_id === BESIDE ? { title: 'Tailing the build log' } : {};
     case 'session.new_split':
@@ -162,9 +184,17 @@ const respond = (written: string[], method: string, payload: Payload, sparse: bo
   }
 };
 
-type Recorded = { written: string[]; calls: Call[]; sparse: boolean; failing?: string };
+type Recorded = {
+  written: string[];
+  calls: Call[];
+  sparse: boolean;
+  failing?: string;
+  statuses: Statuses;
+  watchers: Set<Socket>;
+};
 
-const control = (socket: Socket, raw: string, { written, calls, sparse, failing }: Recorded) => {
+const control = (socket: Socket, raw: string, recorded: Recorded) => {
+  const { written, calls, sparse, failing, statuses, watchers } = recorded;
   const message = JSON.parse(raw);
 
   if (message.type === 'hello')
@@ -177,6 +207,8 @@ const control = (socket: Socket, raw: string, { written, calls, sparse, failing 
   const { session_id } = message.payload ?? {};
 
   if (message.method === 'session.attach') socket.data.attached.add(session_id);
+
+  if (message.method === 'session.attach_all') watchers.add(socket);
 
   if (message.method === failing)
     return socket.send(
@@ -197,14 +229,17 @@ const control = (socket: Socket, raw: string, { written, calls, sparse, failing 
       }),
     );
 
-  socket.send(
-    JSON.stringify({
-      type: 'response',
-      id: message.id,
-      seq: 0,
-      payload: respond(written, message.method, message.payload, sparse),
-    }),
-  );
+  // Rex answers with what its state is as the call arrives, and a slow answer arrives late.
+  const answer = JSON.stringify({
+    type: 'response',
+    id: message.id,
+    seq: 0,
+    payload: respond(written, message.method, message.payload, { sparse, statuses }),
+  });
+
+  if (message.method === TERMINAL.programStatus && statuses.lag.ms)
+    setTimeout(() => socket.send(answer), statuses.lag.ms);
+  else socket.send(answer);
 };
 
 const data = (socket: Socket, raw: Uint8Array) => {
@@ -227,6 +262,8 @@ export const rexFixture = async ({
   const socket = join(folder, 'server.sock');
   const written: string[] = [];
   const calls: Call[] = [];
+  const statuses: Statuses = { records: new Map(STATUSES), lag: { ms: 0 } };
+  const watchers = new Set<Socket>();
 
   const server = Bun.serve<{ path: string; attached: Set<string> }>({
     unix: socket,
@@ -245,7 +282,10 @@ export const rexFixture = async ({
       message: (ws, raw) => {
         if (ws.data.path === DATA.path)
           data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
-        else control(ws, String(raw), { written, calls, sparse, failing });
+        else control(ws, String(raw), { written, calls, sparse, failing, statuses, watchers });
+      },
+      close: (ws) => {
+        watchers.delete(ws);
       },
     },
   });
@@ -261,6 +301,37 @@ export const rexFixture = async ({
     newSession: NEW_SESSION,
     written,
     calls,
+    /** How long Rex takes to answer a status read from now on. */
+    lagStatusBy: (ms: number) => {
+      statuses.lag.ms = ms;
+    },
+    /** A program reports new records, and Rex tells the connections that follow every session. */
+    report: (block: string, records: StatusRecords) => {
+      statuses.records.set(block, records);
+
+      for (const watcher of watchers)
+        watcher.send(
+          JSON.stringify({
+            type: 'event',
+            seq: 1,
+            payload: {
+              type: 'session_event',
+              payload: {
+                session_id: SESSION,
+                event: {
+                  type: 'block_event',
+                  payload: {
+                    block_id: block,
+                    creator_name: TERMINAL.creator,
+                    name: 'program_status_changed',
+                    payload: { reason: 'report' },
+                  },
+                },
+              },
+            },
+          }),
+        );
+    },
     /** The calls to one method, in order. */
     called: (method: string) =>
       calls.filter((call) => call.method === method).map((call) => call.payload),

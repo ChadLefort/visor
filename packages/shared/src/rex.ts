@@ -13,12 +13,24 @@ export const RexBlockIdSchema = rexId('block');
 
 const fraction = z.number().check(z.gte(0), z.lte(1));
 
+/**
+ * What the program in a pane reports, most pressing first: waiting on the owner, working, failed,
+ * finished its turn, or nothing to say. A pane shows the first of these any of its program's records
+ * has, so an agent idle at its own prompt with a background task running still reads as working.
+ */
+export const REX_STATUSES = ['blocked', 'working', 'error', 'done', 'idle'] as const;
+
+export const RexStatusSchema = z.enum(REX_STATUSES);
+
+export type RexStatus = z.infer<typeof RexStatusSchema>;
+
 /** A terminal in a window, and where it sits as [x, y, width, height] fractions of the window. */
 const RexPaneSchema = z.object({
   id: RexBlockIdSchema,
   label: z.string(),
   /** The program in front, like `claude` or `zsh`, or empty when Rex doesn't say. */
   program: z.string(),
+  status: RexStatusSchema,
   rect: z.tuple([fraction, fraction, fraction, fraction]),
   /** Over the layout in a floating layer, like a popup. */
   floating: z.boolean(),
@@ -131,11 +143,18 @@ export type RexActionResult = z.infer<typeof RexActionResultSchema>;
 
 /**
  * What a Rex terminal's stream sends: the terminal's snapshot once, then the program's bytes, both
- * base64, its size as it changes, and its program's exit.
+ * base64, its size as it changes, and its program's exit. The list's own stream sends `status` when
+ * a pane's changes.
  */
 export const REX_EVENTS = {
   snapshot: 'snapshot',
   data: 'data',
   resize: 'resize',
   exit: 'exit',
+  status: 'status',
 } as const;
+
+/** What a `status` event says: the pane, and what its program reports now. */
+export const RexStatusEventSchema = z.object({ block: RexBlockIdSchema, status: RexStatusSchema });
+
+export type RexStatusEvent = z.infer<typeof RexStatusEventSchema>;

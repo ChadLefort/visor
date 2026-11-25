@@ -33,15 +33,20 @@ const MessageSchema = z.object({
 
 type Pending = { resolve: (payload: unknown) => void; reject: (error: Error) => void };
 
+/** Whoever reads a connection's events, and hears when it closes. */
+type Listener = { event: (event: unknown) => void; closed: () => void };
+
 export type RexControl = {
   call: <T>(method: string, payload: unknown, schema: z.ZodMiniType<T>) => Promise<T>;
   attach: (session: string) => Promise<unknown>;
+  /** Hands the connection's events, which come once it's attached, to one reader. */
+  listen: (listener: Listener) => void;
   close: () => void;
 };
 
 export const callTerminal = <T>(
   control: RexControl,
-  method: (typeof TERMINAL)['process' | 'title' | 'write' | 'resize'],
+  method: (typeof TERMINAL)['process' | 'title' | 'programStatus' | 'write' | 'resize'],
   { session, block }: { session: string; block: string },
   args: object,
   schema: z.ZodMiniType<T>,
@@ -77,6 +82,7 @@ const connect = (socket: string) =>
     const ws = new WebSocket(`ws+unix://${socket}:${CONTROL.path}`, [CONTROL.subprotocol]);
     const pending = new Map<string, Pending>();
     let next = 0;
+    let listener: Listener | undefined;
 
     const control: RexControl = {
       call: (method, payload, schema) =>
@@ -97,6 +103,9 @@ const connect = (socket: string) =>
           ws.send(JSON.stringify({ type: 'request', id, method, payload }));
         }),
       attach: (session) => control.call('session.attach', { session_id: session }, AnySchema),
+      listen: (reader) => {
+        listener = reader;
+      },
       close: () => ws.close(1000),
     };
 
@@ -117,6 +126,7 @@ const connect = (socket: string) =>
         clearTimeout(timer);
         resolve(control);
       } else if (message.data.type === 'response') settle(pending, message.data);
+      else if (message.data.type === 'event') listener?.event(message.data.payload);
     });
     ws.addEventListener('close', () => {
       clearTimeout(timer);
@@ -124,6 +134,7 @@ const connect = (socket: string) =>
       const closed = new RexError('closed', 'Rex closed the connection.');
 
       failAll(pending, closed);
+      listener?.closed();
       reject(closed);
     });
   });

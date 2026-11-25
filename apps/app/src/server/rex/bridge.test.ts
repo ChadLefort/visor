@@ -28,6 +28,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
               id: rex.block,
               label: 'shell',
               program: 'zsh',
+              status: 'working',
               rect: [0, 0, 0.7, 1],
               floating: false,
             },
@@ -35,6 +36,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
               id: rex.beside,
               label: 'Tailing the build log',
               program: 'zsh',
+              status: 'blocked',
               rect: [0.7, 0, 0.3, 1],
               floating: false,
             },
@@ -46,7 +48,14 @@ test("lists each session's tabs and their panes with where they sit, leaving out
           focused: rex.tab,
           zoomed: null,
           panes: [
-            { id: rex.tab, label: 'shell', program: 'zsh', rect: [0, 0, 1, 1], floating: false },
+            {
+              id: rex.tab,
+              label: 'shell',
+              program: 'zsh',
+              status: 'idle',
+              rect: [0, 0, 1, 1],
+              floating: false,
+            },
           ],
         },
       ],
@@ -134,4 +143,85 @@ test('types into a terminal', async () => {
   await createRexBridge(rex.socket).write(rex.session, rex.block, 'ls\r');
 
   expect(rex.written).toEqual(['ls\r']);
+});
+
+test("reads a pane's status from all its program's records, and an unknown state or none as idle", async () => {
+  await using rex = await rexFixture();
+
+  const statusOf = async (block: string) =>
+    (await createRexBridge(rex.socket).sessions()).sessions
+      .flatMap(({ windows }) => windows.flatMap(({ panes }) => panes))
+      .find(({ id }) => id === block)?.status;
+
+  // The agent is idle, but a task it started is working, and a task that waits on the owner wins.
+  expect(await statusOf(rex.block)).toBe('working');
+
+  rex.report(rex.block, [{ state: 'working' }, { id: 'task', state: 'blocked' }]);
+  expect(await statusOf(rex.block)).toBe('blocked');
+
+  rex.report(rex.block, [{ state: 'done' }, { id: 'task', state: 'error' }]);
+  expect(await statusOf(rex.block)).toBe('error');
+
+  rex.report(rex.block, []);
+  expect(await statusOf(rex.block)).toBe('idle');
+  expect(await statusOf(rex.tab)).toBe('idle');
+});
+
+test("says when a pane's program changes its status, and only when its status changes", async () => {
+  await using rex = await rexFixture();
+  const changes: [string, string][] = [];
+
+  const stop = createRexBridge(rex.socket).watch({
+    status: (block, status) => changes.push([block, status]),
+    ended: () => {},
+  });
+
+  await eventually(() => rex.called('session.attach_all').length === 1);
+
+  rex.report(rex.beside, [{ state: 'working' }]);
+  await eventually(() => changes.length === 1);
+  expect(changes).toEqual([[rex.beside, 'working']]);
+
+  // A task starting changes a record but not the pane's status.
+  rex.report(rex.beside, [{ state: 'working' }, { id: 'task', state: 'working' }]);
+  rex.report(rex.beside, [{ state: 'done' }]);
+  await eventually(() => changes.length === 2);
+  expect(changes).toEqual([
+    [rex.beside, 'working'],
+    [rex.beside, 'done'],
+  ]);
+
+  stop();
+});
+
+test('keeps the newest status last when an older read is still answering', async () => {
+  await using rex = await rexFixture();
+  const changes: string[] = [];
+
+  const stop = createRexBridge(rex.socket).watch({
+    status: (_, status) => changes.push(status),
+    ended: () => {},
+  });
+
+  await eventually(() => rex.called('session.attach_all').length === 1);
+
+  rex.lagStatusBy(80);
+  rex.report(rex.tab, [{ state: 'working' }]);
+  await eventually(() => rex.called('com.superlogical.terminal.program_status').length === 1);
+
+  rex.lagStatusBy(0);
+  rex.report(rex.tab, [{ state: 'done' }]);
+
+  await eventually(() => changes.length === 2);
+  expect(changes).toEqual(['working', 'done']);
+
+  stop();
+});
+
+test('ends the watch when Rex cannot be reached', async () => {
+  const ended = Promise.withResolvers<void>();
+
+  createRexBridge('/nonexistent/rex.sock').watch({ status: () => {}, ended: ended.resolve });
+
+  await ended.promise;
 });

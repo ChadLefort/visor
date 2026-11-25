@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import type { RexAction, RexActionResult, RexSessions } from '@visor/shared/rex';
+import type { RexAction, RexActionResult, RexSessions, RexStatus } from '@visor/shared/rex';
 import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
 
@@ -21,6 +21,7 @@ import { openData } from './data';
 import { KeymapSchema, ownerKeys } from './keys';
 import { DATA, TERMINAL } from './protocol';
 import { reachableSocket } from './socket';
+import { followStatuses, statusOf } from './status';
 import { type RexPart, rexStreamParser } from './stream';
 import { ViewSchema, windowsOf } from './view';
 
@@ -48,13 +49,19 @@ export type RexListener = {
   ended: () => void;
 };
 
+export type RexStatusListener = {
+  status: (block: string, status: RexStatus) => void;
+  /** Rex went away or couldn't be reached, so the phone should look again. */
+  ended: () => void;
+};
+
 /**
  * What a pane shows as Rex's own tabs do: the title its program set, and the program in front, like
  * `claude` or `nvim`, for its icon. A login shell's argv0 starts with a dash. An older Rex without
  * these methods gives neither.
  */
 const detailsOf = async (control: RexControl, session: string, block: string) => {
-  const [title, program] = await Promise.all([
+  const [title, program, status] = await Promise.all([
     callTerminal(control, TERMINAL.title, { session, block }, {}, TitleSchema).then(
       ({ title }) => title?.trim() ?? '',
       () => '',
@@ -63,9 +70,10 @@ const detailsOf = async (control: RexControl, session: string, block: string) =>
       ({ foreground }) => basename(foreground?.argv0 ?? '').replace(/^-/, ''),
       () => '',
     ),
+    statusOf(control, session, block),
   ]);
 
-  return { title, program };
+  return { title, program, status };
 };
 
 /** Every session with its tabs and panes, and the owner's keys from their config. */
@@ -95,9 +103,9 @@ const listSessions = async (control: RexControl) => {
             ...window,
             panes: await Promise.all(
               window.panes.map(async (pane) => {
-                const { title, program } = await detailsOf(control, session_id, pane.id);
+                const { title, program, status } = await detailsOf(control, session_id, pane.id);
 
-                return { ...pane, label: title || pane.label, program };
+                return { ...pane, label: title || pane.label, program, status };
               }),
             ),
           })),
@@ -287,6 +295,37 @@ export const createRexBridge = (socket: string | undefined) => {
         if (rest.length) following.set(key, rest);
         else following.delete(key);
       };
+    },
+    /** Tells the listener each pane's status as its program changes it, until the returned function runs. */
+    watch: (listener: RexStatusListener) => {
+      let opened: RexControl | undefined;
+      let over = false;
+
+      const stop = () => {
+        over = true;
+        opened?.close();
+      };
+
+      const end = () => {
+        if (!over) listener.ended();
+
+        stop();
+      };
+
+      const start = async () => {
+        opened = await openControl(await path());
+
+        if (over) return stop();
+
+        await followStatuses(opened, listener.status, end);
+      };
+
+      start().catch((error: unknown) => {
+        logger.warn('Rex statuses could not be followed: {code}', { code: rexFailure(error).code });
+        end();
+      });
+
+      return stop;
     },
     /** Sizes a terminal to the phone reading it, the newest stream of it. */
     fit: (session: string, block: string, size: TerminalSize) =>

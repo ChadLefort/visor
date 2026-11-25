@@ -123,7 +123,34 @@ final class RexWorkspace {
 final class RexList {
   private(set) var sessions: RexSessions?
   private(set) var failure: String?
+  /// What each pane's program reports: the list's reading, then each change the stream brings.
+  private var statuses: [String: RexStatus] = [:]
   @ObservationIgnored private var server: URL?
+  @ObservationIgnored private var stream: LiveStream?
+
+  func status(of pane: RexSessions.Pane) -> RexStatus { statuses[pane.id] ?? .idle }
+
+  /// Keeps the statuses current while the list is on screen, reading the list again each time the
+  /// stream connects, so a change missed while it was down shows.
+  func follow(_ client: VisorClient) {
+    stream?.stop()
+
+    let stream = RexConnection.statusStream(client)
+
+    stream.start(
+      onOpen: { [weak self] in await self?.load(client) },
+      handle: { [weak self] event in
+        guard let change = RexConnection.status(from: event) else { return }
+
+        await MainActor.run { self?.statuses[change.block] = change.status }
+      })
+    self.stream = stream
+  }
+
+  func stopFollowing() {
+    stream?.stop()
+    stream = nil
+  }
 
   func load(_ client: VisorClient) async {
     let origin = client.server.origin
@@ -131,6 +158,7 @@ final class RexList {
     if origin != server {
       server = origin
       sessions = nil
+      statuses = [:]
       failure = nil
     }
 
@@ -140,6 +168,7 @@ final class RexList {
       guard origin == server else { return }
 
       sessions = read
+      statuses = read.sessions.flatMap(\.windows).flatMap(\.panes).reduce(into: [:]) { $0[$1.id] = $1.status ?? .idle }
       failure = nil
     } catch {
       guard origin == server else { return }

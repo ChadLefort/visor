@@ -13,7 +13,7 @@ public struct ServerSentEvent: Sendable, Equatable {
 
 /// The events the app reads from Visor's streams, named as the server names them.
 public enum StreamEvent: String, Sendable, CaseIterable {
-  case dashboard, snapshot, patch, ping, data, exit, resize, needs
+  case dashboard, snapshot, patch, ping, data, exit, resize, needs, status
 }
 
 extension ServerSentEvent {

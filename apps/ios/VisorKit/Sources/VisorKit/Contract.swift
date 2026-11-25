@@ -89,6 +89,7 @@ struct TerminalContract: Decodable, Sendable {
 
   let limits: [String: Limit]
   let rexActions: [String]
+  let rexStatuses: [String]
   /// The palette color each terminal color takes in a theme without its own, like `panel` for
   /// `background`.
   let fromPalette: [String: String]

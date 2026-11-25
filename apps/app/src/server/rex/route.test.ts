@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test';
 
+import { eventually } from '@visor/testing/eventually.fixture';
+
 import { mountRoutes } from '@/lib/http/routes.fixture';
 import { createAgentLauncher } from '@/server/terminals/agents';
 
@@ -56,6 +58,34 @@ test('ends a stream Rex cannot start with the same exit as a program that exits'
   );
 
   expect(await response.text()).toContain('event: exit\ndata: {"code":null}');
+});
+
+test("streams a pane's status as its program changes it", async () => {
+  await using rex = await rexFixture();
+  const response = await routes(rex.socket).request('/api/rex/events');
+  const reader = response.body?.getReader();
+  let text = '';
+
+  await eventually(() => rex.called('session.attach_all').length === 1);
+  rex.report(rex.block, [{ state: 'blocked' }]);
+
+  while (!text.includes('event: status')) {
+    const chunk = await reader?.read();
+
+    if (!chunk || chunk.done) break;
+
+    text += new TextDecoder().decode(chunk.value);
+  }
+
+  await reader?.cancel();
+
+  expect(text).toContain(`event: status\ndata: {"block":"${rex.block}","status":"blocked"}`);
+});
+
+test('ends the status stream when Rex cannot be reached', async () => {
+  const response = await routes('/nonexistent/rex.sock').request('/api/rex/events');
+
+  expect(await response.text()).toBe('');
 });
 
 test('says when Rex cannot take what was typed', async () => {

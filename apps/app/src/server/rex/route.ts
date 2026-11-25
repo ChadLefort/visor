@@ -24,6 +24,9 @@ import type { RexPart } from './stream';
  */
 const MAX_BACKLOG_BYTES = 32 * 1024 * 1024;
 
+/** Statuses are tiny, so a phone that falls this far behind has stopped reading. */
+const MAX_STATUS_BACKLOG_BYTES = 64 * 1024;
+
 const BLOCK = '/blocks/:session/:block/*';
 
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
@@ -65,6 +68,22 @@ const rexEvents = (
         close();
       },
     }),
+  );
+
+// Named, because the phone treats a stream with no event for 15 seconds as dead.
+const PING = { text: 'event: ping\ndata: {}\n\n', every: 1 };
+
+/** Each pane's status as its program changes it, until Rex goes away or the phone stops reading. */
+const statusEvents = (rex: RexBridge, request: Request, hooks: StreamHooks) =>
+  ownedEventStream(
+    request,
+    hooks,
+    { backlog: MAX_STATUS_BACKLOG_BYTES, namedPing: PING },
+    ({ send, close }) =>
+      rex.watch({
+        status: (block, status) => send(REX_EVENTS.status, JSON.stringify({ block, status })),
+        ended: close,
+      }),
   );
 
 const rexFailed = (c: Context<ApiEnv>, error: unknown) =>
@@ -118,6 +137,7 @@ export const createRexRoutes = (
       await next();
     })
     .get('/sessions', async (c) => c.json(await rex.sessions()))
+    .get('/events', (c) => statusEvents(rex, c.req.raw, hooks(c)))
     .post(
       '/sessions',
       jsonBody(RexNewSessionSchema, { message: "That isn't a new Rex session." }),
