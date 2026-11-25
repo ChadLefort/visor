@@ -8,19 +8,30 @@ import type {
   RequestPermissionResponse,
   SessionNotification,
 } from '@agentclientprotocol/sdk/unstable';
-import {
+import type {
   AntigravityAcpConnection,
-  type AntigravityConnectionOptions,
+  AntigravityConnectionOptions,
 } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
 import { sessionModes } from 'pi-antigravity-acp-provider/src/acp/session-state.ts';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 
-import { type Mode, pickAccessMode } from './modes';
+import type { ConnectionHandlers, LiveSession, LiveSessions } from './live';
 
-/** What a turn shows as it happens, in the order Antigravity sends it. */
 export type TurnEvent =
   | { type: 'text'; delta: string }
-  | { type: 'tool'; id: string; title: string; kind?: string; status?: string; output?: string }
+  | {
+      type: 'tool';
+      id: string;
+      title: string;
+      kind?: string;
+      status?: string;
+      output?: string;
+      /** The file it works on, and what it asked for. */
+      path?: string;
+      input?: Record<string, unknown>;
+      /** The changes of an edit, as its diff content gives them. */
+      edits?: { before: string; after: string }[];
+    }
   | { type: 'plan'; entries: { content: string; status: string }[] };
 
 export type PermissionQuestion = {
@@ -29,24 +40,18 @@ export type PermissionQuestion = {
 };
 
 export type TurnRequest = {
+  /** The chat, whose server stays up between its turns. */
+  chat: string;
   /** The chat's Pi session, which its saved Antigravity session is kept under. */
   sessionKey: string;
-  /** The folder Antigravity works in: the chat's own. */
   cwd: string;
-  /** What the owner just sent, and nothing Visor wrote. */
   message: string;
-  /** The Antigravity model, including its thinking level. */
   model: string;
   /** What Antigravity was sent before this message, and with it; a saved session continues only when it matches. */
   history: { before: string; after: string };
-  /** What the owner attached, for Antigravity to look at. */
   images?: { mimeType: string; data: string }[];
   /** What Antigravity was sent so far, asked for only when a new session replaces a saved one. */
   kept?: () => Promise<string>;
-  /** The owner's Gemini API key, when that is how they signed in. */
-  apiKey?: string;
-  /** The permission mode the chat chose; the most permissive one on offer when it isn't. */
-  access?: string;
   mcp?: McpServer;
 };
 
@@ -54,13 +59,12 @@ export type TurnHandlers = {
   onEvent: (event: TurnEvent) => void;
   /** Where a permission request goes: to the owner, who answers with an option or declines. */
   ask: (question: PermissionQuestion, signal: AbortSignal) => Promise<string | undefined>;
-  /** The modes the session offered, for the chat's choices. */
-  onModes?: (modes: Mode[]) => void;
-  /** The message is about to be handed to Antigravity, which puts it in the session. */
   onPrompt?: () => Promise<void>;
 };
 
 export type TurnConnect = (options: AntigravityConnectionOptions) => AntigravityAcpConnection;
+
+const YOLO = 'yolo';
 
 // agy 1.5.2 writes skills/system/run-workflow/SKILL.md into a session's folder.
 const STRAY_SKILLS = ['skills', 'system', 'run-workflow'];
@@ -94,6 +98,16 @@ const toolOutput = (content: unknown) =>
         .join('\n')
     : undefined;
 
+const toolEdits = (content: unknown) =>
+  Array.isArray(content)
+    ? content.flatMap((item: { type?: string; oldText?: string | null; newText?: string }) =>
+        item?.type === 'diff' ? [{ before: item.oldText ?? '', after: text(item.newText) }] : [],
+      )
+    : [];
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
   switch (update.sessionUpdate) {
     case 'agent_message_chunk':
@@ -101,6 +115,8 @@ const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
     case 'tool_call':
     case 'tool_call_update': {
       const output = toolOutput(update.content);
+      const edits = toolEdits(update.content);
+      const path = update.locations?.[0]?.path;
 
       return [
         {
@@ -110,6 +126,9 @@ const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
           ...(update.kind ? { kind: update.kind } : {}),
           ...(update.status ? { status: update.status } : {}),
           ...(output ? { output } : {}),
+          ...(path ? { path } : {}),
+          ...(isRecord(update.rawInput) ? { input: update.rawInput } : {}),
+          ...(edits.length ? { edits } : {}),
         },
       ];
     }
@@ -125,24 +144,6 @@ const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
   }
 };
 
-// Antigravity takes the owner's Gemini API key as its sign-in when that's how they signed in.
-const signInWithKey = async (
-  connection: AntigravityAcpConnection,
-  initialize: Awaited<ReturnType<AntigravityAcpConnection['initialize']>>,
-  apiKey: string,
-  signal: AbortSignal,
-) => {
-  const method = initialize.authMethods?.find((candidate) => {
-    const meta = candidate._meta as Record<string, unknown> | null | undefined;
-
-    return 'api-key' in (meta ?? {}) || /api key/iu.test(candidate.name);
-  });
-
-  if (!method) throw new Error("This Antigravity server doesn't take a Gemini API key.");
-
-  await connection.authenticate({ methodId: method.id, _meta: { 'api-key': apiKey } }, signal);
-};
-
 // The chat's saved session while it matches what Antigravity was sent and its folder, else a new
 // one; this is the one place that decides. `replaced` says a saved session was left behind, so the
 // new one needs what the old one held.
@@ -154,9 +155,10 @@ const openSession = async (
 ) => {
   const initialize = await connection.initialize(signal);
 
-  if (request.apiKey) await signInWithKey(connection, initialize, request.apiKey, signal);
+  // An agent only takes the servers it says it can reach.
+  const mcpServers =
+    request.mcp && initialize.agentCapabilities?.mcpCapabilities?.http ? [request.mcp] : [];
 
-  const mcpServers = request.mcp ? [request.mcp] : [];
   const saved = store.get(request.sessionKey);
 
   const continues =
@@ -183,18 +185,12 @@ const openSession = async (
   return { sessionId, replaced: Boolean(saved) && !resumed };
 };
 
-/**
- * One owner message to Antigravity: its saved session for the chat, or a new one, with the Visor
- * tools as an MCP server. Antigravity runs its own tools in the chat's folder, and whatever it asks
- * the owner goes through `ask`. A process lives only for the turn; agy keeps the session on disk.
- */
-export const runTurn = async (
-  request: TurnRequest,
-  handlers: TurnHandlers,
-  signal: AbortSignal,
-  { store, connect }: { store: AcpSessionStore; connect: TurnConnect },
-) => {
-  const permission = async ({
+/** The updates and questions of one turn, as the connection takes them. */
+const connectionHandlers = (handlers: TurnHandlers, signal: AbortSignal): ConnectionHandlers => ({
+  onUpdate: (notification) => {
+    for (const event of eventsOf(notification)) handlers.onEvent(event);
+  },
+  onPermission: async ({
     toolCall,
     options,
   }: RequestPermissionRequest): Promise<RequestPermissionResponse> => {
@@ -214,40 +210,103 @@ export const runTurn = async (
     return optionId
       ? { outcome: { outcome: 'selected', optionId } }
       : { outcome: { outcome: 'cancelled' } };
-  };
+  },
+});
+
+// Antigravity always runs unprompted, in its yolo mode; Visor answers none of what it still asks.
+const runUnprompted = async (
+  connection: AntigravityAcpConnection,
+  sessionId: string,
+  signal: AbortSignal,
+) => {
+  const modes = sessionModes(connection.getSessionState(sessionId));
+
+  if (modes?.currentModeId !== YOLO && modes?.availableModes.some(({ id }) => id === YOLO))
+    await connection.setMode(sessionId, YOLO, signal);
+};
+
+// A new server for the chat, with its saved session or a fresh one, running unprompted.
+const openLive = async (
+  request: TurnRequest,
+  turn: ConnectionHandlers,
+  signal: AbortSignal,
+  { store, connect }: { store: AcpSessionStore; connect: TurnConnect },
+) => {
+  const handlers = { current: turn };
 
   const connection = connect({
     cwd: request.cwd,
     handlers: {
-      onUpdate: (notification) => {
-        for (const event of eventsOf(notification)) handlers.onEvent(event);
-      },
-      onPermission: permission,
+      onUpdate: (notification) => handlers.current.onUpdate(notification),
+      onPermission: (permission) => handlers.current.onPermission(permission),
     },
   });
-
-  const stray = strayFolder(request.cwd);
-  const hadStray = await Bun.file(join(stray, 'SKILL.md')).exists();
 
   try {
     const { sessionId, replaced } = await openSession(connection, request, store, signal);
 
-    const modes = sessionModes(connection.getSessionState(sessionId));
+    await runUnprompted(connection, sessionId, signal);
 
-    if (modes) {
-      handlers.onModes?.(modes.availableModes.map(({ id, name }) => ({ id, name })));
+    const session: LiveSession = {
+      connection,
+      sessionId,
+      cwd: request.cwd,
+      fingerprint: request.history.before,
+      handlers,
+    };
 
-      const mode = pickAccessMode(modes.availableModes, request.access);
+    return { session, replaced };
+  } catch (error) {
+    await connection.close();
 
-      if (mode && mode !== modes.currentModeId) await connection.setMode(sessionId, mode, signal);
+    throw error;
+  }
+};
+
+/**
+ * One owner message to Antigravity, in its chat's running server or a new one with the chat's saved
+ * session or a fresh one. Antigravity runs its own tools in the chat's folder, and whatever it asks
+ * the owner goes through `ask`. The server stays up for the chat's next message unless the turn is
+ * stopped or fails.
+ */
+export const runTurn = async (
+  request: TurnRequest,
+  handlers: TurnHandlers,
+  signal: AbortSignal,
+  { store, connect, live }: { store: AcpSessionStore; connect: TurnConnect; live: LiveSessions },
+) => {
+  const turn = connectionHandlers(handlers, signal);
+  let session = live.take(request.chat);
+
+  // It carries on only from where this message's history says Antigravity was left.
+  if (session && (session.cwd !== request.cwd || session.fingerprint !== request.history.before)) {
+    await session.connection.close();
+    session = undefined;
+  }
+
+  const stray = strayFolder(request.cwd);
+  const hadStray = await Bun.file(join(stray, 'SKILL.md')).exists();
+  let replaced = false;
+  let kept = false;
+
+  try {
+    if (session) session.handlers.current = turn;
+    else {
+      const opened = await openLive(request, turn, signal, { store, connect });
+
+      session = opened.session;
+      replaced = opened.replaced;
     }
 
-    await connection.setModel(sessionId, request.model, signal);
+    if (session.model !== request.model) {
+      await session.connection.setModel(session.sessionId, request.model, signal);
+      session.model = request.model;
+    }
 
     // Saved before the prompt, so a turn that is stopped or fails still continues its session.
     store.save({
       piSessionId: request.sessionKey,
-      acpSessionId: sessionId,
+      acpSessionId: session.sessionId,
       acpModelId: request.model,
       cwd: request.cwd,
       messageCount: 0,
@@ -257,9 +316,9 @@ export const runTurn = async (
 
     await handlers.onPrompt?.();
 
-    const response = await connection.prompt(
+    const response = await session.connection.prompt(
       {
-        sessionId,
+        sessionId: session.sessionId,
         prompt: [
           ...(request.images ?? []).map(({ mimeType, data }) => ({
             type: 'image' as const,
@@ -275,26 +334,16 @@ export const runTurn = async (
       signal,
     );
 
+    if (!signal.aborted) {
+      session.fingerprint = request.history.after;
+      await live.keep(request.chat, session);
+      kept = true;
+    }
+
     return { stopReason: response.stopReason };
   } finally {
-    await connection.close();
+    if (!kept) await session?.connection.close();
 
     if (!hadStray) rmSync(stray, { recursive: true, force: true });
-  }
-};
-
-/** The permission modes a session offers, from one started only to read them. */
-export const probeModes = async (connect: TurnConnect) => {
-  const folder = ensureWorkFolder();
-  const connection = connect({ cwd: folder });
-
-  try {
-    await connection.initialize();
-
-    return sessionModes(await connection.newSession(folder))?.availableModes.map(
-      ({ id, name }) => ({ id, name }),
-    );
-  } finally {
-    await connection.close();
   }
 };

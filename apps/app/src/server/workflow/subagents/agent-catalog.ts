@@ -3,7 +3,6 @@ import { extname, join } from 'node:path';
 
 import type { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 import type { ModelRef, ToolExecutionApi } from '@earendil-works/pi-durable';
-import { INTERACTIVE_ONLY, interactiveOnly } from '@visor/shared/agent-turn';
 import { isMissing } from '@visor/shared/fs-errors';
 import type { MentionAgentDefinition } from '@visor/shared/mentions';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
@@ -224,8 +223,6 @@ export const resolveAgentModel = async (
 
   if (!model) throw new Error('No model is configured for this agent.');
 
-  if (interactiveOnly(model.provider)) throw new Error(INTERACTIVE_ONLY);
-
   const registered = api.models.getModel(model.provider, model.modelId);
 
   if (
@@ -257,8 +254,6 @@ export const resolveRequestedModel = async (
     throw new Error(
       'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-5:high.',
     );
-
-  if (interactiveOnly(parsed.provider)) throw new Error(INTERACTIVE_ONLY);
 
   const registered = api.models.getModel(parsed.provider, parsed.modelId);
 

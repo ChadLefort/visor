@@ -62,7 +62,6 @@ export const createIntegrations = (
   const jiraView = jiraRest ? createJiraView(jiraRest, jiraBoard) : undefined;
 
   return {
-    cliCapabilities,
     githubFetch,
     // Which provider visor picks for each repository, for Settings and where Jira tickets start.
     repositoryProvider: options.repositoryProvider ?? createRepositoryProvider(),

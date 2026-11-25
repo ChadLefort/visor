@@ -62,6 +62,8 @@ export const ModelProviderSchema = z.object({
   signOut: z.optional(z.boolean()),
   /** The model new tasks use once its models run, from a sign-in or the environment. */
   defaultModel: z.optional(z.string()),
+  /** One plain line the sign-in's card shows under its name, when Visor did something with it. */
+  note: z.optional(z.string()),
 });
 
 export type ModelProvider = z.infer<typeof ModelProviderSchema>;

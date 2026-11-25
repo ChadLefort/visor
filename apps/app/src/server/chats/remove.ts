@@ -26,6 +26,8 @@ type ChatRemovalOptions = {
   uploads: Uploads;
   /** Closes the chat's browser pane and context first. */
   stopBrowser: (key: string) => Promise<void>;
+  /** Closes the chat's Antigravity server, which stays up between its messages. */
+  stopAgent: (conversation: string) => Promise<void>;
 };
 
 // Every message, not just the latest page, so uploads further back go too.
@@ -120,6 +122,7 @@ export const createChatRemoval = ({
   engine,
   uploads,
   stopBrowser,
+  stopAgent,
 }: ChatRemovalOptions) => {
   const removeChat = async (key: string, { runs = false, seen }: RemoveConversation = {}) => {
     const conversation = await engine
@@ -140,6 +143,8 @@ export const createChatRemoval = ({
     });
 
     const stayed = await engine.remove(key, runs);
+
+    if (conversation) await stopAgent(String(conversation.id));
 
     await removeMessageUploads(uploads, messages);
 

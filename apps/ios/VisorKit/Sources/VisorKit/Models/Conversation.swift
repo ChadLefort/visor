@@ -112,6 +112,24 @@ public struct LiveTool: Decodable, Sendable, Hashable, Identifiable {
   public let output: String
 }
 
+/// A question the chat's agent puts to the owner before it goes on, with the answers it offers.
+public struct PermissionRequest: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let title: String
+  public let options: [AgentChoice]
+}
+
+extension PermissionRequest {
+  /// What the answer that turns the question down is called, beside the options the agent offered.
+  public static var decline: String { Contract.shared.permission.decline }
+}
+
+/// One of the answers an agent offers to its question.
+public struct AgentChoice: Decodable, Sendable, Hashable, Identifiable {
+  public let id: String
+  public let label: String
+}
+
 public struct PendingMessage: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let text: String
@@ -285,6 +303,8 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var earlier: Bool?
   public var partial: String
   public var tools: [LiveTool]
+  /// What the chat's agent asks the owner before it goes on.
+  public var permission: PermissionRequest?
   public var pending: [PendingMessage]
 
   /// Whether a reply is under way.

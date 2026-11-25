@@ -1,4 +1,3 @@
-import { PERMISSION_TOOL, permissionOf } from '@visor/shared/agent-access';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
@@ -417,9 +416,7 @@ type TimelineProps = {
 };
 
 const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: TimelineProps) => {
-  const { messages, partial } = snapshot;
-  // A question waiting on the owner is asked in the prompt, not drawn as a tool.
-  const tools = snapshot.tools.filter(({ name }) => name !== PERMISSION_TOOL);
+  const { messages, partial, tools } = snapshot;
   const voiceOn = useConversationVoice(snapshot.ticket)?.on;
   const isNew = useNewMessages(activity);
   const replies = useLiveReplies(activity, partial);
@@ -558,32 +555,28 @@ const PendingMessages = ({ pending, agents, action, withdraw }: PendingMessagesP
 };
 
 // What the chat's agent waits on takes the composer's place: a question of Visor's, or its own.
-const AgentPrompts = ({
-  snapshot,
+const AgentPrompt = ({
+  ticketKey,
   question,
+  permission,
+  children,
 }: {
-  snapshot: ConversationSnapshot;
+  ticketKey: string;
   question: ReturnType<typeof openQuestion>;
-}) => {
-  const { ticket } = snapshot;
-  const permission = permissionOf(snapshot.tools);
-  const statusline = <RunStatusline ticket={ticket} agent={snapshot.agent} />;
-
-  if (question)
-    return (
-      <QuestionPrompt key={question.id} ticketKey={ticket.key} question={question}>
-        {statusline}
-      </QuestionPrompt>
-    );
-
-  return (
-    permission && (
-      <PermissionPrompt key={permission.id} ticketKey={ticket.key} permission={permission}>
-        {statusline}
+  permission: unknown;
+  children: ReactNode;
+}) =>
+  question ? (
+    <QuestionPrompt key={question.id} ticketKey={ticketKey} question={question}>
+      {children}
+    </QuestionPrompt>
+  ) : (
+    permission !== undefined && (
+      <PermissionPrompt ticketKey={ticketKey} permission={permission}>
+        {children}
       </PermissionPrompt>
     )
   );
-};
 
 type ConversationBottomProps = {
   snapshot: ConversationSnapshot;
@@ -602,9 +595,10 @@ const ConversationBottom = ({
   onScroll,
   onNewChat,
 }: ConversationBottomProps) => {
-  const { ticket, pending } = snapshot;
+  const { ticket, pending, permission } = snapshot;
   const question = openQuestion(activity);
-  const asking = Boolean(question ?? permissionOf(snapshot.tools));
+  const asking = Boolean(question ?? permission);
+  const statusline = <RunStatusline ticket={ticket} agent={snapshot.agent} />;
   // Here rather than in the list, which leaves once it empties: a cancel that lost the race to Visor
   // still says so.
   const pendingAction = useTicketAction(ticket.key, { toastFailures: true });
@@ -651,7 +645,9 @@ const ConversationBottom = ({
         asking={Boolean(question)}
         draft={draft}
       />
-      <AgentPrompts snapshot={snapshot} question={question} />
+      <AgentPrompt ticketKey={ticket.key} question={question} permission={permission}>
+        {statusline}
+      </AgentPrompt>
       {/* Hidden rather than unmounted while Visor asks, so the draft and its attachments stay. */}
       <div hidden={asking}>
         <Composer
@@ -662,7 +658,7 @@ const ConversationBottom = ({
           onScroll={onScroll}
           onNewChat={onNewChat}
         >
-          {!asking && <RunStatusline ticket={ticket} agent={snapshot.agent} />}
+          {!asking && statusline}
         </Composer>
       </div>
     </div>

@@ -54,7 +54,6 @@ const cliCapabilities = <Config extends CliConfig>(
       'workspaces',
       ...(cli.deployJson ? (['deploy'] as const) : []),
       'environment-check',
-      'mcp-bridge',
       ...(cli.capabilities ?? []),
     ]),
   ],
@@ -72,10 +71,6 @@ export const runVisor = async <Config extends CliConfig>(cli: VisorCli<Config>) 
     const { runManaged } = await import('../managed/cli');
 
     process.exitCode = await runManaged(selectProvider(cli.providers), args.slice(1));
-  } else if (command === 'mcp-bridge') {
-    const { runMcpBridge } = await import('../mcp/bridge');
-
-    process.exitCode = await runMcpBridge();
   } else if (command === 'durable') {
     process.exitCode = await runDurableCli(args.slice(1));
   } else if (command === 'deploy-json' && cli.deployJson) {

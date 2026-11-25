@@ -73,6 +73,7 @@ import { createLinkRoutes } from '@/server/link/route';
 import { createBackgroundRoutes } from '@/server/local-backend/background-route';
 import { forgetEnvironmentOnSignOut } from '@/server/local-backend/environment-copy';
 import { createLocalTaskRoutes } from '@/server/local-tasks/route';
+import { createMcpRoute } from '@/server/mcp/route';
 import { createMemoryRoutes } from '@/server/memory/route';
 import { createAgentDefinitionRoutes, createModelRoutes } from '@/server/models/route';
 import { createNeedsRoutes } from '@/server/needs/route';
@@ -310,9 +311,13 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
     await next();
   });
 
-  // A bridge process reaches it at the loopback address whatever the public origin is, so it has
-  // its own loopback and token checks in place of the Host and Origin ones below.
-  api.route('/', app.agentMcp.routes);
+  api.route(
+    '/',
+    createMcpRoute(app.agentMcp, {
+      origin: config.origin,
+      signedIn: async (request) => Boolean(await auth.session(request.headers, request.signal)),
+    }),
+  );
   api.all(LOCAL_LAUNCH_PATH, launch);
   api.all(LOCAL_LAUNCH_COMPLETE_PATH, launch);
 

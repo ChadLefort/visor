@@ -82,7 +82,7 @@ import { codemodeGuidanceExtension } from '@/server/runtime/codemode-guidance';
 import type { Config } from '@/server/runtime/config';
 import { homeDirectory } from '@/server/runtime/home';
 import { toolSearchExtension } from '@/server/runtime/tool-search';
-import { installExtensions } from '@/server/runtime/tool-settings';
+import { enabledTools, installExtensions } from '@/server/runtime/tool-settings';
 import { type NativeToolsGate } from '@/server/sandbox/native-tools';
 import { type SandboxRule } from '@/server/sandbox/rules';
 import { type Sandbox } from '@/server/sandbox/shell';
@@ -396,6 +396,8 @@ export const createToolRegistry = async (
     ...services,
     registry,
     extensions,
+    /** What Settings leave on, for what the owner's own harnesses may use. */
+    enabledTools: () => enabledTools(extensions, disabledTools),
     applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {
       disabledTools = settings.disabledTools;
       install();

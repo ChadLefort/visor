@@ -262,6 +262,16 @@ extension VisorClient {
 
   public func stop(_ key: String) async throws { try await send(Self.conversationPath(key, "stop")) }
 
+  /// Answers what the chat's agent asked with one of its options, or declines it without one.
+  public func answerPermission(_ id: String, option: String?, in key: String) async throws {
+    nonisolated struct Answer: Encodable {
+      let id: String
+      let optionId: String?
+    }
+
+    try await send(Self.conversationPath(key, "permission"), Answer(id: id, optionId: option))
+  }
+
   public func rename(_ key: String, to title: String) async throws {
     try await send(Self.conversationPath(key, "title"), ["title": title])
   }

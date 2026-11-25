@@ -1,7 +1,12 @@
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
+import type { ToolRegistration } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { hasAntigravityLogin } from '@visor/antigravity/usage';
+import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
+import { ANTIGRAVITY } from '@visor/shared/agent-turn';
 import type { ArchivedQuery } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { mentionInstances } from '@visor/shared/mentions';
@@ -9,6 +14,7 @@ import { type CreateTicket, type Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
 import { createAntigravity } from '@/server/antigravity/antigravity';
+import { antigravityNote, createAntigravityTools } from '@/server/antigravity/tools-link';
 import { moveAppearanceToFile } from '@/server/appearance/appearance';
 import { createArchive } from '@/server/archive/archive';
 import { readArchivedPage } from '@/server/archive/page';
@@ -42,7 +48,6 @@ import { type ChatRemoval, createChatRemoval, createRemovableRuns } from '@/serv
 import { repositoryIdentity } from '@/server/chats/repository-identity';
 import { createChatScopes } from '@/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '@/server/chats/startup';
-import { cliExecutable } from '@/server/cli/executable';
 import { createCopilotServer } from '@/server/code/lsp/copilot';
 import { createLspSessions } from '@/server/code/lsp/sessions';
 import { createCodeView } from '@/server/code/view';
@@ -100,12 +105,14 @@ import { createPairing } from '@/server/link/pairing';
 import type { LinkService } from '@/server/link/service';
 import { localTaskActions } from '@/server/local-tasks/runtime';
 import { createAgentMcp } from '@/server/mcp/agent-mcp';
+import { type CallerContext, visorTools } from '@/server/mcp/tools';
 import { createMemoryActions } from '@/server/memory/actions';
 import { createMemoryFiles } from '@/server/memory/files';
 import { createMemoryReview } from '@/server/memory/review/runtime';
 import { createMemoryReviewService } from '@/server/memory/review/service';
 import { giveProjectChatsMemory } from '@/server/memory/startup';
 import { type ApplicationModelState, harnessModels } from '@/server/models/application-models';
+import { createDiscoveryCredentials } from '@/server/models/discovery-storage';
 import { createFastMode } from '@/server/models/fast-mode';
 import { createModelAvailability } from '@/server/models/model-availability';
 import { createModelReads, createUsageReader } from '@/server/models/runtime';
@@ -484,23 +491,27 @@ const createOwnerShell = (
     }),
   );
 
-// Visor's tools for an agent with tools of its own, and the one Antigravity is.
+// Visor's tools over MCP, for every harness alike, and the one Antigravity is.
 const createAgentServices = (
   { config, turnParts }: Pick<ApplicationOptions, 'config' | 'turnParts'>,
-  integrations: Integrations,
+  tools: () => readonly ToolRegistration[],
+  caller: CallerContext,
 ) => {
-  const agentMcp = createAgentMcp();
+  const endpoint = `http://127.0.0.1:${config.port}${AGENT_MCP_PATH}`;
+
+  const antigravityTools = createAntigravityTools({
+    configFile: join(homeDirectory(), '.gemini/config/mcp_config.json'),
+    endpoint: () => endpoint,
+    signedIn: () => hasAntigravityLogin(createDiscoveryCredentials()),
+  });
+
+  // A changed port or a restored backup is put right the next time Visor starts.
+  void antigravityTools.sync();
 
   return {
-    agentMcp,
-    antigravity: createAntigravity({
-      agentMcp,
-      modesFile: profilePaths(config.database).antigravityModes,
-      url: `http://127.0.0.1:${config.port}`,
-      capabilities: integrations.cliCapabilities,
-      cli: () => cliExecutable(),
-      ...(turnParts ? { parts: turnParts } : {}),
-    }),
+    agentMcp: createAgentMcp(visorTools(tools, caller)),
+    antigravityTools,
+    antigravity: createAntigravity({ endpoint, ...(turnParts ? { parts: turnParts } : {}) }),
   };
 };
 
@@ -541,7 +552,9 @@ const prepareServices = async (
 
   const fast = createFastMode();
   const sendNow = createSendNow(late.harness);
-  const agent = createAgentServices(options, integrations);
+  // The tools exist once they're made, and are what every harness is offered.
+  const registered: { tools: () => readonly ToolRegistration[] } = { tools: () => [] };
+  const agent = createAgentServices(options, () => registered.tools(), late);
   const shellTask = createOwnerShell(options, sandbox, late);
 
   const tools = await timeStartupAsync('tools', () =>
@@ -571,6 +584,8 @@ const prepareServices = async (
       options.codeFinders,
     ),
   );
+
+  registered.tools = tools.enabledTools;
 
   const promptCache = createPromptCache((await readSettings()).promptCache);
 
@@ -744,6 +759,7 @@ const openApplicationCore = async (
     config,
     uploads,
     stopBrowser: browser.stopBrowser,
+    stopAgent: services.antigravity.closeChat,
   });
 
   opened.removeChat = removeChat;
@@ -1023,7 +1039,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 type ApplicationParts = ReturnType<typeof createApplicationParts>;
 
 const closeApplication = async (
-  { tools, workspaces, harness, discord, homeAssistant, beszel }: ApplicationCore,
+  { tools, workspaces, harness, discord, homeAssistant, beszel, antigravity }: ApplicationCore,
   parts: ApplicationParts,
 ) => {
   parts.commits.stop();
@@ -1044,6 +1060,7 @@ const closeApplication = async (
     parts.usage.close(),
     workspaces.close(),
     tools.mcp.close(),
+    antigravity.close(),
     tools.codemodeSandbox.close(),
     tools.codeFinders.close(),
   ]);
@@ -1255,15 +1272,31 @@ const ownerChatOptions = (
   };
 };
 
+// What signing in to or out of Antigravity does beyond Pi's own flow: its servers restart, and its
+// own MCP config follows.
+const antigravityHooks = ({ antigravity, antigravityTools }: ApplicationCore) => ({
+  signedIn: () => {
+    void antigravity.close();
+    void antigravityTools.sync();
+  },
+  signedOut: async () => {
+    await antigravity.close();
+    await antigravityTools.remove();
+  },
+  note: () => antigravityNote(antigravityTools),
+});
+
 const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts) => {
   const { readSettings, options } = core;
   const { browser, projects, lifecycle } = parts;
   const localTasks = localTaskActions(core);
   const folderRules = ownerFolderRules(options);
   const chatOptions = ownerChatOptions(core, parts, folderRules);
+  const antigravity = antigravityHooks(core);
 
   return {
     agentMcp: core.agentMcp,
+    antigravityTools: core.antigravityTools,
     conversations: {
       ...createConversationActions(core),
       ...parts.views,
@@ -1273,16 +1306,20 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
     sites: parts.sites,
     devices: parts.devices,
     setup: {
-      ...createSetup(
-        options.setup,
-        readSettings,
-        (provider) => {
+      ...createSetup(options.setup, readSettings, {
+        signedIn: (provider) => {
           void core.modelAvailability.clearProvider(provider).catch((error: unknown) => {
             logger.warning("A provider's refused models couldn't be cleared: {error}", { error });
           });
+
+          if (provider === ANTIGRAVITY) antigravity.signedIn();
         },
-        () => core.modelState.reload(),
-      ),
+        signedOut: async (provider) => {
+          if (provider === ANTIGRAVITY) await antigravity.signedOut();
+        },
+        notes: { [ANTIGRAVITY]: antigravity.note },
+        reloadModels: () => core.modelState.reload(),
+      }),
       capabilities: createCapabilitiesReader(core),
       setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
         setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),

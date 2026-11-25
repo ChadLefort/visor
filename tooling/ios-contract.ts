@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { IDLE_MS, LETTER_MS, READ_REACH, SENTINEL_REACH } from '@visor/brand/intro';
 import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
+import { PERMISSION_DECLINE } from '@visor/shared/agent-access';
 import {
   BADGE_INK,
   BUILT_IN_THEMES,
@@ -202,6 +203,7 @@ export const iosContract = () =>
       },
       needKinds: NEED_ROW_KINDS,
       needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
+      permission: { decline: PERMISSION_DECLINE },
       serverRanges: SERVER_RANGES,
       jiraKey: JIRA_KEY.source,
       pullRequestUrl: PULL_REQUEST_URL.source,

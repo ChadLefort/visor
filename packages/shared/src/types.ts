@@ -498,8 +498,6 @@ export const ModelOptionSchema = z.object({
   thinkingLevels: z.array(ThinkingLevelSchema),
   /** Whether the model has a fast mode: quicker answers for about twice the usage. */
   fast: z.optional(z.boolean()),
-  /** Only a chat the owner is in can use it; workflows, crons, subagents and other unattended runs can't. */
-  interactiveOnly: z.optional(z.literal(true)),
 });
 
 export type ModelOption = z.infer<typeof ModelOptionSchema>;

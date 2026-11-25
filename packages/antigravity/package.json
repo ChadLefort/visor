@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     "./fake-turn": "./src/fake-turn.fixture.ts",
-    "./modes": "./src/modes.ts",
+    "./live": "./src/live.ts",
     "./provider": "./src/provider.ts",
     "./relay": "./src/relay.ts",
     "./turn": "./src/turn.ts",

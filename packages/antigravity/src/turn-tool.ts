@@ -3,13 +3,12 @@ import type { Context } from '@earendil-works/chord/context';
 import type { JsonValue } from '@earendil-works/chord/json';
 import { defineTool, ProviderDoc, type ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
-import { ANTIGRAVITY, type TurnDetails, type TurnStep } from '@visor/shared/agent-turn';
+import type { TurnDetails, TurnStep } from '@visor/shared/agent-turn';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 import { ensureAntigravityAcpReady } from 'pi-antigravity-acp-provider/src/acp/setup.ts';
-import { MANAGED_AUTH_MARKER } from 'pi-antigravity-acp-provider/src/constants.ts';
 
-import type { Mode } from './modes';
+import { createLiveSessions, type LiveSessions } from './live';
 import { antigravitySessions, connectAntigravity } from './provider';
 import { keptConversation } from './relay';
 import {
@@ -20,23 +19,12 @@ import {
   type TurnEvent,
 } from './turn';
 
-/** What the chat gives the turn that only the app knows. */
 export type TurnHost = {
-  /** The chat's folder and permission mode. */
-  settings: (api: ToolExecutionApi, context: Context) => Promise<{ cwd?: string; access?: string }>;
-  /**
-   * Visor's tools for the turn as an MCP server, closed when it ends; none when it can't offer
-   * them. Each call it runs goes to `record`.
-   */
-  mcp: (
-    api: ToolExecutionApi,
-    context: Context,
-    record: (step: TurnStep) => void,
-  ) => Promise<{ server: McpServer; close: () => void } | undefined>;
+  settings: (api: ToolExecutionApi, context: Context) => Promise<{ cwd?: string }>;
+  /** Visor's tools as an MCP server for the session to reach, when it can be offered. */
+  mcp?: McpServer;
   /** Waits for the owner's answer to the question `id`, which the turn's details already show. */
   answer: (api: ToolExecutionApi, id: string, signal: AbortSignal) => Promise<string | undefined>;
-  /** The permission modes a session offered. */
-  offered: (modes: Mode[]) => void;
 };
 
 const Message = obj({
@@ -46,7 +34,6 @@ const Message = obj({
   images: opt(arr(obj({ mimeType: str(), data: str() }))),
 });
 
-// How many of the latest entries the kept conversation is read from.
 const KEPT_ENTRIES = 2000;
 
 const merge = (steps: TurnStep[], event: Extract<TurnEvent, { type: 'tool' | 'plan' }>) => {
@@ -69,21 +56,25 @@ const merge = (steps: TurnStep[], event: Extract<TurnEvent, { type: 'tool' | 'pl
       kind: event.kind ?? known.kind,
       status: event.status ?? known.status,
       output: event.output ?? known.output,
+      path: event.path ?? known.path,
+      input: event.input ?? known.input,
+      edits: event.edits ?? known.edits,
     };
   else steps.push({ ...event, kind: event.kind ?? 'other', status: event.status ?? 'pending' });
 };
 
-/** What a turn runs on: the server being ready, the chats' saved sessions, and how to reach the server. */
 export type TurnParts = {
   ready: (onProgress: (message: string) => void) => Promise<void>;
   store: AcpSessionStore;
   connect: TurnConnect;
+  live: LiveSessions;
 };
 
-const REAL_PARTS: TurnParts = {
+export const REAL_PARTS: TurnParts = {
   ready: ensureAntigravityAcpReady,
   store: antigravitySessions,
   connect: connectAntigravity,
+  live: createLiveSessions(),
 };
 
 // What the call shows while it runs: its steps, the question it waits on, and whether the message
@@ -147,10 +138,7 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
       const { details, show } = record;
 
       const settings = await host.settings(api, context);
-      const { access } = settings;
       const cwd = settings.cwd ?? ensureWorkFolder();
-
-      const apiKey = (await api.models.getAuth(ANTIGRAVITY).catch(() => undefined))?.auth.apiKey;
 
       // What Antigravity was sent so far, read from the transcript when a new session needs it.
       const kept = () =>
@@ -163,50 +151,39 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
           return keptConversation([...items].reverse().flatMap((entry) => entry.model ?? []));
         }, context);
 
-      const mcp = await host.mcp(api, context, (step) => {
-        details.steps.push(step);
-        void show();
-      });
-
       let reply = '';
 
-      try {
-        await runTurn(
-          {
-            ...args,
-            sessionKey,
-            cwd,
-            kept,
-            ...(apiKey && apiKey !== MANAGED_AUTH_MARKER ? { apiKey } : {}),
-            ...(access ? { access } : {}),
-            ...(mcp ? { mcp: mcp.server } : {}),
+      await runTurn(
+        {
+          ...args,
+          chat: String(api.conversationId),
+          sessionKey,
+          cwd,
+          kept,
+          ...(host.mcp ? { mcp: host.mcp } : {}),
+        },
+        {
+          onEvent: (event) => {
+            if (event.type === 'text') {
+              reply += event.delta;
+              api.output(event.delta);
+
+              return;
+            }
+
+            merge(details.steps, event);
+            void show();
           },
-          {
-            onEvent: (event) => {
-              if (event.type === 'text') {
-                reply += event.delta;
-                api.output(event.delta);
+          ask: (question, signal) => record.ask(question, (id) => host.answer(api, id, signal)),
+          onPrompt: () => {
+            details.sent = true;
 
-                return;
-              }
-
-              merge(details.steps, event);
-              void show();
-            },
-            ask: (question, signal) => record.ask(question, (id) => host.answer(api, id, signal)),
-            onModes: host.offered,
-            onPrompt: () => {
-              details.sent = true;
-
-              return show();
-            },
+            return show();
           },
-          context.abortSignal ?? new AbortController().signal,
-          parts,
-        );
-      } finally {
-        mcp?.close();
-      }
+        },
+        context.abortSignal ?? new AbortController().signal,
+        parts,
+      );
 
       await record.written();
 

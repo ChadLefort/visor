@@ -53,6 +53,7 @@ const prompt = async (id: number, params: { sessionId: string; prompt: { text: s
     title: 'Run ls',
     kind: 'execute',
     status: 'pending',
+    rawInput: { command: 'ls' },
   });
 
   if (process.env.FAKE_AGENT_ASK) {
@@ -73,6 +74,15 @@ const prompt = async (id: number, params: { sessionId: string; prompt: { text: s
     toolCallId: 't1',
     status: 'completed',
     content: [{ type: 'content', content: { type: 'text', text: 'a.txt' } }],
+  });
+  update(sessionId, {
+    sessionUpdate: 'tool_call',
+    toolCallId: 't2',
+    title: 'Edit a.txt',
+    kind: 'edit',
+    status: 'completed',
+    locations: [{ path: 'a.txt' }],
+    content: [{ type: 'diff', path: 'a.txt', oldText: 'one', newText: 'two' }],
   });
   update(sessionId, {
     sessionUpdate: 'agent_message_chunk',
@@ -109,8 +119,10 @@ const handle = (message: {
       id,
       result: {
         protocolVersion: 1,
-        agentCapabilities: { sessionCapabilities: { resume: {} } },
-        authMethods: [{ id: 'api-key', name: 'Gemini API key', _meta: { 'api-key': true } }],
+        agentCapabilities: {
+          sessionCapabilities: { resume: {} },
+          mcpCapabilities: { http: true, sse: true },
+        },
       },
     });
   else if (method === 'session/new') {

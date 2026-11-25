@@ -1,11 +1,11 @@
 # Antigravity
 
-Antigravity is the agent in its chats, not a model Pi drives. Google allows a client to run its official `antigravity-acp` server and sign in through its own Google flow for one person's interactive use, so Visor sends it only what the owner types.
+Antigravity is the agent in its chats, not a model Pi drives. Google allows a client to run its official `antigravity-acp` server and sign in through its own Google flow for one person's interactive use, so Visor sends it only the message that started the turn.
 
 ## One turn
 
-1. The owner's message reaches Pi Durable as for any chat. `packages/antigravity/src/relay.ts` is the provider's stream: it ignores Pi's system prompt, tools and earlier turns and answers with a call to the `antigravity` tool, carrying the message, the model and a fingerprint of what Antigravity was sent. The call is offered to the chat through `modelTools` (`offerTurn`), the way `nothing_to_add` is.
-2. The tool (`turn-tool.ts`) is the turn. It starts `agy` (`turn.ts`), resumes the chat's saved session or starts one, sets the permission mode, sends the message and streams text, thoughts, tool calls and plans into the tool's output and details. Durable owns it like any tool: Stop aborts it, a restart ends it as interrupted.
+1. A message reaches Pi Durable as for any chat. `packages/antigravity/src/relay.ts` is the provider's stream: it ignores Pi's system prompt, tools and earlier turns and answers with a call to the `antigravity` tool, carrying the message, the model and a fingerprint of what Antigravity was sent. The call is offered to the chat through `modelTools` (`prepareChat`), the way `nothing_to_add` is.
+2. The tool (`turn-tool.ts`) is the turn. It uses the chat's running `agy` or starts one (`turn.ts`), resumes the chat's saved session or starts one, sets yolo mode, sends the message and streams text, thoughts, tool calls and plans into the tool's output and details. Durable owns it like any tool: Stop aborts it, a restart ends it as interrupted.
 3. The next generation finds the tool's result and answers with its text, which is the reply. Nothing else reaches Google.
 
 A session is saved per chat in the Pi agent folder's `antigravity-acp-provider/sessions.json`. `runTurn` (`turn.ts`) is the one place that decides: it resumes the saved session only while the fingerprint and the chat's folder match, and otherwise starts a new one. The fingerprint counts the calls to the turn whose result says the prompt was sent (`details.sent`, written just before the prompt), so a turn stopped while starting counts for nothing and one stopped after the prompt counts. A new session that replaces a saved one gets the kept conversation, which the tool reads from the transcript only then: the sent turns and the replies Antigravity gave. A chat with no saved session, as after a switch from another model, starts fresh.
@@ -14,22 +14,34 @@ The model gate in `apps/app/src/server/sandbox/native-tools.ts` refuses any requ
 
 ## What the chat shows
 
-`snapshot-messages.ts` replaces the tool's call and result with the steps in the result's details (`apps/app/src/server/antigravity/messages.ts`): each of Antigravity's tools as an `mcp__antigravity__<kind>` call and result, each Visor tool it used as that tool. While the turn runs, its text is the streaming reply and its steps are live tools.
+`snapshot-messages.ts` replaces the tool's call and result with the steps in the result's details (`apps/app/src/server/antigravity/messages.ts`): each step shows as the Visor tool whose card fits it, in one mapping (`visorCall`): `execute` as `bash`, `read` as `read`, an edit with diff content as `edit`, `search` as `grep`, `fetch` as `web_fetch`, a plan as `checklist`, and a call named for a tool Visor hands out over MCP as that tool. Anything else is `mcp__antigravity__<kind>`, a plain tool card. The clients draw them as they draw any call, so there is nothing to map on the iPhone. How agy titles a call to one of Visor's MCP tools is unverified.
 
-A question Antigravity asks (a permission request, or fixed choices) waits in the tool as `details.pending`. The snapshot shows it as a live tool named `permission` so the snapshot's shape doesn't change; the page asks it in place of the composer and posts the answer to `/tickets/:key/permission`. Visor never answers one itself. A restart ends the turn, so nothing stays pending.
+A question Antigravity asks (a permission request, or fixed choices) waits in the tool as `details.pending`. The snapshot carries it as `permission`; the page asks it in place of the composer and posts the answer to `/tickets/:key/permission`. Visor never answers one itself. A restart ends the turn, so nothing stays pending.
 
-## Permission modes
+## Permissions
 
-Visor chooses among the modes the session advertises (`session/new` `modes`) and keeps the last list in `antigravity-modes.json` in the profile, so a chat can choose before its first turn. `createAntigravity` owns that list: a turn updates it, and a short session started only to read it fills it in when nothing has. agy 1.5.2 offers `default`, `auto_edit` and `yolo`. The default is Antigravity's Turbo, shown as Full access, or the most permissive mode offered. `modes.ts` ranks them; the label and the choice are the server's.
+Every session is set to `yolo`, the most permissive mode agy advertises, when that mode is on offer (`runUnprompted` in `turn.ts`). There is no choice per chat. Visor still answers nothing itself: whatever agy still asks goes to the owner, as the snapshot's `permission`.
+
+## One server per chat
+
+Starting agy costs about 1.5 s to spawn and initialize and 1.5 to 4 s to open a session. A turn that follows another of the same chat reuses the chat's server instead (`live.ts`): it carries on only while the folder, the sign-in and what Antigravity was sent still match, and is closed on Stop or a failed turn, after five idle minutes, when the chat is removed, on sign-in and sign-out, and at shutdown.
 
 ## Visor's tools over MCP
 
-`apps/app/src/server/mcp/agent-mcp.ts` serves `AGENT_MCP_TOOLS` (`packages/shared/src/tool-catalog.ts`) at `/mcp/agent`, only for this machine and with a token minted for the turn. A call runs as a nested call of the `antigravity` tool, so guards and hooks apply. ACP starts MCP servers over stdio, so the session is given `visor mcp-bridge` (the CLI from this checkout, the bundle or `VISOR_CLI_PATH`, never PATH), which relays to the endpoint. A CLI without the `mcp-bridge` capability gets no Visor tools.
+The server is one MCP endpoint, documented in [Visor's MCP server](mcp.md). Every session is given it as an HTTP server by URL (`{ type: 'http', name: 'visor', url, headers: [] }`) when the agent advertises `mcpCapabilities.http`. agy 1.5.2 advertises HTTP and SSE. It didn't connect to the endpoint when only `session/new` ran, and a quota-free probe can't tell more, so the first turn on a real account is where its `tools/list` shows up.
 
-## Interactive only
+### In Antigravity's own config
 
-`interactiveOnly(provider)` in `packages/shared/src/agent-turn.ts` is the rule. The server marks each model with it, unattended model choice (`unattended-model.ts`) and subagent models refuse it, the pickers for runs nobody watches leave it out, and the tool itself refuses a conversation that isn't a plain chat the owner is in, one an agent started (`start_chat` refuses an Antigravity model too), and any call whose triggering entry isn't the owner's own message, like a subagent's report. The Gemini API key sign-in is passed to the turn and used to authenticate.
+Signing in adds a `visor` entry (`{ serverUrl }`) to Antigravity's own MCP config, `~/.gemini/config/mcp_config.json` (Google's MCP page lists it as the global file of the agy CLI and the IDE; it doesn't print the app's path, only a Copy Config File Path button), so the app and the CLI reach Visor's tools too. `tools-link.ts` owns it: it edits with `jsonc-parser` so other entries, comments and formatting stay, changes nothing while the entry already points at the endpoint, and sign-out removes only that entry. A config that can't be read or written never fails the sign-in; the card says why.
+
+## Existing chats and compaction
+
+`prepareChat` (`prepare.ts`) fits a chat to its current model before its turn: on Antigravity it offers the turn tool and turns Visor's own compaction off, on any other model it undoes both. It runs when a chat is created, when its model changes and on every owner message, so a chat made before Antigravity was an agent needs no re-pick.
+
+## Waiting on the owner
+
+The snapshot carries the pending question as `permission` (`readPending` in `messages.ts`), and the ticket reads `waiting` with the question as its text while one is pending, so the chat shows in Needs you and takes the same push path as any question. Replies go to `/permission`, never as chat messages.
 
 ## Tests
 
-`packages/antigravity/src/fake-agent.fixture.ts` stands in for `agy`. No test reaches Google. The modes agy 1.5.x advertises over ACP were taken from the package's docs and T3 Code's notes, not from a live session, so `modes.ts` treats `yolo`, `turbo` and a name containing Turbo as Full access.
+`packages/antigravity/src/fake-agent.fixture.ts` stands in for `agy`. No test reaches Google. agy 1.5.2 advertises `default`, `auto_edit` and `yolo`, which a live probe showed; the fake agent offers the same.

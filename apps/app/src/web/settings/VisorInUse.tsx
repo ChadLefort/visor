@@ -18,7 +18,6 @@ const OFFERS: Record<CliCapability, string> = {
   deploy: 'Deploys',
   'environment-check': 'Environment check',
   phone: 'Phone',
-  'mcp-bridge': 'Agent tools',
 };
 
 const SOURCES = { bundled: 'Bundled with Visor', checkout: "This checkout's build" };

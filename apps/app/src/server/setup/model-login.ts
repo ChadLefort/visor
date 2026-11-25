@@ -58,6 +58,8 @@ const promptOf = (prompt: AuthPrompt): ModelLoginState['prompt'] =>
     ? { type: 'select', message: prompt.message, options: [...prompt.options] }
     : { type: prompt.type, message: prompt.message, placeholder: prompt.placeholder };
 
+type Notes = Readonly<Record<string, () => Promise<string | undefined>>>;
+
 type Session = {
   state?: ModelLoginState;
   controller?: AbortController;
@@ -175,6 +177,7 @@ const describe = (
   configured: boolean,
   usable: boolean,
   stored: boolean,
+  note?: string,
 ): ModelProvider => {
   const account = provider.auth.oauth;
 
@@ -187,6 +190,7 @@ const describe = (
     apiKey: methods(provider).apiKey,
     configured,
     ...(usable ? { defaultModel: defaultModel(provider) } : {}),
+    ...(note ? { note } : {}),
   };
 };
 
@@ -242,6 +246,7 @@ const loginStatus = async (
   offered: (stored: Set<string>) => PiProvider[],
   defaults: () => PiDefaults,
   session: Session,
+  notes: Notes,
 ) => {
   // Stored sign-ins come from Pi's credentials and the auth status adds runtime keys. Without a
   // refresh that status misses keys from the environment, which Pi's own check reads.
@@ -271,6 +276,15 @@ const loginStatus = async (
   const readyIds = new Set(ready.map((provider) => provider.id));
   const preferred = piDefault(defaults(), ready);
 
+  const noted = new Map(
+    await Promise.all(
+      listed.map(
+        async (provider) =>
+          [provider.id, signedIn(provider) ? await notes[provider.id]?.() : undefined] as const,
+      ),
+    ),
+  );
+
   return {
     providers: listed.map((provider) => {
       const ready = readyIds.has(provider.id);
@@ -281,6 +295,7 @@ const loginStatus = async (
         signedIn(provider) || (signsInElsewhere(provider) && ready),
         ready,
         stored.has(provider.id),
+        noted.get(provider.id),
       );
     }),
     models: ready.flatMap((provider) => provider.getModels().map(modelOption)),
@@ -319,6 +334,8 @@ type ModelLoginOptions = {
   signedIn?: (provider: ModelLoginProvider) => void;
   /** What signing out of a provider takes beyond the login Pi saved, by provider id. */
   signOuts?: Readonly<Record<string, () => Promise<void>>>;
+  /** A line a signed-in provider's card shows, by provider id. */
+  notes?: Notes;
 };
 
 // Providers Visor can read usage for, and the image sign-in, of those this build allows. Another one
@@ -344,6 +361,7 @@ export const createModelLogin = ({
   deviceId = readDeviceId,
   signedIn = () => undefined,
   signOuts = BUNDLED_SIGN_OUTS,
+  notes = {},
 }: ModelLoginOptions = {}): ModelLogin => {
   const session: Session = {};
   const offeredIds = allowed && new Set(allowed);
@@ -357,6 +375,7 @@ export const createModelLogin = ({
         (stored) => offeredProviders(models, offeredIds, stored),
         defaults,
         session,
+        notes,
       );
     },
     start: async (provider, method) => {

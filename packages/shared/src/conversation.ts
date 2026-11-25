@@ -135,6 +135,9 @@ export const ConversationSnapshotSchema = z.object({
   earlier: z.optional(z.literal(true)),
   partial: z.string(),
   tools: z.array(LiveToolSchema),
+  /** What the chat's agent asks the owner before it goes on, with the answers it offers. */
+  // Read with its own schema where it is asked, so the stream's schema stays small.
+  permission: z.optional(z.unknown()),
   /** Owner shell commands still running, by message id, while their messages show them as started. */
   shells: z.optional(z.record(z.string(), ShellCommandSchema)),
   /** Messages sent while the agent works, until it reads them or the owner withdraws them. */

@@ -1,5 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { PermissionRequest } from '@visor/shared/agent-access';
+import {
+  PERMISSION_DECLINE,
+  type PermissionRequest,
+  PermissionRequestSchema,
+} from '@visor/shared/agent-access';
 import { call } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -14,17 +18,13 @@ import './assets/question.css';
 
 const DECLINE = 'decline';
 
-// Takes the composer's place while the chat's agent waits on the owner, who answers with one of
-// the options it offered or declines.
-export const PermissionPrompt = ({
+type PromptProps = { ticketKey: string; children?: ReactNode };
+
+const Asked = ({
   ticketKey,
   permission,
   children,
-}: {
-  ticketKey: string;
-  permission: PermissionRequest;
-  children?: ReactNode;
-}) => {
+}: PromptProps & { permission: PermissionRequest }) => {
   const heading = useId();
   const client = useQueryClient();
 
@@ -42,7 +42,7 @@ export const PermissionPrompt = ({
 
   const options = [
     ...permission.options.map(({ id, label }) => ({ id, label })),
-    { id: DECLINE, label: 'Decline' },
+    { id: DECLINE, label: PERMISSION_DECLINE },
   ];
 
   return (
@@ -72,4 +72,13 @@ export const PermissionPrompt = ({
       {children && <div className="composer-toolbar">{children}</div>}
     </div>
   );
+};
+
+export const PermissionPrompt = ({
+  permission,
+  ...props
+}: PromptProps & { permission: unknown }) => {
+  const request = PermissionRequestSchema.safeParse(permission);
+
+  return request.success && <Asked key={request.data.id} {...props} permission={request.data} />;
 };

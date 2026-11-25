@@ -226,3 +226,22 @@ import Testing
   #expect(account.limits?.map(\.resetText) == ["↻ Dec 1", nil])
   #expect(account.readings?.map(\.valueLabel) == ["$12.50"])
 }
+
+@Test func readsWhatAnAgentAsks() throws {
+  var feed = ConversationFeed()
+  let line = String(decoding: try fixture("conversation.sse"), as: UTF8.self)
+    .components(separatedBy: "\n").first { $0.hasPrefix("data: ") }
+  let snapshot = try #require(line).dropFirst(6)
+
+  #expect(feed.receive(.init(event: "snapshot", data: String(snapshot))) == .updated)
+  #expect(feed.snapshot?.permission == nil)
+
+  let asked =
+    #"{"revision":1,"set":{"permission":{"id":"q","title":"Run ls","options":[{"id":"allow","label":"Allow"}]}}}"#
+
+  #expect(feed.receive(.init(event: "patch", data: asked)) == .updated)
+  #expect(feed.snapshot?.permission?.title == "Run ls")
+  #expect(feed.snapshot?.permission?.options.map(\.id) == ["allow"])
+  #expect(!Contract.shared.permission.decline.isEmpty)
+
+}

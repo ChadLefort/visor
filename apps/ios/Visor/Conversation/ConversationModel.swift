@@ -42,6 +42,7 @@ final class ConversationModel {
   var suggestedReplies: SuggestedReplies? {
     working || question != nil ? nil : Message.suggestedReplies(snapshot?.messages ?? [])
   }
+  var permission: PermissionRequest? { snapshot?.permission }
   /// The question or offer whose answer is on its way, so a second tap can't send twice.
   private(set) var answering: String?
 
@@ -230,6 +231,21 @@ final class ConversationModel {
       }
 
       if sent == nil && answering == id { answering = nil }
+    }
+  }
+
+  /// Answers what the chat's agent asked with one of its options, or declines it with none.
+  func answerPermission(_ option: String?, to request: PermissionRequest) {
+    guard answering != request.id, let client, let app else { return }
+
+    answering = request.id
+
+    Task {
+      let sent: Void? = await app.attempt("Couldn't answer", on: client) { [key] in
+        try await $0.answerPermission(request.id, option: option, in: key)
+      }
+
+      if sent == nil && answering == request.id { answering = nil }
     }
   }
 

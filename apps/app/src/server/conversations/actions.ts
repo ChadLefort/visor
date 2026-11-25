@@ -3,7 +3,6 @@ import type { Harness } from '@earendil-works/pi-durable';
 import type { PermissionAnswerSchema } from '@visor/shared/agent-turn';
 import type * as z from 'zod/mini';
 
-import { chooseAccess, readAccess } from '@/server/antigravity/access';
 import type { Antigravity } from '@/server/antigravity/antigravity';
 import { createShellActions } from '@/server/conversation-shell/actions';
 import type { ShellTask } from '@/server/conversation-shell/task';
@@ -16,7 +15,7 @@ import { applyWorkflowMention } from '@/server/workflow/workflow-mention';
 const context = BACKGROUND_CONTEXT;
 
 type ConversationActionDependencies = {
-  antigravity: Pick<Antigravity, 'answer' | 'modes'>;
+  antigravity: Pick<Antigravity, 'answer'>;
   engine: Engine;
   harness: Harness;
   readSettings: ReadSettings;
@@ -52,20 +51,6 @@ export const createConversationActions = (core: ConversationActionDependencies) 
       key: string,
       { id, optionId }: z.infer<typeof PermissionAnswerSchema>,
     ) => core.antigravity.answer(String((await engine.conversationFor(key)).id), id, optionId),
-    access: async (key: string) => {
-      const conversation = await engine.conversationFor(key);
-
-      const modes = await core.antigravity.modes();
-
-      return conversation.commit((tx) => readAccess(tx, conversation.id, modes), context);
-    },
-    setAccess: async (key: string, mode: string) => {
-      const conversation = await engine.conversationFor(key);
-
-      const modes = await core.antigravity.modes();
-
-      await conversation.commit((tx) => chooseAccess(tx, conversation.id, modes, mode), context);
-    },
     stop: engine.stop,
     compact: engine.compact,
     withdraw: engine.withdraw,

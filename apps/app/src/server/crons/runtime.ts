@@ -1,7 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { INTERACTIVE_ONLY, interactiveOnly } from '@visor/shared/agent-turn';
 import { mentionInstances } from '@visor/shared/mentions';
-import { WorkflowControlError } from '@visor/shared/responses';
 
 import { archiveWhenFinished } from '@/server/archive/archive';
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -94,10 +92,6 @@ export const createScheduledChats = (
   });
 
   const startChat: StartChat = async ({ asides, ...input }, limits, model, key) => {
-    // An agent's prompt never goes to a model that only answers the owner.
-    if (model && interactiveOnly(model.provider))
-      throw new WorkflowControlError('invalid-request', INTERACTIVE_ONLY);
-
     return startAgentChat(
       {
         ...parseNewChat(

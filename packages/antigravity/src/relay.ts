@@ -15,7 +15,6 @@ import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 
 import type { TurnRequest } from './turn';
 
-/** What the turn tool is asked to run: the request, less what only the chat knows. */
 type TurnArguments = Pick<TurnRequest, 'message' | 'model' | 'history' | 'images'>;
 
 const KEPT_LIMIT = 32_000;
@@ -75,7 +74,6 @@ const sentTurns = (messages: readonly Message[]) =>
     });
   });
 
-/** What Antigravity should still know when its session is replaced: the turns it was sent. */
 export const keptConversation = (messages: readonly Message[]) =>
   sentTurns(messages)
     .flatMap(({ owner, reply }) => [`Owner: ${owner}`, ...(reply ? [`Antigravity: ${reply}`] : [])])

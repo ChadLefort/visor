@@ -250,34 +250,6 @@ export const toolInfo = (name: string): ToolMetadata | undefined =>
   Object.hasOwn(TOOL_CATALOG, name) ? TOOL_CATALOG[name as ToolName] : undefined;
 
 /**
- * The tools Visor's MCP server hands an agent that brings its own file, shell and code tools: the
- * rest of Visor's feature tools. Tools that end a run or work on stages stay out. A list of its
- * own, so pages that never serve MCP don't carry it.
- */
-const AGENT_MCP_TOOLS: readonly ToolName[] = [
-  'web_search',
-  'web_fetch',
-  'generate_image',
-  'memory',
-  'search_chats',
-  'home_assistant',
-  'google_workspace',
-  'run_script',
-  'cron_list',
-  'cron_save',
-  'cron_run',
-  'cron_delete',
-  'planning_context',
-  'todo_list',
-  'todo_add',
-  'todo_complete',
-  'calendar_list',
-  'calendar_add',
-];
-
-export const agentMcpTool = (name: string) => AGENT_MCP_TOOLS.some((tool) => tool === name);
-
-/**
  * A hidden tool that waits to be loaded is one Visor gives a conversation itself, once it applies,
  * so `tool_search` never loads it and Settings never lists it.
  */

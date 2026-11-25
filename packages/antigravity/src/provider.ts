@@ -61,7 +61,6 @@ const connectInWorkFolder = (options: AntigravityConnectionOptions) => {
 // browser isn't beside the backend; an owner's own setting wins.
 process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
 
-/** The sessions Antigravity keeps for each chat. */
 export const antigravitySessions = new AcpSessionStore();
 
 // Passing a connection turns off the package's own server install, so sign-in and model
@@ -75,12 +74,10 @@ export const antigravityRuntime = runtime;
 const installed = (interaction: ProviderAuthInteraction) =>
   ensureAntigravityAcpReady((message) => interaction.notify({ type: 'progress', message }));
 
-const { oauth, apiKey } = provider.auth;
+// Antigravity signs in only with its own Google sign-in, so the package's API key sign-in is left out.
+const { oauth, apiKey: _apiKey, ...auth } = provider.auth;
 
-if (!oauth || !apiKey?.login)
-  throw new Error('The Antigravity provider no longer signs in by account and by key.');
-
-const loginWithKey = apiKey.login;
+if (!oauth) throw new Error('The Antigravity provider no longer signs in by account.');
 
 const relay = relayRequest((model, options) =>
   resolveAcpModelId(modelForAcpStream(model, provider.getModels()), options?.reasoning),
@@ -91,21 +88,13 @@ export const antigravityProvider: Provider<'antigravity-acp'> = {
   // Google lets a personal sign-in run Gemini models here, whatever else its server lists.
   getModels: () => provider.getModels().filter(({ id }) => id.startsWith('gemini-')),
   auth: {
-    ...provider.auth,
+    ...auth,
     oauth: {
       ...oauth,
       login: async (interaction, options) => {
         await installed(interaction);
 
         return oauth.login(interaction, options);
-      },
-    },
-    apiKey: {
-      ...apiKey,
-      login: async (interaction) => {
-        await installed(interaction);
-
-        return loginWithKey(interaction);
       },
     },
   },

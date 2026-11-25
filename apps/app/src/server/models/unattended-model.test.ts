@@ -174,23 +174,6 @@ test("a refused run marks its model, and the cron's next run falls back once, te
   expect(watch(await app.dashboard(), new Set())).toEqual([]);
 });
 
-test('a cron set to a model that only answers a chat runs on the default instead, and says so', async () => {
-  const { app } = await openApp();
-
-  const cron = await createCron(app, {
-    provider: 'antigravity',
-    modelId: 'gemini',
-    thinkingLevel: 'off',
-  });
-
-  const run = await runNow(app, cron.id);
-
-  expect(run.status).toBe('started');
-  expect(chatOf(await app.dashboard(), run.chat)?.description).toStartWith(
-    "Ran on Fixture because Gemini is unavailable: Antigravity only answers in a chat you're in",
-  );
-});
-
 test('a model missing from the catalog falls back without a mark, since the catalog knows', async () => {
   const { app } = await openApp();
   const cron = await createCron(app, { ...luna, modelId: 'retired' });

@@ -14,6 +14,7 @@ struct Contract: Decodable, Sendable {
   let terminal: TerminalContract
   let needKinds: [String]
   let needActions: NeedActions
+  let permission: PermissionWords
   let serverRanges: [String]
   let jiraKey: String
   let pullRequestUrl: String
@@ -72,6 +73,11 @@ extension Contract {
   static func regex(_ source: String) -> Regex<AnyRegexOutput>? {
     (try? Regex(source))?.asciiOnlyDigits().asciiOnlyWordCharacters()
   }
+}
+
+/// The words of the answers every chat's agent question has beside the ones the agent offers.
+struct PermissionWords: Decodable, Sendable {
+  let decline: String
 }
 
 /// The stages Jira's common status names and its status categories stand for, as the web guesses them.

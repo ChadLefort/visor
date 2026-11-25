@@ -51,6 +51,11 @@ struct ConversationView: View {
                 model.answer($0, to: question.id)
               }
               .id(question.id)
+            } else if let request = model.permission {
+              PermissionPrompt(request: request, sending: model.answering == request.id) {
+                model.answerPermission($0, to: request)
+              }
+              .id(request.id)
             } else {
               Composer(
                 text: $draft, focused: $composing, open: $composerOpen, images: $draftImages, atLatest: atLatest,

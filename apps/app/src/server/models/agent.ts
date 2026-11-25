@@ -8,7 +8,6 @@ import {
   type ConversationId,
   type Tx,
 } from '@earendil-works/pi-durable';
-import { interactiveOnly } from '@visor/shared/agent-turn';
 import type { AgentStatus } from '@visor/shared/conversation';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { parseRequest } from '@visor/shared/responses';
@@ -24,7 +23,6 @@ export const modelOption = (model: Model<Api>): ModelOption => ({
   contextWindow: model.contextWindow,
   thinkingLevels: getSupportedThinkingLevels(model),
   ...(supportsFast(model) ? { fast: true } : {}),
-  ...(interactiveOnly(model.provider) ? { interactiveOnly: true as const } : {}),
 });
 
 export const parseAgentSettings = (input: unknown) =>

@@ -21,12 +21,21 @@ export type SetupOptions = {
   refreshEnvironment?: () => Promise<number>;
 };
 
+/** What Visor does around a sign-in beyond Pi's own flow. */
+type SetupHooks = {
+  signedIn?: (provider: string) => void;
+  signedOut?: (provider: string) => Promise<void>;
+  /** A line a signed-in provider's card shows, by provider id. */
+  notes?: Readonly<Record<string, () => Promise<string | undefined>>>;
+  reloadModels?: () => Promise<void>;
+};
+
 export const createSetup = (
   options: SetupOptions = {},
   readSettings: () => Promise<SettingsValues>,
-  signedIn?: (provider: string) => void,
-  reloadModels?: () => Promise<void>,
+  hooks: SetupHooks = {},
 ) => {
+  const { signedIn, signedOut, notes, reloadModels } = hooks;
   const manifest = readAppManifest();
   const bundle = runningBundle();
 
@@ -40,6 +49,7 @@ export const createSetup = (
     createModelLogin({
       ...(manifest ? { allowed: manifest.providers } : {}),
       ...(signedIn ? { signedIn } : {}),
+      ...(notes ? { notes } : {}),
     });
 
   return {
@@ -48,6 +58,7 @@ export const createSetup = (
       // Its models leave the pickers at once.
       signOut: async (provider: string) => {
         await models.signOut(provider);
+        await signedOut?.(provider);
         await reloadModels?.();
       },
     },

@@ -280,6 +280,35 @@ Tools use names such as `mcp__<server>__<tool>` and follow each entry's `exposur
 
 Settings shows server status and tool count. Turning a server off disconnects it without a restart.
 
+## Visor as an MCP server
+
+Visor serves its tools over MCP at `http://127.0.0.1:<port>/api/mcp`, the port Visor runs on. Every harness gets the same list, in the current MCP spec and the 2025 one, so a client of either works. Requests from the machine running Visor go through as they are. From any other machine the endpoint asks for the same sign-in as the rest of Visor.
+
+The tools are the ones that act on your things: web search and fetch, memory, searching chats, Home Assistant, Google Workspace, scripts, crons, todos and the calendar. File, command and code-editing tools are left out, since every harness has its own, and so are the ones that only a workflow stage or a subagent uses. Browser, device, vault, image, voice note and start-a-chat tools aren't offered yet, because they act inside one of Visor's chats. Calls act as you, and a call that fails comes back as an error result the harness's model can read.
+
+Add it once to each harness.
+
+Claude Code:
+
+```sh
+claude mcp add --transport http visor http://127.0.0.1:<port>/api/mcp
+```
+
+Codex, in `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.visor]
+url = "http://127.0.0.1:<port>/api/mcp"
+```
+
+Pi, in `~/.pi/agent/mcp.json`:
+
+```json
+{ "mcpServers": { "visor": { "url": "http://127.0.0.1:<port>/api/mcp" } } }
+```
+
+Antigravity gets it when you sign in to it.
+
 ## Desktop automation
 
 On Apple silicon Macs, Visor bundles Vercel's `agent-desktop` CLI on the agent's PATH. The app also bundles its skill, which setup installs in your skills folder. Chats use it through bash.

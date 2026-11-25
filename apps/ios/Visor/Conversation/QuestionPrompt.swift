@@ -106,7 +106,7 @@ private struct Number: View {
 }
 
 extension View {
-  fileprivate func row() -> some View {
+  func row() -> some View {
     background(Palette.panelDark, in: .rect(cornerRadius: 12))
       .overlay(RoundedRectangle(cornerRadius: 12).stroke(Palette.borderSubtle))
   }

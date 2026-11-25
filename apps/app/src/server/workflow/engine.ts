@@ -42,7 +42,7 @@ import {
 } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
-import { offerTurn } from '@/server/antigravity/access';
+import { prepareChat } from '@/server/antigravity/prepare';
 import { isArchived } from '@/server/archive/archive';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
@@ -338,6 +338,9 @@ const send = async (
 ) => {
   const entry = sendEntry(content, note);
 
+  // A chat made before Antigravity became an agent is fitted to it by its next message.
+  await conversation.commit((tx) => prepareChat(tx, conversation.id), options.context);
+
   await conversation.submit(
     {
       type: 'input',
@@ -438,7 +441,7 @@ const createItem = async (
 
     if (agent.fast) (await tx.doc(FastDoc, conversation.id)).on = true;
 
-    await offerTurn(tx, conversation.id, agent.provider);
+    await prepareChat(tx, conversation.id);
 
     const item: StoredItem = {
       ...fields,

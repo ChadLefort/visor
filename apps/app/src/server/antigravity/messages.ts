@@ -1,38 +1,83 @@
-import { PERMISSION_TOOL, type PermissionRequest } from '@visor/shared/agent-access';
+import { handedOut } from '@visor/shared/agent-mcp';
 import { TurnDetailsSchema, type TurnStep } from '@visor/shared/agent-turn';
+import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 
-// A Visor tool Antigravity used shows as that tool; its own tools as the tools of an MCP server.
-const toolName = (step: Extract<TurnStep, { type: 'tool' }>) =>
-  step.kind === 'visor'
-    ? step.title
-    : `mcp__antigravity__${step.kind.replaceAll(/[^A-Za-z0-9_-]/g, '_')}`;
+type ToolStep = Extract<TurnStep, { type: 'tool' }>;
 
-const named = (step: TurnStep) =>
-  step.type === 'tool'
-    ? {
-        name: toolName(step),
-        text: step.output ?? '',
-        args: { title: step.title },
-        failed: step.status === 'failed',
-      }
-    : step.type === 'plan'
-      ? {
-          name: 'mcp__antigravity__plan',
-          text: step.entries.map(({ content, status }) => `[${status}] ${content}`).join('\n'),
-          args: {},
-          failed: false,
-        }
-      : undefined;
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
-/** What a turn's details read as: Antigravity's steps, or nothing for a result that isn't a turn's. */
-export const readTurn = (details: unknown) => {
+// What Antigravity reports of a call, as the Visor tool whose card shows it best: one mapping for
+// every client, which draw Visor's tools already. A call that fits none shows as a plain tool.
+const visorCall = (step: ToolStep) => {
+  const input = step.input ?? {};
+  const path = step.path ?? text(input.path) ?? text(input.file_path);
+
+  switch (step.kind) {
+    case 'execute':
+      return { name: TOOL_NAMES.bash, args: { command: text(input.command) ?? step.title } };
+    case 'read':
+      return { name: TOOL_NAMES.read, args: { path: path ?? step.title } };
+    case 'edit':
+    case 'delete':
+    case 'move':
+      return step.edits
+        ? {
+            name: TOOL_NAMES.edit,
+            args: {
+              path: path ?? step.title,
+              edits: step.edits.map(({ before, after }) => ({ oldText: before, newText: after })),
+            },
+          }
+        : undefined;
+    case 'search':
+      return {
+        name: TOOL_NAMES.grep,
+        args: {
+          pattern: text(input.pattern) ?? text(input.query) ?? step.title,
+          ...(path ? { path } : {}),
+        },
+      };
+    case 'fetch':
+      return { name: TOOL_NAMES.web_fetch, args: { url: text(input.url) ?? step.title } };
+    default: {
+      // Visor's own tools reach it over MCP, and a call to one is named for it.
+      const visor = step.title.split(/[\s:/.]+/).at(-1) ?? '';
+
+      return handedOut(visor) ? { name: visor, args: input } : undefined;
+    }
+  }
+};
+
+const named = (step: TurnStep) => {
+  if (step.type === 'plan')
+    return {
+      name: TOOL_NAMES.checklist,
+      args: {
+        items: step.entries.map(({ content, status }, index) => ({
+          id: String(index + 1),
+          subject: content,
+          status,
+        })),
+      },
+      text: `Saved ${step.entries.length} items.`,
+      failed: false,
+    };
+
+  const shown = visorCall(step) ?? {
+    name: `mcp__antigravity__${step.kind.replaceAll(/[^A-Za-z0-9_-]/g, '_')}`,
+    args: { title: step.title },
+  };
+
+  return { ...shown, text: step.output ?? '', failed: step.status === 'failed' };
+};
+
+const readTurn = (details: unknown) => {
   const parsed = TurnDetailsSchema.safeParse(details);
 
   return parsed.success ? parsed.data : undefined;
 };
 
-/** Each step of a finished turn as the tool call and result a chat shows. */
 export const turnMessages = (details: unknown, id: string): Message[] =>
   (readTurn(details)?.steps ?? []).flatMap((step, index): Message[] => {
     const shown = named(step);
@@ -63,15 +108,12 @@ export const turnMessages = (details: unknown, id: string): Message[] =>
     ];
   });
 
-/** A question waiting on the owner, as the live tool the page asks it from. */
-export const waitingTool = (request: PermissionRequest): LiveTool => ({
-  id: request.id,
-  name: PERMISSION_TOOL,
-  arguments: JSON.stringify(request),
-  output: '',
-});
+export const readPending = (running: readonly { name: string; details?: unknown }[]) => {
+  const turn = running.find((tool) => tool.name === TOOL_NAMES.antigravity);
 
-/** The steps of a turn still running, as live tools. */
+  return turn ? readTurn(turn.details)?.pending : undefined;
+};
+
 export const turnTools = (details: unknown, id: string): LiveTool[] =>
   (readTurn(details)?.steps ?? []).flatMap((step, index) => {
     const shown = named(step);

@@ -24,17 +24,23 @@ beforeEach(async () => {
   folder = await mkdtemp(join(tmpdir(), 'visor-turn-tool-'));
 });
 
-afterEach(() => rm(folder, { recursive: true, force: true }));
+let closeServers = async () => {};
+
+afterEach(async () => {
+  await closeServers();
+  await rm(folder, { recursive: true, force: true });
+});
 
 const open = async (env: () => Record<string, string> = () => ({})) => {
   const { parts, relay, log } = createFakeTurn({ folder, ask: true, env });
+
+  closeServers = parts.live.closeAll;
 
   const tool = createTurnTool(
     {
       settings: async () => ({ cwd: folder }),
       mcp: async () => undefined,
       answer: async () => 'allow',
-      offered: () => undefined,
     },
     parts,
   );

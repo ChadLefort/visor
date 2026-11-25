@@ -7,6 +7,7 @@ import {
   type LiveState,
   type Tx,
 } from '@earendil-works/pi-durable';
+import type { PermissionRequest } from '@visor/shared/agent-access';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { readSendMessage } from '@visor/shared/send-notes';
@@ -15,7 +16,7 @@ import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { type LiveTool, type Message, type PendingMessage, type Ticket } from '@visor/shared/types';
 import type { WorkflowOf } from '@visor/shared/workflow-config';
 
-import { readTurn, turnTools, waitingTool } from '@/server/antigravity/messages';
+import { readPending, turnTools } from '@/server/antigravity/messages';
 import { HandOffsDoc, visibleHandOffs } from '@/server/chats/hand-offs';
 import { SHELL_ENTRY, ShellCommandDoc } from '@/server/conversation-shell/documents';
 import { readTicket } from '@/server/conversations/tickets';
@@ -86,13 +87,14 @@ export const readTranscript = async (
   shells?: Record<string, ShellCommand>;
   partial: string;
   tools: LiveTool[];
+  permission?: PermissionRequest;
 }> => {
   const latest = await readMessages(tx, id, 1);
   const live = await tx.doc(LiveDoc, id);
   const running = live.tools?.filter((tool) => tool.status !== 'done') ?? [];
   // Antigravity's turn is the reply: its text streams in as one, and its steps are its tools.
   const turn = running.find((tool) => tool.name === TOOL_NAMES.antigravity);
-  const pending = turn ? readTurn(turn.details)?.pending : undefined;
+  const pending = readPending(running);
 
   return {
     ...latest,
@@ -103,8 +105,8 @@ export const readTranscript = async (
           ? turnTools(tool.details, tool.callId)
           : [{ id: tool.callId, name: tool.name, arguments: '', output: tool.output ?? '' }],
       ),
-      ...(pending ? [waitingTool(pending)] : []),
     ],
+    ...(pending ? { permission: pending } : {}),
   };
 };
 

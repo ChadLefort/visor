@@ -4,29 +4,24 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { createModels } from '@earendil-works/pi-ai/models';
-import {
-  fauxAssistantMessage,
-  fauxProvider,
-  fauxToolCall,
-} from '@earendil-works/pi-ai/providers/faux';
-import { MemoryStorage } from '@earendil-works/pi-durable';
+import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
+import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createFakeTurn } from '@visor/antigravity/fake-turn';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
-import { permissionOf } from '@visor/shared/agent-access';
-import { AGENT_MCP_URL_ENV } from '@visor/shared/agent-mcp';
-import { INTERACTIVE_ONLY } from '@visor/shared/agent-turn';
+import { PermissionRequestSchema } from '@visor/shared/agent-access';
 import { eventually } from '@visor/testing/eventually.fixture';
+import * as z from 'zod';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { categoryOf } from '@/server/push/apns-alerts';
 import { openApplication } from '@/server/runtime/application';
 import { seedProjects } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 import { BoardDoc } from '@/server/workflow/documents';
-import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
 
 import { createApiHandler } from '../api';
 
@@ -37,11 +32,7 @@ afterEach(async () => {
 });
 
 // A chat on an Antigravity model whose server is the fake one, which asks before it runs a command.
-const start = async (
-  ready: TurnParts['ready'] = async () => undefined,
-  ask = true,
-  fixtureReplies: AssistantMessage[] = [],
-) => {
+const start = async (ready: TurnParts['ready'] = async () => undefined, ask = true) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-antigravity-'));
   const config = loadConfig({});
   const fixture = await createAuthFixture(config.origin);
@@ -50,12 +41,6 @@ const start = async (
   const models = createModels();
 
   models.setProvider({ ...faux.provider, stream: relay as never, streamSimple: relay as never });
-
-  // Another model's chat, for what an agent in it asks for.
-  const other = fauxProvider({ provider: 'fixture', models: [{ id: 'fixture' }] });
-
-  other.setResponses(fixtureReplies);
-  models.setProvider(other.provider);
 
   const app = await openApplication({
     config,
@@ -68,12 +53,6 @@ const start = async (
       readGlobalSettings: () => ({ defaultProvider: 'antigravity', defaultModel: 'gemini-fake' }),
     },
     owner: fixture.owner,
-    cliCapabilities: async () => ({
-      status: 'ready',
-      cli: { id: 'default', version: '1' },
-      capabilities: ['mcp-bridge'],
-      others: [],
-    }),
     turnParts: parts,
   });
 
@@ -119,48 +98,70 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
   const waiting = await eventually(async () => {
     const snapshot = await app.conversations.snapshot(chat.key);
 
-    return permissionOf(snapshot.tools);
+    return PermissionRequestSchema.safeParse(snapshot.permission).data;
   });
 
   expect(waiting.title).toBe('Run ls');
 
-  // The Visor tools it was handed are reachable from this machine with the token it got, and are
-  // not its own file and shell tools.
+  // Waiting on the owner puts the chat in Needs you and on the push path, like any question.
+  const { ticket } = await app.conversations.snapshot(chat.key);
+
+  expect(ticket).toMatchObject({ status: 'waiting', question: 'Run ls' });
+  expect(categoryOf(ticket)).toBe('VISOR_QUESTION');
+
+  expect((await app.needs.read(undefined)).rows).toContainEqual(
+    expect.objectContaining({
+      kind: 'question',
+      source: expect.objectContaining({ kind: 'item' }),
+    }),
+  );
+
+  // The Visor tools it was handed are the owner's, not its own file and shell tools.
   const [server] = (await sessionNew(log))?.mcpServers ?? [];
 
-  const env = Object.fromEntries(
-    ((server as { env: { name: string; value: string }[] }).env ?? []).map((item) => [
-      item.name,
-      item.value,
-    ]),
-  );
+  const { url } = z.object({ type: z.literal('http'), url: z.string() }).parse(server);
 
-  const path = new URL(env[AGENT_MCP_URL_ENV] ?? '').pathname;
-  const token = env.VISOR_MCP_TOKEN ?? '';
-  const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+  const toApi = (address: string) => (input: string | URL | Request, init?: RequestInit) =>
+    request(
+      new URL(String(input)).pathname,
+      { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
+      address,
+    );
 
-  const listed = await request(
-    path,
-    { method: 'POST', body, headers: { authorization: `Bearer ${token}` } },
-    '127.0.0.1',
-  );
+  const listed = async () => {
+    const client = new Client(
+      { name: 'test', version: '1' },
+      { versionNegotiation: { mode: 'auto' } },
+    );
 
-  const tools = (
-    (await listed.json()) as { result: { tools: { name: string }[] } }
-  ).result.tools.map(({ name }) => name);
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(url), {
+        fetch: toApi('127.0.0.1'),
+      }),
+    );
+
+    const names = (await client.listTools()).tools.map(({ name }) => name);
+
+    await client.close();
+
+    return names;
+  };
+
+  const tools = await listed();
 
   expect(tools).toContain('web_search');
   expect(tools).not.toContain('bash');
   expect(tools).not.toContain('ask_question');
-  expect(
-    (
-      await request(
-        path,
-        { method: 'POST', body, headers: { authorization: `Bearer ${token}` } },
-        '203.0.113.9',
-      )
-    ).status,
-  ).toBe(403);
+  expect(tools).not.toContain('delegate');
+  expect(tools).toContain('todo_list');
+
+  const outside = await request(
+    new URL(url).pathname,
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },
+    '203.0.113.9',
+  );
+
+  expect(outside.status).toBe(401);
 
   const login = await request('/api/auth/sign-in/username', {
     method: 'POST',
@@ -183,21 +184,18 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
     return messages.some(({ role, text }) => role === 'assistant' && text === 'Hello there.');
   });
 
-  const { messages, tools: live } = await app.conversations.snapshot(chat.key);
+  const { messages, permission } = await app.conversations.snapshot(chat.key);
 
-  expect(messages.some(({ toolName }) => toolName === 'mcp__antigravity__execute')).toBe(true);
-  expect(messages.some(({ toolName }) => toolName === 'antigravity')).toBe(false);
-  expect(permissionOf(live)).toBeUndefined();
-  // The turn's token stops working with it.
+  // What Antigravity did shows on Visor's own cards.
   expect(
-    (
-      await request(
-        path,
-        { method: 'POST', body, headers: { authorization: `Bearer ${token}` } },
-        '127.0.0.1',
-      )
-    ).status,
-  ).toBe(401);
+    messages.find(({ toolName, toolPhase }) => toolName === 'bash' && toolPhase === 'call')
+      ?.toolArguments,
+  ).toBe(JSON.stringify({ command: 'ls' }));
+  expect(
+    JSON.parse(messages.find(({ toolName }) => toolName === 'edit')?.toolArguments ?? '{}'),
+  ).toEqual({ path: 'a.txt', edits: [{ oldText: 'one', newText: 'two' }] });
+  expect(messages.some(({ toolName }) => toolName === 'antigravity')).toBe(false);
+  expect(permission).toBeUndefined();
 });
 
 it('says why a turn could not start, once, and answers the next message', async () => {
@@ -229,10 +227,24 @@ it('says why a turn could not start, once, and answers the next message', async 
   });
 });
 
-const failureOf = (app: Awaited<ReturnType<typeof start>>['app'], key: string) =>
-  eventually(async () => (await app.conversations.snapshot(key)).ticket.failure?.message);
+it("runs Antigravity in its yolo mode, and keeps the chat's server for its next message", async () => {
+  const { app, log, fixture } = await start(undefined, false);
+  const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
 
-it("doesn't answer a message that isn't the owner's, like a subagent's report", async () => {
+  const calls = async (method: string) =>
+    (await readFile(log, 'utf8').catch(() => ''))
+      .split('\n')
+      .filter((line) => line && (JSON.parse(line) as { method?: string }).method === method).length;
+
+  await eventually(async () => (await calls('session/prompt')) === 1);
+  await app.conversations.message(chat.key, 'Again', 'followUp', 'request-2');
+  await eventually(async () => (await calls('session/prompt')) === 2);
+
+  expect(await calls('session/set_mode')).toBe(1);
+  expect(await calls('initialize')).toBe(1);
+});
+
+it('answers a chat made before Antigravity was an agent, on its next message', async () => {
   const { app, log, fixture } = await start(undefined, false);
   const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
 
@@ -246,65 +258,17 @@ it("doesn't answer a message that isn't the owner's, like a subagent's report", 
 
   const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
 
-  await conversation?.submit(
-    {
-      type: 'input',
-      content: 'Report from the helper: the build is green.',
-      requestId: 'report-1',
-      entry: { kind: AGENT_REPORT_ENTRY, data: { name: 'Helper' } },
-    },
-    BACKGROUND_CONTEXT,
+  // As such a chat was saved: without the turn tool.
+  await conversation?.commit(async (tx) => {
+    const agent = await tx.doc(AgentDoc, conversation.id);
+
+    delete agent.modelTools;
+    delete agent.compaction;
+  }, BACKGROUND_CONTEXT);
+
+  await app.conversations.message(chat.key, 'Once more', 'followUp', 'request-2');
+
+  await eventually(
+    async () => (await readFile(log, 'utf8')).match(/session\/prompt/g)?.length === 2,
   );
-
-  expect(await failureOf(app, chat.key)).toContain(INTERACTIVE_ONLY);
-  expect((await readFile(log, 'utf8')).match(/session\/prompt/g)).toHaveLength(1);
-});
-
-it("doesn't let an agent start a chat on Antigravity", async () => {
-  const { app, fixture } = await start(undefined, false, [
-    fauxAssistantMessage(
-      fauxToolCall('start_chat', { prompt: 'Do the thing.', model: 'antigravity/gemini-fake' }),
-      { stopReason: 'toolUse' },
-    ),
-    fauxAssistantMessage('Done.'),
-  ]);
-
-  const chat = await app.chats.createChat(
-    {
-      content: 'Start a chat for me.',
-      mode: 'folder',
-      agent: { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'off' },
-    },
-    fixture.owner,
-  );
-
-  await eventually(async () =>
-    (await app.conversations.snapshot(chat.key)).messages.some(
-      ({ toolName, toolPhase, text }) =>
-        toolName === 'start_chat' && toolPhase === 'result' && text.includes(INTERACTIVE_ONLY),
-    ),
-  );
-
-  expect(
-    (await app.dashboard()).chats?.some(({ provider }) => provider === 'antigravity'),
-  ).toBeFalsy();
-});
-
-it('offers the permission modes Antigravity advertises, on Full access until the owner chooses another', async () => {
-  const { app, fixture } = await start(undefined, false);
-  const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
-
-  expect(await app.conversations.access(chat.key)).toEqual({
-    current: 'yolo',
-    choices: [
-      { id: 'default', label: 'Default' },
-      { id: 'auto_edit', label: 'Auto Edit' },
-      { id: 'yolo', label: 'Full access' },
-    ],
-  });
-
-  await app.conversations.setAccess(chat.key, 'default');
-  await app.conversations.setAccess(chat.key, 'not-a-mode');
-
-  expect((await app.conversations.access(chat.key))?.current).toBe('default');
 });
