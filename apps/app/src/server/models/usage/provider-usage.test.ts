@@ -930,21 +930,21 @@ test('an account the app reads comes from the app, never through visor, and wait
     },
   });
 
-  usage.readSnapshot({ provider: 'antigravity-acp' });
+  usage.readSnapshot({ provider: 'antigravity' });
   await tick();
 
-  expect(usage.readSnapshot({ provider: 'antigravity-acp' })).toMatchObject({
+  expect(usage.readSnapshot({ provider: 'antigravity' })).toMatchObject({
     state: 'ready',
-    family: 'antigravity-acp',
+    family: 'antigravity',
     account: { label: 'Antigravity' },
   });
-  expect(families).toEqual(['antigravity-acp']);
+  expect(families).toEqual(['antigravity']);
   expect(visor).toBe(0);
   await usage.close();
 
   const without = createProviderUsage({ transport });
 
-  expect(without.readSnapshot({ provider: 'antigravity-acp' })).toMatchObject({
+  expect(without.readSnapshot({ provider: 'antigravity' })).toMatchObject({
     state: 'unavailable',
     reason: 'adapter-not-configured',
   });

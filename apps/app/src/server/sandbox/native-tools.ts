@@ -19,7 +19,7 @@ import { sandboxedConversation } from './tools';
 
 // Providers that bring tools of their own, which run wherever the provider runs: outside the
 // sandbox. Antigravity's server has its own file and shell tools.
-const NATIVE_TOOL_PROVIDERS: ReadonlySet<string> = new Set(['antigravity-acp']);
+const NATIVE_TOOL_PROVIDERS: ReadonlySet<string> = new Set(['antigravity']);
 
 const UNSANDBOXED_ONLY =
   "This provider's own tools work outside the sandbox, so only conversations without one can use it. Pick another model.";

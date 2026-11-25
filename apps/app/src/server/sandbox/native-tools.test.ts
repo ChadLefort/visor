@@ -13,7 +13,7 @@ import { refusalOf } from '@/server/models/refusal';
 
 import { createNativeToolsGate } from './native-tools';
 
-const antigravity = { provider: 'antigravity-acp', id: 'gemini-3.8-flash' } as Model<Api>;
+const antigravity = { provider: 'antigravity', id: 'gemini-3.8-flash' } as Model<Api>;
 const other = { provider: 'openai', id: 'gpt-6.1-sol' } as Model<Api>;
 
 const models = {

@@ -1,0 +1,25 @@
+{
+  "name": "@visor/antigravity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./provider": "./src/provider.ts",
+    "./usage": "./src/usage.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-ai": "1.5.2",
+    "@logtape/logtape": "2.4.2",
+    "@visor/shared": "workspace:*",
+    "pi-antigravity-acp-provider": "0.1.22"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.5.2",
+    "@types/unzipper": "0.10.11"
+  },
+  "pi": {
+    "extensions": [
+      "./src/pi-extension.ts"
+    ]
+  }
+}

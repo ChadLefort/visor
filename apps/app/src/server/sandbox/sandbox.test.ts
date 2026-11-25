@@ -331,10 +331,8 @@ test('Antigravity’s Google login, conversations and saved sessions stay hidden
   const agentDir = join(home, 'elsewhere', 'agent');
   const rules = sandboxRules({ profile, home, platform: process.platform, agentDir });
 
-  expect(hiddenBy(rules, join(home, '.gemini', 'antigravity-acp', 'acp_token.json'))).toBe(true);
-  expect(hiddenBy(rules, join(home, '.gemini', 'antigravity-acp', 'conversations', 'a.db'))).toBe(
-    true,
-  );
+  expect(hiddenBy(rules, join(home, '.gemini', 'antigravity', 'acp_token.json'))).toBe(true);
+  expect(hiddenBy(rules, join(home, '.gemini', 'antigravity', 'conversations', 'a.db'))).toBe(true);
   expect(hiddenBy(rules, join(agentDir, 'antigravity-acp-provider', 'sessions.json'))).toBe(true);
   expect(hiddenBy(rules, join(home, '.gemini', 'settings.json'))).toBe(false);
 });

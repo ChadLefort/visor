@@ -99,8 +99,8 @@ const crowdedAccounts = (): ProviderUsageSnapshot[] => {
       ]),
     ),
     snapshot(
-      'antigravity-acp',
-      'antigravity-acp',
+      'antigravity',
+      'antigravity',
       windows('Antigravity', undefined, [
         ['Gemini Weekly limit', 0, '12-01 7:54 PM', 10_080, 'window'],
         ['Gemini 5-hour limit', 0, '11-25 12:54 AM', 300, 'window'],

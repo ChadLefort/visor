@@ -11,6 +11,19 @@ index 17654bf8b7bfe4dbad3b015097b90aad4daa9921..55c4d8aa04bbea95774397f279c94a13
  		this.output = Writable.toWeb(child.stdin) as WritableStream<Uint8Array>;
  	}
  
+diff --git a/src/models.ts b/src/models.ts
+index b0b00ab0b0f5cc57c05b4650da798969af16db7c..fa9b06b22b33965831e6afdb983ec4789462514c 100644
+--- a/src/models.ts
++++ b/src/models.ts
+@@ -5,7 +5,7 @@ import type {
+ 	ThinkingLevelMap,
+ } from "@earendil-works/pi-ai";
+ 
+-export const PROVIDER_ID = "antigravity-acp";
++export const PROVIDER_ID = "antigravity";
+ export const API_ID = "antigravity-acp";
+ 
+ const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as const;
 diff --git a/src/runtime.ts b/src/runtime.ts
 index 10e030b3054f0502ab2cb220f6f293694a45698e..9e6088fecd06717cb8dccf1513e7f3b5b2eaada7 100644
 --- a/src/runtime.ts

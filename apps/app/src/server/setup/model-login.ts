@@ -167,7 +167,7 @@ const SUPPORTED: ReadonlySet<string> = new Set([...PROVIDER_USAGE_FAMILIES, IMAG
 // Google Antigravity provider is Antigravity.
 const NAMES: Record<string, string> = {
   'openai-codex': usageAccountLabel('openai-codex'),
-  'antigravity-acp': usageAccountLabel('antigravity-acp'),
+  antigravity: usageAccountLabel('antigravity'),
 };
 
 const describe = (

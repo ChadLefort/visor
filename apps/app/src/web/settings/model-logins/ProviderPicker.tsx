@@ -32,7 +32,7 @@ import { ProviderMark } from './ProviderMark';
 import '@/web/shared/assets/setup-controls.css';
 
 /** The sign-ins setup offers first: a Claude plan, Codex's ChatGPT plan, Copilot and Antigravity. */
-const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity-acp'];
+const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'];
 
 // What each sign-in is, on its tile and, shorter, under a connected one's name.
 const COPY: Record<string, { tile: string; row: string; note?: string }> = {
@@ -45,7 +45,7 @@ const COPY: Record<string, { tile: string; row: string; note?: string }> = {
   'openai-codex': { tile: 'Your ChatGPT plan, with usage', row: 'ChatGPT plan' },
   openai: { tile: 'OpenAI API, by key or ChatGPT sign-in', row: 'OpenAI account' },
   'github-copilot': { tile: 'Your GitHub account', row: 'GitHub account' },
-  'antigravity-acp': { tile: 'Your Google account, with its AI plan', row: 'Google AI plan' },
+  antigravity: { tile: 'Your Google account, with its AI plan', row: 'Google AI plan' },
   xai: { tile: 'SuperGrok or X Premium', row: 'xAI account' },
   openrouter: { tile: 'OpenRouter account', row: 'OpenRouter account' },
 };

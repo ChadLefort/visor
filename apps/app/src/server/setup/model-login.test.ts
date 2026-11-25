@@ -361,7 +361,7 @@ const antigravityRuntime = () => {
   const stored = new Set<string>();
   const aborted = new AbortController();
 
-  const google = provider('antigravity-acp', 'Google Antigravity (ACP)', {
+  const google = provider('antigravity', 'Google Antigravity (ACP)', {
     oauth: 'Sign in with Google',
     apiKey: true,
     models: ['gemini-3.8-flash'],
@@ -396,11 +396,11 @@ test("a provider's notice that links to its sign-in page shows that page", async
   const { runtime } = antigravityRuntime();
   const login = createModelLogin({ runtime: async () => runtime });
 
-  await login.start('antigravity-acp', 'oauth');
+  await login.start('antigravity', 'oauth');
   await settle();
 
   expect((await login.status()).login).toMatchObject({
-    provider: 'antigravity-acp',
+    provider: 'antigravity',
     status: 'waiting',
     url: 'https://accounts.google.com/o/oauth2/v2/auth?state=fixture',
     message: 'Open this URL in a browser.',
@@ -412,7 +412,7 @@ test('a pasted-address question goes away when the sign-in finishes without it',
   const { runtime, aborted } = antigravityRuntime();
   const login = createModelLogin({ runtime: async () => runtime });
 
-  await login.start('antigravity-acp', 'oauth');
+  await login.start('antigravity', 'oauth');
   await settle();
   aborted.abort();
   await settle();
@@ -428,30 +428,28 @@ test("Antigravity signs out of Pi's saved login and its own", async () => {
   const login = createModelLogin({
     runtime: async () => runtime,
     signOuts: {
-      'antigravity-acp': async () => {
-        ended.push('antigravity-acp');
+      antigravity: async () => {
+        ended.push('antigravity');
       },
     },
   });
 
-  await login.start('antigravity-acp', 'oauth');
+  await login.start('antigravity', 'oauth');
   await settle();
   login.answer('http://127.0.0.1:1/?code=fixture');
   await settle();
 
-  expect(
-    (await login.status()).providers.find((item) => item.id === 'antigravity-acp'),
-  ).toMatchObject({
+  expect((await login.status()).providers.find((item) => item.id === 'antigravity')).toMatchObject({
     name: 'Antigravity',
     configured: true,
     signOut: true,
   });
 
-  await login.signOut('antigravity-acp');
+  await login.signOut('antigravity');
 
-  expect(ended).toEqual(['antigravity-acp']);
+  expect(ended).toEqual(['antigravity']);
   expect(
-    (await login.status()).providers.find((item) => item.id === 'antigravity-acp')?.configured,
+    (await login.status()).providers.find((item) => item.id === 'antigravity')?.configured,
   ).toBe(false);
 });
 

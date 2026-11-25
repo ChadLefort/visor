@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, type Conversation, type Harness } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { hasAntigravityLogin, readAntigravityUsage } from '@visor/antigravity/usage';
 import {
   APP_USAGE_FAMILIES,
   OWN_USAGE_FAMILIES,
@@ -15,9 +16,9 @@ import { cliExecutable } from '@/server/cli/executable';
 import { readTicketState } from '@/server/conversations/tickets';
 import { profilePaths } from '@/server/database/profile-paths';
 import { createGithubFetch } from '@/server/github/rest';
-import { hasAntigravityLogin, readAntigravityUsage } from '@/server/models/antigravity/antigravity';
 import { createApplicationModelCatalog } from '@/server/models/application-model-catalog';
 import { type ApplicationModelState } from '@/server/models/application-models';
+import { createDiscoveryCredentials } from '@/server/models/discovery-storage';
 import { type ModelAvailabilityStore } from '@/server/models/model-availability';
 import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
 import { updateTicketAgentSettings } from '@/server/models/ticket-agent-settings';
@@ -67,7 +68,7 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
   const providerUsage = createProviderUsage({
     cacheFile: profilePaths(config.database).providerUsage,
     // Antigravity's limits come from its own server, which only the app signs in to.
-    appReader: (_family, signal) => readAntigravityUsage(signal),
+    appReader: (_family, signal) => readAntigravityUsage(createDiscoveryCredentials(), signal),
     ...modelOptions?.providerUsage,
     // Found on each read, so fixing VISOR_CLI_PATH needs no restart; Settings, Projects says why
     // it can't be used meanwhile.
@@ -130,7 +131,7 @@ const usageProviders = async (modelState: ApplicationModelState) => {
   return [
     ...OWN_USAGE_FAMILIES,
     ...signedIn.flat(),
-    ...((await hasAntigravityLogin()) ? APP_USAGE_FAMILIES : []),
+    ...((await hasAntigravityLogin(createDiscoveryCredentials())) ? APP_USAGE_FAMILIES : []),
   ];
 };
 

@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  type CredentialStore,
   lazyStream,
   normalizeContext,
   type Provider,
@@ -11,7 +10,6 @@ import {
   type TranscriptContext,
 } from '@earendil-works/pi-ai';
 import { getLogger } from '@logtape/logtape';
-import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import {
   AntigravityAcpConnection,
   type AntigravityConnectionOptions,
@@ -20,20 +18,14 @@ import {
   KEYCHAIN_ACCOUNT,
   KEYCHAIN_SERVICE,
 } from 'pi-antigravity-acp-provider/src/acp/credential-storage.ts';
-import { AntigravityAcpError } from 'pi-antigravity-acp-provider/src/acp/errors.ts';
 import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 import { ensureAntigravityAcpReady } from 'pi-antigravity-acp-provider/src/acp/setup.ts';
-import { createAntigravityProvider } from 'pi-antigravity-acp-provider/src/provider.ts';
-import {
-  AntigravityRuntime,
-  MANAGED_AUTH_MARKER,
-} from 'pi-antigravity-acp-provider/src/runtime.ts';
+import { createAntigravityProvider as createPackageProvider } from 'pi-antigravity-acp-provider/src/provider.ts';
+import { AntigravityRuntime } from 'pi-antigravity-acp-provider/src/runtime.ts';
 
-import { createDiscoveryCredentials } from '../discovery-storage';
 import { answerPermission } from './permissions';
-import { quotaAccount } from './quota';
 
-const logger = getLogger(['visor', 'models', 'antigravity']);
+const logger = getLogger(['visor', 'antigravity']);
 
 // The package starts its server through a supervisor script that looks for Node on the PATH. Visor
 // runs its JavaScript with the Bun it ships, which runs that script as it is, so no Node is needed.
@@ -66,12 +58,19 @@ const withToolsNote = ({ messages }: TranscriptContext) =>
   });
 
 // The permission mode is never "yolo": a request for one of Antigravity's own tools that needs
-// asking is refused here, so its work goes through Visor's tools with their guards. Passing a
+// asking is refused here, so its work goes through the host's tools with their guards. Passing a
 // connection to the package also turns off its own install of the server, so the sign-ins, the
-// streams and the model refreshes do it.
-const { provider, runtime } = createAntigravityProvider(
-  new AntigravityRuntime(connect, 'default', new AcpSessionStore(), { cwd: workFolder() }),
+// streams and the model refreshes do it. With tool activity off, Antigravity's own steps, like its
+// calls to the host's tools, aren't written into the reply: the host shows its tool calls itself.
+const { provider, runtime } = createPackageProvider(
+  new AntigravityRuntime(connect, 'default', new AcpSessionStore(), {
+    cwd: workFolder(),
+    toolActivityMode: 'off',
+  }),
 );
+
+/** The one Antigravity runtime in this process, which the provider and the usage reads share. */
+export const antigravityRuntime = runtime;
 
 const installed = (interaction: ProviderAuthInteraction) =>
   ensureAntigravityAcpReady((message) => interaction.notify({ type: 'progress', message }));
@@ -83,11 +82,21 @@ if (!oauth || !apiKey?.login)
 
 const loginWithKey = apiKey.login;
 
+type ProviderOptions = {
+  /**
+   * Sign in by showing Google's page as a link and asking for the page the browser ends on, which
+   * works wherever the owner is, not only when a browser opens beside this process.
+   */
+  manualSignIn: boolean;
+};
+
 /**
  * Google Antigravity, through Google's own server over ACP. The server is downloaded when someone
- * signs in, and kept up to date as it streams and as the models refresh.
+ * signs in, and kept up to date as it streams and as the models refresh. Each process makes one.
  */
-export const antigravityProvider: Provider<'antigravity-acp'> = {
+export const antigravityProvider = ({
+  manualSignIn,
+}: ProviderOptions): Provider<'antigravity-acp'> => ({
   ...provider,
   auth: {
     ...provider.auth,
@@ -96,10 +105,8 @@ export const antigravityProvider: Provider<'antigravity-acp'> = {
       login: async (interaction, options) => {
         await installed(interaction);
 
-        // The package reads this variable to show Google's page as a link and ask for the page the
-        // browser ends on, which works wherever the owner is, not only when a browser opens beside
-        // the backend. An owner's own setting wins.
-        process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
+        // The package reads its sign-in mode from this variable. An owner's own setting wins.
+        if (manualSignIn) process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
 
         return oauth.login(interaction, options);
       },
@@ -143,40 +150,7 @@ export const antigravityProvider: Provider<'antigravity-acp'> = {
 
     return provider.refreshModels?.(context);
   },
-};
-
-/** Whether the owner signed in to Antigravity here, which is the only reason to start its server. */
-export const hasAntigravityLogin = async (
-  store: Pick<CredentialStore, 'list'> = createDiscoveryCredentials(),
-) => {
-  try {
-    return (await store.list()).some(
-      ({ providerId, type }) => providerId === antigravityProvider.id && type === 'oauth',
-    );
-  } catch {
-    // Credentials that can't be read leave Antigravity unread, as if not signed in.
-    return false;
-  }
-};
-
-/** Antigravity's limits, read by the server's own `/usage`, which spends no quota. */
-export const readAntigravityUsage = async (
-  signal: AbortSignal,
-): Promise<ProviderUsageAccount | null> => {
-  if (!(await hasAntigravityLogin())) return null;
-
-  try {
-    return quotaAccount(await runtime.quota(MANAGED_AUTH_MARKER, signal), new Date());
-  } catch (error) {
-    if (!(error instanceof AntigravityAcpError) || error.code !== 'auth') throw error;
-
-    return {
-      ...quotaAccount({ at: Date.now(), groups: [] }, new Date()),
-      status: 'error',
-      errorCode: 'SIGN_IN_REQUIRED',
-    };
-  }
-};
+});
 
 const KEYCHAIN_TOOL = '/usr/bin/security';
 

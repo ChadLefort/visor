@@ -25,8 +25,8 @@ const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
     apiKey: true,
   },
   {
-    id: 'antigravity-acp',
-    name: NAMES['antigravity-acp'],
+    id: 'antigravity',
+    name: NAMES['antigravity'],
     signIn: 'Sign in with Google',
     apiKey: true,
   },
@@ -42,7 +42,7 @@ const DEMO_MODELS: ModelOption[] = [
   ['openai', 'gpt-6.1-sol', 'GPT-6.1 Sol'],
   ['github-copilot', 'gpt-6.1-sol', 'GPT-6.1 Sol'],
   ['github-copilot', 'claude-sonnet-5-5', 'Claude Sonnet 5.5'],
-  ['antigravity-acp', 'gemini-3.8-flash', 'Gemini 3.8 Flash'],
+  ['antigravity', 'gemini-3.8-flash', 'Gemini 3.8 Flash'],
 ].map(([provider, id, name]) => ({
   provider: provider ?? '',
   id: id ?? '',

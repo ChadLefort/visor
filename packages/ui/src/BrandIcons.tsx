@@ -384,7 +384,7 @@ const PROVIDER_ICONS: ProviderMark[] = [
   {
     match: /antigravity/,
     name: 'Antigravity',
-    sample: 'antigravity-acp',
+    sample: 'antigravity',
     Icon: AntigravityIcon,
   },
   {
