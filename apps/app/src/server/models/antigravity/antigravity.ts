@@ -49,7 +49,7 @@ const connect = (options: AntigravityConnectionOptions) =>
 const workFolder = () => {
   const folder = join(tmpdir(), 'visor-antigravity');
 
-  mkdirSync(folder, { recursive: true });
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
 
   return folder;
 };
