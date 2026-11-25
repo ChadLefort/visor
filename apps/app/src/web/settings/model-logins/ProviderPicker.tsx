@@ -184,7 +184,7 @@ const Add: FC<AddProps> = ({ providers, featured, busy, onSignIn }) => {
         <p>Sign in with an account, or add an API key.</p>
       </div>
       {first.length > 0 && (
-        <ul className="provider-tiles" data-featured="">
+        <ul className="provider-tiles">
           {first.map((provider) => (
             <Tile key={provider.id} provider={provider} busy={busy} onSignIn={onSignIn} />
           ))}

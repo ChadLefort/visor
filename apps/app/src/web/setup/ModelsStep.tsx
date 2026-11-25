@@ -1,6 +1,6 @@
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { type ModelLoginStatus } from '@visor/shared/setup';
-import { ClaudeIcon } from '@visor/ui/BrandIcons';
+import { ClaudeCodeIcon } from '@visor/ui/BrandIcons';
 import { IconButton } from '@visor/ui/controls';
 import { Loading } from '@visor/ui/ui';
 import { copyText } from '@visor/ui/useCopy';
@@ -120,7 +120,7 @@ export const ModelsStep: FC<SettingsGroupProps> = (group) => {
       <div className="setup-options">
         {!claudeCodeReady && (
           <SetupOption
-            icon={ClaudeIcon}
+            icon={ClaudeCodeIcon}
             title="Use your Claude subscription"
             description="Visor uses Claude Code's own sign-in, so there's nothing else to install."
           >

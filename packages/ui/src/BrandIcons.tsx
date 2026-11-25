@@ -33,6 +33,7 @@ const brandIcon = (name: string, path: string, color: string, evenOdd = false) =
   );
 
   Icon.displayName = `${name}Icon`;
+  Icon.brandColor = color === 'currentColor' ? undefined : color;
 
   return Icon;
 };
@@ -289,6 +290,8 @@ export const AntigravityIcon = ({ size = 24, className, colored }: BrandIconProp
   );
 };
 
+AntigravityIcon.brandColor = '#3186FF';
+
 export const JiraIcon = brandIcon(
   'Jira',
   'M11.571 11.513H0a5.218 5.218 0 0 0 5.232 5.215h2.13v2.057A5.215 5.215 0 0 0 12.575 24V12.518a1.005 1.005 0 0 0-1.005-1.005zm5.723-5.756H5.736a5.215 5.215 0 0 0 5.215 5.214h2.129v2.058a5.218 5.218 0 0 0 5.215 5.214V6.758a1.001 1.001 0 0 0-1.001-1.001zM23.013 0H11.455a5.215 5.215 0 0 0 5.215 5.215h2.129v2.057A5.215 5.215 0 0 0 24 12.483V1.005A1.001 1.001 0 0 0 23.013 0Z',
@@ -358,7 +361,7 @@ type ProviderMark = {
   match: RegExp;
   name: string;
   sample: string;
-  Icon: ComponentType<BrandIconProps>;
+  Icon: ComponentType<BrandIconProps> & { brandColor?: string };
 };
 
 const PROVIDER_ICONS: ProviderMark[] = [
@@ -430,6 +433,9 @@ const iconIndex = (provider: string) =>
 /** Whether two providers look the same in a list, so their marks can't tell them apart. */
 export const sharesProviderIcon = (first: string, second: string) =>
   iconIndex(first) === iconIndex(second);
+
+export const providerColor = (provider: string) =>
+  PROVIDER_ICONS[iconIndex(provider)]?.Icon.brandColor;
 
 /** Whether a model provider has a mark of its own. */
 export const hasProviderMark = (provider: string) => iconIndex(provider) >= 0;

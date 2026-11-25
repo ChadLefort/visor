@@ -1,11 +1,11 @@
 import type { IconComponent } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { ChevronDown } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
+import type { CSSProperties, FC, ReactNode } from 'react';
 import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
 type SetupOptionProps = {
-  icon: IconComponent;
+  icon: IconComponent & { brandColor?: string };
   title: string;
   description: string;
   badge?: string;
@@ -22,8 +22,13 @@ export const SetupOption: FC<SetupOptionProps> = ({
   <Disclosure className="setup-option">
     <Heading className="setup-option-heading">
       <Button slot="trigger" className="setup-option-trigger">
-        <span className="setup-option-icon" aria-hidden="true">
-          <Icon size={18} />
+        <span
+          className="setup-option-icon"
+          data-branded={Icon.brandColor ? '' : undefined}
+          style={Icon.brandColor ? ({ '--brand': Icon.brandColor } as CSSProperties) : undefined}
+          aria-hidden="true"
+        >
+          <Icon size={22} />
         </span>
         <span className="setup-option-text">
           <span className="setup-option-title">

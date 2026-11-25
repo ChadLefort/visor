@@ -304,10 +304,9 @@ p.setup-muted {
   font-weight: 700;
 }
 
-.provider-mark[data-provider='anthropic'],
-.provider-mark[data-provider='claude-code'] {
-  background: color-mix(in srgb, var(--orange) 16%, transparent);
-  color: var(--orange);
+:is(.provider-mark, .setup-provider-mark, .setup-option-icon)[data-branded] {
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  color: var(--brand);
 }
 
 .provider-text {
@@ -346,44 +345,19 @@ p.setup-muted {
   align-items: center;
   gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   background: color-mix(in srgb, var(--panel) 55%, var(--bg));
 }
 
 .provider-tile .provider-mark {
-  width: 36px;
-  height: 36px;
-}
-
-.provider-tile .provider-text {
-  line-height: 1.4;
-}
-
-.provider-tile .provider-text > strong {
-  font-size: var(--text-sm);
-}
-
-.provider-tile .provider-text > span {
-  font-size: var(--text-xs);
-}
-
-.provider-tiles[data-featured] .provider-tile {
-  padding: var(--space-4);
-}
-
-.provider-tiles[data-featured] .provider-mark {
   width: 48px;
   height: 48px;
 }
 
-.provider-tiles[data-featured] .provider-text > strong {
-  font-size: var(--text-md);
-}
-
-.provider-tiles[data-featured] .provider-text > span {
-  font-size: var(--text-sm);
+.provider-tile .provider-text {
+  line-height: 1.4;
 }
 
 .provider-more {
@@ -470,8 +444,7 @@ p.setup-muted {
     gap: 0;
   }
 
-  .provider-tile,
-  .provider-tiles[data-featured] .provider-tile {
+  .provider-tile {
     gap: var(--space-3);
     padding: var(--space-3) 0;
     border: 0;
@@ -484,18 +457,9 @@ p.setup-muted {
     border-top: 1px solid var(--border-subtle);
   }
 
-  .provider-tile .provider-mark,
-  .provider-tiles[data-featured] .provider-mark {
+  .provider-tile .provider-mark {
     width: 40px;
     height: 40px;
-  }
-
-  .provider-tile .provider-text > strong {
-    font-size: var(--text-md);
-  }
-
-  .provider-tile .provider-text > span {
-    font-size: var(--text-sm);
   }
 
   .provider-row {
