@@ -1,5 +1,25 @@
 import { SECRET_PATTERNS } from './secret-text';
 
+/**
+ * What Sentry's SDKs may collect: nothing about the person or the request. `userInfo` off is also
+ * what makes the browser SDK tell Sentry never to infer an IP address, and the geography it gives,
+ * from the connection a report arrives on.
+ */
+export const REPORT_DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: false,
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  frameContextLines: 0,
+};
+
 /** The longest error message a report keeps. */
 export const MAX_MESSAGE = 200;
 

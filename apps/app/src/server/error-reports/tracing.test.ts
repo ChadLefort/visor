@@ -15,18 +15,14 @@ const running = async () => {
   const load = async () =>
     ({
       ...Sentry,
-      initWithoutDefaultIntegrations: (options: Parameters<typeof Sentry.init>[0]) =>
-        Sentry.initWithoutDefaultIntegrations({
-          ...options,
-          transport: () => ({
-            send: async (envelope) => {
-              sent.push(envelope);
+      makeFetchTransport: () => ({
+        send: async (envelope) => {
+          sent.push(envelope);
 
-              return {};
-            },
-            flush: async () => true,
-          }),
-        }),
+          return {};
+        },
+        flush: async () => true,
+      }),
     }) as typeof Sentry;
 
   const reporting: Reporting = {

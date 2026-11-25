@@ -1,9 +1,10 @@
 import { release } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
-import { scrubReport } from '@visor/shared/error-report-scrub';
+import { REPORT_DATA_COLLECTION, scrubReport } from '@visor/shared/error-report-scrub';
 
 import { sampleTrace, scrubSpan } from './tracing';
+import { neverInferringIp } from './transport';
 
 type Sentry = typeof import('@sentry/bun');
 
@@ -49,39 +50,49 @@ export type Report = {
   error?: Error;
 };
 
+/**
+ * Errors, and the runs and tool calls of Pi Durable: no profiling, sessions, breadcrumbs or request
+ * data, and the sampler turns every other trace down. Only the integrations that catch errors are
+ * added, and a rejection nobody handled still ends the process, as it does without Sentry.
+ */
+const initOptions = (
+  loaded: Sentry,
+  { dsn, release: version, environment }: Pick<Reporting, 'dsn' | 'release' | 'environment'>,
+): Parameters<Sentry['initWithoutDefaultIntegrations']>[0] => ({
+  dsn,
+  release: version,
+  environment,
+  serverName: 'visor',
+  sendClientReports: false,
+  maxBreadcrumbs: 0,
+  beforeBreadcrumb: () => null,
+  dataCollection: REPORT_DATA_COLLECTION,
+  transport: (options) => neverInferringIp(loaded.makeFetchTransport(options)),
+  beforeSend: scrubReport,
+  tracesSampler: sampleTrace,
+  beforeSendSpan: scrubSpan,
+  enableRuntimeChannelInjection: false,
+  initialScope: { contexts: { os: { name: process.platform, version: release() } } },
+  integrations: [
+    loaded.eventFiltersIntegration(),
+    loaded.linkedErrorsIntegration(),
+    loaded.dedupeIntegration(),
+    loaded.onUncaughtExceptionIntegration(),
+    loaded.onUnhandledRejectionIntegration({ mode: 'strict' }),
+  ],
+});
+
 export const createErrorReporter = () => {
   let sentry: Sentry | undefined;
   let running = false;
   let queue: Promise<void> = Promise.resolve();
 
   const start = async ({ dsn, release: version, environment, load }: Reporting) => {
-    sentry ??= await load();
+    const loaded = (sentry ??= await load());
 
-    // Errors, and the runs and tool calls of Pi Durable: no profiling, sessions, breadcrumbs or
-    // request data, and the sampler turns every other trace down. Only the integrations that catch
-    // errors are added, and a rejection nobody handled still ends the process, as it does without
-    // Sentry.
-    sentry.initWithoutDefaultIntegrations({
-      dsn,
-      release: version,
-      environment,
-      serverName: 'visor',
-      sendClientReports: false,
-      maxBreadcrumbs: 0,
-      beforeBreadcrumb: () => null,
-      beforeSend: scrubReport,
-      tracesSampler: sampleTrace,
-      beforeSendSpan: scrubSpan,
-      enableRuntimeChannelInjection: false,
-      initialScope: { contexts: { os: { name: process.platform, version: release() } } },
-      integrations: [
-        sentry.eventFiltersIntegration(),
-        sentry.linkedErrorsIntegration(),
-        sentry.dedupeIntegration(),
-        sentry.onUncaughtExceptionIntegration(),
-        sentry.onUnhandledRejectionIntegration({ mode: 'strict' }),
-      ],
-    });
+    loaded.initWithoutDefaultIntegrations(
+      initOptions(loaded, { dsn, release: version, environment }),
+    );
     running = true;
   };
 

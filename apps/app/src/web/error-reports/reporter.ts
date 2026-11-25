@@ -1,5 +1,5 @@
 import { isCancelledError } from '@tanstack/react-query';
-import { scrubReport } from '@visor/shared/error-report-scrub';
+import { REPORT_DATA_COLLECTION, scrubReport } from '@visor/shared/error-report-scrub';
 import type { ErrorReportsStatus } from '@visor/shared/error-reports';
 import { ApiError } from '@visor/ui/api';
 
@@ -57,6 +57,7 @@ const start = async (status: Extract<ErrorReportsStatus, { state: 'on' }>) => {
     release: status.release,
     environment: status.environment,
     defaultIntegrations: false,
+    dataCollection: REPORT_DATA_COLLECTION,
     sendClientReports: false,
     maxBreadcrumbs: 0,
     beforeBreadcrumb: () => null,

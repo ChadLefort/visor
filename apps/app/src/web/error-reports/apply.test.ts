@@ -1,4 +1,4 @@
-import { beforeEach, expect, mock, test } from 'bun:test';
+import { afterAll, beforeEach, expect, mock, test } from 'bun:test';
 
 import { CancelledError, QueryClient } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
@@ -9,6 +9,13 @@ type Options = {
   beforeBreadcrumb: () => null;
   integrations: unknown[];
 } & Record<string, unknown>;
+
+// The module as it is, for the tests in other files that need the real one.
+const real = await import('@sentry/browser');
+
+afterAll(() => {
+  mock.module('@sentry/browser', () => real);
+});
 
 const calls = { inits: [] as Options[], closes: 0, captured: [] as unknown[] };
 const integration = () => ({ name: 'integration' });
@@ -85,6 +92,7 @@ test('reports on start errors-only Sentry once, and off stops reporting', async 
   expect(calls.inits[0]).not.toHaveProperty('replaysSessionSampleRate');
   expect(calls.inits[0]?.beforeBreadcrumb()).toBeNull();
   expect(calls.inits[0]?.integrations).toHaveLength(4);
+  expect(calls.inits[0]).toMatchObject({ dataCollection: { userInfo: false, cookies: false } });
 
   const error = new Error('boom');
 
