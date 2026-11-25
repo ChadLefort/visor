@@ -27,22 +27,39 @@ import { answerPermission } from './permissions';
 
 const logger = getLogger(['visor', 'antigravity']);
 
+// agy 1.5.2 writes skills/system/run-workflow/SKILL.md into each session's folder.
+const WORK_FOLDER = join(tmpdir(), 'visor-antigravity');
+
+class WorkFolderConnection extends AntigravityAcpConnection {
+  override newSession(...[, ...rest]: Parameters<AntigravityAcpConnection['newSession']>) {
+    return super.newSession(WORK_FOLDER, ...rest);
+  }
+
+  override loadSession(...[id, , ...rest]: Parameters<AntigravityAcpConnection['loadSession']>) {
+    return super.loadSession(id, WORK_FOLDER, ...rest);
+  }
+
+  override resumeSession(
+    ...[id, , ...rest]: Parameters<AntigravityAcpConnection['resumeSession']>
+  ) {
+    return super.resumeSession(id, WORK_FOLDER, ...rest);
+  }
+}
+
 // The package runs its supervisor script with $NODE, which Bun runs as it is.
-const connect = (options: AntigravityConnectionOptions) =>
-  new AntigravityAcpConnection({
+const connect = (options: AntigravityConnectionOptions) => {
+  mkdirSync(WORK_FOLDER, { recursive: true, mode: 0o700 });
+
+  return new WorkFolderConnection({
     ...options,
     env: { NODE: process.execPath, ...(options.env ?? process.env) },
     handlers: { ...options.handlers, onPermission: answerPermission },
   });
-
-// agy 1.5.2 writes skills/system/run-workflow/SKILL.md into each session's folder.
-const workFolder = () => {
-  const folder = join(tmpdir(), 'visor-antigravity');
-
-  mkdirSync(folder, { recursive: true, mode: 0o700 });
-
-  return folder;
 };
+
+// The package's only sign-in switch. Manual sign-in shows Google's link, which works when the
+// browser isn't beside the backend; an owner's own setting wins.
+process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
 
 // Gemini reaches for Antigravity's own web search first unless told it's refused.
 const OWN_TOOLS_NOTE =
@@ -56,10 +73,7 @@ const withToolsNote = ({ messages }: TranscriptContext) =>
 // Passing a connection turns off the package's own server install, so sign-in, streams and model
 // refreshes install it below.
 const { provider, runtime } = createPackageProvider(
-  new AntigravityRuntime(connect, 'default', new AcpSessionStore(), {
-    cwd: workFolder(),
-    toolActivityMode: 'off',
-  }),
+  new AntigravityRuntime(connect, 'default', new AcpSessionStore(), { toolActivityMode: 'off' }),
 );
 
 export const antigravityRuntime = runtime;
@@ -82,9 +96,6 @@ export const antigravityProvider: Provider<'antigravity-acp'> = {
       ...oauth,
       login: async (interaction, options) => {
         await installed(interaction);
-
-        // Manual sign-in shows Google's link, which works when the browser isn't beside the backend.
-        process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
 
         return oauth.login(interaction, options);
       },

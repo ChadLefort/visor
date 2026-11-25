@@ -15,11 +15,9 @@ import {
   ProviderDoc,
 } from '@earendil-works/pi-durable';
 
-import { sandboxedConversation } from './tools';
+import { OWN_TOOL_PROVIDERS } from '@/server/models/settings/package-providers';
 
-// Providers that bring tools of their own, which run wherever the provider runs: outside the
-// sandbox. Antigravity's server has its own file and shell tools.
-const NATIVE_TOOL_PROVIDERS: ReadonlySet<string> = new Set(['antigravity']);
+import { sandboxedConversation } from './tools';
 
 const UNSANDBOXED_ONLY =
   "This provider's own tools work outside the sandbox, so only conversations without one can use it. Pick another model.";
@@ -85,8 +83,7 @@ export const createNativeToolsGate = () => {
   });
 
   const refused = (model: Model<Api>, options?: { sessionId?: string }) =>
-    NATIVE_TOOL_PROVIDERS.has(model.provider) &&
-    !(options?.sessionId && open.has(options.sessionId));
+    OWN_TOOL_PROVIDERS.has(model.provider) && !(options?.sessionId && open.has(options.sessionId));
 
   return {
     extension,

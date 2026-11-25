@@ -28,6 +28,9 @@ export const BUNDLED_PROVIDERS: readonly Provider[] = [
   antigravityProvider,
 ];
 
+/** Bundled providers whose own tools run where the provider does, outside any sandbox. */
+export const OWN_TOOL_PROVIDERS: ReadonlySet<string> = new Set([antigravityProvider.id]);
+
 /** What signing out of a bundled provider takes beyond the login Pi saved, by provider id. */
 export const BUNDLED_SIGN_OUTS: Readonly<Record<string, () => Promise<void>>> = {
   [antigravityProvider.id]: signOutAntigravity,
