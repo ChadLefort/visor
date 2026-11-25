@@ -5,7 +5,7 @@ import {
   type TurnHost,
   type TurnParts,
 } from '@visor/antigravity/turn-tool';
-import { chatMcpPath } from '@visor/shared/agent-mcp';
+import { AGENT_MCP_SERVER, chatMcpPath } from '@visor/shared/agent-mcp';
 
 type Dependencies = {
   /** Where this machine reaches Visor, whose MCP server Antigravity calls for Visor's tools. */
@@ -30,7 +30,7 @@ export const createAntigravity = ({ url, parts }: Dependencies) => {
     },
     mcp: (api) => ({
       type: 'http',
-      name: 'visor',
+      name: AGENT_MCP_SERVER,
       url: `${url}${chatMcpPath(String(api.conversationId))}`,
       headers: [],
     }),

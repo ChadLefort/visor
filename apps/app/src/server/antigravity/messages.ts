@@ -1,5 +1,6 @@
-import { handedOut } from '@visor/shared/agent-mcp';
+import { AGENT_MCP_SERVER, handedOut } from '@visor/shared/agent-mcp';
 import { TurnDetailsSchema, type TurnStep } from '@visor/shared/agent-turn';
+import { isRecord } from '@visor/shared/json-shape';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 
@@ -41,10 +42,14 @@ const visorCall = (step: ToolStep) => {
     case 'fetch':
       return { name: TOOL_NAMES.web_fetch, args: { url: text(input.url) ?? step.title } };
     default: {
-      // Visor's own tools reach it over MCP, and a call to one is named for it.
-      const visor = step.title.split(/[\s:/.]+/).at(-1) ?? '';
+      // agy titles an MCP call `<server>_<tool>` and nests what it was called with under `arguments`.
+      const name = step.title.startsWith(`${AGENT_MCP_SERVER}_`)
+        ? step.title.slice(AGENT_MCP_SERVER.length + 1)
+        : '';
 
-      return handedOut(visor) ? { name: visor, args: input } : undefined;
+      return handedOut(name)
+        ? { name, args: isRecord(input.arguments) ? input.arguments : input }
+        : undefined;
     }
   }
 };

@@ -1,6 +1,7 @@
 import { mkdir, readFile, realpath } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 import {
   applyEdits,
   findNodeAtLocation,
@@ -13,8 +14,6 @@ import {
 import * as z from 'zod';
 
 import { writeFileAtomic } from '@/server/files/write-atomic';
-
-const SERVER = 'visor';
 
 const EntrySchema = z.object({ serverUrl: z.optional(z.string()) });
 
@@ -58,7 +57,7 @@ const parseConfig = (text: string) => {
 const entryOf = (text: string | undefined): Entry | undefined => {
   const root = text === undefined ? {} : parseConfig(text);
   const servers = z.object({ mcpServers: z.record(z.string(), z.unknown()) }).safeParse(root);
-  const entry = EntrySchema.safeParse(servers.data?.mcpServers[SERVER]);
+  const entry = EntrySchema.safeParse(servers.data?.mcpServers[AGENT_MCP_SERVER]);
 
   return entry.success ? entry.data : undefined;
 };
@@ -66,11 +65,13 @@ const entryOf = (text: string | undefined): Entry | undefined => {
 // jsonc-parser formats the whole object it edits, so only the entry is laid out.
 const withEntry = (text: string | undefined, value: Entry | undefined) => {
   const before = text ?? '{}';
-  const changed = applyEdits(before, modify(before, ['mcpServers', SERVER], value, {}));
+  const changed = applyEdits(before, modify(before, ['mcpServers', AGENT_MCP_SERVER], value, {}));
   const tree = parseTree(changed);
 
   const entry =
-    value === undefined || !tree ? undefined : findNodeAtLocation(tree, ['mcpServers', SERVER]);
+    value === undefined || !tree
+      ? undefined
+      : findNodeAtLocation(tree, ['mcpServers', AGENT_MCP_SERVER]);
 
   return entry
     ? applyEdits(

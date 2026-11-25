@@ -1,7 +1,9 @@
 import { toolInfo, type ToolName } from './tool-catalog';
 
-/** Where the backend serves its tools over MCP. */
+/** Where the backend serves its tools over MCP, and the name clients know it by. */
 export const AGENT_MCP_PATH = '/api/mcp';
+
+export const AGENT_MCP_SERVER = 'visor';
 
 /** The same, with the chat the tools that work in one use. */
 export const chatMcpPath = (chat: string) => `${AGENT_MCP_PATH}/chats/${encodeURIComponent(chat)}`;
