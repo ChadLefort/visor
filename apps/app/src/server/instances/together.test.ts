@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 import { plainFingerprint } from '@visor/shared/certificates';
 import { LINK_CHAT_PATH, LINK_REPORT_PATH } from '@visor/shared/link';
+import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
 import { Hono } from 'hono';
 
 import { failure, type PublicEnv } from '@/lib/http/middleware.server';
@@ -16,6 +17,8 @@ import { linkForSharing } from '@/server/link/application-link';
 import { createLinkedServerRoutes } from '@/server/link/keyed-route';
 import { createPairing } from '@/server/link/pairing';
 import { createLinkService } from '@/server/link/service';
+import { memoryDismissals } from '@/server/notices/dismissal-store.fixture';
+import { createDismissalSync } from '@/server/notices/dismissal-sync';
 import { createAuthority, issueOwnLeaf } from '@/server/sharing/authority';
 import type { SharingControl } from '@/server/sharing/listener';
 import { createSharingService } from '@/server/sharing/service';
@@ -38,6 +41,9 @@ type Node = {
   pairing: ReturnType<typeof createPairing>;
   values: Record<string, unknown>;
   heard: { path: string; from?: string; body: unknown }[];
+  dismissals: ReturnType<typeof createDismissalSync>;
+  /** Dismissal trades its reads of what the others have on now started. */
+  trades: Promise<void>[];
   restarts: number;
   /** What serves each of its host names. */
   servers: Map<string, ReturnType<typeof Bun.serve>>;
@@ -117,6 +123,7 @@ const handle = (node: Node) => {
     pairing: node.pairing,
     sharing: node.sharing,
     linkedChats: { chatFor: heard(node, LINK_CHAT_PATH), reportFor: heard(node, LINK_REPORT_PATH) },
+    notices: { dismissals: node.dismissals },
   } as unknown as Parameters<typeof createLinkedServerRoutes>[0];
 
   const routes = new Hono<PublicEnv>().onError(failure).route('/', createLinkedServerRoutes(app));
@@ -185,7 +192,10 @@ const linkFor = (node: Node) =>
       about: async () => ({ build: '0.1.0 (fixture)', sharing: await node.sharing.describe() }),
       setInstances: async () => undefined,
       issueClaim: () => 'c'.repeat(43),
-      nowItems: async () => ({ items: [] }),
+      nowItems: async () => ({ items: [], ...(await node.dismissals.nowFields()) }),
+      heardNow: (url, answer) => {
+        node.trades.push(node.dismissals.heard(url, answer));
+      },
       backendRestart: {
         status: () => ({
           bootId: `${node.name}-${node.restarts}`,
@@ -261,13 +271,20 @@ const instance = async (name: string, url: string, hostname: string) => {
     root,
     values: {},
     heard: [],
+    trades: [],
     restarts: 0,
     servers: new Map(),
-  } as Omit<Node, 'link' | 'sharing' | 'pairing'> as Node;
+  } as Omit<Node, 'link' | 'sharing' | 'pairing' | 'dismissals'> as Node;
 
   node.link = linkFor(node);
   node.sharing = sharingFor(node);
   node.pairing = pairingFor(node);
+  node.dismissals = createDismissalSync(memoryDismissals(), {
+    self: () => node.url,
+    members: () => [],
+    send: (to, trade) => node.link.tradeDismissals(to, trade),
+    linked: (headers) => Boolean(node.link.caller(headers)),
+  });
   await node.link.start();
   world.nodes.set(name, node);
 
@@ -423,6 +440,33 @@ test('a chat handed to another instance reports back to the one that asked', asy
   expect(studio.heard).toEqual([
     { path: LINK_REPORT_PATH, from: mini.url, body: { key: 'chat-on-Mac Mini', done: true } },
   ]);
+});
+
+test('reading what another instance has on now trades Needs you dismissals with it', async () => {
+  const { studio, mini } = nodes;
+  const held = async () => (await mini.dismissals.read()).map(({ key }) => key);
+
+  const mute: NeedDismissalInput = {
+    key: 'mute:jira:PROJ-5334:Move to Testing',
+    mode: 'mute',
+    subject: 'jira:PROJ-5334',
+    kind: 'jira',
+    label: 'PROJ-5334',
+    title: 'A fix',
+    action: 'Move to Testing',
+  };
+
+  await studio.dismissals.change({ add: [mute] });
+  await mini.link.linkedNow();
+  await Promise.all(mini.trades.splice(0));
+
+  expect(await held()).toEqual([mute.key]);
+
+  // The link keeps what the others have on now for a few seconds, so this asks straight away.
+  await studio.dismissals.change({ remove: [mute.key] });
+  await mini.dismissals.heard(studio.url, await studio.dismissals.nowFields());
+
+  expect(await held()).toEqual([]);
 });
 
 test('the check says how each instance is reached and trusted, and prints no secrets', async () => {

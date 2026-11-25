@@ -46,9 +46,11 @@ export type NeedsInput = {
   board: JiraBoard;
   /** Other linked instances' own rows, each with the instance that listed it. */
   shared?: NeedsYouItem[];
+  /** The keys of linked instances' dismissals that hide one of their own rows now. */
+  hiding?: string[];
 };
 
-type OwnInput = Omit<NeedsInput, 'linked' | 'shared'>;
+type OwnInput = Omit<NeedsInput, 'linked' | 'shared' | 'hiding'>;
 
 // Without Jira there's no board to wait for; with it, an unread board isn't an empty one.
 const needSources = ({ dashboard, clock, pulls, jira, issues, board }: OwnInput) => ({
@@ -64,15 +66,26 @@ const ownNeeds = (input: OwnInput, shown: ReadonlySet<string>) => [
   ...needsYouItems({ ...needSources(input), shown }),
 ];
 
+/**
+ * This instance's own rows for its linked instances, after its dismissals, with the keys of those
+ * dismissals that hide one of them, so no instance takes a row they hide for one that's gone.
+ */
 export const sharedNeeds = (input: OwnInput) => {
   const { dashboard, clock } = input;
   const shown = new Set(priorityItems(dashboard, clock.now).waiting.map(({ key }) => key));
+  const own = ownNeeds(input, shown).toSorted(byUrgency);
 
-  return undismissedNeeds(
-    ownNeeds(input, shown).toSorted(byUrgency),
-    dashboard.needDismissals,
-    clock.now,
+  // An agent's row covering one for now doesn't make it gone.
+  const listed = new Set(
+    ownNeeds(input, new Set()).flatMap((need) => [dismissKey(need), muteKey(need)]),
   );
+
+  return {
+    needs: undismissedNeeds(own, dashboard.needDismissals, clock.now),
+    hiding: activeDismissals(dashboard.needDismissals, clock.now)
+      .map(({ key }) => key)
+      .filter((key) => listed.has(key)),
+  };
 };
 
 const fromNeed = (need: NeedsYouItem): NeedEntry => ({ kind: 'need', need });
@@ -142,23 +155,26 @@ export const unlistedDismissedTodos = (dashboard: Dashboard) => {
 };
 
 type DismissalsInput = NeedsInput & {
-  /** Whether every source the rail offers, and every linked instance, has answered. */
+  /** Whether every source the rail offers, and every linked instance's, has answered. */
   loaded: boolean;
+  /** This instance's address while it's linked. */
+  self?: string;
   /** The dismissed todos `unlistedDismissedTodos` named, or undefined until they're looked up. */
   todos?: Pick<Todo, 'id'>[];
 };
 
 /**
  * The dismissals still hiding something, and those that no longer do, once every source has
- * answered; until then none count as stale, as a source still loading hasn't changed its rows. One
- * that hides a linked instance's row isn't stale while that instance still lists it.
+ * answered here and on every linked instance; until then none count as stale, as a source still
+ * loading hasn't changed its rows. One isn't stale while a linked instance lists or hides its row.
  */
 export const needDismissals = (input: DismissalsInput) => {
   const { dashboard, clock, loaded, todos } = input;
 
-  const listedThere = new Set(
-    (input.shared ?? []).flatMap((need) => [dismissKey(need), muteKey(need)]),
-  );
+  const listedThere = new Set([
+    ...(input.shared ?? []).flatMap((need) => [dismissKey(need), muteKey(need)]),
+    ...(input.hiding ?? []),
+  ]);
 
   const stale =
     loaded && todos
@@ -169,6 +185,7 @@ export const needDismissals = (input: DismissalsInput) => {
             pulls: input.pulls,
             issues: input.jira ? input.issues : undefined,
             todos: [...(dashboard.todos ?? []), ...todos],
+            ...(input.self ? { self: input.self } : {}),
           },
           clock.now,
         ).filter((key) => !listedThere.has(key))

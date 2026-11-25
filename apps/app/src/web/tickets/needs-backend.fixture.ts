@@ -3,7 +3,8 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { GithubPulls } from '@visor/shared/github';
 import { DEFAULT_JIRA_BOARD, type JiraBoard, type JiraIssue } from '@visor/shared/jira-panel';
 import type { LinkedNow } from '@visor/shared/link';
-import { type LinkedNeedsNow, NEEDS_EVENT } from '@visor/shared/needs-you-rows';
+import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
+import { NEEDS_EVENT } from '@visor/shared/needs-you-rows';
 import type { Todo } from '@visor/shared/todo-list';
 
 import { needsDependencies } from '@/server/needs/needs.fixture';
@@ -127,7 +128,10 @@ export const cachedNeedsSources = (client: QueryClient): NeedsSources => {
 
   return {
     dashboard,
-    linked: client.getQueryData<LinkedNow>(['instances', 'now']),
+    // Each answered with every source its own rows come from read.
+    linked: client
+      .getQueryData<LinkedNow>(['instances', 'now'])
+      ?.map((entry) => ({ ...entry, complete: true })),
     pulls: client.getQueryData(pullsOptions.queryKey),
     issues: client.getQueryData(boardIssuesOptions().queryKey),
     board:

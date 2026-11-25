@@ -31,6 +31,7 @@ type ApplicationLinkInput = FeatureContext &
     | 'row'
     | 'backendRestart'
     | 'nowItems'
+    | 'heardNow'
     | 'frameChat'
     | 'records'
     | 'authority'
@@ -138,8 +139,17 @@ export const linkForSharing = (
 
 /** This instance's side of linking: what it shares, and where that lives here. */
 export const createApplicationLink = (input: ApplicationLinkInput) => {
-  const { row, backendRestart, nowItems, frameChat, records, authority, holdAuthority, about } =
-    input;
+  const {
+    row,
+    backendRestart,
+    nowItems,
+    heardNow,
+    frameChat,
+    records,
+    authority,
+    holdAuthority,
+    about,
+  } = input;
 
   const announce = (others: LinkMember[]) => input.onLinked?.(others.length > 0);
 
@@ -147,6 +157,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     row,
     backendRestart,
     nowItems,
+    heardNow,
     frameChat,
     records,
     authority,

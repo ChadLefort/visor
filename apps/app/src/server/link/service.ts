@@ -11,6 +11,7 @@ import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
   LINK_CLAIM_PATH,
+  LINK_DISMISSALS_PATH,
   LINK_NOW_PATH,
   LINK_REPORT_PATH,
   LINK_REPOSITORY_PATH,
@@ -23,10 +24,10 @@ import {
   type LinkSync,
   type LinkView,
 } from '@visor/shared/link';
+import { type LinkedNeedsNow, SharedNeedsSchema } from '@visor/shared/linked-needs';
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
-import { type LinkedNeedsNow, SharedNeedsSchema } from '@visor/shared/needs-you-rows';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -54,7 +55,7 @@ import {
 import { createLinkedFrameChats } from './frame-chats';
 import { paneRequest } from './pane';
 import { BRIEF_CALL_MS } from './peer-call';
-import { createRecordSync, linkSync } from './records';
+import { createRecordSync, linkSync, RECORDS_BODY_BYTES } from './records';
 import {
   adopt,
   call,
@@ -361,14 +362,18 @@ type Instance = LinkedNeedsNow[number]['instance'];
 const askNow = async (state: LinkState, instance: Instance) => {
   const answer = await call(state, instance.url, LINK_NOW_PATH, {}, { timeoutMs: BRIEF_CALL_MS });
   const now = LinkedItemsSchema.safeParse(answer);
-  const needs = SharedNeedsSchema.safeParse(answer).data?.needs;
+  const shared = SharedNeedsSchema.safeParse(answer).data;
+
+  state.options.heardNow?.(instance.url, answer);
 
   return now.success
     ? {
         instance,
         items: now.data.items,
         ...(now.data.splits ? { splits: now.data.splits } : {}),
-        ...(needs ? { needs } : {}),
+        ...(shared?.needs ? { needs: shared.needs } : {}),
+        ...(shared?.hiding ? { hiding: shared.hiding } : {}),
+        ...(shared?.complete !== undefined ? { complete: shared.complete } : {}),
       }
     : { instance, items: [], error: `${instance.name} sent an answer this instance can't read.` };
 };
@@ -475,6 +480,12 @@ const peerCalls = (state: LinkState) => ({
    */
   askTodo: (url: string, body: LinkedTodoRequest, timeoutMs?: number) =>
     call(state, member(state, url).url, LINK_TODO_PATH, body, timeoutMs ? { timeoutMs } : {}),
+  /** Trades Needs you dismissals with another linked instance. */
+  tradeDismissals: (url: string, body: object) =>
+    call(state, member(state, url).url, LINK_DISMISSALS_PATH, body, {
+      limit: RECORDS_BODY_BYTES,
+      timeoutMs: BRIEF_CALL_MS,
+    }),
   /** Asks another linked instance, briefly, whether it has a repository or could clone it. */
   askRepository: (url: string, body: { repository: string }) =>
     call(state, member(state, url).url, LINK_REPOSITORY_PATH, body, { timeoutMs: BRIEF_CALL_MS }),

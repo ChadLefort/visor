@@ -122,6 +122,7 @@
     "./json-shape": "./src/json-shape.ts",
     "./keybindings": "./src/keybindings.ts",
     "./link": "./src/link.ts",
+    "./linked-needs": "./src/linked-needs.ts",
     "./linked-runs": "./src/linked-runs.ts",
     "./linked-todos": "./src/linked-todos.ts",
     "./links": "./src/links.ts",
