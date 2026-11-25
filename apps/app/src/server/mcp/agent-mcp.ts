@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { networkInterfaces } from 'node:os';
 
 import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 import { isRecord } from '@visor/shared/json-shape';
@@ -10,6 +11,15 @@ import type { PublicEnv } from '@/lib/http/middleware.server';
 import { json } from '@/lib/http/response.server';
 
 const PROTOCOL_VERSION = '2025-06-18';
+
+// The bridge reaches this backend at its public origin, which can come from the machine's own
+// address rather than loopback; a session's token never works from another machine.
+const isThisMachine = (address: string) =>
+  isLoopbackHost(address) ||
+  address === '::ffff:127.0.0.1' ||
+  Object.values(networkInterfaces()).some((entries) =>
+    entries?.some((entry) => entry.address === address || `::ffff:${entry.address}` === address),
+  );
 
 export type AgentMcpTool = {
   name: string;
@@ -99,8 +109,7 @@ export const createAgentMcp = () => {
   };
 
   const routes = new Hono<PublicEnv>().post(AGENT_MCP_PATH, async (c) => {
-    // A session's token never works from another machine.
-    if (!isLoopbackHost(c.env.address) && c.env.address !== '::ffff:127.0.0.1')
+    if (!isThisMachine(c.env.address))
       return json(403, { error: 'This endpoint only answers on this machine.' });
 
     const token = /^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1];

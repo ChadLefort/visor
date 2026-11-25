@@ -45,13 +45,19 @@ Uses a device code.
 
 ### Antigravity
 
-Signs in with a Google account and runs Gemini models on its Google AI plan, through Google's Antigravity server.
+Signs in with a Google account and runs Gemini models on its Google AI plan. In a chat, Antigravity is the agent: it runs Google's own Antigravity server, which reads and edits files and runs commands with its own tools in the chat's folder. Visor sends it only the message you type, and shows what it does in the chat as it goes.
 
 1. Choose **Sign in** on the Antigravity card. The first time, Visor downloads Google's server, a large file, and the sheet shows its progress.
 2. Choose **Open sign-in page**, sign in to Google and approve.
 3. Google then sends the browser to an address on `127.0.0.1`. If that page doesn't load, copy its address, paste it into the field the sheet shows and choose **Continue**. If it loads, the sign-in finishes on its own.
 
-Visor runs Antigravity in its default permission mode, so a request to write a file or run a command with its own tools is refused. It reads files on its own, outside Visor's Git-ignored file protection. Edits and commands go through Visor's tools, with their guards. Its own tools run outside the [sandbox](/docs/using/agent-tools/#sandbox), so a sandboxed conversation can't use an Antigravity model and says so.
+Antigravity keeps its own conversation for each chat. Visor sends no system prompt, no tool list and none of the earlier messages with a new one. If you edit an earlier message, the next message starts a fresh Antigravity conversation and sends it what you kept.
+
+Visor's own tools reach it through an MCP server that only this machine can use: web search and fetch, memory, search chats, todos, the calendar, crons, scripts, Home Assistant, Google Workspace and image generation. Each chat gets its own token for it. Files, commands and code editing stay with Antigravity's tools.
+
+**Permissions** sets how much Antigravity asks first. It shows in the status line of an Antigravity chat, from the modes Antigravity offers: **Full access** (Antigravity's Turbo, no prompts) is the default when it's offered, and the others, like **Default** and **Auto** where your account has it, are one choice away. The choice applies from the next message. Visor never answers or approves a request for you. Whatever Antigravity still asks, including a question with fixed answers, shows in the chat in place of the message box, and the turn waits until you choose an answer or decline.
+
+Antigravity only runs in a chat you're in. Workflows, crons, subagents, councils and other runs nobody watches can't use it, and its models don't show in the pickers for their defaults. A cron set to one runs on your default model instead and says why. Its own tools run outside the [sandbox](/docs/using/agent-tools/#sandbox), so a sandboxed conversation can't use an Antigravity model and says so. Messages that Visor would send a model on its own, like compacting a long chat, don't go to Antigravity either.
 
 **Sign out** removes Pi's saved sign-in and Antigravity's own login, on a Mac the one in the Keychain. Antigravity's saved sessions go too.
 

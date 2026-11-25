@@ -63,7 +63,7 @@ On Linux the sandbox protects files and folders that exist, not their names. A s
 
 When Visor runs as root on Linux, or bubblewrap is installed setuid, a sandboxed command also gets a process list of its own, and a background job it starts ends when the command does. As root it also gives up root's privileges. It can't change a file's owner, write files another user owns (like a checkout mounted into a container), listen on a port below 1024, or run `apt-get` or `ping`. Where bubblewrap can't give a command its own process list there, as in some rootless containers, sandboxed chats run no commands at all instead of running with nothing hidden.
 
-A sandboxed chat can't run on an Antigravity model. Antigravity has file and shell tools of its own, which run in Google's server, outside the sandbox, so a request to one is refused with "This provider's own tools work outside the sandbox, so only conversations without one can use it. Pick another model."
+A sandboxed chat can't run on an Antigravity model. Antigravity has file and shell tools of its own, which run in Google's server, outside the sandbox, so a request to one is refused with "This provider's own tools work outside the sandbox, so only a conversation without one can use it, and only to answer a message. Pick another model."
 
 ### Failure and inheritance rules
 

@@ -45,4 +45,6 @@ The rest of the structure is in [the monorepo guide](monorepo.md).
 
 Add its metadata to `tool-catalog.ts`, then define and register its server implementation with `toolRegistration(name)`. A file-editing tool previously needed seven edit sites: definition/registration, label, icon, kind, batch group, file role and guard classification. These are now two routine edits; a new feature module may also need runtime wiring. Views use `toolInfo` and `TOOL_NAMES` instead of their own tool lists. Dynamic MCP tools keep their server-provided definitions and shared display fallbacks.
 
+Add the tool to `AGENT_MCP_TOOLS` too when an agent that brings its own file and shell tools, like Antigravity, should get it over MCP. Tools that end a run or work on stages stay out.
+
 Execution, availability checks and guard policy stay on the server. `readOnly` classifies browser inspection; the guard still checks a screenshot's optional file path and a shell command's contents. The `todo` entry only renders saved calls from before the checklist rename.

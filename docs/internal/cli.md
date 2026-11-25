@@ -60,6 +60,7 @@ Visor calls these, and each keeps its own arguments and JSON.
 - `visor managed <command>` prepares worktrees and runs dev servers, for the provider that claims the repository named by `sourceRepo` or `workspace`. See [the managed contract](managed-protocol.md). Agents may restart their own host workspace's services with `visor managed restart`, which keeps ports and URLs; see [managed service recovery](managed-protocol.md#managed-service-recovery).
 - `visor --ai-usage-json` returns sanitized account limits for one provider family. See [usage protocol v2](../../apps/cli/USAGE-PROTOCOL.md).
 - `visor durable <start|status|stop|share|unshare>` manages the backend, and `visor durable appearance [--theme ID]` prints the owner's appearance as JSON.
+- `visor mcp-bridge` relays an agent's MCP calls on stdin and stdout to the backend's `/mcp/agent` endpoint, with the URL and token from `VISOR_MCP_URL` and `VISOR_MCP_TOKEN`. It is the `mcp-bridge` capability. See [Antigravity](antigravity.md#visors-tools-over-mcp).
 - `visor deploy-json` plans and dispatches deploys for the Deploy tab, for an entry with a `deployJson`. Schemas are in `packages/shared/src/deploy.ts`.
 
 Workflow agents never deploy. `visorDeploys` in `apps/app/src/server/workflow/command-analysis.ts` refuses `deploy` or `deploy-json` as the first word after:
