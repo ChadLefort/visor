@@ -15,10 +15,12 @@ const CONTAINS = [
   "The stack trace, from Visor's own code",
   "Visor's version and build",
   'Your operating system, and your browser on the web',
+  'For each agent run, its model and provider, the name of each tool it called, how long they took and whether they failed',
 ];
 
 const NEVER_CONTAINS = [
   'Your code, file contents, prompts or chat messages',
+  'What agents were asked, what they answered, tool arguments, tool results or token counts',
   'Paths to your files and folders',
   'Your IP address or who you are',
   'Usage analytics',
