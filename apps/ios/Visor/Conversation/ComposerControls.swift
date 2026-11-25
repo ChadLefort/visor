@@ -128,7 +128,7 @@ struct ComposerCard<Chips: View>: View {
   }
 
   private var mono: Bool {
-    if case .shell = mode { true } else { false }
+    if case .message = mode { false } else { true }
   }
 
   private func reportCaret() {

@@ -54,15 +54,17 @@ private struct TerminalContent: View {
   @AppStorage(TerminalSettings.pad) private var showsPad = false
   @AppStorage(TerminalSettings.panes) private var showsPanes = true
   @State private var barHeight: CGFloat = 0
+  @FocusState private var composerFocused: Bool
 
   var body: some View {
     @Bindable var keyboard = host.keyboard
     let session = host.session
 
-    TerminalSurface(host: host, fontSize: $fontSize)
+    TerminalSurface(host: host, fontSize: $fontSize, composing: keyboard.composing, focus: $composerFocused)
       .padding(.horizontal, 6)
-      // The bar floats at the terminal's foot, over the terminal's own colour, and rides up with the
-      // keyboard. The colour runs on under the keyboard, whose rounded corners show what's behind them.
+      // The bar or the composer floats at the terminal's foot, over the terminal's own colour, and rides
+      // up with the keyboard. The colour runs on under the keyboard, whose rounded corners show what's
+      // behind them.
       .padding(.bottom, barHeight)
       .background { Color(uiColor: session.palette.background.uiColor).ignoresSafeArea() }
       .overlay(alignment: .bottom) {
@@ -72,16 +74,18 @@ private struct TerminalContent: View {
               .transition(.move(edge: .bottom).combined(with: .opacity))
           }
 
-          if keyboard.composing {
-            TerminalComposer(host: host)
-              .transition(.move(edge: .bottom).combined(with: .opacity))
-          } else {
-            TerminalBar(host: host, showsPad: $showsPad, showsPanes: $showsPanes)
-              .onGeometryChange(for: CGFloat.self) {
-                $0.size.height
-              } action: {
-                barHeight = $0
-              }
+          Group {
+            if keyboard.composing {
+              TerminalComposer(host: host, focused: $composerFocused)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else {
+              TerminalBar(host: host, showsPad: $showsPad, showsPanes: $showsPanes)
+            }
+          }
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+          } action: {
+            barHeight = $0
           }
         }
       }
@@ -204,6 +208,8 @@ private struct ShellTitle: View {
 private struct TerminalSurface: UIViewRepresentable {
   let host: TerminalHost
   @Binding var fontSize: Double
+  let composing: Bool
+  var focus: FocusState<Bool>.Binding
 
   func makeUIView(context: Context) -> TerminalCanvas {
     let session = host.session
@@ -228,5 +234,6 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.fontSize = CGFloat(fontSize)
     canvas.selecting = host.session.selecting
     canvas.selectionColor = host.session.selection
+    canvas.onTap = composing ? { focus.wrappedValue = true } : nil
   }
 }

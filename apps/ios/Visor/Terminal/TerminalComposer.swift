@@ -23,20 +23,20 @@ struct TerminalComposer: View {
   @State private var takingPhoto = false
   @State private var sending = false
   @State private var dictation = Dictation()
-  @FocusState private var focused: Bool
+  var focused: FocusState<Bool>.Binding
 
   var body: some View {
     let canSend = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
 
     ComposerCard(
-      text: $text, focused: $focused, placeholder: "Write to the terminal", mode: .terminal(back: back),
+      text: $text, focused: focused, placeholder: "Write to the terminal", mode: .terminal(back: back),
       dictation: dictation, canSend: canSend && !sending, attach: { attaching = true }, tray: tray, send: send
     )
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
     .onAppear {
       showing = true
-      focused = true
+      focused.wrappedValue = true
     }
     // Leaving the terminal drops picked videos' copies, unless a send is still uploading them.
     .onDisappear {
