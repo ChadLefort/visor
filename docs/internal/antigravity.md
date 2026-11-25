@@ -28,7 +28,7 @@ Visor chooses among the modes the session advertises (`session/new` `modes`) and
 
 ## Interactive only
 
-`interactiveOnly(provider)` in `packages/shared/src/agent-turn.ts` is the rule. The server marks each model with it, unattended model choice (`unattended-model.ts`) and subagent models refuse it, default-model pickers leave it out, and the tool itself refuses a conversation that isn't a plain chat the owner is in.
+`interactiveOnly(provider)` in `packages/shared/src/agent-turn.ts` is the rule. The server marks each model with it, unattended model choice (`unattended-model.ts`) and subagent models refuse it, the pickers for runs nobody watches leave it out, and the tool itself refuses a conversation that isn't a plain chat the owner is in.
 
 ## Tests
 

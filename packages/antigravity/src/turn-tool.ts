@@ -2,7 +2,7 @@ import type { McpServer } from '@agentclientprotocol/sdk/unstable';
 import type { Context } from '@earendil-works/chord/context';
 import type { JsonValue } from '@earendil-works/chord/json';
 import { defineTool, ProviderDoc, type ToolExecutionApi } from '@earendil-works/pi-durable';
-import { obj, opt, str } from '@earendil-works/pi-schema';
+import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import type { TurnDetails, TurnStep } from '@visor/shared/agent-turn';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
@@ -34,18 +34,10 @@ const Message = obj({
   model: str(),
   history: obj({ before: str(), after: str() }),
   kept: opt(str()),
+  images: opt(arr(obj({ mimeType: str(), data: str() }))),
 });
 
-const merge = (steps: TurnStep[], event: Exclude<TurnEvent, { type: 'text' }>) => {
-  if (event.type === 'thought') {
-    const last = steps.at(-1);
-
-    if (last?.type === 'thought') last.text += event.delta;
-    else steps.push({ type: 'thought', text: event.delta });
-
-    return;
-  }
-
+const merge = (steps: TurnStep[], event: Extract<TurnEvent, { type: 'tool' | 'plan' }>) => {
   if (event.type === 'plan') {
     const index = steps.findIndex((step) => step.type === 'plan');
 
@@ -61,11 +53,12 @@ const merge = (steps: TurnStep[], event: Exclude<TurnEvent, { type: 'text' }>) =
   if (known?.type === 'tool')
     steps[index] = {
       ...known,
-      ...event,
       title: event.title || known.title,
+      kind: event.kind ?? known.kind,
+      status: event.status ?? known.status,
       output: event.output ?? known.output,
     };
-  else steps.push(event);
+  else steps.push({ ...event, kind: event.kind ?? 'other', status: event.status ?? 'pending' });
 };
 
 /** What a turn runs on: the server being ready, the chats' saved sessions, and how to reach the server. */
@@ -99,7 +92,17 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
       await parts.ready((message) => api.output(`${message}\n`));
 
       const details: TurnDetails = { steps: [] };
-      const show = () => api.details(details as unknown as JsonValue, context);
+      // One write after another, and the last awaited, since the call can't write once it returns.
+      let shown: Promise<void> = Promise.resolve();
+
+      const show = () => {
+        shown = shown.then(() => api.details(details as unknown as JsonValue, context));
+
+        return shown;
+      };
+
+      // One question at a time, since the details hold the one the owner is answering.
+      let asking: Promise<unknown> = Promise.resolve();
 
       const settings = await host.settings(api, context);
       const { access } = settings;
@@ -133,18 +136,24 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
               merge(details.steps, event);
               void show();
             },
-            ask: async ({ title, options }, signal) => {
-              const id = crypto.randomUUID();
+            ask: ({ title, options }, signal) => {
+              const answer = asking.then(async () => {
+                const id = crypto.randomUUID();
 
-              details.pending = { id, title, options };
-              await show();
-
-              try {
-                return await host.answer(api, id, signal);
-              } finally {
-                delete details.pending;
+                details.pending = { id, title, options };
                 await show();
-              }
+
+                try {
+                  return await host.answer(api, id, signal);
+                } finally {
+                  delete details.pending;
+                  await show();
+                }
+              });
+
+              asking = answer.catch(() => undefined);
+
+              return answer;
             },
             onModes: offeredModes.set,
           },
@@ -154,6 +163,8 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
       } finally {
         mcp?.close();
       }
+
+      await shown;
 
       return {
         output: [{ type: 'text', text: reply }],

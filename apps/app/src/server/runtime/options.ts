@@ -1,4 +1,5 @@
 import { type Storage } from '@earendil-works/pi-durable';
+import type { TurnParts } from '@visor/antigravity/turn-tool';
 import type { VoiceId } from '@visor/shared/speech';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -61,6 +62,8 @@ export type ApplicationOptions = {
   cloneRepository?: CloneRepository;
   /** Where a run's branch is written while it travels between instances; tests use their own. */
   transferFolder?: string;
+  /** What an Antigravity turn runs on; tests pass a stand-in for Google's server. */
+  turnParts?: TurnParts;
   /** What Visor's CLI offers; tests and the demo pass a fixture instead of asking it. */
   cliCapabilities?: CliCapabilitiesReader;
   /** Which visor Visor runs; tests and the demo pass a fixture instead of looking. */

@@ -485,7 +485,10 @@ const createOwnerShell = (
   );
 
 // Visor's tools for an agent with tools of its own, and the one Antigravity is.
-const createAgentServices = (config: ApplicationOptions['config'], integrations: Integrations) => {
+const createAgentServices = (
+  { config, turnParts }: Pick<ApplicationOptions, 'config' | 'turnParts'>,
+  integrations: Integrations,
+) => {
   const agentMcp = createAgentMcp();
 
   return {
@@ -493,9 +496,10 @@ const createAgentServices = (config: ApplicationOptions['config'], integrations:
     antigravity: createAntigravity({
       agentMcp,
       modesFile: profilePaths(config.database).antigravityModes,
-      origin: config.origin,
+      url: `http://127.0.0.1:${config.port}`,
       capabilities: integrations.cliCapabilities,
       cli: () => cliExecutable(),
+      ...(turnParts ? { parts: turnParts } : {}),
     }),
   };
 };
@@ -537,7 +541,7 @@ const prepareServices = async (
 
   const fast = createFastMode();
   const sendNow = createSendNow(late.harness);
-  const agent = createAgentServices(config, integrations);
+  const agent = createAgentServices(options, integrations);
   const shellTask = createOwnerShell(options, sandbox, late);
 
   const tools = await timeStartupAsync('tools', () =>

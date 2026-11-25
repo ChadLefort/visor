@@ -37,6 +37,9 @@ const update = (sessionId: string, value: Record<string, unknown>) =>
 const prompt = async (id: number, params: { sessionId: string; prompt: { text: string }[] }) => {
   const { sessionId } = params;
 
+  // A turn that never ends, for Stop.
+  if (process.env.FAKE_AGENT_HANG) return;
+
   update(sessionId, {
     sessionUpdate: 'agent_thought_chunk',
     content: { type: 'text', text: 'Thinking.' },

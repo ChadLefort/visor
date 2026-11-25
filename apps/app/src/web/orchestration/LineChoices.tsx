@@ -162,6 +162,7 @@ export const ModelChoiceChips: FC<ModelChoiceProps> = ({
       <ModelPicker
         label={`Model for ${line.title}`}
         context="defaults"
+        unattended
         purpose="For this run"
         models={models}
         hidden={catalog?.hidden}

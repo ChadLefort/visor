@@ -4,7 +4,6 @@ import { readTurn, turnMessages, turnTools, waitingTool } from './messages';
 
 const details = {
   steps: [
-    { type: 'thought', text: 'Thinking' },
     {
       type: 'tool',
       id: 'a',
@@ -25,7 +24,7 @@ const details = {
   ],
 };
 
-it("shows a finished turn's tools and plan as the calls and results a chat reads, without its thoughts", () => {
+it("shows a finished turn's tools and plan as the calls and results a chat reads", () => {
   const messages = turnMessages(details, 'e1:0');
 
   expect(

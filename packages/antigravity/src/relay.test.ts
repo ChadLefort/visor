@@ -41,21 +41,63 @@ it('answers an owner message with a call to the turn, carrying only that message
   expect(JSON.stringify(message)).not.toContain('Visor system prompt');
 });
 
-it('sends the kept conversation only when the saved session no longer matches the owner messages', async () => {
-  const messages = [user('one'), assistant('reply one'), user('edited two')];
+const called = (message: string): Message =>
+  ({
+    role: 'assistant',
+    content: [{ type: 'toolCall', id: 'a', name: 'antigravity', arguments: { message } }],
+  }) as unknown as Message;
 
-  const matching = await request(relay({ historyFingerprint: 'x' }), messages);
-  const [call] = matching.content;
+const argumentsOf = async (send: ReturnType<typeof relay>, messages: Message[]) =>
+  (
+    (await request(send, messages)).content[0] as {
+      arguments: { history: { before: string }; kept?: string };
+    }
+  ).arguments;
 
-  // A saved session that matches the messages before this one needs no history.
-  const { arguments: args } = call as { arguments: { history: { before: string }; kept?: string } };
+it('sends the kept conversation only when the saved session no longer matches what it was sent', async () => {
+  const messages = [user('one'), called('one'), assistant('reply one'), user('edited two')];
+  const { history } = await argumentsOf(relay(undefined), messages);
 
-  const unchanged = await request(relay({ historyFingerprint: args.history.before }), messages);
+  const same = await argumentsOf(relay({ historyFingerprint: history.before }), messages);
+  const edited = await argumentsOf(relay({ historyFingerprint: 'other' }), messages);
 
-  expect((unchanged.content[0] as { arguments: { kept?: string } }).arguments.kept).toBeUndefined();
-  expect(args.kept).toContain('Owner: one');
-  expect(args.kept).toContain('Antigravity: reply one');
-  expect(args.kept).not.toContain('edited two');
+  expect(same.kept).toBeUndefined();
+  expect(edited.kept).toContain('Owner: one');
+  expect(edited.kept).toContain('Antigravity: reply one');
+  expect(edited.kept).not.toContain('edited two');
+});
+
+it("counts only what the turn was sent, not Visor's own context or what another model answered", async () => {
+  const plain = await argumentsOf(relay(undefined), [
+    user('one'),
+    called('one'),
+    assistant('reply'),
+    user('two'),
+  ]);
+
+  const withContext = await argumentsOf(relay(undefined), [
+    user('earlier chat with another model'),
+    assistant('answered by another model'),
+    user('one'),
+    called('one'),
+    assistant('reply'),
+    user('Visor shell context'),
+    user('two'),
+  ]);
+
+  expect(withContext.history.before).toBe(plain.history.before);
+});
+
+it('sends what the owner wrote, without the notes Visor adds to a message', async () => {
+  const message = await request(relay(undefined), [
+    user(
+      'Fix it\n\nVisor did this as the message was sent:\n- [switch] Switched this conversation to antigravity/gemini, so this message gets its answer from that model.',
+    ),
+  ]);
+
+  expect((message.content[0] as { arguments: { message: string } }).arguments.message).toBe(
+    'Fix it',
+  );
 });
 
 it("turns the turn's result into the reply, and an error into a failed one", async () => {

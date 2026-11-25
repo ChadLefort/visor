@@ -9,39 +9,62 @@ import {
   type SimpleStreamOptions,
   type TranscriptContext,
 } from '@earendil-works/pi-ai';
+import { readSendMessage } from '@visor/shared/send-notes';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 
 import type { TurnRequest } from './turn';
 
 /** What the turn tool is asked to run: the request, less what only the chat knows. */
-type TurnArguments = Pick<TurnRequest, 'message' | 'model' | 'history' | 'kept'>;
+type TurnArguments = Pick<TurnRequest, 'message' | 'model' | 'history' | 'kept' | 'images'>;
 
 const KEPT_LIMIT = 32_000;
 
-const textOf = (content: Extract<Message, { content: unknown }>['content']) =>
+type Content = Extract<Message, { content: unknown }>['content'];
+
+const textOf = (content: Content) =>
   typeof content === 'string'
     ? content
     : content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n');
 
-const ownerMessages = (messages: readonly Message[]) =>
-  messages.flatMap((message) => (message.role === 'user' ? [textOf(message.content)] : []));
+const imagesOf = (content: Content) =>
+  typeof content === 'string'
+    ? []
+    : content.flatMap((block) =>
+        block.type === 'image' ? [{ mimeType: block.mimeType, data: block.data }] : [],
+      );
+
+// What the owner wrote, less the notes and file contents Visor adds to a message.
+const ownerText = (content: Content) => readSendMessage(textOf(content)).text;
 
 const fingerprint = (texts: string[]) =>
   createHash('sha256').update(JSON.stringify(texts)).digest('hex');
+
+// The messages earlier calls to the turn carried, which is all Antigravity has been sent: Visor's
+// own context entries, and turns another model answered, never reach its session.
+const sentMessages = (messages: readonly Message[]) =>
+  messages.flatMap((message) =>
+    message.role === 'assistant'
+      ? message.content.flatMap((block) =>
+          block.type === 'toolCall' && block.name === TOOL_NAMES.antigravity
+            ? [String(block.arguments.message ?? '')]
+            : [],
+        )
+      : [],
+  );
 
 // What Antigravity should still know after the owner edited an earlier message: the kept turns only.
 const keptConversation = (messages: readonly Message[]) =>
   messages
     .flatMap((message) => {
-      if (message.role === 'user') return [`Owner: ${textOf(message.content)}`];
+      if (message.role !== 'assistant') return [];
 
-      if (message.role === 'assistant')
-        return [
-          `Antigravity: ${message.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')}`,
-        ];
+      return message.content.flatMap((block) => {
+        if (block.type === 'toolCall' && block.name === TOOL_NAMES.antigravity)
+          return [`Owner: ${String(block.arguments.message ?? '')}`];
 
-      return [];
+        return block.type === 'text' ? [`Antigravity: ${block.text}`] : [];
+      });
     })
     .join('\n\n')
     .slice(-KEPT_LIMIT);
@@ -136,15 +159,19 @@ export const relayRequest =
     if (!options?.sessionId || last?.role !== 'user')
       return fail(model, 'Antigravity only answers a message you send in its chat.');
 
-    const owner = ownerMessages(messages);
-    const before = fingerprint(owner.slice(0, -1));
+    const earlier = messages.slice(0, -1);
+    const message = ownerText(last.content);
+    const images = imagesOf(last.content);
+    const sent = sentMessages(earlier);
+    const before = fingerprint(sent);
     const saved = store.get(options.sessionId);
     const edited = Boolean(saved) && saved?.historyFingerprint !== before;
 
     return callTurn(model, {
-      message: owner.at(-1) ?? '',
+      message,
       model: modelId(model, options),
-      history: { before, after: fingerprint(owner) },
-      ...(edited ? { kept: keptConversation(messages.slice(0, messages.lastIndexOf(last))) } : {}),
+      history: { before, after: fingerprint([...sent, message]) },
+      ...(images.length ? { images } : {}),
+      ...(edited ? { kept: keptConversation(earlier) } : {}),
     });
   };

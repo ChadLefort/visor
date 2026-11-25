@@ -311,6 +311,9 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
     await next();
   });
 
+  // A bridge process reaches it at the loopback address whatever the public origin is, so it has
+  // its own loopback and token checks in place of the Host and Origin ones below.
+  api.route('/', app.agentMcp.routes);
   api.all(LOCAL_LAUNCH_PATH, launch);
   api.all(LOCAL_LAUNCH_COMPLETE_PATH, launch);
 
@@ -322,8 +325,6 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   api.use(gate(requestPolicy.foreignOrigin, config));
 
   api.route('/', createKeyedRoutes(app));
-  // Its own token and loopback checks stand in for the Origin a bridge process doesn't send.
-  api.route('/', app.agentMcp.routes);
   api.use(gate(requestPolicy.crossOrigin, config));
   // A paired frame's cookie reaches only its own routes; the owner's browser opens them by session.
   api.route(

@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./fake-turn": "./src/fake-turn.fixture.ts",
     "./modes": "./src/modes.ts",
     "./provider": "./src/provider.ts",
+    "./relay": "./src/relay.ts",
     "./turn-tool": "./src/turn-tool.ts",
     "./usage": "./src/usage.ts"
   },

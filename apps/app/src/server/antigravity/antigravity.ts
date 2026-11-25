@@ -5,9 +5,9 @@ import {
   type ToolExecutionApi,
 } from '@earendil-works/pi-durable';
 import { offeredModes } from '@visor/antigravity/modes';
-import { createTurnTool, type TurnHost } from '@visor/antigravity/turn-tool';
+import { createTurnTool, type TurnHost, type TurnParts } from '@visor/antigravity/turn-tool';
 import { AGENT_MCP_PATH, AGENT_MCP_TOKEN_ENV, AGENT_MCP_URL_ENV } from '@visor/shared/agent-mcp';
-import { INTERACTIVE_ONLY, type TurnStep } from '@visor/shared/agent-turn';
+import { ANTIGRAVITY, INTERACTIVE_ONLY, type TurnStep } from '@visor/shared/agent-turn';
 import type { CliCapabilities } from '@visor/shared/cli-capabilities';
 import { agentMcpTool } from '@visor/shared/tool-catalog';
 import { hasStages } from '@visor/shared/types';
@@ -23,11 +23,13 @@ type Dependencies = {
   agentMcp: AgentMcp;
   /** Where the modes Antigravity offered are kept, so chats can choose before a session starts. */
   modesFile: string;
-  /** Where the backend answers, which the MCP bridge calls. */
-  origin: string;
+  /** Where this machine reaches the backend, which the MCP bridge calls. */
+  url: string;
   capabilities: () => Promise<CliCapabilities>;
   /** Visor's own CLI, which runs the bridge. */
   cli: () => string;
+  /** What a turn runs on, when it isn't Google's server. */
+  parts?: TurnParts;
 };
 
 const ModesSchema = z.array(z.object({ id: z.string(), name: z.string() }));
@@ -53,7 +55,7 @@ type Mcp = NonNullable<Awaited<ReturnType<TurnHost['mcp']>>>;
 
 // The Visor tools this chat has that an agent with tools of its own gets, run as the turn's nested calls.
 const openVisorTools = async (
-  { agentMcp, origin, capabilities, cli }: Omit<Dependencies, 'modesFile'>,
+  { agentMcp, url, capabilities, cli }: Omit<Dependencies, 'modesFile' | 'parts'>,
   api: ToolExecutionApi,
   context: Context,
   record: (step: TurnStep) => void,
@@ -101,7 +103,7 @@ const openVisorTools = async (
       command: cli(),
       args: ['mcp-bridge'],
       env: [
-        { name: AGENT_MCP_URL_ENV, value: `${origin}${AGENT_MCP_PATH}` },
+        { name: AGENT_MCP_URL_ENV, value: `${url}${AGENT_MCP_PATH}` },
         { name: AGENT_MCP_TOKEN_ENV, value: session.token },
       ],
     },
@@ -114,13 +116,16 @@ const requireChat = async (api: ToolExecutionApi, context: Context) => {
 
   if (owner !== api.conversationId || !item || hasStages(item) || isUnattended(item))
     throw new Error(INTERACTIVE_ONLY);
+
+  if ((await api.agent(context)).model?.provider !== ANTIGRAVITY)
+    throw new Error("This chat isn't on an Antigravity model.");
 };
 
 /**
  * Antigravity as an agent in a chat: its turn tool, the Visor tools it can use over MCP, and the
  * questions it puts to the owner, which wait here for an answer.
  */
-export const createAntigravity = ({ modesFile, ...dependencies }: Dependencies) => {
+export const createAntigravity = ({ modesFile, parts, ...dependencies }: Dependencies) => {
   const waiting = new Map<string, (optionId?: string) => void>();
   const key = (conversationId: string, id: string) => `${conversationId}:${id}`;
 
@@ -170,7 +175,10 @@ export const createAntigravity = ({ modesFile, ...dependencies }: Dependencies) 
   };
 
   return {
-    extension: defineExtension({ name: 'durable.antigravity', tools: [createTurnTool(host)] }),
+    extension: defineExtension({
+      name: 'durable.antigravity',
+      tools: [createTurnTool(host, parts)],
+    }),
     /** The owner's answer to a question Antigravity asked; false when nothing waits on it. */
     answer: (conversationId: string, id: string, optionId?: string) => {
       const settle = waiting.get(key(conversationId, id));

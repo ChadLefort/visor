@@ -20,8 +20,7 @@ import { pickAccessMode } from './modes';
 /** What a turn shows as it happens, in the order Antigravity sends it. */
 export type TurnEvent =
   | { type: 'text'; delta: string }
-  | { type: 'thought'; delta: string }
-  | { type: 'tool'; id: string; title: string; kind: string; status: string; output?: string }
+  | { type: 'tool'; id: string; title: string; kind?: string; status?: string; output?: string }
   | { type: 'plan'; entries: { content: string; status: string }[] };
 
 export type PermissionQuestion = {
@@ -40,6 +39,8 @@ export type TurnRequest = {
   model: string;
   /** The owner's earlier messages before this one, and with it; a saved session continues only when it matches. */
   history: { before: string; after: string };
+  /** What the owner attached, for Antigravity to look at. */
+  images?: { mimeType: string; data: string }[];
   /** The conversation that was kept when the owner edited an earlier message, for a fresh session. */
   kept?: string;
   /** The permission mode the chat chose; the most permissive one on offer when it isn't. */
@@ -93,10 +94,6 @@ const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
   switch (update.sessionUpdate) {
     case 'agent_message_chunk':
       return update.content.type === 'text' ? [{ type: 'text', delta: update.content.text }] : [];
-    case 'agent_thought_chunk':
-      return update.content.type === 'text'
-        ? [{ type: 'thought', delta: update.content.text }]
-        : [];
     case 'tool_call':
     case 'tool_call_update': {
       const output = toolOutput(update.content);
@@ -106,8 +103,8 @@ const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
           type: 'tool',
           id: update.toolCallId,
           title: text(update.title),
-          kind: text(update.kind) || 'other',
-          status: text(update.status) || 'pending',
+          ...(update.kind ? { kind: update.kind } : {}),
+          ...(update.status ? { status: update.status } : {}),
           ...(output ? { output } : {}),
         },
       ];
@@ -182,8 +179,13 @@ export const runTurn = async (
       signal,
     );
 
-    return choice
-      ? { outcome: { outcome: 'selected', optionId: choice } }
+    // Declining is the owner's answer; `cancelled` would end the whole turn, so it's Antigravity's
+    // own reject option when it offers one.
+    const rejected = options.find(({ kind }) => kind === 'reject_once' || kind === 'reject_always');
+    const optionId = choice ?? rejected?.optionId;
+
+    return optionId
+      ? { outcome: { outcome: 'selected', optionId } }
       : { outcome: { outcome: 'cancelled' } };
   };
 
@@ -215,10 +217,26 @@ export const runTurn = async (
 
     await connection.setModel(sessionId, request.model, signal);
 
+    // Saved before the prompt, so a turn that is stopped or fails still continues its session.
+    store.save({
+      piSessionId: request.sessionKey,
+      acpSessionId: sessionId,
+      acpModelId: request.model,
+      cwd: request.cwd,
+      messageCount: 0,
+      historyFingerprint: request.history.after,
+      lastActive: Date.now(),
+    });
+
     const response = await connection.prompt(
       {
         sessionId,
         prompt: [
+          ...(request.images ?? []).map(({ mimeType, data }) => ({
+            type: 'image' as const,
+            mimeType,
+            data,
+          })),
           {
             type: 'text',
             text: promptText({
@@ -230,16 +248,6 @@ export const runTurn = async (
       },
       signal,
     );
-
-    store.save({
-      piSessionId: request.sessionKey,
-      acpSessionId: sessionId,
-      acpModelId: request.model,
-      cwd: request.cwd,
-      messageCount: 0,
-      historyFingerprint: request.history.after,
-      lastActive: Date.now(),
-    });
 
     return { stopReason: response.stopReason };
   } finally {

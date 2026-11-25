@@ -128,6 +128,7 @@ const VoiceModelPicker: FC<VoiceModelPickerProps> = ({
     </span>
     <ModelPicker
       context="defaults"
+      unattended
       purpose={purpose}
       models={models}
       hidden={hidden}

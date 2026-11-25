@@ -1,4 +1,4 @@
-import { permissionOf } from '@visor/shared/agent-access';
+import { PERMISSION_TOOL, permissionOf } from '@visor/shared/agent-access';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
@@ -417,7 +417,9 @@ type TimelineProps = {
 };
 
 const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: TimelineProps) => {
-  const { messages, partial, tools } = snapshot;
+  const { messages, partial } = snapshot;
+  // A question waiting on the owner is asked in the prompt, not drawn as a tool.
+  const tools = snapshot.tools.filter(({ name }) => name !== PERMISSION_TOOL);
   const voiceOn = useConversationVoice(snapshot.ticket)?.on;
   const isNew = useNewMessages(activity);
   const replies = useLiveReplies(activity, partial);

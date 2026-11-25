@@ -23,12 +23,25 @@ import { WORK_FOLDER } from './turn';
 
 const logger = getLogger(['visor', 'antigravity']);
 
-// The package runs its supervisor script with $NODE, which Bun runs as it is.
+// Antigravity runs commands in a chat, so it gets a toolchain's environment, as a chat's shell does,
+// and Google's login and network settings, not the backend's credentials or overrides. The package
+// runs its supervisor script with $NODE, which Bun runs as it is.
+const AGENT_ENVIRONMENT = [
+  /^(PATH|HOME|TMPDIR|LANG|LC_[A-Z]+|USER|LOGNAME|SHELL|TERM|TZ)$/,
+  /^GIT_CONFIG_(GLOBAL|SYSTEM|NOSYSTEM)$/,
+  /^(SSL_CERT_FILE|SSL_CERT_DIR|NIX_SSL_CERT_FILE|GEMINI_HOME|AGY_ACP_BIN|XDG_[A-Z_]+)$/,
+  /^(HTTPS?|ALL|NO)_PROXY$/i,
+];
+
+const agentEnvironment = (env: NodeJS.ProcessEnv = process.env) => ({
+  ...Object.fromEntries(
+    Object.entries(env).filter(([name]) => AGENT_ENVIRONMENT.some((allowed) => allowed.test(name))),
+  ),
+  NODE: process.execPath,
+});
+
 export const connectAntigravity = (options: AntigravityConnectionOptions) =>
-  new AntigravityAcpConnection({
-    ...options,
-    env: { NODE: process.execPath, ...(options.env ?? process.env) },
-  });
+  new AntigravityAcpConnection({ ...options, env: agentEnvironment(options.env ?? process.env) });
 
 // Sign-in, model lists and usage need no chat's folder, and agy leaves files in a session's.
 class WorkFolderConnection extends AntigravityAcpConnection {
@@ -82,6 +95,8 @@ const relay = relayRequest(antigravitySessions, (model, options) =>
 
 export const antigravityProvider: Provider<'antigravity-acp'> = {
   ...provider,
+  // Google lets a personal sign-in run Gemini models here, whatever else its server lists.
+  getModels: () => provider.getModels().filter(({ id }) => id.startsWith('gemini-')),
   auth: {
     ...provider.auth,
     oauth: {

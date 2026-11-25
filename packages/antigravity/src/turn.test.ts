@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { eventually } from '@visor/testing/eventually.fixture';
 import { AntigravityAcpConnection } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
 import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 
@@ -119,7 +120,7 @@ it('takes the chat own mode when Antigravity offers it, and the safest of what i
   });
 });
 
-it('puts what Antigravity asks to the owner and answers with their choice, or cancels when they decline', async () => {
+it('puts what Antigravity asks to the owner and answers with their choice, or its own reject option when they decline', async () => {
   const store = new AcpSessionStore(join(folder, 'sessions.json'));
   const asked: string[] = [];
 
@@ -143,7 +144,7 @@ it('puts what Antigravity asks to the owner and answers with their choice, or ca
   );
 
   expect((await sent()).find(({ answer }) => answer)?.answer).toEqual({
-    outcome: { outcome: 'cancelled' },
+    outcome: { outcome: 'selected', optionId: 'reject' },
   });
 });
 
@@ -196,4 +197,22 @@ it('takes away the skills folder Antigravity leaves in a chat folder, and only w
   await run({ sessionKey: 'chat-2' }, environment({ FAKE_AGENT_STRAY: '1' }), store);
 
   expect(await Bun.file(join(stray, 'SKILL.md')).exists()).toBe(true);
+});
+
+it('keeps the chat session when the turn is stopped, so the next message continues it', async () => {
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+  const stop = new AbortController();
+
+  const turn = runTurn(
+    request(),
+    { onEvent: () => undefined, ask: async () => undefined },
+    stop.signal,
+    { store, connect: connect(environment({ FAKE_AGENT_HANG: '1' })) },
+  );
+
+  await eventually(async () => store.get('chat-1'));
+  stop.abort();
+
+  await expect(turn).rejects.toThrow();
+  expect(store.get('chat-1')).toMatchObject({ historyFingerprint: 'one' });
 });

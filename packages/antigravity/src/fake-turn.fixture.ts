@@ -1,0 +1,38 @@
+import { join } from 'node:path';
+
+import { AntigravityAcpConnection } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
+import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
+
+import { relayRequest } from './relay';
+import type { TurnParts } from './turn-tool';
+
+/**
+ * What a turn runs on in a test: the fake server, a session store in `folder`, and the provider's
+ * stream over that store. `ask` makes the fake server put a question to the owner first.
+ */
+export const createFakeTurn = ({
+  folder,
+  ready = async () => undefined,
+  ask = false,
+}: {
+  folder: string;
+  ready?: TurnParts['ready'];
+  ask?: boolean;
+}) => {
+  const log = join(folder, 'agent.log');
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+
+  const parts: TurnParts = {
+    ready,
+    store,
+    connect: (options) =>
+      new AntigravityAcpConnection({
+        ...options,
+        command: process.execPath,
+        args: [join(import.meta.dir, 'fake-agent.fixture.ts')],
+        env: { ...process.env, FAKE_AGENT_LOG: log, ...(ask ? { FAKE_AGENT_ASK: '1' } : {}) },
+      }),
+  };
+
+  return { parts, log, relay: relayRequest(store, () => 'gemini-fake') };
+};

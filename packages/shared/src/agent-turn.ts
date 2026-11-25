@@ -2,7 +2,7 @@ import * as z from 'zod/mini';
 
 import { PermissionRequestSchema } from './agent-access';
 
-/** Antigravity's own tools, plans and thoughts, as a turn reports them. */
+/** Antigravity's own tools and plans, as a turn reports them. */
 export const TurnStepSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('tool'),
@@ -16,7 +16,6 @@ export const TurnStepSchema = z.discriminatedUnion('type', [
     type: z.literal('plan'),
     entries: z.array(z.object({ content: z.string(), status: z.string() })),
   }),
-  z.object({ type: z.literal('thought'), text: z.string() }),
 ]);
 
 export type TurnStep = z.infer<typeof TurnStepSchema>;

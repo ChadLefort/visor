@@ -24,6 +24,8 @@ type ModelPickerProps = {
   hidden?: ModelOption[];
   selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
   context?: 'conversation' | 'defaults';
+  /** Whether it picks for runs nobody is in, which a model that only answers a chat can't take. */
+  unattended?: boolean;
   /** What a default is for, when it isn't new tasks. */
   purpose?: string;
   /** What it reads with no model selected, when that isn't Pi's default. */
@@ -46,6 +48,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   hidden,
   selected,
   context = 'conversation',
+  unattended = false,
   purpose,
   placeholder,
   label,
@@ -59,9 +62,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   const [open, setOpen] = useState(false);
   const favorites = useModelFavorites(ticketKey, preferences);
 
-  // A default also starts runs nobody is in, which a model that only answers a chat can't take.
-  const offered =
-    context === 'defaults' ? models.filter((model) => !model.interactiveOnly) : models;
+  const offered = unattended ? models.filter((model) => !model.interactiveOnly) : models;
 
   useOfferModelPicker(() => {
     if (isDisabled) return false;
