@@ -11,3 +11,77 @@ index 17654bf8b7bfe4dbad3b015097b90aad4daa9921..55c4d8aa04bbea95774397f279c94a13
  		this.output = Writable.toWeb(child.stdin) as WritableStream<Uint8Array>;
  	}
  
+diff --git a/src/runtime.ts b/src/runtime.ts
+index 10e030b3054f0502ab2cb220f6f293694a45698e..9e6088fecd06717cb8dccf1513e7f3b5b2eaada7 100644
+--- a/src/runtime.ts
++++ b/src/runtime.ts
+@@ -127,6 +127,8 @@ export interface PermissionToolResult {
+ }
+ 
+ export interface AntigravityRuntimeOptions {
++	/** The folder Antigravity's sessions work in, which its server writes files into. Defaults to the process's. */
++	cwd?: string;
+ 	maxBindings?: number;
+ 	idleMs?: number;
+ 	toolActivityMode?: ToolActivityMode;
+@@ -179,6 +181,7 @@ export class AntigravityRuntime {
+ 	private readonly sessionStore: AcpSessionStore | undefined;
+ 	private readonly maxBindings: number;
+ 	private readonly idleMs: number;
++	private readonly cwd: string;
+ 	private readonly metrics = new RuntimeMetrics();
+ 	private permissionMode: PermissionMode;
+ 	private toolActivityMode: ToolActivityMode;
+@@ -197,6 +200,7 @@ export class AntigravityRuntime {
+ 		this.toolActivityMode = options?.toolActivityMode ?? "compact";
+ 		this.sessionStore = sessionStore ?? (this.ensureAgent ? new AcpSessionStore() : undefined);
+ 		this.maxBindings = positiveInt(options?.maxBindings ?? process.env.PI_ANTIGRAVITY_MAX_BINDINGS, DEFAULT_MAX_BINDINGS, 1);
++		this.cwd = options?.cwd ?? process.cwd();
+ 		this.idleMs = positiveInt(options?.idleMs ?? process.env.PI_ANTIGRAVITY_BINDING_IDLE_MS, DEFAULT_BINDING_IDLE_MS, 1);
+ 	}
+ 
+@@ -237,7 +241,7 @@ export class AntigravityRuntime {
+ 		if (this.ensureAgent) await ensureAntigravityAcpReady();
+ 		if (signal?.aborted) throw abortError();
+ 		this.assertEpoch(epoch);
+-		const cwd = process.cwd();
++		const cwd = this.cwd;
+ 		const connection = this.createConnection({ cwd });
+ 		try {
+ 			const initialize = await connection.initialize(signal);
+@@ -288,7 +292,7 @@ export class AntigravityRuntime {
+ 		this.assertEpoch(epoch);
+ 		let sessionId: string | undefined;
+ 		let text = "";
+-		const cwd = process.cwd();
++		const cwd = this.cwd;
+ 		const connection = this.createConnection({
+ 			cwd,
+ 			promptIdleTimeoutMs: QUOTA_TIMEOUT_MS,
+@@ -327,7 +331,7 @@ export class AntigravityRuntime {
+ 		this.assertEpoch(epoch);
+ 		const useManualOAuth = manualInteraction !== undefined && shouldUseHeadlessOAuth();
+ 		const relay = useManualOAuth ? new HeadlessOAuthRelay() : undefined;
+-		const cwd = process.cwd();
++		const cwd = this.cwd;
+ 		const connection = this.createConnection({
+ 			cwd,
+ 			...(relay ? { env: relay.env } : {}),
+@@ -392,7 +396,7 @@ export class AntigravityRuntime {
+ 		const epoch = this.bindingEpoch;
+ 		if (this.ensureAgent) await ensureAntigravityAcpReady(onProgress);
+ 		this.assertEpoch(epoch);
+-		const cwd = process.cwd();
++		const cwd = this.cwd;
+ 		const connection = this.createConnection({ cwd });
+ 		try {
+ 			const initialize = await connection.initialize();
+@@ -871,7 +875,7 @@ export class AntigravityRuntime {
+ 		entryPromise: Promise<Binding>,
+ 		signal?: AbortSignal,
+ 	): Promise<Binding> {
+-		const cwd = process.cwd();
++		const cwd = this.cwd;
+ 		let binding: Binding | undefined;
+ 		let bridge: PiMcpBridge | undefined;
+ 		const epoch = this.bindingEpoch;

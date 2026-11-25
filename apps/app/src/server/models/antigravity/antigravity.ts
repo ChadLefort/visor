@@ -1,3 +1,7 @@
+import { mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import {
   type CredentialStore,
   lazyStream,
@@ -40,6 +44,16 @@ const connect = (options: AntigravityConnectionOptions) =>
     handlers: { ...options.handlers, onPermission: answerPermission },
   });
 
+// Antigravity's server writes skills/system/run-workflow/SKILL.md into the folder each session
+// works in (agy 1.5.2), so its sessions work in a folder of Visor's, never a project or the app.
+const workFolder = () => {
+  const folder = join(tmpdir(), 'visor-antigravity');
+
+  mkdirSync(folder, { recursive: true });
+
+  return folder;
+};
+
 // Antigravity's own prompt offers its built-in tools, and Gemini reaches for its own web search
 // first. Told they're refused, it uses Visor's, which the package names with a pi_ prefix.
 const OWN_TOOLS_NOTE =
@@ -56,7 +70,7 @@ const withToolsNote = ({ messages }: TranscriptContext) =>
 // connection to the package also turns off its own install of the server, so the sign-ins, the
 // streams and the model refreshes do it.
 const { provider, runtime } = createAntigravityProvider(
-  new AntigravityRuntime(connect, 'default', new AcpSessionStore()),
+  new AntigravityRuntime(connect, 'default', new AcpSessionStore(), { cwd: workFolder() }),
 );
 
 const installed = (interaction: ProviderAuthInteraction) =>
