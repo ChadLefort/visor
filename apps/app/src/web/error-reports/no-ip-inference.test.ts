@@ -1,4 +1,3 @@
-/** @vitest-environment happy-dom */
 import { expect, test } from 'bun:test';
 
 import * as Sentry from '@sentry/browser';
