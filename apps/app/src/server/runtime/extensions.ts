@@ -14,6 +14,7 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
+import { type Antigravity } from '@/server/antigravity/antigravity';
 import {
   type ConnectedTabControl,
   createConnectedTabExtension,
@@ -139,6 +140,8 @@ type ExtensionDependencies = {
   fast: FastMode;
   /** Keeps providers with tools of their own out of sandboxed conversations. */
   nativeTools: NativeToolsGate;
+  /** Antigravity as an agent: the turn a chat asks it for. */
+  antigravity: Pick<Antigravity, 'extension'>;
   /** Where refused runs mark their model, and answers clear the mark. */
   modelAvailability: ModelAvailabilityStore;
   scripts: Scripts;
@@ -259,6 +262,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     createGuardExtension(readWorkflows(readSettings)),
     dependencies.fast.extension,
     dependencies.nativeTools.extension,
+    dependencies.antigravity.extension,
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
     createWorkflowExtension(dependencies, startChat),

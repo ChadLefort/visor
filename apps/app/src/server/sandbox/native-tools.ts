@@ -20,7 +20,7 @@ import { OWN_TOOL_PROVIDERS } from '@/server/models/settings/package-providers';
 import { sandboxedConversation } from './tools';
 
 const UNSANDBOXED_ONLY =
-  "This provider's own tools work outside the sandbox, so only conversations without one can use it. Pick another model.";
+  "This provider's own tools work outside the sandbox, so only a conversation without one can use it, and only to answer a message. Pick another model.";
 
 const refusal = (model: Model<Api>): AssistantMessage => ({
   role: 'assistant',
@@ -55,10 +55,11 @@ const STREAMS = new Set(['stream', 'streamSimple']);
 const COMPLETIONS = new Set(['complete', 'completeSimple']);
 
 /**
- * Keeps a sandboxed conversation off the providers whose own tools would run outside the sandbox.
- * Pi Durable sends the same stream options for every conversation, so a hook before each request,
- * and each compaction, records which provider sessions belong to conversations outside the sandbox,
- * and the models refuse a provider like that for any other session, one nothing has recorded too.
+ * Keeps a sandboxed conversation off the providers whose own tools would run outside the sandbox,
+ * and keeps those providers to answering messages. Pi Durable sends the same stream options for
+ * every conversation, so a hook before each generation records which provider sessions belong to
+ * conversations outside the sandbox, and the models refuse a provider like that for any other
+ * request: a compaction, one from a sandboxed conversation, or one nothing has recorded.
  */
 export const createNativeToolsGate = () => {
   const open = new Set<string>();
@@ -74,11 +75,20 @@ export const createNativeToolsGate = () => {
     return undefined;
   };
 
+  // A compaction would send the conversation to the provider as a prompt, which it only takes from its owner.
+  const close = async (api: HookApi, context: Context) => {
+    const session = (await api.snapshot(ProviderDoc, api.conversationId, context))?.sessionId;
+
+    if (session) open.delete(session);
+
+    return undefined;
+  };
+
   const extension = defineExtension({
     name: 'durable.native-tools',
     hooks: [
       hook(GenerationTask, { beforeRequest: (_request, api, context) => record(api, context) }),
-      hook(CompactionTask, { beforeCompact: (_compaction, api, context) => record(api, context) }),
+      hook(CompactionTask, { beforeCompact: (_compaction, api, context) => close(api, context) }),
     ],
   });
 

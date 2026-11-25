@@ -1,3 +1,4 @@
+import { INTERACTIVE_ONLY, interactiveOnly } from '@visor/shared/agent-turn';
 import {
   fallbackNote,
   markFor,
@@ -85,6 +86,16 @@ export const requireRunnable = async (
   return checked.settings;
 };
 
+// A model that only answers an owner in a chat never starts a run of its own.
+const checkUnattended = async (
+  state: ApplicationModelState,
+  marks: readonly ModelMark[],
+  model: AgentSettings,
+): Promise<Checked> =>
+  interactiveOnly(model.provider)
+    ? { ok: false, kind: 'missing', reason: INTERACTIVE_ONLY }
+    : check(state, marks, model);
+
 const checkDefault = async (
   state: ApplicationModelState,
   marks: readonly ModelMark[],
@@ -101,7 +112,7 @@ const checkDefault = async (
   if (!settings)
     return { ok: false, kind: 'missing', reason: missingReason(model?.provider ?? 'Its provider') };
 
-  return check(state, marks, settings);
+  return checkUnattended(state, marks, settings);
 };
 
 type Unavailable = Pick<ModelFallback, 'model' | 'kind' | 'reason'>;
@@ -172,7 +183,7 @@ export const createUnattendedAgent =
     await state.initialize();
 
     const marks = Object.values((await availability.read()).marks);
-    const chosen = model && (await check(state, marks, model));
+    const chosen = model && (await checkUnattended(state, marks, model));
 
     if (chosen?.ok) {
       await availability.ranOnOwn(source.source);

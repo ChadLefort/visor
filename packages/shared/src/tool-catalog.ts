@@ -51,6 +51,8 @@ export const TOOL_CATALOG = {
   return_to_stage: { scope: 'development' },
   link: { scope: 'development' },
   comment: { scope: 'development' },
+  // Antigravity's own turn, which the provider asks for in place of a model's reply.
+  antigravity: { hidden: true, deferred: true },
   ask_question: { label: 'Ask a question', icon: 'question', standalone: true },
   suggest_replies: { hidden: true },
   nothing_to_add: { hidden: true, required: true, deferred: true },
@@ -246,6 +248,34 @@ export const TOOL_NAMES = Object.fromEntries(
 
 export const toolInfo = (name: string): ToolMetadata | undefined =>
   Object.hasOwn(TOOL_CATALOG, name) ? TOOL_CATALOG[name as ToolName] : undefined;
+
+/**
+ * The tools Visor's MCP server hands an agent that brings its own file, shell and code tools: the
+ * rest of Visor's feature tools. Tools that end a run or work on stages stay out. A list of its
+ * own, so pages that never serve MCP don't carry it.
+ */
+const AGENT_MCP_TOOLS: readonly ToolName[] = [
+  'web_search',
+  'web_fetch',
+  'generate_image',
+  'memory',
+  'search_chats',
+  'home_assistant',
+  'google_workspace',
+  'run_script',
+  'cron_list',
+  'cron_save',
+  'cron_run',
+  'cron_delete',
+  'planning_context',
+  'todo_list',
+  'todo_add',
+  'todo_complete',
+  'calendar_list',
+  'calendar_add',
+];
+
+export const agentMcpTool = (name: string) => AGENT_MCP_TOOLS.some((tool) => tool === name);
 
 /**
  * A hidden tool that waits to be loaded is one Visor gives a conversation itself, once it applies,

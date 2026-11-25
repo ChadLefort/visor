@@ -8,6 +8,7 @@ import { mentionInstances } from '@visor/shared/mentions';
 import { type CreateTicket, type Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
+import { createAntigravity } from '@/server/antigravity/antigravity';
 import { moveAppearanceToFile } from '@/server/appearance/appearance';
 import { createArchive } from '@/server/archive/archive';
 import { readArchivedPage } from '@/server/archive/page';
@@ -41,6 +42,7 @@ import { type ChatRemoval, createChatRemoval, createRemovableRuns } from '@/serv
 import { repositoryIdentity } from '@/server/chats/repository-identity';
 import { createChatScopes } from '@/server/chats/scope';
 import { ensureChatPruner, relinkGeneralChats } from '@/server/chats/startup';
+import { cliExecutable } from '@/server/cli/executable';
 import { createCopilotServer } from '@/server/code/lsp/copilot';
 import { createLspSessions } from '@/server/code/lsp/sessions';
 import { createCodeView } from '@/server/code/view';
@@ -97,6 +99,7 @@ import { linkedItems } from '@/server/link/items';
 import { createPairing } from '@/server/link/pairing';
 import type { LinkService } from '@/server/link/service';
 import { localTaskActions } from '@/server/local-tasks/runtime';
+import { createAgentMcp } from '@/server/mcp/agent-mcp';
 import { createMemoryActions } from '@/server/memory/actions';
 import { createMemoryFiles } from '@/server/memory/files';
 import { createMemoryReview } from '@/server/memory/review/runtime';
@@ -467,6 +470,36 @@ const prepareSandbox = (config: ApplicationOptions['config']) => {
   };
 };
 
+// The owner's own shell commands in a chat, which the sandbox holds like the agent's.
+const createOwnerShell = (
+  options: ApplicationOptions,
+  sandbox: ReturnType<typeof prepareSandbox>,
+  late: LateServices,
+) =>
+  createShellTask(
+    late.harness,
+    prepareShellExecution({
+      ...sandbox,
+      prepareWorkspace: prepareWorkspaceExecution(options.workspaceExecutable),
+    }),
+  );
+
+// Visor's tools for an agent with tools of its own, and the one Antigravity is.
+const createAgentServices = (config: ApplicationOptions['config'], integrations: Integrations) => {
+  const agentMcp = createAgentMcp();
+
+  return {
+    agentMcp,
+    antigravity: createAntigravity({
+      agentMcp,
+      modesFile: profilePaths(config.database).antigravityModes,
+      origin: config.origin,
+      capabilities: integrations.cliCapabilities,
+      cli: () => cliExecutable(),
+    }),
+  };
+};
+
 const prepareServices = async (
   options: ApplicationOptions,
   readSettings: ReadSettings,
@@ -504,14 +537,8 @@ const prepareServices = async (
 
   const fast = createFastMode();
   const sendNow = createSendNow(late.harness);
-
-  const shellTask = createShellTask(
-    late.harness,
-    prepareShellExecution({
-      ...sandbox,
-      prepareWorkspace: prepareWorkspaceExecution(options.workspaceExecutable),
-    }),
-  );
+  const agent = createAgentServices(config, integrations);
+  const shellTask = createOwnerShell(options, sandbox, late);
 
   const tools = await timeStartupAsync('tools', () =>
     createToolRegistry(
@@ -525,6 +552,7 @@ const prepareServices = async (
         shellTask,
         sendNow,
         fast,
+        ...agent,
         workspaces: late.workspaces,
         engine: late.engine,
         projectFolders: readProjectFolders(late),
@@ -549,6 +577,7 @@ const prepareServices = async (
     integrations,
     sandbox,
     fast,
+    ...agent,
     sendNow,
     tools,
     promptCache,
@@ -1230,6 +1259,7 @@ const createApplicationActions = (core: ApplicationCore, parts: ApplicationParts
   const chatOptions = ownerChatOptions(core, parts, folderRules);
 
   return {
+    agentMcp: core.agentMcp,
     conversations: {
       ...createConversationActions(core),
       ...parts.views,

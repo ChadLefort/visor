@@ -3,7 +3,7 @@ import { isChat, isIdleChat, stageNameOf } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { FolderGit2, Gauge, GitBranch } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { useInComposerChips } from '@/web/conversation/composer/composer-chips';
 import {
@@ -28,6 +28,9 @@ import '../assets/statusline.css';
 
 const workspaceLabel = (workspace: string) =>
   workspace.split(/[\\/]/).filter(Boolean).at(-1) ?? workspace;
+
+// Only a chat on an agent with permission modes of its own shows it.
+const AccessPicker = lazy(() => import('../model/AccessPicker'));
 
 type Catalog = ReturnType<typeof useModelCatalog>;
 
@@ -194,6 +197,11 @@ const ModelGroup = ({
         if (level !== agent.thinkingLevel) picks.thinking(agent, level);
       }}
     />
+    {agent.model.interactiveOnly && (
+      <Suspense fallback={null}>
+        <AccessPicker ticketKey={ticketKey} isDisabled={disabled} />
+      </Suspense>
+    )}
     {agent.model.fast && (
       <FastToggle
         isSelected={agent.fast}

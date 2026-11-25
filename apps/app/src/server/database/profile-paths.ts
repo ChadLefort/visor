@@ -25,6 +25,8 @@ export const profileFolders = (root: string) => ({
   frameApp: join(root, 'frame-app'),
   copilotServer: join(root, 'copilot-language-server'),
   providerUsage: join(root, 'provider-usage.json'),
+  /** The permission modes Antigravity last offered a chat. */
+  antigravityModes: join(root, 'antigravity-modes.json'),
   ownerPhoto: join(root, 'owner-photo'),
   pushPasses: join(root, 'push-passes'),
   gitAvatars: join(root, 'git-avatars'),

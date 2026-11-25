@@ -42,6 +42,7 @@ import {
 } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
+import { offerTurn } from '@/server/antigravity/access';
 import { isArchived } from '@/server/archive/archive';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
@@ -436,6 +437,8 @@ const createItem = async (
     });
 
     if (agent.fast) (await tx.doc(FastDoc, conversation.id)).on = true;
+
+    await offerTurn(tx, conversation.id, agent.provider);
 
     const item: StoredItem = {
       ...fields,

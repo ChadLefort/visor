@@ -1,14 +1,6 @@
 import { mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
-import {
-  lazyStream,
-  normalizeContext,
-  type Provider,
-  type ProviderAuthInteraction,
-  type TranscriptContext,
-} from '@earendil-works/pi-ai';
+import type { Provider, ProviderAuthInteraction } from '@earendil-works/pi-ai';
 import { getLogger } from '@logtape/logtape';
 import {
   AntigravityAcpConnection,
@@ -18,42 +10,44 @@ import {
   KEYCHAIN_ACCOUNT,
   KEYCHAIN_SERVICE,
 } from 'pi-antigravity-acp-provider/src/acp/credential-storage.ts';
+import { sessionModes } from 'pi-antigravity-acp-provider/src/acp/session-state.ts';
 import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 import { ensureAntigravityAcpReady } from 'pi-antigravity-acp-provider/src/acp/setup.ts';
+import { modelForAcpStream, resolveAcpModelId } from 'pi-antigravity-acp-provider/src/models.ts';
 import { createAntigravityProvider as createPackageProvider } from 'pi-antigravity-acp-provider/src/provider.ts';
 import { AntigravityRuntime } from 'pi-antigravity-acp-provider/src/runtime.ts';
 
-import { answerPermission } from './permissions';
+import { offeredModes } from './modes';
+import { relayRequest } from './relay';
+import { WORK_FOLDER } from './turn';
 
 const logger = getLogger(['visor', 'antigravity']);
 
-// agy 1.5.2 writes skills/system/run-workflow/SKILL.md into each session's folder.
-const WORK_FOLDER = join(tmpdir(), 'visor-antigravity');
+// The package runs its supervisor script with $NODE, which Bun runs as it is.
+export const connectAntigravity = (options: AntigravityConnectionOptions) =>
+  new AntigravityAcpConnection({
+    ...options,
+    env: { NODE: process.execPath, ...(options.env ?? process.env) },
+  });
 
+// Sign-in, model lists and usage need no chat's folder, and agy leaves files in a session's.
 class WorkFolderConnection extends AntigravityAcpConnection {
-  override newSession(...[, ...rest]: Parameters<AntigravityAcpConnection['newSession']>) {
-    return super.newSession(WORK_FOLDER, ...rest);
-  }
+  override async newSession(...[, ...rest]: Parameters<AntigravityAcpConnection['newSession']>) {
+    const session = await super.newSession(WORK_FOLDER, ...rest);
+    const modes = sessionModes(session);
 
-  override loadSession(...[id, , ...rest]: Parameters<AntigravityAcpConnection['loadSession']>) {
-    return super.loadSession(id, WORK_FOLDER, ...rest);
-  }
+    if (modes) offeredModes.set(modes.availableModes.map(({ id, name }) => ({ id, name })));
 
-  override resumeSession(
-    ...[id, , ...rest]: Parameters<AntigravityAcpConnection['resumeSession']>
-  ) {
-    return super.resumeSession(id, WORK_FOLDER, ...rest);
+    return session;
   }
 }
 
-// The package runs its supervisor script with $NODE, which Bun runs as it is.
-const connect = (options: AntigravityConnectionOptions) => {
+const connectInWorkFolder = (options: AntigravityConnectionOptions) => {
   mkdirSync(WORK_FOLDER, { recursive: true, mode: 0o700 });
 
   return new WorkFolderConnection({
     ...options,
     env: { NODE: process.execPath, ...(options.env ?? process.env) },
-    handlers: { ...options.handlers, onPermission: answerPermission },
   });
 };
 
@@ -61,19 +55,13 @@ const connect = (options: AntigravityConnectionOptions) => {
 // browser isn't beside the backend; an owner's own setting wins.
 process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
 
-// Gemini reaches for Antigravity's own web search first unless told it's refused.
-const OWN_TOOLS_NOTE =
-  "Your own built-in tools are turned off here, and every request to use one is refused. Do all your work with the tools whose names start with pi_: they are this app's, including its web search and web fetch when they're listed.";
+/** The sessions Antigravity keeps for each chat. */
+export const antigravitySessions = new AcpSessionStore();
 
-const withToolsNote = ({ messages }: TranscriptContext) =>
-  normalizeContext({
-    messages: [...messages, { role: 'system', content: OWN_TOOLS_NOTE, timestamp: 0 }],
-  });
-
-// Passing a connection turns off the package's own server install, so sign-in, streams and model
+// Passing a connection turns off the package's own server install, so sign-in and model
 // refreshes install it below.
 const { provider, runtime } = createPackageProvider(
-  new AntigravityRuntime(connect, 'default', new AcpSessionStore(), { toolActivityMode: 'off' }),
+  new AntigravityRuntime(connectInWorkFolder, 'default', antigravitySessions),
 );
 
 export const antigravityRuntime = runtime;
@@ -87,6 +75,10 @@ if (!oauth || !apiKey?.login)
   throw new Error('The Antigravity provider no longer signs in by account and by key.');
 
 const loginWithKey = apiKey.login;
+
+const relay = relayRequest(antigravitySessions, (model, options) =>
+  resolveAcpModelId(modelForAcpStream(model, provider.getModels()), options?.reasoning),
+);
 
 export const antigravityProvider: Provider<'antigravity-acp'> = {
   ...provider,
@@ -109,28 +101,8 @@ export const antigravityProvider: Provider<'antigravity-acp'> = {
       },
     },
   },
-  stream: (model, context, options) =>
-    lazyStream(
-      model,
-      async () => {
-        await ensureAntigravityAcpReady();
-
-        return provider.stream(model, withToolsNote(context), options);
-      },
-      undefined,
-      options?.signal,
-    ),
-  streamSimple: (model, context, options) =>
-    lazyStream(
-      model,
-      async () => {
-        await ensureAntigravityAcpReady();
-
-        return provider.streamSimple(model, withToolsNote(context), options);
-      },
-      undefined,
-      options?.signal,
-    ),
+  stream: relay,
+  streamSimple: relay,
   refreshModels: async (context) => {
     if (context.allowNetwork && context.credential)
       await ensureAntigravityAcpReady().catch((error: unknown) => {

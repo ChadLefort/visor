@@ -5,6 +5,7 @@ import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { type AgentSettings, type ModelChoice, modelReference } from '@visor/shared/types';
 
+import { offerTurn } from '@/server/antigravity/access';
 import { modelOption } from '@/server/models/agent';
 import { FastDoc } from '@/server/models/fast-mode';
 import { requireItem } from '@/server/workflow/documents';
@@ -102,6 +103,8 @@ export const updateTicketAgentSettings = async (
         model: { provider: settings.provider, modelId: settings.modelId },
         thinkingLevel: settings.thinkingLevel,
       });
+
+      await offerTurn(tx, conversation.id, settings.provider);
 
       const mode = await tx.doc(FastDoc, conversation.id);
 

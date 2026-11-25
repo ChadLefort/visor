@@ -40,6 +40,9 @@
     "return_to_stage": {},
     "link": {},
     "comment": {},
+    "antigravity": {
+      "hidden": true
+    },
     "ask_question": {
       "label": "Ask a question",
       "icon": "question",

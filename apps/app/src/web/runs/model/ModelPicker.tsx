@@ -59,6 +59,10 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   const [open, setOpen] = useState(false);
   const favorites = useModelFavorites(ticketKey, preferences);
 
+  // A default also starts runs nobody is in, which a model that only answers a chat can't take.
+  const offered =
+    context === 'defaults' ? models.filter((model) => !model.interactiveOnly) : models;
+
   useOfferModelPicker(() => {
     if (isDisabled) return false;
 
@@ -92,7 +96,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
           isDisabled={isDisabled}
         />
         <ModelPickerPopover
-          models={models}
+          models={offered}
           hidden={hidden}
           selected={selected}
           placeholder={placeholder}

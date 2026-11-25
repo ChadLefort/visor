@@ -322,6 +322,8 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   api.use(gate(requestPolicy.foreignOrigin, config));
 
   api.route('/', createKeyedRoutes(app));
+  // Its own token and loopback checks stand in for the Origin a bridge process doesn't send.
+  api.route('/', app.agentMcp.routes);
   api.use(gate(requestPolicy.crossOrigin, config));
   // A paired frame's cookie reaches only its own routes; the owner's browser opens them by session.
   api.route(

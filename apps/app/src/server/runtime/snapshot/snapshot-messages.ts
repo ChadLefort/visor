@@ -2,6 +2,7 @@ import type { EntryRecord } from '@earendil-works/pi-durable';
 import { ImageAttachmentSchema } from '@visor/shared/images/attachments';
 import { readSendMessage } from '@visor/shared/send-notes';
 import type { ShellCommand } from '@visor/shared/shell-command';
+import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import {
   CouncilReportSchema,
   LinkedWaitingSchema,
@@ -12,6 +13,7 @@ import {
 } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
+import { turnMessages } from '@/server/antigravity/messages';
 import { TICKET_CONTEXT_ENTRY } from '@/server/chats/links';
 import { SHELL_CONTEXT_ENTRY, SHELL_ENTRY } from '@/server/conversation-shell/documents';
 import { COUNCIL_REPORT_ENTRY } from '@/server/council/documents';
@@ -25,6 +27,9 @@ const assistantMessages = (message: Extract<ModelMessage, { role: 'assistant' }>
   message.content.flatMap((block, index): Message[] => {
     if (block.type === 'text')
       return [{ id: `${id}:${index}`, role: 'assistant', text: block.text }];
+
+    // The turn's own steps stand in for this call, from its result.
+    if (block.type === 'toolCall' && block.name === TOOL_NAMES.antigravity) return [];
 
     if (block.type === 'toolCall')
       return [
@@ -164,6 +169,9 @@ const modelMessages = (message: ModelMessage, id: string, entry: EntryRecord): M
   if (message.role === 'system') return [];
 
   if (message.role === 'assistant') return assistantMessages(message, id);
+
+  if (message.role === 'toolResult' && message.toolName === TOOL_NAMES.antigravity)
+    return turnMessages(message.details, id);
 
   const raw = messageText(message);
   const text = message.role === 'user' && origin?.source === 'agent' ? reportBody(raw) : raw;

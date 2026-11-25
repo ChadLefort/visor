@@ -57,6 +57,9 @@ const openApp = async (
   const models = createModels();
 
   models.setProvider(faux.provider);
+  models.setProvider(
+    fauxProvider({ provider: 'antigravity', models: [{ id: 'gemini', name: 'Gemini' }] }).provider,
+  );
 
   const app = await openFixtureApplication({
     config: {
@@ -169,6 +172,23 @@ test("a refused run marks its model, and the cron's next run falls back once, te
   // The same fallback on the next run is old news.
   await runNow(app, cron.id);
   expect(watch(await app.dashboard(), new Set())).toEqual([]);
+});
+
+test('a cron set to a model that only answers a chat runs on the default instead, and says so', async () => {
+  const { app } = await openApp();
+
+  const cron = await createCron(app, {
+    provider: 'antigravity',
+    modelId: 'gemini',
+    thinkingLevel: 'off',
+  });
+
+  const run = await runNow(app, cron.id);
+
+  expect(run.status).toBe('started');
+  expect(chatOf(await app.dashboard(), run.chat)?.description).toStartWith(
+    "Ran on Fixture because Gemini is unavailable: Antigravity only answers in a chat you're in",
+  );
 });
 
 test('a model missing from the catalog falls back without a mark, since the catalog knows', async () => {

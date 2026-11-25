@@ -10,9 +10,15 @@ export const CLI_CAPABILITIES_VERSION = 1;
 /**
  * What a visor CLI can do for Visor. `workspaces` is the managed protocol, `deploy` answers
  * `deploy-json`, `environment-check` checks a repository's env files and `phone` serves a client
- * to a phone.
+ * to a phone. `mcp-bridge` relays an agent's MCP calls to Visor's own tools.
  */
-export const CLI_CAPABILITIES = ['workspaces', 'deploy', 'environment-check', 'phone'] as const;
+export const CLI_CAPABILITIES = [
+  'workspaces',
+  'deploy',
+  'environment-check',
+  'phone',
+  'mcp-bridge',
+] as const;
 
 export type CliCapability = (typeof CLI_CAPABILITIES)[number];
 

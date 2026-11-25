@@ -1,4 +1,5 @@
 import type { ConversationId } from '@earendil-works/pi-durable';
+import { AccessInputSchema, PermissionAnswerSchema } from '@visor/shared/agent-turn';
 import {
   AgentMessageSchema,
   CompactInputSchema,
@@ -313,6 +314,29 @@ const createWorkflowRoutes = (app: Conversations) =>
     })
     .post(`${TICKET}/code-comment`, parsedBody(parseCommentChange), async (c) =>
       c.json(await app.conversations.codeComment(c.req.param('key'), c.req.valid('json'))),
+    )
+    .post(
+      `${TICKET}/permission`,
+      jsonBody(PermissionAnswerSchema, { message: 'Answer the question that is waiting.' }),
+      async (c) =>
+        c.json({
+          answered: await app.conversations.answerPermission(
+            c.req.param('key'),
+            c.req.valid('json'),
+          ),
+        }),
+    )
+    .get(`${TICKET}/access`, async (c) =>
+      c.json((await app.conversations.access(c.req.param('key'))) ?? null),
+    )
+    .post(
+      `${TICKET}/access`,
+      jsonBody(AccessInputSchema, { message: 'Choose one of the permission modes offered.' }),
+      async (c) => {
+        await app.conversations.setAccess(c.req.param('key'), c.req.valid('json').mode);
+
+        return c.json(ok);
+      },
     )
     .post(
       `${TICKET}/mode`,

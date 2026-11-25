@@ -1,0 +1,250 @@
+import { mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import type {
+  McpServer,
+  RequestPermissionRequest,
+  RequestPermissionResponse,
+  SessionNotification,
+} from '@agentclientprotocol/sdk/unstable';
+import {
+  AntigravityAcpConnection,
+  type AntigravityConnectionOptions,
+} from 'pi-antigravity-acp-provider/src/acp/connection.ts';
+import { sessionModes } from 'pi-antigravity-acp-provider/src/acp/session-state.ts';
+import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
+
+import { pickAccessMode } from './modes';
+
+/** What a turn shows as it happens, in the order Antigravity sends it. */
+export type TurnEvent =
+  | { type: 'text'; delta: string }
+  | { type: 'thought'; delta: string }
+  | { type: 'tool'; id: string; title: string; kind: string; status: string; output?: string }
+  | { type: 'plan'; entries: { content: string; status: string }[] };
+
+export type PermissionQuestion = {
+  title: string;
+  options: { id: string; label: string }[];
+};
+
+export type TurnRequest = {
+  /** The chat's Pi session, which its saved Antigravity session is kept under. */
+  sessionKey: string;
+  /** The folder Antigravity works in: the chat's own. */
+  cwd: string;
+  /** What the owner just sent, and nothing Visor wrote. */
+  message: string;
+  /** The Antigravity model, including its thinking level. */
+  model: string;
+  /** The owner's earlier messages before this one, and with it; a saved session continues only when it matches. */
+  history: { before: string; after: string };
+  /** The conversation that was kept when the owner edited an earlier message, for a fresh session. */
+  kept?: string;
+  /** The permission mode the chat chose; the most permissive one on offer when it isn't. */
+  access?: string;
+  mcp?: McpServer;
+};
+
+export type TurnHandlers = {
+  onEvent: (event: TurnEvent) => void;
+  /** Where a permission request goes: to the owner, who answers with an option or declines. */
+  ask: (question: PermissionQuestion, signal: AbortSignal) => Promise<string | undefined>;
+  /** The modes the session offered, for the chat's choices. */
+  onModes?: (modes: { id: string; name: string }[]) => void;
+};
+
+export type TurnConnect = (options: AntigravityConnectionOptions) => AntigravityAcpConnection;
+
+// agy 1.5.2 writes skills/system/run-workflow/SKILL.md into a session's folder.
+const STRAY_SKILLS = ['skills', 'system', 'run-workflow'];
+
+export const WORK_FOLDER = join(tmpdir(), 'visor-antigravity');
+
+export const ensureWorkFolder = () => {
+  mkdirSync(WORK_FOLDER, { recursive: true, mode: 0o700 });
+
+  return WORK_FOLDER;
+};
+
+const strayFolder = (cwd: string) => join(cwd, ...STRAY_SKILLS);
+
+const KEPT_HEADING =
+  'The earlier conversation, kept after an earlier message was edited. It is background; answer the message after the line.';
+
+const promptText = ({ message, kept }: Pick<TurnRequest, 'message' | 'kept'>) =>
+  kept ? `${KEPT_HEADING}\n\n${kept}\n\n---\n\n${message}` : message;
+
+const text = (value: unknown) => (typeof value === 'string' ? value : '');
+
+const toolOutput = (content: unknown) =>
+  Array.isArray(content)
+    ? content
+        .flatMap((item: unknown) => {
+          const block = (item as { content?: { type?: string; text?: string } } | null)?.content;
+
+          return block?.type === 'text' ? [text(block.text)] : [];
+        })
+        .join('\n')
+    : undefined;
+
+const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
+  switch (update.sessionUpdate) {
+    case 'agent_message_chunk':
+      return update.content.type === 'text' ? [{ type: 'text', delta: update.content.text }] : [];
+    case 'agent_thought_chunk':
+      return update.content.type === 'text'
+        ? [{ type: 'thought', delta: update.content.text }]
+        : [];
+    case 'tool_call':
+    case 'tool_call_update': {
+      const output = toolOutput(update.content);
+
+      return [
+        {
+          type: 'tool',
+          id: update.toolCallId,
+          title: text(update.title),
+          kind: text(update.kind) || 'other',
+          status: text(update.status) || 'pending',
+          ...(output ? { output } : {}),
+        },
+      ];
+    }
+    case 'plan':
+      return [
+        {
+          type: 'plan',
+          entries: update.entries.map(({ content, status }) => ({ content, status })),
+        },
+      ];
+    default:
+      return [];
+  }
+};
+
+// The chat's saved session when it still matches the owner's messages, else a new one. An edited
+// earlier message leaves a saved session that no longer matches, and the kept conversation goes
+// to the fresh one.
+const openSession = async (
+  connection: AntigravityAcpConnection,
+  request: TurnRequest,
+  store: AcpSessionStore,
+  signal: AbortSignal,
+) => {
+  const initialize = await connection.initialize(signal);
+  const mcpServers = request.mcp ? [request.mcp] : [];
+  const saved = store.get(request.sessionKey);
+
+  const continues =
+    saved?.cwd === request.cwd && saved.historyFingerprint === request.history.before;
+
+  let sessionId: string | undefined;
+
+  if (saved && continues) {
+    const resume = initialize.agentCapabilities?.sessionCapabilities?.resume
+      ? () => connection.resumeSession(saved.acpSessionId, request.cwd, mcpServers, signal)
+      : () => connection.loadSession(saved.acpSessionId, request.cwd, mcpServers, signal);
+
+    sessionId = await resume().then(
+      () => saved.acpSessionId,
+      // agy may no longer have the session; a new one starts without the kept history.
+      () => undefined,
+    );
+  }
+
+  sessionId ??= (await connection.newSession(request.cwd, signal, mcpServers)).sessionId;
+
+  return { sessionId, edited: Boolean(saved) && !continues };
+};
+
+/**
+ * One owner message to Antigravity: its saved session for the chat, or a new one, with the Visor
+ * tools as an MCP server. Antigravity runs its own tools in the chat's folder, and whatever it asks
+ * the owner goes through `ask`. A process lives only for the turn; agy keeps the session on disk.
+ */
+export const runTurn = async (
+  request: TurnRequest,
+  handlers: TurnHandlers,
+  signal: AbortSignal,
+  { store, connect }: { store: AcpSessionStore; connect: TurnConnect },
+) => {
+  const permission = async ({
+    toolCall,
+    options,
+  }: RequestPermissionRequest): Promise<RequestPermissionResponse> => {
+    const choice = await handlers.ask(
+      {
+        title: toolCall.title ?? 'Antigravity asks',
+        options: options.map(({ optionId, name }) => ({ id: optionId, label: name })),
+      },
+      signal,
+    );
+
+    return choice
+      ? { outcome: { outcome: 'selected', optionId: choice } }
+      : { outcome: { outcome: 'cancelled' } };
+  };
+
+  const connection = connect({
+    cwd: request.cwd,
+    handlers: {
+      onUpdate: (notification) => {
+        for (const event of eventsOf(notification)) handlers.onEvent(event);
+      },
+      onPermission: permission,
+    },
+  });
+
+  const stray = strayFolder(request.cwd);
+  const hadStray = await Bun.file(join(stray, 'SKILL.md')).exists();
+
+  try {
+    const { sessionId, edited } = await openSession(connection, request, store, signal);
+
+    const modes = sessionModes(connection.getSessionState(sessionId));
+
+    if (modes) {
+      handlers.onModes?.(modes.availableModes.map(({ id, name }) => ({ id, name })));
+
+      const mode = pickAccessMode(modes.availableModes, request.access);
+
+      if (mode && mode !== modes.currentModeId) await connection.setMode(sessionId, mode, signal);
+    }
+
+    await connection.setModel(sessionId, request.model, signal);
+
+    const response = await connection.prompt(
+      {
+        sessionId,
+        prompt: [
+          {
+            type: 'text',
+            text: promptText({
+              message: request.message,
+              ...(edited && request.kept ? { kept: request.kept } : {}),
+            }),
+          },
+        ],
+      },
+      signal,
+    );
+
+    store.save({
+      piSessionId: request.sessionKey,
+      acpSessionId: sessionId,
+      acpModelId: request.model,
+      cwd: request.cwd,
+      messageCount: 0,
+      historyFingerprint: request.history.after,
+      lastActive: Date.now(),
+    });
+
+    return { stopReason: response.stopReason };
+  } finally {
+    await connection.close();
+
+    if (!hadStray) rmSync(stray, { recursive: true, force: true });
+  }
+};

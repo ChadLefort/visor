@@ -68,12 +68,13 @@ test('a conversation outside the sandbox can use a provider with tools of its ow
   ).toBe('completed');
 });
 
-test('a sandboxed conversation, a compaction of one, and a session nothing has recorded are turned away', async () => {
+test('a sandboxed conversation, a compaction, and a session nothing has recorded are turned away', async () => {
   const gate = createNativeToolsGate();
   const guarded = gate.models(models);
 
   await request(gate, 'generation', 'walled', true);
-  await request(gate, 'compaction', 'walled-too', true);
+  await request(gate, 'generation', 'walled-too', false);
+  await request(gate, 'compaction', 'walled-too', false);
 
   for (const sessionId of ['walled', 'walled-too', 'unknown', undefined]) {
     const stream = guarded.streamSimple(antigravity, { messages: [] }, { sessionId });

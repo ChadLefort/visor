@@ -1,3 +1,4 @@
+import { permissionOf } from '@visor/shared/agent-access';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
@@ -49,6 +50,7 @@ import { MessageItem } from './messages/MessageItem';
 import { loadYaml } from './messages/skill-presentation';
 import { useLiveReplies } from './messages/useLiveReplies';
 import { conversationOutline, OUTLINE_ANCHOR } from './outline';
+import { PermissionPrompt } from './PermissionPrompt';
 import {
   conversationMessages,
   openQuestion,
@@ -553,6 +555,34 @@ const PendingMessages = ({ pending, agents, action, withdraw }: PendingMessagesP
   );
 };
 
+// What the chat's agent waits on takes the composer's place: a question of Visor's, or its own.
+const AgentPrompts = ({
+  snapshot,
+  question,
+}: {
+  snapshot: ConversationSnapshot;
+  question: ReturnType<typeof openQuestion>;
+}) => {
+  const { ticket } = snapshot;
+  const permission = permissionOf(snapshot.tools);
+  const statusline = <RunStatusline ticket={ticket} agent={snapshot.agent} />;
+
+  if (question)
+    return (
+      <QuestionPrompt key={question.id} ticketKey={ticket.key} question={question}>
+        {statusline}
+      </QuestionPrompt>
+    );
+
+  return (
+    permission && (
+      <PermissionPrompt key={permission.id} ticketKey={ticket.key} permission={permission}>
+        {statusline}
+      </PermissionPrompt>
+    )
+  );
+};
+
 type ConversationBottomProps = {
   snapshot: ConversationSnapshot;
   activity: Activity;
@@ -572,6 +602,7 @@ const ConversationBottom = ({
 }: ConversationBottomProps) => {
   const { ticket, pending } = snapshot;
   const question = openQuestion(activity);
+  const asking = Boolean(question ?? permissionOf(snapshot.tools));
   // Here rather than in the list, which leaves once it empties: a cancel that lost the race to Visor
   // still says so.
   const pendingAction = useTicketAction(ticket.key, { toastFailures: true });
@@ -618,13 +649,9 @@ const ConversationBottom = ({
         asking={Boolean(question)}
         draft={draft}
       />
-      {question && (
-        <QuestionPrompt key={question.id} ticketKey={ticket.key} question={question}>
-          <RunStatusline ticket={ticket} agent={snapshot.agent} />
-        </QuestionPrompt>
-      )}
+      <AgentPrompts snapshot={snapshot} question={question} />
       {/* Hidden rather than unmounted while Visor asks, so the draft and its attachments stay. */}
-      <div hidden={Boolean(question)}>
+      <div hidden={asking}>
         <Composer
           ticket={ticket}
           agent={snapshot.agent}
@@ -633,7 +660,7 @@ const ConversationBottom = ({
           onScroll={onScroll}
           onNewChat={onNewChat}
         >
-          {!question && <RunStatusline ticket={ticket} agent={snapshot.agent} />}
+          {!asking && <RunStatusline ticket={ticket} agent={snapshot.agent} />}
         </Composer>
       </div>
     </div>
