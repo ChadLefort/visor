@@ -4,6 +4,7 @@ import { PermissionsSection } from '@/web/settings/permissions/PermissionsSectio
 
 import { CapabilitySettings } from './CapabilitySettings';
 import { EditorSettings } from './editor/EditorSettings';
+import { ErrorReportSettings } from './ErrorReportSettings';
 import { GeneralSettings } from './GeneralSettings';
 import { OrchestratorSettings } from './OrchestratorSettings';
 import { PortSettings } from './PortSettings';
@@ -32,6 +33,7 @@ export const AdvancedSettings: FC<SectionProps> = (props) => (
     <GeneralSettings {...props} />
     <PortSettings {...props} />
     <OrchestratorSettings {...props} />
+    <ErrorReportSettings {...props} />
   </>
 );
 

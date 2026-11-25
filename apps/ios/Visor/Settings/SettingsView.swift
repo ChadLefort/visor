@@ -156,6 +156,11 @@ struct SettingsView: View {
         CustomizeHomeView()
       },
       SettingsRow("Navigation", "dock.rectangle", tint: Palette.purple) { NavigationSettingsView() },
+      SettingsRow(
+        "Error reports", "ladybug", tint: Palette.red, terms: ["Sentry", "crash", "privacy", "DO_NOT_TRACK"]
+      ) {
+        ErrorReportsView(store: store)
+      },
       SettingsRow("Persona", "person.text.rectangle", tint: Palette.cyan) { PersonaView() },
       SettingsRow("Heartbeat", "waveform.path.ecg", tint: Palette.red, terms: ["Watch", "Recent checks"]) {
         HeartbeatSettingsView()

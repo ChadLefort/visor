@@ -9,6 +9,8 @@ import {
 } from '@logtape/logtape';
 
 import { memoPromise } from '@/server/cache/promises';
+import { errorReportSink } from '@/server/error-reports/log-sink';
+import { errorReporter } from '@/server/error-reports/reporter';
 
 import { redactedConsoleSink } from './redaction';
 
@@ -35,15 +37,18 @@ export const loggingConfig = ({
   env = process.env,
   terminal = Boolean(process.stdout.isTTY),
   output,
-}: LoggingOptions = {}): Config<'console', never> => {
+}: LoggingOptions = {}): Config<'console' | 'reports', never> => {
   const formatter = terminal
     ? getAnsiColorFormatter({ timestamp: 'time', value: 'bare' })
     : getTextFormatter({ timestamp: 'date-time-timezone', value: 'bare' });
 
   return {
-    sinks: { console: redactedConsoleSink(formatter, output) },
+    sinks: {
+      console: redactedConsoleSink(formatter, output),
+      reports: errorReportSink(errorReporter),
+    },
     loggers: [
-      { category: ['visor'], sinks: ['console'], lowestLevel: lowestLevel(env) },
+      { category: ['visor'], sinks: ['console', 'reports'], lowestLevel: lowestLevel(env) },
       { category: ['logtape', 'meta'], sinks: ['console'], lowestLevel: 'warning' },
     ],
   };

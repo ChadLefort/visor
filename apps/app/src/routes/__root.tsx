@@ -24,6 +24,7 @@ import { CommandPalette } from '@/web/commands/CommandPalette';
 import { PhoneHostContext, PhoneHostSearchSchema, usePhoneHost } from '@/web/commands/phone-host';
 import { useDesktopFrame, useDesktopMenu } from '@/web/commands/useDesktopMenu';
 import { BulkActions } from '@/web/conversation-actions/BulkActions';
+import { ErrorReportsGate } from '@/web/error-reports/ErrorReportsGate';
 import { InstanceFrame } from '@/web/instances/InstanceFrame';
 import { InstanceLinks } from '@/web/instances/InstanceLinks';
 import { useFrameInsets } from '@/web/instances/useFrameInsets';
@@ -92,6 +93,7 @@ const RootPage = () => {
         <TooltipInset value={tooltipInset}>
           <QueryClientProvider client={queryClient}>
             <ExtensionReceiver />
+            <ErrorReportsGate />
             <ContextMenuProvider desktop={desktop}>
               {/* At the root so Settings, outside the workspace, walks history the same way. */}
               <DesktopHistory />

@@ -18,6 +18,7 @@ import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { COMMIT_IN_TEXT } from '@visor/shared/commit-ids';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
+import { MAX_MESSAGE, MESSAGE_RULES } from '@visor/shared/error-report-scrub';
 import { GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
@@ -176,6 +177,14 @@ const heartbeat = () => ({
   defaults: HEARTBEAT_DEFAULTS,
 });
 
+const errorReportScrub = () => ({
+  max: MAX_MESSAGE,
+  rules: MESSAGE_RULES.map((rule) => ({
+    pattern: pattern(rule.pattern),
+    replacement: rule.replacement,
+  })),
+});
+
 const tools = () =>
   Object.fromEntries(
     Object.entries(TOOL_CATALOG).map(([name, info]) => [
@@ -259,6 +268,7 @@ export const iosContract = () =>
       instanceIcons: INSTANCE_ICONS,
       notifications: { actions: APNS_ACTIONS, categories: APNS_CATEGORIES },
       savedImage: pattern(SAVED_IMAGE),
+      errorReportScrub: errorReportScrub(),
     },
     null,
     2,

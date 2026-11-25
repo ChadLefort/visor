@@ -1,10 +1,10 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import { FRAME_LIMITS, type FrameChat } from '@visor/shared/frame';
 import type { LinkMember } from '@visor/shared/link';
+import { maskSecrets } from '@visor/shared/secret-text';
 import type { Message, Ticket } from '@visor/shared/types';
 
 import { clip } from '@/server/chats/text';
-import { redactSecrets } from '@/server/logging/redaction';
 
 import { badgeOf } from './badge';
 import { frameChat } from './today';
@@ -31,7 +31,7 @@ const withoutOpenLink = (text: string, instance: string) => {
   return link?.[1]?.startsWith(`${instance}/chat/`) ? text.slice(0, link.index) : text;
 };
 
-const shown = (text: string) => clip(redactSecrets(text).trim(), FRAME_LIMITS.chatText);
+const shown = (text: string) => clip(maskSecrets(text).trim(), FRAME_LIMITS.chatText);
 
 const frameMessage = (message: Message, members: readonly LinkMember[]) => {
   const id = clip(message.id, 200);

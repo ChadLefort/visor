@@ -58,6 +58,7 @@ const SCOPES = {
   sidebarOrder: 'portable',
   homeCards: 'portable',
   sidebarOff: 'portable',
+  errorReports: 'local',
 } as const satisfies Record<SettingId, 'portable' | 'local'>;
 
 export const isLocalSetting = (key: string) =>

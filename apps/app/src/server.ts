@@ -69,7 +69,12 @@ const respond = async (request: Request, options: EntryOptions) => {
     handler.fetch(request, { ...options, context: { ...options?.context, nonce } }),
   );
 
-  const headers = pageHeaders(response.headers, nonce, await framingInstances(response.headers));
+  const headers = pageHeaders(
+    response.headers,
+    nonce,
+    await framingInstances(response.headers),
+    (await getRuntime()).app.errorReports.origin,
+  );
 
   return new Response(response.body, {
     status: response.status,

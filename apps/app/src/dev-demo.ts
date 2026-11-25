@@ -63,7 +63,14 @@ try {
   // The calendar, todos and reminders are seeded around it, so end-to-end runs pass a fixed one.
   const startedAt = options.now ?? Date.now();
 
+  // The owner's `VISOR_` variables go, but a run that tries error reports against a Sentry project
+  // of its own names its addresses this way.
+  const sentry = Object.entries(process.env).filter(([name]) =>
+    name.startsWith('VISOR_SENTRY_DSN_'),
+  );
+
   forgetOwnerEnvironment(process.env);
+  Object.assign(process.env, Object.fromEntries(sentry));
 
   Object.assign(process.env, {
     HOME: home,

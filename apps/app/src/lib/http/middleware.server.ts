@@ -61,6 +61,8 @@ export const failure: ErrorHandler = (error, c) => {
       route: c.req.routePath,
       kind: [error.name, code, syscall].filter((part) => typeof part === 'string').join(' '),
       frames,
+      // Not in the message, which can hold query parameters; only error reports read it.
+      error,
     });
   }
 

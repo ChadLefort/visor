@@ -13,6 +13,7 @@ struct VisorApp: App {
     Fonts.styleTitles()
     Chrome.styleSegments()
     VisorIntents.handler = IntentHandler()
+    ErrorReporting.resume()
   }
 
   var body: some Scene {
@@ -21,14 +22,19 @@ struct VisorApp: App {
         .environment(app)
         .tint(Palette.accent)
         .onChange(of: scenePhase) { _, phase in
-          if phase == .active { app.wake() }
+          if phase == .active {
+            app.wake()
+            Task { await ErrorReporting.ask(app.client) }
+          }
         }
         .task(id: app.signedOut) {
-          guard !app.signedOut else { return }
+          guard !app.signedOut else { return ErrorReporting.stop() }
 
           #if DEBUG
             if DemoMode.server != nil { return }
           #endif
+
+          await ErrorReporting.ask(app.client)
 
           await Notifications.requestPermission()
           Notifications.watchActivityTokens(app)

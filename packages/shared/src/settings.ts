@@ -255,6 +255,8 @@ export const SETTINGS = {
   },
   /** Home's cards under the greeting, in order, with their widths; unset is `DEFAULT_HOME_CARDS`. */
   homeCards: { schema: z.optional(HomeCardsSchema), restart: 'live' },
+  /** Sends crash and error reports to Sentry. Unset is off, and it's this machine's choice alone. */
+  errorReports: { schema: z.optional(z.boolean()), restart: 'live' },
   /** Views turned off: out of the rail, palette, Mac menu and Needs you. */
   sidebarOff: {
     schema: z.optional(uniqueList(ViewIdSchema, VIEWS.length)),

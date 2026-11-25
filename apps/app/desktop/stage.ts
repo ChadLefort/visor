@@ -4,6 +4,7 @@ import { isBuiltin } from 'node:module';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
 
+import { describeBuild } from '@visor/shared/build-version';
 import { bundleLayout, DESKTOP_RUNTIME, desktopPlatform } from '@visor/shared/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 
@@ -26,6 +27,7 @@ import {
   sha256,
   verifyRuntimeBytes,
 } from './runtime-integrity';
+import { removeSourceMaps, uploadSourceMaps } from './sentry-upload';
 import { hutchHome, stageCache } from './stage-cache';
 import { ARTIFACTS, STAGE, STAGED } from './stage-layout';
 import {
@@ -194,7 +196,8 @@ const builder = await createBuilder({
   ],
   environments: {
     client: {
-      build: { outDir: join(project, STAGED.client), sourcemap: false, emptyOutDir: true },
+      // Hidden: written for Sentry, with no link to them in the scripts, and gone before packaging.
+      build: { outDir: join(project, STAGED.client), sourcemap: 'hidden', emptyOutDir: true },
     },
     ssr: {
       build: {
@@ -217,6 +220,20 @@ for (const environment of Object.values(builder.environments)) {
 }
 
 await builder.buildApp();
+
+// What the page reports as, which the backend tells it. Only a build of a clean commit is a release
+// Sentry can name, and the maps go up whatever the outcome, since they never ship.
+const clientOutput = join(project, STAGED.client);
+
+if (/^[0-9a-f]{7,40}$/.test(commit)) {
+  const { version } = await Bun.file(join(source, 'package.json')).json();
+
+  await uploadSourceMaps(clientOutput, `visor@${describeBuild({ version, commit })}`, {
+    env: callerEnv,
+  });
+} else console.log(`Not uploading source maps to Sentry: ${commit} isn't a clean commit.`);
+
+await removeSourceMaps(clientOutput);
 
 // The wall frame's page ships beside the client, built here from the same source so it's never stale.
 await build({

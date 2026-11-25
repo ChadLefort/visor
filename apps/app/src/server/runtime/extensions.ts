@@ -49,6 +49,7 @@ import { profilePaths } from '@/server/database/profile-paths';
 import type { DeviceScreens } from '@/server/devices/screens';
 import { createDiscordExtension } from '@/server/discord/extension';
 import { type DiscordReplyTask } from '@/server/discord/reply-task';
+import { createRunStatsExtension, ownToolNames, runStats } from '@/server/error-reports/run-stats';
 import { type GoogleConfigStore } from '@/server/google/config';
 import { type GwsRunner } from '@/server/google/gws';
 import { createGoogleExtension } from '@/server/google/tools';
@@ -238,7 +239,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
   const { config, readSettings, desktopBrowsers, panes, mcp, codeFinders, rules } = dependencies;
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
-  return [
+  const extensions: Extension[] = [
     // First, so everything more specific comes after it.
     createInstructionsExtension(dependencies.instructions),
     // The project's own, after the owner's, so the more specific ones read last.
@@ -261,6 +262,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     dependencies.nativeTools.extension,
     createAvailabilityWatch(dependencies.modelAvailability),
     imageLabelsExtension,
+    createRunStatsExtension(runStats, (tool) => toolName(tool)),
     createWorkflowExtension(dependencies, startChat),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
     createCronToolsExtension(dependencies.crons),
@@ -309,6 +311,11 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
     }),
     codemodeGuidanceExtension,
   ];
+
+  // After the list, which holds the extension that asks it.
+  const toolName = ownToolNames(extensions);
+
+  return extensions;
 };
 
 // With code mode on, the screen tools that chain a page's steps are called from scripts only.

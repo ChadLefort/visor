@@ -6034,5 +6034,66 @@
       ]
     }
   },
-  "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\."
+  "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\.",
+  "errorReportScrub": {
+    "max": 200,
+    "rules": [
+      {
+        "pattern": "(^|\\W)'(?:[^'\\\\\\n]|\\\\.)*'",
+        "replacement": "$1<text>"
+      },
+      {
+        "pattern": "(^|\\W)\"(?:[^\"\\\\\\n]|\\\\.)*\"",
+        "replacement": "$1<text>"
+      },
+      {
+        "pattern": "(^|\\W)`(?:[^`\\\\\\n]|\\\\.)*`",
+        "replacement": "$1<text>"
+      },
+      {
+        "pattern": "[A-Za-z][A-Za-z0-9+.-]*:\\/\\/[^\\s<>)\\]]+",
+        "replacement": "<link>"
+      },
+      {
+        "pattern": "[A-Za-z]:\\\\[^\\s<>)\\]]+",
+        "replacement": "<path>"
+      },
+      {
+        "pattern": "(^|[^\\w.<>/~-])\\/[^\\s<>)\\]]+",
+        "replacement": "$1<path>"
+      },
+      {
+        "pattern": "(^|[^\\w])~\\/?[^\\s<>)\\]]*",
+        "replacement": "$1<path>"
+      },
+      {
+        "pattern": "(^|[^\\w.])\\.{1,2}\\/[^\\s<>)\\]]+",
+        "replacement": "$1<path>"
+      },
+      {
+        "pattern": "[\\w.@-]+(?:\\/[\\w.@-]+)+",
+        "replacement": "<path>"
+      },
+      {
+        "pattern": "[\\w-]+(?:\\.[\\w-]+)*\\.(?:ts|tsx|js|jsx|mjs|cjs|json|jsonc|md|mdx|txt|log|yml|yaml|toml|env|ini|sh|zsh|py|rb|rs|go|java|kt|swift|c|h|cpp|css|scss|html|svg|sql|sqlite|db|lock|png|jpg|jpeg|gif|webp|pdf|zip|tar|gz|pem|key|crt)\\b",
+        "replacement": "<file>"
+      },
+      {
+        "pattern": "eyJ[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*",
+        "replacement": "[JWT REDACTED]"
+      },
+      {
+        "pattern": "(?i)\\b(Bearer|Basic|token)\\s+[\\w.~+/=-]{8,}",
+        "replacement": "$1 [REDACTED]"
+      },
+      {
+        "pattern": "\\b(?:gh[pousr]_\\w{20,}|github_pat_\\w{20,}|sk-[\\w-]{20,}|xox[abprs]-[\\w-]{10,}|AKIA[0-9A-Z]{16})\\b",
+        "replacement": "[REDACTED]"
+      },
+      {
+        "pattern": "(?i)\\b([\\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)[\"']?\\s*[:=]\\s*[\"']?)[^\\s\"'&,;]+",
+        "replacement": "$1[REDACTED]"
+      }
+    ]
+  }
 }
