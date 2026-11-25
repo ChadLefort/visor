@@ -7,6 +7,7 @@ import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
 
 import { errorReportsOptions } from '@/web/error-reports/data';
+import { CodeOutput } from '@/web/shared/markdown/CodeOutput';
 
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
@@ -95,7 +96,7 @@ export const ErrorReportSettings: FC<Pick<SettingsGroupProps, 'value' | 'disable
         </p>
         {OFF_LINES.map((line) => (
           <div className="settings-command" key={line}>
-            <code>{line}</code>
+            <CodeOutput text={line} language="bash" />
             <CopyButton label="Copy line" value={line} />
           </div>
         ))}

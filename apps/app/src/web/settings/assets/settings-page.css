@@ -1129,13 +1129,11 @@ body:has(.settings-page),
   margin-top: var(--space-2);
 }
 
-.settings-command code {
-  min-width: 0;
-  padding: 6px 10px;
-  overflow-x: auto;
+.settings-command .tool-code {
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
+}
+
+.settings-command .tool-code pre {
+  padding: 6px 10px;
   font-size: var(--text-sm);
-  white-space: nowrap;
 }
