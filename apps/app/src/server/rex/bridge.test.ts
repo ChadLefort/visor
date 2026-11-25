@@ -145,7 +145,7 @@ test('types into a terminal', async () => {
   expect(rex.written).toEqual(['ls\r']);
 });
 
-test("reads a pane's status from all its program's records, and an unknown state or none as idle", async () => {
+test("reads a pane's status from its program's own record, and an unknown state or none as idle", async () => {
   await using rex = await rexFixture();
 
   const statusOf = async (block: string) =>
@@ -153,14 +153,17 @@ test("reads a pane's status from all its program's records, and an unknown state
       .flatMap(({ windows }) => windows.flatMap(({ panes }) => panes))
       .find(({ id }) => id === block)?.status;
 
-  // The agent is idle, but a task it started is working, and a task that waits on the owner wins.
   expect(await statusOf(rex.block)).toBe('working');
+
+  // A background task, like a dev server, works on while the agent waits at its prompt.
+  rex.report(rex.block, [{ state: 'idle' }, { id: 'task', state: 'working' }]);
+  expect(await statusOf(rex.block)).toBe('idle');
 
   rex.report(rex.block, [{ state: 'working' }, { id: 'task', state: 'blocked' }]);
   expect(await statusOf(rex.block)).toBe('blocked');
 
   rex.report(rex.block, [{ state: 'done' }, { id: 'task', state: 'error' }]);
-  expect(await statusOf(rex.block)).toBe('error');
+  expect(await statusOf(rex.block)).toBe('done');
 
   rex.report(rex.block, []);
   expect(await statusOf(rex.block)).toBe('idle');
@@ -216,6 +219,15 @@ test('keeps the newest status last when an older read is still answering', async
   expect(changes).toEqual(['working', 'done']);
 
   stop();
+});
+
+test("lets go of Rex when the watch stops before Rex's connection opens", async () => {
+  await using rex = await rexFixture();
+
+  createRexBridge(rex.socket).watch({ status: () => {}, ended: () => {} })();
+
+  await eventually(() => rex.controls().opened === 1 && rex.controls().open === 0);
+  expect(rex.called('session.attach_all')).toEqual([]);
 });
 
 test('ends the watch when Rex cannot be reached', async () => {

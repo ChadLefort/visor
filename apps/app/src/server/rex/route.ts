@@ -6,6 +6,7 @@ import {
   type RexNewSession,
   RexNewSessionSchema,
   RexSessionIdSchema,
+  type RexStatusEvent,
 } from '@visor/shared/rex';
 import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
 import { type Context, Hono } from 'hono';
@@ -81,7 +82,8 @@ const statusEvents = (rex: RexBridge, request: Request, hooks: StreamHooks) =>
     { backlog: MAX_STATUS_BACKLOG_BYTES, namedPing: PING },
     ({ send, close }) =>
       rex.watch({
-        status: (block, status) => send(REX_EVENTS.status, JSON.stringify({ block, status })),
+        status: (block, status) =>
+          send(REX_EVENTS.status, JSON.stringify({ block, status } satisfies RexStatusEvent)),
         ended: close,
       }),
   );

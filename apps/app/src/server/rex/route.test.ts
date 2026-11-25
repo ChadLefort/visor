@@ -60,7 +60,7 @@ test('ends a stream Rex cannot start with the same exit as a program that exits'
   expect(await response.text()).toContain('event: exit\ndata: {"code":null}');
 });
 
-test("streams a pane's status as its program changes it", async () => {
+test("streams a pane's status as its program changes it, and lets go of Rex when the phone leaves", async () => {
   await using rex = await rexFixture();
   const response = await routes(rex.socket).request('/api/rex/events');
   const reader = response.body?.getReader();
@@ -80,6 +80,7 @@ test("streams a pane's status as its program changes it", async () => {
   await reader?.cancel();
 
   expect(text).toContain(`event: status\ndata: {"block":"${rex.block}","status":"blocked"}`);
+  await eventually(() => rex.controls().open === 0);
 });
 
 test('ends the status stream when Rex cannot be reached', async () => {

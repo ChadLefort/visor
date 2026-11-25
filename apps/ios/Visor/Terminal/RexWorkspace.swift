@@ -123,28 +123,35 @@ final class RexWorkspace {
 final class RexList {
   private(set) var sessions: RexSessions?
   private(set) var failure: String?
-  /// What each pane's program reports: the list's reading, then each change the stream brings.
   private var statuses: [String: RexStatus] = [:]
   @ObservationIgnored private var server: URL?
   @ObservationIgnored private var stream: LiveStream?
+  /// So a list read that began before a stream change doesn't put back the status it replaced.
+  @ObservationIgnored private var changedAt: [String: Int] = [:]
+  @ObservationIgnored private var changes = 0
 
   func status(of pane: RexSessions.Pane) -> RexStatus { statuses[pane.id] ?? .idle }
 
-  /// Keeps the statuses current while the list is on screen, reading the list again each time the
-  /// stream connects, so a change missed while it was down shows.
   func follow(_ client: VisorClient) {
     stream?.stop()
 
     let stream = RexConnection.statusStream(client)
 
     stream.start(
+      // Changes made while the stream was down only show in a fresh read.
       onOpen: { [weak self] in await self?.load(client) },
       handle: { [weak self] event in
         guard let change = RexConnection.status(from: event) else { return }
 
-        await MainActor.run { self?.statuses[change.block] = change.status }
+        await MainActor.run { self?.streamed(change.block, change.status) }
       })
     self.stream = stream
+  }
+
+  private func streamed(_ block: String, _ status: RexStatus) {
+    changedAt[block] = changes
+    changes += 1
+    statuses[block] = status
   }
 
   func stopFollowing() {
@@ -162,13 +169,17 @@ final class RexList {
       failure = nil
     }
 
+    let since = changes
+
     do {
       let read = try await RexConnection.sessions(client)
 
       guard origin == server else { return }
 
       sessions = read
-      statuses = read.sessions.flatMap(\.windows).flatMap(\.panes).reduce(into: [:]) { $0[$1.id] = $1.status ?? .idle }
+      for pane in read.sessions.flatMap(\.windows).flatMap(\.panes) where changedAt[pane.id, default: -1] < since {
+        statuses[pane.id] = pane.status
+      }
       failure = nil
     } catch {
       guard origin == server else { return }

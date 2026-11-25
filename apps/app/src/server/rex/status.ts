@@ -5,22 +5,22 @@ import { callTerminal, type RexControl } from './control';
 import { TERMINAL } from './protocol';
 
 const StatusSchema = z.object({
-  records: z.optional(z.nullable(z.array(z.object({ state: z.string() })))),
+  records: z.optional(
+    z.nullable(z.array(z.object({ id: z.optional(z.string()), state: z.string() }))),
+  ),
 });
 
 const known = (state: string) => REX_STATUSES.find((status) => status === state) ?? 'idle';
 
-/**
- * What a pane's program reports. Claude Code sends a record for its own state and one for each
- * background task, so a task still working or waiting on the owner shows even while the agent itself
- * sits idle. A program that reports nothing, or an older Rex, reads as idle.
- */
+// A background task, like a dev server, can work forever, so only a blocked one counts.
 export const statusOf = (control: RexControl, session: string, block: string) =>
   callTerminal(control, TERMINAL.programStatus, { session, block }, {}, StatusSchema).then(
     ({ records }): RexStatus => {
-      const states = new Set((records ?? []).map(({ state }) => known(state)));
+      const read = (records ?? []).map(({ id, state }) => ({ id, state: known(state) }));
 
-      return REX_STATUSES.find((status) => states.has(status)) ?? 'idle';
+      if (read.some(({ state }) => state === 'blocked')) return 'blocked';
+
+      return read.find(({ id }) => !id)?.state ?? 'idle';
     },
     (): RexStatus => 'idle',
   );
@@ -38,12 +38,7 @@ const BlockEventSchema = z.object({
 
 const STATUS_EVENTS = new Set(['program_status_changed', 'program_status_removed']);
 
-/**
- * Tells `report` each pane's status as its program changes it, once Rex has `control` attached to
- * every session. A change is read from Rex rather than taken from its event, which carries one
- * record of several. One read runs per pane at a time, and an event during it reads again, so a
- * slow answer never overwrites a newer one.
- */
+/** Tells `report` each pane's status as it changes, once `control` is attached to every session. */
 export const followStatuses = async (
   control: RexControl,
   report: (block: string, status: RexStatus) => void,
@@ -68,6 +63,7 @@ export const followStatuses = async (
     while (turn.again) {
       turn.again = false;
 
+      // Rex's event holds one record of several, so the pane is read again, one read at a time.
       const status = await statusOf(control, session, block);
 
       if (sent.get(block) !== status) {

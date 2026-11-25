@@ -105,12 +105,10 @@ const NONCE = 99n;
 
 type Socket = ServerWebSocket<{ path: string; attached: Set<string> }>;
 
-/** What a block's program reports, as its `program_status` gives it. */
 type StatusRecords = { id?: string; state: string }[];
 
-// The root record is the agent's own state; the other is a background task it started.
 const STATUSES = new Map<string, StatusRecords>([
-  [BLOCK, [{ state: 'idle' }, { id: 'task', state: 'working' }]],
+  [BLOCK, [{ state: 'working' }]],
   [BESIDE, [{ state: 'blocked' }]],
   // A state a newer Rex may add.
   [TAB, [{ state: 'sleeping' }]],
@@ -264,6 +262,7 @@ export const rexFixture = async ({
   const calls: Call[] = [];
   const statuses: Statuses = { records: new Map(STATUSES), lag: { ms: 0 } };
   const watchers = new Set<Socket>();
+  const controls = { opened: 0, open: new Set<object>() };
 
   const server = Bun.serve<{ path: string; attached: Set<string> }>({
     unix: socket,
@@ -284,8 +283,15 @@ export const rexFixture = async ({
           data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
         else control(ws, String(raw), { written, calls, sparse, failing, statuses, watchers });
       },
+      open: (ws) => {
+        if (ws.data.path === DATA.path) return;
+
+        controls.opened += 1;
+        controls.open.add(ws);
+      },
       close: (ws) => {
         watchers.delete(ws);
+        controls.open.delete(ws);
       },
     },
   });
@@ -301,11 +307,10 @@ export const rexFixture = async ({
     newSession: NEW_SESSION,
     written,
     calls,
-    /** How long Rex takes to answer a status read from now on. */
+    controls: () => ({ opened: controls.opened, open: controls.open.size }),
     lagStatusBy: (ms: number) => {
       statuses.lag.ms = ms;
     },
-    /** A program reports new records, and Rex tells the connections that follow every session. */
     report: (block: string, records: StatusRecords) => {
       statuses.records.set(block, records);
 

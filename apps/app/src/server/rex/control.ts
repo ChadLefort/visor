@@ -33,7 +33,6 @@ const MessageSchema = z.object({
 
 type Pending = { resolve: (payload: unknown) => void; reject: (error: Error) => void };
 
-/** Whoever reads a connection's events, and hears when it closes. */
 type Listener = { event: (event: unknown) => void; closed: () => void };
 
 export type RexControl = {

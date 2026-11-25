@@ -13,11 +13,7 @@ export const RexBlockIdSchema = rexId('block');
 
 const fraction = z.number().check(z.gte(0), z.lte(1));
 
-/**
- * What the program in a pane reports, most pressing first: waiting on the owner, working, failed,
- * finished its turn, or nothing to say. A pane shows the first of these any of its program's records
- * has, so an agent idle at its own prompt with a background task running still reads as working.
- */
+/** What a pane's program reports; blocked means it waits on the owner. */
 export const REX_STATUSES = ['blocked', 'working', 'error', 'done', 'idle'] as const;
 
 export const RexStatusSchema = z.enum(REX_STATUSES);
@@ -154,7 +150,4 @@ export const REX_EVENTS = {
   status: 'status',
 } as const;
 
-/** What a `status` event says: the pane, and what its program reports now. */
-export const RexStatusEventSchema = z.object({ block: RexBlockIdSchema, status: RexStatusSchema });
-
-export type RexStatusEvent = z.infer<typeof RexStatusEventSchema>;
+export type RexStatusEvent = { block: string; status: RexStatus };

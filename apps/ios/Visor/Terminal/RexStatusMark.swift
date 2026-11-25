@@ -1,9 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// What the program in a Rex pane reports, drawn as the app draws a conversation's state: a spinner
-/// while it works, and the owner's attention for a program that waits on them. A program with
-/// nothing to say shows nothing.
 struct RexStatusMark: View {
   let status: RexStatus
 
