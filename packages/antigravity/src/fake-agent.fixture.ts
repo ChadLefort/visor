@@ -9,11 +9,14 @@ const log = (entry: unknown) => {
 
 const send = (message: unknown) => process.stdout.write(`${JSON.stringify(message)}\n`);
 
+// What agy 1.5.2 advertises in session/new.
+const NAMES: Record<string, string> = { default: 'Default', auto_edit: 'Auto Edit', yolo: 'YOLO' };
+
 const modes = {
   currentModeId: 'default',
-  availableModes: (process.env.FAKE_AGENT_MODES ?? 'default,yolo')
+  availableModes: (process.env.FAKE_AGENT_MODES ?? 'default,auto_edit,yolo')
     .split(',')
-    .map((id) => ({ id, name: id === 'yolo' ? 'Turbo' : id })),
+    .map((id) => ({ id, name: NAMES[id] ?? id })),
 };
 
 let nextRequest = 1;
@@ -107,10 +110,13 @@ const handle = (message: {
       result: {
         protocolVersion: 1,
         agentCapabilities: { sessionCapabilities: { resume: {} } },
-        authMethods: [],
+        authMethods: [{ id: 'api-key', name: 'Gemini API key', _meta: { 'api-key': true } }],
       },
     });
   else if (method === 'session/new') {
+    // A server that is still starting, for Stop.
+    if (process.env.FAKE_AGENT_HANG_NEW) return;
+
     // agy 1.5.2 leaves this in the folder it works in.
     if (process.env.FAKE_AGENT_STRAY) {
       mkdirSync('skills/system/run-workflow', { recursive: true });

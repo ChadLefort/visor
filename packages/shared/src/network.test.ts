@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import * as z from 'zod/mini';
 
 import { ManagedRequests } from './managed-protocol';
-import { isLoopbackHost, parsePortRange, PortSchema } from './network';
+import { isLoopbackAddress, isLoopbackHost, parsePortRange, PortSchema } from './network';
 import { SettingsValuesSchema } from './settings';
 
 test('exact IPv4, IPv6 and localhost hosts establish loopback trust', () => {
@@ -69,4 +69,12 @@ test('port parsing preserves inclusive bounds and decimal range syntax', () => {
 
   for (const value of [0, 65536, 1.5, Number.NaN])
     expect(PortSchema.safeParse(value).success).toBe(false);
+});
+
+test("a connection's own machine is loopback in either family, and no other address is", () => {
+  for (const address of ['127.0.0.1', '::1', '::ffff:127.0.0.1'])
+    expect(isLoopbackAddress(address)).toBe(true);
+
+  for (const address of ['192.168.1.20', '::ffff:192.168.1.20', '203.0.113.9'])
+    expect(isLoopbackAddress(address)).toBe(false);
 });

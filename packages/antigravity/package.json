@@ -8,6 +8,7 @@
     "./modes": "./src/modes.ts",
     "./provider": "./src/provider.ts",
     "./relay": "./src/relay.ts",
+    "./turn": "./src/turn.ts",
     "./turn-tool": "./src/turn-tool.ts",
     "./usage": "./src/usage.ts"
   },

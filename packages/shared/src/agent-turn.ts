@@ -24,6 +24,8 @@ export type TurnStep = z.infer<typeof TurnStepSchema>;
 export const TurnDetailsSchema = z.object({
   steps: z.array(TurnStepSchema),
   pending: z.optional(PermissionRequestSchema),
+  /** Set once the owner's message is handed to Antigravity, which is what puts it in its session. */
+  sent: z.optional(z.literal(true)),
 });
 
 export type TurnDetails = z.infer<typeof TurnDetailsSchema>;

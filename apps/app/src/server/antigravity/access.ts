@@ -1,5 +1,5 @@
 import { AgentDoc, type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
-import { accessLabel, offeredModes, pickAccessMode } from '@visor/antigravity/modes';
+import { accessLabel, type Mode, pickAccessMode } from '@visor/antigravity/modes';
 import type { Access } from '@visor/shared/agent-access';
 import { ANTIGRAVITY } from '@visor/shared/agent-turn';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
@@ -15,9 +15,11 @@ export const AccessDoc = defineDoc<{ mode?: string }>({
 });
 
 /** What a chat's picker shows: the modes Antigravity last offered and the one it runs on. */
-export const readAccess = async (tx: Tx, id: ConversationId): Promise<Access | undefined> => {
-  const offered = offeredModes.get();
-
+export const readAccess = async (
+  tx: Tx,
+  id: ConversationId,
+  offered: readonly Mode[] | undefined,
+): Promise<Access | undefined> => {
   if (!offered?.length) return undefined;
 
   const { mode } = await tx.doc(AccessDoc, id);
@@ -29,9 +31,13 @@ export const readAccess = async (tx: Tx, id: ConversationId): Promise<Access | u
 };
 
 /** Chooses a mode Antigravity offered; anything else is left as it was. */
-export const chooseAccess = async (tx: Tx, id: ConversationId, mode: string) => {
-  if (offeredModes.get()?.some((item) => item.id === mode))
-    (await tx.doc(AccessDoc, id)).mode = mode;
+export const chooseAccess = async (
+  tx: Tx,
+  id: ConversationId,
+  offered: readonly Mode[] | undefined,
+  mode: string,
+) => {
+  if (offered?.some((item) => item.id === mode)) (await tx.doc(AccessDoc, id)).mode = mode;
 };
 
 /**

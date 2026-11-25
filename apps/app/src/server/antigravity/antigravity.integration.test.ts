@@ -3,13 +3,20 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { createModels } from '@earendil-works/pi-ai/models';
-import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxToolCall,
+} from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { createFakeTurn } from '@visor/antigravity/fake-turn';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
 import { permissionOf } from '@visor/shared/agent-access';
 import { AGENT_MCP_URL_ENV } from '@visor/shared/agent-mcp';
+import { INTERACTIVE_ONLY } from '@visor/shared/agent-turn';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
@@ -18,6 +25,8 @@ import { openApplication } from '@/server/runtime/application';
 import { seedProjects } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { BoardDoc } from '@/server/workflow/documents';
+import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
 
 import { createApiHandler } from '../api';
 
@@ -28,7 +37,11 @@ afterEach(async () => {
 });
 
 // A chat on an Antigravity model whose server is the fake one, which asks before it runs a command.
-const start = async (ready: TurnParts['ready'] = async () => undefined, ask = true) => {
+const start = async (
+  ready: TurnParts['ready'] = async () => undefined,
+  ask = true,
+  fixtureReplies: AssistantMessage[] = [],
+) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-antigravity-'));
   const config = loadConfig({});
   const fixture = await createAuthFixture(config.origin);
@@ -37,6 +50,12 @@ const start = async (ready: TurnParts['ready'] = async () => undefined, ask = tr
   const models = createModels();
 
   models.setProvider({ ...faux.provider, stream: relay as never, streamSimple: relay as never });
+
+  // Another model's chat, for what an agent in it asks for.
+  const other = fauxProvider({ provider: 'fixture', models: [{ id: 'fixture' }] });
+
+  other.setResponses(fixtureReplies);
+  models.setProvider(other.provider);
 
   const app = await openApplication({
     config,
@@ -208,4 +227,84 @@ it('says why a turn could not start, once, and answers the next message', async 
       messages.some(({ role, text }) => role === 'assistant' && text === 'Hello there.')
     );
   });
+});
+
+const failureOf = (app: Awaited<ReturnType<typeof start>>['app'], key: string) =>
+  eventually(async () => (await app.conversations.snapshot(key)).ticket.failure?.message);
+
+it("doesn't answer a message that isn't the owner's, like a subagent's report", async () => {
+  const { app, log, fixture } = await start(undefined, false);
+  const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
+
+  await eventually(async () =>
+    (await app.conversations.snapshot(chat.key)).messages.some(({ role }) => role === 'assistant'),
+  );
+
+  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
+    chat.key
+  ];
+
+  const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
+
+  await conversation?.submit(
+    {
+      type: 'input',
+      content: 'Report from the helper: the build is green.',
+      requestId: 'report-1',
+      entry: { kind: AGENT_REPORT_ENTRY, data: { name: 'Helper' } },
+    },
+    BACKGROUND_CONTEXT,
+  );
+
+  expect(await failureOf(app, chat.key)).toContain(INTERACTIVE_ONLY);
+  expect((await readFile(log, 'utf8')).match(/session\/prompt/g)).toHaveLength(1);
+});
+
+it("doesn't let an agent start a chat on Antigravity", async () => {
+  const { app, fixture } = await start(undefined, false, [
+    fauxAssistantMessage(
+      fauxToolCall('start_chat', { prompt: 'Do the thing.', model: 'antigravity/gemini-fake' }),
+      { stopReason: 'toolUse' },
+    ),
+    fauxAssistantMessage('Done.'),
+  ]);
+
+  const chat = await app.chats.createChat(
+    {
+      content: 'Start a chat for me.',
+      mode: 'folder',
+      agent: { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'off' },
+    },
+    fixture.owner,
+  );
+
+  await eventually(async () =>
+    (await app.conversations.snapshot(chat.key)).messages.some(
+      ({ toolName, toolPhase, text }) =>
+        toolName === 'start_chat' && toolPhase === 'result' && text.includes(INTERACTIVE_ONLY),
+    ),
+  );
+
+  expect(
+    (await app.dashboard()).chats?.some(({ provider }) => provider === 'antigravity'),
+  ).toBeFalsy();
+});
+
+it('offers the permission modes Antigravity advertises, on Full access until the owner chooses another', async () => {
+  const { app, fixture } = await start(undefined, false);
+  const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
+
+  expect(await app.conversations.access(chat.key)).toEqual({
+    current: 'yolo',
+    choices: [
+      { id: 'default', label: 'Default' },
+      { id: 'auto_edit', label: 'Auto Edit' },
+      { id: 'yolo', label: 'Full access' },
+    ],
+  });
+
+  await app.conversations.setAccess(chat.key, 'default');
+  await app.conversations.setAccess(chat.key, 'not-a-mode');
+
+  expect((await app.conversations.access(chat.key))?.current).toBe('default');
 });

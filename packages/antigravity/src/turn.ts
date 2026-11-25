@@ -15,7 +15,7 @@ import {
 import { sessionModes } from 'pi-antigravity-acp-provider/src/acp/session-state.ts';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 
-import { pickAccessMode } from './modes';
+import { type Mode, pickAccessMode } from './modes';
 
 /** What a turn shows as it happens, in the order Antigravity sends it. */
 export type TurnEvent =
@@ -37,12 +37,14 @@ export type TurnRequest = {
   message: string;
   /** The Antigravity model, including its thinking level. */
   model: string;
-  /** The owner's earlier messages before this one, and with it; a saved session continues only when it matches. */
+  /** What Antigravity was sent before this message, and with it; a saved session continues only when it matches. */
   history: { before: string; after: string };
   /** What the owner attached, for Antigravity to look at. */
   images?: { mimeType: string; data: string }[];
-  /** The conversation that was kept when the owner edited an earlier message, for a fresh session. */
-  kept?: string;
+  /** What Antigravity was sent so far, asked for only when a new session replaces a saved one. */
+  kept?: () => Promise<string>;
+  /** The owner's Gemini API key, when that is how they signed in. */
+  apiKey?: string;
   /** The permission mode the chat chose; the most permissive one on offer when it isn't. */
   access?: string;
   mcp?: McpServer;
@@ -53,7 +55,9 @@ export type TurnHandlers = {
   /** Where a permission request goes: to the owner, who answers with an option or declines. */
   ask: (question: PermissionQuestion, signal: AbortSignal) => Promise<string | undefined>;
   /** The modes the session offered, for the chat's choices. */
-  onModes?: (modes: { id: string; name: string }[]) => void;
+  onModes?: (modes: Mode[]) => void;
+  /** The message is about to be handed to Antigravity, which puts it in the session. */
+  onPrompt?: () => Promise<void>;
 };
 
 export type TurnConnect = (options: AntigravityConnectionOptions) => AntigravityAcpConnection;
@@ -72,9 +76,9 @@ export const ensureWorkFolder = () => {
 const strayFolder = (cwd: string) => join(cwd, ...STRAY_SKILLS);
 
 const KEPT_HEADING =
-  'The earlier conversation, kept after an earlier message was edited. It is background; answer the message after the line.';
+  'The earlier conversation, which this new session continues. It is background; answer the message after the line.';
 
-const promptText = ({ message, kept }: Pick<TurnRequest, 'message' | 'kept'>) =>
+const promptText = (message: string, kept?: string) =>
   kept ? `${KEPT_HEADING}\n\n${kept}\n\n---\n\n${message}` : message;
 
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
@@ -121,9 +125,27 @@ const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
   }
 };
 
-// The chat's saved session when it still matches the owner's messages, else a new one. An edited
-// earlier message leaves a saved session that no longer matches, and the kept conversation goes
-// to the fresh one.
+// Antigravity takes the owner's Gemini API key as its sign-in when that's how they signed in.
+const signInWithKey = async (
+  connection: AntigravityAcpConnection,
+  initialize: Awaited<ReturnType<AntigravityAcpConnection['initialize']>>,
+  apiKey: string,
+  signal: AbortSignal,
+) => {
+  const method = initialize.authMethods?.find((candidate) => {
+    const meta = candidate._meta as Record<string, unknown> | null | undefined;
+
+    return 'api-key' in (meta ?? {}) || /api key/iu.test(candidate.name);
+  });
+
+  if (!method) throw new Error("This Antigravity server doesn't take a Gemini API key.");
+
+  await connection.authenticate({ methodId: method.id, _meta: { 'api-key': apiKey } }, signal);
+};
+
+// The chat's saved session while it matches what Antigravity was sent and its folder, else a new
+// one; this is the one place that decides. `replaced` says a saved session was left behind, so the
+// new one needs what the old one held.
 const openSession = async (
   connection: AntigravityAcpConnection,
   request: TurnRequest,
@@ -131,6 +153,9 @@ const openSession = async (
   signal: AbortSignal,
 ) => {
   const initialize = await connection.initialize(signal);
+
+  if (request.apiKey) await signInWithKey(connection, initialize, request.apiKey, signal);
+
   const mcpServers = request.mcp ? [request.mcp] : [];
   const saved = store.get(request.sessionKey);
 
@@ -144,16 +169,18 @@ const openSession = async (
       ? () => connection.resumeSession(saved.acpSessionId, request.cwd, mcpServers, signal)
       : () => connection.loadSession(saved.acpSessionId, request.cwd, mcpServers, signal);
 
+    // agy may no longer have the session.
     sessionId = await resume().then(
       () => saved.acpSessionId,
-      // agy may no longer have the session; a new one starts without the kept history.
       () => undefined,
     );
   }
 
+  const resumed = sessionId !== undefined;
+
   sessionId ??= (await connection.newSession(request.cwd, signal, mcpServers)).sessionId;
 
-  return { sessionId, edited: Boolean(saved) && !continues };
+  return { sessionId, replaced: Boolean(saved) && !resumed };
 };
 
 /**
@@ -203,7 +230,7 @@ export const runTurn = async (
   const hadStray = await Bun.file(join(stray, 'SKILL.md')).exists();
 
   try {
-    const { sessionId, edited } = await openSession(connection, request, store, signal);
+    const { sessionId, replaced } = await openSession(connection, request, store, signal);
 
     const modes = sessionModes(connection.getSessionState(sessionId));
 
@@ -228,6 +255,8 @@ export const runTurn = async (
       lastActive: Date.now(),
     });
 
+    await handlers.onPrompt?.();
+
     const response = await connection.prompt(
       {
         sessionId,
@@ -239,10 +268,7 @@ export const runTurn = async (
           })),
           {
             type: 'text',
-            text: promptText({
-              message: request.message,
-              ...(edited && request.kept ? { kept: request.kept } : {}),
-            }),
+            text: promptText(request.message, replaced ? await request.kept?.() : undefined),
           },
         ],
       },
@@ -254,5 +280,21 @@ export const runTurn = async (
     await connection.close();
 
     if (!hadStray) rmSync(stray, { recursive: true, force: true });
+  }
+};
+
+/** The permission modes a session offers, from one started only to read them. */
+export const probeModes = async (connect: TurnConnect) => {
+  const folder = ensureWorkFolder();
+  const connection = connect({ cwd: folder });
+
+  try {
+    await connection.initialize();
+
+    return sessionModes(await connection.newSession(folder))?.availableModes.map(
+      ({ id, name }) => ({ id, name }),
+    );
+  } finally {
+    await connection.close();
   }
 };

@@ -10,14 +10,12 @@ import {
   KEYCHAIN_ACCOUNT,
   KEYCHAIN_SERVICE,
 } from 'pi-antigravity-acp-provider/src/acp/credential-storage.ts';
-import { sessionModes } from 'pi-antigravity-acp-provider/src/acp/session-state.ts';
 import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 import { ensureAntigravityAcpReady } from 'pi-antigravity-acp-provider/src/acp/setup.ts';
 import { modelForAcpStream, resolveAcpModelId } from 'pi-antigravity-acp-provider/src/models.ts';
 import { createAntigravityProvider as createPackageProvider } from 'pi-antigravity-acp-provider/src/provider.ts';
 import { AntigravityRuntime } from 'pi-antigravity-acp-provider/src/runtime.ts';
 
-import { offeredModes } from './modes';
 import { relayRequest } from './relay';
 import { WORK_FOLDER } from './turn';
 
@@ -45,13 +43,8 @@ export const connectAntigravity = (options: AntigravityConnectionOptions) =>
 
 // Sign-in, model lists and usage need no chat's folder, and agy leaves files in a session's.
 class WorkFolderConnection extends AntigravityAcpConnection {
-  override async newSession(...[, ...rest]: Parameters<AntigravityAcpConnection['newSession']>) {
-    const session = await super.newSession(WORK_FOLDER, ...rest);
-    const modes = sessionModes(session);
-
-    if (modes) offeredModes.set(modes.availableModes.map(({ id, name }) => ({ id, name })));
-
-    return session;
+  override newSession(...[, ...rest]: Parameters<AntigravityAcpConnection['newSession']>) {
+    return super.newSession(WORK_FOLDER, ...rest);
   }
 }
 
@@ -89,7 +82,7 @@ if (!oauth || !apiKey?.login)
 
 const loginWithKey = apiKey.login;
 
-const relay = relayRequest(antigravitySessions, (model, options) =>
+const relay = relayRequest((model, options) =>
   resolveAcpModelId(modelForAcpStream(model, provider.getModels()), options?.reasoning),
 );
 

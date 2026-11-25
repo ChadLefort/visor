@@ -3,14 +3,22 @@ import type { Context } from '@earendil-works/chord/context';
 import type { JsonValue } from '@earendil-works/chord/json';
 import { defineTool, ProviderDoc, type ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
-import type { TurnDetails, TurnStep } from '@visor/shared/agent-turn';
+import { ANTIGRAVITY, type TurnDetails, type TurnStep } from '@visor/shared/agent-turn';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 import { ensureAntigravityAcpReady } from 'pi-antigravity-acp-provider/src/acp/setup.ts';
+import { MANAGED_AUTH_MARKER } from 'pi-antigravity-acp-provider/src/constants.ts';
 
-import { offeredModes } from './modes';
+import type { Mode } from './modes';
 import { antigravitySessions, connectAntigravity } from './provider';
-import { ensureWorkFolder, runTurn, type TurnConnect, type TurnEvent } from './turn';
+import { keptConversation } from './relay';
+import {
+  ensureWorkFolder,
+  type PermissionQuestion,
+  runTurn,
+  type TurnConnect,
+  type TurnEvent,
+} from './turn';
 
 /** What the chat gives the turn that only the app knows. */
 export type TurnHost = {
@@ -27,15 +35,19 @@ export type TurnHost = {
   ) => Promise<{ server: McpServer; close: () => void } | undefined>;
   /** Waits for the owner's answer to the question `id`, which the turn's details already show. */
   answer: (api: ToolExecutionApi, id: string, signal: AbortSignal) => Promise<string | undefined>;
+  /** The permission modes a session offered. */
+  offered: (modes: Mode[]) => void;
 };
 
 const Message = obj({
   message: str(),
   model: str(),
   history: obj({ before: str(), after: str() }),
-  kept: opt(str()),
   images: opt(arr(obj({ mimeType: str(), data: str() }))),
 });
+
+// How many of the latest entries the kept conversation is read from.
+const KEPT_ENTRIES = 2000;
 
 const merge = (steps: TurnStep[], event: Extract<TurnEvent, { type: 'tool' | 'plan' }>) => {
   if (event.type === 'plan') {
@@ -74,6 +86,46 @@ const REAL_PARTS: TurnParts = {
   connect: connectAntigravity,
 };
 
+// What the call shows while it runs: its steps, the question it waits on, and whether the message
+// was sent. One write after another, and the last awaited, since the call can't write once it returns.
+const trackDetails = (api: ToolExecutionApi, context: Context) => {
+  const details: TurnDetails = { steps: [] };
+  let shown: Promise<void> = Promise.resolve();
+  // One question at a time, since the details hold the one the owner is answering.
+  let asking: Promise<unknown> = Promise.resolve();
+
+  const show = () => {
+    shown = shown.then(() => api.details(details as unknown as JsonValue, context));
+
+    return shown;
+  };
+
+  const ask = (
+    { title, options }: PermissionQuestion,
+    answer: (id: string) => Promise<string | undefined>,
+  ) => {
+    const asked = asking.then(async () => {
+      const id = crypto.randomUUID();
+
+      details.pending = { id, title, options };
+      await show();
+
+      try {
+        return await answer(id);
+      } finally {
+        delete details.pending;
+        await show();
+      }
+    });
+
+    asking = asked.catch(() => undefined);
+
+    return asked;
+  };
+
+  return { details, show, ask, written: () => shown };
+};
+
 /**
  * The owner's message to Antigravity, as a Durable tool so its run, stop and recovery belong to the
  * chat. The Visor tools it asks for run as this call's nested calls.
@@ -91,22 +143,25 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
 
       await parts.ready((message) => api.output(`${message}\n`));
 
-      const details: TurnDetails = { steps: [] };
-      // One write after another, and the last awaited, since the call can't write once it returns.
-      let shown: Promise<void> = Promise.resolve();
-
-      const show = () => {
-        shown = shown.then(() => api.details(details as unknown as JsonValue, context));
-
-        return shown;
-      };
-
-      // One question at a time, since the details hold the one the owner is answering.
-      let asking: Promise<unknown> = Promise.resolve();
+      const record = trackDetails(api, context);
+      const { details, show } = record;
 
       const settings = await host.settings(api, context);
       const { access } = settings;
       const cwd = settings.cwd ?? ensureWorkFolder();
+
+      const apiKey = (await api.models.getAuth(ANTIGRAVITY).catch(() => undefined))?.auth.apiKey;
+
+      // What Antigravity was sent so far, read from the transcript when a new session needs it.
+      const kept = () =>
+        api.commit(async (tx) => {
+          const { items } = await tx.scanEntries(
+            { conversationId: api.conversationId, order: 'descending' },
+            KEPT_ENTRIES,
+          );
+
+          return keptConversation([...items].reverse().flatMap((entry) => entry.model ?? []));
+        }, context);
 
       const mcp = await host.mcp(api, context, (step) => {
         details.steps.push(step);
@@ -121,6 +176,8 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
             ...args,
             sessionKey,
             cwd,
+            kept,
+            ...(apiKey && apiKey !== MANAGED_AUTH_MARKER ? { apiKey } : {}),
             ...(access ? { access } : {}),
             ...(mcp ? { mcp: mcp.server } : {}),
           },
@@ -136,26 +193,13 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
               merge(details.steps, event);
               void show();
             },
-            ask: ({ title, options }, signal) => {
-              const answer = asking.then(async () => {
-                const id = crypto.randomUUID();
+            ask: (question, signal) => record.ask(question, (id) => host.answer(api, id, signal)),
+            onModes: host.offered,
+            onPrompt: () => {
+              details.sent = true;
 
-                details.pending = { id, title, options };
-                await show();
-
-                try {
-                  return await host.answer(api, id, signal);
-                } finally {
-                  delete details.pending;
-                  await show();
-                }
-              });
-
-              asking = answer.catch(() => undefined);
-
-              return answer;
+              return show();
             },
-            onModes: offeredModes.set,
           },
           context.abortSignal ?? new AbortController().signal,
           parts,
@@ -164,7 +208,7 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
         mcp?.close();
       }
 
-      await shown;
+      await record.written();
 
       return {
         output: [{ type: 'text', text: reply }],

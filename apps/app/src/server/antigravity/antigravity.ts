@@ -4,11 +4,14 @@ import {
   type JsonObject,
   type ToolExecutionApi,
 } from '@earendil-works/pi-durable';
-import { offeredModes } from '@visor/antigravity/modes';
+import { createOfferedModes, type Mode } from '@visor/antigravity/modes';
+import { connectAntigravity } from '@visor/antigravity/provider';
+import { probeModes } from '@visor/antigravity/turn';
 import { createTurnTool, type TurnHost, type TurnParts } from '@visor/antigravity/turn-tool';
 import { AGENT_MCP_PATH, AGENT_MCP_TOKEN_ENV, AGENT_MCP_URL_ENV } from '@visor/shared/agent-mcp';
 import { ANTIGRAVITY, INTERACTIVE_ONLY, type TurnStep } from '@visor/shared/agent-turn';
 import type { CliCapabilities } from '@visor/shared/cli-capabilities';
+import { SEND_ENTRY } from '@visor/shared/send-notes';
 import { agentMcpTool } from '@visor/shared/tool-catalog';
 import { hasStages } from '@visor/shared/types';
 import * as z from 'zod';
@@ -110,15 +113,44 @@ const openVisorTools = async (
   };
 };
 
-// Whatever picked the model, a turn runs only in a chat the owner is in.
-const requireChat = async (api: ToolExecutionApi, context: Context) => {
+// A turn answers the owner's own message in a chat they're in. Whatever picked the model, a chat an
+// agent started, a stage's, a cron's or a subagent's never reaches Antigravity, and neither does a
+// message that isn't the owner's, like a subagent's or a council's report.
+const requireOwnerMessage = async (api: ToolExecutionApi, context: Context) => {
   const { owner, item } = await readOwnedItem(api, api.conversationId, context);
 
-  if (owner !== api.conversationId || !item || hasStages(item) || isUnattended(item))
+  if (
+    owner !== api.conversationId ||
+    !item ||
+    hasStages(item) ||
+    isUnattended(item) ||
+    item.origin === 'agent'
+  )
     throw new Error(INTERACTIVE_ONLY);
 
   if ((await api.agent(context)).model?.provider !== ANTIGRAVITY)
     throw new Error("This chat isn't on an Antigravity model.");
+
+  const entries = await api.commit(
+    async (tx) =>
+      (await tx.scanEntries({ conversationId: api.conversationId, order: 'descending' }, 20)).items,
+    context,
+  );
+
+  const call = entries.findIndex((entry) =>
+    entry.model?.some(
+      (message) =>
+        message.role === 'assistant' &&
+        message.content.some((block) => block.type === 'toolCall' && block.id === api.callId),
+    ),
+  );
+
+  // The nearest input before the call, past the system entries Pi writes between them.
+  const input = entries
+    .slice(call + 1)
+    .find((entry) => entry.model?.some(({ role }) => role === 'user'));
+
+  if (call === -1 || input?.kind !== SEND_ENTRY) throw new Error(INTERACTIVE_ONLY);
 };
 
 /**
@@ -129,22 +161,43 @@ export const createAntigravity = ({ modesFile, parts, ...dependencies }: Depende
   const waiting = new Map<string, (optionId?: string) => void>();
   const key = (conversationId: string, id: string) => `${conversationId}:${id}`;
 
+  const offered = createOfferedModes();
+  const connect = parts?.connect ?? connectAntigravity;
+
   void Bun.file(modesFile)
     .json()
     .then((value: unknown) => {
       const modes = ModesSchema.safeParse(value);
 
-      if (modes.success) offeredModes.restore(modes.data);
+      if (modes.success) offered.restore(modes.data);
     })
     .catch(() => undefined);
 
-  offeredModes.watch((modes) => {
+  offered.watch((modes) => {
     void Bun.write(modesFile, JSON.stringify(modes));
   });
 
+  let probing: Promise<unknown> | undefined;
+
+  // What Antigravity offers, from a session started only to ask once nothing has said.
+  const modes = async (): Promise<Mode[] | undefined> => {
+    if (!offered.get()) {
+      probing ??= probeModes(connect)
+        .then((found) => found && offered.set(found))
+        .catch(() => undefined)
+        .finally(() => {
+          probing = undefined;
+        });
+
+      await probing;
+    }
+
+    return offered.get();
+  };
+
   const host: TurnHost = {
     settings: async (api, context) => {
-      await requireChat(api, context);
+      await requireOwnerMessage(api, context);
 
       const [agent, access] = await Promise.all([
         api.agent(context),
@@ -157,6 +210,7 @@ export const createAntigravity = ({ modesFile, parts, ...dependencies }: Depende
       };
     },
     mcp: (api, context, record) => openVisorTools(dependencies, api, context, record),
+    offered: offered.set,
     answer: (api, id, signal) =>
       new Promise((resolve) => {
         const at = key(String(api.conversationId), id);
@@ -179,6 +233,7 @@ export const createAntigravity = ({ modesFile, parts, ...dependencies }: Depende
       name: 'durable.antigravity',
       tools: [createTurnTool(host, parts)],
     }),
+    modes,
     /** The owner's answer to a question Antigravity asked; false when nothing waits on it. */
     answer: (conversationId: string, id: string, optionId?: string) => {
       const settle = waiting.get(key(conversationId, id));

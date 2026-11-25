@@ -42,5 +42,3 @@ export const createOfferedModes = () => {
     },
   };
 };
-
-export const offeredModes = createOfferedModes();

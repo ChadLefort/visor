@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -12,10 +12,9 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
-import { AntigravityAcpConnection } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
-import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
+import { eventually } from '@visor/testing/eventually.fixture';
 
-import { relayRequest } from './relay';
+import { createFakeTurn } from './fake-turn.fixture';
 import { createTurnTool } from './turn-tool';
 
 const context = BACKGROUND_CONTEXT;
@@ -27,37 +26,23 @@ beforeEach(async () => {
 
 afterEach(() => rm(folder, { recursive: true, force: true }));
 
-const open = async () => {
-  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+const open = async (env: () => Record<string, string> = () => ({})) => {
+  const { parts, relay, log } = createFakeTurn({ folder, ask: true, env });
 
   const tool = createTurnTool(
     {
       settings: async () => ({ cwd: folder }),
       mcp: async () => undefined,
       answer: async () => 'allow',
+      offered: () => undefined,
     },
-    {
-      ready: async () => undefined,
-      store,
-      connect: (options) =>
-        new AntigravityAcpConnection({
-          ...options,
-          command: process.execPath,
-          args: [join(import.meta.dir, 'fake-agent.fixture.ts')],
-          env: { ...process.env, FAKE_AGENT_LOG: join(folder, 'agent.log'), FAKE_AGENT_ASK: '1' },
-        }),
-    },
+    parts,
   );
 
   const faux = fauxProvider({ provider: 'antigravity', models: [{ id: 'gemini' }] });
-  const relay = relayRequest(store, () => 'gemini');
   const models = createModels();
 
-  models.setProvider({
-    ...faux.provider,
-    stream: relay as never,
-    streamSimple: relay as never,
-  });
+  models.setProvider({ ...faux.provider, stream: relay as never, streamSimple: relay as never });
 
   const registry = createRegistry();
 
@@ -72,23 +57,37 @@ const open = async () => {
     },
   });
 
-  return { harness, root };
+  const calls = async () =>
+    (await readFile(log, 'utf8').catch(() => ''))
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as { method?: string; params?: Record<string, unknown> });
+
+  const prompts = async () =>
+    (await calls())
+      .filter(({ method }) => method === 'session/prompt')
+      .map(({ params }) => (params?.prompt as { text: string }[])[0]?.text);
+
+  const entries = () =>
+    root.commit(
+      async (tx) =>
+        (await tx.scanEntries({ conversationId: root.id, order: 'ascending' }, 50)).items.flatMap(
+          (entry) => entry.model ?? [],
+        ),
+      context,
+    );
+
+  return { harness, root, calls, prompts, entries };
 };
 
 it("runs the owner's message as Antigravity's turn and answers with its reply, recording what it did", async () => {
-  const { harness, root } = await open();
+  const { harness, root, entries, prompts, calls } = await open();
 
-  const submission = await root.submit({ type: 'input', content: 'List the files' }, context);
-  const settled = await submission.wait(context);
+  const first = await root.submit({ type: 'input', content: 'List the files' }, context);
 
-  expect(settled.status).toBe('done');
+  expect((await first.wait(context)).status).toBe('done');
 
-  const entries = await root.commit(
-    async (tx) => (await tx.scanEntries({ conversationId: root.id, order: 'ascending' }, 20)).items,
-    context,
-  );
-
-  const messages = entries.flatMap((entry) => entry.model ?? []);
+  const messages = await entries();
   const result = messages.find((message) => message.role === 'toolResult');
   const reply = messages.findLast((message) => message.role === 'assistant');
 
@@ -97,6 +96,41 @@ it("runs the owner's message as Antigravity's turn and answers with its reply, r
   expect(reply?.role === 'assistant' && reply.content).toEqual([
     { type: 'text', text: 'Hello there.' },
   ]);
+
+  // The next message continues the same session with only what the owner wrote.
+  await (await root.submit({ type: 'input', content: 'And now?' }, context)).wait(context);
+
+  expect(await prompts()).toEqual(['List the files', 'And now?']);
+  expect((await calls()).filter(({ method }) => method === 'session/new')).toHaveLength(1);
+
+  await harness.close(context);
+});
+
+it('continues its session after a turn stopped once the message was sent, and starts clean after one stopped before', async () => {
+  let setting: Record<string, string> = { FAKE_AGENT_HANG_NEW: '1' };
+  const { harness, root, calls, prompts } = await open(() => setting);
+
+  // Stopped while the server was still starting: nothing was sent.
+  await root.submit({ type: 'input', content: 'one' }, context);
+  await eventually(async () => (await calls()).some(({ method }) => method === 'session/new'));
+  await root.abort(context);
+
+  setting = { FAKE_AGENT_HANG: '1' };
+
+  // Stopped once the message was sent.
+  await root.submit({ type: 'input', content: 'two' }, context);
+  await eventually(async () => (await prompts()).length === 1);
+  await root.abort(context);
+
+  setting = {};
+
+  const third = await root.submit({ type: 'input', content: 'three' }, context);
+
+  expect((await third.wait(context)).status).toBe('done');
+
+  // The stopped second message is in the session and the first never was, and nothing was replayed.
+  expect(await prompts()).toEqual(['two', 'three']);
+  expect((await calls()).filter(({ method }) => method === 'session/resume')).toHaveLength(1);
 
   await harness.close(context);
 });

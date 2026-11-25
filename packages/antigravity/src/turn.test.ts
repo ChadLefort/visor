@@ -86,7 +86,7 @@ it('sends only the owner message, streams what Antigravity does and picks the mo
   expect(calls.find(({ method }) => method === 'session/set_mode')?.params).toMatchObject({
     modeId: 'yolo',
   });
-  expect(modes[0]?.map(({ id }) => id)).toEqual(['default', 'yolo']);
+  expect(modes[0]?.map(({ id }) => id)).toEqual(['default', 'auto_edit', 'yolo']);
   expect(
     events
       .filter(({ type }) => type === 'text')
@@ -106,17 +106,21 @@ it('sends only the owner message, streams what Antigravity does and picks the mo
 it('takes the chat own mode when Antigravity offers it, and the safest of what it offers otherwise', async () => {
   const store = new AcpSessionStore(join(folder, 'sessions.json'));
 
-  await run({ access: 'default' }, environment({ FAKE_AGENT_MODES: 'default,yolo' }), store);
+  await run({ access: 'default' }, environment(), store);
 
   const first = await sent();
 
   expect(first.some(({ method }) => method === 'session/set_mode')).toBe(false);
 
   await rm(join(folder, 'agent.log'));
-  await run({ sessionKey: 'chat-2' }, environment({ FAKE_AGENT_MODES: 'default,auto' }), store);
+  await run(
+    { sessionKey: 'chat-2' },
+    environment({ FAKE_AGENT_MODES: 'default,auto_edit' }),
+    store,
+  );
 
   expect((await sent()).find(({ method }) => method === 'session/set_mode')?.params).toMatchObject({
-    modeId: 'auto',
+    modeId: 'auto_edit',
   });
 });
 
@@ -166,7 +170,11 @@ it('resumes its saved session while the owner messages match, and starts a fresh
 
   await rm(join(folder, 'agent.log'));
   await run(
-    { message: 'Edited', history: { before: 'different', after: 'three' }, kept: 'Owner: hi' },
+    {
+      message: 'Edited',
+      history: { before: 'different', after: 'three' },
+      kept: async () => 'Owner: hi',
+    },
     environment(),
     store,
   );
@@ -214,5 +222,89 @@ it('keeps the chat session when the turn is stopped, so the next message continu
   stop.abort();
 
   await expect(turn).rejects.toThrow();
+  expect(store.get('chat-1')).toMatchObject({ historyFingerprint: 'one' });
+});
+
+it('starts a new session with the kept conversation whenever it leaves a saved one, a changed folder included, and asks for it only then', async () => {
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+  let asked = 0;
+
+  const kept = async () => {
+    asked += 1;
+
+    return 'Owner: hi';
+  };
+
+  await run({ kept }, environment(), store);
+  await rm(join(folder, 'agent.log'));
+  await run({ kept, history: { before: 'one', after: 'two' } }, environment(), store);
+
+  expect(asked).toBe(0);
+
+  await mkdir(join(folder, 'moved'));
+  await rm(join(folder, 'agent.log'));
+  await run(
+    { kept, cwd: join(folder, 'moved'), history: { before: 'two', after: 'three' } },
+    environment(),
+    store,
+  );
+
+  const calls = await sent();
+
+  const text = (
+    calls.find(({ method }) => method === 'session/prompt')?.params?.prompt as { text: string }[]
+  )[0]?.text;
+
+  expect(asked).toBe(1);
+  expect(calls.some(({ method }) => method === 'session/new')).toBe(true);
+  expect(text).toContain('Owner: hi');
+});
+
+it("signs in with the owner's Gemini API key when they have one, and not otherwise", async () => {
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+
+  await run({ apiKey: 'AIzaKey' }, environment(), store);
+
+  expect((await sent()).find(({ method }) => method === 'authenticate')?.params).toEqual({
+    methodId: 'api-key',
+    _meta: { 'api-key': 'AIzaKey' },
+  });
+
+  await rm(join(folder, 'agent.log'));
+  await run({ sessionKey: 'chat-2' }, environment(), store);
+
+  expect((await sent()).some(({ method }) => method === 'authenticate')).toBe(false);
+});
+
+it('hands the message over only once the session is ready, so a turn stopped while starting sent nothing', async () => {
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+  const stop = new AbortController();
+  let handedOver = 0;
+
+  const turn = runTurn(
+    request(),
+    {
+      onEvent: () => undefined,
+      ask: async () => undefined,
+      onPrompt: async () => {
+        handedOver += 1;
+      },
+    },
+    stop.signal,
+    { store, connect: connect(environment({ FAKE_AGENT_HANG_NEW: '1' })) },
+  );
+
+  await eventually(
+    async () =>
+      (await Bun.file(join(folder, 'agent.log')).exists()) &&
+      (await sent()).some(({ method }) => method === 'session/new'),
+  );
+  stop.abort();
+
+  await expect(turn).rejects.toThrow();
+  expect(handedOver).toBe(0);
+  expect(store.get('chat-1')).toBeUndefined();
+
+  await run({}, environment(), store);
   expect(store.get('chat-1')).toMatchObject({ historyFingerprint: 'one' });
 });

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 import { isRecord } from '@visor/shared/json-shape';
-import { isLoopbackHost } from '@visor/shared/network';
+import { isLoopbackAddress } from '@visor/shared/network';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -99,7 +99,7 @@ export const createAgentMcp = () => {
   };
 
   const routes = new Hono<PublicEnv>().post(AGENT_MCP_PATH, async (c) => {
-    if (!isLoopbackHost(c.env.address) && c.env.address !== '::ffff:127.0.0.1')
+    if (!isLoopbackAddress(c.env.address))
       return json(403, { error: 'This endpoint only answers on this machine.' });
 
     const token = /^Bearer (.+)$/.exec(c.req.header('authorization') ?? '')?.[1];

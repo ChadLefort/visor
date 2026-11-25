@@ -4,11 +4,11 @@ Antigravity is the agent in its chats, not a model Pi drives. Google allows a cl
 
 ## One turn
 
-1. The owner's message reaches Pi Durable as for any chat. `packages/antigravity/src/relay.ts` is the provider's stream: it ignores Pi's system prompt, tools and earlier turns and answers with a call to the `antigravity` tool, carrying the message, the model and a fingerprint of the owner's messages. The call is offered to the chat through `modelTools` (`offerTurn`), the way `nothing_to_add` is.
+1. The owner's message reaches Pi Durable as for any chat. `packages/antigravity/src/relay.ts` is the provider's stream: it ignores Pi's system prompt, tools and earlier turns and answers with a call to the `antigravity` tool, carrying the message, the model and a fingerprint of what Antigravity was sent. The call is offered to the chat through `modelTools` (`offerTurn`), the way `nothing_to_add` is.
 2. The tool (`turn-tool.ts`) is the turn. It starts `agy` (`turn.ts`), resumes the chat's saved session or starts one, sets the permission mode, sends the message and streams text, thoughts, tool calls and plans into the tool's output and details. Durable owns it like any tool: Stop aborts it, a restart ends it as interrupted.
 3. The next generation finds the tool's result and answers with its text, which is the reply. Nothing else reaches Google.
 
-A session is saved per chat in the Pi agent folder's `antigravity-acp-provider/sessions.json`. It resumes only while the fingerprint of the owner's earlier messages matches. After an edit the fingerprint differs, so a fresh session gets the kept conversation once.
+A session is saved per chat in the Pi agent folder's `antigravity-acp-provider/sessions.json`. `runTurn` (`turn.ts`) is the one place that decides: it resumes the saved session only while the fingerprint and the chat's folder match, and otherwise starts a new one. The fingerprint counts the calls to the turn whose result says the prompt was sent (`details.sent`, written just before the prompt), so a turn stopped while starting counts for nothing and one stopped after the prompt counts. A new session that replaces a saved one gets the kept conversation, which the tool reads from the transcript only then: the sent turns and the replies Antigravity gave. A chat with no saved session, as after a switch from another model, starts fresh.
 
 The model gate in `apps/app/src/server/sandbox/native-tools.ts` refuses any request that isn't a generation of a chat outside the sandbox, so compactions and the like never reach it.
 
@@ -20,7 +20,7 @@ A question Antigravity asks (a permission request, or fixed choices) waits in th
 
 ## Permission modes
 
-Visor chooses among the modes the session advertises (`session/new` `modes`) and keeps the last list in `antigravity-modes.json` in the profile, so a chat can choose before its first turn. The default is Antigravity's Turbo, shown as Full access, or the most permissive mode offered. `modes.ts` ranks them; the label and the choice are the server's.
+Visor chooses among the modes the session advertises (`session/new` `modes`) and keeps the last list in `antigravity-modes.json` in the profile, so a chat can choose before its first turn. `createAntigravity` owns that list: a turn updates it, and a short session started only to read it fills it in when nothing has. agy 1.5.2 offers `default`, `auto_edit` and `yolo`. The default is Antigravity's Turbo, shown as Full access, or the most permissive mode offered. `modes.ts` ranks them; the label and the choice are the server's.
 
 ## Visor's tools over MCP
 
@@ -28,7 +28,7 @@ Visor chooses among the modes the session advertises (`session/new` `modes`) and
 
 ## Interactive only
 
-`interactiveOnly(provider)` in `packages/shared/src/agent-turn.ts` is the rule. The server marks each model with it, unattended model choice (`unattended-model.ts`) and subagent models refuse it, the pickers for runs nobody watches leave it out, and the tool itself refuses a conversation that isn't a plain chat the owner is in.
+`interactiveOnly(provider)` in `packages/shared/src/agent-turn.ts` is the rule. The server marks each model with it, unattended model choice (`unattended-model.ts`) and subagent models refuse it, the pickers for runs nobody watches leave it out, and the tool itself refuses a conversation that isn't a plain chat the owner is in, one an agent started (`start_chat` refuses an Antigravity model too), and any call whose triggering entry isn't the owner's own message, like a subagent's report. The Gemini API key sign-in is passed to the turn and used to authenticate.
 
 ## Tests
 

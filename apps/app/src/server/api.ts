@@ -2,7 +2,7 @@ import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser-extension-client';
 import { EDITOR_API_ROOT } from '@visor/shared/code/paths';
 import { linkedPullUrls } from '@visor/shared/dashboard';
 import { GIT_API_ROOT } from '@visor/shared/git';
-import { isLoopbackHost } from '@visor/shared/network';
+import { isLoopbackAddress } from '@visor/shared/network';
 import { type Context, Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
@@ -145,8 +145,7 @@ const closeStreams = (streams: Set<() => void>) => {
 // The LAN proxy runs in this process and names the client it passes along; nothing else can,
 // since the name must arrive on loopback with this process's secret.
 const clientAddress = (request: Request, address: string) =>
-  ((isLoopbackHost(address) || address === '::ffff:127.0.0.1') && sharingClient(request.headers)) ||
-  address;
+  (isLoopbackAddress(address) && sharingClient(request.headers)) || address;
 
 const gate = (reject: (request: Request, origin: string) => Response | undefined, config: Config) =>
   createMiddleware(async (c, next) => {

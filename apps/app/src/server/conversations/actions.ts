@@ -16,7 +16,7 @@ import { applyWorkflowMention } from '@/server/workflow/workflow-mention';
 const context = BACKGROUND_CONTEXT;
 
 type ConversationActionDependencies = {
-  antigravity: Pick<Antigravity, 'answer'>;
+  antigravity: Pick<Antigravity, 'answer' | 'modes'>;
   engine: Engine;
   harness: Harness;
   readSettings: ReadSettings;
@@ -55,12 +55,16 @@ export const createConversationActions = (core: ConversationActionDependencies) 
     access: async (key: string) => {
       const conversation = await engine.conversationFor(key);
 
-      return conversation.commit((tx) => readAccess(tx, conversation.id), context);
+      const modes = await core.antigravity.modes();
+
+      return conversation.commit((tx) => readAccess(tx, conversation.id, modes), context);
     },
     setAccess: async (key: string, mode: string) => {
       const conversation = await engine.conversationFor(key);
 
-      await conversation.commit((tx) => chooseAccess(tx, conversation.id, mode), context);
+      const modes = await core.antigravity.modes();
+
+      await conversation.commit((tx) => chooseAccess(tx, conversation.id, modes, mode), context);
     },
     stop: engine.stop,
     compact: engine.compact,
