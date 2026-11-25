@@ -3,11 +3,14 @@ import {
   createMcpHandler,
   fromJsonSchema,
   type JsonSchemaType,
+  type McpHandlerRequestOptions,
   McpServer,
   type ToolAnnotations,
 } from '@modelcontextprotocol/server';
+import * as z from 'zod';
 
 import { version } from '../../../package.json';
+import type { Clients } from './clients';
 
 export type McpToolResult = {
   content: CallToolResult['content'];
@@ -73,8 +76,33 @@ const buildServer = async (session: McpSession, request: Request | undefined) =>
   return server;
 };
 
-/** Visor's tools over MCP, in both protocol eras; who may call is the route's to decide. */
-export const createAgentMcp = (session: McpSession) =>
-  createMcpHandler((ctx) => buildServer(session, ctx.requestInfo));
+const InitializeSchema = z.object({
+  method: z.literal('initialize'),
+  params: z.object({ clientInfo: z.object({ name: z.string() }) }),
+});
+
+/**
+ * Visor's tools over MCP, in both protocol eras; who may call is the route's to decide. A 2025
+ * client that introduces itself is handed a session id to repeat, so its calls can be told apart.
+ */
+export const createAgentMcp = (session: McpSession, clients: Clients) => {
+  const handler = createMcpHandler((ctx) => buildServer(session, ctx.requestInfo));
+
+  return {
+    close: handler.close,
+    fetch: async (request: Request, options: McpHandlerRequestOptions) => {
+      const response = await handler.fetch(request, options);
+      const hello = InitializeSchema.safeParse(options.parsedBody);
+
+      if (!hello.success) return response;
+
+      const headers = new Headers(response.headers);
+
+      headers.set('Mcp-Session-Id', clients.begin(hello.data.params.clientInfo.name));
+
+      return new Response(response.body, { status: response.status, headers });
+    },
+  };
+};
 
 export type AgentMcp = ReturnType<typeof createAgentMcp>;

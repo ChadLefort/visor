@@ -334,3 +334,36 @@ it("closes a chat's server when its turn is stopped", async () => {
 
   expect(live.take('chat-1')).toBeUndefined();
 });
+
+it("doesn't keep a server that a sign-out passed while its turn ran", async () => {
+  const store = new AcpSessionStore(join(folder, 'sessions.json'));
+  const live = newLive();
+
+  const initializes = async () =>
+    (await sent()).filter(({ method }) => method === 'initialize').length;
+
+  let answer: (id?: string) => void = () => undefined;
+
+  let asked = false;
+
+  const running = run(
+    {},
+    environment({ FAKE_AGENT_ASK: '1' }),
+    store,
+    () => {
+      asked = true;
+
+      return new Promise((resolve) => (answer = resolve));
+    },
+    live,
+  );
+
+  await eventually(async () => asked);
+  await live.closeAll();
+  answer('allow');
+  await running;
+
+  await run({ history: { before: 'one', after: 'two' } }, environment(), store, undefined, live);
+
+  expect(await initializes()).toBe(2);
+});

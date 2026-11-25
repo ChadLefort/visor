@@ -10,6 +10,8 @@ export type LiveSession = {
   cwd: string;
   /** The model the session is set to, which costs a round trip to set again. */
   model?: string;
+  /** Which closing it was opened before: a session a sign-out or a removal passed while it ran isn't kept. */
+  generation: string;
   /** What Antigravity was sent up to the end of the last turn. */
   fingerprint: string;
   /** Where the connection sends the running turn's updates and questions. */
@@ -22,8 +24,13 @@ const IDLE_MS = 5 * 60_000;
 
 export const createLiveSessions = (idleMs = IDLE_MS) => {
   const sessions = new Map<string, { live: LiveSession; timer: ReturnType<typeof setTimeout> }>();
+  const closings = { all: 0, chats: new Map<string, number>() };
+
+  const generation = (chat: string) => `${closings.all}:${closings.chats.get(chat) ?? 0}`;
 
   const close = async (chat: string) => {
+    closings.chats.set(chat, (closings.chats.get(chat) ?? 0) + 1);
+
     const kept = sessions.get(chat);
 
     if (!kept) return;
@@ -34,6 +41,7 @@ export const createLiveSessions = (idleMs = IDLE_MS) => {
   };
 
   return {
+    generation,
     /** Hands over a chat's server for its turn; nothing else can use it until it's kept again. */
     take: (chat: string) => {
       const kept = sessions.get(chat);
@@ -46,7 +54,19 @@ export const createLiveSessions = (idleMs = IDLE_MS) => {
       return kept.live;
     },
     keep: async (chat: string, live: LiveSession) => {
-      await close(chat);
+      if (live.generation !== generation(chat)) {
+        await live.connection.close();
+
+        return;
+      }
+
+      const old = sessions.get(chat);
+
+      if (old) {
+        sessions.delete(chat);
+        clearTimeout(old.timer);
+        await old.live.connection.close();
+      }
 
       const timer = setTimeout(() => void close(chat), idleMs);
 
@@ -55,6 +75,7 @@ export const createLiveSessions = (idleMs = IDLE_MS) => {
     },
     close,
     closeAll: async () => {
+      closings.all += 1;
       await Promise.all([...sessions.keys()].map(close));
     },
   };

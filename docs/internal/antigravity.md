@@ -24,7 +24,7 @@ Every session runs in `yolo`, the most permissive mode agy offers (`runUnprompte
 
 ## One server per chat
 
-Starting agy costs about 1.5 s to spawn and initialize and 1.5 to 4 s to open a session. A turn that follows another of the same chat reuses the chat's server instead (`live.ts`): it carries on only while the folder, the sign-in and what Antigravity was sent still match, and is closed on Stop or a failed turn, after five idle minutes, when the chat is removed, on sign-in and sign-out, and at shutdown.
+Starting agy costs about 1.5 s to spawn and initialize and 1.5 to 4 s to open a session. A turn that follows another of the same chat reuses the chat's server instead (`live.ts`), unless a sign-out, a sign-in or the chat's removal came while it ran (a server opened before a closing is closed, not kept): it carries on only while the folder, the sign-in and what Antigravity was sent still match, and is closed on Stop or a failed turn, after five idle minutes, when the chat is removed, on sign-in and sign-out, and at shutdown.
 
 ## Visor's tools over MCP
 
@@ -32,11 +32,11 @@ The server is one MCP endpoint, documented in [Visor's MCP server](mcp.md). Ever
 
 ### In Antigravity's own config
 
-Signing in adds a `visor` entry (`{ serverUrl }`) to Antigravity's own MCP config, `~/.gemini/config/mcp_config.json` (Google's MCP page lists it as the global file of the agy CLI and the IDE; it doesn't print the app's path, only a Copy Config File Path button), so the app and the CLI reach Visor's tools too. `tools-link.ts` owns it: it edits with `jsonc-parser` so other entries, comments and formatting stay, changes nothing while the entry already points at the endpoint, and sign-out removes only that entry. A config that can't be read or written never fails the sign-in; the card says why.
+Signing in adds a `visor` entry (`{ serverUrl }`) to Antigravity's own MCP config, `~/.gemini/config/mcp_config.json` (Google's MCP page lists it as the global file of the agy CLI and the IDE; it doesn't print the app's path, only a Copy Config File Path button), so the app and the CLI reach Visor's tools too. `tools-link.ts` owns it: it edits with `jsonc-parser` so other entries, comments and formatting stay, changes nothing while the entry already points at the endpoint, and sign-out removes only that entry. Only a backend on the app's own profile syncs it, so a worktree's or a test's never moves it, and a sign-out takes out an entry only when it names this backend's own address. The write goes through a link, so a stowed config stays one. A config that can't be read or written never fails the sign-in; the card says why.
 
 ## Existing chats and compaction
 
-`prepareChat` (`prepare.ts`) fits a chat to its current model before its turn: on Antigravity it offers the turn tool and turns Visor's own compaction off, on any other model it undoes both. It runs when a chat is created, when its model changes and on every owner message, so a chat made before Antigravity was an agent needs no re-pick.
+`configureModel` (`prepare.ts`) is `configure` for every conversation that takes a model, a subagent's included: on Antigravity it offers the turn tool and turns Visor's own compaction off, on any other model it undoes both.
 
 A manual `/compact` is sent to Antigravity as a message of a normal turn (`compact` in `engine.ts`), so it summarizes its own session. Nothing else Visor writes reaches it: `native-tools.ts` refuses every generation of an Antigravity model that no recorded turn of a conversation made, which covers Visor's own compaction, titles, and any other call of the chat's model.
 

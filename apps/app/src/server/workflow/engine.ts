@@ -44,7 +44,7 @@ import {
 } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
-import { prepareChat } from '@/server/antigravity/prepare';
+import { configureModel } from '@/server/antigravity/prepare';
 import { isArchived } from '@/server/archive/archive';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
@@ -342,9 +342,6 @@ const send = async (
 ) => {
   const entry = sendEntry(content, note);
 
-  // A chat made before Antigravity became an agent is fitted to it by its next message.
-  await conversation.commit((tx) => prepareChat(tx, conversation.id), options.context);
-
   await conversation.submit(
     {
       type: 'input',
@@ -435,7 +432,7 @@ const createItem = async (
     const conversation = await tx.createConversation({ ownership: { kind: 'ownerless' } });
     const now = new Date().toISOString();
 
-    await configure(tx, conversation.id, {
+    await configureModel(tx, conversation.id, {
       model: { provider: agent.provider, modelId: agent.modelId },
       thinkingLevel: agent.thinkingLevel,
       cwd,
@@ -444,8 +441,6 @@ const createItem = async (
     });
 
     if (agent.fast) (await tx.doc(FastDoc, conversation.id)).on = true;
-
-    await prepareChat(tx, conversation.id);
 
     const item: StoredItem = {
       ...fields,

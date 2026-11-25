@@ -1,5 +1,4 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { configure } from '@earendil-works/pi-durable';
 import {
   type HomeAssistantUpdate,
   VOICE_PE_RING_DEFAULT,
@@ -7,6 +6,7 @@ import {
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type AgentSettings } from '@visor/shared/types';
 
+import { configureModel } from '@/server/antigravity/prepare';
 import { readActiveTheme } from '@/server/appearance/appearance';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { startDailyChat } from '@/server/chats/daily';
@@ -79,7 +79,7 @@ const applyVoiceAgent = async (
   const { agent } = await voiceAgent();
 
   await conversation.commit(async (tx) => {
-    await configure(tx, conversation.id, {
+    await configureModel(tx, conversation.id, {
       model: { provider: agent.provider, modelId: agent.modelId },
       thinkingLevel: agent.thinkingLevel,
     });

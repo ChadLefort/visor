@@ -4,7 +4,6 @@ import {
   type AgentChange,
   AgentDoc,
   type AgentState,
-  configure,
   type ConversationId,
   type ConversationOwnership,
   defineTask,
@@ -18,6 +17,7 @@ import { hasStages, modelReference, type ThinkingLevel } from '@visor/shared/typ
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
+import { configureModel } from '@/server/antigravity/prepare';
 import { abortTask, startBackgroundTask } from '@/server/runtime/harness';
 import { textOutput } from '@/server/tools/text-output';
 import { definitionScope } from '@/server/workflow/definition-catalog';
@@ -129,7 +129,7 @@ export const createChild = async (tx: Tx, spec: ChildSpec, ownership: Conversati
   const { owner, definition, resolved } = spec;
   const created = await tx.createConversation({ ownership });
 
-  await configure(tx, created.id, {
+  await configureModel(tx, created.id, {
     ...(spec.cwd ? { cwd: spec.cwd } : {}),
     ...(spec.tools ? { tools: spec.tools } : {}),
     ...(resolved ? { model: resolved.model, thinkingLevel: resolved.thinkingLevel } : {}),

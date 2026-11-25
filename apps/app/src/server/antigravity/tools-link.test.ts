@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'bun:test';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -34,6 +34,7 @@ const start = async (existing?: string, endpoint = 'http://127.0.0.1:3000/api/mc
 
   return {
     link,
+    configFile,
     config: () => readFile(configFile, 'utf8'),
     moveTo: (next: string) => {
       at = next;
@@ -115,4 +116,25 @@ it("says why when the config can't be written, and leaves a file that isn't JSON
 
   expect(await config()).toBe(broken);
   expect((await link.status()).failure).toContain("isn't valid JSON");
+});
+
+it("leaves another Visor's entry for it to take out, and writes through a link to a config kept elsewhere", async () => {
+  const { link, config } = await start(
+    '{ "mcpServers": { "visor": { "serverUrl": "http://127.0.0.1:9/api/mcp" } } }',
+  );
+
+  await link.remove();
+
+  expect(await config()).toContain('127.0.0.1:9');
+
+  const { link: linked, configFile } = await start();
+  const kept = join(dirname(configFile), 'kept.json');
+
+  await mkdir(dirname(configFile), { recursive: true });
+  await writeFile(kept, '{}');
+  await symlink(kept, configFile);
+  await linked.sync();
+
+  expect((await lstat(configFile)).isSymbolicLink()).toBe(true);
+  expect(await readFile(kept, 'utf8')).toContain('"visor"');
 });

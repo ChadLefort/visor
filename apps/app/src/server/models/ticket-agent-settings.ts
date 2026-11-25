@@ -1,11 +1,11 @@
 import type { Context } from '@earendil-works/chord/context';
-import { configure, type Conversation } from '@earendil-works/pi-durable';
+import type { Conversation } from '@earendil-works/pi-durable';
 import type { AgentChoice } from '@visor/shared/conversation';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { type AgentSettings, type ModelChoice, modelReference } from '@visor/shared/types';
 
-import { prepareChat } from '@/server/antigravity/prepare';
+import { configureModel } from '@/server/antigravity/prepare';
 import { modelOption } from '@/server/models/agent';
 import { FastDoc } from '@/server/models/fast-mode';
 import { requireItem } from '@/server/workflow/documents';
@@ -99,12 +99,10 @@ export const updateTicketAgentSettings = async (
     const fast = await conversation.commit(async (tx) => {
       const current = await requireItem(tx, conversation.id);
 
-      await configure(tx, conversation.id, {
+      await configureModel(tx, conversation.id, {
         model: { provider: settings.provider, modelId: settings.modelId },
         thinkingLevel: settings.thinkingLevel,
       });
-
-      await prepareChat(tx, conversation.id);
 
       const mode = await tx.doc(FastDoc, conversation.id);
 

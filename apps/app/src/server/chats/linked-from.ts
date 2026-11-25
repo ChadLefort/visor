@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
-import { AgentDoc, configure, type Conversation } from '@earendil-works/pi-durable';
+import { AgentDoc, type Conversation } from '@earendil-works/pi-durable';
 import {
   type LinkedChat,
   type LinkedChatRequest,
@@ -19,6 +19,7 @@ import {
   type TicketState,
 } from '@visor/shared/types';
 
+import { configureModel } from '@/server/antigravity/prepare';
 import { requireItem } from '@/server/workflow/documents';
 
 /** Where a chat another linked instance asked for came from, which it reports back to. */
@@ -94,7 +95,7 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
 
         // As the model picker switches it: the conversation keeps everything it has.
         if (changed)
-          await configure(tx, conversation.id, {
+          await configureModel(tx, conversation.id, {
             model: { provider: settings.provider, modelId: settings.modelId },
             thinkingLevel: settings.thinkingLevel,
           });

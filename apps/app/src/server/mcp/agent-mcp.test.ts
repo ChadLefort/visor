@@ -4,6 +4,7 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 
 import { createAgentMcp, type McpTool } from './agent-mcp';
+import { createClients } from './clients';
 import { createMcpRoute } from './route';
 
 const tool = (name: string, run: McpTool['run'], extra: Partial<McpTool> = {}): McpTool => ({
@@ -60,7 +61,7 @@ afterEach(async () => {
 const ORIGIN = 'http://127.0.0.1:3000';
 
 const start = () => {
-  const mcp = createAgentMcp({ tools: async () => TOOLS });
+  const mcp = createAgentMcp({ tools: async () => TOOLS }, createClients());
   const route = createMcpRoute(mcp, { origin: ORIGIN, signedIn: async () => false });
 
   const server = Bun.serve({
@@ -135,7 +136,7 @@ const refusal = (
   { signedIn = false } = {},
   path: string = AGENT_MCP_PATH,
 ) => {
-  const route = createMcpRoute(createAgentMcp({ tools: async () => TOOLS }), {
+  const route = createMcpRoute(createAgentMcp({ tools: async () => TOOLS }, createClients()), {
     origin: ORIGIN,
     signedIn: async () => signedIn,
   });

@@ -3,10 +3,9 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
-import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import { MemoryStorage } from '@earendil-works/pi-durable';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createFakeTurn } from '@visor/antigravity/fake-turn';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
@@ -21,7 +20,6 @@ import { openApplication } from '@/server/runtime/application';
 import { seedProjects } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
-import { BoardDoc } from '@/server/workflow/documents';
 
 import { createApiHandler } from '../api';
 
@@ -247,35 +245,6 @@ it("runs Antigravity in its yolo mode, and keeps the chat's server for its next 
   expect(await calls('initialize')).toBe(1);
 });
 
-it('answers a chat made before Antigravity was an agent, on its next message', async () => {
-  const { app, log, fixture } = await start(undefined, false);
-  const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
-
-  await eventually(async () =>
-    (await app.conversations.snapshot(chat.key)).messages.some(({ role }) => role === 'assistant'),
-  );
-
-  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
-    chat.key
-  ];
-
-  const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
-
-  // As such a chat was saved: without the turn tool.
-  await conversation?.commit(async (tx) => {
-    const agent = await tx.doc(AgentDoc, conversation.id);
-
-    delete agent.modelTools;
-    delete agent.compaction;
-  }, BACKGROUND_CONTEXT);
-
-  await app.conversations.message(chat.key, 'Once more', 'followUp', 'request-2');
-
-  await eventually(
-    async () => (await readFile(log, 'utf8')).match(/session\/prompt/g)?.length === 2,
-  );
-});
-
 it("asks Antigravity to compact its own session, and sends it no summary prompt of Visor's", async () => {
   const { app, log, fixture } = await start(undefined, false);
   const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
@@ -297,30 +266,33 @@ it("asks Antigravity to compact its own session, and sends it no summary prompt 
   expect(await prompts()).toEqual(['Hi', '/compact']);
 });
 
-it("keeps one visible chat for an outside client's calls, named for the client", async () => {
-  const { app, request } = await start(undefined, false);
+it.each(['auto', 'legacy'] as const)(
+  "keeps one visible chat for an outside client's calls, named for it, in the %s protocol",
+  async (mode) => {
+    const { app, request } = await start(undefined, false);
 
-  const client = new Client(
-    { name: 'Claude Code', version: '1' },
-    { versionNegotiation: { mode: 'auto' } },
-  );
+    const client = new Client(
+      { name: 'Claude Code', version: '1' },
+      { versionNegotiation: { mode } },
+    );
 
-  await client.connect(
-    new StreamableHTTPClientTransport(new URL('http://127.0.0.1/api/mcp'), {
-      fetch: (input, init) =>
-        request(
-          new URL(String(input)).pathname,
-          { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
-          '127.0.0.1',
-        ),
-    }),
-  );
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL('http://127.0.0.1/api/mcp'), {
+        fetch: (input, init) =>
+          request(
+            new URL(String(input)).pathname,
+            { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
+            '127.0.0.1',
+          ),
+      }),
+    );
 
-  await client.callTool({ name: 'todo_list', arguments: {} });
-  await client.callTool({ name: 'todo_list', arguments: {} });
-  await client.close();
+    await client.callTool({ name: 'todo_list', arguments: {} });
+    await client.callTool({ name: 'todo_list', arguments: {} });
+    await client.close();
 
-  expect(
-    (await app.dashboard()).chats?.filter(({ summary }) => summary === 'Claude Code'),
-  ).toHaveLength(1);
-});
+    expect(
+      (await app.dashboard()).chats?.filter(({ summary }) => summary === 'Claude Code'),
+    ).toHaveLength(1);
+  },
+);

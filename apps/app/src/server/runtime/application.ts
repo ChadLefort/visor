@@ -1,5 +1,5 @@
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import type { ToolRegistration } from '@earendil-works/pi-durable';
@@ -60,7 +60,7 @@ import { createCouncils } from '@/server/council/runtime';
 import { createScheduledChats } from '@/server/crons/runtime';
 import { readBoardKeys } from '@/server/dashboard/board';
 import { createDashboardReader } from '@/server/dashboard/view';
-import { profilePaths } from '@/server/database/profile-paths';
+import { profilePaths, sharedProfilePaths } from '@/server/database/profile-paths';
 import { createDeviceScreens, type DeviceScreens } from '@/server/devices/screens';
 import { createDevices } from '@/server/devices/service';
 import { createDiscordReplies } from '@/server/discord/replies';
@@ -106,6 +106,7 @@ import type { LinkService } from '@/server/link/service';
 import { localTaskActions } from '@/server/local-tasks/runtime';
 import { createAgentMcp } from '@/server/mcp/agent-mcp';
 import { createMcpChats } from '@/server/mcp/chats';
+import { createClients } from '@/server/mcp/clients';
 import { visorTools } from '@/server/mcp/tools';
 import { createMemoryActions } from '@/server/memory/actions';
 import { createMemoryFiles } from '@/server/memory/files';
@@ -499,19 +500,24 @@ const createAgentServices = (
   late: Pick<LateServices, 'engine' | 'harness'>,
 ) => {
   const url = `http://127.0.0.1:${config.port}`;
-  const chatFor = createMcpChats({ engine: late.engine, harness: late.harness, owner });
+  const clients = createClients();
+  const chatFor = createMcpChats({ clients, engine: late.engine, harness: late.harness, owner });
 
   const antigravityTools = createAntigravityTools({
     configFile: join(homeDirectory(), '.gemini/config/mcp_config.json'),
     endpoint: () => `${url}${AGENT_MCP_PATH}`,
-    signedIn: () => hasAntigravityLogin(createDiscoveryCredentials()),
+    // Only the app's own profile has a say in Antigravity's config; a backend of a worktree or a
+    // test has a profile of its own.
+    signedIn: async () =>
+      resolve(config.database) === sharedProfilePaths().database &&
+      hasAntigravityLogin(createDiscoveryCredentials()),
   });
 
   // A changed port or a restored backup is put right the next time Visor starts.
   void antigravityTools.sync();
 
   return {
-    agentMcp: createAgentMcp(visorTools(tools, { harness: late.harness, chatFor })),
+    agentMcp: createAgentMcp(visorTools(tools, { harness: late.harness, chatFor }), clients),
     antigravityTools,
     antigravity: createAntigravity({ url, ...(turnParts ? { parts: turnParts } : {}) }),
   };

@@ -1,6 +1,7 @@
 import {
   AgentDoc,
   type AgentState,
+  configure,
   type ConversationId,
   type Tx,
 } from '@earendil-works/pi-durable';
@@ -49,8 +50,17 @@ const keepCompactionOff = (agent: AgentState, on: boolean) => {
   else delete agent.compaction;
 };
 
-/** Fits a chat to its current model before its turn, so a chat made earlier needs no re-pick. */
-export const prepareChat = async (tx: Tx, id: ConversationId) => {
+/**
+ * `configure` for a conversation that takes a model, which also fits it to that model: on Antigravity
+ * it gets the turn tool and no compaction of Visor's own, on any other it gets neither.
+ */
+export const configureModel = async (
+  tx: Tx,
+  id: ConversationId,
+  change: Parameters<typeof configure>[2],
+) => {
+  await configure(tx, id, change);
+
   const agent = await tx.doc(AgentDoc, id);
   const on = agent.model?.provider === ANTIGRAVITY;
 

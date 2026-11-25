@@ -8,6 +8,8 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import { ItemDoc } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
+import type { Clients } from './clients';
+
 const SCOPED = new RegExp(`^${AGENT_MCP_PATH}/chats/([^/]+)$`);
 
 const NamedSchema = z.object({
@@ -51,6 +53,7 @@ const slug = (name: string) =>
     .slice(0, 40);
 
 type Dependencies = {
+  clients: Clients;
   engine: () => Engine;
   harness: () => Pick<Harness, 'snapshot'>;
   owner?: OwnerPrincipal;
@@ -60,8 +63,8 @@ type Dependencies = {
  * The chat a request's calls run in: the one its address names, or else one chat Visor keeps for
  * each client, named for it, so the owner sees what outside agents did.
  */
-export const createMcpChats = ({ engine, harness, owner }: Dependencies) => {
-  const clients = new Map<string, ConversationId>();
+export const createMcpChats = ({ clients, engine, harness, owner }: Dependencies) => {
+  const forClients = new Map<string, ConversationId>();
 
   const scoped = async (id: string) => {
     const chat = Number.parseInt(id, 10) as ConversationId;
@@ -74,7 +77,7 @@ export const createMcpChats = ({ engine, harness, owner }: Dependencies) => {
 
   const forClient = async (name: string) => {
     const key = `mcp-${slug(name) || 'client'}`;
-    const known = clients.get(key);
+    const known = forClients.get(key);
 
     if (known) return known;
 
@@ -87,7 +90,7 @@ export const createMcpChats = ({ engine, harness, owner }: Dependencies) => {
 
     const { id } = await engine().conversationFor(key);
 
-    clients.set(key, id);
+    forClients.set(key, id);
 
     return id;
   };
@@ -97,6 +100,10 @@ export const createMcpChats = ({ engine, harness, owner }: Dependencies) => {
 
     const id = SCOPED.exec(new URL(request.url).pathname)?.[1];
 
-    return id ? scoped(decodeURIComponent(id)) : forClient(await clientName(request));
+    return id
+      ? scoped(decodeURIComponent(id))
+      : forClient(
+          clients.nameOf(request.headers.get('mcp-session-id')) ?? (await clientName(request)),
+        );
   };
 };

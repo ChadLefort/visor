@@ -1,4 +1,4 @@
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 import {
@@ -101,9 +101,10 @@ export const createAntigravityTools = ({ configFile, endpoint, signedIn }: Optio
   let failure: string | undefined;
   const serial = createQueue();
 
+  // Through a link, so a config kept elsewhere, like a stowed dotfile, stays a link.
   const write = async (text: string) => {
     await mkdir(dirname(configFile), { recursive: true });
-    await writeFileAtomic(configFile, text);
+    await writeFileAtomic(await realpath(configFile).catch(() => configFile), text);
   };
 
   const attempt = async (work: () => Promise<void>) => {
@@ -134,7 +135,9 @@ export const createAntigravityTools = ({ configFile, endpoint, signedIn }: Optio
   const take = async () => {
     const text = await read(configFile);
 
-    if (text !== undefined && entryOf(text)) await write(withEntry(text, undefined));
+    // Another Visor's entry, on its own address, is its to take out.
+    if (text !== undefined && entryOf(text)?.serverUrl === endpoint())
+      await write(withEntry(text, undefined));
   };
 
   return {

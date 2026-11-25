@@ -231,6 +231,7 @@ const openLive = async (
   turn: ConnectionHandlers,
   signal: AbortSignal,
   { store, connect }: { store: AcpSessionStore; connect: TurnConnect },
+  generation: string,
 ) => {
   const handlers = { current: turn };
 
@@ -251,6 +252,7 @@ const openLive = async (
       connection,
       sessionId,
       cwd: request.cwd,
+      generation,
       fingerprint: request.history.before,
       handlers,
     };
@@ -276,6 +278,7 @@ export const runTurn = async (
   { store, connect, live }: { store: AcpSessionStore; connect: TurnConnect; live: LiveSessions },
 ) => {
   const turn = connectionHandlers(handlers, signal);
+  const generation = live.generation(request.chat);
   let session = live.take(request.chat);
 
   // It carries on only from where this message's history says Antigravity was left.
@@ -292,7 +295,7 @@ export const runTurn = async (
   try {
     if (session) session.handlers.current = turn;
     else {
-      const opened = await openLive(request, turn, signal, { store, connect });
+      const opened = await openLive(request, turn, signal, { store, connect }, generation);
 
       session = opened.session;
       replaced = opened.replaced;
