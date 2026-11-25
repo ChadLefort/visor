@@ -78,7 +78,7 @@ struct ComposerCard<Chips: View>: View {
         axis: .vertical
       )
       .lineLimit(2...6)
-      .font(mono ? .mono(16) : .body)
+      .font(mono ? .mono(15) : .body)
       .focused(focused)
       .onGeometryChange(for: CGFloat.self) {
         $0.size.width

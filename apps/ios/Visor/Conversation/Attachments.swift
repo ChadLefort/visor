@@ -7,6 +7,7 @@ struct AttachmentSheet: View {
   enum Choice { case camera, photos, file, link, folder }
 
   var choices: Set<Choice> = [.camera, .photos, .file, .link]
+  var videos = false
   /// The folder a new chat starts in, for a sheet that offers to change it.
   var folder: String?
   let choose: (Choice) -> Void
@@ -16,11 +17,17 @@ struct AttachmentSheet: View {
       List {
         Section {
           if choices.contains(.camera), UIImagePickerController.isSourceTypeAvailable(.camera) {
-            option("Camera", detail: "Take a new photo", systemImage: "camera") { choose(.camera) }
+            option("Camera", detail: videos ? "Take a photo or video" : "Take a new photo", systemImage: "camera") {
+              choose(.camera)
+            }
           }
 
           if choices.contains(.photos) {
-            option("Photo", detail: "Choose from your library", systemImage: "photo.on.rectangle") { choose(.photos) }
+            option(
+              videos ? "Photo or video" : "Photo", detail: "Choose from your library", systemImage: "photo.on.rectangle"
+            ) {
+              choose(.photos)
+            }
           }
 
           if choices.contains(.file) {
@@ -62,13 +69,20 @@ struct AttachmentSheet: View {
 }
 
 struct CameraPicker: UIViewControllerRepresentable {
-  let taken: (UIImage) -> Void
+  enum Shot {
+    case photo(UIImage)
+    case video(URL)
+  }
+
+  var videos = false
+  let taken: (Shot) -> Void
   @Environment(\.dismiss) private var dismiss
 
   func makeUIViewController(context: Context) -> UIImagePickerController {
     let picker = UIImagePickerController()
 
     picker.sourceType = .camera
+    picker.mediaTypes = videos ? [UTType.image.identifier, UTType.movie.identifier] : [UTType.image.identifier]
     picker.delegate = context.coordinator
 
     return picker
@@ -88,7 +102,11 @@ struct CameraPicker: UIViewControllerRepresentable {
     func imagePickerController(
       _ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
     ) {
-      if let image = info[.originalImage] as? UIImage { parent.taken(image) }
+      if let recorded = info[.mediaURL] as? URL, let movie = try? PickedMovie.keep(recorded) {
+        parent.taken(.video(movie.url))
+      } else if let image = info[.originalImage] as? UIImage {
+        parent.taken(.photo(image))
+      }
 
       parent.dismiss()
     }
@@ -197,18 +215,22 @@ struct PickedMovie: Transferable {
     FileRepresentation(contentType: .movie) { movie in
       SentTransferredFile(movie.url)
     } importing: { received in
-      // The library's copy goes once this returns, so keep one, in its own folder under its own name
-      // and container, mp4 or mov.
-      let folder = FileManager.default.temporaryDirectory.appending(path: "picked-\(UUID().uuidString)")
-
-      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-
-      let copy = folder.appending(path: received.file.lastPathComponent)
-
-      try FileManager.default.copyItem(at: received.file, to: copy)
-
-      return PickedMovie(url: copy)
+      try keep(received.file)
     }
+  }
+
+  // The picker's copy goes once it's handed over, so keep one, in its own folder under its own name and
+  // container, mp4 or mov.
+  static func keep(_ file: URL) throws -> PickedMovie {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "picked-\(UUID().uuidString)")
+
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+
+    let copy = folder.appending(path: file.lastPathComponent)
+
+    try FileManager.default.copyItem(at: file, to: copy)
+
+    return PickedMovie(url: copy)
   }
 
   static func discard(_ url: URL) {
@@ -322,8 +344,8 @@ private struct AttachmentPickers: ViewModifier {
         }
       }
       .fullScreenCover(isPresented: $takingPhoto) {
-        CameraPicker { image in
-          if let attachment = ImageAttachments.attachment(image) {
+        CameraPicker { shot in
+          if case .photo(let image) = shot, let attachment = ImageAttachments.attachment(image) {
             images.append(attachment)
             added()
           }

@@ -90,6 +90,13 @@ public struct RexSessions: Decodable, Sendable, Equatable {
   }
 }
 
+public struct RexScreen: Decodable, Sendable {
+  public let columns: Int
+  public let rows: Int
+  /// Escape sequences, starting at a line.
+  public let vt: String
+}
+
 public enum RexStatus: String, Decodable, Sendable, CaseIterable {
   case blocked, working, error, done, idle
 
@@ -351,6 +358,11 @@ public struct RexConnection: TerminalTransport {
       "/api/rex/sessions", Request(agent: agent.map { Agent(agent: $0.id, place: $0.place) }))
 
     return shown.pane
+  }
+
+  /// The end of a pane's output, which redraws its screen at its size, for a card that shows it.
+  public static func screen(_ client: VisorClient, session: String, block: String) async throws -> RexScreen {
+    try await client.get("/api/rex/blocks/\(session)/\(block)/screen")
   }
 
   private func path(_ action: String) -> String { "/api/rex/blocks/\(session)/\(block)/\(action)" }

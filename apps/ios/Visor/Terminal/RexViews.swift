@@ -41,46 +41,14 @@ struct RexLayoutPreview: View {
     )
     .insetBy(dx: 1, dy: 1)
   }
-
-  static func image(_ window: RexSessions.Window, current: String?) -> Image {
-    let renderer = ImageRenderer(
-      content: RexLayoutPreview(window: window, current: current).frame(width: 30, height: 19))
-
-    renderer.scale = 3
-
-    return renderer.uiImage.map { Image(uiImage: $0).renderingMode(.original) }
-      ?? Image(systemName: "rectangle.split.2x1")
-  }
 }
 
 struct RexTitle: View {
-  @Bindable var workspace: RexWorkspace
+  let workspace: RexWorkspace
 
   var body: some View {
-    Menu {
-      if let current = workspace.current {
-        Section(current.session.name) { tabs(current.session) }
-      }
-
-      let others = (workspace.rex?.sessions ?? []).filter { $0.id != workspace.session }
-
-      if !others.isEmpty {
-        Section("Sessions") {
-          ForEach(others) { session in
-            Menu {
-              tabs(session)
-            } label: {
-              Label("\(session.name)", systemImage: "rectangle.stack")
-              Text(session.windows.count == 1 ? "1 tab" : "\(session.windows.count) tabs")
-            }
-          }
-        }
-      }
-
-      Section {
-        Button("All sessions", systemImage: "square.grid.2x2") { workspace.switching = true }
-        Button("New session", systemImage: "plus.rectangle.on.rectangle") { workspace.run(.command(.newSession)) }
-      }
+    Button {
+      workspace.switching = true
     } label: {
       HStack(spacing: 5) {
         Text(heading).font(.subheadline.weight(.semibold)).lineLimit(1)
@@ -94,9 +62,9 @@ struct RexTitle: View {
       .padding(.vertical, 6)
       .contentShape(.capsule)
     }
+    .buttonStyle(.plain)
     .accessibilityLabel("Rex: \(workspace.title)")
-    .accessibilityHint("Shows the sessions, tabs and panes to switch to")
-    .sheet(isPresented: $workspace.switching) { RexSwitcherSheet(workspace: workspace) }
+    .accessibilityHint("Shows every tab to switch to")
   }
 
   /// The pane's own title, else its tab's.
@@ -104,105 +72,6 @@ struct RexTitle: View {
     guard let spot = workspace.current else { return "Rex" }
 
     return spot.pane.label.isEmpty ? spot.window.name(spot.tabNumber ?? 1) : spot.pane.label
-  }
-
-  @ViewBuilder
-  private func tabs(_ session: RexSessions.Session) -> some View {
-    ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
-      Menu {
-        ForEach(Array(window.panes.enumerated()), id: \.element.id) { number, pane in
-          Button {
-            workspace.show(session: session.id, block: pane.id)
-          } label: {
-            Label(
-              pane.name(number + 1),
-              systemImage: pane.id == workspace.block ? "checkmark" : pane.floating ? "macwindow" : "rectangle")
-          }
-        }
-      } label: {
-        Label {
-          Text(window.name(index + 1))
-          Text(window.paneCount)
-        } icon: {
-          RexLayoutPreview.image(window, current: workspace.block)
-        }
-      }
-    }
-  }
-}
-
-struct RexSwitcherSheet: View {
-  @Environment(\.dismiss) private var dismiss
-  let workspace: RexWorkspace
-
-  var body: some View {
-    NavigationStack {
-      List {
-        ForEach(workspace.rex?.sessions ?? []) { session in
-          Section {
-            ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
-              row(session, window, number: index + 1)
-            }
-          } header: {
-            HStack {
-              Text(session.name)
-
-              if session.id == workspace.session {
-                Text("Here").font(.caption2.weight(.semibold)).foregroundStyle(Palette.accent)
-              }
-            }
-          }
-          .listRowBackground(Palette.panel)
-        }
-      }
-      .scrollContentBackground(.hidden)
-      .navigationTitle("Rex")
-      .navigationBarTitleDisplayMode(.inline)
-      .refreshable { await workspace.load() }
-      .toolbar {
-        ToolbarItem(placement: .topBarLeading) {
-          Button("New session", systemImage: "plus") {
-            workspace.run(.command(.newSession))
-            dismiss()
-          }
-        }
-        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-      }
-    }
-    .presentationDetents([.medium, .large])
-  }
-
-  private func row(_ session: RexSessions.Session, _ window: RexSessions.Window, number: Int) -> some View {
-    let here = window.panes.contains { $0.id == workspace.block }
-
-    return HStack(spacing: 14) {
-      RexLayoutPreview(window: window, current: workspace.block) { pane in
-        workspace.show(session: session.id, block: pane.id)
-        dismiss()
-      }
-      .frame(width: 112)
-
-      VStack(alignment: .leading, spacing: 3) {
-        Text(window.name(number))
-          .font(.body.weight(.medium))
-          .foregroundStyle(Palette.text)
-        Text(window.paneCount)
-          .font(.caption)
-          .foregroundStyle(Palette.muted)
-      }
-
-      Spacer()
-
-      if here { Image(systemName: "checkmark").foregroundStyle(Palette.accent).font(.body.weight(.semibold)) }
-    }
-    .padding(.vertical, 4)
-    .contentShape(.rect)
-    .onTapGesture {
-      if let block = window.shown {
-        workspace.show(session: session.id, block: block)
-        dismiss()
-      }
-    }
   }
 }
 

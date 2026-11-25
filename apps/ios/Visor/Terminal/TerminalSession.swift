@@ -21,13 +21,6 @@ final class TerminalSession {
   private(set) var selection: TerminalColor
   var problem: String?
   private(set) var dropped: String?
-  var selecting = false {
-    didSet {
-      if !selecting { terminal.clearSelection() }
-
-      canvas?.setNeedsDisplay()
-    }
-  }
 
   @ObservationIgnored weak var canvas: TerminalCanvas? {
     didSet { canvas?.terminal = terminal }
@@ -219,11 +212,5 @@ final class TerminalSession {
       case .paste(let text): send(terminal.paste(text))
       }
     }
-  }
-
-  func copySelection() {
-    if let text = terminal.selectedText(), !text.isEmpty { UIPasteboard.general.string = text }
-
-    selecting = false
   }
 }

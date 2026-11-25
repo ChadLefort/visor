@@ -22,11 +22,11 @@ final class TerminalTests: DemoTestCase {
     XCTAssertLessThanOrEqual(terminal.frame.maxY, field.frame.minY)
 
     let keyboards = app.keyboards
+    let composerTop = field.frame.minY
 
     terminal.swipeDown()
     XCTAssertTrue(waitUntil { keyboards.count == 0 }, "The swipe left the keyboard up")
-    XCTAssertTrue(field.exists)
-    XCTAssertLessThanOrEqual(terminal.frame.maxY, field.frame.minY)
+    XCTAssertTrue(waitUntil { terminal.frame.maxY > composerTop }, "The terminal didn't take the composer's place")
     shot("terminal-composer-down")
 
     terminal.tap()
@@ -49,6 +49,16 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(app.staticTexts["Sample"].waitForExistence(timeout: 10))
     shot("terminal-sample")
 
+    // The sample's first line is its prompt, so a long press there lands on text.
+    app.textViews["Terminal"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.01))
+      .press(forDuration: 0.8)
+
+    let copy = app.descendants(matching: .any)["Copy"].firstMatch
+
+    XCTAssertTrue(copy.waitForExistence(timeout: 5), "A long press didn't offer to copy")
+    shot("terminal-selected")
+    copy.tap()
+
     let snippets = app.buttons["Snippets"].firstMatch
 
     XCTAssertTrue(snippets.waitForExistence(timeout: 5))
@@ -63,6 +73,12 @@ final class TerminalTests: DemoTestCase {
     let pad = app.buttons["Arrow pad"].firstMatch
 
     XCTAssertTrue(pad.waitForExistence(timeout: 5))
+
+    // A hold steers the arrows instead of opening the pad.
+    let key = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+
+    key.press(forDuration: 0.6, thenDragTo: key.withOffset(CGVector(dx: 0, dy: -40)))
+    XCTAssertFalse(app.buttons["Close the pad"].exists, "Steering opened the pad")
     pad.tap()
     XCTAssertTrue(app.buttons["Close the pad"].waitForExistence(timeout: 5))
     shot("terminal-pad")
@@ -85,12 +101,12 @@ final class TerminalTests: DemoTestCase {
     XCTAssertTrue(title.waitForExistence(timeout: 15))
     shot("rex-terminal")
     title.tap()
-    XCTAssertTrue(app.buttons["All sessions"].waitForExistence(timeout: 5))
-    shot("rex-menu")
-    app.buttons["All sessions"].firstMatch.tap()
-    XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
-    shot("rex-switcher")
-    app.buttons["Done"].firstMatch.tap()
+
+    let close = app.buttons["Close the tabs"].firstMatch
+
+    XCTAssertTrue(close.waitForExistence(timeout: 5))
+    shot("rex-tabs")
+    close.tap()
 
     // The session to try things on has two panes, so the floating switcher moves between them. The
     // bar's Panes key brings it out if an earlier run closed it.
@@ -268,6 +284,8 @@ final class TerminalTests: DemoTestCase {
     shot("agents-new-menu")
 
     visit("visor://terminal/home")
+    // The key bar shows once the terminal has the keyboard.
+    app.textViews["Terminal"].firstMatch.tap()
 
     let snippets = app.buttons["Snippets"].firstMatch
 

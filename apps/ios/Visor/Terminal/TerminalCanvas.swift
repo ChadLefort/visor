@@ -9,9 +9,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
   /// Modifiers the keyboard row holds for the next key; reading them lets go of a one-shot one.
   var takeModifiers: () -> TerminalModifiers = { [] }
   var onFontSize: (CGFloat) -> Void = { _ in }
-  var selecting = false {
-    didSet { if !selecting { selectionStart = nil } }
-  }
   var selectionColor: TerminalColor?
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
   /// Keeps the terminal's own size, a Rex terminal's, which follows the Mac's or the phone's as Rex
@@ -31,7 +28,9 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private var ticker: CADisplayLink?
   private var dragging = false
   private var pinchStart = CGFloat(TerminalSettings.defaultFontSize)
-  private var selectionStart: (column: Int, row: Int)?
+  /// Where a long press began its selection, until a tap or a copy clears it.
+  private var selectionAnchor: (column: Int, row: Int)?
+  private lazy var editMenu = UIEditMenuInteraction(delegate: self)
   var focusesOnAppear = true
   var onTap: (() -> Void)?
 
@@ -45,6 +44,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
     addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
     addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(dragged)))
     addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinched)))
+    addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(pressed)))
+    addInteraction(editMenu)
     fontChanged()
   }
 
@@ -262,7 +263,9 @@ final class TerminalCanvas: UIView, UIKeyInput {
   // MARK: Gestures
 
   @objc private func tapped() {
-    if let onTap {
+    if selectionAnchor != nil {
+      clearSelection()
+    } else if let onTap {
       onTap()
     } else if !isFirstResponder {
       _ = becomeFirstResponder()
@@ -270,19 +273,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   }
 
   @objc private func dragged(_ pan: UIPanGestureRecognizer) {
-    guard let terminal else { return }
-
-    if selecting {
-      let point = pan.location(in: self)
-      let at = (column: Int((point.x + offsetX) / cell.width), row: Int((point.y + offsetY) / cell.height))
-
-      if pan.state == .began { selectionStart = at }
-      if let start = selectionStart { terminal.select(from: start, to: at) }
-
-      setNeedsDisplay()
-
-      return
-    }
+    guard terminal != nil else { return }
 
     if pan.state == .began {
       // The composer's field may hold the keyboard rather than this view.
@@ -359,6 +350,64 @@ final class TerminalCanvas: UIView, UIKeyInput {
     } else {
       send(turns)
     }
+  }
+
+  @objc private func pressed(_ press: UILongPressGestureRecognizer) {
+    guard let terminal else { return }
+
+    let at = gridPoint(press.location(in: self))
+
+    switch press.state {
+    case .began:
+      let word = Self.word(around: at, in: terminal.frame())
+
+      selectionAnchor = word.start
+      terminal.select(from: word.start, to: word.end)
+      UISelectionFeedbackGenerator().selectionChanged()
+    case .changed:
+      if let anchor = selectionAnchor { terminal.select(from: anchor, to: at) }
+    case .ended:
+      editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: nil, sourcePoint: press.location(in: self)))
+    default: break
+    }
+
+    setNeedsDisplay()
+  }
+
+  private func gridPoint(_ point: CGPoint) -> (column: Int, row: Int) {
+    (column: Int((point.x + offsetX) / cell.width), row: Int((point.y + offsetY) / cell.height))
+  }
+
+  // The run of cells that aren't blank, as a press on text picks a word.
+  private static func word(
+    around at: (column: Int, row: Int), in frame: TerminalFrame
+  ) -> (start: (column: Int, row: Int), end: (column: Int, row: Int)) {
+    let row = frame.rows.indices.contains(at.row) ? frame.rows[at.row] : []
+    let blank = { (column: Int) in
+      !row.indices.contains(column) || row[column].text.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    guard !blank(at.column) else { return (at, at) }
+
+    var (start, end) = (at.column, at.column)
+
+    while start > 0, !blank(start - 1) { start -= 1 }
+    while !blank(end + 1) { end += 1 }
+
+    return ((start, at.row), (end, at.row))
+  }
+
+  private func copySelection() {
+    if let text = terminal?.selectedText(), !text.isEmpty { UIPasteboard.general.string = text }
+
+    clearSelection()
+  }
+
+  private func clearSelection() {
+    terminal?.clearSelection()
+    selectionAnchor = nil
+    editMenu.dismissMenu()
+    setNeedsDisplay()
   }
 
   @objc private func pinched(_ pinch: UIPinchGestureRecognizer) {
@@ -484,6 +533,17 @@ final class TerminalCanvas: UIView, UIKeyInput {
     else { return nil }
 
     return (.character(character), modifiers)
+  }
+}
+
+extension TerminalCanvas: UIEditMenuInteractionDelegate {
+  func editMenuInteraction(
+    _ interaction: UIEditMenuInteraction, menuFor configuration: UIEditMenuConfiguration,
+    suggestedActions: [UIMenuElement]
+  ) -> UIMenu? {
+    UIMenu(children: [
+      UIAction(title: "Copy", image: UIImage(systemName: "doc.on.doc")) { [weak self] _ in self?.copySelection() }
+    ])
   }
 }
 

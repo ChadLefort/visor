@@ -45,7 +45,8 @@ export type RexControl = {
 
 export const callTerminal = <T>(
   control: RexControl,
-  method: (typeof TERMINAL)['process' | 'title' | 'programStatus' | 'write' | 'resize'],
+  method: (typeof TERMINAL)[
+    'process' | 'title' | 'programStatus' | 'size' | 'format' | 'blobRead' | 'write' | 'resize'],
   { session, block }: { session: string; block: string },
   args: object,
   schema: z.ZodMiniType<T>,

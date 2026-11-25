@@ -2,7 +2,13 @@ import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import type { RexAction, RexActionResult, RexSessions, RexStatus } from '@visor/shared/rex';
+import type {
+  RexAction,
+  RexActionResult,
+  RexScreen,
+  RexSessions,
+  RexStatus,
+} from '@visor/shared/rex';
 import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
 
@@ -40,6 +46,65 @@ const TitleSchema = z.object({ title: z.optional(z.nullable(z.string())) });
 const ProcessSchema = z.object({
   foreground: z.optional(z.nullable(z.object({ argv0: z.optional(z.string()) }))),
 });
+
+const SizeSchema = z.object({ columns: z.int(), rows: z.int() });
+
+const FormatSchema = z.object({
+  content: z.string(),
+  id: z.optional(z.int()),
+  total: z.optional(z.int()),
+});
+
+const BlobSchema = z.object({ data: z.string(), eof: z.boolean() });
+
+// Many screens' worth even of Claude Code's styled lines, and small beside a long scrollback.
+const SCREEN_TAIL_BYTES = 128 * 1024;
+
+/**
+ * A pane's size and the end of its output, for a card that shows its screen. Rex can only format
+ * the scrollback along with the screen, so it keeps the whole output for a moment and this reads
+ * the end of it, from the first line that starts there.
+ */
+const screenOf = async (
+  control: RexControl,
+  session: string,
+  block: string,
+): Promise<RexScreen> => {
+  const terminal = { session, block };
+
+  const [size, start] = await Promise.all([
+    callTerminal(control, TERMINAL.size, terminal, {}, SizeSchema),
+    callTerminal(
+      control,
+      TERMINAL.format,
+      terminal,
+      { format: 'vt', max_bytes: SCREEN_TAIL_BYTES },
+      FormatSchema,
+    ),
+  ]);
+
+  if (start.id === undefined || start.total === undefined) return { ...size, vt: start.content };
+
+  let offset = Math.max(start.total - SCREEN_TAIL_BYTES, 0);
+  let tail = '';
+
+  for (;;) {
+    const part = await callTerminal(
+      control,
+      TERMINAL.blobRead,
+      terminal,
+      { id: start.id, offset, max_bytes: 960 * 1024 },
+      BlobSchema,
+    );
+
+    tail += part.data;
+    offset += Buffer.byteLength(part.data);
+
+    if (part.eof || !part.data) break;
+  }
+
+  return { ...size, vt: tail.slice(tail.indexOf('\n') + 1) };
+};
 
 const UNAVAILABLE: RexSessions = { available: false, sessions: [], keys: {}, popups: [] };
 
@@ -338,6 +403,8 @@ export const createRexBridge = (socket: string | undefined) => {
     /** Types into a terminal as if on its keyboard. */
     write: (session: string, block: string, data: string) =>
       withControl((control) => typeInto({ control, session }, block, data), session),
+    screen: (session: string, block: string) =>
+      withControl((control) => screenOf(control, session, block), session),
   };
 };
 

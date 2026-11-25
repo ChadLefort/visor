@@ -164,6 +164,26 @@ private struct PadKey: View {
   }
 }
 
+/// Presses a held key again and again, slowly at first and then faster, as a hardware key repeats.
+@MainActor
+enum KeyRepeat {
+  static func start(_ press: @escaping () -> Void) -> Task<Void, Never> {
+    press()
+
+    return Task {
+      try? await Task.sleep(for: .milliseconds(380))
+
+      var delay = 110
+
+      while !Task.isCancelled {
+        press()
+        try? await Task.sleep(for: .milliseconds(delay))
+        delay = max(35, delay - 8)
+      }
+    }
+  }
+}
+
 private struct PadButton<Label: View>: View {
   let title: String
   let repeats: Bool
@@ -179,19 +199,11 @@ private struct PadButton<Label: View>: View {
           .onChanged { _ in
             guard held == nil else { return }
 
-            action()
-            held = Task {
-              guard repeats else { return }
-
-              try? await Task.sleep(for: .milliseconds(380))
-
-              var delay = 110
-
-              while !Task.isCancelled {
-                action()
-                try? await Task.sleep(for: .milliseconds(delay))
-                delay = max(35, delay - 8)
-              }
+            if repeats {
+              held = KeyRepeat.start(action)
+            } else {
+              action()
+              held = Task {}
             }
           }
           .onEnded { _ in

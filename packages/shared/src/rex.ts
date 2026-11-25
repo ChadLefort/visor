@@ -151,3 +151,8 @@ export const REX_EVENTS = {
 } as const;
 
 export type RexStatusEvent = { block: string; status: RexStatus };
+
+/** The end of a pane's output as escape sequences, which redraw its screen at its size. */
+export const RexScreenSchema = z.object({ columns: z.int(), rows: z.int(), vt: z.string() });
+
+export type RexScreen = z.infer<typeof RexScreenSchema>;

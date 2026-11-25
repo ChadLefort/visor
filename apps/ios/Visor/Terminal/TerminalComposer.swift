@@ -47,15 +47,24 @@ struct TerminalComposer: View {
     // The picker opens once this sheet has gone, since one sheet can't open over another.
     .sheet(isPresented: $attaching, onDismiss: openChosen) {
       // The agent in a terminal reads photos and videos from their paths, and nothing else.
-      AttachmentSheet(choices: [.camera, .photos]) { choice in
+      AttachmentSheet(choices: [.camera, .photos], videos: true) { choice in
         chosen = choice
         attaching = false
       }
     }
-    .fullScreenCover(isPresented: $takingPhoto) {
-      CameraPicker { image in
-        if let attachment = ImageAttachments.attachment(image) {
-          attachments.append(TerminalAttachment(image: attachment))
+    .fullScreenCover(isPresented: $takingPhoto, onDismiss: refocus) {
+      CameraPicker(videos: true) { shot in
+        switch shot {
+        case .photo(let image):
+          if let attachment = ImageAttachments.attachment(image) {
+            attachments.append(TerminalAttachment(image: attachment))
+          }
+        case .video(let url):
+          Task {
+            guard let attachment = await TerminalAttachment.video(url, app: app) else { return }
+
+            if showing { attachments.append(attachment) } else { attachment.discard() }
+          }
         }
       }
       .ignoresSafeArea()
@@ -64,6 +73,9 @@ struct TerminalComposer: View {
       isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: AttachmentLimits.server.images,
       matching: .any(of: [.images, .videos])
     )
+    .onChange(of: choosingPhotos) { _, open in
+      if !open { refocus() }
+    }
     .onChange(of: picked) { _, items in
       guard !items.isEmpty else { return }
 
@@ -90,11 +102,14 @@ struct TerminalComposer: View {
     switch chosen {
     case .camera: takingPhoto = true
     case .photos: choosingPhotos = true
-    case .file, .link, .folder, nil: break
+    case .file, .link, .folder, nil: refocus()
     }
 
     chosen = nil
   }
+
+  // The composer shows only while its field has focus, which a sheet over it takes away.
+  private func refocus() { focused.wrappedValue = true }
 
   private func back() {
     if dictation.listening { dictation.cancel() }
@@ -201,22 +216,26 @@ private struct TerminalAttachment: Identifiable {
         continue
       }
 
-      let name = movie.url.lastPathComponent
-      let bytes = (try? movie.url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-
-      guard bytes <= AttachmentLimits.server.fileBytes else {
-        PickedMovie.discard(movie.url)
-        app.failure = UploadedFile.tooLarge(name)
-
-        continue
-      }
-
-      let preview = await VideoPreview.load(movie.url)
-
-      loaded.append(TerminalAttachment(video: movie.url, duration: preview.duration, frame: preview.frame))
+      if let video = await video(movie.url, app: app) { loaded.append(video) }
     }
 
     return loaded
+  }
+
+  /// A video kept on the phone, or none, with the reason shown, when it's over what Visor takes.
+  static func video(_ url: URL, app: AppModel) async -> TerminalAttachment? {
+    let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+
+    guard bytes <= AttachmentLimits.server.fileBytes else {
+      PickedMovie.discard(url)
+      app.failure = UploadedFile.tooLarge(url.lastPathComponent)
+
+      return nil
+    }
+
+    let preview = await VideoPreview.load(url)
+
+    return TerminalAttachment(video: url, duration: preview.duration, frame: preview.frame)
   }
 
   /// Keeps it with Visor, on the same Mac as the terminal, and answers where it is.

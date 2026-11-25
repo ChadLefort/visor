@@ -18,7 +18,7 @@ enum KeyBarItem: String, CaseIterable, Identifiable {
     case .escape: "Escape"
     case .tab: "Tab"
     case .shiftTab: "Shift Tab"
-    case .clipboard: "Paste and copy"
+    case .clipboard: "Paste"
     case .dictation: "Dictation"
     }
   }
@@ -68,6 +68,17 @@ struct TerminalBar: View {
     }
     .padding(5)
     .glassEffect(Palette.glass, in: .capsule)
+    // Over the bar rather than in it, where the glass would draw through the stick.
+    .overlayPreferenceValue(ArrowStickSpot.self) { spot in
+      if let spot {
+        GeometryReader { proxy in
+          let key = proxy[spot.bounds]
+
+          ArrowStick(leaning: spot.leaning).frame(width: 84, height: 84).position(x: key.midX, y: key.midY)
+        }
+        .allowsHitTesting(false)
+      }
+    }
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
   }
@@ -78,8 +89,7 @@ struct TerminalBar: View {
     let session = host.session
 
     switch item {
-    case .pad:
-      IconKey(title: "Arrow pad", symbol: "dpad.fill", active: showsPad, round: round) { showsPad.toggle() }
+    case .pad: ArrowKey(host: host, showsPad: $showsPad, round: round)
     case .composer:
       IconKey(title: "Write a message", symbol: "text.bubble", round: round) {
         keyboard.panelOpen = false
@@ -102,12 +112,7 @@ struct TerminalBar: View {
     case .escape: TextKey(title: "esc", label: "Escape", round: round) { host.press(.escape) }
     case .tab: TextKey(title: "tab", label: "Tab", round: round) { host.press(.tab) }
     case .shiftTab: TextKey(title: "shift tab", label: "Shift Tab", round: round) { host.press(.tab, [.shift]) }
-    case .clipboard:
-      if session.selecting {
-        IconKey(title: "Copy", symbol: "doc.on.doc", active: true, round: round) { session.copySelection() }
-      } else {
-        IconKey(title: "Paste", symbol: "doc.on.clipboard", round: round) { session.paste() }
-      }
+    case .clipboard: IconKey(title: "Paste", symbol: "doc.on.clipboard", round: round) { session.paste() }
     case .dictation:
       IconKey(
         title: keyboard.listening ? "Stop dictating" : "Dictate", symbol: keyboard.listening ? "mic.fill" : "mic",
@@ -189,6 +194,155 @@ struct KeyBarGlyph: View {
     case .tab: Text("tab").font(.mono(10, weight: .medium))
     case .shiftTab: Text("⇧tab").font(.mono(9, weight: .medium))
     }
+  }
+}
+
+/// A tap opens the floating pad. A hold, or a slide off the key, turns it into a stick that keeps
+/// pressing the arrow it leans toward.
+private struct ArrowKey: View {
+  let host: TerminalHost
+  @Binding var showsPad: Bool
+  let round: Bool
+  @State private var steering = false
+  /// Whether this touch steered, so letting go doesn't also open the pad.
+  @State private var steered = false
+  @State private var leaning: TerminalKey?
+  // Resets when the touch ends or the system cancels it, which onEnded doesn't hear.
+  @GestureState private var touching = false
+  @State private var holding: Task<Void, Never>?
+  @State private var repeating: Task<Void, Never>?
+
+  var body: some View {
+    Image(systemName: "dpad.fill")
+      .font(.system(size: round ? 15 : 14, weight: .medium))
+      .foregroundStyle(showsPad ? Palette.accent : Palette.text)
+      .frame(width: round ? endSize : 34, height: round ? endSize : keyHeight)
+      .keyCap(keyShape(round), on: showsPad)
+      .opacity(steering ? 0 : 1)
+      .anchorPreference(key: ArrowStickSpot.self, value: .bounds) {
+        steering ? ArrowStickSpot.Spot(bounds: $0, leaning: leaning) : nil
+      }
+      .contentShape(keyShape(round))
+      .gesture(
+        DragGesture(minimumDistance: 0)
+          .updating($touching) { _, touching, _ in touching = true }
+          .onChanged { drag in
+            if holding == nil {
+              steered = false
+              holding = Task {
+                try? await Task.sleep(for: .milliseconds(250))
+
+                if !Task.isCancelled { steer() }
+              }
+            }
+
+            if hypot(drag.translation.width, drag.translation.height) > 12 { steer() }
+
+            if steering { lean(Self.arrow(drag.translation)) }
+          }
+          .onEnded { _ in
+            if !steered { showsPad.toggle() }
+          }
+      )
+      .onChange(of: touching) { _, now in
+        guard !now else { return }
+
+        holding?.cancel()
+        holding = nil
+        lean(nil)
+        steering = false
+      }
+      .animation(.snappy(duration: 0.2), value: steering)
+      .sensoryFeedback(.impact(weight: .medium), trigger: steering) { _, now in now }
+      .sensoryFeedback(.selection, trigger: leaning) { _, now in now != nil }
+      .accessibilityElement()
+      .accessibilityLabel("Arrow pad")
+      .accessibilityHint("Hold and slide to press the arrows")
+      .accessibilityAddTraits(.isButton)
+      .accessibilityAction { showsPad.toggle() }
+  }
+
+  private func steer() {
+    steering = true
+    steered = true
+  }
+
+  private func lean(_ arrow: TerminalKey?) {
+    guard arrow != leaning else { return }
+
+    repeating?.cancel()
+    leaning = arrow
+    repeating = arrow.map { arrow in KeyRepeat.start { host.press(arrow) } }
+  }
+
+  private static func arrow(_ lean: CGSize) -> TerminalKey? {
+    guard hypot(lean.width, lean.height) > 14 else { return nil }
+
+    if abs(lean.width) > abs(lean.height) { return lean.width > 0 ? .right : .left }
+
+    return lean.height > 0 ? .down : .up
+  }
+}
+
+private struct ArrowStickSpot: PreferenceKey {
+  struct Spot {
+    let bounds: Anchor<CGRect>
+    let leaning: TerminalKey?
+  }
+
+  static var defaultValue: Spot? { nil }
+
+  static func reduce(value: inout Spot?, nextValue: () -> Spot?) { value = value ?? nextValue() }
+}
+
+private struct ArrowStick: View {
+  let leaning: TerminalKey?
+
+  var body: some View {
+    ZStack {
+      Circle().fill(Palette.panel)
+      Circle().stroke(Palette.border, lineWidth: 1)
+
+      if let turn = leaning.flatMap(Self.turn) {
+        ZStack(alignment: .top) {
+          QuarterWedge().fill(Palette.accent)
+          Image(systemName: "arrowtriangle.up.fill")
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(Palette.onAccent)
+            .padding(.top, 9)
+        }
+        .rotationEffect(.degrees(turn))
+      }
+
+      Circle().fill(Palette.bg.opacity(0.5)).frame(width: 20, height: 20)
+    }
+    .shadow(color: .black.opacity(0.35), radius: 8, y: 2)
+  }
+
+  private static func turn(_ arrow: TerminalKey) -> Double? {
+    switch arrow {
+    case .up: 0
+    case .right: 90
+    case .down: 180
+    case .left: 270
+    default: nil
+    }
+  }
+}
+
+/// The top quarter of a circle, which the stick turns to the arrow it presses.
+private nonisolated struct QuarterWedge: Shape {
+  func path(in rect: CGRect) -> Path {
+    let center = CGPoint(x: rect.midX, y: rect.midY)
+    var path = Path()
+
+    path.move(to: center)
+    path.addArc(
+      center: center, radius: min(rect.width, rect.height) / 2, startAngle: .degrees(-135), endAngle: .degrees(-45),
+      clockwise: false)
+    path.closeSubpath()
+
+    return path
   }
 }
 

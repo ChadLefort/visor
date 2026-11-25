@@ -107,6 +107,12 @@ type Socket = ServerWebSocket<{ path: string; attached: Set<string> }>;
 
 type StatusRecords = { id?: string; state: string }[];
 
+/** A long scrollback, far past what a card reads, with each line numbered. */
+const OUTPUT = Array.from(
+  { length: 20_000 },
+  (_, line) => `line ${line} of what the program printed`,
+).join('\r\n');
+
 const STATUSES = new Map<string, StatusRecords>([
   [BLOCK, [{ state: 'working' }]],
   [BESIDE, [{ state: 'blocked' }]],
@@ -157,6 +163,30 @@ const respond = (
       return KEYMAP;
     case TERMINAL.process:
       return { foreground: { cwd: '/work/visor', argv0: '-zsh' } };
+    case TERMINAL.size:
+      return {
+        columns: 80,
+        rows: 24,
+        cell_width_px: 8,
+        cell_height_px: 16,
+        owner: null,
+        desired: [],
+      };
+    case TERMINAL.format: {
+      const max = (payload.args as { max_bytes?: number } | undefined)?.max_bytes ?? 0;
+
+      return { content: OUTPUT.slice(0, max), id: 1, total: OUTPUT.length, eof: false };
+    }
+    case TERMINAL.blobRead: {
+      const { offset = 0, max_bytes = 49_152 } = (payload.args ?? {}) as {
+        offset?: number;
+        max_bytes?: number;
+      };
+
+      const data = OUTPUT.slice(offset, offset + max_bytes);
+
+      return { id: 1, data, total: OUTPUT.length, eof: offset + data.length >= OUTPUT.length };
+    }
     case TERMINAL.programStatus:
       return { records: statuses.records.get(payload.block_id ?? '') ?? [] };
     case 'session.attach_all':

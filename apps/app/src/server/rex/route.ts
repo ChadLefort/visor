@@ -158,6 +158,13 @@ export const createRexRoutes = (
         hooks(c),
       ),
     )
+    .get('/blocks/:session/:block/screen', async (c) => {
+      try {
+        return c.json(await rex.screen(c.req.param('session'), c.req.param('block')));
+      } catch (error) {
+        return rexFailed(c, error);
+      }
+    })
     .post(
       '/blocks/:session/:block/input',
       jsonBody(TerminalInputSchema, { message: 'Terminal input is text.' }),

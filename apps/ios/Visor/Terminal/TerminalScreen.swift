@@ -59,13 +59,15 @@ private struct TerminalContent: View {
   var body: some View {
     @Bindable var keyboard = host.keyboard
     let session = host.session
+    let footShown = keyboard.keyboardShown || composerFocused || keyboard.panelOpen || keyboard.listening
+    let choosing = workspace?.switching ?? false
 
     TerminalSurface(host: host, fontSize: $fontSize, composing: keyboard.composing, focus: $composerFocused)
       .padding(.horizontal, 6)
       // The bar or the composer floats at the terminal's foot, over the terminal's own colour, and rides
       // up with the keyboard. The colour runs on under the keyboard, whose rounded corners show what's
       // behind them.
-      .padding(.bottom, barHeight)
+      .padding(.bottom, footShown ? barHeight : 0)
       .background { Color(uiColor: session.palette.background.uiColor).ignoresSafeArea() }
       .overlay(alignment: .bottom) {
         VStack(spacing: 8) {
@@ -87,6 +89,10 @@ private struct TerminalContent: View {
           } action: {
             barHeight = $0
           }
+          // Hidden rather than removed, so a draft and its attachments wait for the next focus.
+          .opacity(footShown ? 1 : 0)
+          .allowsHitTesting(footShown)
+          .accessibilityHidden(!footShown)
         }
       }
       .overlay {
@@ -94,11 +100,35 @@ private struct TerminalContent: View {
           TerminalNavPad(host: host, showsPad: $showsPad).transition(.scale.combined(with: .opacity))
         }
       }
+      .scaleEffect(choosing ? 0.9 : 1)
+      .overlay {
+        if let workspace, choosing {
+          RexQuickSelect(workspace: workspace)
+            .transition(.scale(scale: 1.08).combined(with: .opacity))
+        }
+      }
+      .animation(.snappy, value: choosing)
+      .onChange(of: choosing) { _, now in
+        guard now else { return }
+
+        composerFocused = false
+        host.hideKeyboard()
+      }
       .animation(.snappy, value: keyboard.panelOpen)
       .animation(.snappy, value: keyboard.composing)
+      .animation(.snappy, value: footShown)
       .animation(.snappy, value: showsPad)
+      .onChange(of: keyboard.panelOpen) { _, open in
+        if !open && !keyboard.composing { host.showKeyboard() }
+      }
       .navigationBarTitleDisplayMode(.inline)
+      .navigationBarBackButtonHidden(choosing)
       .toolbar {
+        if let workspace, choosing {
+          ToolbarItem(placement: .topBarLeading) {
+            Button("Close the tabs", systemImage: "xmark") { workspace.switching = false }
+          }
+        }
         ToolbarItem(placement: .principal) { heading }
         if case .rex(let workspace) = host.place {
           ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu(workspace: workspace) }
@@ -107,7 +137,7 @@ private struct TerminalContent: View {
       }
       .overlay(alignment: .top) {
         VStack(spacing: 8) {
-          if showsPanes, case .rex(let workspace) = host.place {
+          if showsPanes, !choosing, let workspace {
             RexPaneSwitcher(workspace: workspace, shown: $showsPanes)
           }
 
@@ -128,6 +158,10 @@ private struct TerminalContent: View {
       }
   }
 
+  private var workspace: RexWorkspace? {
+    if case .rex(let workspace) = host.place { workspace } else { nil }
+  }
+
   @ViewBuilder
   private var heading: some View {
     switch host.place {
@@ -145,17 +179,13 @@ private struct TerminalContent: View {
         fontSize = max(fontSize - 1, TerminalSettings.fontSizes.lowerBound)
       }
       Button("Snippets", systemImage: "text.badge.plus") { host.keyboard.editingSnippets = true }
-      Button(host.session.selecting ? "Stop selecting" : "Select text", systemImage: "selection.pin.in.out") {
-        host.session.selecting.toggle()
-      }
 
       switch host.place {
       case .shell(let shell?, _):
         Button("Reconnect", systemImage: "arrow.clockwise") { host.session.reconnect() }
         Button("End shell", systemImage: "power", role: .destructive) { host.end(shell) }
       case .shell(nil, _): EmptyView()
-      case .rex(let workspace):
-        Button("All sessions", systemImage: "square.grid.2x2") { workspace.switching = true }
+      case .rex:
         Button("Reconnect", systemImage: "arrow.clockwise") { host.session.reconnect() }
       }
     }
@@ -232,7 +262,6 @@ private struct TerminalSurface: UIViewRepresentable {
 
   func updateUIView(_ canvas: TerminalCanvas, context: Context) {
     canvas.fontSize = CGFloat(fontSize)
-    canvas.selecting = host.session.selecting
     canvas.selectionColor = host.session.selection
     canvas.onTap = composing ? { focus.wrappedValue = true } : nil
   }

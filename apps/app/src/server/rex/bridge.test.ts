@@ -230,6 +230,18 @@ test("lets go of Rex when the watch stops before Rex's connection opens", async 
   expect(rex.called('session.attach_all')).toEqual([]);
 });
 
+test("reads the end of a pane's output for its card, from the start of a line", async () => {
+  await using rex = await rexFixture();
+
+  const screen = await createRexBridge(rex.socket).screen(rex.session, rex.block);
+  const lines = screen.vt.split('\r\n');
+
+  expect({ columns: screen.columns, rows: screen.rows }).toEqual({ columns: 80, rows: 24 });
+  expect(lines.at(-1)).toBe('line 19999 of what the program printed');
+  expect(lines[0]).toMatch(/^line \d+ of what the program printed$/);
+  expect(lines.length).toBeLessThan(20_000);
+});
+
 test('ends the watch when Rex cannot be reached', async () => {
   const ended = Promise.withResolvers<void>();
 
