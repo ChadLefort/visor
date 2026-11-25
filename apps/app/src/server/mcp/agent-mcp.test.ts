@@ -129,14 +129,19 @@ it('hands a tool its own failure and a bad call back as results, not as protocol
   });
 });
 
-const refusal = (address: string, headers: Record<string, string>, { signedIn = false } = {}) => {
+const refusal = (
+  address: string,
+  headers: Record<string, string>,
+  { signedIn = false } = {},
+  path: string = AGENT_MCP_PATH,
+) => {
   const route = createMcpRoute(createAgentMcp({ tools: async () => TOOLS }), {
     origin: ORIGIN,
     signedIn: async () => signedIn,
   });
 
   return route.request(
-    AGENT_MCP_PATH,
+    path,
     {
       method: 'POST',
       headers: {
@@ -153,6 +158,7 @@ const refusal = (address: string, headers: Record<string, string>, { signedIn = 
 
 it('is open on this machine, and to a sign-in anywhere else', async () => {
   expect((await refusal('127.0.0.1', {})).status).toBe(200);
+  expect((await refusal('127.0.0.1', {}, {}, `${AGENT_MCP_PATH}/chats/7`)).status).toBe(200);
   expect((await refusal('203.0.113.9', {})).status).toBe(401);
   expect((await refusal('203.0.113.9', {}, { signedIn: true })).status).toBe(200);
 });

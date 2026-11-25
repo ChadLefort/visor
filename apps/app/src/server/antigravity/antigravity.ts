@@ -5,10 +5,11 @@ import {
   type TurnHost,
   type TurnParts,
 } from '@visor/antigravity/turn-tool';
+import { chatMcpPath } from '@visor/shared/agent-mcp';
 
 type Dependencies = {
-  /** Where this machine reaches Visor's MCP server, which Antigravity calls for Visor's tools. */
-  endpoint: string;
+  /** Where this machine reaches Visor, whose MCP server Antigravity calls for Visor's tools. */
+  url: string;
   parts?: TurnParts;
 };
 
@@ -16,7 +17,7 @@ type Dependencies = {
  * Antigravity as an agent in a chat: its turn tool and the questions it puts to the owner, which
  * wait here for an answer.
  */
-export const createAntigravity = ({ endpoint, parts }: Dependencies) => {
+export const createAntigravity = ({ url, parts }: Dependencies) => {
   const waiting = new Map<string, (optionId?: string) => void>();
   const key = (conversationId: string, id: string) => `${conversationId}:${id}`;
   const turnParts = parts ?? REAL_PARTS;
@@ -27,7 +28,12 @@ export const createAntigravity = ({ endpoint, parts }: Dependencies) => {
 
       return cwd ? { cwd } : {};
     },
-    mcp: { type: 'http', name: 'visor', url: endpoint, headers: [] },
+    mcp: (api) => ({
+      type: 'http',
+      name: 'visor',
+      url: `${url}${chatMcpPath(String(api.conversationId))}`,
+      headers: [],
+    }),
     answer: (api, id, signal) =>
       new Promise((resolve) => {
         const at = key(String(api.conversationId), id);

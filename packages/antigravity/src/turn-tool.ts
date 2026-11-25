@@ -21,8 +21,8 @@ import {
 
 export type TurnHost = {
   settings: (api: ToolExecutionApi, context: Context) => Promise<{ cwd?: string }>;
-  /** Visor's tools as an MCP server for the session to reach, when it can be offered. */
-  mcp?: McpServer;
+  /** Visor's tools as an MCP server for the chat's session to reach. */
+  mcp: (api: ToolExecutionApi) => McpServer;
   /** Waits for the owner's answer to the question `id`, which the turn's details already show. */
   answer: (api: ToolExecutionApi, id: string, signal: AbortSignal) => Promise<string | undefined>;
 };
@@ -160,7 +160,7 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
           sessionKey,
           cwd,
           kept,
-          ...(host.mcp ? { mcp: host.mcp } : {}),
+          mcp: host.mcp(api),
         },
         {
           onEvent: (event) => {

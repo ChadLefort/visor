@@ -7,10 +7,9 @@ import { textOutput } from '@/server/tools/text-output';
 
 import { visorTools } from './tools';
 
-// A call has no chat of its own to read.
 const caller = {
   harness: () => ({ snapshot: async () => undefined, commit: async () => undefined }) as never,
-  root: () => ({ id: 'root' as never }),
+  chatFor: async () => 42 as never,
 };
 
 const named = (name: string, execute: Parameters<typeof defineTool>[0]['execute']) =>
@@ -22,38 +21,33 @@ const named = (name: string, execute: Parameters<typeof defineTool>[0]['execute'
     execute,
   } as never);
 
-const search = named('web_search', async (args: { query: string }) =>
-  textOutput(`found ${args.query}`),
-);
-
-const speech = named('voice_note', async () => textOutput('spoken'));
-const shell = named('bash', async () => textOutput('ran'));
-const todos = named('todo_list', async (_args, api) => textOutput(String(api.conversationId)));
-
+const call = { signal: new AbortController().signal, request: undefined };
 const listed = (...tools: ReturnType<typeof named>[]) => visorTools(() => tools, caller).tools();
 
-it("lists the owner's tools, and not a chat's, a harness's own or a workflow's", async () => {
-  const tools = await listed(search, speech, shell, todos);
+it("lists what acts on the owner's things, and not a harness's own tools or a workflow's", async () => {
+  const tools = await listed(
+    named('web_search', async () => textOutput('')),
+    named('voice_note', async () => textOutput('')),
+    named('bash', async () => textOutput('')),
+    named('checklist', async () => textOutput('')),
+  );
 
-  expect(tools.map(({ name }) => name)).toEqual(['web_search', 'todo_list']);
+  expect(tools.map(({ name }) => name)).toEqual(['web_search', 'voice_note']);
 });
 
-it('runs a tool for a call with no chat of its own, and says one that needs a chat needs one', async () => {
-  const [web, list] = await listed(search, todos);
-
-  expect(await web?.run({ query: 'cats' }, new AbortController().signal)).toEqual({
-    content: [{ type: 'text', text: 'found cats' }],
-    isError: false,
-  });
-
-  expect((await list?.run({}, new AbortController().signal))?.isError).toBe(false);
-
-  const [chatty] = await listed(
+it("runs a tool in the chat the call resolves to, and says what a tool can't have of a call", async () => {
+  const [inChat, wantsMore] = await listed(
+    named('voice_note', async (_args, api) => textOutput(`in ${String(api.conversationId)}`)),
     named('web_fetch', async (_args, api) => textOutput(String(api.output))),
   );
 
-  expect(await chatty?.run({}, new AbortController().signal)).toEqual({
-    content: [{ type: 'text', text: 'This tool needs a Visor chat.' }],
+  expect(await inChat?.run({}, call)).toEqual({
+    content: [{ type: 'text', text: 'in 42' }],
+    isError: false,
+  });
+
+  expect(await wantsMore?.run({}, call)).toEqual({
+    content: [{ type: 'text', text: "This tool can't run from an MCP call." }],
     isError: true,
   });
 });

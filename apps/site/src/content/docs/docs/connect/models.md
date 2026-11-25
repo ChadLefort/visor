@@ -61,7 +61,7 @@ Antigravity runs in its **YOLO** mode, with no prompts for what it does with its
 
 Visor keeps one Antigravity process running for each chat between your messages, so a new message doesn't wait for it to start. It closes after five idle minutes, when you stop a reply, remove the chat or sign out.
 
-Antigravity answers wherever a model can be picked: in chats, workflows, crons and subagents. Each time, Visor sends it only the message that started the turn. Its own tools run outside the [sandbox](/docs/using/agent-tools/#sandbox), so a sandboxed conversation can't use an Antigravity model and says so. When Antigravity asks you something, the chat shows under Needs you and sends the usual notification, and the iPhone app shows the same question.
+Antigravity answers wherever a model can be picked: in chats, workflows, crons and subagents. Each time, Visor sends it only the message that started the turn. Its own tools run outside the [sandbox](/docs/using/agent-tools/#sandbox), so a sandboxed conversation can't use an Antigravity model and says so. `/compact` asks Antigravity to compact its own conversation, and Visor's automatic compaction stays off for its chats. When Antigravity asks you something, the chat shows under Needs you and sends the usual notification, and the iPhone app shows the same question.
 
 **Sign out** removes Pi's saved sign-in and Antigravity's own login, on a Mac the one in the Keychain. Antigravity's saved sessions go too.
 

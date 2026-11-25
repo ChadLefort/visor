@@ -15,6 +15,9 @@ export type McpToolResult = {
   isError: boolean;
 };
 
+/** What a call comes with: its own cancellation and the request it arrived in. */
+export type McpCall = { signal: AbortSignal; request: Request | undefined };
+
 export type McpTool = {
   name: string;
   title: string;
@@ -22,7 +25,7 @@ export type McpTool = {
   inputSchema: JsonSchemaType;
   outputSchema?: JsonSchemaType;
   annotations: ToolAnnotations;
-  run: (args: Record<string, unknown>, signal: AbortSignal) => Promise<McpToolResult>;
+  run: (args: Record<string, unknown>, call: McpCall) => Promise<McpToolResult>;
 };
 
 export type McpSession = { tools: () => Promise<McpTool[]> };
@@ -30,7 +33,7 @@ export type McpSession = { tools: () => Promise<McpTool[]> };
 const INSTRUCTIONS =
   "Visor's tools for its owner. Each one stands alone: what it needs is in its arguments, and a refused or failed call says why in its result.";
 
-const buildServer = async (session: McpSession) => {
+const buildServer = async (session: McpSession, request: Request | undefined) => {
   const server = new McpServer(
     { name: 'visor', title: 'Visor', version },
     {
@@ -54,10 +57,10 @@ const buildServer = async (session: McpSession) => {
         annotations: { title: tool.title, ...tool.annotations },
       },
       async (args, ctx) => {
-        const { content, structured, isError } = await tool.run(
-          args as Record<string, unknown>,
-          ctx.mcpReq.signal,
-        );
+        const { content, structured, isError } = await tool.run(args as Record<string, unknown>, {
+          signal: ctx.mcpReq.signal,
+          request,
+        });
 
         return {
           content,
@@ -71,6 +74,7 @@ const buildServer = async (session: McpSession) => {
 };
 
 /** Visor's tools over MCP, in both protocol eras; who may call is the route's to decide. */
-export const createAgentMcp = (session: McpSession) => createMcpHandler(() => buildServer(session));
+export const createAgentMcp = (session: McpSession) =>
+  createMcpHandler((ctx) => buildServer(session, ctx.requestInfo));
 
 export type AgentMcp = ReturnType<typeof createAgentMcp>;

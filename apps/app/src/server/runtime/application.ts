@@ -105,7 +105,8 @@ import { createPairing } from '@/server/link/pairing';
 import type { LinkService } from '@/server/link/service';
 import { localTaskActions } from '@/server/local-tasks/runtime';
 import { createAgentMcp } from '@/server/mcp/agent-mcp';
-import { type CallerContext, visorTools } from '@/server/mcp/tools';
+import { createMcpChats } from '@/server/mcp/chats';
+import { visorTools } from '@/server/mcp/tools';
 import { createMemoryActions } from '@/server/memory/actions';
 import { createMemoryFiles } from '@/server/memory/files';
 import { createMemoryReview } from '@/server/memory/review/runtime';
@@ -493,15 +494,16 @@ const createOwnerShell = (
 
 // Visor's tools over MCP, for every harness alike, and the one Antigravity is.
 const createAgentServices = (
-  { config, turnParts }: Pick<ApplicationOptions, 'config' | 'turnParts'>,
+  { config, owner, turnParts }: Pick<ApplicationOptions, 'config' | 'owner' | 'turnParts'>,
   tools: () => readonly ToolRegistration[],
-  caller: CallerContext,
+  late: Pick<LateServices, 'engine' | 'harness'>,
 ) => {
-  const endpoint = `http://127.0.0.1:${config.port}${AGENT_MCP_PATH}`;
+  const url = `http://127.0.0.1:${config.port}`;
+  const chatFor = createMcpChats({ engine: late.engine, harness: late.harness, owner });
 
   const antigravityTools = createAntigravityTools({
     configFile: join(homeDirectory(), '.gemini/config/mcp_config.json'),
-    endpoint: () => endpoint,
+    endpoint: () => `${url}${AGENT_MCP_PATH}`,
     signedIn: () => hasAntigravityLogin(createDiscoveryCredentials()),
   });
 
@@ -509,9 +511,9 @@ const createAgentServices = (
   void antigravityTools.sync();
 
   return {
-    agentMcp: createAgentMcp(visorTools(tools, caller)),
+    agentMcp: createAgentMcp(visorTools(tools, { harness: late.harness, chatFor })),
     antigravityTools,
-    antigravity: createAntigravity({ endpoint, ...(turnParts ? { parts: turnParts } : {}) }),
+    antigravity: createAntigravity({ url, ...(turnParts ? { parts: turnParts } : {}) }),
   };
 };
 

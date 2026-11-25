@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
+  AgentDoc,
   configure,
   type Conversation,
   type ConversationId,
@@ -8,6 +9,7 @@ import {
   type UserInput,
 } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { ANTIGRAVITY } from '@visor/shared/agent-turn';
 import type { ItemLinks } from '@visor/shared/chats';
 import {
   type CommentChange,
@@ -126,6 +128,8 @@ type Admission = {
   plainFolder?: true;
   /** The model a new chat starts with, chosen before its first message. */
   agent?: AgentSettings;
+  /** A chat that waits for its first message, not answering its description. */
+  quiet?: true;
   linkedTicket?: Ticket['linkedTicket'];
   linkedTickets?: Ticket['linkedTickets'];
   pullRequest?: Ticket['pullRequest'];
@@ -502,17 +506,18 @@ const admit = async (
 
   const { kind } = input;
 
-  if (isChatKind(kind))
-    await send(
-      options,
-      conversation,
-      input.description,
-      `kickoff:${id}`,
-      'followUp',
-      input.images,
-      kickoffNote ? await kickoffNote() : input.sendNote,
-    );
-  else
+  if (isChatKind(kind)) {
+    if (!input.quiet)
+      await send(
+        options,
+        conversation,
+        input.description,
+        `kickoff:${id}`,
+        'followUp',
+        input.images,
+        kickoffNote ? await kickoffNote() : input.sendNote,
+      );
+  } else
     await instruct(
       options,
       conversation,
@@ -766,7 +771,22 @@ const stop = async (options: EngineOptions, key: string) => {
 // Summarizes the conversation so far, with the owner's focus if given. It runs alongside a turn
 // and its summary goes in when the conversation is next idle.
 const compact = async (options: EngineOptions, key: string, instructions?: string) => {
-  await (await conversationFor(options, key)).compact(instructions, options.context);
+  const conversation = await conversationFor(options, key);
+  const agent = await options.harness().snapshot(AgentDoc, conversation.id, options.context);
+
+  // Antigravity summarizes its own session when asked, so it's asked to, and Visor writes no prompt.
+  if (agent?.model?.provider === ANTIGRAVITY) {
+    await send(
+      options,
+      conversation,
+      `/compact${instructions ? ` ${instructions}` : ''}`,
+      crypto.randomUUID(),
+    );
+
+    return;
+  }
+
+  await conversation.compact(instructions, options.context);
 };
 
 // A message the owner sent while the agent works waits in the inbox until the next tool boundary.

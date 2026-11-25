@@ -121,6 +121,8 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
 
   const { url } = z.object({ type: z.literal('http'), url: z.string() }).parse(server);
 
+  expect(new URL(url).pathname).toMatch(/^\/api\/mcp\/chats\/\d+$/);
+
   const toApi = (address: string) => (input: string | URL | Request, init?: RequestInit) =>
     request(
       new URL(String(input)).pathname,
@@ -154,6 +156,7 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
   expect(tools).not.toContain('ask_question');
   expect(tools).not.toContain('delegate');
   expect(tools).toContain('todo_list');
+  expect(tools).toEqual(expect.arrayContaining(['screen_open', 'voice_note', 'start_chat']));
 
   const outside = await request(
     new URL(url).pathname,
@@ -271,4 +274,53 @@ it('answers a chat made before Antigravity was an agent, on its next message', a
   await eventually(
     async () => (await readFile(log, 'utf8')).match(/session\/prompt/g)?.length === 2,
   );
+});
+
+it("asks Antigravity to compact its own session, and sends it no summary prompt of Visor's", async () => {
+  const { app, log, fixture } = await start(undefined, false);
+  const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
+
+  const prompts = async () =>
+    (await readFile(log, 'utf8').catch(() => ''))
+      .split('\n')
+      .filter(Boolean)
+      .map(
+        (line) => JSON.parse(line) as { method?: string; params?: { prompt?: { text: string }[] } },
+      )
+      .filter(({ method }) => method === 'session/prompt')
+      .map(({ params }) => params?.prompt?.[0]?.text);
+
+  await eventually(async () => (await prompts()).length === 1);
+  await app.conversations.compact(chat.key);
+  await eventually(async () => (await prompts()).length === 2);
+
+  expect(await prompts()).toEqual(['Hi', '/compact']);
+});
+
+it("keeps one visible chat for an outside client's calls, named for the client", async () => {
+  const { app, request } = await start(undefined, false);
+
+  const client = new Client(
+    { name: 'Claude Code', version: '1' },
+    { versionNegotiation: { mode: 'auto' } },
+  );
+
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL('http://127.0.0.1/api/mcp'), {
+      fetch: (input, init) =>
+        request(
+          new URL(String(input)).pathname,
+          { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
+          '127.0.0.1',
+        ),
+    }),
+  );
+
+  await client.callTool({ name: 'todo_list', arguments: {} });
+  await client.callTool({ name: 'todo_list', arguments: {} });
+  await client.close();
+
+  expect(
+    (await app.dashboard()).chats?.filter(({ summary }) => summary === 'Claude Code'),
+  ).toHaveLength(1);
 });

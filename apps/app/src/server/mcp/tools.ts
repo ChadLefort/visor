@@ -1,4 +1,4 @@
-import { BACKGROUND_CONTEXT, type Context, withAbortSignal } from '@earendil-works/chord/context';
+import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import type {
   ConversationId,
   Harness,
@@ -7,8 +7,6 @@ import type {
   ToolRegistration,
 } from '@earendil-works/pi-durable';
 import { mcpEntry } from '@visor/shared/agent-mcp';
-
-import { ItemDoc } from '@/server/workflow/documents';
 
 import type { McpSession, McpTool, McpToolResult } from './agent-mcp';
 
@@ -67,28 +65,24 @@ const describeTool = (registration: ToolRegistration, run: McpTool['run']): McpT
 
 export type CallerContext = {
   harness: () => Pick<Harness, 'snapshot' | 'commit'>;
-  root: () => { id: ConversationId };
+  /** The chat a request's calls run in. */
+  chatFor: (request: Request | undefined) => Promise<ConversationId>;
 };
 
-// Every client calls as the owner with no chat around it. The owner's tools ask which chat they're
-// in only to know it has no project, so the call says it's in one that has none; a tool that wants
-// more of a chat's than that is left out of the list.
-const callerApi = ({ harness, root }: CallerContext) =>
+// A call runs as the owner in a chat, which is all the tools ask of their call: its chat's id and
+// the documents it holds. One that wants more of a call says so.
+const callerApi = (harness: ReturnType<CallerContext['harness']>, chat: ConversationId) =>
   new Proxy(
     {},
     {
       get: (_target, name) => {
-        if (name === 'conversationId') return root().id;
+        if (name === 'conversationId') return chat;
 
-        if (name === 'commit') return harness().commit.bind(harness());
+        if (name === 'commit') return harness.commit.bind(harness);
 
-        if (name === 'snapshot')
-          return (doc: unknown, id: ConversationId, context: Context) =>
-            doc === ItemDoc && id === root().id
-              ? { item: { kind: 'chat' } }
-              : harness().snapshot(doc as typeof ItemDoc, id, context);
+        if (name === 'snapshot') return harness.snapshot.bind(harness);
 
-        throw new Error('This tool needs a Visor chat.');
+        throw new Error("This tool can't run from an MCP call.");
       },
     },
   ) as unknown as ToolExecutionApi;
@@ -102,12 +96,12 @@ export const visorTools = (
     registrations().flatMap((registration) => {
       if (registration.callers && !registration.callers.includes('tools')) return [];
 
-      const tool = describeTool(registration, async (args, signal) => {
+      const tool = describeTool(registration, async (args, { signal, request }) => {
         try {
           return fromResult(
             await registration.execute(
               args,
-              callerApi(caller),
+              callerApi(caller.harness(), await caller.chatFor(request)),
               withAbortSignal(signal, BACKGROUND_CONTEXT),
             ),
           );

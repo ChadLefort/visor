@@ -23,7 +23,7 @@ type Access = {
  * only to a sign-in. A page of another site never reaches it.
  */
 export const createMcpRoute = (mcp: AgentMcp, { origin, signedIn }: Access) =>
-  new Hono<PublicEnv>().all(AGENT_MCP_PATH, async (c) => {
+  new Hono<PublicEnv>().all(`${AGENT_MCP_PATH}/*`, async (c) => {
     const { raw } = c.req;
     const here = isLoopbackAddress(c.env.address);
 
@@ -38,5 +38,11 @@ export const createMcpRoute = (mcp: AgentMcp, { origin, signedIn }: Access) =>
 
     if (!here && !(await signedIn(raw))) return json(401, { error: 'Sign in to use Visor.' });
 
-    return mcp.fetch(raw);
+    // Read here, so the request still has its body when a call looks in it for the client's name.
+    const parsedBody: unknown = await raw
+      .clone()
+      .json()
+      .catch(() => undefined);
+
+    return mcp.fetch(raw, { parsedBody });
   });

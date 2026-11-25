@@ -28,7 +28,7 @@ Starting agy costs about 1.5 s to spawn and initialize and 1.5 to 4 s to open a 
 
 ## Visor's tools over MCP
 
-The server is one MCP endpoint, documented in [Visor's MCP server](mcp.md). Every session is given it as an HTTP server by URL (`{ type: 'http', name: 'visor', url, headers: [] }`) when the agent advertises `mcpCapabilities.http`. agy 1.5.2 advertises HTTP and SSE. It didn't connect to the endpoint when only `session/new` ran, and a quota-free probe can't tell more, so the first turn on a real account is where its `tools/list` shows up.
+The server is one MCP endpoint, documented in [Visor's MCP server](mcp.md). Every session is given it as an HTTP server by URL, its chat's own (`{ type: 'http', name: 'visor', url: '/api/mcp/chats/<id>', headers: [] }`) when the agent advertises `mcpCapabilities.http`. agy 1.5.2 advertises HTTP and SSE. It didn't connect to the endpoint when only `session/new` ran, and a quota-free probe can't tell more, so the first turn on a real account is where its `tools/list` shows up.
 
 ### In Antigravity's own config
 
@@ -37,6 +37,8 @@ Signing in adds a `visor` entry (`{ serverUrl }`) to Antigravity's own MCP confi
 ## Existing chats and compaction
 
 `prepareChat` (`prepare.ts`) fits a chat to its current model before its turn: on Antigravity it offers the turn tool and turns Visor's own compaction off, on any other model it undoes both. It runs when a chat is created, when its model changes and on every owner message, so a chat made before Antigravity was an agent needs no re-pick.
+
+A manual `/compact` is sent to Antigravity as a message of a normal turn (`compact` in `engine.ts`), so it summarizes its own session. Nothing else Visor writes reaches it: `native-tools.ts` refuses every generation of an Antigravity model that no recorded turn of a conversation made, which covers Visor's own compaction, titles, and any other call of the chat's model. The mcp server for the session is `/api/mcp/chats/<id>`.
 
 ## Waiting on the owner
 

@@ -3,6 +3,9 @@ import { toolInfo, type ToolName } from './tool-catalog';
 /** Where the backend serves its tools over MCP. */
 export const AGENT_MCP_PATH = '/api/mcp';
 
+/** The same, with the chat the tools that work in one use. */
+export const chatMcpPath = (chat: string) => `${AGENT_MCP_PATH}/chats/${encodeURIComponent(chat)}`;
+
 // Antigravity has these of its own.
 const NATIVE: readonly ToolName[] = ['read', 'write', 'edit', 'bash', 'find_files', 'grep'];
 
@@ -25,37 +28,7 @@ const WORKFLOW: readonly ToolName[] = [
   'stop_run',
 ];
 
-// Tools that work inside the chat they're called in, which a call from outside has none of.
-const IN_A_CHAT: readonly string[] = [
-  'generate_image',
-  'start_chat',
-  'voice_note',
-  'planning_context',
-  'vault_logins',
-  'vault_save_login',
-  'screen_list',
-  'screen_snapshot',
-  'screen_screenshot',
-  'screen_open',
-  'screen_navigate',
-  'screen_click',
-  'screen_type',
-  'screen_swipe',
-  'screen_press',
-  'screen_boot',
-  'screen_fill_credential',
-  'screen_fill_login',
-  'connected_tab_list',
-  'connected_tab_snapshot',
-  'connected_tab_screenshot',
-  'connected_tab_click',
-  'connected_tab_fill',
-  'connected_tab_scroll',
-  'connected_tab_navigate',
-  'connected_tab_submit',
-];
-
-const LEFT_OUT = new Set<string>([...NATIVE, ...WORKFLOW, ...IN_A_CHAT]);
+const LEFT_OUT = new Set<string>([...NATIVE, ...WORKFLOW]);
 
 /** Whether Visor hands the tool out over MCP: every tool in its catalog but those above, a stage's own and its hidden ones. */
 export const handedOut = (name: string) => {
