@@ -88,3 +88,21 @@ test('a window it has no length for keeps its name, and readings that make no se
   ]);
   expect(ProviderUsageAccountSchema.safeParse(account).success).toBe(true);
 });
+
+test("the groups as Antigravity names them lose the word models, which every limit's name implies", () => {
+  const account = quotaAccount(
+    {
+      at: now.getTime(),
+      groups: [
+        { displayName: 'Gemini Models', buckets: [{ window: 'weekly', remainingFraction: 1 }] },
+        { displayName: 'Claude and GPT models', buckets: [{ window: '5h', remainingFraction: 1 }] },
+      ],
+    },
+    now,
+  );
+
+  expect(account.limits.map(({ label }) => label)).toEqual([
+    'Gemini Weekly limit',
+    'Claude and GPT 5-hour limit',
+  ]);
+});

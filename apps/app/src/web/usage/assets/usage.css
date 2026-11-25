@@ -114,7 +114,7 @@
   min-height: 36px;
 }
 .usage-card .limits-window-row {
-  grid-template-columns: 9rem minmax(80px, 1fr) 3.75rem;
+  grid-template-columns: 12rem minmax(80px, 1fr) 3.75rem;
   column-gap: var(--space-4);
 }
 .usage-card .limits-window-row strong {
@@ -130,7 +130,7 @@
 /* What a limit counts, under its bar and in line with it: used of the limit, in its own unit. */
 .usage-card .limits-amount {
   grid-column: 1;
-  margin: 0 0 var(--space-2) calc(9rem + var(--space-4));
+  margin: 0 0 var(--space-2) calc(12rem + var(--space-4));
   color: var(--muted);
   font: var(--text-xs) var(--mono);
 }
@@ -176,11 +176,16 @@
   .usage-tightest-meter strong {
     font-size: 2.25rem;
   }
+  /* A long window name takes the row its percentage leaves, and the reset time and the amount
+     go under the bar, so none of them runs into another. */
   .usage-card .limits-window {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'name reset percent' 'track track track';
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name percent' 'track track' 'reset reset';
     gap: var(--space-1) var(--space-2);
     padding-block: var(--space-2);
+  }
+  .usage-card .limits-window-unknown {
+    grid-column: 1 / -1;
   }
   .usage-card .limits-window-meter,
   .usage-card .limits-window-row {
@@ -191,7 +196,13 @@
   }
   .usage-card.limits-dialog .limits-reset {
     grid-area: reset;
+    overflow: hidden;
     font-size: var(--text-xs);
+    text-overflow: ellipsis;
+  }
+  .usage-card .limits-amount {
+    grid-column: 1 / -1;
+    margin: 0;
   }
   .usage-card .limits-window-row strong {
     grid-area: percent;

@@ -8,6 +8,10 @@ import {
 } from '@visor/shared/models/provider-usage';
 import type { AntigravityQuotaSnapshot } from 'pi-antigravity-acp-provider/src/acp/usage-quota.ts';
 
+// Antigravity calls its groups "Gemini Models" and "Claude and GPT models". Every label already
+// names a limit on models, so the word only takes room a phone doesn't have.
+const groupName = (group: string) => group.replace(/\s+models$/i, '');
+
 // The windows Antigravity names, as the other accounts label theirs.
 const WINDOWS: Record<string, { label: string; windowMinutes: number }> = {
   '5h': { label: '5-hour limit', windowMinutes: 300 },
@@ -30,7 +34,7 @@ const limitOf = (
 
   return [
     {
-      label: usageText(`${group} ${known?.label ?? window}`),
+      label: usageText(`${groupName(group)} ${known?.label ?? window}`),
       kind: 'window' as const,
       ...(known ? { windowMinutes: known.windowMinutes } : {}),
       percentage: usageShare((1 - Math.min(1, Math.max(0, remainingFraction))) * 100),
