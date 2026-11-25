@@ -83,7 +83,7 @@ it('answers the capabilities probe', async () => {
   expect(readCliCapabilities(JSON.parse(probe.stdout))).toEqual({
     status: 'ready',
     cli: { id: 'default', name: 'Visor', version: expect.any(String) },
-    capabilities: ['workspaces', 'environment-check'],
+    capabilities: ['workspaces', 'environment-check', 'mcp-bridge'],
     others: [],
   });
 });

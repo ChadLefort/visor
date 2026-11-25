@@ -262,6 +262,7 @@
       },
       "devDependencies": {
         "@types/unzipper": "0.10.11",
+        "@visor/testing": "workspace:*",
       },
     },
     "packages/brand": {

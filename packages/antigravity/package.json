@@ -22,6 +22,7 @@
     "pi-antigravity-acp-provider": "0.1.22"
   },
   "devDependencies": {
-    "@types/unzipper": "0.10.11"
+    "@types/unzipper": "0.10.11",
+    "@visor/testing": "workspace:*"
   }
 }
