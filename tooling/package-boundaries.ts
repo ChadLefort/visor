@@ -3,7 +3,7 @@ import { isBuiltin } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 
 /** Lowest first: a package may only import the ones before it, and never an app. */
-const PACKAGE_ORDER = ['shared', 'brand', 'ui', 'testing', 'editor'] as const;
+const PACKAGE_ORDER = ['shared', 'antigravity', 'brand', 'ui', 'testing', 'editor'] as const;
 
 // The test harness sits above UI, which it renders with, yet UI's own tests use it too.
 const HARNESS = 'testing';

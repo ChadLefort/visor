@@ -22,6 +22,7 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
                          [--hostname NAME] [--root PATH] [--resources PATH]
        backend-cli appearance [--theme ID] [--root PATH] [--resources PATH]
        backend-cli instances [--root PATH] [--resources PATH]
+       backend-cli usage [--root PATH] [--resources PATH]
        backend-cli --help
 
   start       Join the verified backend, or start a detached backend.
@@ -43,6 +44,8 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
               address, whether it answers, what its certificate checks out
               against, whether it takes the link key, its build and sharing,
               and the Visors nearby. Changes nothing and prints no secrets.
+  usage       Print each signed-in account's usage as JSON, as the Usage page reads
+              it, from the verified backend. Changes nothing.
   --root      Absolute private profile directory (default: ~/.config/visor).
   --resources Absolute application resources directory (default: dist in source,
               or the installed application resources for the bundled CLI).
@@ -192,7 +195,7 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
       throw new BackendCliError('Start the private backend before enabling sharing.');
     }
 
-    if (parsed.command === 'appearance' || parsed.command === 'instances')
+    if (['appearance', 'instances', 'usage'].includes(parsed.command))
       throw new BackendCliError('Visor backend is not running.');
 
     log('Visor backend is not running.');
@@ -209,6 +212,13 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
           : await client.appearance(),
       ),
     );
+
+    return;
+  }
+
+  // One line of JSON, which the visor CLI reads to show the limits Visor shows.
+  if (parsed.command === 'usage') {
+    log(JSON.stringify(await client.usage()));
 
     return;
   }

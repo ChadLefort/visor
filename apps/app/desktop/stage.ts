@@ -145,6 +145,8 @@ const run = async (args: string[]) => {
 
 const { build, createBuilder } = await import('vite');
 
+const runtimeRoots = await runtimePackages(repository);
+
 const builder = await createBuilder({
   root: project,
   configFile: join(project, 'vite.config.ts'),
@@ -175,6 +177,18 @@ const builder = await createBuilder({
         if (forbidden.length)
           throw new Error('Private application code entered the desktop client.');
       },
+    },
+    {
+      // Vite copies a package that ships TypeScript into the server build even when it's listed as
+      // external, so the files it loads from beside its source go missing and its own imports get
+      // bundled. The roots stay outside here as they do in the backend bundle.
+      name: 'visor-desktop-runtime-roots',
+      enforce: 'pre',
+      applyToEnvironment: (environment) => environment.config.consumer === 'server',
+      resolveId: (id) =>
+        runtimeRoots.some((root) => id === root || id.startsWith(`${root}/`))
+          ? { id, external: true }
+          : undefined,
     },
     firstLoadBudget(),
   ],
@@ -222,7 +236,6 @@ await cp(
   join(project, STAGED.licenses, 'THIRD-PARTY-NOTICES.md'),
 );
 
-const runtimeRoots = await runtimePackages(repository);
 const productionPackages = await copyProductionDependencies(repository, output, runtimeRoots);
 
 await mkdir(join(project, STAGED.bin), { recursive: true });

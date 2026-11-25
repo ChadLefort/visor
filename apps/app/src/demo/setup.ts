@@ -24,6 +24,12 @@ const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
     signIn: 'GitHub Copilot',
     apiKey: true,
   },
+  {
+    id: 'antigravity',
+    name: NAMES['antigravity'],
+    signIn: 'Sign in with Google',
+    apiKey: true,
+  },
   { id: 'fireworks', name: NAMES.fireworks, apiKey: true },
   { id: 'openrouter', name: NAMES.openrouter, signIn: 'OpenRouter', apiKey: true },
   { id: 'codex-images', name: 'ChatGPT images', signIn: 'Image generation', apiKey: false },
@@ -36,6 +42,7 @@ const DEMO_MODELS: ModelOption[] = [
   ['openai', 'gpt-6.1-sol', 'GPT-6.1 Sol'],
   ['github-copilot', 'gpt-6.1-sol', 'GPT-6.1 Sol'],
   ['github-copilot', 'claude-sonnet-5-5', 'Claude Sonnet 5.5'],
+  ['antigravity', 'gemini-3.8-flash', 'Gemini 3.8 Flash'],
 ].map(([provider, id, name]) => ({
   provider: provider ?? '',
   id: id ?? '',

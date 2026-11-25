@@ -132,6 +132,7 @@ import { type ApplicationLifecycle } from '@/server/runtime/lifecycle';
 import { type ApplicationOptions } from '@/server/runtime/options';
 import { reviveCutOffTasks } from '@/server/runtime/revive';
 import { startupBuild, timeStartup, timeStartupAsync } from '@/server/runtime/startup-timing';
+import { createNativeToolsGate } from '@/server/sandbox/native-tools';
 import { blockedAddresses, profileRules } from '@/server/sandbox/profile';
 import { compileSandboxRules } from '@/server/sandbox/rules';
 import { findSandbox, withBlocked } from '@/server/sandbox/shell';
@@ -461,6 +462,8 @@ const prepareSandbox = (config: ApplicationOptions['config']) => {
     // Where each path really is, found once: a link moved later still leaves what it led to covered.
     rules: timeStartup('sandbox rules', () => compileSandboxRules(profileRules(config))),
     sandbox: found ? withBlocked(found, blockedAddresses(config)) : null,
+    // Keeps what leaves the sandbox out of its conversations: providers with tools of their own.
+    nativeTools: createNativeToolsGate(),
   };
 };
 
@@ -581,7 +584,7 @@ const openRuntime = async (
   const { harness, root } = await timeStartupAsync('Pi Durable', async () =>
     openHarness(
       await openStorage(config, options.storage),
-      harnessModels(modelState, services.fast),
+      harnessModels(modelState, services.fast, services.sandbox.nativeTools),
       services.tools.registry,
       services.promptCache.retention,
       { setUp: setUpProfile, now: options.now },

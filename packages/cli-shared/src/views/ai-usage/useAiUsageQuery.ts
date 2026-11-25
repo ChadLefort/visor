@@ -5,6 +5,7 @@ import {
 } from '@visor/cli-shared/features/ai-usage/providers';
 import { createProviderErrorResult } from '@visor/cli-shared/features/ai-usage/results';
 import type { ProviderResult } from '@visor/cli-shared/features/ai-usage/types';
+import { readVisorUsage } from '@visor/cli-shared/features/ai-usage/visor-usage';
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import { useMemo } from 'react';
 
@@ -34,16 +35,28 @@ const getProviderResult = (
 export const useAiUsageQuery = (config: AiUsageConfig) => {
   const queryClient = useQueryClient();
 
-  // Pi's providers with a credential, read once Pi's usage session has started.
+  const visor = useQuery({
+    queryKey: ['ai-usage', 'visor'],
+    queryFn: async () => (await readVisorUsage(config)) ?? null,
+    staleTime: 60_000,
+  });
+
+  // Without Visor, the TUI reads each account itself.
+  const own = visor.data === null;
+
   const signedIn = useQuery({
     queryKey: ['ai-usage', 'signed-in'],
     queryFn: () => signedInPiUsageFamilies(),
     staleTime: 60_000,
+    enabled: own,
   });
 
   const families = signedIn.data;
 
-  const providers = useMemo(() => getAiUsageProviders(config, families ?? []), [config, families]);
+  const providers = useMemo(
+    () => (own ? getAiUsageProviders(config, families ?? []) : []),
+    [own, config, families],
+  );
 
   const queries = useQueries({
     queries: providers.map((provider) => ({
@@ -60,6 +73,21 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
     return map;
   }, new Map());
 
+  if (visor.data)
+    return {
+      providers: visor.data.map((result) => ({
+        id: result.id,
+        family: result.family,
+        name: result.name,
+        fetch: async () => result,
+      })),
+      loading: visor.isFetching,
+      progress: new Map(visor.data.map(({ id }) => [id, 'done'] as const)) as ProviderProgress,
+      updatedAt: new Map(visor.data.map(({ id }) => [id, visor.dataUpdatedAt])),
+      results: visor.data,
+      refresh: () => queryClient.refetchQueries({ queryKey: ['ai-usage'], type: 'active' }),
+    };
+
   const results = providers.flatMap((provider, index) => {
     const result = getProviderResult(provider, queries[index]);
 
@@ -73,7 +101,10 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
 
   return {
     providers,
-    loading: signedIn.isPending || queries.some((query) => query.isPending || query.isFetching),
+    loading:
+      visor.isPending ||
+      signedIn.isPending ||
+      queries.some((query) => query.isPending || query.isFetching),
     progress,
     updatedAt,
     results,

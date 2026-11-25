@@ -18,6 +18,7 @@ import { logResponsePhases } from '@/server/models/response-phases';
 import { piPackages } from '@/server/models/settings/package-providers';
 import { guardStalls } from '@/server/models/stall-guard';
 import type { Config } from '@/server/runtime/config';
+import type { NativeToolsGate } from '@/server/sandbox/native-tools';
 
 const logger = getLogger(['visor', 'models']);
 // Beside the backend's startup line, which has the same category.
@@ -339,7 +340,15 @@ export type ApplicationModelState = Awaited<ReturnType<typeof createApplicationM
  * 2. The stall guard ends a stream whose fetch goes quiet, around everything else the stream does.
  * 3. The image gate drops `generate_image` from a request while no image login exists.
  * 4. Fast mode asks for the fast tier on the payload of a fast conversation's request.
- * 5. The runtime models, which follow Pi's models as they reload, so every layer sees the reload.
+ * 5. The native tools gate turns a sandboxed conversation away from providers whose own tools run
+ *    outside the sandbox.
+ * 6. The runtime models, which follow Pi's models as they reload, so every layer sees the reload.
  */
-export const harnessModels = (state: ApplicationModelState, fast: Pick<FastMode, 'models'>) =>
-  logResponsePhases(guardStalls(gateImageTool(fast.models(state.runtimeModels))));
+export const harnessModels = (
+  state: ApplicationModelState,
+  fast: Pick<FastMode, 'models'>,
+  nativeTools: Pick<NativeToolsGate, 'models'>,
+) =>
+  logResponsePhases(
+    guardStalls(gateImageTool(fast.models(nativeTools.models(state.runtimeModels)))),
+  );

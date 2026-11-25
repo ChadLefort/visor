@@ -230,13 +230,15 @@ export const createInstall = (root: string) => {
         throw new Error(`${next.name} isn't installed.`);
       }
 
-      const folder = relative(root, dirname(path));
+      // A package whose exports name no package.json resolves to one of its folders' own, which
+      // holds only a module type, so the package is where its name puts it.
+      const folder = packageFolder(root, path) ?? relative(root, dirname(path));
 
       if (found.has(folder)) continue;
 
       found.set(folder, { ...installed(folder), whole: true });
 
-      const data = readJson(path);
+      const data = readJson(join(root, folder, 'package.json'));
       const optionalPeers = Object.entries(record(data.peerDependenciesMeta));
 
       const skipped = new Set(

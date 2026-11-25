@@ -159,6 +159,80 @@ for (const [width, isMobile] of [
     });
   });
 
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 900 }, isMobile: true });
+
+  test('long names, reset times and amounts each keep their own room', async ({
+    page,
+    openFixture,
+  }) => {
+    await fakeBackend(page, usageBackend({ crowded: true }));
+    await openFixture(new URL('./Usage.fixture.tsx', import.meta.url));
+    await expect(page.locator('.usage-card')).toHaveCount(3);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+
+    const clashes = await page.evaluate(() => {
+      const found: string[] = [];
+
+      for (const card of document.querySelectorAll('.usage-card')) {
+        const edge = card.getBoundingClientRect();
+        const provider = card.querySelector('.limits-provider');
+
+        // A provider's name on one line, not broken into pieces of a word.
+        if (provider && provider.getClientRects().length !== 1)
+          found.push(`${provider.textContent} wraps`);
+
+        for (const window of card.querySelectorAll('.limits-window')) {
+          const parts = [
+            ...window.querySelectorAll(
+              '.limits-window-name, strong, .limits-reset, .limits-amount',
+            ),
+          ].map((part) => {
+            // Where the text shows: text that spills out of its box counts, clipped text doesn't.
+            const range = document.createRange();
+
+            range.selectNodeContents(part);
+
+            const text = range.getBoundingClientRect();
+            const own = part.getBoundingClientRect();
+            const clipped = getComputedStyle(part).overflow !== 'visible';
+
+            return {
+              text: part.textContent,
+              box: clipped
+                ? {
+                    left: Math.max(text.left, own.left),
+                    right: Math.min(text.right, own.right),
+                    top: Math.max(text.top, own.top),
+                    bottom: Math.min(text.bottom, own.bottom),
+                  }
+                : text,
+            };
+          });
+
+          for (const { text, box } of parts)
+            if (box.left < edge.left || box.right > edge.right)
+              found.push(`${text} leaves its card`);
+
+          for (const [index, a] of parts.entries())
+            for (const b of parts.slice(index + 1))
+              if (
+                a.box.left < b.box.right &&
+                b.box.left < a.box.right &&
+                a.box.top < b.box.bottom &&
+                b.box.top < a.box.bottom
+              )
+                found.push(`${a.text} runs into ${b.text}`);
+        }
+      }
+
+      return found;
+    });
+
+    expect(clashes).toEqual([]);
+  });
+});
+
 test('with no account signed in, the bones leave and nothing claims a limit', async ({
   page,
   openFixture,

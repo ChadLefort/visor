@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 
 import {
+  type AppUsageFamily,
+  isAppUsageFamily,
   PROVIDER_USAGE_ANSWER_MS,
   PROVIDER_USAGE_PROTOCOL_VERSION,
   type ProviderUsageAccount,
@@ -8,7 +10,6 @@ import {
   providerUsageFamily,
   type ProviderUsageRead,
   ProviderUsageReadSchema,
-  type ProviderUsageRequest,
   providerUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 
@@ -27,6 +28,8 @@ export type ProviderUsageOptions = {
   /** Visor's CLI, or how to find it on each read. */
   executable?: string | (() => string);
   transport?: ProviderUsageTransport;
+  /** Reads the accounts only the app can: their sign-in is the app's, so visor never sees them. */
+  appReader?: (family: AppUsageFamily, signal: AbortSignal) => Promise<ProviderUsageAccount | null>;
   now?: () => number;
   ttlMs?: number;
   deadlineMs?: number;
@@ -48,6 +51,9 @@ type Entry = {
 
 // A read gives up a little after visor would have answered, killed or not.
 const DEADLINE_MS = PROVIDER_USAGE_ANSWER_MS + 1500;
+
+// An account the app reads starts a program of its own, which can take longer to answer.
+const APP_DEADLINE_MS = 45_000;
 
 const empty = (
   state: ProviderUsageRead['state'],
@@ -73,6 +79,7 @@ type UsageContext = {
   now: () => number;
   ttl: number;
   transport: ProviderUsageTransport | undefined;
+  appReader: ProviderUsageOptions['appReader'];
   closed: boolean;
   closing?: Promise<void>;
 };
@@ -254,15 +261,12 @@ const applyFailure = (current: Entry) => {
   };
 };
 
-const trackOperation = (
-  context: UsageContext,
-  transport: ProviderUsageTransport,
-  request: ProviderUsageRequest,
-  signal: AbortSignal,
-) => {
+type Read = (signal: AbortSignal) => Promise<ProviderUsageAccount | null>;
+
+const trackOperation = (context: UsageContext, read: Read, signal: AbortSignal) => {
   signal.throwIfAborted();
 
-  const operation = transport(request, signal);
+  const operation = read(signal);
 
   context.operations.add(operation);
   void operation.then(
@@ -273,12 +277,7 @@ const trackOperation = (
   return operation;
 };
 
-const startRead = (
-  context: UsageContext,
-  current: Entry,
-  transport: ProviderUsageTransport,
-  request: ProviderUsageRequest,
-) => {
+const startRead = (context: UsageContext, current: Entry, read: Read, deadlineMs: number) => {
   current.pending = true;
   current.attemptedAt = context.now();
   current.controller = new AbortController();
@@ -286,10 +285,7 @@ const startRead = (
 
   const signal = current.controller.signal;
 
-  const timeout = setTimeout(
-    () => current.controller.abort(),
-    context.options.deadlineMs ?? DEADLINE_MS,
-  );
+  const timeout = setTimeout(() => current.controller.abort(), deadlineMs);
 
   let cancel: () => void;
 
@@ -299,7 +295,7 @@ const startRead = (
   });
 
   void Promise.race([
-    Promise.resolve().then(() => trackOperation(context, transport, request, signal)),
+    Promise.resolve().then(() => trackOperation(context, read, signal)),
     cancelled,
   ])
     .then(
@@ -334,6 +330,22 @@ const snapshotView = (context: UsageContext, entry: Entry): ProviderUsageRead =>
   };
 };
 
+// Where an account is read: through visor, or by the app itself.
+const readerFor = ({ transport, appReader }: UsageContext, family: ProviderUsageFamily) => {
+  if (isAppUsageFamily(family))
+    return appReader
+      ? { read: (signal: AbortSignal) => appReader(family, signal), deadlineMs: APP_DEADLINE_MS }
+      : undefined;
+
+  return transport
+    ? {
+        read: (signal: AbortSignal) =>
+          transport({ protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION, family }, signal),
+        deadlineMs: DEADLINE_MS,
+      }
+    : undefined;
+};
+
 const readUsage = (context: UsageContext, input?: ProviderUsageSelection): ProviderUsageRead => {
   const selection = input && /^[a-zA-Z0-9_-]{1,100}$/.test(input.provider) ? input : undefined;
 
@@ -348,11 +360,12 @@ const readUsage = (context: UsageContext, input?: ProviderUsageSelection): Provi
   if (!selection) return empty('unavailable', undefined, null, 'provider-not-selected');
 
   const family = providerUsageFamily(selection.provider);
-  const { transport } = context;
 
   if (!family) return empty('unavailable', selection, family, 'unsupported-provider');
 
-  if (!transport) return empty('unavailable', selection, family, 'adapter-not-configured');
+  const reader = readerFor(context, family);
+
+  if (!reader) return empty('unavailable', selection, family, 'adapter-not-configured');
 
   const entry = cachedEntry(context, selection.provider, selection, family);
 
@@ -360,10 +373,7 @@ const readUsage = (context: UsageContext, input?: ProviderUsageSelection): Provi
     !entry.pending &&
     context.now() - entry.attemptedAt >= context.ttl * 2 ** Math.min(entry.failures, 4)
   )
-    startRead(context, entry, transport, {
-      protocolVersion: PROVIDER_USAGE_PROTOCOL_VERSION,
-      family,
-    });
+    startRead(context, entry, reader.read, context.options.deadlineMs ?? reader.deadlineMs);
 
   return snapshotView(context, entry);
 };
@@ -409,6 +419,7 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
       (options.executable
         ? createProviderUsageTransport(options.executable, options.fallback)
         : undefined),
+    appReader: options.appReader,
     closed: false,
   };
 

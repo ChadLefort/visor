@@ -1,5 +1,6 @@
 import type { AiUsageConfig } from '@visor/cli-shared/types/common';
 import {
+  type CliUsageFamily,
   isOwnUsageFamily,
   PROVIDER_USAGE_LABELS,
   PROVIDER_USAGE_MAX_LIMITS,
@@ -8,7 +9,6 @@ import {
   PROVIDER_USAGE_RESET_LABEL,
   type ProviderUsageAccount,
   type ProviderUsageCredentialSource,
-  type ProviderUsageFamily,
   type ProviderUsageRequest,
   type ProviderUsageResponse,
 } from '@visor/shared/models/provider-usage';
@@ -36,7 +36,7 @@ const toLimit = (limit: UsageLimit) => ({
 });
 
 const toAccount = (
-  family: ProviderUsageFamily,
+  family: CliUsageFamily,
   source: ProviderUsageCredentialSource,
   result: ProviderResult,
 ): ProviderUsageAccount => {

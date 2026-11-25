@@ -230,6 +230,8 @@ test('what runs outside the sandbox on its own can be read, never written', asyn
     join(home, '.gitconfig'),
     join(home, '.config', 'git', 'config'),
     join(home, '.bunfig.toml'),
+    join(home, '.local', 'opt', 'agy-acp', 'current', 'agy_acp_server.par'),
+    join(home, '.local', 'bin', 'agy_acp_server.par'),
     join(home, 'Library', 'LaunchAgents', 'planted.plist'),
     join(home, '.config', 'systemd', 'user', 'planted.service'),
     join(bin, 'gh'),
@@ -322,6 +324,19 @@ test('Codex’s login stays hidden wherever CODEX_HOME puts it', async () => {
 
   expect(hiddenBy(rules, join(codexHome, 'auth.json'))).toBe(true);
   expect(hiddenBy(rules, join(codexHome, 'config.toml'))).toBe(false);
+});
+
+test('Antigravity’s Google login, conversations and saved sessions stay hidden', async () => {
+  const { home, profile } = await setup();
+  const agentDir = join(home, 'elsewhere', 'agent');
+  const rules = sandboxRules({ profile, home, platform: process.platform, agentDir });
+
+  expect(hiddenBy(rules, join(home, '.gemini', 'antigravity-acp', 'acp_token.json'))).toBe(true);
+  expect(hiddenBy(rules, join(home, '.gemini', 'antigravity-acp', 'conversations', 'a.db'))).toBe(
+    true,
+  );
+  expect(hiddenBy(rules, join(agentDir, 'antigravity-acp-provider', 'sessions.json'))).toBe(true);
+  expect(hiddenBy(rules, join(home, '.gemini', 'settings.json'))).toBe(false);
 });
 
 test('the file tools turn hidden paths down before reading anything', async () => {

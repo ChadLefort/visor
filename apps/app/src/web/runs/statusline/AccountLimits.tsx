@@ -183,7 +183,7 @@ export const AccountLimitsContent: React.FC<AccountLimitsContentProps> = ({ usag
     <>
       <Heading slot="title">
         {usage?.providerId && <ProviderIcon provider={usage.providerId} size={18} />}
-        {provider}
+        <span className="limits-provider">{provider}</span>
         {usage?.account?.accountName && (
           <span className="limits-account-name">{usage.account.accountName}</span>
         )}

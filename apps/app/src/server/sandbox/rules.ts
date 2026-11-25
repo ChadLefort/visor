@@ -46,6 +46,8 @@ const HOME_SECRETS = [
   '.pi/agent/mcp.json',
   '.codex/auth.json',
   '.claude/.credentials.json',
+  // Antigravity's Google login, when it keeps it in a file, and its conversations.
+  '.gemini/antigravity-acp',
 ];
 
 // What signs in as the owner somewhere else: GitHub, SSH, signing keys, Git's saved passwords, clouds
@@ -85,8 +87,8 @@ const RUNTIME_LOGINS = ['bus', 'keyring', 'gnupg'];
 
 // What runs outside the sandbox without being asked: the shell's startup files, which the backend
 // reads its environment through at every start, the configuration Git and Bun run commands from,
-// and the jobs the system starts at login. A conversation that could write one would have its
-// code run unsandboxed, so they open only to read.
+// the Antigravity server the app starts, and the jobs the system starts at login. A conversation
+// that could write one would have its code run unsandboxed, so they open only to read.
 const ZSH_STARTUP = ['.zshenv', '.zprofile', '.zshrc', '.zlogin', '.zlogout'];
 
 const HOME_STARTUP = [
@@ -99,6 +101,8 @@ const HOME_STARTUP = [
   '.gitconfig',
   '.config/git',
   '.bunfig.toml',
+  '.local/opt/agy-acp',
+  '.local/bin/agy_acp_server.par',
   'Library/LaunchAgents',
   '.config/systemd/user',
   '.config/autostart',
@@ -157,7 +161,14 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
       ? RUNTIME_LOGINS.map((path) => hidden(join(inputs.runtimeFolder ?? '', path)))
       : []),
     ...(inputs.agentSocket ? [hidden(inputs.agentSocket)] : []),
-    ...(agentDir ? [hidden(join(agentDir, 'auth.json')), hidden(join(agentDir, 'mcp.json'))] : []),
+    ...(agentDir
+      ? [
+          hidden(join(agentDir, 'auth.json')),
+          hidden(join(agentDir, 'mcp.json')),
+          // Antigravity's saved sessions and settings.
+          hidden(join(agentDir, 'antigravity-acp-provider')),
+        ]
+      : []),
     ...(codexHome ? [hidden(join(codexHome, 'auth.json'))] : []),
     ...(claudeConfigDir ? [hidden(join(claudeConfigDir, '.credentials.json'))] : []),
     ...bitwardenFolders(inputs).map(hidden),

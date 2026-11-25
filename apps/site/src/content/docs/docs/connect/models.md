@@ -7,11 +7,11 @@ Visor runs every conversation on a model from a provider you sign in to. The lis
 
 ## Sign in
 
-Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Another provider you signed in to with Pi still shows, so you can sign out of it. Its models keep working in the pickers and chats like any other.
+Sign in during setup's **Models** step, or in Settings, Providers. Visor offers the providers it can show usage for: Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, Antigravity, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Another provider you signed in to with Pi still shows, so you can sign out of it. Its models keep working in the pickers and chats like any other.
 
-Both pages list what you're signed in to under **Connected**, with the account when Visor knows it, and a menu to **Reconnect** or **Sign out** of a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. The rest are under **Add a provider**, each with **Sign in**, or **Add key** for one that only takes an API key. Either opens a sheet to finish in. A provider that takes both shows **Use an API key instead** in its sheet. Setup shows Claude Code, Codex and GitHub Copilot first, and **More providers** shows the rest. Settings, Providers shows them all. Settings, Models picks models but doesn't sign in.
+Both pages list what you're signed in to under **Connected**, with the account when Visor knows it, and a menu to **Reconnect** or **Sign out** of a sign-in or key saved in Pi. Claude Code keeps its own sign-in, so sign out of it in Claude Code. The rest are under **Add a provider**, each with **Sign in**, or **Add key** for one that only takes an API key. Either opens a sheet to finish in. A provider that takes both shows **Use an API key instead** in its sheet. Setup shows Claude Code, Codex, GitHub Copilot and Antigravity first, and **More providers** shows the rest. Settings, Providers shows them all. Settings, Models picks models but doesn't sign in.
 
-You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copy of the [Claude Code](#claude-through-claude-code) provider. If you already use Pi, Visor picks up what it has set up. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show under **Connected** straight away.
+You don't need Pi installed. Visor brings its own copy of Pi's libraries, which doesn't include Pi's terminal app, and its own copies of the [Claude Code](#claude-through-claude-code) and [Antigravity](#antigravity) providers. If you already use Pi, Visor picks up what it has set up. That's your sign-ins and keys in `~/.pi/agent/auth.json`, custom models in `models.json`, and the default model, thinking level and `enabledModels` in `settings.json`. Providers you signed in to with Pi show under **Connected** straight away.
 
 A Pi package that adds a provider works in Visor too. Install it with `pi install`, and its models show in Visor without a restart. Visor loads only the part of a package that adds a provider, not its commands or anything else it does in Pi's terminal app.
 
@@ -42,6 +42,18 @@ Uses a device code.
 1. Choose **Sign in** on the GitHub Copilot card.
 2. Visor asks for a GitHub Enterprise domain. Leave it blank for github.com and choose **Continue**.
 3. Choose **Copy code**, then **Open github.com**, paste the code and authorize.
+
+### Antigravity
+
+Signs in with a Google account and runs Gemini models on its Google AI plan, through Google's Antigravity server.
+
+1. Choose **Sign in** on the Antigravity card. The first time, Visor downloads Google's server, a large file, and the sheet shows its progress.
+2. Choose **Open sign-in page**, sign in to Google and approve.
+3. Google then sends the browser to an address on `127.0.0.1`. If that page doesn't load, copy its address, paste it into the field the sheet shows and choose **Continue**. If it loads, the sign-in finishes on its own.
+
+Visor runs Antigravity in its default permission mode, so a request to write a file or run a command with its own tools is refused. It reads files on its own, outside Visor's Git-ignored file protection. Edits and commands go through Visor's tools, with their guards. Its own tools run outside the [sandbox](/docs/using/agent-tools/#sandbox), so a sandboxed conversation can't use an Antigravity model and says so.
+
+**Sign out** removes Pi's saved sign-in and Antigravity's own login, on a Mac the one in the Keychain. Antigravity's saved sessions go too.
 
 ### Claude through Claude Code
 
@@ -134,6 +146,8 @@ Settings, Image generation lets agents make images with your ChatGPT subscriptio
 The **Usage** page (⌘9) shows each provider account's limits, the window closest to its limit first, and when each resets. At the top, **Limit to watch** shows the fullest of the limits the usage rings follow. Visor reads every signed-in provider again about every five minutes, whether or not the page is open. A reading it couldn't refresh stays in view, marked out of date. A sign-in that has expired for good says **Sign in again to read this account's usage** instead. Pi refreshes its own sign-ins as it would for a chat, and Visor refreshes Claude Code's credentials file before it expires.
 
 Anthropic, through Pi's sign-in, and Claude Code, through Claude Code's own, are separate accounts with separate cards. Each card shows the account's plan windows when it has them, and its **Extra usage** while that's on: what you've spent this month against the monthly limit, in your account's currency. An account with extra usage is billed by it, so when a chat runs on that account its usage ring follows extra usage.
+
+Antigravity shows its 5-hour and weekly limits for each group of models it reports. Google's server reads them without spending any. Visor reads them only after you sign in to Antigravity in Visor.
 
 Visor reads the other providers through the [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage) extension, for any you're signed in to in Pi: Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go and xAI. Each shows what its provider reports: windows as percentages, allowances with what's used and what's left, and balances or spend as amounts of their own. A balance is never shown as a share of a limit. The newer OpenAI sign-in reports no usage of its own; for ChatGPT plan usage, use the Codex sign-in.
 

@@ -27,10 +27,27 @@ export const isOwnUsageFamily = (family: string): family is (typeof OWN_USAGE_FA
   (OWN_USAGE_FAMILIES as readonly string[]).includes(family);
 
 /**
- * Every account visor reads, named by the Pi provider whose chats it counts: Anthropic through Pi's
- * sign-in, the Claude Code subscription through Claude Code's own, then pi-usage's providers.
+ * The accounts only the app reads, in its own process: their sign-in belongs to the app, so visor,
+ * which runs on its own, has no way to read them.
  */
-export const PROVIDER_USAGE_FAMILIES = [...OWN_USAGE_FAMILIES, ...PI_USAGE_FAMILIES] as const;
+export const APP_USAGE_FAMILIES = ['antigravity'] as const;
+
+export type AppUsageFamily = (typeof APP_USAGE_FAMILIES)[number];
+
+export const isAppUsageFamily = (family: string): family is AppUsageFamily =>
+  (APP_USAGE_FAMILIES as readonly string[]).includes(family);
+
+/** The accounts visor reads, which its usage protocol can ask for. */
+export const CLI_USAGE_FAMILIES = [...OWN_USAGE_FAMILIES, ...PI_USAGE_FAMILIES] as const;
+
+export type CliUsageFamily = (typeof CLI_USAGE_FAMILIES)[number];
+
+/**
+ * Every account Visor shows, named by the Pi provider whose chats it counts: Anthropic through Pi's
+ * sign-in, the Claude Code subscription through Claude Code's own, pi-usage's providers, then the
+ * ones the app reads itself.
+ */
+export const PROVIDER_USAGE_FAMILIES = [...CLI_USAGE_FAMILIES, ...APP_USAGE_FAMILIES] as const;
 
 export type ProviderUsageFamily = (typeof PROVIDER_USAGE_FAMILIES)[number];
 
@@ -101,6 +118,7 @@ export const PROVIDER_USAGE_LABELS = {
   'vercel-ai-gateway': 'Vercel AI Gateway',
   'opencode-go': 'OpenCode Go',
   xai: 'xAI',
+  antigravity: 'Antigravity',
 } as const satisfies Record<ProviderUsageFamily, string>;
 
 /** The most limits one account reports. */
@@ -318,7 +336,7 @@ export const PROVIDER_USAGE_PROTOCOL_VERSION = 4;
 /** What Visor asks visor's usage JSON mode for: one family's account, and nothing that could carry a credential. */
 export const ProviderUsageRequestSchema = z.strictObject({
   protocolVersion: z.literal(PROVIDER_USAGE_PROTOCOL_VERSION),
-  family: z.enum(PROVIDER_USAGE_FAMILIES),
+  family: z.enum(CLI_USAGE_FAMILIES),
 });
 
 export type ProviderUsageRequest = z.infer<typeof ProviderUsageRequestSchema>;
@@ -350,7 +368,7 @@ export type ProviderUsageResponse =
   | {
       protocolVersion: typeof PROVIDER_USAGE_PROTOCOL_VERSION;
       ok: true;
-      family: ProviderUsageFamily;
+      family: CliUsageFamily;
       account: ProviderUsageAccount | null;
     }
   | {

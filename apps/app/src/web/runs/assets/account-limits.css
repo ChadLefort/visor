@@ -31,6 +31,7 @@
 }
 .limits-dialog {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-width: 0;
   padding: 16px;
@@ -73,7 +74,7 @@
 }
 .limits-window-row {
   display: grid;
-  grid-template-columns: 8.5rem minmax(60px, 1fr) auto;
+  grid-template-columns: 11rem minmax(60px, 1fr) auto;
   align-items: center;
   gap: 10px;
 }
@@ -120,7 +121,13 @@
   color: var(--muted);
   font: 13px var(--mono);
 }
+/* The provider's name stays whole; the account name beside it gives way. */
+.limits-provider {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .limits-account-name {
+  min-width: 0;
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-sm);

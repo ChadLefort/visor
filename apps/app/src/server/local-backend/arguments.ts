@@ -17,6 +17,7 @@ const BACKEND_COMMANDS = [
   'unshare',
   'appearance',
   'instances',
+  'usage',
 ] as const;
 
 type BackendCommand = (typeof BACKEND_COMMANDS)[number];
@@ -27,7 +28,7 @@ const isBackendCommand = (command: string | undefined): command is BackendComman
 const backendCommand = (command: string | undefined): BackendCommand => {
   if (!isBackendCommand(command)) {
     throw new Error(
-      'Expected start, status, stop, share, unshare, appearance, or instances. Use --help for accepted arguments.',
+      'Expected start, status, stop, share, unshare, appearance, instances, or usage. Use --help for accepted arguments.',
     );
   }
 
