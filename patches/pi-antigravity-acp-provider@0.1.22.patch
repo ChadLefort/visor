@@ -1,3 +1,56 @@
+diff --git a/src/acp/connection.ts b/src/acp/connection.ts
+index f8251b5ef..956ab157c 100644
+--- a/src/acp/connection.ts
++++ b/src/acp/connection.ts
+@@ -430,24 +430,44 @@ export class AntigravityAcpConnection {
+ 		watchdog.arm();
+ 		try {
+ 			return await Promise.race([
+-				this.connection.agent.request(methods.agent.session.prompt, request).catch((error: unknown) => { throw classifyError(error); }),
++				this.connection.agent.request(methods.agent.session.prompt, request).catch((error: unknown) => this.rejectRequest(error)),
+ 				this.protocolFailure, this.processFailure, stalled,
+ 			]);
+ 		} finally {
+ 			watchdog.dispose();
+ 			exhaustion.dispose();
+ 			this.watchdogs.delete(request.sessionId);
+ 			this.exhaustion.delete(request.sessionId);
+ 		}
+ 	}
+ 
++	private async rejectRequest(error: unknown): Promise<never> {
++		if (error instanceof Error && error.message === "ACP connection closed" && this.closePromise === undefined) {
++			let timer: ReturnType<typeof setTimeout> | undefined;
++			try {
++				await Promise.race([
++					this.processFailure,
++					new Promise<void>((resolve) => {
++						timer = setTimeout(resolve, 250);
++						timer.unref?.();
++					}),
++				]);
++			} finally {
++				if (timer) clearTimeout(timer);
++			}
++			const detail = this.process.stderrTail.trim();
++			if (detail) {
++				throw new AntigravityAcpError("process_exit", `Antigravity ACP connection closed: ${detail}`, { cause: error });
++			}
++		}
++		throw classifyError(error);
++	}
++
+ 	private async withDeadline<T>(promise: Promise<T>, timeoutMs: number, phase: string): Promise<T> {
+ 		let timer: ReturnType<typeof setTimeout> | undefined;
+ 		try {
+ 			return await Promise.race([
+-				promise.catch((error: unknown) => {
+-					throw classifyError(error);
+-				}),
++				promise.catch((error: unknown) => this.rejectRequest(error)),
+ 				this.protocolFailure,
+ 				this.processFailure,
+ 				new Promise<never>((_resolve, reject) => {
 diff --git a/src/acp/process.ts b/src/acp/process.ts
 index 17654bf8b7bfe4dbad3b015097b90aad4daa9921..55c4d8aa04bbea95774397f279c94a138ea6937d 100644
 --- a/src/acp/process.ts

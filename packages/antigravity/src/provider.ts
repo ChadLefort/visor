@@ -69,7 +69,8 @@ const createBackend = async () => {
 
     return new WorkFolderConnection({
       ...options,
-      env: { NODE: process.execPath, ...(options.env ?? process.env) },
+      cwd: WORK_FOLDER,
+      env: { ...(options.env ?? process.env), NODE: process.execPath },
     });
   };
 

@@ -10,6 +10,7 @@ import { isMissing } from '@visor/shared/fs-errors';
 
 import { FRAME_APP } from '@/server/frame/page-root';
 
+import { externalizeServerPackages } from '../src/build/server-externals';
 import { stageAgentDesktop } from './agent-desktop';
 import { signingFromEnvironment, signMacApp } from './app-signing';
 import { BUILD_COMMIT_VARIABLE, readBuildCommit, recordedBuildVersion } from './build-version';
@@ -180,18 +181,7 @@ const builder = await createBuilder({
           throw new Error('Private application code entered the desktop client.');
       },
     },
-    {
-      // Vite copies a package that ships TypeScript into the server build even when it's listed as
-      // external, so the files it loads from beside its source go missing and its own imports get
-      // bundled. The roots stay outside here as they do in the backend bundle.
-      name: 'visor-desktop-runtime-roots',
-      enforce: 'pre',
-      applyToEnvironment: (environment) => environment.config.consumer === 'server',
-      resolveId: (id) =>
-        runtimeRoots.some((root) => id === root || id.startsWith(`${root}/`))
-          ? { id, external: true }
-          : undefined,
-    },
+    externalizeServerPackages(runtimeRoots, 'visor-desktop-runtime-roots'),
     firstLoadBudget(),
   ],
   environments: {

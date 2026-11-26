@@ -804,14 +804,16 @@ export const fixtureLayout = (): FrameLayout => ({
 const GIB = 1024 ** 3;
 const MIB = 1024 ** 2;
 
-// A minute's reading for the last hour, wobbling about `base`.
-const hour = (now: number, base: number, swing: number, seed: number) =>
-  Array.from({ length: 61 }, (_, index) =>
-    Math.max(
+// A minute's reading for the last hour, wobbling about `base`; rounded so Math.sin matches across libm.
+const hour = (base: number, swing: number, seed: number) =>
+  Array.from({ length: 61 }, (_, index) => {
+    const value = Math.max(
       0,
       base + swing * Math.sin(index * 0.35 + seed) + (swing / 2) * Math.sin(index * 1.3 + seed),
-    ),
-  );
+    );
+
+    return Math.round(value * 100) / 100;
+  });
 
 export type ServerSample = {
   id: string;
@@ -856,12 +858,12 @@ export const fixtureServer = (
     updatedAt: new Date(now).toISOString(),
     history: {
       at,
-      cpu: hour(now, sample.cpu, sample.cpu / 4, seed),
-      memory: hour(now, used * GIB, total * GIB * 0.01, seed + 1),
-      recv: hour(now, sample.network[0] * MIB, sample.network[0] * MIB * 0.4, seed + 2),
-      sent: hour(now, sample.network[1] * MIB, sample.network[1] * MIB * 0.4, seed + 3),
-      read: hour(now, 6 * MIB, 3 * MIB, seed + 4),
-      write: hour(now, 11 * MIB, 5 * MIB, seed + 5),
+      cpu: hour(sample.cpu, sample.cpu / 4, seed),
+      memory: hour(used * GIB, total * GIB * 0.01, seed + 1),
+      recv: hour(sample.network[0] * MIB, sample.network[0] * MIB * 0.4, seed + 2),
+      sent: hour(sample.network[1] * MIB, sample.network[1] * MIB * 0.4, seed + 3),
+      read: hour(6 * MIB, 3 * MIB, seed + 4),
+      write: hour(11 * MIB, 5 * MIB, seed + 5),
     },
   };
 };

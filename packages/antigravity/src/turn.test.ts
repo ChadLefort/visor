@@ -367,3 +367,19 @@ it("doesn't keep a server that a sign-out passed while its turn ran", async () =
 
   expect(await initializes()).toBe(2);
 });
+
+it('reports the server exit code and stderr when an ACP process exits before answering', async () => {
+  const connection = new AntigravityAcpConnection({
+    cwd: join(folder, 'work'),
+    command: process.execPath,
+    args: ['-e', 'console.error("missing supervisor fixture"); process.exit(2);'],
+  });
+
+  try {
+    await expect(connection.initialize()).rejects.toThrow(
+      /exited with code 2:.*missing supervisor fixture/,
+    );
+  } finally {
+    await connection.close();
+  }
+});

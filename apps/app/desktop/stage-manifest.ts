@@ -6,6 +6,7 @@ import * as z from 'zod';
 import { AppManifestSchema } from '../../../packages/shared/src/app-manifest';
 // Hutch's config bundler cannot resolve workspace package aliases.
 import { DESKTOP_RUNTIME } from '../../../packages/shared/src/desktop-runtime';
+import { RESOURCE_PACKAGES } from '../src/build/server-externals';
 import release from './release.json';
 import { STAGED } from './stage-layout';
 
@@ -31,28 +32,6 @@ export const RUNTIME_ENTRIES = Object.entries(runtimeSources).map(([output, sour
   source,
   generated: `${basename(source).replace(/\.[^.]+$/, '')}.js`,
 }));
-
-// These packages load workers, native libraries or other files beside their JavaScript.
-const RESOURCE_PACKAGES = [
-  '@devcontainers/cli',
-  '@earendil-works/chord',
-  '@earendil-works/pi-ai',
-  // Runs Claude Code with an MCP config it loads from beside its source.
-  '@earendil-works/pi-claude-code',
-  '@earendil-works/pi-codemode',
-  '@earendil-works/pi-coding-agent',
-  '@earendil-works/pi-durable',
-  '@earendil-works/pi-mcp',
-  '@ff-labs/fff-bun',
-  'discord.js',
-  'editorconfig',
-  // Runs as its own process for the device panel, with native helpers beside its JavaScript.
-  'expo-device-hub',
-  // Starts Google's server through a supervisor script, and reads its signed release list, both
-  // from beside its source.
-  'pi-antigravity-acp-provider',
-  'typescript',
-];
 
 // The Electrobun host loads these packages outside the backend bundle.
 const HOST_PACKAGES = [
