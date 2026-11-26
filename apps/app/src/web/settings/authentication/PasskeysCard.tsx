@@ -12,7 +12,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { Fingerprint, Pencil, Trash2 } from 'lucide-react';
 import { type FC, useState } from 'react';
-import { Form, Label, TextField } from 'react-aria-components';
+import { Form, Label, Link, TextField } from 'react-aria-components';
 
 import {
   deletePasskey,
@@ -40,8 +40,13 @@ const passkeyAvailability = (available: boolean, passkeyOrigins?: string[]) => {
   const origin = currentOrigin();
 
   if (passkeyOrigins !== undefined) {
-    if (origin && !isPasskeyOriginSupported(origin))
-      return { canRegister: false, reason: 'ip' } as const;
+    if (origin && !isPasskeyOriginSupported(origin)) {
+      const elsewhere = passkeyOrigins[0];
+
+      return elsewhere
+        ? ({ canRegister: false, reason: 'elsewhere', origin: elsewhere } as const)
+        : ({ canRegister: false, reason: 'ip' } as const);
+    }
 
     if (origin && !passkeyOrigins.includes(origin))
       return { canRegister: false, reason: 'unconfigured', origin } as const;
@@ -340,6 +345,18 @@ type PasskeyUnavailableNoticeProps = {
 };
 
 const PasskeyUnavailableNotice: FC<PasskeyUnavailableNoticeProps> = ({ availability }) => {
+  if (availability.reason === 'elsewhere') {
+    return (
+      <p className="settings-section-description" role="status">
+        Passkeys work where Visor is opened by name. Add one at{' '}
+        <Link href={`${availability.origin}/settings/account`} target="_blank" rel="noreferrer">
+          {new URL(availability.origin).host}
+        </Link>
+        .
+      </p>
+    );
+  }
+
   if (availability.reason === 'unconfigured') {
     return (
       <p className="settings-section-description" role="status">

@@ -14,6 +14,8 @@ export const AuthenticationMetadataSchema = z.strictObject({
   passkeyCount: z.optional(z.number()),
   passkeysAvailable: z.optional(z.boolean()),
   passkeyOrigins: z.optional(z.array(z.string())),
+  /** Where this instance is reached from other devices, and where identity providers send owners back. */
+  publicOrigin: z.optional(z.string()),
   oidc: z.optional(OidcStatusSchema),
 });
 

@@ -690,6 +690,7 @@ const ownerIdentityTests = () => {
       ...value,
       passkeysAvailable: false,
       passkeyOrigins: [],
+      publicOrigin: 'http://127.0.0.1:4310',
     });
   });
 

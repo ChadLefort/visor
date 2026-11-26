@@ -31,6 +31,7 @@ import {
   FieldError,
   Form,
   Label,
+  Link,
   ListBox,
   ListBoxItem,
   Popover,
@@ -58,6 +59,8 @@ const OidcPresetIcon = lazy(() =>
 
 type OidcSettingsCardProps = {
   oidc?: OidcStatus;
+  /** The address the identity provider returns to; linking must start there to keep its cookies. */
+  publicOrigin?: string;
   oidcReturn?: OidcReturnState;
   onClearOidcReturn?: () => void;
   connected?: boolean;
@@ -122,11 +125,11 @@ const noticeForOidcReturn = (state: OidcReturnState | undefined): OidcNotice | n
 
 const subscribeNoop = () => () => {};
 
-const useRedirectUri = () =>
+const usePageOrigin = () =>
   useSyncExternalStore(
     subscribeNoop,
-    () => `${window.location.origin}/api/auth/oidc/callback`,
-    () => '/api/auth/oidc/callback',
+    () => window.location.origin,
+    () => '',
   );
 
 const nextDraftForPreset = (current: OidcDraft, nextId: OidcPresetId): OidcDraft => {
@@ -328,13 +331,13 @@ const OidcIssuerField: FC<OidcIssuerFieldProps> = ({ form, placeholder, hint, di
 
 type OidcProviderFieldsProps = {
   form: OidcFormApi;
+  redirectUri: string;
   disabled: boolean;
 };
 
-const OidcProviderFields: FC<OidcProviderFieldsProps> = ({ form, disabled }) => {
+const OidcProviderFields: FC<OidcProviderFieldsProps> = ({ form, redirectUri, disabled }) => {
   const preset = useSelector(form.store, (state) => state.values.preset);
   const currentPreset = oidcPreset(preset);
-  const redirectUri = useRedirectUri();
 
   const selectPreset = (nextId: OidcPresetId) => {
     const updated = nextDraftForPreset(form.state.values, nextId);
@@ -498,6 +501,8 @@ type OidcActionsRowProps = {
   unlinking: boolean;
   canSave: boolean;
   disabled: boolean;
+  /** Set when this page is open somewhere other than the address the provider returns to. */
+  linkAt?: string;
   onLink: () => void;
   onUnlink: () => void;
   onRequestRemove: () => void;
@@ -510,6 +515,7 @@ const OidcActionsRow: FC<OidcActionsRowProps> = ({
   unlinking,
   canSave,
   disabled,
+  linkAt,
   onLink,
   onUnlink,
   onRequestRemove,
@@ -518,7 +524,19 @@ const OidcActionsRow: FC<OidcActionsRowProps> = ({
     <Button className="button button-primary" type="submit" isDisabled={!canSave}>
       {saving ? 'Saving...' : 'Save settings'}
     </Button>
-    {status.configured && !status.linked && (
+    {status.configured && !status.linked && linkAt && (
+      <Link
+        className="button"
+        href={`${linkAt}/settings/account`}
+        target="_blank"
+        rel="noreferrer"
+        isDisabled={disabled}
+      >
+        <ExternalLink size={15} aria-hidden="true" />
+        Link at {new URL(linkAt).host}
+      </Link>
+    )}
+    {status.configured && !status.linked && !linkAt && (
       <Button className="button" isDisabled={disabled} onPress={onLink}>
         <ExternalLink size={15} aria-hidden="true" />
         {linking ? 'Redirecting...' : 'Connect & link account'}
@@ -578,6 +596,7 @@ const OidcCardHeader: FC<OidcCardHeaderProps> = ({ status, notice }) => {
 
 type OidcConfigFormProps = {
   status: OidcStatus;
+  publicOrigin?: string;
   notice: OidcNotice | null;
   connected: boolean;
   onStatus: (next: OidcStatus, text: string) => void;
@@ -587,6 +606,7 @@ type OidcConfigFormProps = {
 
 const OidcConfigForm: FC<OidcConfigFormProps> = ({
   status,
+  publicOrigin,
   notice,
   connected,
   onStatus,
@@ -597,6 +617,8 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
   const disabled = !connected || mutations.busy;
   const form = useOidcForm(status, disabled, (draft) => mutations.save.mutateAsync(draft));
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
+  const pageOrigin = usePageOrigin();
+  const linkOrigin = publicOrigin ?? pageOrigin;
 
   return (
     <section
@@ -605,7 +627,11 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
     >
       <OidcCardHeader status={status} notice={notice} />
       <Form className="auth-oidc-form" method="post" onSubmit={onDraftSubmit(form)}>
-        <OidcProviderFields form={form} disabled={disabled} />
+        <OidcProviderFields
+          form={form}
+          redirectUri={`${linkOrigin}/api/auth/oidc/callback`}
+          disabled={disabled}
+        />
         <OidcCredentialFields status={status} form={form} disabled={disabled} />
         <OidcActionsRow
           status={status}
@@ -614,6 +640,7 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
           unlinking={mutations.unlink.isPending}
           canSave={!disabled && canSubmit}
           disabled={disabled}
+          {...(linkOrigin === pageOrigin ? {} : { linkAt: linkOrigin })}
           onLink={() => mutations.link.mutate()}
           onUnlink={() => mutations.unlink.mutate()}
           onRequestRemove={() => {
@@ -647,6 +674,7 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
 
 export const OidcSettingsCard: FC<OidcSettingsCardProps> = ({
   oidc,
+  publicOrigin,
   oidcReturn,
   onClearOidcReturn,
   connected = true,
@@ -675,6 +703,7 @@ export const OidcSettingsCard: FC<OidcSettingsCardProps> = ({
     <OidcConfigForm
       key={statusKey(status)}
       status={status}
+      {...(publicOrigin ? { publicOrigin } : {})}
       notice={notice}
       connected={connected}
       onStatus={(next, text) => {

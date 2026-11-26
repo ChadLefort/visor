@@ -334,6 +334,7 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
               />
               <OidcSettingsCard
                 oidc={details.oidc}
+                {...(details.publicOrigin ? { publicOrigin: details.publicOrigin } : {})}
                 oidcReturn={oidcReturn}
                 onClearOidcReturn={onClearOidcReturn}
                 connected={connected}

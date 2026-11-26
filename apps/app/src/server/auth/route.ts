@@ -291,15 +291,17 @@ const readAuthMetadata = async (
   if (!(await authenticated(request)))
     return json(401, { error: 'Sign in to view owner authentication.' });
 
-  const [meta, passkeyOrigins] = await Promise.all([
+  const [meta, passkeyOrigins, publicOrigin] = await Promise.all([
     auth.metadata(request.headers),
     resolvePasskeyOrigins(auth.origin, publicOrigins),
+    resolvePrimaryOrigin(auth.origin, publicOrigins),
   ]);
 
   return json(200, {
     ...meta,
     passkeysAvailable: passkeyOrigins.length > 0,
     passkeyOrigins,
+    publicOrigin,
   });
 };
 
