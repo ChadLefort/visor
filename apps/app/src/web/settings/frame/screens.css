@@ -586,7 +586,8 @@
   font-size: var(--text-xs);
 }
 
-.se-page-shot[aria-pressed='true'] {
+.se-page-shot[aria-pressed='true'],
+.se-page-shot[data-selected] {
   border-color: var(--teal);
 }
 

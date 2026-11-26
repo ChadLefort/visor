@@ -52,6 +52,48 @@ it('keeps password sessions for 30 days while allowing immediate sign-out', asyn
   expect(await fixture.auth.session(headers)).toBeNull();
 });
 
+it('issues a 24-hour browser-session cookie when rememberMe is false', async () => {
+  const fixture = await createAuthFixture();
+
+  cleanups.push(fixture.close);
+
+  const response = await fixture.auth.signIn(new Headers({ origin: 'http://127.0.0.1:4310' }), {
+    ...fixture.credentials,
+    rememberMe: false,
+  });
+
+  expect(response.status).toBe(200);
+
+  const cookies = response.headers.getSetCookie();
+  const sessionCookie = cookies.find((value) => value.includes('session_token='));
+  const dontRememberCookie = cookies.find((value) => value.includes('dont_remember='));
+
+  expect(sessionCookie).toBeDefined();
+  expect(sessionCookie).not.toMatch(/max-age=/i);
+  expect(sessionCookie).not.toMatch(/expires=/i);
+  expect(sessionCookie).toContain('HttpOnly');
+  expect(sessionCookie).toContain('SameSite=Strict');
+  expect(dontRememberCookie).toBeDefined();
+
+  const stored = await fixture.store.access.run(() =>
+    fixture.store.db
+      .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })
+      .from(session)
+      .get(),
+  );
+
+  if (!stored || !sessionCookie) throw new Error('Missing short password session fixture.');
+
+  const durationMs = stored.expiresAt.getTime() - stored.createdAt.getTime();
+
+  expect(durationMs).toBeGreaterThanOrEqual(86_400_000 - 2000);
+  expect(durationMs).toBeLessThanOrEqual(86_400_000 + 2000);
+
+  const headers = new Headers({ cookie: sessionCookie.split(';')[0] });
+
+  expect((await fixture.auth.session(headers))?.authSource).toBe('password');
+});
+
 it('keeps Mac sessions for 30 days without extending launch claims or weakening revocation', async () => {
   const fixture = await createLocalFixture();
 

@@ -24,6 +24,7 @@
     "setup": "bun src/build/setup.ts",
     "owner:setup": "bun src/server/auth/setup.ts",
     "owner:reset-password": "bun src/server/auth/passwords/password-reset.ts",
+    "auth": "bun src/server/auth/recovery-cli.ts",
     "backend:start": "bun src/server/local-backend/cli.ts start",
     "backend:status": "bun src/server/local-backend/cli.ts status",
     "backend:share": "bun src/server/local-backend/cli.ts share",
@@ -44,6 +45,7 @@
     "e2e:visual:update": "bun e2e/container.ts --project=visual --update-snapshots"
   },
   "dependencies": {
+    "@better-auth/passkey": "1.7.23",
     "@codemirror/commands": "6.11.1",
     "@codemirror/lang-markdown": "6.5.2",
     "@codemirror/language": "6.13.1",

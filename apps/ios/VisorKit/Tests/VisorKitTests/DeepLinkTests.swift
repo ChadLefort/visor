@@ -10,16 +10,20 @@ import Testing
   .rex(session: "session:01a1", block: "block:01a2"), .jira(nil), .jira("TEST-428"), .github,
   .pull(repository: "aperture/test-chambers", number: 12), .run(repository: "aperture/test-chambers", id: 99),
   .editor(folder: "/work/R&D chambers", file: "src/a b.ts"),
+  .auth(claim: "claim-token-123"),
 ])
 func aLinkReadsBackAsItself(_ link: DeepLink) {
   #expect(DeepLink(link.url) == link)
 }
 
-@Test func readsTheLinksTheWebAndToursWrite() {
-  #expect(DeepLink(URL(string: "visor://chat/TEST-436")!) == .chat("TEST-436"))
+@Test func readsTheLinksTheWebAndToursWrite() throws {
+  #expect(DeepLink(try #require(URL(string: "visor://chat/TEST-436"))) == .chat("TEST-436"))
   #expect(
-    DeepLink(URL(string: "visor://github/aperture/test-chambers/runs/7")!)
+    DeepLink(try #require(URL(string: "visor://github/aperture/test-chambers/runs/7")))
       == .run(repository: "aperture/test-chambers", id: 7))
-  #expect(DeepLink(URL(string: "visor://nowhere")!) == nil)
-  #expect(DeepLink(URL(string: "https://visor.example/chat/x")!) == nil)
+  #expect(DeepLink(try #require(URL(string: "visor://auth?claim=one-time-claim"))) == .auth(claim: "one-time-claim"))
+  #expect(DeepLink(try #require(URL(string: "visor://auth"))) == nil)
+  #expect(DeepLink(try #require(URL(string: "visor://auth?claim="))) == nil)
+  #expect(DeepLink(try #require(URL(string: "visor://nowhere"))) == nil)
+  #expect(DeepLink(try #require(URL(string: "https://visor.example/chat/x"))) == nil)
 }

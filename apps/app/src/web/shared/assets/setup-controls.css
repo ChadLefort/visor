@@ -459,7 +459,8 @@ p.setup-muted {
   }
 
   .provider-tile + .provider-tile,
-  .provider-tiles + .provider-tiles .provider-tile:first-child {
+  .provider-tiles + .provider-tiles .provider-tile:first-child,
+  .provider-tiles + .react-aria-Disclosure .provider-tiles .provider-tile:first-child {
     border-top: 1px solid var(--border-subtle);
   }
 

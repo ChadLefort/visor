@@ -13,6 +13,14 @@ const local: AuthenticationMetadata = {
 
 const inputs = (html: string) => html.match(/<input[^>]*>/g) ?? [];
 
+const section = (html: string, settingId: string) =>
+  html.match(
+    new RegExp(`<fieldset[^>]*data-setting-id="${settingId}"[\\s\\S]*?</fieldset>`),
+  )?.[0] ?? '';
+
+const confirmationCheckbox = (html: string) =>
+  inputs(section(html, 'account.localTrust')).find((input) => input.includes('type="checkbox"'));
+
 it('keeps account details collapsed and describes local-app availability without promising automatic web sign-in', () => {
   const html = renderToStaticMarkup(<AuthenticationSettings metadata={local} />);
 
@@ -40,7 +48,7 @@ it('keeps controls disconnected until real callbacks are supplied and uses a non
   expect(password).toMatch(/maxLength="128"/i);
   expect(password).not.toMatch(/\bname=/);
   expect(html).toContain('method="post"');
-  expect(inputs(html).find((input) => input.includes('type="checkbox"'))).toMatch(/\bdisabled\b/);
+  expect(confirmationCheckbox(html)).toMatch(/\bdisabled\b/);
   expect(html).toContain('Password setup is unavailable');
   expect(html).toContain('Device sign-in controls are unavailable');
   expect(html).not.toContain('Device sign-in turned off');
@@ -64,7 +72,7 @@ it('never calls metadata, password or revocation callbacks just by rendering and
     /\bdisabled\b/,
   );
 
-  const confirmation = inputs(html).find((input) => input.includes('type="checkbox"'));
+  const confirmation = confirmationCheckbox(html);
 
   expect(confirmation).not.toMatch(/\bdisabled\b/);
   expect(confirmation).not.toMatch(/\bchecked\b/);
@@ -93,14 +101,14 @@ it('treats missing metadata as unavailable and does not offer a revocation actio
   expect(html).not.toContain('Not configured');
   expect(html).not.toContain('No password is set');
   expect(inputs(html).find((input) => input.includes('type="password"'))).toMatch(/\bdisabled\b/);
-  expect(inputs(html).find((input) => input.includes('type="checkbox"'))).toBeUndefined();
+  expect(confirmationCheckbox(html)).toBeUndefined();
   expect(html.match(/<button([^>]*)>Refresh<\/button>/)?.[1]).not.toMatch(/\bdisabled\b/);
   expect(refresh).not.toHaveBeenCalled();
   expect(setPassword).not.toHaveBeenCalled();
   expect(revoke).not.toHaveBeenCalled();
 });
 
-it('offers a current-password change independent of local device sign-in', () => {
+it('offers a current-password change with both recovery commands independent of local device sign-in', () => {
   const change = mock(async (_current: string, _next: string) => {});
 
   const html = renderToStaticMarkup(
@@ -110,18 +118,39 @@ it('offers a current-password change independent of local device sign-in', () =>
     />,
   );
 
+  const passwordInputs = inputs(section(html, 'account.password'));
+
   expect(html).toContain('Configured');
   expect(html).toContain('Unavailable');
   expect(html).toContain('Current password');
   expect(html).toContain('Confirm new password');
+  expect(html).toContain('visor auth recover');
   expect(html).toContain('owner:reset-password');
-  expect(inputs(html)).toHaveLength(3);
-  expect(inputs(html)[0]).toContain('autoComplete="current-password"');
-  expect(inputs(html)[1]).toContain('autoComplete="new-password"');
-  expect(inputs(html)[0]).not.toContain('data-bwignore');
-  expect(inputs(html)[1]).not.toContain('data-bwignore');
-  expect(inputs(html)[0]).not.toMatch(/\bdisabled\b/);
+  expect(passwordInputs).toHaveLength(3);
+  expect(passwordInputs[0]).toContain('autoComplete="current-password"');
+  expect(passwordInputs[1]).toContain('autoComplete="new-password"');
+  expect(passwordInputs[0]).not.toContain('data-bwignore');
+  expect(passwordInputs[1]).not.toContain('data-bwignore');
+  expect(passwordInputs[0]).not.toMatch(/\bdisabled\b/);
   expect(change).not.toHaveBeenCalled();
+});
+
+it('labels passkey and OIDC session sources accurately', () => {
+  const passkeyHtml = renderToStaticMarkup(
+    <AuthenticationSettings
+      metadata={{ passwordConfigured: true, localTrust: 'disabled', authSource: 'passkey' }}
+    />,
+  );
+
+  expect(passkeyHtml).toContain('Passkey');
+
+  const oidcHtml = renderToStaticMarkup(
+    <AuthenticationSettings
+      metadata={{ passwordConfigured: true, localTrust: 'disabled', authSource: 'oidc' }}
+    />,
+  );
+
+  expect(oidcHtml).toContain('Single sign-on');
 });
 
 it('allows a password session to turn off device sign-in without bypassing confirmation', () => {
@@ -133,10 +162,8 @@ it('allows a password session to turn off device sign-in without bypassing confi
   );
 
   expect(html).toContain('Password changes are unavailable');
-  expect(inputs(html).find((input) => input.includes('type="password"'))).toMatch(/\bdisabled\b/);
-  expect(inputs(html).find((input) => input.includes('type="checkbox"'))).not.toMatch(
-    /\bdisabled\b/,
-  );
+  expect(inputs(section(html, 'account.password'))[0]).toMatch(/\bdisabled\b/);
+  expect(confirmationCheckbox(html)).not.toMatch(/\bdisabled\b/);
   expect(html.match(/<button([^>]*)>Turn off device sign-in<\/button>/)?.[1]).toMatch(
     /\bdisabled\b/,
   );
@@ -150,10 +177,12 @@ it('reports a missing session source and disabled device sign-in without inventi
     />,
   );
 
+  const passwordInputs = inputs(section(html, 'account.password'));
+
   expect(html).not.toContain('Signed in with');
   expect(html).toContain('Off');
   expect(html).not.toContain('On for this app');
   expect(html).not.toContain('Turn off device sign-in');
-  expect(inputs(html)).toHaveLength(3);
-  expect(inputs(html)[0]).toMatch(/\bdisabled\b/);
+  expect(passwordInputs).toHaveLength(3);
+  expect(passwordInputs[0]).toMatch(/\bdisabled\b/);
 });

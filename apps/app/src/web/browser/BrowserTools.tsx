@@ -1,5 +1,5 @@
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, ToggleIconButton } from '@visor/ui/controls';
 import {
   Camera,
   CodeXml,
@@ -57,15 +57,15 @@ type PickerToolsProps = { picker: ReturnType<typeof usePicker> };
 
 const PickerTools: FC<PickerToolsProps> = ({ picker }) => (
   <>
-    <IconButton
+    <ToggleIconButton
       placement="top"
       label={picker.mode === 'element' ? 'Stop picking' : 'Pick an element for Visor'}
-      aria-pressed={picker.mode === 'element'}
+      isSelected={picker.mode === 'element'}
       isDisabled={picker.mode === 'view'}
-      onPress={() => picker.run('element')}
+      onChange={() => picker.run('element')}
     >
       <SquareMousePointer size={17} />
-    </IconButton>
+    </ToggleIconButton>
     <IconButton
       placement="top"
       label="Capture the page for Visor"
@@ -121,14 +121,14 @@ export const BrowserTools: FC<BrowserToolsProps> = ({
         <CodeXml size={17} />
       </IconButton>
       <SignOut ticketKey={ticketKey} linked={linked} />
-      <IconButton
+      <ToggleIconButton
         placement="top"
         label={expanded ? 'Collapse browser' : 'Expand browser'}
-        aria-pressed={expanded}
-        onPress={() => onExpandedChange(!expanded)}
+        isSelected={expanded}
+        onChange={onExpandedChange}
       >
         {expanded ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-      </IconButton>
+      </ToggleIconButton>
       <IconButton
         placement="top"
         label="Close browser"

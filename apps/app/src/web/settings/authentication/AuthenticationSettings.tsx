@@ -5,7 +5,9 @@ import {
 } from '@visor/shared/auth';
 import { Button } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
-import { type FC, useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { type FC, lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
+import { Disclosure, DisclosurePanel } from 'react-aria-components';
 import * as z from 'zod/mini';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
@@ -51,8 +53,22 @@ const LOCAL_TRUST_LABELS: Record<AuthenticationMetadata['localTrust'], string> =
   unavailable: 'Unavailable',
 };
 
+const TwoFactorCard = lazy(() =>
+  import('./TwoFactorCard').then((module) => ({ default: module.TwoFactorCard })),
+);
+
+const PasskeysCard = lazy(() =>
+  import('./PasskeysCard').then((module) => ({ default: module.PasskeysCard })),
+);
+
+const OidcSettingsCard = lazy(() =>
+  import('./OidcSettingsCard').then((module) => ({ default: module.OidcSettingsCard })),
+);
+
 const AUTH_SOURCE_LABELS: Record<AuthenticationSource, string> = {
   password: 'Password',
+  passkey: 'Passkey',
+  oidc: 'Single sign-on',
   'trusted-local': 'Local app',
 };
 
@@ -175,7 +191,15 @@ const useAuthenticationActions = (
     setNotice({ error: true, text: 'Sign-in details could not be refreshed.' });
   };
 
-  return { details, operation, notice, perform, refresh };
+  const refreshSilently = async () => {
+    if (!onRefreshMetadata) return;
+
+    const result = await refreshAuthenticationMetadata(onRefreshMetadata);
+
+    if (result.status === 'completed') setReport({ source: metadata, value: result.metadata });
+  };
+
+  return { details, operation, notice, perform, refresh, refreshSilently };
 };
 
 type SignInDetailsProps = {
@@ -252,6 +276,57 @@ const NoticeText: FC<NoticeTextProps> = ({ notice }) => (
   </p>
 );
 
+type SecurityDisclosureProps = {
+  details: AuthenticationMetadata | null;
+  connected: boolean;
+  reading?: boolean;
+  onChanged?: () => Promise<unknown> | void;
+};
+
+const subscribeNoop = () => () => {};
+
+const hasOidcReturn = () => new URLSearchParams(window.location.search).has('oidc');
+
+const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
+  details,
+  connected,
+  reading = false,
+  onChanged,
+}) => {
+  const oidcReturn = useSyncExternalStore(subscribeNoop, hasOidcReturn, () => false);
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? oidcReturn;
+
+  return (
+    <fieldset className="settings-section authentication-group" data-setting-id="account.security">
+      <legend>Additional sign-in methods</legend>
+      <p className="settings-section-description">
+        Two-factor authentication, passkeys and single sign-on (Authentik, Google, GitHub and more).
+      </p>
+      <Disclosure isExpanded={open} onExpandedChange={setToggled}>
+        <Button slot="trigger" className="button button-quiet" isDisabled={reading || !details}>
+          <ChevronRight size={16} aria-hidden="true" data-open={open || undefined} />
+          {open ? 'Hide sign-in methods' : 'Manage 2FA, passkeys and SSO'}
+        </Button>
+        <DisclosurePanel>
+          {open && details && (
+            <Suspense fallback={null}>
+              <TwoFactorCard
+                passwordConfigured={details.passwordConfigured}
+                enabled={Boolean(details.twoFactorEnabled)}
+                connected={connected}
+                onChanged={onChanged}
+              />
+              <PasskeysCard connected={connected} onChanged={onChanged} />
+              <OidcSettingsCard oidc={details.oidc} connected={connected} onChanged={onChanged} />
+            </Suspense>
+          )}
+        </DisclosurePanel>
+      </Disclosure>
+    </fieldset>
+  );
+};
+
 // While the sign-in details are read, the password and device sign-in sections as they were last
 // time, their controls held until the details say what they can do.
 const ReadingSections: FC = () => {
@@ -283,6 +358,7 @@ const ReadingSections: FC = () => {
           onRevokeLocalTrust={nothing}
         />
       )}
+      <SecurityDisclosure details={null} connected reading />
     </>
   );
 };
@@ -291,13 +367,20 @@ type LoadedSectionsProps = Pick<
   AuthenticationSettingsProps,
   'onSetPassword' | 'onChangePassword' | 'onRevokeLocalTrust'
 > &
-  Pick<ReturnType<typeof useAuthenticationActions>, 'details' | 'operation' | 'perform'>;
+  Pick<
+    ReturnType<typeof useAuthenticationActions>,
+    'details' | 'operation' | 'perform' | 'refreshSilently'
+  > & {
+    connected: boolean;
+  };
 
 // Setting or changing the password, and device sign-in when it's on, as the details allow.
 const LoadedSections: FC<LoadedSectionsProps> = ({
   details,
   operation,
   perform,
+  refreshSilently,
+  connected,
   onSetPassword,
   onChangePassword,
   onRevokeLocalTrust,
@@ -346,6 +429,7 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
           }
         />
       )}
+      <SecurityDisclosure details={details} connected={connected} onChanged={refreshSilently} />
     </>
   );
 };
@@ -356,10 +440,8 @@ export const AuthenticationSettings: FC<AuthenticationSettingsProps> = ({
   onRefreshMetadata,
   ...actions
 }) => {
-  const { details, operation, notice, perform, refresh } = useAuthenticationActions(
-    metadata,
-    onRefreshMetadata,
-  );
+  const { details, operation, notice, perform, refresh, refreshSilently } =
+    useAuthenticationActions(metadata, onRefreshMetadata);
 
   useRememberCounts(
     details
@@ -383,7 +465,14 @@ export const AuthenticationSettings: FC<AuthenticationSettingsProps> = ({
       {reading ? (
         <ReadingSections />
       ) : (
-        <LoadedSections {...actions} details={details} operation={operation} perform={perform} />
+        <LoadedSections
+          {...actions}
+          details={details}
+          operation={operation}
+          perform={perform}
+          refreshSilently={refreshSilently}
+          connected={Boolean(onRefreshMetadata)}
+        />
       )}
     </>
   );

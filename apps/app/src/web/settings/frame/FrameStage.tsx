@@ -15,6 +15,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
 import { useNow } from '@/web/shared/useNow';
 
@@ -139,43 +140,58 @@ export const FrameStage: FC<StageProps> = ({
   );
 };
 
+const ALL_AREA = '__all__';
+
 // The tab's rooms as the frame draws them under its header: All, then each room. With `onArea`,
 // picking one shows that room's cards as the frame packs them.
 const AreaChips: FC<{
   rooms: AreaChip[];
   area?: string | undefined;
   onArea?: ((area: string | undefined) => void) | undefined;
-}> = ({ rooms, area, onArea }) => (
-  <div
-    className="frame-stage-chips"
-    role={onArea ? 'group' : undefined}
-    aria-label={onArea ? 'Rooms' : undefined}
-    aria-hidden={onArea ? undefined : true}
-  >
-    {[
-      { id: undefined, name: 'All' } as { id?: string; name: string; icon?: FrameIconName },
-      ...rooms,
-    ].map((room) =>
-      onArea ? (
-        <button
-          key={room.id ?? 'all'}
-          type="button"
+}> = ({ rooms, area, onArea }) => {
+  const items: { id?: string; name: string; icon?: FrameIconName }[] = [
+    { id: undefined, name: 'All' },
+    ...rooms,
+  ];
+
+  if (!onArea)
+    return (
+      <div className="frame-stage-chips" aria-hidden="true">
+        {items.map((room) => (
+          <span key={room.id ?? ALL_AREA} data-on={room.id === area ? '' : undefined}>
+            {room.icon && <FrameIcon name={room.icon} size={20} />}
+            {room.name}
+          </span>
+        ))}
+      </div>
+    );
+
+  return (
+    <ToggleButtonGroup
+      className="frame-stage-chips"
+      aria-label="Rooms"
+      selectionMode="single"
+      disallowEmptySelection
+      selectedKeys={[area ?? ALL_AREA]}
+      onSelectionChange={(keys) => {
+        const [key] = keys;
+
+        if (key !== undefined) onArea(key === ALL_AREA ? undefined : String(key));
+      }}
+    >
+      {items.map((room) => (
+        <ToggleButton
+          key={room.id ?? ALL_AREA}
+          id={room.id ?? ALL_AREA}
           data-on={room.id === area ? '' : undefined}
-          aria-pressed={room.id === area}
-          onClick={() => onArea(room.id)}
         >
           {room.icon && <FrameIcon name={room.icon} size={20} />}
           {room.name}
-        </button>
-      ) : (
-        <span key={room.id ?? 'all'} data-on={room.id === area ? '' : undefined}>
-          {room.icon && <FrameIcon name={room.icon} size={20} />}
-          {room.name}
-        </span>
-      ),
-    )}
-  </div>
-);
+        </ToggleButton>
+      ))}
+    </ToggleButtonGroup>
+  );
+};
 
 const NightClock: FC = () => <span className="frame-stage-night">{clockFace(useNow())}</span>;
 

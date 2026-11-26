@@ -1,0 +1,182 @@
+import {
+  TwoFactorPasswordSchema,
+  TwoFactorVerifyBackupSchema,
+  TwoFactorVerifyTotpSchema,
+} from '@visor/shared/auth';
+import { Hono } from 'hono';
+import { renderSVG } from 'uqr';
+
+import type { PublicEnv } from '@/lib/http/middleware.server';
+import { json, readBody } from '@/lib/http/response.server';
+
+import { copySetCookies } from './cookie-utils';
+import type { ProfileAuthentication } from './service';
+
+const parseErrorCode = async (response: Response) => {
+  try {
+    const payload = (await response.json()) as { code?: unknown; message?: unknown };
+
+    return typeof payload.code === 'string' ? payload.code : '';
+  } catch {
+    return '';
+  }
+};
+
+const twoFactorErrorResponse = async (response: Response) => {
+  const headers = copySetCookies(response);
+
+  if (response.status >= 500)
+    return json(500, { error: 'Two-factor authentication is temporarily unavailable.' }, headers);
+
+  const code = await parseErrorCode(response);
+
+  if (code === 'INVALID_PASSWORD')
+    return json(401, { code: 'incorrect-password', error: 'Password is incorrect.' }, headers);
+
+  if (code === 'ACCOUNT_TEMPORARILY_LOCKED' || code === 'TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE')
+    return json(429, { error: 'Too many failed verification attempts. Try again later.' }, headers);
+
+  if (code === 'INVALID_TWO_FACTOR_COOKIE')
+    return json(401, { error: 'Two-factor session expired. Sign in again.' }, headers);
+
+  if (code === 'INVALID_CODE' || code === 'INVALID_BACKUP_CODE')
+    return json(401, { error: 'Invalid verification code.' }, headers);
+
+  if (code === 'TOTP_ALREADY_ENABLED')
+    return json(409, { error: 'Two-factor authentication is already enabled.' }, headers);
+
+  if (
+    code === 'TOTP_NOT_ENABLED' ||
+    code === 'TWO_FACTOR_NOT_ENABLED' ||
+    code === 'BACKUP_CODES_NOT_ENABLED'
+  )
+    return json(400, { error: 'Two-factor authentication is not enabled.' }, headers);
+
+  return json(
+    response.status === 401 ? 401 : 400,
+    { error: 'Two-factor verification failed.' },
+    headers,
+  );
+};
+
+const ownerSessionBody = (auth: ProfileAuthentication) => ({
+  authenticated: true,
+  requiresAuth: true,
+  owner: auth.owner,
+});
+
+const handleSetup = async (request: Request, auth: ProfileAuthentication) => {
+  if (!(await auth.session(request.headers, request.signal)))
+    return json(401, { error: 'Sign in to enable two-factor authentication.' });
+
+  const parsed = TwoFactorPasswordSchema.safeParse(await readBody(request));
+
+  if (!parsed.success) return json(400, { error: 'Provide your current password.' });
+
+  const metadata = await auth.metadata(request.headers);
+
+  if (!metadata.passwordConfigured)
+    return json(409, {
+      error: 'Configure an owner password before enabling two-factor authentication.',
+    });
+
+  const response = await auth.setupTwoFactor(request.headers, parsed.data.password, request.signal);
+
+  if (!response.ok) return twoFactorErrorResponse(response);
+
+  const data = (await response.json()) as { totpURI?: string; backupCodes?: string[] };
+
+  if (!data.totpURI || !Array.isArray(data.backupCodes))
+    return json(500, { error: 'Two-factor setup returned an incomplete response.' });
+
+  return json(
+    200,
+    {
+      totpURI: data.totpURI,
+      qrSvg: renderSVG(data.totpURI),
+      backupCodes: data.backupCodes,
+    },
+    copySetCookies(response),
+  );
+};
+
+const handleVerifyTotp = async (request: Request, auth: ProfileAuthentication) => {
+  const parsed = TwoFactorVerifyTotpSchema.safeParse(await readBody(request));
+
+  if (!parsed.success) return json(400, { error: 'Enter the 6-digit verification code.' });
+
+  const response = await auth.verifyTotp(request.headers, parsed.data, request.signal);
+
+  if (!response.ok) return twoFactorErrorResponse(response);
+
+  return json(200, ownerSessionBody(auth), copySetCookies(response));
+};
+
+const handleVerifyBackupCode = async (request: Request, auth: ProfileAuthentication) => {
+  const parsed = TwoFactorVerifyBackupSchema.safeParse(await readBody(request));
+
+  if (!parsed.success) return json(400, { error: 'Enter a valid backup code.' });
+
+  const response = await auth.verifyBackupCode(request.headers, parsed.data, request.signal);
+
+  if (!response.ok) return twoFactorErrorResponse(response);
+
+  return json(200, ownerSessionBody(auth), copySetCookies(response));
+};
+
+const handleDisable = async (
+  request: Request,
+  auth: ProfileAuthentication,
+  closeStreams: () => void,
+) => {
+  if (!(await auth.session(request.headers, request.signal)))
+    return json(401, { error: 'Sign in to disable two-factor authentication.' });
+
+  const parsed = TwoFactorPasswordSchema.safeParse(await readBody(request));
+
+  if (!parsed.success) return json(400, { error: 'Provide your current password.' });
+
+  const response = await auth.disableTwoFactor(
+    request.headers,
+    parsed.data.password,
+    request.signal,
+  );
+
+  if (!response.ok) return twoFactorErrorResponse(response);
+
+  closeStreams();
+
+  return json(200, { disabled: true }, copySetCookies(response));
+};
+
+const handleRegenerateBackupCodes = async (request: Request, auth: ProfileAuthentication) => {
+  if (!(await auth.session(request.headers, request.signal)))
+    return json(401, { error: 'Sign in to regenerate backup codes.' });
+
+  const parsed = TwoFactorPasswordSchema.safeParse(await readBody(request));
+
+  if (!parsed.success) return json(400, { error: 'Provide your current password.' });
+
+  const response = await auth.regenerateBackupCodes(
+    request.headers,
+    parsed.data.password,
+    request.signal,
+  );
+
+  if (!response.ok) return twoFactorErrorResponse(response);
+
+  const data = (await response.json()) as { backupCodes?: string[] };
+
+  if (!Array.isArray(data.backupCodes))
+    return json(500, { error: 'Backup codes could not be generated.' });
+
+  return json(200, { backupCodes: data.backupCodes }, copySetCookies(response));
+};
+
+export const createTwoFactorRoutes = (auth: ProfileAuthentication, closeStreams: () => void) =>
+  new Hono<PublicEnv>()
+    .post('/api/auth/two-factor/setup', (c) => handleSetup(c.req.raw, auth))
+    .post('/api/auth/two-factor/verify-totp', (c) => handleVerifyTotp(c.req.raw, auth))
+    .post('/api/auth/two-factor/verify-backup-code', (c) => handleVerifyBackupCode(c.req.raw, auth))
+    .post('/api/auth/two-factor/disable', (c) => handleDisable(c.req.raw, auth, closeStreams))
+    .post('/api/auth/two-factor/backup-codes', (c) => handleRegenerateBackupCodes(c.req.raw, auth));

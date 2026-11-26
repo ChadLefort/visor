@@ -1,9 +1,8 @@
+import { PasswordInput } from '@visor/ui/PasswordField';
 import { Form, Label, TextField } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-
-import { PasswordInput } from './PasswordInput';
 
 createRoot(document.getElementById('root')!).render(
   <PreferencesProvider>

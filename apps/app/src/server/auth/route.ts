@@ -19,6 +19,11 @@ import { json, readBody } from '@/lib/http/response.server';
 import { handleLinkedSignIn } from '@/server/auth/profiles/linked-sign-in-route';
 import type { ProfileAuthentication } from '@/server/auth/service';
 
+import { copySetCookies } from './cookie-utils';
+import { createOidcCrossSiteRoutes, createOidcRoutes } from './oidc-route';
+import { createPasskeyRoutes } from './passkey-route';
+import { createTwoFactorRoutes } from './two-factor-route';
+
 type Attempts = Map<string, { count: number; until: number }>;
 
 const logger = getLogger(['visor', 'auth', 'route']);
@@ -30,15 +35,41 @@ const authResponse = (response: Response) => {
     return json(500, { error: 'Authentication is temporarily unavailable. Try again shortly.' });
   }
 
-  const headers = new Headers();
-
-  for (const cookie of response.headers.getSetCookie()) headers.append('Set-Cookie', cookie);
-
   return json(
     response.ok ? 200 : 401,
     response.ok ? { ok: true } : { error: 'Invalid username or password.' },
-    headers,
+    copySetCookies(response),
   );
+};
+
+const signInResponse = async (response: Response, auth: ProfileAuthentication) => {
+  if (response.status >= 500) {
+    logger.error('Authentication answered {status}.', { status: response.status });
+
+    return json(500, { error: 'Authentication is temporarily unavailable. Try again shortly.' });
+  }
+
+  const headers = copySetCookies(response);
+
+  if (!response.ok) return json(401, { error: 'Invalid username or password.' }, headers);
+
+  let payload: { twoFactorRedirect?: boolean } | null;
+
+  try {
+    payload = (await response.json()) as { twoFactorRedirect?: boolean };
+  } catch {
+    payload = null;
+  }
+
+  if (payload?.twoFactorRedirect === true) {
+    return json(
+      200,
+      { twoFactorRedirect: true, twoFactorMethods: ['totp', 'backup-code'] as const },
+      headers,
+    );
+  }
+
+  return json(200, { authenticated: true, requiresAuth: true, owner: auth.owner }, headers);
 };
 
 const setPassword = async (
@@ -184,7 +215,10 @@ const signIn = async ({ auth, attempts }: AuthRouteContext, request: Request, ad
 
   if (!input.success) return json(400, { error: 'Provide a username and password.' });
 
-  const response = authResponse(await auth.signIn(request.headers, input.data, request.signal));
+  const response = await signInResponse(
+    await auth.signIn(request.headers, input.data, request.signal),
+    auth,
+  );
 
   if (response.ok) attempts.delete(key);
 
@@ -229,6 +263,7 @@ const createAuthApp = (context: AuthRouteContext) => {
 
   return new Hono<PublicEnv>()
     .onError(failure)
+    .get('/api/auth/methods', async (c) => c.json(await auth.methods()))
     .get('/api/auth/metadata', async (c) => {
       if (!(await authenticated(c.req.raw)))
         return json(401, { error: 'Sign in to view owner authentication.' });
@@ -261,9 +296,13 @@ const createAuthApp = (context: AuthRouteContext) => {
         owner: session?.owner ?? null,
       });
     })
+    .post('/api/auth/sign-in', (c) => signIn(context, c.req.raw, c.env.address))
     .post('/api/auth/sign-in/username', (c) => signIn(context, c.req.raw, c.env.address))
     .post('/api/auth/sign-out', (c) => signOut(context, c.req.raw))
     .get(LINKED_SIGN_IN_PATH, (c) => handleLinkedSignIn(c.req.raw, auth))
+    .route('/', createTwoFactorRoutes(auth, closeStreams))
+    .route('/', createPasskeyRoutes(auth))
+    .route('/', createOidcRoutes(auth, closeStreams))
     .all('/api/auth/', endpointNotFound)
     .all('/api/auth/:rest{.+}', endpointNotFound);
 };
@@ -283,9 +322,11 @@ export const createAuthRoutes = (
   };
 
   const app = createAuthApp(context);
+  const crossSiteApp = createOidcCrossSiteRoutes(auth);
 
   return {
     app,
+    crossSiteApp,
     clearAttempts: () => context.attempts.clear(),
   };
 };

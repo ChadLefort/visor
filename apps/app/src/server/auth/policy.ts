@@ -2,6 +2,7 @@ import { LocalOwnerNameSchema } from '@visor/shared/auth';
 import { RequestError } from '@visor/shared/responses';
 
 export const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
+export const SHORT_SESSION_LIFETIME_SECONDS = 24 * 60 * 60;
 
 export type LocalOwnerName = { username: string; name: string };
 

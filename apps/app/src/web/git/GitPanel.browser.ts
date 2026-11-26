@@ -31,7 +31,7 @@ test('a file staged from the list moves to Staged without a preview', async ({
 }) => {
   const backend = await open(page, openFixture);
 
-  await panel(page).getByRole('button', { name: 'As a list' }).click();
+  await panel(page).getByRole('radio', { name: 'As a list' }).click();
 
   const unstaged = page.getByRole('grid', { name: 'Unstaged files' });
 
@@ -56,7 +56,7 @@ test("discarding asks first, saying what it loses, and sends the preview's token
 }) => {
   const backend = await open(page, openFixture);
 
-  await panel(page).getByRole('button', { name: 'As a list' }).click();
+  await panel(page).getByRole('radio', { name: 'As a list' }).click();
   await page.getByRole('row', { name: 'index.html' }).hover();
   await page.getByRole('button', { name: 'Discard changes to index.html' }).click();
 

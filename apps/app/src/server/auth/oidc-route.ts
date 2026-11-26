@@ -1,0 +1,181 @@
+import { MobileRedeemSchema, NoInputSchema, OidcStartSchema } from '@visor/shared/auth';
+import { isSafeNext } from '@visor/shared/link';
+import { OidcConfigInputSchema } from '@visor/shared/oidc';
+import { Hono } from 'hono';
+
+import type { PublicEnv } from '@/lib/http/middleware.server';
+import { json, readBody } from '@/lib/http/response.server';
+
+import { copySetCookies } from './cookie-utils';
+import type { ProfileAuthentication } from './service';
+
+const MOBILE_CALLBACK_SCHEME = 'visor://auth';
+
+const safeReturnPath = (path: string | undefined) =>
+  path && isSafeNext(path) && !path.startsWith('/api/') ? path : '/';
+
+const redirectResponse = (location: string, cookies = new Headers(), status: 302 | 303 = 303) => {
+  cookies.set('Location', location);
+  cookies.set('Cache-Control', 'no-store');
+  cookies.set('Referrer-Policy', 'no-referrer');
+
+  return new Response(null, { status, headers: cookies });
+};
+
+const extractRedirectUrl = async (response: Response) => {
+  try {
+    const payload = (await response.json()) as { url?: unknown };
+
+    return typeof payload.url === 'string' && payload.url.length > 0 ? payload.url : null;
+  } catch {
+    return null;
+  }
+};
+
+const redirectUrlJsonResponse = async (response: Response | null) => {
+  if (!response || !response.ok)
+    return json(502, { error: 'Could not contact the configured identity provider.' });
+
+  const url = await extractRedirectUrl(response);
+
+  if (!url) return json(502, { error: 'Identity provider did not return an authorization URL.' });
+
+  return json(200, { url }, copySetCookies(response));
+};
+
+const handleStartLink = async (request: Request, auth: ProfileAuthentication) => {
+  if (!(await auth.session(request.headers, request.signal)))
+    return json(401, { error: 'Sign in to link single sign-on.' });
+
+  const status = await auth.oidc.status(request.signal);
+
+  if (!status.configured)
+    return json(400, { error: 'Save your SSO provider settings before linking your account.' });
+
+  return redirectUrlJsonResponse(await auth.oidc.startLink(request.headers, request.signal));
+};
+
+const handleStartSignIn = async (request: Request, auth: ProfileAuthentication) => {
+  const parsed = OidcStartSchema.safeParse(await readBody(request));
+
+  if (!parsed.success) return json(400, { error: 'Invalid single sign-on request.' });
+
+  const status = await auth.oidc.status(request.signal);
+
+  if (!status.configured || !status.enabled || !status.linked)
+    return json(400, { error: 'Single sign-on is not enabled.' });
+
+  const returnPath = safeReturnPath(parsed.data.returnPath);
+
+  const response = await auth.oidc.startSignIn(
+    request.headers,
+    {
+      callbackURL: `${auth.origin}${returnPath}`,
+      errorCallbackURL: `${auth.origin}/?oidc=error`,
+      rememberMe: parsed.data.rememberMe ?? true,
+    },
+    request.signal,
+  );
+
+  return redirectUrlJsonResponse(response);
+};
+
+const handleMobileRedeem = async (request: Request, auth: ProfileAuthentication) => {
+  const parsed = MobileRedeemSchema.safeParse(await readBody(request));
+
+  if (!parsed.success) return json(400, { error: 'Provide a valid sign-in claim.' });
+
+  const response = await auth.redeemMobileClaim(parsed.data.claim, request.signal);
+
+  if (!response.ok) return json(401, { error: 'Invalid or expired sign-in claim.' });
+
+  return json(
+    200,
+    { authenticated: true, requiresAuth: true, owner: auth.owner },
+    copySetCookies(response),
+  );
+};
+
+export const createOidcRoutes = (auth: ProfileAuthentication, closeStreams: () => void) =>
+  new Hono<PublicEnv>()
+    .put('/api/auth/oidc', async (c) => {
+      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
+        return json(401, { error: 'Sign in to configure single sign-on.' });
+
+      const parsed = OidcConfigInputSchema.safeParse(await readBody(c.req.raw));
+
+      if (!parsed.success) return json(400, { error: 'Provide valid SSO provider settings.' });
+
+      const status = await auth.oidc.save(parsed.data, c.req.raw.signal);
+
+      if (!status.enabled) closeStreams();
+
+      return c.json(status);
+    })
+    .delete('/api/auth/oidc', async (c) => {
+      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
+        return json(401, { error: 'Sign in to remove single sign-on.' });
+
+      const status = await auth.oidc.remove(c.req.raw.signal);
+
+      closeStreams();
+
+      return c.json(status);
+    })
+    .post('/api/auth/oidc/link/start', (c) => handleStartLink(c.req.raw, auth))
+    .post('/api/auth/oidc/unlink', async (c) => {
+      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
+        return json(401, { error: 'Sign in to unlink single sign-on.' });
+
+      const parsed = NoInputSchema.safeParse(await readBody(c.req.raw));
+
+      if (!parsed.success) return json(400, { error: 'Unlinking takes no input.' });
+
+      const status = await auth.oidc.unlink(c.req.raw.signal);
+
+      closeStreams();
+
+      return c.json(status);
+    })
+    .post('/api/auth/oidc/start', (c) => handleStartSignIn(c.req.raw, auth))
+    .post('/api/auth/mobile/redeem', (c) => handleMobileRedeem(c.req.raw, auth));
+
+/**
+ * Cross-site OIDC routes mounted before the foreign-origin check because IdP redirects arrive with
+ * `sec-fetch-site: cross-site`.
+ */
+export const createOidcCrossSiteRoutes = (auth: ProfileAuthentication) =>
+  new Hono<PublicEnv>()
+    .get('/api/auth/oidc/callback', async (c) => {
+      const response = await auth.oidc.handleCallback(c.req.raw);
+
+      if (!response) return redirectResponse(`${auth.origin}/?oidc=error`);
+
+      return response;
+    })
+    .get('/api/auth/oidc/mobile/start', async (c) => {
+      const status = await auth.oidc.status(c.req.raw.signal);
+
+      if (!status.configured || !status.enabled || !status.linked)
+        return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=oidc_unavailable`);
+
+      const response = await auth.oidc.startSignIn(
+        c.req.raw.headers,
+        {
+          callbackURL: `${auth.origin}/`,
+          errorCallbackURL: `${auth.origin}/?oidc=error`,
+          rememberMe: true,
+          mobile: true,
+        },
+        c.req.raw.signal,
+      );
+
+      if (!response || !response.ok)
+        return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=provider_unavailable`);
+
+      const url = await extractRedirectUrl(response);
+
+      if (!url) return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=provider_unavailable`);
+
+      return redirectResponse(url, copySetCookies(response), 302);
+    });

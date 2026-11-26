@@ -871,7 +871,7 @@ test('adds a page to a full Home, moves a card to it, and saves', async ({ page,
 
   // Picking Office shows only its devices and cameras, packed as the frame does: from the top
   // left, with no gaps. The clock, the thermostat and the camera hide.
-  await page.locator('.se-center').getByRole('button', { name: 'Office', exact: true }).click();
+  await page.locator('.se-center').getByRole('radio', { name: 'Office', exact: true }).click();
   await expect(grid.getByRole('button')).toHaveCount(4);
   await expect(grid.getByRole('button', { name: /^Clock/ })).toHaveCount(0);
   await expect(
@@ -886,16 +886,16 @@ test('adds a page to a full Home, moves a card to it, and saves', async ({ page,
   await expect(
     grid.getByRole('button', { name: /^Humidity, 5 by 2 cells at column 1, row 4/ }),
   ).toBeVisible();
-  await page.locator('.se-center').getByRole('button', { name: 'All', exact: true }).click();
+  await page.locator('.se-center').getByRole('radio', { name: 'All', exact: true }).click();
   await expect(grid.getByRole('button', { name: /^Clock/ })).toBeVisible();
 
   // Add a page: it shows, empty, and the strip numbers both pages.
   await page.getByRole('button', { name: 'Add a page to Home' }).click();
   await expect(grid.getByRole('button')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Home, page 2' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Home, page 2' })).toBeVisible();
 
   // Back on page 1, Study desk moves to page 2.
-  await page.getByRole('button', { name: 'Home, page 1' }).click();
+  await page.getByRole('radio', { name: 'Home, page 1' }).click();
   await grid.getByRole('button', { name: /^Study desk/ }).click();
   await page.getByRole('button', { name: /Move to page/ }).click();
   await page.getByRole('option', { name: 'Page 2' }).click();

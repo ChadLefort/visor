@@ -1,7 +1,7 @@
 import type { AgentStatus } from '@visor/shared/conversation';
 import { ChevronDown, Coins, Gauge, Ruler } from 'lucide-react';
 import { lazy, type ReactNode, Suspense } from 'react';
-import { Button, Dialog, DialogTrigger, Popover } from 'react-aria-components';
+import { Button, Dialog, DialogTrigger, Meter, Popover } from 'react-aria-components';
 
 import { contextColor, contextPercent } from './color';
 import { contextText } from './format';
@@ -65,9 +65,17 @@ export const ContextDetails = ({ context }: { context: AgentStatus['context'] })
             {percent === null ? 'Unknown' : `${contextText(context)} used`}
           </span>
           {percent !== null && (
-            <span className="limits-window-track status-meter" style={{ color }}>
-              <span style={{ width: `${Math.min(100, percent)}%` }} />
-            </span>
+            <Meter
+              className="limits-window-track status-meter"
+              aria-label="Context window usage"
+              value={Math.min(100, percent)}
+              minValue={0}
+              maxValue={100}
+              valueLabel={contextText(context)}
+              style={{ color }}
+            >
+              {({ percentage }) => <span style={{ width: `${percentage}%` }} />}
+            </Meter>
           )}
         </DetailRow>
         <DetailRow icon={Coins} label={context.estimated ? 'Tokens, estimated' : 'Tokens'}>

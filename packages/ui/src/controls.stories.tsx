@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { LoaderCircle, Play } from 'lucide-react';
+import { ArrowUpRight, Check, LoaderCircle, Play } from 'lucide-react';
 
-import { Button } from './controls';
+import { Button, CopyButton, RefreshButton } from './controls';
 
 const meta = {
   title: 'Controls/Button',
@@ -40,4 +40,40 @@ export const Pending: Story = {
       </>
     ),
   },
+};
+
+export const Approve: Story = {
+  args: {
+    className: 'button button-approve',
+    children: (
+      <>
+        <Check size={16} aria-hidden="true" />
+        Approve
+      </>
+    ),
+  },
+};
+
+export const TextButton: Story = {
+  args: {
+    className: 'text-button',
+    children: (
+      <>
+        Try again
+        <ArrowUpRight size={14} aria-hidden="true" />
+      </>
+    ),
+  },
+};
+
+export const Copy: Story = {
+  render: () => <CopyButton label="Copy branch name" value="proj-1042-fix-focus" />,
+};
+
+export const RefreshIdle: Story = {
+  render: () => <RefreshButton label="Refresh runs" fetching={false} onRefresh={() => {}} />,
+};
+
+export const RefreshFetching: Story = {
+  render: () => <RefreshButton label="Refresh runs" fetching onRefresh={() => {}} />,
 };

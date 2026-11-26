@@ -1,13 +1,16 @@
 import { IMAGE_LOGIN, type ModelLoginState, type ModelProvider } from '@visor/shared/setup';
 import { Button, IconButton, Modal } from '@visor/ui/controls';
+import { PasswordField } from '@visor/ui/PasswordField';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { toast } from '@visor/ui/toast';
 import { ChevronDown, Ellipsis, LogOut, RotateCcw, X } from 'lucide-react';
 import { type FC, useState } from 'react';
 import {
   Dialog,
+  Disclosure,
+  DisclosurePanel,
+  Form,
   Heading,
-  Label,
   Menu,
   MenuItem,
   MenuSection,
@@ -15,10 +18,7 @@ import {
   ModalOverlay,
   Separator,
   Text,
-  TextField,
 } from 'react-aria-components';
-
-import { PasswordInput } from '@/web/shared/PasswordInput';
 
 import {
   useAnswerModelLogin,
@@ -182,6 +182,14 @@ type AddProps = { providers: ModelProvider[]; featured: boolean } & Pick<
   'busy' | 'onSignIn'
 >;
 
+const ProviderTiles: FC<Omit<AddProps, 'featured'>> = ({ providers, busy, onSignIn }) => (
+  <ul className="provider-tiles">
+    {providers.map((provider) => (
+      <Tile key={provider.id} provider={provider} busy={busy} onSignIn={onSignIn} />
+    ))}
+  </ul>
+);
+
 const Add: FC<AddProps> = ({ providers, featured, busy, onSignIn }) => {
   const [open, setOpen] = useState(false);
   const rank = (id: string) => FEATURED.indexOf(id);
@@ -200,29 +208,20 @@ const Add: FC<AddProps> = ({ providers, featured, busy, onSignIn }) => {
         <h2 id="providers-add">Add a provider</h2>
         <p>Sign in with an account, or add an API key.</p>
       </div>
-      {first.length > 0 && (
-        <ul className="provider-tiles">
-          {first.map((provider) => (
-            <Tile key={provider.id} provider={provider} busy={busy} onSignIn={onSignIn} />
-          ))}
-        </ul>
-      )}
-      {(!featured || open) && rest.length > 0 && (
-        <ul className="provider-tiles">
-          {rest.map((provider) => (
-            <Tile key={provider.id} provider={provider} busy={busy} onSignIn={onSignIn} />
-          ))}
-        </ul>
+      {first.length > 0 && <ProviderTiles providers={first} busy={busy} onSignIn={onSignIn} />}
+      {!featured && rest.length > 0 && (
+        <ProviderTiles providers={rest} busy={busy} onSignIn={onSignIn} />
       )}
       {featured && rest.length > 0 && (
-        <Button
-          className="button button-quiet provider-more"
-          aria-expanded={open}
-          onPress={() => setOpen((current) => !current)}
-        >
-          <ChevronDown size={16} aria-hidden="true" data-open={open || undefined} />
-          {open ? 'Fewer providers' : `More providers (${rest.length})`}
-        </Button>
+        <Disclosure isExpanded={open} onExpandedChange={setOpen} style={{ display: 'contents' }}>
+          <DisclosurePanel>
+            {open && <ProviderTiles providers={rest} busy={busy} onSignIn={onSignIn} />}
+          </DisclosurePanel>
+          <Button slot="trigger" className="button button-quiet provider-more">
+            <ChevronDown size={16} aria-hidden="true" data-open={open || undefined} />
+            {open ? 'Fewer providers' : `More providers (${rest.length})`}
+          </Button>
+        </Disclosure>
       )}
     </section>
   );
@@ -233,8 +232,9 @@ const KeyForm: FC<{ name: string; onCancel: () => void }> = ({ name, onCancel })
   const answer = useAnswerModelLogin();
 
   return (
-    <form
+    <Form
       className="provider-key"
+      validationBehavior="aria"
       onSubmit={(event) => {
         event.preventDefault();
 
@@ -242,10 +242,13 @@ const KeyForm: FC<{ name: string; onCancel: () => void }> = ({ name, onCancel })
       }}
     >
       <p>Visor saves it in Pi, so Pi's terminal app can use it too.</p>
-      <TextField className="field" type="password" value={value} onChange={setValue} autoFocus>
-        <Label>API key</Label>
-        <PasswordInput placeholder="Paste your key" />
-      </TextField>
+      <PasswordField
+        label="API key"
+        placeholder="Paste your key"
+        value={value}
+        onChange={setValue}
+        autoFocus
+      />
       <footer>
         <Button className="button" onPress={onCancel}>
           Cancel
@@ -259,7 +262,7 @@ const KeyForm: FC<{ name: string; onCancel: () => void }> = ({ name, onCancel })
         </Button>
       </footer>
       {answer.error && <p className="runtime-feedback-error">Couldn't save the {name} key.</p>}
-    </form>
+    </Form>
   );
 };
 

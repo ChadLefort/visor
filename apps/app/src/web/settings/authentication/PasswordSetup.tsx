@@ -3,10 +3,9 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth';
 import type { AuthenticationMetadata } from '@visor/shared/auth';
 import { Button } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
+import { PasswordField } from '@visor/ui/PasswordField';
 import type { FC } from 'react';
-import { FieldError, Form, Label, Text, TextField } from 'react-aria-components';
-
-import { PasswordInput } from '@/web/shared/PasswordInput';
+import { Form } from 'react-aria-components';
 
 import { TextBones } from '../SettingsBones';
 import { isNewOwnerPassword } from './authentication';
@@ -100,10 +99,11 @@ const NewPasswordFields: FC<NewPasswordFieldsProps> = ({
       {!connected && <p>Password setup is unavailable.</p>}
       <form.Field name="password">
         {(field) => (
-          <TextField
-            className="field"
-            type="password"
+          <PasswordField
+            label="New password"
+            description="12 to 128 characters."
             autoComplete="new-password"
+            showStrength
             value={field.state.value}
             onChange={field.handleChange}
             isDisabled={disabled}
@@ -111,12 +111,7 @@ const NewPasswordFields: FC<NewPasswordFieldsProps> = ({
             minLength={PASSWORD_MIN_LENGTH}
             maxLength={PASSWORD_MAX_LENGTH}
             data-setting-field
-          >
-            <Label>New password</Label>
-            <PasswordInput isDisabled={disabled} />
-            <Text slot="description">12 to 128 characters.</Text>
-            <FieldError />
-          </TextField>
+          />
         )}
       </form.Field>
       <Button className="button button-primary" type="submit" isDisabled={disabled || !canSubmit}>

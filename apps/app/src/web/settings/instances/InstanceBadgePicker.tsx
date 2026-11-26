@@ -6,7 +6,7 @@ import {
   type InstanceIcon,
   InstanceIconSchema,
 } from '@visor/shared/instances';
-import { Button } from '@visor/ui/controls';
+import { Button, Input } from '@visor/ui/controls';
 import { INSTANCE_ICON_LABELS } from '@visor/ui/instance-icons';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { ChevronDown } from 'lucide-react';
@@ -19,7 +19,6 @@ import {
   ColorSwatchPickerItem,
   Dialog,
   DialogTrigger,
-  Input,
   Label,
   Popover,
   Radio,
@@ -104,7 +103,7 @@ const ColorControls: FC = () => (
     <ColorChannels />
     <ColorField className="field field-mono" data-setting-field>
       <Label>Hex</Label>
-      <Input />
+      <Input noPasswordManager />
     </ColorField>
   </>
 );

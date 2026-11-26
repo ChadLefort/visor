@@ -2,7 +2,7 @@ import { Button, IconButton, Input } from '@visor/ui/controls';
 import { PropertyChip } from '@visor/ui/PropertyChip';
 import { Link2, X } from 'lucide-react';
 import { type FC, type ReactNode, useContext, useState } from 'react';
-import { OverlayTriggerStateContext, TextField } from 'react-aria-components';
+import { Form, OverlayTriggerStateContext, TextField } from 'react-aria-components';
 
 import './assets/planning.css';
 
@@ -148,8 +148,9 @@ const WebLinkForm: FC<{ onAdd: (url: string) => void }> = ({ onAdd }) => {
   const valid = URL.canParse(url.trim());
 
   return (
-    <form
+    <Form
       className="web-link-form"
+      validationBehavior="aria"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -167,6 +168,6 @@ const WebLinkForm: FC<{ onAdd: (url: string) => void }> = ({ onAdd }) => {
       <Button className="button" type="submit" isDisabled={!valid}>
         Add link
       </Button>
-    </form>
+    </Form>
   );
 };

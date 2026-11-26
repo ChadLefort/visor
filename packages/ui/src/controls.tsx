@@ -130,6 +130,33 @@ export const IconButton: FC<IconButtonProps> = ({
   </TooltipTrigger>
 );
 
+type ToggleIconButtonProps = Omit<ToggleButtonProps, 'aria-label' | 'children' | 'className'> & {
+  label: string;
+  children: ReactNode;
+  className?: string;
+  placement?: TooltipProps['placement'];
+};
+
+// An icon-only toggle button whose label is both its accessible name and its tooltip.
+export const ToggleIconButton: FC<ToggleIconButtonProps> = ({
+  label,
+  children,
+  className,
+  placement = 'bottom',
+  ...props
+}) => (
+  <TooltipTrigger>
+    <ToggleButton
+      className={className ? `icon-button ${className}` : 'icon-button'}
+      aria-label={label}
+      {...props}
+    >
+      {children}
+    </ToggleButton>
+    <Tooltip placement={placement}>{label}</Tooltip>
+  </TooltipTrigger>
+);
+
 type CopyButtonProps = { label: string; value: string; icon?: ReactNode };
 
 export const CopyButton: FC<CopyButtonProps> = ({ label, value, icon }) => {

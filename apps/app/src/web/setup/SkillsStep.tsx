@@ -2,7 +2,7 @@ import type { SkillCheck } from '@visor/shared/setup';
 import { Loading } from '@visor/ui/ui';
 import { Check, CircleCheck } from 'lucide-react';
 import type { FC } from 'react';
-import { Checkbox } from 'react-aria-components';
+import { Checkbox, Meter } from 'react-aria-components';
 
 import { useSkillChecks } from './api';
 import type { StepProps } from './steps';
@@ -83,9 +83,16 @@ export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
     <>
       {checks.data && (
         <div className="setup-summary-bar">
-          <span className="setup-meter" aria-hidden="true">
-            <span style={{ width: `${(installed / skills.length) * 100}%` }} />
-          </span>
+          <Meter
+            className="setup-meter"
+            aria-label="Installed skills"
+            value={installed}
+            minValue={0}
+            maxValue={skills.length}
+            valueLabel={`${installed} of ${skills.length} installed`}
+          >
+            {({ percentage }) => <span style={{ width: `${percentage}%` }} />}
+          </Meter>
           <span role="status">
             {installed} of {skills.length} installed
             {chosen > 0 && `, ${chosen} to install`}

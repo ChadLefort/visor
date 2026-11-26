@@ -1,4 +1,4 @@
-import { IconButton } from '@visor/ui/controls';
+import { ToggleIconButton } from '@visor/ui/controls';
 
 import { focusToggle } from './layout-toggles';
 
@@ -12,14 +12,14 @@ export const FocusToggle = ({
   const { label, icon: Icon, toggle } = focusToggle(zen, onChange);
 
   return (
-    <IconButton
+    <ToggleIconButton
       label={label}
       className="focus-toggle"
       data-toolbar-action="focus"
-      aria-pressed={zen}
-      onPress={toggle}
+      isSelected={zen}
+      onChange={toggle}
     >
       <Icon size={18} />
-    </IconButton>
+    </ToggleIconButton>
   );
 };

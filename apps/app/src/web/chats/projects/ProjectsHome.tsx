@@ -5,7 +5,8 @@ import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { hasFields, persistedStore } from '@visor/ui/state/persisted';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Plus } from 'lucide-react';
-import { type FC, useEffect, useId } from 'react';
+import { type FC, type ReactNode, useEffect, useId } from 'react';
+import { Disclosure, DisclosurePanel } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { ConversationList } from '@/web/conversation-list/ConversationList';
@@ -76,59 +77,78 @@ const ProjectCardSkeleton: FC<{ index: number }> = ({ index }) => (
 
 type ProjectCardProps = { project: Project; chats: Ticket[]; onSelect: (key: string) => void };
 
+type ProjectRowProps = { project: Project; count: ReactNode; onStart: () => void };
+
+const ProjectRow: FC<ProjectRowProps> = ({ project, count, onStart }) => (
+  <div className="project-card-row">
+    <ProjectIcon project={project} size={18} />
+    <div>
+      <strong>{project.name}</strong>
+      {count}
+    </div>
+    <Button className="button button-quiet" onPress={onStart}>
+      <Plus size={16} />
+      New chat
+    </Button>
+  </div>
+);
+
 /** A project, its chats open under it once asked for, and remembered that way on this device. */
 const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
   const startNew = useStartNewChat();
   const open = useStore(layout, (state) => state.openProjects[project.path] === true);
   const chatsId = useId();
+  const colored = Boolean(project.color && project.color !== 'default') || undefined;
+
+  if (!chats.length)
+    return (
+      <li className="project-card" style={projectStyle(project)} data-colored={colored}>
+        <ProjectRow
+          project={project}
+          count={<span>{chatCount(0)}</span>}
+          onStart={() => startNew(project.path)}
+        />
+      </li>
+    );
 
   return (
-    <li
-      className="project-card"
-      style={projectStyle(project)}
-      data-colored={Boolean(project.color && project.color !== 'default') || undefined}
-    >
-      <div className="project-card-row">
-        <ProjectIcon project={project} size={18} />
-        <div>
-          <strong>{project.name}</strong>
-          {chats.length ? (
-            <Button
-              className="project-card-toggle"
-              aria-expanded={open}
-              aria-controls={chatsId}
-              onPress={() =>
-                toggleSection(
-                  () => document.getElementById(chatsId),
-                  open,
-                  (next) => setProjectOpen(project.path, next),
-                )
-              }
-            >
+    <li className="project-card" style={projectStyle(project)} data-colored={colored}>
+      <Disclosure
+        isExpanded={open}
+        onExpandedChange={() =>
+          toggleSection(
+            () => document.getElementById(chatsId),
+            open,
+            (next) => setProjectOpen(project.path, next),
+          )
+        }
+        style={{ display: 'contents' }}
+      >
+        <ProjectRow
+          project={project}
+          count={
+            <Button slot="trigger" className="project-card-toggle">
               <ChevronRight size={14} aria-hidden="true" />
               {chatCount(chats.length)}
             </Button>
-          ) : (
-            <span>{chatCount(0)}</span>
+          }
+          onStart={() => startNew(project.path)}
+        />
+        <DisclosurePanel>
+          {open && (
+            <ConversationList
+              id={chatsId}
+              className="project-card-chats"
+              aria-label={`${project.name} chats`}
+              selected=""
+            >
+              {chats.map((chat) => (
+                <ChatItem key={chat.key} chat={chat} selected={false} onSelect={onSelect} />
+              ))}
+            </ConversationList>
           )}
-        </div>
-        <Button className="button button-quiet" onPress={() => startNew(project.path)}>
-          <Plus size={16} />
-          New chat
-        </Button>
-      </div>
-      {open && chats.length > 0 && (
-        <ConversationList
-          id={chatsId}
-          className="project-card-chats"
-          aria-label={`${project.name} chats`}
-          selected=""
-        >
-          {chats.map((chat) => (
-            <ChatItem key={chat.key} chat={chat} selected={false} onSelect={onSelect} />
-          ))}
-        </ConversationList>
-      )}
+        </DisclosurePanel>
+      </Disclosure>
     </li>
   );
 };

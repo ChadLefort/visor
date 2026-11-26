@@ -6,17 +6,17 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 473 |
-| Apache-2.0 | 73 |
+| MIT | 493 |
+| Apache-2.0 | 74 |
 | ISC | 34 |
-| BSD-3-Clause | 20 |
+| BSD-3-Clause | 21 |
 | BlueOak-1.0.0 | 5 |
 | MPL-2.0 | 5 |
+| 0BSD | 2 |
 | BSD-2-Clause | 2 |
 | MIT AND LGPL-2.1-or-later | 2 |
 | OFL-1.1 | 2 |
 | Unlicense | 2 |
-| 0BSD | 1 |
 | CC0-1.0 | 1 |
 | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | 1 |
 | MIT AND LGPL-2.0-only AND LGPL-2.1-only | 1 |
@@ -54,6 +54,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @better-auth/kysely-adapter (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
 | @better-auth/memory-adapter (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
 | @better-auth/mongo-adapter (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
+| @better-auth/passkey | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
 | @better-auth/prisma-adapter (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
 | @better-auth/telemetry (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
 | @better-auth/utils (copied whole) | 0.5.1 | MIT | Copyright (c) 2024 - present, Bereket Engida |
@@ -115,12 +116,14 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @ff-labs/fff-bin-linux-x64-gnu (linux-x64 only) (copied whole) | 0.11.0 | MIT | Not stated |
 | @ff-labs/fff-bun (copied whole) | 0.11.0 | MIT | Copyright (c) Dmitry Kovalenko |
 | @google/genai (copied whole) | 2.21.0 | Apache-2.0 | Not stated |
+| @hexagon/base64 | 1.1.28 | MIT | Copyright (c) 2021-2022 Hexagon <github.com/Hexagon> |
 | @hono/node-server (copied whole) | 2.1.11 | MIT | Copyright (c) 2022 - present, Yusuke Wada and Hono contributors |
 | @hono/standard-validator | 0.4.1 | MIT | Copyright (c) 2022 - present, Yusuke Wada and Hono contributors |
 | @internationalized/date (copied whole) | 3.12.4 | Apache-2.0 | Copyright 2019 Adobe |
 | @internationalized/number | 3.6.9 | Apache-2.0 | Copyright 2019 Adobe |
 | @internationalized/string | 3.2.10 | Apache-2.0 | Copyright 2019 Adobe |
 | @isaacs/nonrecursive-glob-match (copied whole) | 1.1.0 | BlueOak-1.0.0 | Not stated |
+| @levischuck/tiny-cbor | 0.2.11 | MIT | Copyright (c) 2025 Levi |
 | @lezer/common | 1.5.5 | MIT | Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @lezer/cpp | 1.1.6 | MIT | Copyright (C) 2020 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
 | @lezer/css | 1.3.9 | MIT | Copyright (C) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others |
@@ -158,6 +161,19 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @opentui/core-darwin-arm64 (darwin-arm64 only) | 0.8.4 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc.; Copyright (c) 2023 Marti Maria Saguer |
 | @opentui/core-linux-x64 (linux-x64 only) | 0.8.4 | MIT AND LGPL-2.1-or-later | Copyright (c) 2025 opentui; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors; Copyright (c) 2026 Jacob Sandlund; Copyright (c) 2008-2009 Bjoern Hoehrmann <bjoern@hoehrmann.de>; Copyright (c) 1991-2025 Unicode, Inc.; Copyright (c) 2023 Marti Maria Saguer |
 | @opentui/react | 0.8.4 | MIT | Copyright (c) 2025 opentui |
+| @peculiar/asn1-android | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-cms | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-csr | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-ecc | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-pfx | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-pkcs8 | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-pkcs9 | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-rsa | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-schema | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-x509 | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/asn1-x509-attr | 2.11.1 | MIT | Copyright (c) 2020 |
+| @peculiar/utils | 2.0.3 | MIT | Copyright (c) 2017-2026 Peculiar Ventures, LLC |
+| @peculiar/x509 | 1.14.3 | MIT | Copyright (c) Peculiar Ventures. All rights reserved. |
 | @pierre/diffs | 1.6.4 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
 | @pierre/highlights | 0.4.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
 | @pierre/theme | 2.0.0 | Apache-2.0 | Copyright 2025 Pierre Computer Company |
@@ -200,6 +216,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @shikijs/vscode-textmate | 10.1.0 | MIT | Copyright (c) Microsoft Corporation |
 | @silvia-odwyer/photon (copied whole) | 0.3.3 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
 | @silvia-odwyer/photon-node (copied whole) | 0.3.4 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
+| @simplewebauthn/server | 13.3.3 | MIT | Copyright (c) 2020 Matthew Miller |
 | @sindresorhus/merge-streams | 4.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | @smithy/core (copied whole) | 3.40.0 | Apache-2.0 | Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
 | @smithy/credential-provider-imds (copied whole) | 4.5.2 | Apache-2.0 | Copyright 2018-2020 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
@@ -277,6 +294,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | ajv (copied whole) | 8.20.0 | MIT | Copyright (c) 2015-2021 Evgeny Poberezkin |
 | ajv-formats (copied whole) | 3.0.1 | MIT | Copyright (c) 2020 Evgeny Poberezkin |
 | asn1.js | 5.4.1 | MIT | Copyright (c) 2017 Fedor Indutny |
+| asn1js | 3.1.0 | BSD-3-Clause | Copyright (c) 2014, GMO GlobalSign; Copyright (c) 2015-2022, Peculiar Ventures |
 | balanced-match (copied whole) | 4.0.4 | MIT | Not stated |
 | base64-js (copied whole) | 1.5.1 | MIT | Copyright (c) 2014 Jameson Little |
 | better-auth (copied whole) | 1.7.23 | MIT | Copyright (c) 2024 - present, Bereket Engida |
@@ -548,6 +566,8 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | protobufjs (copied whole) | 7.6.6 | BSD-3-Clause | Copyright (c) 2016, Daniel Wirtz  All rights reserved. |
 | proxy-addr (copied whole) | 2.0.8 | MIT | Copyright (c) 2014-2016 Douglas Christopher Wilson |
 | proxy-agent-negotiate (copied whole) | 1.1.0 | MIT | Copyright (c) Nathan Rajlich |
+| pvtsutils | 1.3.6 | MIT | Copyright (c) 2017-2024 Peculiar Ventures, LLC |
+| pvutils | 1.2.0 | MIT | Copyright (c) 2016-2019, Peculiar Ventures |
 | qs (copied whole) | 6.17.1 | BSD-3-Clause | Copyright (c) 2014, Nathan LaFreniere and other [contributors](https://github.com/ljharb/qs/graphs/contributors) |
 | quickjs-wasi (copied whole) | 3.6.2 | MIT | Copyright (c) 2026 Vercel, Inc. |
 | range-parser (copied whole) | 1.3.0 | MIT | Copyright (c) 2012-2014 TJ Holowaychuk <tj@vision-media.ca>; Copyright (c) 2015-2016 Douglas Christopher Wilson <doug@somethingdoug.com |
@@ -560,6 +580,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | react-reconciler | 0.33.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | react-stately | 3.51.0 | Apache-2.0 | Copyright 2019 Adobe |
 | readable-stream (copied whole) | 2.3.8 | MIT | Copyright Node.js contributors. All rights reserved.; Copyright Joyent, Inc. and other Node contributors. All rights reserved. |
+| reflect-metadata | 0.2.2 | Apache-2.0 | Copyright (c) Ron Buckton |
 | regex | 6.1.0 | MIT | Copyright (c) 2025 Steven Levithan |
 | regex-recursion | 6.0.2 | MIT | Copyright (c) 2025 Steven Levithan |
 | regex-utilities | 2.3.0 | MIT | Copyright (c) 2024 Steven Levithan |
@@ -605,7 +626,9 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | trim-trailing-lines | 2.1.0 | MIT | Copyright (c) 2015 Titus Wormer <mailto:tituswormer@gmail.com> |
 | ts-algebra (copied whole) | 2.0.0 | MIT | Copyright (c) 2020 Thomas Aribart |
 | ts-mixer (copied whole) | 6.0.4 | MIT | Copyright (c) 2024 Tanner Nielsen |
+| tslib | 1.14.1 | 0BSD | Copyright (c) Microsoft Corporation. |
 | tslib (copied whole) | 2.9.1 | 0BSD | Copyright (c) Microsoft Corporation. |
+| tsyringe | 4.10.0 | MIT | Copyright (c) Microsoft Corporation. All rights reserved. |
 | type-is (copied whole) | 2.1.0 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2014-2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | typebox (copied whole) | 1.3.27 | MIT | Copyright (c) 2017-2026 Haydn Paterson |
 | typescript (copied whole) | 7.1.0-beta | Apache-2.0 | Copyright (c) Microsoft Corporation |
@@ -1921,7 +1944,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-### @better-auth/core 1.7.23, @better-auth/drizzle-adapter 1.7.23, @better-auth/kysely-adapter 1.7.23, @better-auth/memory-adapter 1.7.23, @better-auth/mongo-adapter 1.7.23, @better-auth/prisma-adapter 1.7.23, @better-auth/telemetry 1.7.23, better-auth 1.7.23
+### @better-auth/core 1.7.23, @better-auth/drizzle-adapter 1.7.23, @better-auth/kysely-adapter 1.7.23, @better-auth/memory-adapter 1.7.23, @better-auth/mongo-adapter 1.7.23, @better-auth/passkey 1.7.23, @better-auth/prisma-adapter 1.7.23, @better-auth/telemetry 1.7.23, better-auth 1.7.23
 
 LICENSE.md:
 
@@ -3654,6 +3677,34 @@ Apache License
    limitations under the License.
 ~~~~
 
+### @hexagon/base64 1.1.28
+
+LICENSE:
+
+~~~~text
+The MIT License (MIT)
+
+Copyright (c) 2021-2022 Hexagon <github.com/Hexagon>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
 ### @hono/node-server 2.1.11, @hono/standard-validator 0.4.1
 
 LICENSE:
@@ -3950,6 +4001,34 @@ No contributor can revoke this license.
 without any warranty or condition, and no contributor
 will be liable to anyone for any damages related to this
 software or this license, under any kind of legal claim.***
+~~~~
+
+### @levischuck/tiny-cbor 0.2.11
+
+LICENSE:
+
+~~~~text
+MIT License
+
+Copyright (c) 2025 Levi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~~
 
 ### @lezer/common 1.5.5, @lezer/css 1.3.9, @lezer/highlight 1.2.5, @lezer/html 1.3.13, @lezer/javascript 1.5.6, @lezer/lr 1.4.12, @lezer/php 1.0.6, @lezer/rust 1.0.3, @lezer/sass 1.1.0, @lezer/xml 1.0.6
@@ -5505,6 +5584,118 @@ Copyright notice:
 
   Jean-loup Gailly        Mark Adler
   jloup@gzip.org          madler@alumni.caltech.edu
+~~~~
+
+### @peculiar/asn1-android 2.11.1, @peculiar/asn1-pkcs9 2.11.1
+
+LICENSE:
+
+~~~~text
+MIT License
+
+Copyright (c) 2020
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+### @peculiar/asn1-cms 2.11.1, @peculiar/asn1-csr 2.11.1, @peculiar/asn1-ecc 2.11.1, @peculiar/asn1-pfx 2.11.1, @peculiar/asn1-pkcs8 2.11.1, @peculiar/asn1-rsa 2.11.1, @peculiar/asn1-schema 2.11.1, @peculiar/asn1-x509 2.11.1, @peculiar/asn1-x509-attr 2.11.1
+
+LICENSE:
+
+~~~~text
+MIT License
+
+Copyright (c) 2020 
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+### @peculiar/utils 2.0.3
+
+LICENSE:
+
+~~~~text
+MIT License
+
+Copyright (c) 2017-2026 Peculiar Ventures, LLC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+### @peculiar/x509 1.14.3
+
+LICENSE:
+
+~~~~text
+MIT License
+
+Copyright (c) Peculiar Ventures. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~~
 
 ### @pierre/diffs 1.6.4, @pierre/theming 1.0.2
@@ -7158,6 +7349,31 @@ Apache License
    limitations under the License.
 ~~~~
 
+### @simplewebauthn/server 13.3.3
+
+LICENSE.md:
+
+~~~~text
+MIT License
+
+Copyright (c) 2020 Matthew Miller
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction,
+including without limitation the rights to use, copy, modify, merge, publish, distribute,
+sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
+OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
 ### @sindresorhus/merge-streams 4.0.0, chalk 6.0.0, chalk 6.0.1, escape-string-regexp 5.0.0, execa 10.2.1, figures 6.1.0, get-east-asian-width 1.6.0, get-stream 9.0.1, is-plain-obj 4.1.0, is-stream 4.0.1, is-unicode-supported 2.1.0, npm-run-path 6.0.0, parse-ms 4.0.0, path-key 4.0.0, pretty-ms 9.3.1, strip-final-newline 4.0.0, unicorn-magic 0.3.0, which-command 0.1.0, yoctocolors 2.2.0
 
 license:
@@ -7634,7 +7850,7 @@ MIT License
     SOFTWARE
 ~~~~
 
-### @types/retry 0.12.0
+### @types/retry 0.12.0, tsyringe 4.10.0
 
 LICENSE:
 
@@ -8356,6 +8572,43 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+~~~~
+
+### asn1js 3.1.0
+
+LICENSE:
+
+~~~~text
+Copyright (c) 2014, GMO GlobalSign
+Copyright (c) 2015-2022, Peculiar Ventures
+All rights reserved.
+
+Author 2014-2019, Yury Strozhevsky
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice, this
+  list of conditions and the following disclaimer in the documentation and/or
+  other materials provided with the distribution.
+
+* Neither the name of the copyright holder nor the names of its
+  contributors may be used to endorse or promote products derived from
+  this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
 ### balanced-match 4.0.4
@@ -14782,6 +15035,65 @@ standalone and requires a support library to be linked with it. This
 support library is itself covered by the above license.
 ~~~~
 
+### pvtsutils 1.3.6
+
+LICENSE:
+
+~~~~text
+MIT License
+
+Copyright (c) 2017-2024 Peculiar Ventures, LLC
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+### pvutils 1.2.0
+
+LICENSE:
+
+~~~~text
+MIT License
+
+Copyright (c) 2016-2019, Peculiar Ventures
+All rights reserved.
+
+Author 2016-2019, Yury Strozhevsky
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
 ### qs 6.17.1
 
 LICENSE.md:
@@ -14985,6 +15297,68 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 """
+~~~~
+
+### reflect-metadata 0.2.2
+
+LICENSE:
+
+~~~~text
+Apache License
+
+Version 2.0, January 2004
+
+http://www.apache.org/licenses/ 
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+"License" shall mean the terms and conditions for use, reproduction, and distribution as defined by Sections 1 through 9 of this document.
+
+"Licensor" shall mean the copyright owner or entity authorized by the copyright owner that is granting the License.
+
+"Legal Entity" shall mean the union of the acting entity and all other entities that control, are controlled by, or are under common control with that entity. For the purposes of this definition, "control" means (i) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (ii) ownership of fifty percent (50%) or more of the outstanding shares, or (iii) beneficial ownership of such entity.
+
+"You" (or "Your") shall mean an individual or Legal Entity exercising permissions granted by this License.
+
+"Source" form shall mean the preferred form for making modifications, including but not limited to software source code, documentation source, and configuration files.
+
+"Object" form shall mean any form resulting from mechanical transformation or translation of a Source form, including but not limited to compiled object code, generated documentation, and conversions to other media types.
+
+"Work" shall mean the work of authorship, whether in Source or Object form, made available under the License, as indicated by a copyright notice that is included in or attached to the work (an example is provided in the Appendix below).
+
+"Derivative Works" shall mean any work, whether in Source or Object form, that is based on (or derived from) the Work and for which the editorial revisions, annotations, elaborations, or other modifications represent, as a whole, an original work of authorship. For the purposes of this License, Derivative Works shall not include works that remain separable from, or merely link (or bind by name) to the interfaces of, the Work and Derivative Works thereof.
+
+"Contribution" shall mean any work of authorship, including the original version of the Work and any modifications or additions to that Work or Derivative Works thereof, that is intentionally submitted to Licensor for inclusion in the Work by the copyright owner or by an individual or Legal Entity authorized to submit on behalf of the copyright owner. For the purposes of this definition, "submitted" means any form of electronic, verbal, or written communication sent to the Licensor or its representatives, including but not limited to communication on electronic mailing lists, source code control systems, and issue tracking systems that are managed by, or on behalf of, the Licensor for the purpose of discussing and improving the Work, but excluding communication that is conspicuously marked or otherwise designated in writing by the copyright owner as "Not a Contribution."
+
+"Contributor" shall mean Licensor and any individual or Legal Entity on behalf of whom a Contribution has been received by Licensor and subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare Derivative Works of, publicly display, publicly perform, sublicense, and distribute the Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated in this section) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to those patent claims licensable by such Contributor that are necessarily infringed by their Contribution(s) alone or by combination of their Contribution(s) with the Work to which such Contribution(s) was submitted. If You institute patent litigation against any entity (including a cross-claim or counterclaim in a lawsuit) alleging that the Work or a Contribution incorporated within the Work constitutes direct or contributory patent infringement, then any patent licenses granted to You under this License for that Work shall terminate as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the Work or Derivative Works thereof in any medium, with or without modifications, and in Source or Object form, provided that You meet the following conditions:
+
+You must give any other recipients of the Work or Derivative Works a copy of this License; and
+
+You must cause any modified files to carry prominent notices stating that You changed the files; and
+
+You must retain, in the Source form of any Derivative Works that You distribute, all copyright, patent, trademark, and attribution notices from the Source form of the Work, excluding those notices that do not pertain to any part of the Derivative Works; and
+
+If the Work includes a "NOTICE" text file as part of its distribution, then any Derivative Works that You distribute must include a readable copy of the attribution notices contained within such NOTICE file, excluding those notices that do not pertain to any part of the Derivative Works, in at least one of the following places: within a NOTICE text file distributed as part of the Derivative Works; within the Source form or documentation, if provided along with the Derivative Works; or, within a display generated by the Derivative Works, if and wherever such third-party notices normally appear. The contents of the NOTICE file are for informational purposes only and do not modify the License. You may add Your own attribution notices within Derivative Works that You distribute, alongside or as an addendum to the NOTICE text from the Work, provided that such additional attribution notices cannot be construed as modifying the License. You may add Your own copyright statement to Your modifications and may provide additional or different license terms and conditions for use, reproduction, or distribution of Your modifications, or for any such Derivative Works as a whole, provided Your use, reproduction, and distribution of the Work otherwise complies with the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise, any Contribution intentionally submitted for inclusion in the Work by You to the Licensor shall be under the terms and conditions of this License, without any additional terms or conditions. Notwithstanding the above, nothing herein shall supersede or modify the terms of any separate license agreement you may have executed with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade names, trademarks, service marks, or product names of the Licensor, except as required for reasonable and customary use in describing the origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or agreed to in writing, Licensor provides the Work (and each Contributor provides its Contributions) on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied, including, without limitation, any warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE. You are solely responsible for determining the appropriateness of using or redistributing the Work and assume any risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory, whether in tort (including negligence), contract, or otherwise, unless required by applicable law (such as deliberate and grossly negligent acts) or agreed to in writing, shall any Contributor be liable to You for damages, including any direct, indirect, special, incidental, or consequential damages of any character arising as a result of this License or out of the use or inability to use the Work (including but not limited to damages for loss of goodwill, work stoppage, computer failure or malfunction, or any and all other commercial damages or losses), even if such Contributor has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing the Work or Derivative Works thereof, You may choose to offer, and charge a fee for, acceptance of support, warranty, indemnity, or other liability obligations and/or rights consistent with this License. However, in accepting such obligations, You may act only on Your own behalf and on Your sole responsibility, not on behalf of any other Contributor, and only if You agree to indemnify, defend, and hold each Contributor harmless for any liability incurred by, or claims asserted against, such Contributor by reason of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
 ~~~~
 
 ### regex 6.1.0, regex-recursion 6.0.2
@@ -15667,7 +16041,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### tslib 2.9.1
+### tslib 1.14.1, tslib 2.9.1
 
 LICENSE.txt:
 

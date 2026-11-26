@@ -1,5 +1,5 @@
 import { EditorIcon } from '@visor/editor/open-in/EditorIcon';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, ToggleIconButton } from '@visor/ui/controls';
 import { FolderCode, GitBranch, GitFork } from 'lucide-react';
 import { type FC, use } from 'react';
 import { MenuItem, Text } from 'react-aria-components';
@@ -12,13 +12,13 @@ const GitToggle = () => {
   const panel = use(RunPanelContext);
 
   return (
-    <IconButton
+    <ToggleIconButton
       label="Git"
-      aria-pressed={panel.open && panel.tab !== 'details'}
-      onPress={() => panel.toggle('changes')}
+      isSelected={panel.open && panel.tab !== 'details'}
+      onChange={() => panel.toggle('changes')}
     >
       <GitBranch size={18} />
-    </IconButton>
+    </ToggleIconButton>
   );
 };
 

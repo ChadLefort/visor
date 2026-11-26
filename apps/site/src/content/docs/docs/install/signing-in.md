@@ -15,7 +15,9 @@ Copied profiles don't carry another machine's device key. Running `bun run setup
 
 ## Password sign-in
 
-Browsers and phones sign in with a username and a 12 to 128 character password, set during step 1 of setup (**Sign in from your phone**) or later in Settings, Account (**Change password**).
+Browsers and phones sign in with a username and a 12 to 128 character password, set during step 1 of setup (**Sign in from your phone**) or later in Settings, Account (**Change password**). Password setup and change fields show an advisory strength meter; Visor still only enforces length.
+
+Check **Keep me signed in for 30 days** on the sign-in form for a persistent 30-day session cookie. Leave it unchecked for a short-lived browser session cookie that expires after 24 hours or when the browser closes. Local desktop device sign-in is separate and stays automatic on trusted computers.
 
 | Message                                                       | What it means                                                               |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -26,9 +28,17 @@ Browsers and phones sign in with a username and a 12 to 128 character password, 
 
 Changing your password signs out other password sessions while keeping device sign-in. See [password recovery](/docs/settings/machines/#change-or-recover-the-password) if you forget it.
 
+## Two-factor authentication, passkeys and SSO
+
+Configure extra sign-in methods in Settings, Account:
+
+- **Two-factor authentication (2FA).** Requires a password first. Scan the QR code in an authenticator app, confirm with a 6-digit code, and save your backup codes. Checking **Trust this browser for 30 days** (or **Trust this iPhone for 30 days** on iOS) skips the 2FA prompt on that device for 30 days.
+- **Passkeys.** Register hardware keys or platform authenticators (Touch ID, Windows Hello) in Settings, Account, then use **Sign in with passkey** on the login page.
+- **Single sign-on (OIDC).** Pick a preset (Authentik, Authelia, Pocket ID, Keycloak, Zitadel, Okta, Google, GitHub, Microsoft or Custom), copy the redirect URI into your identity provider, save your issuer and client details, and click **Connect and link account**. Visor binds SSO strictly to your single owner account (never creating extra users or matching unverified emails), shows the provider's icon and brand colors on the sign-in button, and always keeps your local password available as a fallback.
+
 ## Settings, Account
 
-**Sign-in** shows password status, device sign-in status and your active session type. Don't click **Turn off device sign-in** unless a password is set, or you'll need `bun run owner:reset-password` on the machine to recover access.
+**Sign-in** shows password status, device sign-in status, 2FA, passkeys, OIDC linking and your active session type. Don't click **Turn off device sign-in** unless a password is set, or you'll need `bun run auth recover` (or `visor auth recover`) on the machine to recover access.
 
 ## Signing out
 

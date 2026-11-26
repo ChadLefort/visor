@@ -1,14 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type GithubLabel, GithubLabelSchema, type GithubPullDetail } from '@visor/shared/github';
 import { call } from '@visor/ui/api';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, Input } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Check, Settings } from 'lucide-react';
 import { type FC, useState } from 'react';
 import {
   Autocomplete,
   DialogTrigger,
-  Input,
   ListBox,
   ListBoxItem,
   SearchField,
@@ -108,7 +107,7 @@ const LabelSearch: FC<LabelSearchProps> = ({ repository, labels, onPick }) => {
   return (
     <Autocomplete filter={contains}>
       <SearchField className="picker-search field-ring" aria-label="Filter labels" autoFocus>
-        <Input placeholder="Filter labels" />
+        <Input noPasswordManager placeholder="Filter labels" />
       </SearchField>
       <ListBox
         className="run-actions-menu label-picker"

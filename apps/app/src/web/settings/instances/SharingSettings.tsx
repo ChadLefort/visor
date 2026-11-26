@@ -14,7 +14,7 @@ import { toast } from '@visor/ui/toast';
 import { useCopy } from '@visor/ui/useCopy';
 import { Check, ChevronRight, CircleCheck, Copy, ShieldAlert, Smartphone } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
-import { Label, Switch, Text, TextField } from 'react-aria-components';
+import { Disclosure, DisclosurePanel, Label, Switch, Text, TextField } from 'react-aria-components';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { AddPhoneDialog } from './AddPhoneDialog';
@@ -168,7 +168,6 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
   const [open, setOpen] = useState(Boolean(view.ownAddress));
   const [draft, setDraft] = useState<string>();
   const change = useSetOwnAddress();
-  const panel = useId();
   const address = draft ?? view.ownAddress ?? '';
 
   const save = (next: string | null) =>
@@ -181,51 +180,50 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
     );
 
   return (
-    <>
-      <div className="settings-share-disclosure settings-share-divided">
-        <Button
-          className="button button-quiet"
-          aria-expanded={open}
-          aria-controls={panel}
-          onPress={() => setOpen(!open)}
-        >
-          <ChevronRight size={16} aria-hidden="true" data-open={open || undefined} />
-          Use my own address instead
-        </Button>
-      </div>
-      {open && (
-        <div id={panel} className="settings-share-own">
-          <TextField
-            className="field field-mono"
-            value={address}
-            onChange={setDraft}
-            onBlur={() => {
-              if (draft !== undefined && draft !== (view.ownAddress ?? ''))
-                save(draft.trim() || null);
-            }}
-            isDisabled={change.isPending}
-            autoComplete="off"
-            data-setting-id="instances.ownAddress"
-            data-setting-field
-          >
-            <Label>Address</Label>
-            <Input placeholder="https://visor.home.lan" />
-            <Text slot="description">
-              Nearby Visors and new phones get this instead of {view.hostname}. Point your proxy at
-              port 3141 on {machine(view)}.
-            </Text>
-          </TextField>
-          {change.error && <ErrorNotice>{errorText(change.error)}</ErrorNotice>}
-          {view.ownAddress && (
-            <div className="settings-actions">
-              <Button className="button" onPress={() => save(null)} isDisabled={change.isPending}>
-                Go back to {view.hostname}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-    </>
+    <Disclosure
+      isExpanded={open}
+      onExpandedChange={setOpen}
+      className="settings-share-disclosure settings-share-divided"
+    >
+      <Button slot="trigger" className="button button-quiet">
+        <ChevronRight size={16} aria-hidden="true" data-open={open || undefined} />
+        Use my own address instead
+      </Button>
+      <DisclosurePanel>
+        {open && (
+          <div className="settings-share-own">
+            <TextField
+              className="field field-mono"
+              value={address}
+              onChange={setDraft}
+              onBlur={() => {
+                if (draft !== undefined && draft !== (view.ownAddress ?? ''))
+                  save(draft.trim() || null);
+              }}
+              isDisabled={change.isPending}
+              autoComplete="off"
+              data-setting-id="instances.ownAddress"
+              data-setting-field
+            >
+              <Label>Address</Label>
+              <Input placeholder="https://visor.home.lan" />
+              <Text slot="description">
+                Nearby Visors and new phones get this instead of {view.hostname}. Point your proxy
+                at port 3141 on {machine(view)}.
+              </Text>
+            </TextField>
+            {change.error && <ErrorNotice>{errorText(change.error)}</ErrorNotice>}
+            {view.ownAddress && (
+              <div className="settings-actions">
+                <Button className="button" onPress={() => save(null)} isDisabled={change.isPending}>
+                  Go back to {view.hostname}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </DisclosurePanel>
+    </Disclosure>
   );
 };
 

@@ -91,7 +91,8 @@
   color: var(--text);
 }
 
-.icon-button[aria-pressed='true'] {
+.icon-button[aria-pressed='true'],
+.icon-button[data-selected] {
   background: var(--accent-soft);
   color: var(--accent);
 }
@@ -159,13 +160,43 @@
 
 .password-input {
   position: relative;
+  display: flex;
+  align-items: center;
   flex: 1;
   min-width: 0;
   width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
+}
+
+.password-input[data-focus-within] {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.password-input[data-invalid] {
+  border-color: var(--danger);
+}
+
+.password-input[data-disabled] {
+  opacity: 0.6;
 }
 
 .field .password-input input {
-  padding-right: 48px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  padding-right: 44px;
+}
+
+.field .password-input input[data-focus-visible] {
+  outline: none;
 }
 
 .password-input .password-toggle {
@@ -173,6 +204,75 @@
   top: 50%;
   right: 2px;
   transform: translateY(-50%);
+}
+
+.password-input .password-toggle[data-selected] {
+  background: transparent;
+  color: var(--text);
+}
+
+.password-strength {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.password-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.password-strength-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background 150ms;
+}
+
+.password-strength[data-level='1'] .password-strength-bar[data-filled] {
+  background: var(--danger);
+}
+
+.password-strength[data-level='2'] .password-strength-bar[data-filled] {
+  background: var(--warning);
+}
+
+.password-strength[data-level='3'] .password-strength-bar[data-filled] {
+  background: var(--accent);
+}
+
+.password-strength[data-level='4'] .password-strength-bar[data-filled] {
+  background: var(--green);
+}
+
+.password-strength-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.password-strength-label {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.password-strength[data-level='1'] .password-strength-label {
+  color: var(--danger);
+}
+
+.password-strength[data-level='2'] .password-strength-label {
+  color: var(--warning);
+}
+
+.password-strength[data-level='3'] .password-strength-label {
+  color: var(--accent);
+}
+
+.password-strength[data-level='4'] .password-strength-label {
+  color: var(--green);
 }
 
 .field input[data-invalid],

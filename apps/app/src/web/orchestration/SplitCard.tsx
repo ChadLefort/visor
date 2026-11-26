@@ -5,7 +5,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, GitFork, Plus, X } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
-import { Disclosure, DisclosurePanel, Heading, TextField } from 'react-aria-components';
+import { Disclosure, DisclosurePanel, Form, Heading, TextField } from 'react-aria-components';
 
 import { InstancePicker } from './InstancePicker';
 import { type LineReadiness, useLineReadiness } from './line-readiness';
@@ -114,9 +114,10 @@ const AddLine: FC<AddLineProps> = ({ onAdd }) => {
     );
 
   return (
-    <form
+    <Form
       className="split-add-form"
       aria-label="New part"
+      validationBehavior="aria"
       onSubmit={(event) => {
         event.preventDefault();
         onAdd({ title: title.trim(), brief: brief.trim() });
@@ -150,7 +151,7 @@ const AddLine: FC<AddLineProps> = ({ onAdd }) => {
           Cancel
         </Button>
       </div>
-    </form>
+    </Form>
   );
 };
 

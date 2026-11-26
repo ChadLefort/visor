@@ -6,14 +6,13 @@ import type {
   GithubReviewerCandidate,
 } from '@visor/shared/github';
 import { call } from '@visor/ui/api';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, Input } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { Check, FileDiff, MessageSquare, RotateCw, UserPlus, X } from 'lucide-react';
 import { type FC, useState } from 'react';
 import {
   Autocomplete,
   DialogTrigger,
-  Input,
   ListBox,
   ListBoxItem,
   SearchField,
@@ -122,7 +121,7 @@ const ReviewerSearch: FC<ReviewerSearchProps> = ({ repository, number, taken, ch
   return (
     <Autocomplete inputValue={query} onInputChange={setQuery}>
       <SearchField className="picker-search field-ring" aria-label="Search people" autoFocus>
-        <Input placeholder="Search people" />
+        <Input noPasswordManager placeholder="Search people" />
       </SearchField>
       {people.error && <QueryErrorNotice query={people} />}
       <ListBox

@@ -6,10 +6,9 @@ import {
 } from '@visor/shared/auth';
 import { Button } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
+import { PasswordField } from '@visor/ui/PasswordField';
 import type { FC } from 'react';
-import { FieldError, Form, Label, Text, TextField } from 'react-aria-components';
-
-import { PasswordInput } from '@/web/shared/PasswordInput';
+import { Form } from 'react-aria-components';
 
 import { isNewOwnerPassword } from './authentication';
 
@@ -57,6 +56,7 @@ type PasswordChangeFieldProps = {
   onChange: (value: string) => void;
   disabled: boolean;
   current?: boolean;
+  showStrength?: boolean;
   description?: string;
 };
 
@@ -66,12 +66,14 @@ const PasswordChangeField: FC<PasswordChangeFieldProps> = ({
   onChange,
   disabled,
   current,
+  showStrength = false,
   description,
 }) => (
-  <TextField
-    className="field"
-    type="password"
+  <PasswordField
+    label={label}
+    description={description}
     autoComplete={current ? 'current-password' : 'new-password'}
+    showStrength={showStrength}
     value={value}
     onChange={onChange}
     isDisabled={disabled}
@@ -79,12 +81,7 @@ const PasswordChangeField: FC<PasswordChangeFieldProps> = ({
     minLength={current ? undefined : PASSWORD_MIN_LENGTH}
     maxLength={PASSWORD_MAX_LENGTH}
     data-setting-field
-  >
-    <Label>{label}</Label>
-    <PasswordInput isDisabled={disabled} />
-    {description && <Text slot="description">{description}</Text>}
-    <FieldError />
-  </TextField>
+  />
 );
 
 export const PasswordChange: FC<PasswordChangeProps> = (props) => {
@@ -118,6 +115,7 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
               value={field.state.value}
               onChange={field.handleChange}
               disabled={disabled}
+              showStrength
               description="12 to 128 characters."
             />
           )}
@@ -137,8 +135,8 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
           {pending ? 'Changing password...' : 'Change password'}
         </Button>
         <p className="settings-section-description">
-          Forgot it? Stop the backend and run <code>bun run owner:reset-password</code> on its
-          machine.
+          Forgot it? Run <code>visor auth recover</code> (or stop the backend and run{' '}
+          <code>bun run owner:reset-password</code>) on its machine.
         </p>
       </fieldset>
     </Form>

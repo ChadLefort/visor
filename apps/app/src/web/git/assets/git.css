@@ -562,7 +562,8 @@ button.git-pill[data-drop-target] {
   margin-left: auto;
 }
 
-.git-layout-toggle [aria-pressed='true'] {
+.git-layout-toggle [aria-pressed='true'],
+.git-layout-toggle [data-selected] {
   background: var(--surface-active);
 }
 

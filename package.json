@@ -31,6 +31,7 @@
     "design:system": "bun run --cwd packages/design-system design:system",
     "owner:setup": "bun run --cwd apps/app owner:setup",
     "owner:reset-password": "bun run --cwd apps/app owner:reset-password",
+    "auth": "bun run --cwd apps/app auth",
     "backend:start": "bun run --cwd apps/app backend:start",
     "backend:status": "bun run --cwd apps/app backend:status",
     "backend:share": "bun run --cwd apps/app backend:share",

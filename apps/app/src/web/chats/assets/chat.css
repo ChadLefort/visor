@@ -119,9 +119,9 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  border-radius: inherit;
+  border-radius: var(--radius-md);
 }
-.project-card:has(.project-card-chats) > .project-card-row {
+.project-card:has(.project-card-chats) .project-card-row {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }

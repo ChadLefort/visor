@@ -4,7 +4,7 @@ import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
 import { SHELL_COMMANDS } from '@visor/shared/web-shell';
 import { errorText } from '@visor/ui/api';
 import { type Command, useCommands } from '@visor/ui/commands/registry';
-import { IconButton } from '@visor/ui/controls';
+import { ToggleIconButton } from '@visor/ui/controls';
 import { slideSideColumn } from '@visor/ui/disclosure-motion';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
@@ -240,14 +240,14 @@ const RunActions = ({ run: { panes } }: Pick<RunActionsProps, 'run'>) => {
 
   return (
     <>
-      <IconButton
+      <ToggleIconButton
         label={terminal.label}
         data-toolbar-action="terminal"
-        aria-pressed={terminal.on}
-        onPress={terminal.toggle}
+        isSelected={terminal.on}
+        onChange={terminal.toggle}
       >
         <terminal.icon size={18} />
-      </IconButton>
+      </ToggleIconButton>
       {(panes.offersBrowser || panes.deviceVisibility) && (
         <span className="run-toolbar-previews">
           {panes.offersBrowser && (
@@ -276,14 +276,14 @@ const RunLayoutActions = ({
   return (
     <>
       {detailsColumn && (
-        <IconButton
+        <ToggleIconButton
           label={showing ? 'Hide run details' : 'Show run details'}
           data-toolbar-action="details"
-          aria-pressed={showing}
-          onPress={() => panel.toggle('details')}
+          isSelected={showing}
+          onChange={() => panel.toggle('details')}
         >
           <PanelRight size={18} />
-        </IconButton>
+        </ToggleIconButton>
       )}
       <RunPanelSheet
         ticket={ticket}

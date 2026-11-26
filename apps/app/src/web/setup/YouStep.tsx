@@ -6,9 +6,10 @@ import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
+import { PasswordField } from '@visor/ui/PasswordField';
 import { Check, CircleCheck, Smartphone } from 'lucide-react';
 import { type FC, useEffect, useState } from 'react';
-import { FieldError, Form, Label, Text, TextField } from 'react-aria-components';
+import { Form } from 'react-aria-components';
 
 import { getAuthenticationMetadata, setOwnerPassword } from '@/web/auth/auth-client';
 import { ProfileFields } from '@/web/profile/ProfileFields';
@@ -16,7 +17,6 @@ import {
   canSetOwnerPassword,
   isNewOwnerPassword,
 } from '@/web/settings/authentication/authentication';
-import { PasswordInput } from '@/web/shared/PasswordInput';
 
 import { SetupOption } from './SetupOption';
 import '@/web/runs/assets/lifecycle.css';
@@ -58,35 +58,28 @@ const NewPassword: FC<{ onSaved: () => Promise<unknown> }> = ({ onSaved }) => {
     <Form className="setup-password" validationBehavior="aria" onSubmit={onDraftSubmit(form)}>
       <form.Field name="password">
         {(field) => (
-          <TextField
-            className="field"
-            type="password"
+          <PasswordField
+            label="Password"
+            description="12 to 128 characters."
             autoComplete="new-password"
+            showStrength
             value={field.state.value}
             onChange={field.handleChange}
             minLength={PASSWORD_MIN_LENGTH}
             maxLength={PASSWORD_MAX_LENGTH}
-          >
-            <Label>Password</Label>
-            <PasswordInput />
-            <Text slot="description">12 to 128 characters.</Text>
-          </TextField>
+          />
         )}
       </form.Field>
       <form.Field name="confirm">
         {(field) => (
-          <TextField
-            className="field"
-            type="password"
+          <PasswordField
+            label="Confirm password"
             autoComplete="new-password"
             value={field.state.value}
             onChange={field.handleChange}
             isInvalid={mismatch}
-          >
-            <Label>Confirm password</Label>
-            <PasswordInput />
-            <FieldError>The passwords don't match.</FieldError>
-          </TextField>
+            errorMessage="The passwords don't match."
+          />
         )}
       </form.Field>
       <Button className="button button-quiet" type="submit" isDisabled={!canSubmit}>

@@ -136,9 +136,9 @@ const SentAsWritten: FC<SentAsWrittenProps> = ({ instance }) => {
   const why = instance ? elsewhere(instance.name) : LITERAL;
 
   return (
-    <>
+    <Disclosure isExpanded={open} onExpandedChange={setOpen} style={{ display: 'contents' }}>
       <TooltipTrigger>
-        <Button className="todo-start-literal" aria-expanded={open} onPress={() => setOpen(!open)}>
+        <Button slot="trigger" className="todo-start-literal">
           {instance ? (
             <>
               Sent as written on <OtherInstanceName {...instance} />
@@ -149,8 +149,8 @@ const SentAsWritten: FC<SentAsWrittenProps> = ({ instance }) => {
         </Button>
         <Tooltip>{why}</Tooltip>
       </TooltipTrigger>
-      {open && <span className="todo-start-reason">{why}</span>}
-    </>
+      <DisclosurePanel>{open && <span className="todo-start-reason">{why}</span>}</DisclosurePanel>
+    </Disclosure>
   );
 };
 

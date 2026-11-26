@@ -1,5 +1,5 @@
 import { call } from '@visor/ui/api';
-import { IconButton } from '@visor/ui/controls';
+import { IconButton, ToggleIconButton } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -96,15 +96,15 @@ const TerminalHeading: FC<TerminalHeadingProps> = ({ id, folder, full, onFullCha
       <Power size={16} />
     </IconButton>
     {onFullChange && (
-      <IconButton
+      <ToggleIconButton
         label={full ? 'Restore terminal' : 'Full screen terminal'}
-        aria-pressed={full}
+        isSelected={full}
         onPress={(event) =>
           morph(event.target.closest('.terminal-panel'), () => onFullChange(!full))
         }
       >
         {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-      </IconButton>
+      </ToggleIconButton>
     )}
     <IconButton label="Hide terminal" onPress={onClose}>
       <X size={16} />

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
+import { AuthRecoveryCliError, runAuthRecoveryCli } from '@/server/auth/recovery-cli';
 import { sharedProfilePaths } from '@/server/database/profile-paths';
 import { formatInstancesReport } from '@/server/instances/check-report';
 import { reportCommandFailure } from '@/server/logging/logging';
@@ -23,6 +24,7 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
        backend-cli appearance [--theme ID] [--root PATH] [--resources PATH]
        backend-cli instances [--root PATH] [--resources PATH]
        backend-cli usage [--root PATH] [--resources PATH]
+       backend-cli auth <status|reset-password|reset-2fa|clear-passkeys|disable-oidc|unlock|recover> [--root PATH]
        backend-cli --help
 
   start       Join the verified backend, or start a detached backend.
@@ -258,6 +260,13 @@ const executeBackendCommand = async (
 
 export const runBackendCli = async (args: string[], dependencies: CliDependencies = {}) => {
   const log = dependencies.log ?? console.log;
+
+  if (args[0] === 'auth') {
+    await runAuthRecoveryCli(args.slice(1), { log });
+
+    return;
+  }
+
   const parsed = parseBackendArguments(args);
 
   if (parsed.help) {
@@ -284,7 +293,7 @@ export const backendCliMain = async (args: string[]) => {
   try {
     await runBackendCli(args);
   } catch (error) {
-    if (error instanceof BackendCliError) {
+    if (error instanceof BackendCliError || error instanceof AuthRecoveryCliError) {
       console.error(error.message);
       process.exitCode = 1;
 

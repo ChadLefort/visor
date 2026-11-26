@@ -71,9 +71,11 @@ final class RexWorkspace {
       return true
     }
 
-    if let other = rex?.sessions.first, let focused = rex?.focused(in: other.id) {
-      show(session: other.id, block: focused, keepSwitching: switching)
-      return true
+    for other in rex?.sessions ?? [] {
+      if let focused = rex?.focused(in: other.id) {
+        show(session: other.id, block: focused, keepSwitching: switching)
+        return true
+      }
     }
 
     return false
@@ -84,7 +86,7 @@ final class RexWorkspace {
       await load()
 
       if rex?.locate(block) == nil, let focused = rex?.focused(in: session) {
-        show(session: session, block: focused)
+        show(session: session, block: focused, keepSwitching: switching)
       }
     }
   }
@@ -122,6 +124,8 @@ final class RexWorkspace {
         await load()
 
         if let focus { show(session: focus.session, block: focus.block) }
+      } catch is CancellationError {
+        return
       } catch {
         failure = error.localizedDescription
       }
@@ -193,6 +197,10 @@ final class RexList {
         statuses[pane.id] = pane.status
       }
       failure = nil
+    } catch is CancellationError {
+      return
+    } catch let error as URLError where error.code == .cancelled {
+      return
     } catch {
       guard origin == server else { return }
 

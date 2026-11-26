@@ -1,8 +1,9 @@
 import type { GitAction, GitFileChange, GitStatus } from '@visor/shared/git';
-import { Button, IconButton } from '@visor/ui/controls';
+import { Button, ToggleIconButton } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { GitCommitHorizontal, List, ListTree } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
+import { ToggleButtonGroup } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { ChangeList } from './ChangeList';
@@ -14,22 +15,25 @@ import { GitEmpty } from './GitEmpty';
 type LayoutToggleProps = { layout: 'tree' | 'list' };
 
 const LayoutToggle: FC<LayoutToggleProps> = ({ layout }) => (
-  <span className="git-layout-toggle" role="group" aria-label="Show changes as">
-    <IconButton
-      label="As a tree"
-      aria-pressed={layout === 'tree'}
-      onPress={() => changesLayout.setState({ layout: 'tree' })}
-    >
+  <ToggleButtonGroup
+    className="git-layout-toggle"
+    aria-label="Show changes as"
+    selectionMode="single"
+    disallowEmptySelection
+    selectedKeys={[layout]}
+    onSelectionChange={(keys) => {
+      const [key] = keys;
+
+      if (key === 'tree' || key === 'list') changesLayout.setState({ layout: key });
+    }}
+  >
+    <ToggleIconButton id="tree" label="As a tree">
       <ListTree size={15} />
-    </IconButton>
-    <IconButton
-      label="As a list"
-      aria-pressed={layout === 'list'}
-      onPress={() => changesLayout.setState({ layout: 'list' })}
-    >
+    </ToggleIconButton>
+    <ToggleIconButton id="list" label="As a list">
       <List size={15} />
-    </IconButton>
-  </span>
+    </ToggleIconButton>
+  </ToggleButtonGroup>
 );
 
 export const ChangesBar: FC<{ leading?: ReactNode }> = ({ leading }) => {

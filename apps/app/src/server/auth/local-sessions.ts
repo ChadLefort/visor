@@ -1,7 +1,40 @@
+import type { AuthenticationSource } from '@visor/shared/auth';
 import { and, eq, inArray, ne, notExists } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
 import { deviceBinding, session, sessionContext } from '@/server/database/schema';
+
+export const revokeSessionsBySource = (
+  store: Pick<OwnedStore, 'db'>,
+  ownerId: string,
+  source: AuthenticationSource,
+  currentSessionId?: string,
+) => {
+  const matching = store.db
+    .select({ id: sessionContext.sessionId })
+    .from(sessionContext)
+    .innerJoin(session, eq(session.id, sessionContext.sessionId))
+    .where(
+      and(
+        eq(session.userId, ownerId),
+        eq(sessionContext.source, source),
+        currentSessionId ? ne(session.id, currentSessionId) : undefined,
+      ),
+    )
+    .all();
+
+  if (!matching.length) return;
+
+  store.db
+    .delete(session)
+    .where(
+      inArray(
+        session.id,
+        matching.map((item) => item.id),
+      ),
+    )
+    .run();
+};
 
 export const revokePasswordSessions = (
   store: Pick<OwnedStore, 'db'>,
@@ -30,33 +63,12 @@ export const revokePasswordSessions = (
     .run();
 };
 
-const revokeTrustedLocalSessions = (store: Pick<OwnedStore, 'db'>, ownerId: string) => {
-  const localSessions = store.db
-    .select({ id: sessionContext.sessionId })
-    .from(sessionContext)
-    .innerJoin(session, eq(session.id, sessionContext.sessionId))
-    .where(and(eq(session.userId, ownerId), eq(sessionContext.source, 'trusted-local')))
-    .all();
-
-  if (!localSessions.length) return;
-
-  store.db
-    .delete(session)
-    .where(
-      inArray(
-        session.id,
-        localSessions.map((item) => item.id),
-      ),
-    )
-    .run();
-};
-
 /**
  * Ends every trusted-local session and turns off every device binding the owner has. Offline
  * enrollment and online revocation both call it inside their profile transaction.
  */
 export const disableLocalTrust = (store: Pick<OwnedStore, 'db'>, ownerId: string) => {
-  revokeTrustedLocalSessions(store, ownerId);
+  revokeSessionsBySource(store, ownerId, 'trusted-local');
   store.db
     .update(deviceBinding)
     .set({ enabled: false })

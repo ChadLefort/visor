@@ -70,7 +70,7 @@ const seedOwner = (connection: Database, password: string | null) => {
   const now = Date.now();
 
   connection.run(
-    `INSERT INTO durable_auth_user VALUES ('owner', 'Owner', 'owner@example.invalid', 0, NULL, ?, ?, 'owner', 'owner'), ('other', 'Other', 'other@example.invalid', 0, NULL, ?, ?, 'other', 'other')`,
+    `INSERT INTO durable_auth_user (id, name, email, email_verified, image, created_at, updated_at, username, display_username) VALUES ('owner', 'Owner', 'owner@example.invalid', 0, NULL, ?, ?, 'owner', 'owner'), ('other', 'Other', 'other@example.invalid', 0, NULL, ?, ?, 'other', 'other')`,
     [now, now, now, now],
   );
   connection.run(
@@ -172,7 +172,7 @@ it('keeps a rebuilt parent table from cascading into its children', () => {
     ...later,
     hash: 'rebuild',
     sql: [
-      'CREATE TABLE `__new_durable_auth_user` (`id` text PRIMARY KEY NOT NULL, `name` text NOT NULL, `email` text NOT NULL, `email_verified` integer NOT NULL, `image` text, `created_at` integer NOT NULL, `updated_at` integer NOT NULL, `username` text, `display_username` text)',
+      'CREATE TABLE `__new_durable_auth_user` (`id` text PRIMARY KEY NOT NULL, `name` text NOT NULL, `email` text NOT NULL, `email_verified` integer NOT NULL, `image` text, `created_at` integer NOT NULL, `updated_at` integer NOT NULL, `username` text, `display_username` text, `two_factor_enabled` integer DEFAULT false)',
       'INSERT INTO `__new_durable_auth_user` SELECT * FROM `durable_auth_user`',
       'DROP TABLE `durable_auth_user`',
       'ALTER TABLE `__new_durable_auth_user` RENAME TO `durable_auth_user`',

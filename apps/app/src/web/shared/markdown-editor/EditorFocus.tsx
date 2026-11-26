@@ -1,4 +1,4 @@
-import { IconButton, Modal } from '@visor/ui/controls';
+import { Modal, ToggleIconButton } from '@visor/ui/controls';
 import { glide } from '@visor/ui/disclosure-motion';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import {
@@ -205,12 +205,12 @@ export const EditorShell: FC<EditorShellProps> = ({
 
 /** Focus mode's switch, beside Write and Preview. */
 export const FocusToggle: FC<{ focus: EditorFocus }> = ({ focus }) => (
-  <IconButton
+  <ToggleIconButton
     className="markdown-editor-focus"
     label={focus.open ? 'Exit focus' : 'Focus'}
-    aria-pressed={focus.open}
-    onPress={() => focus.toggle(!focus.open)}
+    isSelected={focus.open}
+    onChange={focus.toggle}
   >
     {focus.open ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-  </IconButton>
+  </ToggleIconButton>
 );

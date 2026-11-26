@@ -7,6 +7,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { type FC, useState } from 'react';
+import { Disclosure, DisclosurePanel } from 'react-aria-components';
 
 import { DiffBrowser, type DiffSurface, type OutsideTree } from '@/web/diff/DiffBrowser';
 import { parsePatch } from '@/web/diff/parse-patch';
@@ -73,35 +74,37 @@ const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted, onAsk }) => {
 
   return (
     <header className="git-commit-header" data-open={open || undefined}>
-      <div className="git-commit-line">
-        <h2>
-          <Button className="git-commit-toggle" aria-expanded={open} onPress={() => setOpen(!open)}>
-            <AuthorAvatar author={commit.author} size={open ? 32 : 22} />
-            <span className="git-commit-subject">{commit.subject}</span>
-            {!hosted && !open && <span className="mono git-commit-short">{commit.short}</span>}
-            {!hosted && (
-              <span className="git-lines" aria-label={`${added} lines added, ${removed} removed`}>
-                <span className="git-added">+{added}</span>{' '}
-                <span className="git-removed">−{removed}</span>
-              </span>
-            )}
-            {open ? (
-              <ChevronUp size={16} aria-hidden="true" />
-            ) : (
-              <ChevronDown size={16} aria-hidden="true" />
-            )}
-          </Button>
-        </h2>
-        {!hosted && (
-          <>
-            <IconButton label="Ask Visor about this commit" onPress={onAsk}>
-              <Sparkles size={16} />
-            </IconButton>
-            <CopyButton label="Copy SHA" value={commit.id} />
-          </>
-        )}
-      </div>
-      {open && <CommitDetails commit={commit} />}
+      <Disclosure isExpanded={open} onExpandedChange={setOpen} style={{ display: 'contents' }}>
+        <div className="git-commit-line">
+          <h2>
+            <Button slot="trigger" className="git-commit-toggle">
+              <AuthorAvatar author={commit.author} size={open ? 32 : 22} />
+              <span className="git-commit-subject">{commit.subject}</span>
+              {!hosted && !open && <span className="mono git-commit-short">{commit.short}</span>}
+              {!hosted && (
+                <span className="git-lines" aria-label={`${added} lines added, ${removed} removed`}>
+                  <span className="git-added">+{added}</span>{' '}
+                  <span className="git-removed">−{removed}</span>
+                </span>
+              )}
+              {open ? (
+                <ChevronUp size={16} aria-hidden="true" />
+              ) : (
+                <ChevronDown size={16} aria-hidden="true" />
+              )}
+            </Button>
+          </h2>
+          {!hosted && (
+            <>
+              <IconButton label="Ask Visor about this commit" onPress={onAsk}>
+                <Sparkles size={16} />
+              </IconButton>
+              <CopyButton label="Copy SHA" value={commit.id} />
+            </>
+          )}
+        </div>
+        <DisclosurePanel>{open && <CommitDetails commit={commit} />}</DisclosurePanel>
+      </Disclosure>
     </header>
   );
 };

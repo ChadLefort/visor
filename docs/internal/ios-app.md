@@ -47,7 +47,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 ## Talking to the backend
 
-- **Session auth.** `POST /api/auth/sign-in/username` stores `visor.session_token` in Keychain. Sessions expire after 30 days without refresh, so the app re-authenticates using the password stored behind Face ID.
+- **Session auth.** `SignInView` probes `GET /api/auth/methods` (falling back to password-only on older servers). Password sign-in (`POST /api/auth/sign-in`, fallback `/api/auth/sign-in/username`) handles 2FA challenges inline (`/api/auth/two-factor/verify-totp` or `/verify-backup-code`) and stores `visor.session_token` plus any `trust_device` cookie in Keychain so Face ID 30-day session renewal stays seamless. When OIDC is enabled, `SignInView` shows a branded SSO button synced from `contract.json` (`oidcPresets`) using `ASWebAuthenticationSession` (`/api/auth/oidc/mobile/start` -> `visor://auth?claim=<token>` -> `POST /api/auth/mobile/redeem`, never putting session cookies in URLs).
 - **Origin header.** Every non-GET request sends `Origin`; `request-policy.ts` and the LAN proxy reject POSTs without it.
 - **Certificates.** Trusts phone-trusted certs and the CA from `visor://pair`. Linked instances use the group CA.
 - **SSE streams.** Uses `/api/events` and `/api/tickets/:key/events` with UTF-16 patch offsets; revision gaps drop state and reconnect (no resume). Reconnects match `apps/app/src/web/data/event-stream.ts` (30 s max backoff, 15 s silence timeout, reopen on foreground or network change).

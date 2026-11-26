@@ -12,6 +12,8 @@ import {
   Button as AriaButton,
   GridList,
   GridListItem,
+  ToggleButton,
+  ToggleButtonGroup,
   useDragAndDrop,
 } from 'react-aria-components';
 
@@ -53,9 +55,9 @@ const Other: FC<{ on: boolean; onPress: () => void; label: string; children: Rea
   label,
   children,
 }) => (
-  <Button className="se-other" aria-label={label} aria-pressed={on} onPress={onPress}>
+  <ToggleButton className="se-other" aria-label={label} isSelected={on} onChange={() => onPress()}>
     {children}
-  </Button>
+  </ToggleButton>
 );
 
 type PagesProps = {
@@ -70,21 +72,34 @@ type PagesProps = {
 // picked tab a way to add one, up to five.
 const Pages: FC<PagesProps> = ({ tab, on, page, onPage, onAdd }) => (
   <span className="se-pages">
-    {tab.pages.length > 1 &&
-      tab.pages.map((item, at) => (
-        <AriaButton
-          // Pages have no ids; their place is what they are.
-          // oxlint-disable-next-line react/no-array-index-key
-          key={at}
-          className="se-page-shot"
-          aria-label={`${tab.title}, page ${at + 1}`}
-          aria-pressed={on && page === at}
-          onPress={() => onPage(at)}
-        >
-          <ScreenThumb cards={item.cards} header={false} kind="tab" center={tab.center} />
-          <span>{at + 1}</span>
-        </AriaButton>
-      ))}
+    {tab.pages.length > 1 && (
+      <ToggleButtonGroup
+        aria-label={`${tab.title} pages`}
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={on ? [String(page)] : []}
+        onSelectionChange={(keys) => {
+          const [key] = keys;
+
+          if (key !== undefined) onPage(Number(key));
+        }}
+        style={{ display: 'contents' }}
+      >
+        {tab.pages.map((item, at) => (
+          <ToggleButton
+            // Pages have no ids; their place is what they are.
+            // oxlint-disable-next-line react/no-array-index-key
+            key={at}
+            id={String(at)}
+            className="se-page-shot"
+            aria-label={`${tab.title}, page ${at + 1}`}
+          >
+            <ScreenThumb cards={item.cards} header={false} kind="tab" center={tab.center} />
+            <span>{at + 1}</span>
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+    )}
     {on && tab.pages.length < FRAME_PAGES_MAX && (
       <AriaButton className="se-page-add" aria-label={`Add a page to ${tab.title}`} onPress={onAdd}>
         <Plus size={12} aria-hidden="true" />

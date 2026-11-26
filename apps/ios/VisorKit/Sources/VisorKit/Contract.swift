@@ -29,6 +29,10 @@ struct Contract: Decodable, Sendable {
   let siteTicketParam: String
   let eventStream: EventStreamRules
   let sessionCookieSuffix: String
+  let trustDeviceCookieSuffix: String
+  let twoFactorCookieSuffix: String
+  let authEndpoints: AuthEndpoints
+  let oidcPresets: [OidcPreset]
   let loopbackHosts: [String]
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String

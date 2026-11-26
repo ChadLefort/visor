@@ -65,3 +65,58 @@ test.describe('with reduced motion', () => {
     expect(Math.abs(left + right - pageWidth)).toBeLessThanOrEqual(2);
   });
 });
+
+test('renders Remember me, branded OIDC, passkey, and transitions cleanly into two-factor verification', async ({
+  page,
+  openFixture,
+}) => {
+  await page.route('**/api/auth/methods', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        password: true,
+        passkey: true,
+        oidc: {
+          preset: 'authentik',
+          displayName: 'Authentik',
+          color: '#fd4b2d',
+          ink: '#ffffff',
+        },
+      }),
+    }),
+  );
+
+  await page.route('**/api/auth/sign-in', (route) =>
+    route.fulfill({
+      contentType: 'application/json',
+      body: JSON.stringify({
+        twoFactorRedirect: true,
+        twoFactorMethods: ['totp', 'backup-code'],
+      }),
+    }),
+  );
+
+  await openSignIn(page, openFixture, 1280);
+
+  await expect(
+    page.getByRole('checkbox', { name: /keep me signed in for 30 days/i }),
+  ).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Sign in with Authentik' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign in with passkey' })).toBeVisible();
+
+  await page.getByLabel('Username').fill('owner');
+  await page.getByLabel('Password', { exact: true }).fill('a long enough passphrase');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Two-factor verification');
+  await expect(page.getByLabel('Authenticator code')).toBeVisible();
+  await expect(
+    page.getByRole('checkbox', { name: /trust this browser for 30 days/i }),
+  ).toBeChecked();
+
+  await page.getByRole('button', { name: 'Use a backup code' }).click();
+  await expect(page.getByLabel('Backup code')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in');
+});

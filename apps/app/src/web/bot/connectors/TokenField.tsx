@@ -1,8 +1,7 @@
 import { Button } from '@visor/ui/controls';
+import { PasswordInput } from '@visor/ui/PasswordField';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
-
-import { PasswordInput } from '@/web/shared/PasswordInput';
 
 type TokenDraft = { token: string; removeToken: boolean };
 

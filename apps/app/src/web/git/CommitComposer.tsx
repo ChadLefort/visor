@@ -17,6 +17,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { LoaderCircle, MessageSquare, Sparkles } from 'lucide-react';
 import { type FC, useEffect, useRef, useState } from 'react';
+import { Form } from 'react-aria-components';
 
 import { useUnavailable } from '@/web/runs/model/availability';
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
@@ -304,8 +305,9 @@ export const CommitComposer: FC<CommitComposerProps> = ({
 
   return (
     <footer className="git-panel-footer">
-      <form
+      <Form
         className="git-commit-box"
+        validationBehavior="aria"
         {...{ [VIM.editor]: vim.mode, [VIM.pending]: vim.pending ? true : undefined }}
         onSubmit={(event) => {
           event.preventDefault();
@@ -329,7 +331,7 @@ export const CommitComposer: FC<CommitComposerProps> = ({
           onGenerate={() => void generate.toggle()}
           onAsk={onAsk}
         />
-      </form>
+      </Form>
     </footer>
   );
 };

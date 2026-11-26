@@ -128,7 +128,9 @@ public final class VisorClient: Sendable {
     }
   }
 
-  func request(_ path: String, method: String = "GET", body: Data? = nil) throws -> URLRequest {
+  func request(
+    _ path: String, method: String = "GET", body: Data? = nil, extraCookies: [SessionCookie] = []
+  ) throws -> URLRequest {
     guard let url = URL(string: path, relativeTo: server.origin) else { throw URLError(.badURL) }
 
     var request = URLRequest(url: url.absoluteURL)
@@ -136,7 +138,13 @@ public final class VisorClient: Sendable {
     request.httpMethod = method
     request.httpBody = body
 
-    if let cookie { request.setValue("\(cookie.name)=\(cookie.value)", forHTTPHeaderField: "Cookie") }
+    let sentCookies = [cookie].compactMap { $0 } + extraCookies
+
+    if !sentCookies.isEmpty {
+      let header = sentCookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+
+      request.setValue(header, forHTTPHeaderField: "Cookie")
+    }
 
     // The server refuses a write without the origin it serves, as a browser would send.
     if method != "GET" {
@@ -222,15 +230,6 @@ public final class VisorClient: Sendable {
     try await data(for: request(path, method: "POST", body: try Self.encoder.encode(body)))
   }
 
-  /// Signs in as the owner and gives the session cookie the server set.
-  public func signIn(username: String, password: String) async throws -> SessionCookie {
-    let body = try Self.encoder.encode(["username": username, "password": password])
-    let (_, response) = try await data(
-      for: request("/api/auth/sign-in/username", method: "POST", body: body))
-
-    return try sessionCookie(response)
-  }
-
   /// Redeems a linked instance's one-time sign-in link, `/api/auth/linked?claim=…`, which another
   /// instance in the group asked it for. It answers 303 with the session cookie, which this keeps
   /// rather than following the redirect. The link is a secret, so it never goes in an error.
@@ -249,17 +248,24 @@ public final class VisorClient: Sendable {
     return try sessionCookie(http)
   }
 
-  private func sessionCookie(_ response: HTTPURLResponse) throws -> SessionCookie {
+  func cookie(endingWith suffix: String, in response: HTTPURLResponse) -> SessionCookie? {
     let fields = response.allHeaderFields.reduce(into: [String: String]()) { fields, entry in
       if let key = entry.key as? String, let value = entry.value as? String { fields[key] = value }
     }
     let cookies = HTTPCookie.cookies(withResponseHeaderFields: fields, for: server.origin)
 
-    guard let cookie = cookies.first(where: { $0.name.hasSuffix(Contract.shared.sessionCookieSuffix) }) else {
+    return
+      cookies
+      .first { $0.name.hasSuffix(suffix) && !$0.value.isEmpty }
+      .map { SessionCookie(name: $0.name, value: $0.value) }
+  }
+
+  func sessionCookie(_ response: HTTPURLResponse) throws -> SessionCookie {
+    guard let cookie = cookie(endingWith: Contract.shared.sessionCookieSuffix, in: response) else {
       throw VisorError(status: 401, message: "Visor didn't start a session.")
     }
 
-    return SessionCookie(name: cookie.name, value: cookie.value)
+    return cookie
   }
 
   /// The server-sent events at a path, until the stream ends or fails.

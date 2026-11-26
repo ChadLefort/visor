@@ -2,13 +2,12 @@ import type { ModelLoginState } from '@visor/shared/setup';
 import { errorText } from '@visor/ui/api';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { PasswordInput } from '@visor/ui/PasswordField';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { copyText } from '@visor/ui/useCopy';
 import { CircleCheck, Copy, ExternalLink, RotateCcw } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Label, TextField } from 'react-aria-components';
-
-import { PasswordInput } from '@/web/shared/PasswordInput';
 
 import { useAnswerModelLogin, useCancelModelLogin, useStartModelLogin } from './api';
 

@@ -1,17 +1,22 @@
 import { lstat } from 'node:fs/promises';
 
-import { type AuthenticationMetadata, type AuthenticationSource } from '@visor/shared/auth';
+import {
+  type AuthenticationMetadata,
+  type AuthenticationSource,
+  type AuthMethods,
+} from '@visor/shared/auth';
 import { isLoopbackHost } from '@visor/shared/network';
+import type { OidcConfigInput } from '@visor/shared/oidc';
 import { RequestError } from '@visor/shared/responses';
 import { isWebOrigin } from '@visor/shared/wire';
 import { APIError } from 'better-auth/api';
 import { eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
-import { deviceBinding, secrets, sessionContext, user } from '@/server/database/schema';
+import { deviceBinding, passkey, secrets, sessionContext, user } from '@/server/database/schema';
 import { createSqliteFacade } from '@/server/database/sqlite-facade';
 
-import { createAuthEngine } from './engine';
+import { type Authentication, createAuthEngine } from './engine';
 import { createLaunchClaims } from './launch/launch-claims';
 import {
   type DeviceOptions,
@@ -19,14 +24,20 @@ import {
   verifyLocalDevice,
 } from './local-device';
 import { disableLocalTrust, revokePasswordSessions } from './local-sessions';
+import { createMobileClaims } from './mobile-claims';
+import { createOidcEngine, type OidcEngine } from './oidc-engine';
+import { createOidcStore, type OidcStore } from './oidc-store';
 import { createOwnerPhoto } from './owner-photo';
 import { readOwnerRow } from './owner-store';
+import { createPasskeyEngine, type PasskeyEngine } from './passkey-engine';
 import { readPasswordHash } from './passwords/password-hash';
 import { validateLocalOwnerName } from './policy';
 import type { OwnerPrincipal, OwnerSession } from './principal';
 import { createLinkedClaims, linkedProfileFields } from './profiles/linked-profile';
 
-type VerifiedOwnerSession = OwnerSession & { authSource: AuthenticationSource };
+type VerifiedOwnerSession = OwnerSession & {
+  authSource: AuthenticationSource;
+};
 
 export const assertPasswordForBinding = (
   binding: { host: string; origin: string },
@@ -51,13 +62,25 @@ type AuthContext = {
   store: OwnedStore;
   facade: ReturnType<typeof createSqliteFacade>;
   principal: OwnerPrincipal;
+  origin: string;
   claims: ReturnType<typeof createLaunchClaims>;
+  mobileClaims: ReturnType<typeof createMobileClaims>;
   engine: ReturnType<typeof createAuthEngine>;
+  passkeyEngine: PasskeyEngine;
+  oidcStore: OidcStore;
+  oidcEngine: OidcEngine;
   options: ProfileOptions;
   verify: () => Promise<string | null>;
   verifyNow: () => Promise<string | null>;
   passwordConfigured: () => boolean;
 };
+
+const VALID_AUTH_SOURCES = new Set<AuthenticationSource>([
+  'password',
+  'passkey',
+  'oidc',
+  'trusted-local',
+]);
 
 const assertExactOrigin = (origin: string) => {
   if (!isWebOrigin(origin)) throw new Error('Provide an exact authentication origin.');
@@ -100,7 +123,7 @@ const readOwnerSession = async (
     .where(eq(sessionContext.sessionId, result.session.id))
     .get();
 
-  if (!context || !['password', 'trusted-local'].includes(context.source)) return null;
+  if (!context || !VALID_AUTH_SOURCES.has(context.source)) return null;
 
   if (
     context.source === 'trusted-local' &&
@@ -110,7 +133,32 @@ const readOwnerSession = async (
 
   if (context.source === 'password' && !passwordConfigured()) return null;
 
-  return { owner: principal, sessionId: result.session.id, authSource: context.source };
+  return {
+    owner: principal,
+    sessionId: result.session.id,
+    authSource: context.source,
+  };
+};
+
+const callerProvenance = (
+  store: OwnedStore,
+  session: VerifiedOwnerSession | null,
+): Authentication => {
+  if (session?.authSource === 'trusted-local') {
+    const deviceId = store.db
+      .select({ deviceId: sessionContext.deviceId })
+      .from(sessionContext)
+      .where(eq(sessionContext.sessionId, session.sessionId))
+      .get()?.deviceId;
+
+    if (deviceId) return { kind: 'trusted-device', deviceId };
+  }
+
+  if (session?.authSource === 'passkey') return { kind: 'passkey' };
+
+  if (session?.authSource === 'oidc') return { kind: 'oidc' };
+
+  return { kind: 'password' };
 };
 
 const inResponseTransaction = async (
@@ -140,7 +188,7 @@ const ownerAuth = (context: AuthContext) => ({
     context.store.access.run(() => readOwnerSession(context, headers), signal),
   signIn: (
     headers: Headers,
-    body: { username: string; password: string },
+    body: { username: string; password: string; rememberMe?: boolean },
     signal?: AbortSignal,
   ) => {
     signal?.throwIfAborted();
@@ -190,12 +238,153 @@ const authMetadata = (
       .where(eq(deviceBinding.ownerId, context.principal.id))
       .all();
 
+    const ownerRow = context.store.db
+      .select({ twoFactorEnabled: user.twoFactorEnabled })
+      .from(user)
+      .where(eq(user.id, context.principal.id))
+      .get();
+
+    const passkeyCount = context.store.db
+      .select({ id: passkey.id })
+      .from(passkey)
+      .where(eq(passkey.userId, context.principal.id))
+      .all().length;
+
     return {
       passwordConfigured: context.passwordConfigured(),
       localTrust: localTrust(Boolean(await context.verify()), bindings),
       authSource: authenticated?.authSource ?? null,
+      twoFactorEnabled: Boolean(ownerRow?.twoFactorEnabled),
+      passkeyCount,
+      oidc: context.oidcStore.status(),
     };
   });
+
+const authMethods = (context: AuthContext): Promise<AuthMethods> =>
+  context.store.access.run(() => {
+    const hasPasskey = Boolean(
+      context.store.db
+        .select({ id: passkey.id })
+        .from(passkey)
+        .where(eq(passkey.userId, context.principal.id))
+        .limit(1)
+        .get(),
+    );
+
+    return {
+      password: context.passwordConfigured(),
+      passkey: hasPasskey,
+      oidc: context.oidcStore.publicMethod(),
+    };
+  });
+
+const twoFactorAuth = (context: AuthContext) => {
+  const runPrivileged = (
+    headers: Headers,
+    signal: AbortSignal | undefined,
+    action: (provenance: Authentication) => Promise<Response>,
+  ) =>
+    context.store.access.run(async () => {
+      const authenticated = await readOwnerSession(privileged(context), headers);
+
+      if (!authenticated) return new Response(null, { status: 401 });
+
+      return action(callerProvenance(context.store, authenticated));
+    }, signal);
+
+  const runVerify = (
+    headers: Headers,
+    signal: AbortSignal | undefined,
+    action: (provenance: Authentication) => Promise<Response>,
+  ) =>
+    context.store.access.run(async () => {
+      const authenticated = await readOwnerSession(context, headers);
+
+      return action(callerProvenance(context.store, authenticated));
+    }, signal);
+
+  return {
+    setupTwoFactor: (headers: Headers, password: string, signal?: AbortSignal) =>
+      runPrivileged(headers, signal, (provenance) =>
+        context.engine.enableTwoFactor(headers, password, provenance),
+      ),
+    verifyTotp: (
+      headers: Headers,
+      body: { code: string; trustDevice?: boolean },
+      signal?: AbortSignal,
+    ) =>
+      runVerify(headers, signal, (provenance) =>
+        context.engine.verifyTOTP(headers, body, provenance),
+      ),
+    verifyBackupCode: (
+      headers: Headers,
+      body: { code: string; trustDevice?: boolean },
+      signal?: AbortSignal,
+    ) =>
+      runVerify(headers, signal, (provenance) =>
+        context.engine.verifyBackupCode(headers, body, provenance),
+      ),
+    disableTwoFactor: (headers: Headers, password: string, signal?: AbortSignal) =>
+      runPrivileged(headers, signal, (provenance) =>
+        context.engine.disableTwoFactor(headers, password, provenance),
+      ),
+    regenerateBackupCodes: (headers: Headers, password: string, signal?: AbortSignal) =>
+      runPrivileged(headers, signal, () => context.engine.generateBackupCodes(headers, password)),
+  };
+};
+
+const passkeyAuth = (context: AuthContext) => ({
+  list: (signal?: AbortSignal) =>
+    context.store.access.run(() => context.passkeyEngine.list(), signal),
+  rename: (id: string, name: string, signal?: AbortSignal) =>
+    context.store.access.run(() => context.passkeyEngine.rename(id, name), signal),
+  remove: (id: string, signal?: AbortSignal) =>
+    context.store.access.run(() => context.passkeyEngine.remove(id), signal),
+  registerOptions: (headers: Headers, name?: string, signal?: AbortSignal) =>
+    context.store.access.run(() => context.passkeyEngine.registerOptions(headers, name), signal),
+  verifyRegistration: (
+    headers: Headers,
+    body: { response: unknown; name?: string },
+    signal?: AbortSignal,
+  ) =>
+    context.store.access.run(() => context.passkeyEngine.verifyRegistration(headers, body), signal),
+  authenticateOptions: (headers: Headers, signal?: AbortSignal) =>
+    context.store.access.run(() => context.passkeyEngine.authenticateOptions(headers), signal),
+  verifyAuthentication: (
+    headers: Headers,
+    body: { response: Record<string, unknown>; rememberMe?: boolean },
+    signal?: AbortSignal,
+  ) =>
+    context.store.access.run(
+      () => context.passkeyEngine.verifyAuthentication(headers, body),
+      signal,
+    ),
+});
+
+const oidcAuth = (context: AuthContext) => ({
+  status: (signal?: AbortSignal) =>
+    context.store.access.run(() => context.oidcStore.status(), signal),
+  save: (input: OidcConfigInput, signal?: AbortSignal) =>
+    context.store.access.run(() => context.oidcStore.save(input), signal),
+  unlink: (signal?: AbortSignal) =>
+    context.store.access.run(() => context.oidcStore.unlink(), signal),
+  remove: (signal?: AbortSignal) =>
+    context.store.access.run(() => context.oidcStore.remove(), signal),
+  startLink: (headers: Headers, signal?: AbortSignal) =>
+    context.store.access.run(() => context.oidcEngine.startLink(headers), signal),
+  startSignIn: (
+    headers: Headers,
+    options: {
+      callbackURL: string;
+      errorCallbackURL: string;
+      rememberMe: boolean;
+      mobile?: boolean;
+    },
+    signal?: AbortSignal,
+  ) => context.store.access.run(() => context.oidcEngine.startSignIn(headers, options), signal),
+  handleCallback: (request: Request) =>
+    context.store.access.run(() => context.oidcEngine.handleCallback(request), request.signal),
+});
 
 const redeemPrivateClaim = async (context: AuthContext, claim: string, signal?: AbortSignal) => {
   signal?.throwIfAborted();
@@ -344,6 +533,49 @@ const privileged = (context: AuthContext): AuthContext => ({
   verify: context.verifyNow,
 });
 
+const buildProfileAuth = (
+  context: AuthContext,
+  linkedClaims: ReturnType<typeof createLinkedClaims>,
+  photo: ReturnType<typeof createOwnerPhoto>,
+) => ({
+  ...ownerAuth(context),
+  ...twoFactorAuth(context),
+  passkey: passkeyAuth(context),
+  oidc: oidcAuth(context),
+  origin: context.origin,
+  owner: context.principal,
+  metadata: (headers?: Headers) => authMetadata(context, headers),
+  methods: () => authMethods(context),
+  issuePrivateClaim: () => issuePrivateClaim(context),
+  cancelPrivateClaim: (claim: string) => {
+    context.claims.consume(claim);
+  },
+  redeemPrivateClaim: (claim: string, signal?: AbortSignal) =>
+    redeemPrivateClaim(context, claim, signal),
+  setPassword: (headers: Headers, password: string) => setOwnerPassword(context, headers, password),
+  changePassword: (headers: Headers, currentPassword: string, newPassword: string) =>
+    changeOwnerPassword(context, headers, currentPassword, newPassword),
+  revokeLocalTrust: (headers: Headers) => revokeLocalTrust(context, headers),
+  rename: (name: string) => renameOwner(context, name),
+  photo,
+  issueLinkedClaim: () => linkedClaims.issue(),
+  redeemLinkedClaim: (claim: string, signal?: AbortSignal) =>
+    inResponseTransaction(context.facade, () => context.engine.redeemLinkedClaim(claim), signal),
+  redeemMobileClaim: (claim: string, signal?: AbortSignal) =>
+    inResponseTransaction(context.facade, () => context.engine.redeemMobileClaim(claim), signal),
+  linkedFields: () =>
+    linkedProfileFields({
+      store: context.store,
+      principal: context.principal,
+      rename: (name) => renameOwner(context, name),
+      photo,
+    }),
+  close: () => {
+    context.claims.close();
+    context.mobileClaims.close();
+  },
+});
+
 export const openProfileAuthentication = async (
   store: OwnedStore,
   origin: string,
@@ -355,12 +587,22 @@ export const openProfileAuthentication = async (
   const principal = await readPrincipal(store);
   const claims = createLaunchClaims(origin, options.now);
   const linkedClaims = createLinkedClaims(options.now);
+  const mobileClaims = createMobileClaims(options.now);
   const photo = createOwnerPhoto(store.path);
   const passwordConfigured = () => Boolean(readPasswordHash(store, principal.id));
-
   const { verify, verifyNow } = deviceVerifier(store, principal.id, options.device);
-
   const secret = await readAuthSecret(store);
+  const oidcStore = createOidcStore(store, principal.id);
+  const passkeyEngine = createPasskeyEngine({ store, origin, secret, ownerId: principal.id });
+
+  const oidcEngine = createOidcEngine({
+    store,
+    origin,
+    secret,
+    ownerId: principal.id,
+    oidcStore,
+    issueMobileClaim: () => mobileClaims.issue(),
+  });
 
   const engine = await store.access.run(async () => {
     const initialized = createAuthEngine({
@@ -374,6 +616,7 @@ export const openProfileAuthentication = async (
         return deviceId && (await verifyNow()) === deviceId ? deviceId : null;
       },
       redeemLinked: (claim) => linkedClaims.take(claim),
+      redeemMobile: (claim) => mobileClaims.take(claim),
     });
 
     await initialized.session(new Headers());
@@ -381,48 +624,24 @@ export const openProfileAuthentication = async (
     return initialized;
   });
 
-  const context = {
+  const context: AuthContext = {
     store,
     facade,
     principal,
+    origin,
     claims,
+    mobileClaims,
     engine,
+    passkeyEngine,
+    oidcStore,
+    oidcEngine,
     options,
     verify,
     verifyNow,
     passwordConfigured,
   };
 
-  return {
-    ...ownerAuth(context),
-    origin,
-    owner: principal,
-    metadata: (headers?: Headers) => authMetadata(context, headers),
-    issuePrivateClaim: () => issuePrivateClaim(context),
-    cancelPrivateClaim: (claim: string) => {
-      claims.consume(claim);
-    },
-    redeemPrivateClaim: (claim: string, signal?: AbortSignal) =>
-      redeemPrivateClaim(context, claim, signal),
-    setPassword: (headers: Headers, password: string) =>
-      setOwnerPassword(context, headers, password),
-    changePassword: (headers: Headers, currentPassword: string, newPassword: string) =>
-      changeOwnerPassword(context, headers, currentPassword, newPassword),
-    revokeLocalTrust: (headers: Headers) => revokeLocalTrust(context, headers),
-    rename: (name: string) => renameOwner(context, name),
-    photo,
-    issueLinkedClaim: () => linkedClaims.issue(),
-    redeemLinkedClaim: (claim: string, signal?: AbortSignal) =>
-      inResponseTransaction(facade, () => engine.redeemLinkedClaim(claim), signal),
-    linkedFields: () =>
-      linkedProfileFields({
-        store,
-        principal,
-        rename: (name) => renameOwner(context, name),
-        photo,
-      }),
-    close: () => claims.close(),
-  };
+  return buildProfileAuth(context, linkedClaims, photo);
 };
 
 export type ProfileAuthentication = Awaited<ReturnType<typeof openProfileAuthentication>>;

@@ -9,13 +9,13 @@ import {
   type FrameSettingsView,
 } from '@visor/shared/frame';
 import { errorText } from '@visor/ui/api';
+import { Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { ChevronDown, Image, Info, Minus, Plus } from 'lucide-react';
 import { type FC, useId } from 'react';
 import {
   Button,
   Group,
-  Input,
   Label,
   ListBox,
   ListBoxItem,

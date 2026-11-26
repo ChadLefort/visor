@@ -12,6 +12,7 @@
     "./InstanceBadge": "./src/InstanceBadge.tsx",
     "./InstanceMark": "./src/InstanceMark.tsx",
     "./MonthCalendar": "./src/MonthCalendar.tsx",
+    "./PasswordField": "./src/PasswordField.tsx",
     "./PropertyChip": "./src/PropertyChip.tsx",
     "./ResponsivePopover": "./src/ResponsivePopover.tsx",
     "./SentinelMark": "./src/SentinelMark.tsx",

@@ -11,7 +11,47 @@ export const user = sqliteTable('durable_auth_user', {
   updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   username: text('username').unique(),
   displayUsername: text('display_username'),
+  twoFactorEnabled: integer('two_factor_enabled', { mode: 'boolean' }).default(false),
 });
+
+export const twoFactor = sqliteTable(
+  'durable_auth_two_factor',
+  {
+    id: text('id').primaryKey(),
+    secret: text('secret').notNull(),
+    backupCodes: text('backup_codes').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    verified: integer('verified', { mode: 'boolean' }).notNull().default(true),
+    failedVerificationCount: integer('failed_verification_count').notNull().default(0),
+    lockedUntil: integer('locked_until', { mode: 'timestamp_ms' }),
+  },
+  (table) => [
+    index('durable_two_factor_secret').on(table.secret),
+    index('durable_two_factor_user').on(table.userId),
+  ],
+);
+
+export const passkey = sqliteTable(
+  'durable_auth_passkey',
+  {
+    id: text('id').primaryKey(),
+    name: text('name'),
+    publicKey: text('public_key').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    credentialID: text('credential_id').notNull().unique(),
+    counter: integer('counter').notNull(),
+    deviceType: text('device_type').notNull(),
+    backedUp: integer('backed_up', { mode: 'boolean' }).notNull(),
+    transports: text('transports'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }),
+    aaguid: text('aaguid'),
+  },
+  (table) => [index('durable_passkey_user').on(table.userId)],
+);
 
 export const session = sqliteTable(
   'durable_auth_session',
@@ -140,14 +180,17 @@ export const sessionContext = sqliteTable(
     sessionId: text('session_id')
       .primaryKey()
       .references(() => session.id, { onDelete: 'cascade' }),
-    source: text('source', { enum: ['password', 'trusted-local'] }).notNull(),
+    source: text('source', { enum: ['password', 'passkey', 'oidc', 'trusted-local'] }).notNull(),
     deviceId: text('device_id').references(() => deviceBinding.id),
   },
   () => [
-    check('durable_session_context_source', sql`source IN ('password', 'trusted-local')`),
+    check(
+      'durable_session_context_source',
+      sql`source IN ('password', 'passkey', 'oidc', 'trusted-local')`,
+    ),
     check(
       'durable_session_context_device',
-      sql`(source = 'password' AND device_id IS NULL) OR (source = 'trusted-local' AND device_id IS NOT NULL)`,
+      sql`(source = 'trusted-local' AND device_id IS NOT NULL) OR (source <> 'trusted-local' AND device_id IS NULL)`,
     ),
   ],
 );

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useId, useState } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { SectionToggle } from './SectionToggle';
 
@@ -35,3 +36,19 @@ type Story = StoryObj<typeof meta>;
 export const Expanded: Story = {};
 export const Collapsed: Story = { args: { collapsed: true } };
 export const Empty: Story = { args: { count: 0 } };
+
+export const Toggle: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole('button', { name: /Tickets/ });
+
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(trigger);
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+    await expect(canvas.getByText('No tickets need your attention.')).not.toBeVisible();
+
+    await userEvent.click(trigger);
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
+    await waitFor(() => expect(canvas.getByText('No tickets need your attention.')).toBeVisible());
+  },
+};

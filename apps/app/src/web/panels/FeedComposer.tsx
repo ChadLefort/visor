@@ -3,6 +3,7 @@ import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { ComponentProps, FC } from 'react';
+import { Form } from 'react-aria-components';
 
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 
@@ -41,9 +42,10 @@ export const FeedComposer: FC<FeedComposerProps> = ({
   });
 
   return (
-    <form
+    <Form
       ref={form}
       className="feed-card feed-composer"
+      validationBehavior="aria"
       {...{ [VIM.pane]: true }}
       onSubmit={(event) => {
         event.preventDefault();
@@ -69,6 +71,6 @@ export const FeedComposer: FC<FeedComposerProps> = ({
           {send.isPending ? 'Commenting…' : 'Comment'}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 };

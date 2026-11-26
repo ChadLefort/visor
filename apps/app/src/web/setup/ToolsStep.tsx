@@ -12,6 +12,7 @@ import {
   TerminalSquare,
 } from 'lucide-react';
 import type { FC } from 'react';
+import { Meter } from 'react-aria-components';
 
 import { useCopilotServer } from '@/web/settings/editor/copilot-server';
 import { CopilotDownload } from '@/web/settings/editor/CopilotDownload';
@@ -167,9 +168,16 @@ export const ToolsStep: FC = () => {
   return (
     <>
       <div className="setup-summary-bar">
-        <span className="setup-meter" aria-hidden="true">
-          <span style={{ width: total ? `${(done / total) * 100}%` : 0 }} />
-        </span>
+        <Meter
+          className="setup-meter"
+          aria-label="Ready tools"
+          value={done}
+          minValue={0}
+          maxValue={total || 1}
+          valueLabel={tools.data ? `${done} of ${total} needed ready` : 'Checking'}
+        >
+          {({ percentage }) => <span style={{ width: total ? `${percentage}%` : 0 }} />}
+        </Meter>
         <span role="status">
           {tools.data ? `${done} of ${total} needed ready` : 'Checking…'}
           {tools.data && done < total && (

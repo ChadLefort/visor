@@ -49,7 +49,10 @@ const signIn = async (
   });
 
   expect(response.status).toBe(200);
-  expect(await response.clone().json()).toEqual({ ok: true });
+  expect(await response.clone().json()).toMatchObject({
+    authenticated: true,
+    requiresAuth: true,
+  });
 
   const cookie = response.headers.getSetCookie()[0]?.split(';')[0];
 

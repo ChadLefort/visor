@@ -1,11 +1,14 @@
 @import '@visor/ui/assets/styles/media.css';
+
 .authentication-group > p {
   margin-bottom: 0;
 }
+
 .authentication-group > .button {
   max-width: 100%;
   white-space: normal;
 }
+
 .authentication-metadata {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
@@ -13,17 +16,108 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
 .authentication-metadata dt {
   color: var(--muted);
   font-size: 14px;
 }
+
 .authentication-metadata dd {
   margin: 4px 0 0;
 }
+
 /* Turning off device sign-in signs this app out, so its card reads as the one to take care with. */
 .authentication-danger {
   border-color: var(--danger-border);
 }
+
+.auth-legend-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.two-factor-flow,
+.two-factor-backup-panel,
+.passkey-rename-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.two-factor-qr-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.two-factor-qr {
+  flex-shrink: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+}
+
+.two-factor-qr-details {
+  display: grid;
+  flex: 1 1 240px;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.two-factor-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  list-style: none;
+}
+
+.two-factor-codes code {
+  font-family: var(--mono);
+  font-size: var(--text-sm);
+}
+
+.passkey-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.passkey-add-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.passkey-add-form > .field {
+  flex: 1 1 220px;
+}
+
+.oidc-preset-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.oidc-preset-swatch {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-xs);
+  background: var(--oidc-bg, var(--accent));
+  color: var(--oidc-ink, #ffffff);
+}
+
 /* The details sit in columns as wide as a field, not at the card's far edges. */
 @media (--wider-than-phone) {
   .authentication-metadata {

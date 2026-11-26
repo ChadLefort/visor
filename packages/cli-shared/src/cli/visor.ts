@@ -73,6 +73,8 @@ export const runVisor = async <Config extends CliConfig>(cli: VisorCli<Config>) 
     process.exitCode = await runManaged(selectProvider(cli.providers), args.slice(1));
   } else if (command === 'durable') {
     process.exitCode = await runDurableCli(args.slice(1));
+  } else if (command === 'auth') {
+    process.exitCode = await runDurableCli(['auth', ...args.slice(1)]);
   } else if (command === 'deploy-json' && cli.deployJson) {
     process.exitCode = await cli.deployJson();
   } else if (args.includes('--ai-usage-json')) {

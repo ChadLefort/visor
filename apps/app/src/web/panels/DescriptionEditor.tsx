@@ -4,6 +4,7 @@ import { Button } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit } from '@visor/ui/form';
 import { toast } from '@visor/ui/toast';
 import type { ComponentProps, FC } from 'react';
+import { Form } from 'react-aria-components';
 
 import { draftSave } from '@/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
@@ -64,7 +65,11 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
   const saveLabel = saving.pending ? 'Saving…' : 'Save';
 
   return (
-    <form className="feed-card-body description-editor" onSubmit={onDraftSubmit(form)}>
+    <Form
+      className="feed-card-body description-editor"
+      validationBehavior="aria"
+      onSubmit={onDraftSubmit(form)}
+    >
       <form.Field name="body">
         {(field) => (
           <LazyMarkdownEditor
@@ -89,6 +94,6 @@ export const DescriptionEditor: FC<DescriptionEditorProps> = ({
           {saveLabel}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 };

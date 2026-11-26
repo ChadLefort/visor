@@ -2,7 +2,7 @@ import type { EditorView } from '@codemirror/view';
 import { useQuery } from '@tanstack/react-query';
 import { useFieldVim } from '@visor/editor/vim/useFieldVim';
 import { IMAGE_TYPES, type ImageAttachment, MAX_IMAGES } from '@visor/shared/images/attachments';
-import { Button, IconButton, SegmentTab } from '@visor/ui/controls';
+import { IconButton, SegmentTab } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { keyLabel, matchesAction, useKeybindings } from '@visor/ui/keys/keymap';
 import { SentinelMark } from '@visor/ui/SentinelMark';
@@ -21,7 +21,16 @@ import {
   useRef,
   useState,
 } from 'react';
-import { FileTrigger, Label, TabList, TabPanel, Tabs, Toolbar } from 'react-aria-components';
+import {
+  FileTrigger,
+  Label,
+  TabList,
+  TabPanel,
+  Tabs,
+  ToggleButton,
+  ToggleButtonGroup,
+  Toolbar,
+} from 'react-aria-components';
 
 import { ImageAttachments } from '@/web/shared/attachments/ImageAttachments';
 import { imageFiles, readImage } from '@/web/shared/attachments/images';
@@ -441,30 +450,31 @@ const MarkdownPreview: FC<MarkdownPreviewProps> = ({ value, imagePolicy }) => (
 );
 
 // Tabs put a template in the page, which crashes React inside the editor's contentEditable, so a
-// comment among a file's lines gets plain buttons that look the same.
-const PlainTabs: FC<{ previewing: boolean; onPreview: (previewing: boolean) => void }> = ({
-  previewing,
-  onPreview,
-}) => (
-  <div className="markdown-editor-tabs">
-    <Button
-      className="markdown-editor-tab"
-      aria-pressed={!previewing}
-      data-selected={!previewing || undefined}
-      onPress={() => onPreview(false)}
-    >
+// comment among a file's lines uses toggle buttons that look the same.
+const PlainTabs: FC<{
+  label: string;
+  previewing: boolean;
+  onPreview: (previewing: boolean) => void;
+}> = ({ label, previewing, onPreview }) => (
+  <ToggleButtonGroup
+    className="markdown-editor-tabs"
+    aria-label={`${label} view`}
+    selectionMode="single"
+    disallowEmptySelection
+    selectedKeys={[previewing ? 'preview' : 'write']}
+    onSelectionChange={(keys) => {
+      const [key] = keys;
+
+      if (key !== undefined) onPreview(key === 'preview');
+    }}
+  >
+    <ToggleButton id="write" className="markdown-editor-tab">
       Write
-    </Button>
-    <Button
-      className="markdown-editor-tab"
-      aria-pressed={previewing}
-      data-selected={previewing || undefined}
-      onPress={() => onPreview(true)}
-      {...landing(previewing)}
-    >
+    </ToggleButton>
+    <ToggleButton id="preview" className="markdown-editor-tab" {...landing(previewing)}>
       Preview
-    </Button>
-  </div>
+    </ToggleButton>
+  </ToggleButtonGroup>
 );
 
 const PlainPreview: FC<MarkdownPreviewProps> = ({ value, imagePolicy }) => (
@@ -618,7 +628,7 @@ const CompactEditorLayout: FC<
       {...{ [VIM.markdownEditor]: true }}
     >
       <EditorBar {...bar}>
-        <PlainTabs previewing={previewing} onPreview={onPreview} />
+        <PlainTabs label={bar.label} previewing={previewing} onPreview={onPreview} />
       </EditorBar>
       <div
         className="markdown-editor-panel"

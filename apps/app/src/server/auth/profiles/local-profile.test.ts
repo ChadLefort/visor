@@ -3,6 +3,7 @@ import { chmod, copyFile, link, mkdir, mkdtemp, rename, rm, symlink } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
 import { eq } from 'drizzle-orm';
 
 import { hashKey } from '@/server/auth/key-hash';
@@ -98,6 +99,9 @@ it('creates a genuinely fresh named owner without an account, configured passwor
     passwordConfigured: false,
     localTrust: 'enabled',
     authSource: null,
+    twoFactorEnabled: false,
+    passkeyCount: 0,
+    oidc: EMPTY_OIDC_STATUS,
   });
   await expect(
     bootstrapLocalProfile({

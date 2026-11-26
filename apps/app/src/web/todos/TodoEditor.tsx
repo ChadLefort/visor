@@ -1,5 +1,5 @@
 import type { Todo } from '@visor/shared/todo-list';
-import { IconButton } from '@visor/ui/controls';
+import { ToggleIconButton } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
 import { FormModal } from '@visor/ui/FormModal';
 import { useIsMobile } from '@visor/ui/useIsMobile';
@@ -65,14 +65,14 @@ export const TodoEditor: FC<TodoEditorProps> = ({ todo, onClose, onSelect }) => 
               onSelect={(key) => onSelect?.(key)}
             />
           )}
-          <IconButton
+          <ToggleIconButton
             className="todo-focus"
             label={focus ? 'Exit focus todo' : 'Focus todo'}
-            aria-pressed={focus}
+            isSelected={focus}
             onPress={(event) => morph(event.target.closest('.form-modal'), () => setFocus(!focus))}
           >
             {focus ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-          </IconButton>
+          </ToggleIconButton>
         </>
       }
       onClose={onClose}

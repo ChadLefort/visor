@@ -43,9 +43,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const shows = (title: string) => async () => {
-  await expect(
-    await within(document.body).findByRole('alertdialog', { name: title }),
-  ).toBeVisible();
+  await waitFor(async () => {
+    await expect(within(document.body).getByRole('alertdialog', { name: title })).toBeVisible();
+  });
 };
 
 export const Neutral: Story = {

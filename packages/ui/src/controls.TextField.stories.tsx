@@ -24,6 +24,17 @@ export const Empty: Story = {};
 export const Filled: Story = { args: { defaultValue: 'Visor' } };
 export const Invalid: Story = { args: { defaultValue: 'Visor', isInvalid: true } };
 export const Disabled: Story = { args: { defaultValue: 'Visor', isDisabled: true } };
+export const ReadOnly: Story = { args: { defaultValue: 'Visor', isReadOnly: true } };
+
+export const Mono: Story = {
+  render: () => (
+    <TextField className="field field-mono" defaultValue="feat/proj-1042-story-coverage">
+      <Label>Branch name</Label>
+      <Input noPasswordManager />
+      <Text slot="description">Monospace value for paths, branches and commands.</Text>
+    </TextField>
+  ),
+};
 
 export const Multiline: Story = {
   render: () => (

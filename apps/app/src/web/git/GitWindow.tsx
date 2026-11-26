@@ -3,7 +3,7 @@ import { conversationsOf } from '@visor/shared/dashboard';
 import { commitScope } from '@visor/shared/diff-scopes';
 import { type DiffScope } from '@visor/shared/types';
 import { useCommands } from '@visor/ui/commands/registry';
-import { Button, IconButton, Modal } from '@visor/ui/controls';
+import { IconButton, Modal, ToggleIconButton } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
 import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted';
 import { useIsMobile } from '@visor/ui/useIsMobile';
@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { type CSSProperties, type FC, useState } from 'react';
-import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, ModalOverlay, ToggleButton } from 'react-aria-components';
 import { useStore } from 'zustand';
 
 import { SidebarResize } from '@/web/dashboard/resize/SidebarResize';
@@ -88,15 +88,15 @@ const Center: FC<CenterProps> = ({ ticketKey, view, onView, fullScreen }) => {
 };
 
 const PanelToggle: FC<{ shown: boolean }> = ({ shown }) => (
-  <Button
+  <ToggleButton
     className="button button-quiet diff-tree-toggle git-window-panel-toggle"
     aria-label={shown ? 'Hide Git beside the diff' : 'Show Git beside the diff'}
-    aria-pressed={shown}
-    onPress={toggleWindowPanel}
+    isSelected={shown}
+    onChange={toggleWindowPanel}
   >
     {shown ? <PanelRightClose size={18} /> : <PanelRightOpen size={18} />}
     <span className="diff-label">Git</span>
-  </Button>
+  </ToggleButton>
 );
 
 type WindowHeadingProps = {
@@ -118,15 +118,15 @@ const WindowHeading: FC<WindowHeadingProps> = ({ ticketKey, expanded, onExpanded
       </div>
       <div className="diff-window-actions">
         {onExpanded && (
-          <IconButton
+          <ToggleIconButton
             label={expanded ? 'Restore Git size' : 'Expand Git'}
-            aria-pressed={expanded}
+            isSelected={expanded}
             onPress={(event) =>
               morph(event.target.closest('.diff-modal'), () => onExpanded(!expanded))
             }
           >
             {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-          </IconButton>
+          </ToggleIconButton>
         )}
         <IconButton label="Close Git" slot="close">
           <X size={18} />

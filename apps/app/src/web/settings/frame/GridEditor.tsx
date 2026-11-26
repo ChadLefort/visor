@@ -6,7 +6,7 @@ import {
 } from '@visor/shared/frame';
 import { centerOffset, clampCard, firstRow, overlapping } from '@visor/shared/frame-layout';
 import type { FC } from 'react';
-import { Button } from 'react-aria-components';
+import { ToggleButton } from 'react-aria-components';
 
 import { useGridCard, useGridEdit } from '@/web/shared/grid-edit';
 
@@ -94,13 +94,13 @@ const GridCard: FC<CardProps> = (props) => {
   const editProps = useGridCard(card, edit, { onPick, onRemove });
 
   return (
-    <Button
+    <ToggleButton
       className="frame-grid-card"
       style={cardPlace({ ...card, x: card.x + offset.x, y: card.y + offset.y })}
       data-picked={picked ? '' : undefined}
       data-overlap={overlap ? '' : undefined}
       data-vim-item
-      aria-pressed={picked}
+      isSelected={picked}
       aria-label={[
         name,
         `${card.w} by ${card.h} cells at column ${card.x + 1}, row ${card.y + 1}`,
@@ -126,7 +126,7 @@ const GridCard: FC<CardProps> = (props) => {
         aria-hidden="true"
         onPointerDown={disabled ? undefined : editProps.onResizePointerDown}
       />
-    </Button>
+    </ToggleButton>
   );
 };
 

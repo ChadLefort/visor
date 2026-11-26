@@ -328,6 +328,8 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   api.route(EXTENSION_CLIENT_PATH, createExtensionClientRoutes(app.browserExtension));
   // A pane sent here is a cross-site navigation, which the gates below would answer with a page.
   api.route('/', createPaneCheckRoutes());
+  // OIDC callbacks and mobile handoff arrive from the identity provider with sec-fetch-site: cross-site.
+  api.route('/', context.authRoutes.crossSiteApp);
   api.use(gate(requestPolicy.foreignOrigin, config));
 
   api.route('/', createKeyedRoutes(app));

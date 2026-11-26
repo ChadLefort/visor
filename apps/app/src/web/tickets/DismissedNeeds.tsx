@@ -7,7 +7,7 @@ import { toggleSection } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Undo2 } from 'lucide-react';
 import { type FC, useEffect, useId, useRef, useState } from 'react';
-import { GridList, GridListItem } from 'react-aria-components';
+import { Disclosure, DisclosurePanel, GridList, GridListItem } from 'react-aria-components';
 
 import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
 import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
@@ -159,41 +159,45 @@ export const DismissedNeeds: FC<DismissedNeedsProps> = ({ dismissed, handoffs, g
   };
 
   return (
-    <>
+    <Disclosure
+      isExpanded={open}
+      onExpandedChange={() => toggleSection(() => document.getElementById(listId), open, setOpen)}
+      style={{ display: 'contents' }}
+    >
       <Button
+        slot="trigger"
         className="button button-quiet priority-more"
-        aria-controls={listId}
-        aria-expanded={open}
-        onPress={() => toggleSection(() => document.getElementById(listId), open, setOpen)}
         {...{ [VIM.stop]: true }}
       >
         {open ? 'Hide dismissed' : `Show dismissed (${dismissed.length})`}
       </Button>
-      {open && (
-        <span id={restoreHint} hidden>
-          Press Enter to restore it to Needs you.
-        </span>
-      )}
-      {open && (
-        <GridList
-          ref={list}
-          id={listId}
-          className="ticket-list priority-list dismissed-needs"
-          aria-label="Dismissed"
-          onAction={(key) => restore(String(key))}
-          // Letters are keys elsewhere, Vim's motions among them, as in Needs you's own list.
-          disallowTypeAhead
-        >
-          {dismissed.map((dismissal) => (
-            <DismissedNeed
-              key={dismissal.key}
-              dismissal={dismissal}
-              restoreHint={restoreHint}
-              onRestore={() => restore(dismissal.key)}
-            />
-          ))}
-        </GridList>
-      )}
-    </>
+      <DisclosurePanel>
+        {open && (
+          <>
+            <span id={restoreHint} hidden>
+              Press Enter to restore it to Needs you.
+            </span>
+            <GridList
+              ref={list}
+              id={listId}
+              className="ticket-list priority-list dismissed-needs"
+              aria-label="Dismissed"
+              onAction={(key) => restore(String(key))}
+              // Letters are keys elsewhere, Vim's motions among them, as in Needs you's own list.
+              disallowTypeAhead
+            >
+              {dismissed.map((dismissal) => (
+                <DismissedNeed
+                  key={dismissal.key}
+                  dismissal={dismissal}
+                  restoreHint={restoreHint}
+                  onRestore={() => restore(dismissal.key)}
+                />
+              ))}
+            </GridList>
+          </>
+        )}
+      </DisclosurePanel>
+    </Disclosure>
   );
 };

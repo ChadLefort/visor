@@ -27,6 +27,8 @@ final class AppModel {
   private(set) var connecting = false
   private(set) var signedOut = false
   private(set) var signedOutReason: String?
+  private(set) var pendingTwoFactor: PendingTwoFactor?
+  private(set) var signInServer: Server?
   var pairing: Server?
 
   var tab: Place = .home
@@ -132,35 +134,6 @@ final class AppModel {
   var ownDashboard: Dashboard? { viewing == nil ? dashboard : nil }
 
   func reachable(_ place: Place) -> Bool { place.reachable(dashboard, gh: githubInstalled == true) }
-
-  func signIn(server: Server, username: String, password: String) async throws {
-    let cookie = try await SavedSession.signIn(server: server, username: username, password: password)
-
-    signedOutReason = nil
-    connect(VisorClient(server: server, cookie: cookie))
-  }
-
-  func signOut(reason: String? = nil) {
-    signedOutReason = reason
-    SavedSession.forget()
-    AppGroup.save(.empty)
-    // A linked Visor being looked at, and the sign-ins to the others, belong to who's signing out.
-    viewing = nil
-    UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)
-    ownVisor = nil
-    ownURL = nil
-    homeName = nil
-    group.forget()
-    show(nil)
-    SpotlightIndex.clear()
-    sites.forget()
-    TerminalAgents.shared.forget()
-    Task {
-      await EditorWebView.forgetStorage()
-      await SiteWebView.forgetStorage()
-    }
-    signedOut = true
-  }
 
   func pair(_ link: PairingLink) {
     Task {
@@ -285,27 +258,6 @@ final class AppModel {
 
     try? SavedSession.keep(server, cookie: client.cookie)
     show(VisorClient(server: server, cookie: client.cookie))
-  }
-
-  /// Sessions last 30 days; this signs in again with the saved password, behind Face ID.
-  private func renewSession() async {
-    var known = owner
-
-    if known == nil, let server {
-      known = (try? await VisorClient(server: server, cookie: nil).session())?.owner
-    }
-
-    guard let server, let owner = known, let password = SavedSession.password() else {
-      signOut(reason: "Your session ended. Sign in again.")
-
-      return
-    }
-
-    do {
-      try await signIn(server: server, username: owner.username, password: password)
-    } catch {
-      signOut(reason: "Signing in again failed: \(error.localizedDescription)")
-    }
   }
 
   private func loadPhoto() async {
@@ -490,6 +442,131 @@ final class AppModel {
     path.append(.linked(parts[1], instance))
 
     return true
+  }
+}
+
+extension AppModel {
+  func signIn(server: Server, username: String, password: String) async throws {
+    switch try await SavedSession.signIn(server: server, username: username, password: password) {
+    case .signedIn(let cookie):
+      completeSignIn(server: server, cookie: cookie)
+    case .twoFactorRequired(let pending):
+      signedOutReason = nil
+      signInServer = server
+      pendingTwoFactor = pending
+    }
+  }
+
+  func verifyTwoFactor(code: String, isBackupCode: Bool, trustDevice: Bool) async throws {
+    guard let pending = pendingTwoFactor else { return }
+
+    let cookie = try await SavedSession.completeTwoFactor(
+      pending, code: code, isBackupCode: isBackupCode, trustDevice: trustDevice)
+
+    completeSignIn(server: pending.server, cookie: cookie)
+  }
+
+  func cancelTwoFactor() {
+    pendingTwoFactor = nil
+    signedOutReason = nil
+  }
+
+  func signInWithOidc(server: Server, claim: String) async throws {
+    let cookie = try await SavedSession.signInWithOidc(server: server, claim: claim)
+
+    completeSignIn(server: server, cookie: cookie)
+  }
+
+  func rememberOidcServer(_ server: Server) {
+    signInServer = server
+  }
+
+  func redeemMobileAuth(claim: String) {
+    guard let target = signInServer ?? pairing ?? server else { return }
+
+    Task {
+      do {
+        try await signInWithOidc(server: target, claim: claim)
+      } catch {
+        signedOutReason = error.localizedDescription
+      }
+    }
+  }
+
+  private func completeSignIn(server: Server, cookie: SessionCookie?) {
+    pendingTwoFactor = nil
+    signInServer = nil
+    signedOutReason = nil
+    connect(VisorClient(server: server, cookie: cookie))
+  }
+
+  func signOut(reason: String? = nil) {
+    signOut(reason: reason, pendingTwoFactor: nil, rememberServer: nil)
+  }
+
+  private func signOut(reason: String?, pendingTwoFactor: PendingTwoFactor?, rememberServer: Server?) {
+    self.pendingTwoFactor = pendingTwoFactor
+    signInServer = rememberServer
+    signedOutReason = reason
+    SavedSession.forget()
+    AppGroup.save(.empty)
+    // A linked Visor being looked at, and the sign-ins to the others, belong to who's signing out.
+    viewing = nil
+    UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)
+    ownVisor = nil
+    ownURL = nil
+    homeName = nil
+    group.forget()
+    show(nil)
+    SpotlightIndex.clear()
+    sites.forget()
+    TerminalAgents.shared.forget()
+    Task {
+      await EditorWebView.forgetStorage()
+      await SiteWebView.forgetStorage()
+    }
+    signedOut = true
+  }
+
+  /// Sessions last 30 days; this signs in again with the saved password behind Face ID, sending the
+  /// saved `trust_device` cookie so 2FA stays silent until it expires.
+  func renewSession() async {
+    guard let server else {
+      signOut(reason: "Your session ended. Sign in again.")
+
+      return
+    }
+
+    var knownUsername = owner?.username
+
+    if knownUsername == nil {
+      knownUsername =
+        (try? await VisorClient(server: server, cookie: nil).session())?.owner?.username
+        ?? SavedSession.username()
+    }
+
+    guard let username = knownUsername, let password = SavedSession.password() else {
+      signOut(reason: "Your session ended. Sign in again.", pendingTwoFactor: nil, rememberServer: server)
+
+      return
+    }
+
+    do {
+      switch try await SavedSession.signIn(server: server, username: username, password: password) {
+      case .signedIn(let cookie):
+        completeSignIn(server: server, cookie: cookie)
+      case .twoFactorRequired(let pending):
+        signOut(
+          reason: "Enter your two-factor code to renew your session.",
+          pendingTwoFactor: pending,
+          rememberServer: server)
+      }
+    } catch {
+      signOut(
+        reason: "Signing in again failed: \(error.localizedDescription)",
+        pendingTwoFactor: nil,
+        rememberServer: server)
+    }
   }
 }
 

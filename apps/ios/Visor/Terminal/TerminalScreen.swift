@@ -20,8 +20,7 @@ struct TerminalScreen: View {
   var body: some View {
     Group {
       if let host {
-        // A pane moved to is a new terminal, with its own canvas.
-        TerminalContent(host: host).id(ObjectIdentifier(host.session))
+        TerminalContent(host: host)
       } else {
         ContentUnavailableView(
           "The terminal didn't start", systemImage: "apple.terminal", description: Text(failure ?? ""))
@@ -61,7 +60,10 @@ private struct TerminalContent: View {
     let footShown = keyboard.keyboardShown || composerFocused || keyboard.panelOpen || keyboard.listening
     let choosing = workspace?.switching ?? false
 
+    // A pane moved to is a new terminal, with its own canvas; keeping the id on the surface leaves
+    // the quick menu and its tasks intact when a closed pane retargets the terminal behind it.
     TerminalSurface(host: host, fontSize: $fontSize, composing: keyboard.composing, focus: $composerFocused)
+      .id(ObjectIdentifier(session))
       .padding(.horizontal, 6)
       // The bar or the composer floats at the terminal's foot, over the terminal's own colour, and rides
       // up with the keyboard. The colour runs on under the keyboard, whose rounded corners show what's
@@ -245,8 +247,10 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.onResize = { [weak session] in session?.resized(columns: $0, rows: $1) }
     canvas.takeModifiers = { [weak keyboard] in keyboard?.takeModifiers() ?? [] }
     canvas.onFontSize = { size in fontSize = Double(size) }
+    let choosing = if case .rex(let workspace) = host.place { workspace.switching } else { false }
+
     canvas.fixedGrid = session.transport.mirrored
-    canvas.focusesOnAppear = !keyboard.panelOpen
+    canvas.focusesOnAppear = !keyboard.panelOpen && !choosing
     canvas.onKeyboard = { [weak keyboard] in keyboard?.keyboardShown = $0 }
     session.canvas = canvas
 

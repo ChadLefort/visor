@@ -3,6 +3,7 @@ import { matchesAction } from '@visor/ui/keys/keymap';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
+import { Form } from 'react-aria-components';
 
 import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
 import { Markdown } from '@/web/shared/markdown/Markdown';
@@ -35,24 +36,30 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
   const [text, setText] = useState(initialText);
 
   return (
-    <form
+    <Form
       className="review-comment-editor"
-      onKeyDown={(event) => {
-        // Esc only closes a box with nothing to lose; Cancel does it for one that has.
-        if (event.key === 'Escape') {
-          event.stopPropagation();
-
-          if (text === initialText) onCancel();
-        } else if (matchesAction(event, 'edit.save') && text.trim()) {
-          event.preventDefault();
-          onSave(text);
-        }
-      }}
+      validationBehavior="aria"
       onSubmit={(event) => {
         event.preventDefault();
 
         if (text.trim()) onSave(text);
       }}
+      render={(domProps) => (
+        <form
+          {...domProps}
+          onKeyDown={(event) => {
+            // Esc only closes a box with nothing to lose; Cancel does it for one that has.
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+
+              if (text === initialText) onCancel();
+            } else if (matchesAction(event, 'edit.save') && text.trim()) {
+              event.preventDefault();
+              onSave(text);
+            }
+          }}
+        />
+      )}
     >
       {/* Pierre mounts annotation content before attaching it, so focus waits a frame. */}
       <LazyMarkdownEditor
@@ -84,7 +91,7 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
           {saveLabel}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 };
 

@@ -49,7 +49,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Checkbox, ToggleButtonGroup } from 'react-aria-components';
+import { Checkbox, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
 import { createScrollKeys, isJump } from '@/web/conversation/scroll-keys';
 import {
@@ -435,15 +435,15 @@ const DiffToolbar: FC<DiffToolbarProps> = ({
   path,
 }) => (
   <div className="diff-toolbar" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
-    <Button
+    <ToggleButton
       className="button button-quiet diff-tree-toggle"
       aria-label={fileTreeVisible ? 'Hide file tree' : 'Show file tree'}
-      aria-pressed={fileTreeVisible}
-      onPress={() => onToggleTree()}
+      isSelected={fileTreeVisible}
+      onChange={() => onToggleTree()}
     >
       {fileTreeVisible ? <PanelLeftClose size={18} /> : <PanelLeftOpen size={18} />}
       <span className="diff-label">Files</span>
-    </Button>
+    </ToggleButton>
     {toolbar}
     {files.length > 0 && (
       <span className="diff-viewed-count">

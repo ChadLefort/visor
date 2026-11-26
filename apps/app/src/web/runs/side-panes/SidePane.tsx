@@ -1,4 +1,4 @@
-import { IconButton } from '@visor/ui/controls';
+import { ToggleIconButton } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, type ReactNode, useRef } from 'react';
 
@@ -115,12 +115,12 @@ export const SidePaneToggle: FC<{ visibility: SidePaneVisibility; icon: ReactNod
   visibility,
   icon,
 }) => (
-  <IconButton
+  <ToggleIconButton
     label={visibility.label}
-    aria-pressed={visibility.shown}
+    isSelected={visibility.shown}
     isDisabled={visibility.pending}
-    onPress={visibility.toggle}
+    onChange={visibility.toggle}
   >
     {icon}
-  </IconButton>
+  </ToggleIconButton>
 );

@@ -3,7 +3,7 @@ import { MAX_MEMORY_ENTRY } from '@visor/shared/memory';
 import { Button, TextArea } from '@visor/ui/controls';
 import { draftForm, onDraftSubmit } from '@visor/ui/form';
 import { type FC, useEffect, useEffectEvent } from 'react';
-import { FieldError, TextField } from 'react-aria-components';
+import { FieldError, Form, TextField } from 'react-aria-components';
 
 import { cleanEntry, entryProblem } from './entries';
 
@@ -64,7 +64,7 @@ export const EntryEditor: FC<EntryEditorProps> = ({
   const error = shown === UNCHANGED ? undefined : shown;
 
   return (
-    <form className="memory-entry-editor" onSubmit={onDraftSubmit(form)}>
+    <Form className="memory-entry-editor" validationBehavior="aria" onSubmit={onDraftSubmit(form)}>
       <form.Field name="text">
         {(field) => (
           <TextField
@@ -97,6 +97,6 @@ export const EntryEditor: FC<EntryEditorProps> = ({
           {saving ? 'Saving...' : 'Save'}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 };

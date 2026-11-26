@@ -1,0 +1,499 @@
+import { afterEach, expect, it } from 'bun:test';
+import { createSign, generateKeyPairSync, type KeyObject } from 'node:crypto';
+
+import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
+import { eq } from 'drizzle-orm';
+import { Hono } from 'hono';
+
+import { type PublicEnv } from '@/lib/http/middleware.server';
+import { account, secrets, session, user } from '@/server/database/schema';
+
+import { createLocalFixture } from './local.fixture';
+import { OIDC_PROVIDER_ID, OIDC_SECRET_KEY } from './oidc-store';
+import { requestPolicy } from './request-policy';
+import { createAuthRoutes } from './route';
+
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const close of cleanups.splice(0).reverse()) await close();
+});
+
+const ISSUER = 'https://idp.example.invalid';
+const CLIENT_ID = 'visor-test-client';
+const CLIENT_SECRET = 'super-secret-client-secret';
+
+const signRs256Jwt = (claims: Record<string, unknown>, privateKey: KeyObject) => {
+  const header = Buffer.from(
+    JSON.stringify({ alg: 'RS256', kid: 'test-key-1', typ: 'JWT' }),
+  ).toString('base64url');
+
+  const payload = Buffer.from(JSON.stringify(claims)).toString('base64url');
+  const signingInput = `${header}.${payload}`;
+
+  const signature = createSign('RSA-SHA256')
+    .update(signingInput)
+    .sign(privateKey)
+    .toString('base64url');
+
+  return `${signingInput}.${signature}`;
+};
+
+const createMockIdp = async () => {
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+
+  const publicJwk = {
+    ...publicKey.export({ format: 'jwk' }),
+    kid: 'test-key-1',
+    alg: 'RS256',
+    use: 'sig',
+  };
+
+  const originalFetch = globalThis.fetch;
+
+  let nextIdentity = { sub: 'sub-owner-1', email: 'owner@idp.example', name: 'IdP Owner' };
+
+  const pendingCodes = new Map<
+    string,
+    { nonce?: string; sub: string; email: string; name: string }
+  >();
+
+  const issueCode = (authorizeUrl: URL) => {
+    const code = `code-${Math.random().toString(36).slice(2)}`;
+    const nonce = authorizeUrl.searchParams.get('nonce') ?? undefined;
+
+    pendingCodes.set(code, { nonce, ...nextIdentity });
+
+    return code;
+  };
+
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+
+    if (!url.startsWith(ISSUER)) return originalFetch(input, init);
+
+    const parsed = new URL(url);
+
+    if (parsed.pathname === '/.well-known/openid-configuration') {
+      return Response.json({
+        issuer: ISSUER,
+        authorization_endpoint: `${ISSUER}/authorize`,
+        token_endpoint: `${ISSUER}/token`,
+        userinfo_endpoint: `${ISSUER}/userinfo`,
+        jwks_uri: `${ISSUER}/jwks`,
+        id_token_signing_alg_values_supported: ['RS256'],
+      });
+    }
+
+    if (parsed.pathname === '/jwks') return Response.json({ keys: [publicJwk] });
+
+    if (parsed.pathname === '/token') {
+      const bodyText = typeof init?.body === 'string' ? init.body : '';
+      const params = new URLSearchParams(bodyText);
+      const code = params.get('code') ?? '';
+      const record = pendingCodes.get(code);
+
+      if (!record) return new Response('invalid_grant', { status: 400 });
+
+      pendingCodes.delete(code);
+
+      const nowSec = Math.floor(Date.now() / 1000);
+
+      const idToken = signRs256Jwt(
+        {
+          iss: ISSUER,
+          aud: CLIENT_ID,
+          iat: nowSec,
+          exp: nowSec + 300,
+          sub: record.sub,
+          email: record.email,
+          email_verified: true,
+          name: record.name,
+          ...(record.nonce ? { nonce: record.nonce } : {}),
+        },
+        privateKey,
+      );
+
+      return Response.json({
+        access_token: `access-${record.sub}`,
+        token_type: 'Bearer',
+        expires_in: 3600,
+        id_token: idToken,
+      });
+    }
+
+    if (parsed.pathname === '/userinfo') {
+      return Response.json({
+        sub: nextIdentity.sub,
+        email: nextIdentity.email,
+        email_verified: true,
+        name: nextIdentity.name,
+      });
+    }
+
+    return new Response('Not found', { status: 404 });
+  }) as typeof fetch;
+
+  cleanups.push(async () => {
+    globalThis.fetch = originalFetch;
+  });
+
+  return {
+    setIdentity: (identity: typeof nextIdentity) => {
+      nextIdentity = identity;
+    },
+    issueCode,
+  };
+};
+
+const setupOidcApi = async () => {
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const routes = createAuthRoutes(
+    f.auth,
+    async (request) => Boolean(await f.auth.session(request.headers, request.signal)),
+    () => {},
+  );
+
+  // Mirror api.ts middleware order: host -> crossSiteApp -> foreignOrigin -> crossOrigin -> app
+  const api = new Hono<PublicEnv>()
+    .use(async (c, next) => {
+      const rejected = requestPolicy.host(c.req.raw, f.origin);
+
+      if (rejected) return rejected;
+
+      await next();
+    })
+    .route('/', routes.crossSiteApp)
+    .use(async (c, next) => {
+      const rejected = requestPolicy.foreignOrigin(c.req.raw, f.origin);
+
+      if (rejected) return rejected;
+
+      await next();
+    })
+    .use(async (c, next) => {
+      const rejected = requestPolicy.crossOrigin(c.req.raw, f.origin);
+
+      if (rejected) return rejected;
+
+      await next();
+    })
+    .route('/', routes.app);
+
+  const host = new URL(f.origin).host;
+
+  const send = (
+    path: string,
+    options: {
+      method?: string;
+      body?: object;
+      cookie?: string;
+      headers?: Record<string, string>;
+    } = {},
+  ) =>
+    api.fetch(
+      new Request(`${f.origin}${path}`, {
+        method: options.method ?? 'POST',
+        headers: {
+          host,
+          ...(options.method === 'GET' ? {} : { origin: f.origin }),
+          ...(options.cookie ? { cookie: options.cookie } : {}),
+          ...(options.body ? { 'content-type': 'application/json' } : {}),
+          ...options.headers,
+        },
+        ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+      }),
+      { address: '127.0.0.1' },
+    );
+
+  return { ...f, send };
+};
+
+const mergeCookies = (current: string, response: Response) => {
+  const jar = new Map<string, string>();
+
+  for (const part of current.split(';')) {
+    const trimmed = part.trim();
+    const index = trimmed.indexOf('=');
+
+    if (index > 0) jar.set(trimmed.slice(0, index), trimmed.slice(index + 1));
+  }
+
+  for (const raw of response.headers.getSetCookie()) {
+    const [pair = '', ...attrs] = raw.split(';');
+    const index = pair.indexOf('=');
+
+    if (index <= 0) continue;
+
+    const name = pair.slice(0, index).trim();
+    const value = pair.slice(index + 1).trim();
+
+    if (attrs.some((attr) => /^max-age=0$/i.test(attr.trim())) || value === '') jar.delete(name);
+    else jar.set(name, value);
+  }
+
+  return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
+};
+
+it('links a single owner OIDC identity, enforces strict binding, supports cross-site callbacks, rememberMe, mobile redeem, and auto-unlinks on issuer/clientId change', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+  const local = await f.login();
+  const ownerCookie = local.headers.get('cookie') ?? '';
+
+  // Save OIDC config in durable_secret['auth.oidc']
+  const savedRes = await f.send('/api/auth/oidc', {
+    method: 'PUT',
+    cookie: ownerCookie,
+    body: {
+      preset: 'authentik',
+      displayName: 'Home Authentik',
+      issuerUrl: ISSUER,
+      clientId: CLIENT_ID,
+      clientSecret: CLIENT_SECRET,
+      enabled: true,
+    },
+  });
+
+  expect(savedRes.status).toBe(200);
+
+  const savedStatus = await savedRes.json();
+
+  expect(savedStatus).toEqual({
+    configured: true,
+    enabled: false,
+    linked: false,
+    preset: 'authentik',
+    displayName: 'Home Authentik',
+    issuerUrl: ISSUER,
+    clientId: CLIENT_ID,
+    hasClientSecret: true,
+    scopes: ['openid', 'profile', 'email'],
+    boundEmail: null,
+    boundSubject: null,
+    boundAt: null,
+  });
+  expect(JSON.stringify(savedStatus)).not.toContain(CLIENT_SECRET);
+  expect(
+    f.store.db.select().from(secrets).where(eq(secrets.name, OIDC_SECRET_KEY)).get()?.value,
+  ).toContain(CLIENT_SECRET);
+
+  // Unlinked OIDC is hidden from public methods and cannot start sign-in
+  expect((await (await f.send('/api/auth/methods', { method: 'GET' })).json()).oidc).toBeNull();
+  expect((await f.send('/api/auth/oidc/start', { body: {} })).status).toBe(400);
+
+  // Link owner account
+  const linkStart = await f.send('/api/auth/oidc/link/start', { cookie: ownerCookie, body: {} });
+
+  expect(linkStart.status).toBe(200);
+
+  const stateCookie = linkStart.headers.getSetCookie().find((c) => c.includes('state='));
+
+  expect(stateCookie).toContain('SameSite=Lax');
+
+  const { url: linkUrl } = (await linkStart.json()) as { url: string };
+  const parsedLinkUrl = new URL(linkUrl);
+
+  expect(parsedLinkUrl.searchParams.get('redirect_uri')).toBe(`${f.origin}/api/auth/oidc/callback`);
+  expect(parsedLinkUrl.searchParams.get('code_challenge_method')).toBe('S256');
+
+  const linkCode = idp.issueCode(parsedLinkUrl);
+  const linkState = parsedLinkUrl.searchParams.get('state')!;
+
+  // Cross-site IdP redirect arrives with sec-fetch-site: cross-site and must pass!
+  const linkCallback = await f.send(
+    `/api/auth/oidc/callback?code=${encodeURIComponent(linkCode)}&state=${encodeURIComponent(linkState)}`,
+    {
+      method: 'GET',
+      cookie: mergeCookies(ownerCookie, linkStart),
+      headers: { 'sec-fetch-site': 'cross-site' },
+    },
+  );
+
+  expect(linkCallback.status).toBe(302);
+  expect(linkCallback.headers.get('location')).toBe(`${f.origin}/settings/account?oidc=linked`);
+
+  // Verify status & public methods after link
+  const metaAfterLink = await f.auth.metadata(local.headers);
+
+  expect(metaAfterLink.oidc).toMatchObject({
+    configured: true,
+    enabled: true,
+    linked: true,
+    boundEmail: 'owner@idp.example',
+    boundSubject: 'sub-owner-1',
+  });
+  expect(metaAfterLink.oidc?.boundAt).toEqual(expect.any(Number));
+  expect((await (await f.send('/api/auth/methods', { method: 'GET' })).json()).oidc).toEqual({
+    preset: 'authentik',
+    displayName: 'Home Authentik',
+    color: '#fd4b2d',
+    ink: '#ffffff',
+  });
+
+  // Sign in via OIDC with rememberMe: false and safe returnPath
+  const startShort = await f.send('/api/auth/oidc/start', {
+    body: { rememberMe: false, returnPath: '/todos' },
+  });
+
+  expect(startShort.status).toBe(200);
+
+  const { url: signInUrl } = (await startShort.json()) as { url: string };
+  const parsedSignIn = new URL(signInUrl);
+  const signInCode = idp.issueCode(parsedSignIn);
+
+  const signInCallback = await f.send(
+    `/api/auth/oidc/callback?code=${encodeURIComponent(signInCode)}&state=${encodeURIComponent(parsedSignIn.searchParams.get('state')!)}`,
+    {
+      method: 'GET',
+      cookie: mergeCookies('', startShort),
+      headers: { 'sec-fetch-site': 'cross-site' },
+    },
+  );
+
+  expect(signInCallback.status).toBe(302);
+  expect(signInCallback.headers.get('location')).toBe(`${f.origin}/todos`);
+
+  const oidcSessionCookie = signInCallback.headers
+    .getSetCookie()
+    .find((c) => c.includes('session_token='));
+
+  expect(oidcSessionCookie).toContain('SameSite=Strict');
+  expect(oidcSessionCookie).not.toMatch(/max-age=/i);
+
+  const oidcSession = await f.auth.session(
+    new Headers({ cookie: oidcSessionCookie!.split(';')[0]! }),
+  );
+
+  expect(oidcSession?.authSource).toBe('oidc');
+
+  const storedShort = f.store.db
+    .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })
+    .from(session)
+    .where(eq(session.id, oidcSession!.sessionId))
+    .get();
+
+  expect(storedShort!.expiresAt.getTime() - storedShort!.createdAt.getTime()).toBeLessThanOrEqual(
+    86_400_000 + 2000,
+  );
+
+  // Different IdP user at the same provider is strictly rejected without creating a second user
+  idp.setIdentity({ sub: 'sub-attacker-2', email: 'attacker@idp.example', name: 'Attacker' });
+
+  const attackerStart = await f.send('/api/auth/oidc/start', { body: {} });
+  const attackerAuthUrl = new URL(((await attackerStart.json()) as { url: string }).url);
+  const attackerCode = idp.issueCode(attackerAuthUrl);
+
+  const attackerCallback = await f.send(
+    `/api/auth/oidc/callback?code=${encodeURIComponent(attackerCode)}&state=${encodeURIComponent(attackerAuthUrl.searchParams.get('state')!)}`,
+    {
+      method: 'GET',
+      cookie: mergeCookies('', attackerStart),
+      headers: { 'sec-fetch-site': 'cross-site' },
+    },
+  );
+
+  expect(attackerCallback.status).toBe(302);
+  expect(attackerCallback.headers.get('location')).toContain('error=');
+  expect(attackerCallback.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(
+    false,
+  );
+  expect(f.store.db.select().from(user).all()).toHaveLength(1);
+
+  // Mobile OIDC handoff -> callback directly mints 30s single-use claim without leaving an orphan session
+  idp.setIdentity({ sub: 'sub-owner-1', email: 'owner@idp.example', name: 'IdP Owner' });
+
+  const sessionsBeforeMobile = f.store.db.select().from(session).all().length;
+
+  const mobileStart = await f.send('/api/auth/oidc/mobile/start', {
+    method: 'GET',
+    headers: { 'sec-fetch-site': 'none' },
+  });
+
+  expect(mobileStart.status).toBe(302);
+
+  const mobileAuthUrl = new URL(mobileStart.headers.get('location')!);
+  const mobileCode = idp.issueCode(mobileAuthUrl);
+
+  const mobileCallback = await f.send(
+    `/api/auth/oidc/callback?code=${encodeURIComponent(mobileCode)}&state=${encodeURIComponent(mobileAuthUrl.searchParams.get('state')!)}`,
+    {
+      method: 'GET',
+      cookie: mergeCookies('', mobileStart),
+      headers: { 'sec-fetch-site': 'cross-site' },
+    },
+  );
+
+  expect(mobileCallback.status).toBe(303);
+  expect(mobileCallback.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(
+    false,
+  );
+  expect(f.store.db.select().from(session).all()).toHaveLength(sessionsBeforeMobile);
+
+  const deepLink = new URL(mobileCallback.headers.get('location')!);
+
+  expect(deepLink.protocol).toBe('visor:');
+
+  const claim = deepLink.searchParams.get('claim')!;
+
+  expect(claim.length).toBeGreaterThanOrEqual(32);
+
+  const redeemed = await f.send('/api/auth/mobile/redeem', { body: { claim } });
+
+  expect(redeemed.status).toBe(200);
+  expect(await redeemed.json()).toEqual({
+    authenticated: true,
+    requiresAuth: true,
+    owner: f.owner,
+  });
+
+  const mobileSessionCookie = redeemed.headers
+    .getSetCookie()
+    .find((c) => c.includes('session_token='));
+
+  expect(mobileSessionCookie).toContain('Max-Age=2592000');
+  expect(
+    (await f.auth.session(new Headers({ cookie: mobileSessionCookie!.split(';')[0]! })))
+      ?.authSource,
+  ).toBe('oidc');
+
+  // Claim cannot be replayed
+  expect((await f.send('/api/auth/mobile/redeem', { body: { claim } })).status).toBe(401);
+
+  // Changing clientId auto-deletes linked OIDC account, revokes oidc sessions, and forces enabled=false
+  const changed = await f.send('/api/auth/oidc', {
+    method: 'PUT',
+    cookie: ownerCookie,
+    body: {
+      preset: 'authentik',
+      displayName: 'Home Authentik',
+      issuerUrl: ISSUER,
+      clientId: 'different-client-id',
+      enabled: true,
+    },
+  });
+
+  expect(changed.status).toBe(200);
+  expect(await changed.json()).toMatchObject({
+    configured: true,
+    enabled: false,
+    linked: false,
+    boundEmail: null,
+    boundSubject: null,
+  });
+  expect(
+    f.store.db.select().from(account).where(eq(account.providerId, OIDC_PROVIDER_ID)).all(),
+  ).toHaveLength(0);
+  expect(
+    await f.auth.session(new Headers({ cookie: mobileSessionCookie!.split(';')[0]! })),
+  ).toBeNull();
+
+  // Delete OIDC config returns EMPTY_OIDC_STATUS
+  const deleted = await f.send('/api/auth/oidc', { method: 'DELETE', cookie: ownerCookie });
+
+  expect(deleted.status).toBe(200);
+  expect(await deleted.json()).toEqual(EMPTY_OIDC_STATUS);
+});
