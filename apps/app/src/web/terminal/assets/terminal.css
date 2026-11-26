@@ -210,21 +210,8 @@
   text-align: center;
 }
 
-.terminal-chat-jump {
-  position: absolute;
-  right: var(--space-4);
-  bottom: var(--space-3);
-  z-index: 2;
-}
-
-.terminal-chat-jump-button {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
-  background: var(--panel);
-  box-shadow: var(--shadow-popover);
-}
-
 .terminal-chat-composer-wrap {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   flex-direction: column;

@@ -21,6 +21,7 @@ import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
 import { contextColor, contextPercent } from '@/web/runs/statusline/color';
 import { contextText } from '@/web/runs/statusline/format';
 import { ContextDetails, StatusDetails } from '@/web/runs/statusline/StatusDetails';
+import '@/web/conversation/assets/outline.css';
 import '@/web/runs/assets/statusline.css';
 
 import {
@@ -340,9 +341,7 @@ type ChatTranscriptProps = {
   working: boolean;
   loadingEarlier: boolean;
   viewport: RefObject<HTMLDivElement | null>;
-  atBottom: boolean;
   onScroll: () => void;
-  onJumpToBottom: () => void;
   onSwitchToTerminal: () => void;
 };
 
@@ -361,9 +360,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
   working,
   loadingEarlier,
   viewport,
-  atBottom,
   onScroll,
-  onJumpToBottom,
   onSwitchToTerminal,
 }) => {
   const showTranscript = hasTranscriptContent(snapshot, working);
@@ -415,17 +412,6 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
           />
         )}
       </div>
-      {!atBottom && showTranscript && (
-        <div className="terminal-chat-jump">
-          <Button
-            className="button button-quiet terminal-chat-jump-button"
-            onPress={onJumpToBottom}
-          >
-            <ArrowDown size={15} aria-hidden="true" />
-            Jump to latest
-          </Button>
-        </div>
-      )}
     </div>
   );
 };
@@ -484,6 +470,8 @@ type ChatFooterProps = {
   interrupt: TerminalChatInterrupt;
   working: boolean;
   snapshot?: TerminalChatSnapshot;
+  showJumpToLatest: boolean;
+  onJumpToLatest: () => void;
   modelSwitching: boolean;
   sessionId: string | null;
   onSelectModel: (modelId: string) => void;
@@ -500,6 +488,8 @@ const ChatFooter: FC<ChatFooterProps> = ({
   interrupt,
   working,
   snapshot,
+  showJumpToLatest,
+  onJumpToLatest,
   modelSwitching,
   sessionId,
   onSelectModel,
@@ -523,6 +513,14 @@ const ChatFooter: FC<ChatFooterProps> = ({
 
   return (
     <div className="terminal-chat-composer-wrap">
+      {showJumpToLatest && !question && (
+        <div className="conversation-navigation">
+          <Button className="latest-button" onPress={onJumpToLatest}>
+            <ArrowDown size={16} />
+            Jump to latest
+          </Button>
+        </div>
+      )}
       {question && (
         <TerminalChatQuestionPrompt
           key={question.id}
@@ -655,9 +653,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         working={working}
         loadingEarlier={loadingEarlier}
         viewport={viewport}
-        atBottom={atBottom}
         onScroll={onScroll}
-        onJumpToBottom={jumpToBottom}
         onSwitchToTerminal={onSwitchToTerminal}
       />
       <ChatFooter
@@ -667,6 +663,8 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         interrupt={interrupt}
         working={working}
         snapshot={snapshot}
+        showJumpToLatest={!atBottom && hasTranscriptContent(snapshot, working)}
+        onJumpToLatest={jumpToBottom}
         modelSwitching={switchModel.isPending}
         sessionId={selectedSession ?? snapshot?.sessionId ?? null}
         onSelectModel={(modelId) => switchModel.mutate(modelId)}
