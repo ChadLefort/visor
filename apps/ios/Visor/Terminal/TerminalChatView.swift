@@ -23,6 +23,9 @@ struct TerminalChatView: View {
   @State private var stickingToBottom = true
   @State private var userScrolling = false
   @State private var hasScrolledAway = false
+  /// One-shot gate: disarms on each load and only re-arms once the viewport leaves the top zone,
+  /// preventing a single scroll-up from cascading 3-4 consecutive chunk loads.
+  @State private var armedForEarlier = false
   @State private var jumpTask: Task<Void, Never>?
   @State private var dictation = Dictation()
   @FocusState private var composerFocused: Bool
@@ -40,13 +43,10 @@ struct TerminalChatView: View {
     ScrollViewReader { proxy in
       transcript(proxy: proxy)
         .onChange(of: model.earlierRevision) { _, _ in
-          Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(120))
-            maybeLoadEarlier(metrics: scrollMetrics)
-          }
+          restoreEarlierAnchor(proxy: proxy)
         }
         .onChange(of: model.snapshot?.revision) { _, _ in
-          if (atLatest || stickingToBottom) && !userScrolling && !model.loadingEarlier {
+          if (atLatest || stickingToBottom) && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil {
             scrollToBottomImmediately(proxy: proxy)
           }
         }
@@ -82,6 +82,7 @@ struct TerminalChatView: View {
       guard let client = app.client else { return }
 
       hasScrolledAway = false
+      armedForEarlier = false
       stickingToBottom = true
       model.start(client: client, session: workspace.session, block: workspace.block)
     }
@@ -127,10 +128,7 @@ struct TerminalChatView: View {
     }
     .id(model.snapshot == nil)
     .scrollPosition($scrollPosition)
-    // Keeping size changes anchored to the bottom lets older messages prepend at the top without
-    // shifting the visible viewport or interrupting scroll momentum.
-    .defaultScrollAnchor(.bottom, for: .initialOffset)
-    .defaultScrollAnchor(.bottom, for: .sizeChanges)
+    .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.immediately)
     .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
     .onScrollPhaseChange { _, phase in
@@ -152,9 +150,13 @@ struct TerminalChatView: View {
         hasScrolledAway = true
       }
 
+      if next.awayFromTop {
+        armedForEarlier = true
+      }
+
       // LazyVStack materializes offscreen tall rows while jumping down; keep following through to
       // the true bottom until we land or the user takes over scrolling.
-      if stickingToBottom && !userScrolling && !model.loadingEarlier
+      if stickingToBottom && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil
         && next.contentHeight != previous.contentHeight && !next.atExactBottom
       {
         scrollToBottomImmediately(proxy: proxy)
@@ -182,7 +184,7 @@ struct TerminalChatView: View {
       .padding(.top, 40)
     } else if let snapshot = model.snapshot {
       if model.canLoadEarlier || model.loadingEarlier {
-        topLoadTrigger
+        topLoadIndicator
       }
 
       if model.items.isEmpty {
@@ -207,30 +209,45 @@ struct TerminalChatView: View {
   }
 
   // Constant height prevents a layout shift when the loading indicator fades in and out.
-  private var topLoadTrigger: some View {
+  private var topLoadIndicator: some View {
     SentinelDashes(color: Palette.muted)
       .opacity(model.loadingEarlier ? 1 : 0)
       .frame(maxWidth: .infinity, minHeight: 28)
       .animation(.easeInOut(duration: 0.2), value: model.loadingEarlier)
-      .onAppear {
-        if hasScrolledAway || !scrollMetrics.scrollable {
-          stickingToBottom = false
-          model.loadEarlier()
-        }
-      }
   }
 
   private func maybeLoadEarlier(metrics: TerminalChatScrollMetrics) {
     guard model.canLoadEarlier, !model.loadingEarlier else { return }
 
-    let pulledPastTop = metrics.distanceFromTop < -12
-    let shortTranscript = !metrics.scrollable && metrics.contentHeight > 0
-    let scrolledNearTop = hasScrolledAway && metrics.nearTop
+    let pulledPastTop = userScrolling && metrics.distanceFromTop < -20
+    let shortTranscript = !metrics.scrollable && metrics.contentHeight > 0 && !armedForEarlier
+    let reachedTop = armedForEarlier && hasScrolledAway && metrics.nearTop
 
-    guard pulledPastTop || shortTranscript || scrolledNearTop else { return }
+    guard pulledPastTop || shortTranscript || reachedTop else { return }
 
+    armedForEarlier = false
     stickingToBottom = false
     model.loadEarlier()
+  }
+
+  private func restoreEarlierAnchor(proxy: ScrollViewProxy) {
+    let anchor = model.earlierAnchor
+
+    model.consumeEarlierAnchor()
+
+    guard let anchor else { return }
+
+    // Restore without animation right after the new rows commit so the message at the top stays put.
+    Task { @MainActor in
+      await Task.yield()
+
+      var transaction = Transaction()
+
+      transaction.disablesAnimations = true
+      withTransaction(transaction) {
+        proxy.scrollTo(anchor, anchor: .top)
+      }
+    }
   }
 
   private func scrollToBottomImmediately(proxy: ScrollViewProxy) {
@@ -437,8 +454,8 @@ private struct TerminalChatScrollMetrics: Equatable {
 
   var atBottom: Bool { !scrollable || distanceFromBottom <= 80 }
   var atExactBottom: Bool { !scrollable || distanceFromBottom <= 10 }
-  /// Prefetch well ahead of the top edge so older messages arrive before scroll momentum hits top.
-  var nearTop: Bool { distanceFromTop <= 640 }
+  var nearTop: Bool { distanceFromTop <= 100 }
+  var awayFromTop: Bool { distanceFromTop >= 260 }
 }
 
 private struct TerminalChatRow: View {

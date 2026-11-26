@@ -15,6 +15,8 @@ final class ConversationModel {
   private(set) var earlier: [Message] = []
   private(set) var moreEarlier: Bool?
   private(set) var loadingEarlier = false
+  private(set) var earlierAnchor: String?
+  private(set) var earlierRevision = 0
   @ObservationIgnored private var earlierPages = 0
   // Once earlier pages show, messages that slide out of the snapshot's window stay on screen, as on the web.
   @ObservationIgnored private var slid: [Message] = []
@@ -182,11 +184,25 @@ final class ConversationModel {
         return
       }
 
+      let anchorCandidates =
+        items.prefix(3).compactMap { item -> String? in
+          if case .message = item { item.id } else { nil }
+        } + items.prefix(3).map(\.id)
+
       earlier = page.messages
       moreEarlier = page.more
 
       if let snapshot { rebuildItems(snapshot) }
+
+      let existingIds = Set(items.map(\.id))
+
+      earlierAnchor = anchorCandidates.first(where: { existingIds.contains($0) })
+      earlierRevision += 1
     }
+  }
+
+  func consumeEarlierAnchor() {
+    earlierAnchor = nil
   }
 
   // Marks the finished reply read once it's on screen. A snapshot's ticket doesn't say whether it's unread,

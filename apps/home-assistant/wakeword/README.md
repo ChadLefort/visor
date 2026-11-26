@@ -70,7 +70,7 @@ Negative spectrograms and L2-ARCTIC bind the model to CC BY-NC 4.0, matching mic
 
 The fastest way to retrain `Hey Visor` with the expanded dataset and 50,000-step GPU schedule is [`train_hey_visor_colab.ipynb`](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb):
 
-1. Open [the Colab notebook](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb) and select **Runtime → Change runtime type → T4 GPU** (or L4 / A100).
+1. Open [the Colab notebook](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb) (or upload `train_hey_visor_colab.ipynb` in Colab) and select **Runtime → Change runtime type → T4 GPU** (or L4 / A100). If cloning while the repository is private, add a read-only `GITHUB_TOKEN` Colab Secret (or copy `apps/home-assistant/wakeword/` to `MyDrive/visor-wakeword/scripts/`).
 2. Run the cells in order. Spectrogram mmaps stay on Colab's fast local `/content` SSD (~70–110 GB peak); the reusable 13 GB dataset download cache (optional), model checkpoints, and exported artifacts sync to Google Drive under `MyDrive/visor-wakeword/`. Expect ~30–60 minutes on a T4 or L4 GPU.
 3. The final cell measures `tensor_arena_size` with TFLite Micro, prints a comparison against the previous baseline, writes an updated `hey_visor.json`, and downloads `hey_visor.tflite`, `hey_visor.json`, and `evaluation.json`. Copy `hey_visor.tflite` and `hey_visor.json` back into `apps/home-assistant/wakeword/`.
 

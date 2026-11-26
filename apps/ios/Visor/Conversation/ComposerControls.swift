@@ -111,12 +111,7 @@ struct ComposerCard<Chips: View>: View {
           icon(.symbol("mic"), "Dictate", tint: Palette.text) { dictation.start(into: $text) }
 
           if working && !canSend {
-            Button("Stop", systemImage: "stop.fill", action: stop)
-              .labelStyle(.iconOnly)
-              .font(.footnote.weight(.bold))
-              .foregroundStyle(Palette.bg)
-              .frame(width: 40, height: 40)
-              .background(Palette.text, in: .circle)
+            StopButton(action: stop)
           } else {
             SendButton(enabled: canSend, action: send)
           }
@@ -193,6 +188,38 @@ struct SendButton: View {
     .disabled(!enabled)
     .sensoryFeedback(.impact(weight: .light), trigger: sent)
     .accessibilityLabel("Send")
+  }
+}
+
+struct StopButton: View {
+  let action: () -> Void
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var spinning = false
+
+  var body: some View {
+    Button(action: action) {
+      Image(systemName: "stop.fill").font(.caption.weight(.bold)).frame(width: 22, height: 26)
+    }
+    .buttonStyle(.glassProminent)
+    .buttonBorderShape(.circle)
+    .tint(Palette.panelLight)
+    .foregroundStyle(Palette.text)
+    .overlay {
+      if reduceMotion {
+        Circle()
+          .stroke(Palette.accent.opacity(0.6), lineWidth: 2)
+          .padding(-2)
+      } else {
+        Circle()
+          .trim(from: 0, to: 0.28)
+          .stroke(Palette.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+          .padding(-2)
+          .rotationEffect(.degrees(spinning ? 360 : 0))
+          .animation(.linear(duration: 0.9).repeatForever(autoreverses: false), value: spinning)
+          .onAppear { spinning = true }
+      }
+    }
+    .accessibilityLabel("Stop")
   }
 }
 

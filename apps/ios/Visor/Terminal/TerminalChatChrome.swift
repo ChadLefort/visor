@@ -9,29 +9,15 @@ struct TerminalChatStatusChips: View {
   @State private var sheet: Sheet?
 
   enum Sheet: String, Identifiable {
-    case context, usage
+    case model, context, usage
 
     var id: String { rawValue }
   }
 
   var body: some View {
     ComposerChips {
-      Menu {
-        ForEach(snapshot.models) { choice in
-          Button {
-            onSelectModel(choice.id)
-          } label: {
-            if isActiveModel(choice) {
-              Label(Self.modelTitle(choice), systemImage: "checkmark")
-            } else {
-              Text(Self.modelTitle(choice))
-            }
-          }
-        }
-
-        if !snapshot.models.isEmpty { Divider() }
-
-        Button("Open /model in terminal", action: onOpenModelPicker)
+      Button {
+        sheet = .model
       } label: {
         HStack(spacing: 6) {
           ProviderMark(provider: snapshot.providerMarkId, size: 13)
@@ -63,9 +49,116 @@ struct TerminalChatStatusChips: View {
     }
     .sheet(item: $sheet) { which in
       switch which {
+      case .model:
+        TerminalModelPickerSheet(
+          snapshot: snapshot, onSelectModel: onSelectModel, onOpenModelPicker: onOpenModelPicker)
       case .context: TerminalContextSheet(snapshot: snapshot, onCompact: onCompact)
       case .usage: UsageSheet(usage: snapshot.providerUsage)
       }
+    }
+  }
+}
+
+private struct TerminalModelPickerSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  let snapshot: TerminalChatSnapshot
+  let onSelectModel: (String) -> Void
+  let onOpenModelPicker: () -> Void
+
+  var body: some View {
+    NavigationStack {
+      List {
+        if groups.isEmpty {
+          Section {
+            Text("No models reported for \(harnessName).").foregroundStyle(Palette.muted)
+          }
+          .listRowBackground(Palette.panel)
+        } else {
+          ForEach(groups, id: \.header) { group in
+            Section {
+              ForEach(group.models) { choice in
+                Button {
+                  onSelectModel(choice.id)
+                  dismiss()
+                } label: {
+                  HStack(spacing: 12) {
+                    ProviderMark(provider: group.providerMark, size: 18)
+                    VStack(alignment: .leading, spacing: 2) {
+                      Text(Self.modelTitle(choice)).foregroundStyle(Palette.text)
+                      if let detail = Self.modelDetail(choice) {
+                        Text(detail).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
+                      }
+                    }
+                    Spacer()
+                    if isActiveModel(choice) {
+                      Image(systemName: "checkmark").foregroundStyle(Palette.accent)
+                    }
+                  }
+                }
+              }
+            } header: {
+              Text(group.header)
+            }
+            .listRowBackground(Palette.panel)
+          }
+        }
+
+        Section {
+          Button {
+            dismiss()
+            onOpenModelPicker()
+          } label: {
+            Label("Open /model in terminal", systemImage: "apple.terminal")
+              .foregroundStyle(Palette.text)
+          }
+        }
+        .listRowBackground(Palette.panel)
+      }
+      .scrollContentBackground(.hidden)
+      .navigationTitle("Model")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+    }
+    .presentationDetents([.medium, .large])
+  }
+
+  private var harnessName: String {
+    snapshot.name.isEmpty ? (snapshot.harness?.capitalized ?? "Agent") : snapshot.name
+  }
+
+  private struct ModelGroup {
+    let header: String
+    let providerMark: String
+    let models: [VisorKit.TerminalChatModel]
+  }
+
+  private var groups: [ModelGroup] {
+    guard !snapshot.models.isEmpty else { return [] }
+
+    let hasProviderPrefix = snapshot.models.contains { $0.id.contains("/") }
+
+    if !hasProviderPrefix {
+      return [ModelGroup(header: harnessName, providerMark: snapshot.providerMarkId, models: snapshot.models)]
+    }
+
+    var order: [String] = []
+    var byProvider: [String: [VisorKit.TerminalChatModel]] = [:]
+
+    for choice in snapshot.models {
+      let provider: String =
+        if let slash = choice.id.firstIndex(of: "/"), slash > choice.id.startIndex {
+          String(choice.id[..<slash])
+        } else {
+          snapshot.providerMarkId
+        }
+
+      if byProvider[provider] == nil { order.append(provider) }
+
+      byProvider[provider, default: []].append(choice)
+    }
+
+    return order.map { provider in
+      ModelGroup(header: provider.capitalized, providerMark: provider, models: byProvider[provider] ?? [])
     }
   }
 
@@ -75,6 +168,12 @@ struct TerminalChatStatusChips: View {
 
   private static func modelTitle(_ choice: VisorKit.TerminalChatModel) -> String {
     choice.label.isEmpty ? choice.id : choice.label
+  }
+
+  private static func modelDetail(_ choice: VisorKit.TerminalChatModel) -> String? {
+    guard !choice.label.isEmpty, choice.label != choice.id else { return nil }
+
+    return choice.id
   }
 }
 

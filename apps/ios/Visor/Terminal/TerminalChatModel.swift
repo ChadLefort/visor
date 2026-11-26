@@ -6,7 +6,7 @@ import VisorKit
 @MainActor
 @Observable
 final class TerminalChatModel {
-  private static let defaultLimit = 120
+  private static let defaultLimit = 100
   private static let maxLimit = 1000
 
   private(set) var snapshot: TerminalChatSnapshot?
@@ -15,8 +15,10 @@ final class TerminalChatModel {
   private(set) var status: StreamStatus = .connecting
   private(set) var limit = defaultLimit
   private(set) var loadingEarlier = false
+  private(set) var earlierAnchor: String?
   private(set) var earlierRevision = 0
 
+  @ObservationIgnored private var pendingAnchorCandidates: [String] = []
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var target: (client: VisorClient, session: String, block: String)?
 
@@ -32,6 +34,8 @@ final class TerminalChatModel {
       error = nil
       limit = Self.defaultLimit
       loadingEarlier = false
+      earlierAnchor = nil
+      pendingAnchorCandidates = []
     } else if stream != nil {
       return
     }
@@ -59,9 +63,14 @@ final class TerminalChatModel {
   func loadEarlier() {
     guard !loadingEarlier, canLoadEarlier else { return }
 
+    pendingAnchorCandidates = Self.anchorCandidates(from: items)
     limit = min(limit + Self.defaultLimit, Self.maxLimit)
     loadingEarlier = true
     connect(keepStatus: true)
+  }
+
+  func consumeEarlierAnchor() {
+    earlierAnchor = nil
   }
 
   func interrupt(host: TerminalHost) {
@@ -113,12 +122,38 @@ final class TerminalChatModel {
 
   private func apply(_ next: TerminalChatSnapshot) {
     let wasLoadingEarlier = loadingEarlier
+    let nextItems = Timeline.items(next.messages, tools: next.tools)
 
     snapshot = next
-    items = Timeline.items(next.messages, tools: next.tools)
+    items = nextItems
     error = nil
     loadingEarlier = false
 
-    if wasLoadingEarlier { earlierRevision += 1 }
+    if wasLoadingEarlier {
+      let existingIds = Set(nextItems.map(\.id))
+
+      earlierAnchor = pendingAnchorCandidates.first(where: { existingIds.contains($0) })
+      earlierRevision += 1
+    } else {
+      earlierAnchor = nil
+    }
+
+    pendingAnchorCandidates = []
+  }
+
+  /// Picks stable item IDs right at the top of the current page. Preferring plain messages avoids
+  /// losing the anchor when a leading tool batch merges with earlier tool calls.
+  private static func anchorCandidates(from items: [TimelineItem]) -> [String] {
+    var candidates: [String] = []
+
+    for item in items.prefix(3) {
+      if case .message = item { candidates.append(item.id) }
+    }
+
+    for item in items.prefix(3) where !candidates.contains(item.id) {
+      candidates.append(item.id)
+    }
+
+    return candidates
   }
 }

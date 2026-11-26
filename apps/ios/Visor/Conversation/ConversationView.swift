@@ -14,6 +14,7 @@ struct ConversationView: View {
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
   @State private var hasScrolledAway = false
+  @State private var armedForEarlier = false
   @State private var commitLinks: CommitLinks
   @State private var openedCommit: GitCommitRef?
 
@@ -48,6 +49,24 @@ struct ConversationView: View {
   var body: some View {
     ScrollViewReader { proxy in
       transcript
+        .onChange(of: model.earlierRevision) { _, _ in
+          let anchor = model.earlierAnchor
+
+          model.consumeEarlierAnchor()
+
+          guard let anchor else { return }
+
+          Task { @MainActor in
+            await Task.yield()
+
+            var transaction = Transaction()
+
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+              proxy.scrollTo(anchor, anchor: .top)
+            }
+          }
+        }
         .safeAreaInset(edge: .bottom) {
           VStack(spacing: 10) {
             if let ticket = model.ticket, ticket.status == .approval, !composerOpen, draft.isEmpty {
@@ -104,9 +123,6 @@ struct ConversationView: View {
             .opacity(model.loadingEarlier ? 1 : 0)
             .frame(maxWidth: .infinity, minHeight: 28)
             .animation(.easeInOut(duration: 0.2), value: model.loadingEarlier)
-            .onAppear {
-              if hasScrolledAway { model.loadEarlier() }
-            }
         }
 
         ForEach(model.items) { item in
@@ -145,8 +161,7 @@ struct ConversationView: View {
     // A new scroll view once the rows replace the ghost: rows coming into the ghost's lazy stack left a
     // transcript a little taller than the screen at the bottom with nothing drawn until it scrolled.
     .id(model.snapshot == nil)
-    .defaultScrollAnchor(.bottom, for: .initialOffset)
-    .defaultScrollAnchor(.bottom, for: .sizeChanges)
+    .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.immediately)
     .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
     .animation(.snappy, value: model.status.trouble == nil)
@@ -160,10 +175,13 @@ struct ConversationView: View {
       atLatest = isNear
       if !isNear { hasScrolledAway = true }
     }
-    .onScrollGeometryChange(for: Bool.self) { geometry in
-      geometry.visibleRect.minY <= 640
-    } action: { _, nearTop in
-      if nearTop && hasScrolledAway && model.hasEarlier && !model.loadingEarlier {
+    .onScrollGeometryChange(for: CGFloat.self) { geometry in
+      geometry.visibleRect.minY
+    } action: { _, topDistance in
+      if topDistance >= 260 {
+        armedForEarlier = true
+      } else if topDistance <= 100 && armedForEarlier && hasScrolledAway && model.hasEarlier && !model.loadingEarlier {
+        armedForEarlier = false
         model.loadEarlier()
       }
     }
