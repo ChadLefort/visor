@@ -176,6 +176,7 @@ const panelAt = (root: string, worktree: string, agents: string[], prompts: stri
 
       return key ?? 'chat-1';
     },
+    complete: async () => 'Update staged changes',
     passes: join(root, 'passes'),
     avatars: createAvatars({
       github: createDemoGithub({}),

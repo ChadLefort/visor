@@ -11,11 +11,26 @@ struct NeedsYouIntent: AppIntent {
   static let allowedExecutionTargets: IntentExecutionTargets = .main
   static let supportedModes: IntentModes = .background
 
-  func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetIntent {
-    let said = try await SiriData.needs().spoken
+  func perform() async throws -> some IntentResult & ReturnsValue<[NeedEntity]> & ProvidesDialog & ShowsSnippetIntent {
+    let needs = try await SiriData.needs()
+    let dashboard = try? await SiriData.dashboard()
+    let entities = needs.rows.map { row in
+      let conversation = row.conversation.map { key in
+        if let ticket = dashboard?.conversation(key) {
+          return ConversationEntity(SearchItems.item(ticket))
+        }
+
+        return ConversationEntity(SearchItems.needConversation(row, key: key))
+      }
+
+      return NeedEntity(row, conversation: conversation)
+    }
+    let said = needs.spoken
 
     return .result(
-      dialog: IntentDialog(full: "\(said.full)", supporting: "\(said.short)"), snippetIntent: NeedsSnippetIntent())
+      value: entities,
+      dialog: IntentDialog(full: "\(said.full)", supporting: "\(said.short)"),
+      snippetIntent: NeedsSnippetIntent())
   }
 }
 
@@ -44,11 +59,17 @@ struct StartChatIntent: AppIntent {
     requestValueDialog: IntentDialog("What should the chat be about?"))
   var topic: String
 
+  nonisolated static var parameterSummary: some ParameterSummary {
+    Summary("Start a Visor chat about \(\.$topic)")
+  }
+
   @MainActor
-  func perform() async throws -> some IntentResult & ProvidesDialog {
+  func perform() async throws -> some IntentResult & ReturnsValue<ConversationEntity> & ProvidesDialog {
     let started = try await SiriData.client().startChat(NewChat(content: topic))
+    let entity = ConversationEntity(SearchItems.started(started))
 
     return .result(
+      value: entity,
       dialog: IntentDialog(
         full: "Started a chat in Visor. It's working on it.", supporting: "\(started.summary)"))
   }
@@ -64,10 +85,15 @@ struct ConversationStatusIntent: AppIntent {
   @Parameter(title: "Conversation", requestValueDialog: IntentDialog("Which one?"))
   var target: ConversationEntity
 
-  func perform() async throws -> some IntentResult & ProvidesDialog & ShowsSnippetView {
-    let ticket = try await SiriData.conversation(target.id)
+  nonisolated static var parameterSummary: some ParameterSummary {
+    Summary("Check status of \(\.$target)")
+  }
 
-    return .result(dialog: "\(ticket.spokenStatus)", view: ConversationSnippet(ticket: ticket))
+  func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog & ShowsSnippetView {
+    let ticket = try await SiriData.conversation(target.id)
+    let status = ticket.spokenStatus
+
+    return .result(value: status, dialog: "\(status)", view: ConversationSnippet(ticket: ticket))
   }
 }
 
@@ -83,20 +109,27 @@ struct ApproveConversationIntent: AppIntent {
   @Parameter(title: "Conversation", requestValueDialog: IntentDialog("Which one should I approve?"))
   var target: ConversationEntity
 
+  nonisolated static var parameterSummary: some ParameterSummary {
+    Summary("Approve \(\.$target) in Visor")
+  }
+
   @MainActor
-  func perform() async throws -> some IntentResult & ProvidesDialog {
+  func perform() async throws -> some IntentResult & ReturnsValue<ConversationEntity?> & ProvidesDialog {
     let name = target.name
 
     guard let action = try await SiriData.needs().approval(for: target.id) else {
       let ticket = try await SiriData.conversation(target.id)
 
-      return .result(dialog: "\(name) has nothing to approve. \(ticket.spokenStatus)")
+      return .result(value: nil, dialog: "\(name) has nothing to approve. \(ticket.spokenStatus)")
     }
 
     try await requestConfirmation(actionName: .continue, dialog: "\(action.label) for \(name)?")
-    try await AppModel.shared.approve(target.id, on: SiriData.client())
+    let client = try SiriData.client()
 
-    return .result(dialog: "Approved. \(name) carries on.")
+    try await AppModel.shared.approve(target.id, on: client)
+    await Surfaces.refresh(on: client)
+
+    return .result(value: target, dialog: "Approved. \(name) carries on.")
   }
 }
 
@@ -105,6 +138,10 @@ struct OpenConversationIntent: OpenIntent {
   static let allowedExecutionTargets: IntentExecutionTargets = .main
 
   @Parameter(title: "Conversation") var target: ConversationEntity
+
+  nonisolated static var parameterSummary: some ParameterSummary {
+    Summary("Open \(\.$target)")
+  }
 
   @MainActor
   func perform() async throws -> some IntentResult {
@@ -120,6 +157,10 @@ struct OpenPullRequestIntent: OpenIntent {
 
   @Parameter(title: "Pull request") var target: PullRequestEntity
 
+  nonisolated static var parameterSummary: some ParameterSummary {
+    Summary("Open \(\.$target)")
+  }
+
   @MainActor
   func perform() async throws -> some IntentResult {
     AppModel.shared.openFound(target.item.link)
@@ -133,6 +174,10 @@ struct OpenTodoIntent: OpenIntent {
   static let allowedExecutionTargets: IntentExecutionTargets = .main
 
   @Parameter(title: "Todo") var target: TodoEntity
+
+  nonisolated static var parameterSummary: some ParameterSummary {
+    Summary("Open \(\.$target)")
+  }
 
   @MainActor
   func perform() async throws -> some IntentResult {

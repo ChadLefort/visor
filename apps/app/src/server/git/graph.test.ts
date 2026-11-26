@@ -248,3 +248,27 @@ test("a focused branch's history takes the leftmost lanes, and the rest fades", 
     ['First', 0, false],
   ]);
 });
+
+test('focusing HEAD works on a detached HEAD, hiding or dimming other branches', async () => {
+  const { path } = await makeRepo();
+
+  gitAt(path, 'switch', '-q', '-c', 'side');
+  await commitIn(path, 'Side work', { 'side.txt': '1\n' });
+  gitAt(path, 'switch', '-q', 'main');
+  await commitIn(path, 'Main work', { 'main.txt': '1\n' });
+  gitAt(path, 'checkout', '-q', '--detach', 'side');
+  await commitIn(path, 'Detached work', { 'detached.txt': '1\n' });
+
+  const hidden = await graphOf(path, { focus: ['HEAD'], others: 'hide' });
+
+  expect(hidden.rows.map((row) => row.subject)).toEqual(['Detached work', 'Side work', 'First']);
+
+  const dimmed = await graphOf(path, { focus: ['HEAD'], others: 'dim' });
+
+  expect(Object.fromEntries(dimmed.rows.map((row) => [row.subject, row.dim]))).toEqual({
+    'Detached work': false,
+    'Main work': true,
+    'Side work': false,
+    First: false,
+  });
+});

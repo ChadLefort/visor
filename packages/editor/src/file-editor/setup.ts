@@ -85,6 +85,12 @@ export const lspFeatures = (extension: Extension) => lspCompartment.reconfigure(
 
 export const copilotFeatures = (extension: Extension) => copilotCompartment.reconfigure(extension);
 
+/** Runs `wake` on any document edit other than a disk reload. */
+export const wakeOnEdit = (wake: () => void) =>
+  EditorView.updateListener.of((update) => {
+    if (update.docChanged && !update.transactions.every((tr) => tr.annotation(fromDisk))) wake();
+  });
+
 // The close button of CodeMirror's dialogs, said as the app says it.
 const dialogPhrases = EditorState.phrases.of({ close: 'Close' });
 

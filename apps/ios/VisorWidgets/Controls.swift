@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import VisorKit
 import WidgetKit
 
 struct TalkToVisorControl: ControlWidget {
@@ -26,14 +27,37 @@ struct AskVisorControl: ControlWidget {
   }
 }
 
+nonisolated struct NeedsCountProvider: ControlValueProvider {
+  var previewValue: Int { 3 }
+
+  func currentValue() async throws -> Int {
+    AppGroup.snapshot.needCount
+  }
+}
+
 struct NeedsYouControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
-    StaticControlConfiguration(kind: "visor.needs") {
+    StaticControlConfiguration(kind: AppGroup.needsControlKind, provider: NeedsCountProvider()) { count in
       ControlWidgetButton(action: OpenNeedsYouIntent()) {
-        Label("Needs you", systemImage: "tray")
+        Label(
+          count == 0 ? "All clear" : "\(count) waiting",
+          systemImage: count == 0 ? "tray" : "tray.full.fill"
+        )
       }
     }
     .displayName("Needs you")
-    .description("Opens what's waiting on you.")
+    .description("Shows how many items wait on you and opens Needs you.")
+  }
+}
+
+struct NewChatControl: ControlWidget {
+  var body: some ControlWidgetConfiguration {
+    StaticControlConfiguration(kind: "visor.new-chat") {
+      ControlWidgetButton(action: OpenNewChatIntent()) {
+        Label("New chat", systemImage: "plus.bubble")
+      }
+    }
+    .displayName("New chat")
+    .description("Opens Visor to start a new chat.")
   }
 }

@@ -17,32 +17,41 @@ type Asking =
   | { kind: 'preview'; action: GitAction; preview: GitPreview }
   | { kind: 'agent'; request: GitActionRequest; message: string };
 
-export const useGitActions = (target: GitTarget) => {
+const runUndo = async (
+  calls: ReturnType<typeof gitCalls>,
+  client: ReturnType<typeof useQueryClient>,
+  target: GitTarget,
+  id: string,
+) => {
+  const result = await calls.undo(id).catch((error: unknown) => {
+    toast.error("Couldn't undo it", { error });
+  });
+
+  if (result?.outcome === 'done') toast.success(result.message);
+  else if (result) toast.error(result.message);
+
+  void refreshGit(client, target);
+};
+
+export const useGitActions = (target: GitTarget, onCommitted?: () => void) => {
   const client = useQueryClient();
   const calls = gitCalls(target);
   const [asking, setAsking] = useState<Asking>();
   const [pending, setPending] = useState(false);
 
-  const undo = async (id: string) => {
-    const result = await calls.undo(id).catch((error: unknown) => {
-      toast.error("Couldn't undo it", { error });
-    });
-
-    if (result?.outcome === 'done') toast.success(result.message);
-    else if (result) toast.error(result.message);
-
-    void refreshGit(client, target);
-  };
-
   const settle = (result: GitActionResult, request: GitActionRequest) => {
     const { undo: entry } = result.outcome === 'done' ? result : {};
 
-    if (result.outcome === 'done')
+    if (result.outcome === 'done') {
+      if (request.action.kind === 'commit') onCommitted?.();
+
       toast.success(
         result.message,
-        entry ? { action: { label: 'Undo', onPress: () => void undo(entry) } } : {},
+        entry
+          ? { action: { label: 'Undo', onPress: () => void runUndo(calls, client, target, entry) } }
+          : {},
       );
-    else if (result.outcome === 'refused' && result.reason === 'agent-running')
+    } else if (result.outcome === 'refused' && result.reason === 'agent-running')
       setAsking({ kind: 'agent', request, message: result.message });
     else if (result.outcome === 'refused' && result.reason === 'changed')
       toast.warning(result.message, { retry: () => void run(request.action) });
@@ -53,13 +62,18 @@ export const useGitActions = (target: GitTarget) => {
     else toast.warning(result.message);
   };
 
-  const act = async (request: GitActionRequest, inPlace = false) => {
+  const act = async (
+    request: GitActionRequest,
+    inPlace = false,
+  ): Promise<GitActionResult | undefined> => {
     setPending(true);
 
     const result = await calls
       .act(request)
       .catch((error: unknown) => {
         toast.error("Couldn't run it", { error });
+
+        return undefined;
       })
       .finally(() => setPending(false));
 
@@ -84,11 +98,14 @@ export const useGitActions = (target: GitTarget) => {
     }
   };
 
-  const run = async (action: GitAction) => {
+  const run = async (action: GitAction): Promise<GitActionResult | undefined> => {
     setAsking(undefined);
 
-    if (DIRECT.has(action.kind)) await act({ action, override: false });
-    else await preview(action);
+    if (DIRECT.has(action.kind)) return act({ action, override: false });
+
+    await preview(action);
+
+    return undefined;
   };
 
   const confirm = async () => {

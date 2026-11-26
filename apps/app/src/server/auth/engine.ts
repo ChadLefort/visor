@@ -1,11 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth';
-import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthEndpoint } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
-import { username } from 'better-auth/plugins';
+import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
+import { username } from 'better-auth/plugins/username';
 
 import type { OwnedStore } from '@/server/database/owned-store';
 import * as schema from '@/server/database/schema';

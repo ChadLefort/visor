@@ -5,7 +5,7 @@ import { pillsByCommit, readRefs } from './refs';
 import { type Git, READ_TIMEOUT_MS, readFilterOverrides } from './run';
 import { CHANGE_KINDS, parseNumstat } from './status';
 
-const PATCH = [
+export const PATCH = [
   '--no-ext-diff',
   '--no-textconv',
   '--no-color',

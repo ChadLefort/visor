@@ -1,86 +1,17 @@
-import { useForm, useSelector } from '@tanstack/react-form';
 import type { GitAction, GitStatus } from '@visor/shared/git';
-import { Button, IconButton, TextArea } from '@visor/ui/controls';
-import { draftForm, onDraftSubmit } from '@visor/ui/form';
-import {
-  ArrowDown,
-  ArrowUp,
-  Ellipsis,
-  GitCommitHorizontal,
-  GitPullRequestArrow,
-  Sparkles,
-  Undo2,
-} from 'lucide-react';
+import { IconButton } from '@visor/ui/controls';
+import { ArrowDown, ArrowUp, Ellipsis, GitPullRequestArrow, Undo2 } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Label,
-  Menu,
-  MenuItem,
-  MenuTrigger,
-  Popover,
-  Separator,
-  Text,
-  TextField,
-} from 'react-aria-components';
+import { Menu, MenuItem, MenuTrigger, Popover, Separator, Text } from 'react-aria-components';
 
 import { branchRemote } from './remotes';
-
-type CommitFormProps = {
-  count: number;
-  run: (action: GitAction) => Promise<unknown>;
-  onDone: () => void;
-};
-
-const CommitForm: FC<CommitFormProps> = ({ count, run, onDone }) => {
-  const form = useForm({
-    ...draftForm({ message: '' }, ({ message }) =>
-      message.trim() ? undefined : 'Write a message.',
-    ),
-    onSubmit: async ({ value }) => {
-      await run({ kind: 'commit', message: value.message.trim() });
-      onDone();
-    },
-  });
-
-  const pending = useSelector(form.store, (state) => state.isSubmitting);
-  const blank = useSelector(form.store, (state) => !state.canSubmit);
-
-  return (
-    <form className="git-commit-form" onSubmit={onDraftSubmit(form)}>
-      <form.Field name="message">
-        {(field) => (
-          <TextField
-            value={field.state.value}
-            onChange={field.handleChange}
-            isDisabled={pending}
-            autoFocus
-          >
-            <Label>
-              Commit {count} staged {count === 1 ? 'file' : 'files'}
-            </Label>
-            <TextArea rows={3} />
-          </TextField>
-        )}
-      </form.Field>
-      <div className="git-commit-actions">
-        <Button className="button button-quiet" onPress={onDone} isDisabled={pending}>
-          Cancel
-        </Button>
-        <Button className="button button-primary" type="submit" isDisabled={blank || pending}>
-          {pending ? 'Committing…' : 'Commit'}
-        </Button>
-      </div>
-    </form>
-  );
-};
 
 type GitMenuProps = {
   status: GitStatus;
   run: (action: GitAction) => Promise<unknown>;
-  onCommit: () => void;
 };
 
-export const GitMenu: FC<GitMenuProps> = ({ status, run, onCommit }) => {
+export const GitMenu: FC<GitMenuProps> = ({ status, run }) => {
   const { branch, upstream, defaultBranch } = status;
   const remote = branchRemote(status);
 
@@ -91,15 +22,6 @@ export const GitMenu: FC<GitMenuProps> = ({ status, run, onCommit }) => {
       </IconButton>
       <Popover className="popover" placement="bottom end">
         <Menu aria-label="Git actions" className="menu">
-          <MenuItem
-            id="commit"
-            textValue="Commit staged files"
-            isDisabled={!status.staged.length}
-            onAction={onCommit}
-          >
-            <GitCommitHorizontal size={16} aria-hidden="true" />
-            <Text slot="label">Commit staged files</Text>
-          </MenuItem>
           <MenuItem
             id="pull"
             textValue="Pull"
@@ -150,37 +72,5 @@ export const GitMenu: FC<GitMenuProps> = ({ status, run, onCommit }) => {
         </Menu>
       </Popover>
     </MenuTrigger>
-  );
-};
-
-type PanelFooterProps = {
-  status: GitStatus;
-  run: (action: GitAction) => Promise<unknown>;
-  onAsk: () => void;
-  committing: boolean;
-  onCommitting: (committing: boolean) => void;
-};
-
-export const PanelFooter: FC<PanelFooterProps> = ({
-  status,
-  run,
-  onAsk,
-  committing,
-  onCommitting,
-}) => {
-  const changed = status.staged.length + status.unstaged.length;
-
-  if (committing)
-    return <CommitForm count={status.staged.length} run={run} onDone={() => onCommitting(false)} />;
-
-  if (!changed || status.operation) return null;
-
-  return (
-    <footer className="git-panel-footer">
-      <Button className="button button-primary" onPress={onAsk}>
-        <Sparkles size={15} aria-hidden="true" />
-        Ask Visor to commit
-      </Button>
-    </footer>
   );
 };

@@ -2,7 +2,10 @@ import { join } from 'node:path';
 
 import type { TextContent, ToolCall, TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { getCurrentSystemPrompt } from '@earendil-works/pi-ai/utils/transcript';
 import type { Stage } from '@visor/shared/types';
+
+import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '@/server/git/commit-message';
 
 import { demoCommentReply } from './comments';
 import { sideChatReply } from './side-chats';
@@ -720,12 +723,28 @@ const stageReply = (scenarios: Scenario[], messages: Message[], start: number) =
   );
 };
 
+const demoCommitMessage = (prompt: string) => {
+  if (prompt.includes('styles/site.css')) return 'Make chamber grid responsive on phones';
+
+  if (prompt.includes('src/banner.ts')) return 'Add accessible greeting banner to home page';
+
+  if (prompt.includes('src/login.ts')) return 'Fall back to home page after login';
+
+  const file = /^ ([^\s|]+)\s+\|/m.exec(prompt)?.[1];
+
+  return file ? `Update ${file}` : 'Update staged changes';
+};
+
 // Answers like an agent that follows each stage's script, so the UI sees real tool calls.
 export const createDemoResponder = (scenarios: Scenario[]) => (transcript: TranscriptContext) => {
   // What was said, without the prompt and tool updates the runtime puts between messages. One can
   // follow the owner's message, like the section a todo linked to the conversation adds.
   const messages = transcript.messages.filter((message) => message.role !== 'system');
   const last = messages.at(-1);
+
+  if (getCurrentSystemPrompt(transcript.messages) === COMMIT_MESSAGE_SYSTEM_PROMPT)
+    return reply(demoCommitMessage(last ? textOf(last) : ''));
+
   const assigned = messages.filter((message) => message.role === 'user').map(textOf);
   const commented = demoCommentReply(last, last ? textOf(last) : '');
 

@@ -4,8 +4,10 @@ import WidgetKit
 
 /// The app group the app shares with its widgets and its share extension, named by each target's
 /// `VisorAppGroup` Info.plist key. The app writes and the others read, so a write that changes
-/// anything redraws the widgets.
-enum AppGroup {
+/// anything redraws the widgets and controls.
+nonisolated enum AppGroup {
+  static let needsControlKind = "visor.needs"
+
   private static var name: String? { Bundle.main.object(forInfoDictionaryKey: "VisorAppGroup") as? String }
 
   private static var defaults: UserDefaults? { name.flatMap(UserDefaults.init(suiteName:)) }
@@ -16,22 +18,45 @@ enum AppGroup {
 
   static var theme: VisorTheme? { read("theme") }
 
-  static func save(_ snapshot: WidgetSnapshot) { write(snapshot, "widgetSnapshot") }
+  static func save(_ snapshot: WidgetSnapshot) {
+    guard write(snapshot, "widgetSnapshot") else { return }
 
-  static func save(_ theme: VisorTheme) { write(theme, "theme") }
+    WidgetCenter.shared.reloadAllTimelines()
+    ControlCenter.shared.reloadControls(ofKind: needsControlKind)
+  }
+
+  /// Stores a snapshot fetched by the widget extension itself without triggering a recursive widget
+  /// timeline reload; still updates the Needs you control if the count changed.
+  static func cacheFromWidget(_ snapshot: WidgetSnapshot) {
+    let previousCount = Self.snapshot.needCount
+
+    guard write(snapshot, "widgetSnapshot") else { return }
+
+    if snapshot.needCount != previousCount {
+      ControlCenter.shared.reloadControls(ofKind: needsControlKind)
+    }
+  }
+
+  static func save(_ theme: VisorTheme) {
+    guard write(theme, "theme") else { return }
+
+    WidgetCenter.shared.reloadAllTimelines()
+  }
 
   private static func read<Value: Decodable>(_ key: String) -> Value? {
     defaults?.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
   }
 
-  private static func write(_ value: some Encodable, _ key: String) {
+  @discardableResult
+  private static func write(_ value: some Encodable, _ key: String) -> Bool {
     let encoder = JSONEncoder()
 
     encoder.outputFormatting = .sortedKeys
 
-    guard let data = try? encoder.encode(value), data != defaults?.data(forKey: key) else { return }
+    guard let data = try? encoder.encode(value), data != defaults?.data(forKey: key) else { return false }
 
     defaults?.set(data, forKey: key)
-    WidgetCenter.shared.reloadAllTimelines()
+
+    return true
   }
 }

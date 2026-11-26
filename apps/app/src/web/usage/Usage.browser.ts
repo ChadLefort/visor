@@ -231,6 +231,48 @@ test.describe('on a phone', () => {
 
     expect(clashes).toEqual([]);
   });
+
+  test('refresh sits inside the headline card without covering its heading or meter', async ({
+    page,
+    openFixture,
+  }) => {
+    await fakeBackend(page, usageBackend({}));
+    await openFixture(new URL('./Usage.fixture.tsx', import.meta.url));
+    await loaded(page);
+
+    const refresh = page.getByRole('button', { name: 'Refresh usage' });
+
+    await expect(refresh).toBeVisible();
+
+    const layout = await page.evaluate(() => {
+      const card = document.querySelector('.usage-tightest')?.getBoundingClientRect();
+      const heading = document.querySelector('.usage-tightest h2')?.getBoundingClientRect();
+      const meter = document.querySelector('.usage-tightest-meter')?.getBoundingClientRect();
+
+      const button = document
+        .querySelector<HTMLButtonElement>('button[aria-label="Refresh usage"]')
+        ?.getBoundingClientRect();
+
+      if (!card || !heading || !meter || !button) throw new Error('Missing headline layout.');
+
+      return {
+        insideCard:
+          button.left >= card.left &&
+          button.right <= card.right &&
+          button.top >= card.top &&
+          button.bottom <= card.bottom,
+        alignedWithHeading:
+          Math.abs(button.top + button.height / 2 - (heading.top + heading.height / 2)) <= 2,
+        aboveMeter: button.bottom <= meter.top + 1,
+      };
+    });
+
+    expect(layout).toEqual({
+      insideCard: true,
+      alignedWithHeading: true,
+      aboveMeter: true,
+    });
+  });
 });
 
 test('with no account signed in, the bones leave and nothing claims a limit', async ({

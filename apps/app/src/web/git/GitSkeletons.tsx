@@ -54,7 +54,21 @@ export const TreeBones: FC<{ rows?: number; label?: string }> = ({
 
 const FooterBones: FC = () => (
   <div className="git-panel-footer">
-    <Bone width={168} height="var(--control-height)" className="bone-box" />
+    <div className="git-commit-box">
+      <div className="git-commit-skeleton-editor">
+        <Bone width="52%" className="bone-text-sm" />
+      </div>
+      <div className="git-commit-toolbar">
+        <div className="git-commit-tools">
+          <Bone width={28} height={28} className="bone-icon" />
+          <Bone width={96} height={28} className="bone-field" />
+        </div>
+        <div className="git-commit-buttons">
+          <Bone width={76} height={28} className="bone-box" />
+          <Bone width={68} height={28} className="bone-box" />
+        </div>
+      </div>
+    </div>
   </div>
 );
 

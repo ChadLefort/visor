@@ -9,6 +9,7 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import { workCheckout } from '@/server/workspaces/diff';
 
 import type { GitAvatars } from './avatars';
+import type { CommitMessageComplete } from './commit-message';
 import type { GitDependencies } from './service';
 import { moveToTrash } from './trash';
 
@@ -25,6 +26,7 @@ type GitSources = {
   };
   chats: { createChat: (input: NewChatInput, owner: OwnerPrincipal) => Promise<{ key: string }> };
   dashboard: () => Promise<Dashboard>;
+  complete: CommitMessageComplete;
 };
 
 const canonical = (path: string) => realpath(path).catch(() => path);
@@ -81,6 +83,7 @@ export const gitDependencies = (
       await sources.chats.createChat({ content: prompt, folder: path, mode: 'folder' }, owner)
     ).key;
   },
+  complete: sources.complete,
   passes,
   trash,
   avatars,

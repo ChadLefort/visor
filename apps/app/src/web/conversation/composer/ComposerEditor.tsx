@@ -164,6 +164,8 @@ export const ComposerEditor: FC<ComposerEditorProps> = (props) => {
   const { value, label, placeholder, isDisabled, menu, vim, mentions, ref, bash } = props;
   const { theme } = useSyntaxTheme();
   const view = useRef<EditorView>(null);
+  const languageKey = bash ? theme : null;
+  const appliedLanguage = useRef<{ view: EditorView; key: typeof languageKey } | null>(null);
 
   const [settings] = useState<EditorSettings>(() => ({
     mentions: new Compartment(),
@@ -200,12 +202,21 @@ export const ComposerEditor: FC<ComposerEditorProps> = (props) => {
   useImperativeHandle(ref, () => fieldFor(() => view.current), []);
 
   useLayoutEffect(() => {
-    view.current?.dispatch({
+    const editor = view.current;
+
+    if (!editor) return;
+
+    const current = appliedLanguage.current?.view === editor ? appliedLanguage.current.key : null;
+
+    if (current === languageKey) return;
+
+    appliedLanguage.current = { view: editor, key: languageKey };
+    editor.dispatch({
       effects: settings.language.reconfigure(
-        bash ? fileSyntax({ language: 'bash', theme }) : composerMarkdown(),
+        languageKey ? fileSyntax({ language: 'bash', theme: languageKey }) : composerMarkdown(),
       ),
     });
-  }, [settings, bash, theme]);
+  }, [settings, languageKey]);
 
   useMentionChips(view, settings, mentions);
 

@@ -32,7 +32,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 - **Outside the Bun workspace.** Imports nothing from Bun and talks to the backend over HTTP only.
 - **Stack.** SwiftUI, Observation, Swift 6 strict concurrency. Avoid third-party packages unless they solve a major need.
-- **Targets.** Main app, `VisorWidgets` (widgets, controls, Live Activity), and `VisorShare` (share extension). `Shared` compiles into all three, excluding intents, activities, `Bars`, `SentinelMark`, and `StatusLook.swift` from `VisorShare`. `VisorKit` holds the HTTP client, wire types, SSE streams, and models.
+- **Targets.** Main app, `VisorWidgets` (interactive widgets, controls, Live Activities), and `VisorShare` (share extension). `Shared` compiles into all three, excluding intents, activities, `Bars`, `SentinelMark`, `StatusLook.swift`, and `WidgetViews.swift` from `VisorShare`. `VisorKit` holds the HTTP client, wire types, SSE streams, `WidgetSnapshot`, and models.
 - **Liquid Glass on controls only.** Use on bars, tab bar, composer, menus, and sheets. Keep content on flat design-system backgrounds; the web app still bans frosted glass.
 - **Target iOS 27.0, not 27.1.** The 27.1 simulator runtime supports only iPhone Duo.
 
@@ -78,6 +78,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - **Execution.** Intents run in the app (`.main`) to access the session and fetch fresh state since Siri may launch before SSE connects. Live Activity and control intents in `Shared` keep `VisorIntents.handler`.
 - **Server authority.** "What needs me" calls `GET /api/needs`, and voice approvals act only on items Needs you offers.
 - **Phrases.** App Shortcut phrases accept only entities or enums (no free text), so Siri prompts for new chat topics.
+- **Shortcuts chaining.** Intents expose `parameterSummary` and `ReturnsValue` results (`NeedEntity`, `ConversationEntity`, status strings), and entities expose read-only `@Property` metadata so downstream Shortcuts actions can inspect or chain them.
 - **Spoken output and index.** `VisorKit/Models/Siri.swift` formats responses (tested in `SiriTests.swift`). `SpotlightIndex` (`Visor/Siri/SpotlightIndex.swift`) tracks the phone's own Visor and clears on sign-out.
 - **Deferred.** On-screen awareness, Siri AI preview tool intents (which disable App Shortcuts), and `.system.searchInApp`.
 
@@ -95,11 +96,11 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - **Single Live Activity.** Shows up to 3 runs plus overflow counts (`activities.ts` and `RunsActivity.of` share selection/ordering) and tracks only the phone's own Visor even while viewing a linked instance.
 - **Chat visibility.** Shows active turns and unread replies (`reply` never leads), dropping once read. Excludes heartbeat, memory, split, archived, and snoozed chats.
 - **Push budget.** Sends updates only on content changes (start and end of a turn). Waiting runs send silent updates because their notification already alerts. Push-to-start launches an activity when none is active unless the owner is at the desktop, viewing the conversation, or on Discord; the app closes duplicates from races.
-- **Visuals.** Dynamic Island is always black, so `SurfaceColors.onBlack` (`Shared/StatusLook.swift`) forces One Dark's light text and muted colors and lifts accent and status hues toward white on light themes so it stays legible. Widgets reload the theme on each draw, and Live Activities cannot run continuous animations.
+- **Visuals.** Dynamic Island is always black, so `SurfaceColors.onBlack` (`Shared/StatusLook.swift`) forces One Dark's light text and muted colors and lifts accent and status hues toward white on light themes so it stays legible. Interactive widgets (`NeedsYouWidget` with Face ID Approve and quick replies/Answer, `WorkingWidget` with stage ring/bar and Stop, `AskVisorWidget`) and Control Center controls (`NeedsYouControl` live count, `NewChatControl`, `TalkToVisorControl`, `AskVisorControl`) reload the theme on each draw; Live Activities cannot run continuous animations.
 
 ## Only a phone can prove
 
-Physical hardware is still required to test voice Siri, share extension memory on large files, signed Keychain groups, echo cancellation and barge-in, Action button background intents, Dynamic Island rate limits, and real linked-instance sign-in.
+Physical hardware is still required to test voice Siri, Face ID prompts from Home Screen widget actions, Control Center live-count refresh, share extension memory on large files, signed Keychain groups, echo cancellation and barge-in, Action button background intents, Dynamic Island rate limits, and real linked-instance sign-in.
 
 Backend route changes follow [testing](testing.md) with colocated Bun tests. Swift checks:
 

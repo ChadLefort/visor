@@ -31,12 +31,14 @@ const restart = () =>
 
 const named = (refs: RefMap, names: readonly string[]) =>
   names.map((name) => {
+    if (name === 'HEAD' && refs.head) return { ref: 'HEAD', target: refs.head };
+
     const found = refs.refs.find((ref) => ref.name === name || ref.ref === name);
 
     if (!found)
       throw new WorkflowControlError('invalid-request', `There's no branch called ${name}.`);
 
-    return found.ref;
+    return { ref: found.ref, target: found.target };
   });
 
 const listOf = (value: string | string[] | undefined) =>
@@ -72,7 +74,7 @@ const scopeTips = async (git: Git, refs: RefMap, { scope, remotes }: Settings) =
 
 // Ref-set flags go before --end-of-options because Git treats everything after it as a ref name.
 const tips = async (git: Git, refs: RefMap, settings: Settings): Promise<Walk> => {
-  const focus = named(refs, listOf(settings.focus));
+  const focus = named(refs, listOf(settings.focus)).map((entry) => entry.ref);
 
   if (focus.length && settings.others === 'hide') return { sets: [], names: focus };
 
@@ -194,11 +196,7 @@ const readCommits = async (git: Git, from: Walk, settings: Settings, offset: num
 };
 
 const focusedTips = (refs: RefMap, settings: Settings) =>
-  settings.others === 'dim'
-    ? named(refs, listOf(settings.focus)).flatMap(
-        (ref) => refs.refs.find((entry) => entry.ref === ref)?.target ?? [],
-      )
-    : [];
+  settings.others === 'dim' ? named(refs, listOf(settings.focus)).map((entry) => entry.target) : [];
 
 const dimmer = (settings: Settings) => {
   const focus = settings.others === 'dim' && listOf(settings.focus).length > 0;

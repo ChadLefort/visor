@@ -66,8 +66,12 @@ struct FolderView: View {
       if mode == .changes {
         GitActionBar {
           Button("Ask Visor to commit", systemImage: "sparkles") { Task { await git.askVisor(.commit, app.client) } }
-            .buttonStyle(.glassProminent)
             .disabled(git.status.value.map { $0.staged.isEmpty && $0.unstaged.isEmpty } ?? true)
+
+          Button("Commit", systemImage: "checkmark.circle") { git.composingCommit = true }
+            .buttonStyle(.glassProminent)
+            .disabled(git.status.value?.staged.isEmpty ?? true)
+            .accessibilityIdentifier("git-commit")
         }
       }
     }

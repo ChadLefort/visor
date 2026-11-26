@@ -5,6 +5,7 @@ import type {
   GitActionRequest,
   GitActionResult,
   GitAsk,
+  GitCommitMessageRequest,
   GitGraphQuery,
   GitOperation,
   GitPreview,
@@ -16,6 +17,7 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 
 import { type AuthorsReader, createAuthorsReader } from './authors';
 import type { GitAvatars } from './avatars';
+import { type CommitMessageComplete, generateCommitMessage } from './commit-message';
 import { confirms, confirmToken } from './confirm';
 import { readCommit, readCommitFile, readFileDiff } from './diffs';
 import { createGraphReader } from './graph';
@@ -39,6 +41,7 @@ export type GitDependencies = {
   checkoutOf: (target: GitTarget) => Promise<GitCheckout>;
   agentsIn: (checkout: string) => Promise<string[]>;
   ask: (checkout: GitCheckout, prompt: string, owner: OwnerPrincipal) => Promise<string>;
+  complete: CommitMessageComplete;
   passes: string;
   trash: (paths: readonly string[]) => Promise<void>;
   avatars: GitAvatars;
@@ -275,22 +278,31 @@ const PROMPTS = {
   },
 };
 
-export const createGit = (dependencies: GitDependencies) => ({
-  ...createReads(dependencies),
-  preview: (target: GitTarget, action: GitAction) => preview(dependencies, target, action),
-  action: (target: GitTarget, request: GitActionRequest) => act(dependencies, target, request),
-  undo: (target: GitTarget, request: { id: string; override: boolean }) =>
-    undo(dependencies, target, request),
-  ask: async (target: GitTarget, asked: GitAsk, owner: OwnerPrincipal) => {
-    const { checkout, context } = await contextOf(dependencies, target);
+export const createGit = (dependencies: GitDependencies) => {
+  const open = opener(dependencies);
 
-    const prompt =
-      asked.intent === 'explain'
-        ? await explaining(context.git, asked.commit)
-        : PROMPTS[asked.intent](context.status.operation);
+  return {
+    ...createReads(dependencies),
+    preview: (target: GitTarget, action: GitAction) => preview(dependencies, target, action),
+    action: (target: GitTarget, request: GitActionRequest) => act(dependencies, target, request),
+    undo: (target: GitTarget, request: { id: string; override: boolean }) =>
+      undo(dependencies, target, request),
+    ask: async (target: GitTarget, asked: GitAsk, owner: OwnerPrincipal) => {
+      const { checkout, context } = await contextOf(dependencies, target);
 
-    return { key: await dependencies.ask(checkout, prompt, owner) };
-  },
-});
+      const prompt =
+        asked.intent === 'explain'
+          ? await explaining(context.git, asked.commit)
+          : PROMPTS[asked.intent](context.status.operation);
+
+      return { key: await dependencies.ask(checkout, prompt, owner) };
+    },
+    commitMessage: async (
+      target: GitTarget,
+      request: GitCommitMessageRequest,
+      signal?: AbortSignal,
+    ) => generateCommitMessage((await open(target)).git, dependencies.complete, request, signal),
+  };
+};
 
 export type GitService = ReturnType<typeof createGit>;

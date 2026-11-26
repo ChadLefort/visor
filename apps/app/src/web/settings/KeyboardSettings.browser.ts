@@ -36,7 +36,7 @@ const THEMES = [
   ['light', 'github-light'],
 ] as const;
 
-// The heading pinned now: the one whose top sits nearest under the bar.
+// The heading pinned now: the one whose top sits flush under the bar.
 const pinned = async (page: Page) => {
   const index = await page.evaluate(() => {
     const bar = document.querySelector('.settings-keyboard .settings-panel-toolbar');
@@ -55,7 +55,7 @@ const pinned = async (page: Page) => {
   return page.locator('.keybind-group h3').nth(index);
 };
 
-// The bar and the pinned heading meet with no gap, so a point just under the bar is the heading.
+// The bar and pinned heading meet with no gap, and the toolbar's opaque veil covers WebKit lag.
 const expectFlush = async (page: Page) => {
   const heading = await pinned(page);
   const bar = page.locator('.settings-keyboard .settings-panel-toolbar');
@@ -63,19 +63,17 @@ const expectFlush = async (page: Page) => {
 
   if (!barBox || !headingBox) throw new Error('The bar or heading has no box.');
 
-  // It tucks a pixel under the bar, so no rounding can open a strip between them.
-  expect(headingBox.y - (barBox.y + barBox.height)).toBeGreaterThanOrEqual(-1.5);
-  expect(headingBox.y - (barBox.y + barBox.height)).toBeLessThanOrEqual(0.5);
+  const barBottom = barBox.y + barBox.height;
+
+  expect(headingBox.y - barBottom).toBeGreaterThanOrEqual(-1.5);
+  expect(headingBox.y - barBottom).toBeLessThanOrEqual(0.5);
   expect(
     await page.evaluate(
       ([x, y]) => document.elementFromPoint(x, y)?.closest('h3, .keybind-row')?.tagName,
-      [barBox.x + barBox.width / 2, barBox.y + barBox.height + 1],
+      [barBox.x + barBox.width / 2, barBottom + 1],
     ),
   ).toBe('H3');
-  // The card's color reaches up from it over the bottom padding of the row above.
-  expect(await heading.evaluate((element) => getComputedStyle(element, '::before').height)).toBe(
-    '4px',
-  );
+  expect(await bar.evaluate((element) => getComputedStyle(element, '::after').height)).toBe('6px');
 
   return { heading, bar: barBox, headingBox };
 };
@@ -143,7 +141,7 @@ for (const [name, width, height] of [
       flushed = await expectFlush(page);
     }).toPass();
 
-    const { bar, headingBox } = flushed;
+    const { headingBox } = flushed;
 
     // Scrolled past a row, Shift+Tab back to it lands it under the pinned heading, not behind it.
     const next = page.locator('.keybind-row').nth(31).locator('button').first();
@@ -155,7 +153,7 @@ for (const [name, width, height] of [
 
     const rowBox = await page.locator('.keybind-row').nth(30).boundingBox();
 
-    expect(rowBox?.y).toBeGreaterThanOrEqual(bar.y + bar.height + headingBox.height - 1);
+    expect(rowBox?.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height - 1);
 
     // With Vim on, k up from the top row brings the row above out from under the heading, and
     // Ctrl+K reaches the bar. A phone's rows take neither yet, with or without the pinned bar.
@@ -176,7 +174,7 @@ for (const [name, width, height] of [
 
     const above = await page.locator('.keybind-row').nth(30).boundingBox();
 
-    expect(above?.y).toBeGreaterThanOrEqual(bar.y + bar.height + headingBox.height - 1);
+    expect(above?.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height - 1);
     await page.keyboard.press('Control+k');
     await expect(page.locator('.settings-panel-toolbar :focus')).toHaveCount(1);
   });

@@ -37,6 +37,7 @@ struct StageRing: View {
   var track: Color = SurfaceColors.onBlack.track
   var number: Int?
   var symbol: String?
+  var textColor: Color = SurfaceColors.onBlack.text
   var lineWidth: CGFloat = 3
 
   var body: some View {
@@ -47,12 +48,10 @@ struct StageRing: View {
         .rotationEffect(.degrees(-90))
 
       if let number {
-        Text("\(number)").font(.system(size: 9, weight: .semibold, design: .monospaced)).foregroundStyle(
-          SurfaceColors.onBlack.text
-        )
-        .minimumScaleFactor(0.6)
+        Text("\(number)").font(.system(size: 9, weight: .semibold, design: .monospaced)).foregroundStyle(textColor)
+          .minimumScaleFactor(0.6)
       } else if let symbol {
-        Image(systemName: symbol).font(.system(size: 8, weight: .semibold)).foregroundStyle(SurfaceColors.onBlack.text)
+        Image(systemName: symbol).font(.system(size: 8, weight: .semibold)).foregroundStyle(textColor)
       }
     }
     .padding(lineWidth / 2)

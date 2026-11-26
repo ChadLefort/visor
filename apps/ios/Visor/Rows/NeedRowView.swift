@@ -51,31 +51,7 @@ struct NeedIcon: View {
   let kind: NeedKind
 
   var body: some View {
-    Image(systemName: symbol).font(.system(size: 15, weight: .medium)).foregroundStyle(color).frame(
-      width: 20, height: 20)
-  }
-
-  private var symbol: String {
-    switch kind {
-    case .approval: "checkmark.shield"
-    case .blocked: "exclamationmark.circle"
-    case .question: "questionmark.bubble"
-    case .event: "calendar"
-    case .todo: "checkmark.square"
-    case .review: "eye"
-    case .completed: "checkmark"
-    case .other: "info.circle"
-    }
-  }
-
-  private var color: Color {
-    switch kind {
-    case .approval, .question: Palette.yellow
-    case .blocked: Palette.red
-    case .event, .review: Palette.blue
-    case .todo: Palette.accent
-    case .completed: Palette.teal
-    case .other: Palette.muted
-    }
+    Image(systemName: kind.symbol).font(.system(size: 15, weight: .medium))
+      .foregroundStyle(SurfaceColors.theme(kind.role)).frame(width: 20, height: 20)
   }
 }

@@ -1,21 +1,15 @@
-import type { Provider, ProviderAuthInteraction } from '@earendil-works/pi-ai';
+import type { Model, Provider } from '@earendil-works/pi-ai';
 import { getLogger } from '@logtape/logtape';
+import type { AntigravityConnectionOptions } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
 import {
-  AntigravityAcpConnection,
-  type AntigravityConnectionOptions,
-} from 'pi-antigravity-acp-provider/src/acp/connection.ts';
-import {
-  KEYCHAIN_ACCOUNT,
-  KEYCHAIN_SERVICE,
-} from 'pi-antigravity-acp-provider/src/acp/credential-storage.ts';
-import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
-import { ensureAntigravityAcpReady } from 'pi-antigravity-acp-provider/src/acp/setup.ts';
-import { modelForAcpStream, resolveAcpModelId } from 'pi-antigravity-acp-provider/src/models.ts';
-import { createAntigravityProvider as createPackageProvider } from 'pi-antigravity-acp-provider/src/provider.ts';
-import { AntigravityRuntime } from 'pi-antigravity-acp-provider/src/runtime.ts';
+  FALLBACK_MODELS,
+  modelForAcpStream,
+  PROVIDER_ID,
+  resolveAcpModelId,
+  restoreModels,
+} from 'pi-antigravity-acp-provider/src/models.ts';
 
 import { relayRequest } from './relay';
-import { ensureWorkFolder, WORK_FOLDER } from './turn';
 
 const logger = getLogger(['visor', 'antigravity']);
 
@@ -34,72 +28,144 @@ const agentEnvironment = (env: NodeJS.ProcessEnv = process.env) => ({
   NODE: process.execPath,
 });
 
-export const connectAntigravity = (options: AntigravityConnectionOptions) =>
-  new AntigravityAcpConnection({ ...options, env: agentEnvironment(options.env ?? process.env) });
+const createBackend = async () => {
+  // Manual OAuth prints Google's link so headless/remote backends work when no local browser opens.
+  process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
 
-// agy writes files into a session's folder, so metadata calls use a dedicated scratch folder.
-class WorkFolderConnection extends AntigravityAcpConnection {
-  override newSession(...[, ...rest]: Parameters<AntigravityAcpConnection['newSession']>) {
-    return super.newSession(WORK_FOLDER, ...rest);
+  const [
+    { AntigravityAcpConnection },
+    { KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE },
+    { AntigravityAcpError },
+    { AcpSessionStore },
+    { ensureAntigravityAcpReady },
+    { createAntigravityProvider: createPackageProvider },
+    { AntigravityRuntime, MANAGED_AUTH_MARKER },
+    { ensureWorkFolder, WORK_FOLDER },
+  ] = await Promise.all([
+    import('pi-antigravity-acp-provider/src/acp/connection.ts'),
+    import('pi-antigravity-acp-provider/src/acp/credential-storage.ts'),
+    import('pi-antigravity-acp-provider/src/acp/errors.ts'),
+    import('pi-antigravity-acp-provider/src/acp/session-store.ts'),
+    import('pi-antigravity-acp-provider/src/acp/setup.ts'),
+    import('pi-antigravity-acp-provider/src/provider.ts'),
+    import('pi-antigravity-acp-provider/src/runtime.ts'),
+    import('./turn'),
+  ]);
+
+  // agy writes files into a session's folder, so metadata calls use a dedicated scratch folder.
+  class WorkFolderConnection extends AntigravityAcpConnection {
+    override newSession(
+      ...[, ...rest]: Parameters<typeof AntigravityAcpConnection.prototype.newSession>
+    ) {
+      return super.newSession(WORK_FOLDER, ...rest);
+    }
   }
-}
 
-const connectInWorkFolder = (options: AntigravityConnectionOptions) => {
-  ensureWorkFolder();
+  const connect = (options: AntigravityConnectionOptions) =>
+    new AntigravityAcpConnection({ ...options, env: agentEnvironment(options.env ?? process.env) });
 
-  return new WorkFolderConnection({
-    ...options,
-    env: { NODE: process.execPath, ...(options.env ?? process.env) },
-  });
+  const connectInWorkFolder = (options: AntigravityConnectionOptions) => {
+    ensureWorkFolder();
+
+    return new WorkFolderConnection({
+      ...options,
+      env: { NODE: process.execPath, ...(options.env ?? process.env) },
+    });
+  };
+
+  const sessions = new AcpSessionStore();
+
+  // Custom connect disables the package's auto-install, so login and refreshModels call ensureAntigravityAcpReady.
+  const { provider, runtime } = createPackageProvider(
+    new AntigravityRuntime(connectInWorkFolder, 'default', sessions),
+  );
+
+  const { oauth } = provider.auth;
+
+  if (!oauth) throw new Error('The Antigravity provider no longer signs in by account.');
+
+  return {
+    provider,
+    oauth,
+    runtime,
+    sessions,
+    connect,
+    ensureReady: ensureAntigravityAcpReady,
+    keychain: { service: KEYCHAIN_SERVICE, account: KEYCHAIN_ACCOUNT },
+    managedAuthMarker: MANAGED_AUTH_MARKER,
+    isAuthError: (error: unknown) => error instanceof AntigravityAcpError && error.code === 'auth',
+  };
 };
 
-// Manual OAuth prints Google's link so headless/remote backends work when no local browser opens.
-process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
+let backend: ReturnType<typeof createBackend> | undefined;
 
-export const antigravitySessions = new AcpSessionStore();
+export const loadAntigravityBackend = () =>
+  (backend ??= createBackend().catch((error: unknown) => {
+    backend = undefined;
+    throw error;
+  }));
 
-// Custom connect disables the package's auto-install, so login and refreshModels call ensureAntigravityAcpReady.
-const { provider, runtime } = createPackageProvider(
-  new AntigravityRuntime(connectInWorkFolder, 'default', antigravitySessions),
-);
-
-export const antigravityRuntime = runtime;
-
-const installed = (interaction: ProviderAuthInteraction) =>
-  ensureAntigravityAcpReady((message) => interaction.notify({ type: 'progress', message }));
-
-const { oauth, apiKey: _apiKey, ...auth } = provider.auth;
-
-if (!oauth) throw new Error('The Antigravity provider no longer signs in by account.');
+let models: readonly Model<'antigravity-acp'>[] = [...FALLBACK_MODELS];
 
 const relay = relayRequest((model, options) =>
-  resolveAcpModelId(modelForAcpStream(model, provider.getModels()), options?.reasoning),
+  resolveAcpModelId(modelForAcpStream(model, models), options?.reasoning),
 );
 
 export const antigravityProvider: Provider<'antigravity-acp'> = {
-  ...provider,
+  id: PROVIDER_ID,
+  name: 'Google Antigravity (ACP)',
   // Personal Google sign-ins are restricted to Gemini models even if the server lists others.
-  getModels: () => provider.getModels().filter(({ id }) => id.startsWith('gemini-')),
+  getModels: () => models.filter(({ id }) => id.startsWith('gemini-')),
   auth: {
-    ...auth,
     oauth: {
-      ...oauth,
+      name: 'Google Antigravity (ACP)',
+      loginLabel: 'Sign in with Google',
       login: async (interaction, options) => {
-        await installed(interaction);
+        const { ensureReady, oauth } = await loadAntigravityBackend();
+
+        await ensureReady((message) => interaction.notify({ type: 'progress', message }));
 
         return oauth.login(interaction, options);
       },
+      refresh: async (credential) => credential,
+      toAuth: async (credential) => (await loadAntigravityBackend()).oauth.toAuth(credential),
     },
   },
   stream: relay,
   streamSimple: relay,
   refreshModels: async (context) => {
-    if (context.allowNetwork && context.credential)
-      await ensureAntigravityAcpReady().catch((error: unknown) => {
+    if (!context.allowNetwork) {
+      const restored = restoreModels(context.stored?.models ?? []);
+
+      if (restored.length === 0) return;
+
+      await context.publish({
+        update: () => {
+          models = restored;
+        },
+      });
+
+      return;
+    }
+
+    const { ensureReady, provider } = await loadAntigravityBackend();
+
+    if (context.credential)
+      await ensureReady().catch((error: unknown) => {
         logger.warn("The Antigravity server couldn't be updated: {error}", { error });
       });
 
-    return provider.refreshModels?.(context);
+    await provider.refreshModels?.({
+      ...context,
+      publish: (publication) =>
+        context.publish({
+          ...publication,
+          update: () => {
+            publication.update?.();
+            models = provider.getModels();
+          },
+        }),
+    });
   },
 };
 
@@ -107,12 +173,14 @@ const KEYCHAIN_TOOL = '/usr/bin/security';
 
 // The agy server leaves its macOS Keychain entry behind on logout.
 export const signOutAntigravity = async () => {
+  const { runtime, keychain } = await loadAntigravityBackend();
+
   await runtime.logout();
 
   if (process.platform !== 'darwin') return;
 
   await Bun.spawn(
-    [KEYCHAIN_TOOL, 'delete-generic-password', '-s', KEYCHAIN_SERVICE, '-a', KEYCHAIN_ACCOUNT],
+    [KEYCHAIN_TOOL, 'delete-generic-password', '-s', keychain.service, '-a', keychain.account],
     { stdio: ['ignore', 'ignore', 'ignore'], timeout: 10_000 },
   ).exited;
 };

@@ -823,6 +823,61 @@ test('a pull request detail orders the conversation and leaves out empty reviews
   ]);
 });
 
+test('deleted or missing comment and review authors fall back to ghost without an avatar', async () => {
+  const response = pullDetail();
+  const pullRequest = response.data.repository.pullRequest;
+
+  pullRequest.comments = {
+    nodes: [
+      {
+        author: null as unknown as { login: string; avatarUrl: string },
+        authorAssociation: 'NONE',
+        body: 'From a deleted account',
+        createdAt: '2026-10-20T12:00:00Z',
+      },
+    ],
+  };
+  pullRequest.reviews = {
+    nodes: [
+      {
+        author: { login: '' },
+        body: 'Needs a pass',
+        state: 'CHANGES_REQUESTED',
+        submittedAt: '2026-10-20T13:00:00Z',
+      },
+    ],
+  };
+  Object.assign(pullRequest.reviewThreads.nodes[0], {
+    comments: {
+      nodes: [{ author: null, body: 'Inline note', createdAt: '2026-10-20T12:30:00Z' }],
+    },
+  });
+
+  const { panel } = fake(() => response);
+  const detail = await panel.readPull('example/site', 4);
+
+  expect(detail.comments).toEqual([
+    {
+      author: 'ghost',
+      body: 'From a deleted account',
+      createdAt: '2026-10-20T12:00:00Z',
+    },
+    {
+      author: 'ghost',
+      body: 'Needs a pass',
+      createdAt: '2026-10-20T13:00:00Z',
+      review: 'changes',
+    },
+  ]);
+  expect(detail.threads[0]?.comments).toEqual([
+    {
+      author: 'ghost',
+      body: 'Inline note',
+      createdAt: '2026-10-20T12:30:00Z',
+    },
+  ]);
+});
+
 test('a merged pull request says when, who merged it and the merge commit', async () => {
   const merged = pullDetail();
 

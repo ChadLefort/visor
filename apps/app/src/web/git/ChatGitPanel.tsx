@@ -72,6 +72,8 @@ type ChatGitPanelProps = {
   onTab: (tab: GitPanelTab) => void;
   onOpen: (view: ChatGitView) => void;
   showing?: ChatGitView;
+  draft?: string;
+  onDraft?: (draft: string) => void;
 };
 
 const forChat = ({ ticketKey, scope, onScope, onOpen, showing }: ChatGitPanelProps) => ({
@@ -95,5 +97,11 @@ export const ChatGitPanel: FC<ChatGitPanelProps> = (props) => (
 );
 
 export const ChatGitTab: FC<ChatGitPanelProps> = (props) => (
-  <GitTab {...forChat(props)} tab={props.tab} onTab={props.onTab} />
+  <GitTab
+    {...forChat(props)}
+    tab={props.tab}
+    onTab={props.onTab}
+    draft={props.draft}
+    onDraft={props.onDraft}
+  />
 );

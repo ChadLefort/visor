@@ -10,6 +10,8 @@ protocol VisorIntentHandler {
   func ask() async throws
   func stop(_ key: String) async throws
   func approve(_ key: String) async throws
+  func approveFromWidget(_ key: String) async throws
+  func replyFromWidget(_ key: String, answer: String) async throws
 }
 
 @MainActor
@@ -59,7 +61,17 @@ struct OpenNeedsYouIntent: AppIntent {
   }
 }
 
-/// Stops the running item from its Live Activity, in the app's process, signed in.
+/// Opens Home's composer for a new chat.
+struct OpenNewChatIntent: AppIntent {
+  static let title: LocalizedStringResource = "New Visor Chat"
+  static let description: IntentDescription? = IntentDescription("Opens Visor to start a new chat.")
+
+  func perform() async throws -> some IntentResult & OpensIntent {
+    .result(opensIntent: OpenURLIntent(DeepLink.newChat.url))
+  }
+}
+
+/// Stops the running item from its Live Activity or widget, in the app's process, signed in.
 struct StopRunIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Stop"
   static let isDiscoverable = false
@@ -99,6 +111,54 @@ struct ApproveIntent: LiveActivityIntent {
   @MainActor
   func perform() async throws -> some IntentResult {
     try await VisorIntents.handler?.approve(key)
+
+    return .result()
+  }
+}
+
+/// Approves a stage from an interactive widget after confirming with Face ID or passcode.
+struct ApproveFromWidgetIntent: AppIntent {
+  static let title: LocalizedStringResource = "Approve"
+  static let isDiscoverable = false
+  static let allowedExecutionTargets: IntentExecutionTargets = .main
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
+
+  @Parameter(title: "Conversation") var key: String
+
+  init() {}
+
+  init(key: String) {
+    self.key = key
+  }
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    try await VisorIntents.handler?.approveFromWidget(key)
+
+    return .result()
+  }
+}
+
+/// Sends a Needs you quick reply from an interactive widget.
+struct ReplyFromWidgetIntent: AppIntent {
+  static let title: LocalizedStringResource = "Reply"
+  static let isDiscoverable = false
+  static let allowedExecutionTargets: IntentExecutionTargets = .main
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
+
+  @Parameter(title: "Conversation") var key: String
+  @Parameter(title: "Answer") var answer: String
+
+  init() {}
+
+  init(key: String, answer: String) {
+    self.key = key
+    self.answer = answer
+  }
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    try await VisorIntents.handler?.replyFromWidget(key, answer: answer)
 
     return .result()
   }

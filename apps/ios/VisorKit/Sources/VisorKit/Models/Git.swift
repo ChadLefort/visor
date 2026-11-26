@@ -409,7 +409,7 @@ public enum CommitMentions {
 
 struct GitContract: Decodable, Sendable {
   struct Routes: Decodable, Sendable {
-    let status, graph, refs, authors, preview, action, undo, ask, resolve: Route
+    let status, graph, refs, authors, preview, action, undo, ask, commitMessage, resolve: Route
   }
 
   struct Route: Decodable, Sendable {
@@ -481,6 +481,12 @@ extension VisorClient {
     try await git(\.ask, target, body: GitAskBody(intent: intent, commit: commit))
   }
 
+  public func gitCommitMessage(
+    _ target: GitTarget, model: ModelReference? = nil
+  ) async throws -> GitCommitMessage {
+    try await git(\.commitMessage, target, body: GitCommitMessageRequest(model: model))
+  }
+
   public func gitResolve(_ target: GitTarget, _ hashes: [String]) async throws -> GitResolved {
     nonisolated struct Body: Encodable { let hashes: [String] }
 
@@ -495,4 +501,29 @@ public enum GitAskIntent: String, Encodable, Sendable {
 public struct GitAskBody: Encodable, Sendable, Equatable {
   public let intent: GitAskIntent
   public let commit: String?
+}
+
+public struct GitCommitMessageRequest: Codable, Equatable, Sendable {
+  public let provider: String?
+  public let modelId: String?
+
+  public init(provider: String? = nil, modelId: String? = nil) {
+    self.provider = provider
+    self.modelId = modelId
+  }
+
+  public init(model: ModelReference?) {
+    provider = model?.provider
+    modelId = model?.modelId
+  }
+}
+
+public struct GitCommitMessage: Codable, Equatable, Sendable {
+  public let message: String
+  public let truncated: Bool
+
+  public init(message: String, truncated: Bool) {
+    self.message = message
+    self.truncated = truncated
+  }
 }

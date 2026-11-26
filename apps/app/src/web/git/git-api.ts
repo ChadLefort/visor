@@ -6,11 +6,12 @@ import {
   type GitActionRequest,
   type GitAsk,
   type GitAuthorsPage,
+  type GitCommitMessageRequest,
   type GitGraphQuery,
   type GitRefsPage,
   type GitTarget,
 } from '@visor/shared/git';
-import { ApiError, post, request } from '@visor/ui/api';
+import { ApiError, request } from '@visor/ui/api';
 import type * as z from 'zod/mini';
 
 type Query = Record<string, string | number | boolean | readonly string[] | undefined>;
@@ -35,8 +36,12 @@ const address = (path: string, target: GitTarget, query: Query = {}) => {
 const read = <T>(route: Route<T>, target: GitTarget, query?: Query, signal?: AbortSignal) =>
   request(address(route.path, target, query), route.answer, { signal });
 
-const send = <T>(route: Route<T>, target: GitTarget, body: unknown) =>
-  post(address(route.path, target), route.answer, body);
+const send = <T>(route: Route<T>, target: GitTarget, body: unknown, signal?: AbortSignal) =>
+  request(address(route.path, target), route.answer, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    signal,
+  });
 
 const gitKey = (target: GitTarget) =>
   ['git', 'key' in target ? `key:${target.key}` : `folder:${target.folder}`] as const;
@@ -117,6 +122,8 @@ export const gitCalls = (target: GitTarget) => ({
   act: (body: GitActionRequest) => send(GIT_ROUTES.action, target, body),
   undo: (id: string) => send(GIT_ROUTES.undo, target, { id, override: false }),
   ask: (asked: GitAsk) => send(GIT_ROUTES.ask, target, asked),
+  commitMessage: (body: GitCommitMessageRequest = {}, signal?: AbortSignal) =>
+    send(GIT_ROUTES.commitMessage, target, body, signal),
 });
 
 export const refreshGit = (client: QueryClient, target: GitTarget) =>

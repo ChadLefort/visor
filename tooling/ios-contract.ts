@@ -56,6 +56,7 @@ import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES } from '@visor/shared/jira-boards';
 import { JIRA_KEY } from '@visor/shared/jira-panel';
 import { MAX_LINKS, MAX_WEB_URL } from '@visor/shared/links';
+import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import { USAGE_LEVELS } from '@visor/shared/models/provider-usage';
 import {
   NEED_ACTIONS,
@@ -180,6 +181,8 @@ const limits = () => ({
   homeAssistantToken: MIN_HOME_ASSISTANT_TOKEN,
   highlight: MAX_HIGHLIGHT_LENGTH,
   githubImage: MAX_GITHUB_IMAGE_URL,
+  modelProvider: MAX_PROVIDER_LENGTH,
+  modelId: MAX_MODEL_ID_LENGTH,
   attachments: {
     images: MAX_IMAGES,
     imageLength: MAX_IMAGE_LENGTH,

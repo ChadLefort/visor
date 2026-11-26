@@ -143,6 +143,7 @@ final class AppModel {
   func signOut(reason: String? = nil) {
     signedOutReason = reason
     SavedSession.forget()
+    AppGroup.save(.empty)
     // A linked Visor being looked at, and the sign-ins to the others, belong to who's signing out.
     viewing = nil
     UserDefaults.standard.removeObject(forKey: AppPreferences.shownInstance)

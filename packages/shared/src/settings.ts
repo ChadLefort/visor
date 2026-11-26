@@ -11,7 +11,7 @@ import {
   MAX_INSTANCES,
 } from './instances';
 import { DEFAULT_JIRA_BOARD, JiraBoardSchema, JiraProjectKeySchema } from './jira-panel';
-import { identifier } from './models/model-preferences';
+import { identifier, ModelReferenceSchema } from './models/model-preferences';
 import { isLoopbackHost, PortSchema, SettingsPortRangeSchema } from './network';
 import { ThinkingLevelSchema } from './types';
 import { RailEntrySchema, ViewIdSchema, VIEWS } from './views';
@@ -148,6 +148,8 @@ export const SETTINGS = {
   fastMode: { schema: z.optional(z.boolean()), restart: 'live' },
   /** How long a conversation's prompt stays cached between turns; unset keeps it an hour. */
   promptCache: { schema: z.optional(z.enum(PROMPT_CACHES)), restart: 'live' },
+  /** The model that writes Git commit messages; unset uses Visor's default model. */
+  gitCommitModel: { schema: z.optional(ModelReferenceSchema), restart: 'live' },
   /** False on a fresh install until its owner finishes setup; profiles from before setup leave it unset. */
   setupComplete: { schema: z.optional(z.boolean()), restart: 'live' },
   /** Set while the owner reruns setup from Settings, which keeps their choice about model work. */

@@ -186,7 +186,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     return !inBackground && ticket.runOf == nil && !ticket.isArchived && !snoozed
   }
 
-  private static func run(_ ticket: Ticket, startedAt: TimeInterval) -> Run {
+  static func run(_ ticket: Ticket, startedAt: TimeInterval) -> Run {
     if ticket.isChat {
       return Run(
         key: ticket.key, title: clip(ticket.summary, limits.title), stage: clip(ticket.activityLine, limits.stage),

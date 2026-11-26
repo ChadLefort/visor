@@ -31,6 +31,7 @@ type Session = {
   startedAt: number;
   reading: AbortController;
   check: ReturnType<typeof createMessageAdapter>;
+  idle?: ReturnType<typeof setTimeout>;
 };
 
 // A server holds the project's types in memory, around 800 MB on a repo of about 1,300 files, and
@@ -52,6 +53,9 @@ const laneOf = ({ provider, light }: LanguageServer): Lane =>
 
 // One that ignores being asked to stop would keep all of that memory.
 const KILL_AFTER_MS = 3_000;
+
+// Open panes left untouched stop holding the server's memory; editing or focusing starts it again.
+const OPEN_IDLE_MS = 10 * 60_000;
 
 const start = (folder: string, server: LanguageServer, listener: Listener): Session => ({
   folder,
@@ -79,7 +83,34 @@ const stop = ({ process }: Session) => {
 
 const crashKey = (folder: string, { command }: LanguageServer) => [folder, ...command].join('\0');
 
-export const createLspSessions = (limit = MAX_SESSIONS) => {
+const evictedFor = (
+  sessions: ReadonlyMap<string, Session>,
+  starting: LanguageServer,
+  limits: Record<Lane, number>,
+) => {
+  const lane = laneOf(starting);
+
+  const same = [...sessions]
+    .filter(([, { server }]) => laneOf(server) === lane)
+    .sort(([, a], [, b]) => a.startedAt - b.startedAt);
+
+  return same.slice(0, Math.max(0, same.length - limits[lane] + 1)).map(([id]) => id);
+};
+
+const pipeSession = (session: Session) =>
+  Promise.race([
+    session.process.stdout
+      .pipeTo(
+        new WritableStream({
+          write: createFrameReader((text) => session.listener.message(text)),
+        }),
+        { signal: session.reading.signal },
+      )
+      .catch(() => {}),
+    session.process.exited,
+  ]);
+
+export const createLspSessions = (limit = MAX_SESSIONS, idleMs = OPEN_IDLE_MS) => {
   const sessions = new Map<string, Session>();
   const crashes = createCrashGuard();
 
@@ -94,33 +125,21 @@ export const createLspSessions = (limit = MAX_SESSIONS) => {
 
     if (!session) return;
 
+    clearTimeout(session.idle);
     sessions.delete(id);
     session.reading.abort();
     stop(session);
     session.listener.ended(exited);
   };
 
-  const makeRoom = (starting: LanguageServer) => {
-    const lane = laneOf(starting);
-
-    const same = [...sessions]
-      .filter(([, { server }]) => laneOf(server) === lane)
-      .sort(([, a], [, b]) => a.startedAt - b.startedAt);
-
-    const allowed = limits[lane];
-
-    for (const [id] of same.slice(0, Math.max(0, same.length - allowed + 1))) end(id);
+  const touch = (id: string, session: Session) => {
+    clearTimeout(session.idle);
+    session.idle = setTimeout(() => end(id, false), idleMs);
+    session.idle.unref();
   };
 
   const watch = async (id: string, session: Session) => {
-    const read = createFrameReader((text) => session.listener.message(text));
-
-    await Promise.race([
-      session.process.stdout
-        .pipeTo(new WritableStream({ write: read }), { signal: session.reading.signal })
-        .catch(() => {}),
-      session.process.exited,
-    ]);
+    await pipeSession(session);
 
     if (!sessions.has(id)) return;
 
@@ -130,12 +149,13 @@ export const createLspSessions = (limit = MAX_SESSIONS) => {
 
   return {
     open: (folder: string, server: LanguageServer, listener: Listener) => {
-      makeRoom(server);
+      for (const id of evictedFor(sessions, server, limits)) end(id);
 
       const id = randomUUID();
       const session = start(folder, server, listener);
 
       sessions.set(id, session);
+      touch(id, session);
       void watch(id, session);
 
       return id;
@@ -147,6 +167,8 @@ export const createLspSessions = (limit = MAX_SESSIONS) => {
       const session = sessions.get(id);
 
       if (!session) return false;
+
+      touch(id, session);
 
       try {
         session.process.stdin.write(frame(text));

@@ -107,6 +107,7 @@
 				VisorActivity.swift,
 				VisorIntents.swift,
 				VoiceActivity.swift,
+				WidgetViews.swift,
 			);
 			target = 5A1E0000000000000000005A /* VisorShare */;
 		};

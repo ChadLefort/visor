@@ -1,5 +1,8 @@
 import * as z from 'zod/mini';
 
+export const MAX_PROVIDER_LENGTH = 100;
+export const MAX_MODEL_ID_LENGTH = 200;
+
 const reference = (value: string) => {
   if (/\p{Cc}/u.test(value)) return false;
 
@@ -9,10 +12,10 @@ const reference = (value: string) => {
 
   return (
     slash > 0 &&
-    provider.length <= 100 &&
+    provider.length <= MAX_PROVIDER_LENGTH &&
     provider.trim() === provider &&
     modelId.length > 0 &&
-    modelId.length <= 200 &&
+    modelId.length <= MAX_MODEL_ID_LENGTH &&
     modelId.trim() === modelId
   );
 };

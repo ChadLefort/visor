@@ -276,18 +276,20 @@ test('a status that fails keeps its error up, without polling it away, until Try
   await expect(panel(page).getByRole('button', { name: /Ask Visor to commit/ })).toBeVisible();
 });
 
-test('a clean checkout says so in a line, links its history, and offers no commit to ask for', async ({
+test('a clean checkout says so in a line, links its history, and keeps commit controls disabled', async ({
   page,
   openFixture,
 }) => {
   await open(page, openFixture, '', { status: { staged: [], unstaged: [] } });
 
   await expect(panel(page).getByRole('heading', { name: 'No changes' })).toBeVisible();
-  await expect(panel(page).getByRole('button', { name: /Ask Visor to commit/ })).toHaveCount(0);
+  await expect(panel(page).getByRole('textbox', { name: 'Commit message' })).toBeVisible();
+  await expect(panel(page).getByRole('button', { name: 'Generate commit message' })).toBeDisabled();
+  await expect(panel(page).getByRole('button', { name: 'Ask Visor to commit' })).toBeDisabled();
+  await expect(panel(page).getByRole('button', { name: 'Commit', exact: true })).toBeDisabled();
   await expect(
     panel(page).locator('.git-panel-head').getByRole('button', { name: 'More Git actions' }),
   ).toBeVisible();
-  await expect(panel(page).locator('.git-panel-footer')).toHaveCount(0);
   await expect(panel(page).getByRole('group', { name: 'Show changes as' })).toHaveCount(0);
 
   await panel(page).getByRole('button', { name: 'View history' }).click();
@@ -295,6 +297,69 @@ test('a clean checkout says so in a line, links its history, and offers no commi
     'aria-selected',
     'true',
   );
+});
+
+test('the commit composer keeps drafts across tabs, clears only on success, and supports sparkle generation and Ask Visor', async ({
+  page,
+  openFixture,
+}) => {
+  const backend = await open(page, openFixture);
+  const editor = panel(page).getByRole('textbox', { name: 'Commit message' });
+
+  await editor.click();
+  await page.keyboard.type('Draft commit message');
+  await panel(page).getByRole('tab', { name: 'History' }).click();
+  await panel(page)
+    .getByRole('tab', { name: /Changes/ })
+    .click();
+  await expect(editor).toContainText('Draft commit message');
+
+  await panel(page)
+    .getByRole('button', { name: /Commit message model/ })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'Commit message model' })
+    .getByRole('row', { name: /Claude Haiku 5\.5/ })
+    .click();
+  await expect(panel(page).getByRole('button', { name: /Claude Haiku 5\.5/ })).toBeVisible();
+
+  await panel(page).getByRole('button', { name: 'Generate commit message' }).click();
+  await expect(editor).toContainText('Add greeting banner to home page');
+  expect(backend.requests.find(({ path }) => path === '/api/git/commit-message')?.body).toEqual({
+    provider: 'anthropic',
+    modelId: 'claude-haiku-5-5',
+  });
+
+  await panel(page).getByRole('button', { name: 'Commit', exact: true }).click();
+  await expect
+    .poll(() => actions(backend))
+    .toEqual([
+      {
+        action: { kind: 'commit', message: 'Add greeting banner to home page' },
+        override: false,
+      },
+    ]);
+  await expect(editor).not.toContainText('Add greeting banner to home page');
+  await expect(panel(page).getByRole('button', { name: 'Commit', exact: true })).toBeDisabled();
+
+  await panel(page).getByRole('button', { name: 'Ask Visor to commit' }).click();
+  await expect
+    .poll(() => backend.requests.find(({ path }) => path === '/api/git/ask')?.body)
+    .toEqual({ intent: 'commit' });
+});
+
+test('a failed commit keeps the typed message in the composer', async ({ page, openFixture }) => {
+  await open(page, openFixture, '', {
+    commitResult: { outcome: 'failed', message: 'Pre-commit hook failed.', output: 'lint failed' },
+  });
+
+  const editor = panel(page).getByRole('textbox', { name: 'Commit message' });
+
+  await editor.click();
+  await page.keyboard.type('Keep this message');
+  await panel(page).getByRole('button', { name: 'Commit', exact: true }).click();
+  await expect(page.getByText('Pre-commit hook failed.')).toBeVisible();
+  await expect(editor).toContainText('Keep this message');
 });
 
 test("Code's Git panel resizes as the chat's panel does, and both keep the width", async ({

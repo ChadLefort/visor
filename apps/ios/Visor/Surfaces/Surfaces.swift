@@ -4,30 +4,22 @@ import VisorKit
 
 enum Surfaces {
   static func update(needs: Needs, dashboard: Dashboard?, client: VisorClient?) {
-    AppGroup.save(snapshot(needs, dashboard))
+    AppGroup.save(WidgetSnapshot.from(needs: needs, dashboard: dashboard, previous: AppGroup.snapshot))
 
     if let dashboard { Task { await LiveActivities.sync(dashboard, client: client) } }
   }
 
-  static func snapshot(_ needs: Needs, _ dashboard: Dashboard?) -> WidgetSnapshot {
-    WidgetSnapshot(
-      needs: needs.rows.prefix(WidgetSnapshot.maxNeeds).map {
-        WidgetSnapshot.Item(
-          key: $0.conversation ?? "", title: $0.title, detail: $0.subtitle,
-          state: ActivityStatus(rawValue: $0.kind) ?? ActivityStatus(unknown: $0.kind))
-      },
-      needCount: needs.rows.count,
-      running: (dashboard?.running ?? []).prefix(WidgetSnapshot.maxRunning).map(item)
-    )
-  }
+  static func refresh(on client: VisorClient) async {
+    async let needs = try? client.needs()
+    async let dashboard = try? client.dashboard()
+    let (latestNeeds, latestDashboard) = await (needs, dashboard)
 
-  static func item(_ ticket: Ticket) -> WidgetSnapshot.Item {
-    WidgetSnapshot.Item(
-      key: ticket.key,
-      title: ticket.summary,
-      detail: [ticket.shownKey, ticket.question ?? ticket.statusLine].compactMap { $0 }.joined(separator: " · "),
-      state: ActivityStatus(ticket)
-    )
+    if latestNeeds != nil || latestDashboard != nil {
+      AppGroup.save(
+        WidgetSnapshot.from(needs: latestNeeds, dashboard: latestDashboard, previous: AppGroup.snapshot))
+    }
+
+    if let latestDashboard { await LiveActivities.sync(latestDashboard, client: client) }
   }
 }
 

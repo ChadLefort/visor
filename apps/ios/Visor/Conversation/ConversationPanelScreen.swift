@@ -99,7 +99,7 @@ struct ConversationPanelScreen: View {
         if tab != .details {
           Menu("More", systemImage: "ellipsis") {
             if tab == .changes, let changes = diff.changes {
-              CompareMenuItems(changes: changes, compare: diff.compare, canPickCommit: git.status.value != nil) {
+              CompareMenuItems(changes: changes, compare: diff.compare, canPickCommit: git.status.value?.head != nil) {
                 comparing = true
               }
             }
@@ -156,14 +156,22 @@ struct ConversationPanelScreen: View {
     .pinnedBar(.bottom, inset: false) {
       if diff.ready {
         GitActionBar {
-          Button("Ask Visor to commit", systemImage: "sparkles") {
+          Button("Commit", systemImage: "checkmark.circle") { git.composingCommit = true }
+            .disabled(git.status.value?.staged.isEmpty ?? true)
+            .accessibilityIdentifier("git-commit")
+
+          Button("Ask Visor", systemImage: "sparkles") {
             Task { await git.askVisor(.commit, model.client) }
           }
+          .disabled(git.status.value.map { $0.staged.isEmpty && $0.unstaged.isEmpty } ?? false)
+          .accessibilityLabel("Ask Visor to commit")
 
-          Button("Send review to Visor", systemImage: "paperplane") { sendReview() }
+          Button("Send review", systemImage: "paperplane") { sendReview() }
             .buttonStyle(.glassProminent)
             .disabled(sending || diff.drafts == 0)
+            .accessibilityLabel("Send review to Visor")
         }
+        .controlSize(.small)
       }
     }
     .onChange(of: statusSignature) { old, new in

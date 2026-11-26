@@ -1,17 +1,29 @@
-import {
-  type CallToolResult,
-  createMcpHandler,
-  fromJsonSchema,
-  type JsonSchemaType,
-  type McpHandlerRequestOptions,
-  McpServer,
-  type ToolAnnotations,
+import type {
+  CallToolResult,
+  JsonSchemaType,
+  McpHandlerRequestOptions,
+  ToolAnnotations,
 } from '@modelcontextprotocol/server';
 import { AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 import * as z from 'zod';
 
-import { version } from '../../../package.json';
+import { startupBuild } from '@/server/runtime/startup-timing';
+
 import type { Clients } from './clients';
+
+const importMcpServer = () => import('@modelcontextprotocol/server');
+
+type McpServerModule = Awaited<ReturnType<typeof importMcpServer>>;
+
+type McpHandler = ReturnType<McpServerModule['createMcpHandler']>;
+
+let mcpServerModule: ReturnType<typeof importMcpServer> | undefined;
+
+export const loadMcpServer = () =>
+  (mcpServerModule ??= importMcpServer().catch((error: unknown) => {
+    mcpServerModule = undefined;
+    throw error;
+  }));
 
 export type McpToolResult = {
   content: CallToolResult['content'];
@@ -41,12 +53,13 @@ const INSTRUCTIONS =
   "Visor's tools for its owner. Each one stands alone: what it needs is in its arguments, and a refused or failed call says why in its result.";
 
 const buildServer = async (
+  { fromJsonSchema, McpServer }: McpServerModule,
   session: McpSession,
   request: Request | undefined,
   parsedBody: unknown,
 ) => {
   const server = new McpServer(
-    { name: AGENT_MCP_SERVER, title: 'Visor', version },
+    { name: AGENT_MCP_SERVER, title: 'Visor', version: startupBuild() ?? 'from source' },
     {
       instructions: INSTRUCTIONS,
       cacheHints: { 'tools/list': { ttlMs: 60_000, cacheScope: 'private' } },
@@ -92,21 +105,35 @@ const InitializeSchema = z.object({
 
 export const createAgentMcp = (session: McpSession, clients: Clients) => {
   const bodies = new WeakMap<Request, unknown>();
+  let handlerPromise: Promise<McpHandler> | undefined;
 
-  const handler = createMcpHandler((ctx) =>
-    buildServer(
-      session,
-      ctx.requestInfo,
-      ctx.requestInfo ? bodies.get(ctx.requestInfo) : undefined,
-    ),
-  );
+  const getHandler = () =>
+    (handlerPromise ??= loadMcpServer()
+      .then((sdk) =>
+        sdk.createMcpHandler((ctx) =>
+          buildServer(
+            sdk,
+            session,
+            ctx.requestInfo,
+            ctx.requestInfo ? bodies.get(ctx.requestInfo) : undefined,
+          ),
+        ),
+      )
+      .catch((error: unknown) => {
+        handlerPromise = undefined;
+        throw error;
+      }));
 
   return {
-    close: handler.close,
+    close: async () => {
+      if (!handlerPromise) return;
+
+      await (await handlerPromise).close();
+    },
     fetch: async (request: Request, options: McpHandlerRequestOptions) => {
       if (options.parsedBody !== undefined) bodies.set(request, options.parsedBody);
 
-      const response = await handler.fetch(request, options);
+      const response = await (await getHandler()).fetch(request, options);
       const hello = InitializeSchema.safeParse(options.parsedBody);
 
       if (!hello.success) return response;

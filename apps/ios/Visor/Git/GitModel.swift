@@ -24,6 +24,11 @@ final class GitModel {
   var failure: String?
   var asked: String?
   var composingCommit = false
+  var commitDraft = ""
+  private(set) var generatingCommitMessage = false
+  var commitMessageError: String?
+  private var commitMessageTask: Task<Void, Never>?
+  let commitSettings = SettingsStore()
   var opening: Opening?
   var namingBranch = false
   var deletingBranch = false
@@ -190,6 +195,10 @@ final class GitModel {
     do {
       switch try await client.gitRun(target, request) {
       case .done(let message, let entry):
+        if request.action.kind == .commit {
+          commitDraft = ""
+          commitMessageError = nil
+        }
         undo = Undone(message: message, entry: entry)
       case .refused(.agentRunning, _):
         pending = Pending(action: request.action, confirm: request.confirm, reason: .agents)
@@ -234,6 +243,43 @@ final class GitModel {
     } catch {
       failure = VisorError.reaching(client.host, failed: error)?.message
     }
+  }
+
+  func cancelCommitMessageGeneration() {
+    commitMessageTask?.cancel()
+    commitMessageTask = nil
+    generatingCommitMessage = false
+  }
+
+  func generateCommitMessage(model: ModelReference? = nil, _ client: VisorClient?) {
+    guard let client else { return }
+
+    commitMessageTask?.cancel()
+    commitMessageError = nil
+    generatingCommitMessage = true
+
+    let target = target
+    let task = Task {
+      do {
+        let generated = try await client.gitCommitMessage(target, model: model)
+
+        guard !Task.isCancelled else { return }
+
+        commitDraft = generated.message
+        commitMessageError = nil
+      } catch {
+        if !Task.isCancelled, let message = VisorError.reaching(client.host, failed: error)?.message {
+          commitMessageError = message
+        }
+      }
+
+      if !Task.isCancelled {
+        commitMessageTask = nil
+        generatingCommitMessage = false
+      }
+    }
+
+    commitMessageTask = task
   }
 
   private func moved(_ client: VisorClient) async {

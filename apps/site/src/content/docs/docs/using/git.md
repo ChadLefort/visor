@@ -21,7 +21,7 @@ Changes lists **Staged** and **Unstaged** files as a tree or flat list, saved pe
 
 Staging and unstaging run at once. Discarding asks first and moves untracked files to Trash.
 
-**Ask Visor to commit** messages the checkout's chat or starts one for Code. The `...` menu holds **Commit staged files**, **Pull**, **Push**, **Rebase onto main**, and **Discard all changes**.
+A commit box stays pinned at the bottom of Changes with multi-line Vim motions, a sparkle button and saved model picker (`gitCommitModel`) to draft a message from the staged diff, direct **Commit** (`Mod+Enter`), and **Ask Visor** to hand committing to the checkout's chat (or start one for Code). The `...` menu holds **Pull**, **Push**, **Rebase onto main**, and **Discard all changes**. On iPhone, the Changes bar offers both **Commit** (with the same message generator and model picker) and **Ask Visor to commit**.
 
 Chat panels also include read-only **Against main** and **Against base** views, keeping review comments, viewed files, and **Send review to Visor**.
 

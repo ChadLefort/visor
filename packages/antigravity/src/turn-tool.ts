@@ -7,18 +7,11 @@ import { getLogger } from '@logtape/logtape';
 import type { TurnDetails, TurnStep } from '@visor/shared/agent-turn';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
-import { ensureAntigravityAcpReady } from 'pi-antigravity-acp-provider/src/acp/setup.ts';
 
 import { createLiveSessions, type LiveSessions } from './live';
-import { antigravitySessions, connectAntigravity } from './provider';
+import { loadAntigravityBackend } from './provider';
 import { keptConversation } from './relay';
-import {
-  ensureWorkFolder,
-  type PermissionQuestion,
-  runTurn,
-  type TurnConnect,
-  type TurnEvent,
-} from './turn';
+import type { PermissionQuestion, TurnConnect, TurnEvent } from './turn';
 
 const logger = getLogger(['visor', 'antigravity']);
 
@@ -71,12 +64,26 @@ export type TurnParts = {
   live: LiveSessions;
 };
 
-export const REAL_PARTS: TurnParts = {
-  ready: ensureAntigravityAcpReady,
-  store: antigravitySessions,
-  connect: connectAntigravity,
-  live: createLiveSessions(),
-};
+let realLive: LiveSessions | undefined;
+let realParts: Promise<TurnParts> | undefined;
+
+const loadRealParts = () =>
+  (realParts ??= loadAntigravityBackend()
+    .then(({ ensureReady, sessions, connect }) => ({
+      ready: ensureReady,
+      store: sessions,
+      connect,
+      live: (realLive ??= createLiveSessions()),
+    }))
+    .catch((error: unknown) => {
+      realParts = undefined;
+      throw error;
+    }));
+
+export const closeAntigravityChat = (chat: string) =>
+  realLive ? realLive.close(chat) : Promise.resolve();
+
+export const closeAntigravityChats = () => (realLive ? realLive.closeAll() : Promise.resolve());
 
 // Serialize detail writes and await the last before returning, since tool calls can't write after return.
 const trackDetails = (api: ToolExecutionApi, context: Context) => {
@@ -120,7 +127,7 @@ const trackDetails = (api: ToolExecutionApi, context: Context) => {
   return { details, show, ask, written: () => shown };
 };
 
-export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
+export const createTurnTool = (host: TurnHost, parts?: TurnParts) =>
   defineTool({
     ...toolRegistration('antigravity'),
     description: "Sends the owner's message to Antigravity, which answers it with its own tools.",
@@ -131,7 +138,12 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
 
       if (!sessionKey) throw new Error('This chat has no session for Antigravity to keep.');
 
-      await parts.ready((message) => api.output(`${message}\n`));
+      const [active, { ensureWorkFolder, runTurn }] = await Promise.all([
+        parts ? Promise.resolve(parts) : loadRealParts(),
+        import('./turn'),
+      ]);
+
+      await active.ready((message) => api.output(`${message}\n`));
 
       const record = trackDetails(api, context);
       const { details, show } = record;
@@ -180,7 +192,7 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
           },
         },
         context.abortSignal ?? new AbortController().signal,
-        parts,
+        active,
       );
 
       await record.written();

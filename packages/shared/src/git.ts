@@ -2,6 +2,7 @@ import * as z from 'zod/mini';
 
 import type { PaletteKey } from './appearance/themes';
 import { COMMIT_ID, COMMIT_RESOLVE_PATH, GitResolvedSchema, GitResolveSchema } from './commit-ids';
+import { identifier, MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from './models/model-preferences';
 
 export const GIT_API_ROOT = '/api/git';
 export const GIT_AVATAR_PATH = `${GIT_API_ROOT}/avatar`;
@@ -277,13 +278,15 @@ export const REWRITE_STEPS = ['pick', 'squash', 'fixup'] as const;
 
 export const GIT_RESET_MODES = ['soft', 'mixed', 'hard'] as const;
 
+export const MAX_COMMIT_MESSAGE_LENGTH = 20_000;
+
 export const GitActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('stage'), selection: GitSelectionSchema }),
   z.object({ kind: z.literal('unstage'), selection: GitSelectionSchema }),
   z.object({ kind: z.literal('discard'), selection: GitSelectionSchema }),
   z.object({
     kind: z.literal('commit'),
-    message: z.string().check(z.minLength(1), z.maxLength(20_000)),
+    message: z.string().check(z.minLength(1), z.maxLength(MAX_COMMIT_MESSAGE_LENGTH)),
   }),
   z.object({ kind: z.literal('pull') }),
   z.object({
@@ -391,6 +394,22 @@ export type GitAsk = z.infer<typeof GitAskSchema>;
 
 export const GitAskResultSchema = z.object({ key: z.string() });
 
+export const GitCommitMessageRequestSchema = z
+  .object({
+    provider: z.optional(identifier(MAX_PROVIDER_LENGTH)),
+    modelId: z.optional(identifier(MAX_MODEL_ID_LENGTH)),
+  })
+  .check(z.refine(({ provider, modelId }) => (provider === undefined) === (modelId === undefined)));
+
+export type GitCommitMessageRequest = z.infer<typeof GitCommitMessageRequestSchema>;
+
+export const GitCommitMessageSchema = z.object({
+  message: z.string(),
+  truncated: z.boolean(),
+});
+
+export type GitCommitMessage = z.infer<typeof GitCommitMessageSchema>;
+
 const route = <Method extends 'GET' | 'POST'>(method: Method, path: string) =>
   ({ method, path: `${GIT_API_ROOT}${path}` }) as const;
 
@@ -419,6 +438,11 @@ export const GIT_ROUTES = {
   undoList: { ...route('GET', '/undo'), answer: GitUndoListSchema },
   undo: { ...route('POST', '/undo'), body: GitUndoRequestSchema, answer: GitActionResultSchema },
   ask: { ...route('POST', '/ask'), body: GitAskSchema, answer: GitAskResultSchema },
+  commitMessage: {
+    ...route('POST', '/commit-message'),
+    body: GitCommitMessageRequestSchema,
+    answer: GitCommitMessageSchema,
+  },
   resolve: {
     method: 'POST',
     path: COMMIT_RESOLVE_PATH,

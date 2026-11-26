@@ -36,6 +36,8 @@ type ModelPickerProps = {
   unavailable?: Unavailable;
   /** Models known not to run, which the list marks. */
   marks?: readonly ModelMark[];
+  /** Registers with the enclosing composer's `ModelPickerOpener`; set false for side panels. */
+  offer?: boolean;
   isDisabled: boolean;
   onChange: (model: ModelOption) => void;
 };
@@ -53,6 +55,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   preferences,
   unavailable,
   marks,
+  offer = true,
   isDisabled,
   onChange,
 }) => {
@@ -65,7 +68,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
     setOpen(true);
 
     return true;
-  });
+  }, offer);
 
   return (
     <div

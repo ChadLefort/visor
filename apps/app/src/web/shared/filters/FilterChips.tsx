@@ -13,6 +13,7 @@ type FilterChipsProps<Id extends string> = {
   total: number;
   value: readonly string[];
   onChange: (value: Id[]) => void;
+  iconOnly?: boolean;
   clearable?: boolean;
 };
 
@@ -22,6 +23,7 @@ export const FilterChips = <Id extends string>({
   total,
   value,
   onChange,
+  iconOnly,
   clearable,
 }: FilterChipsProps<Id>) => {
   const chosen = new Set(value);
@@ -38,6 +40,7 @@ export const FilterChips = <Id extends string>({
       options={shown}
       value={value}
       onChange={onChange}
+      iconOnly={iconOnly}
       clearable={clearable}
     />
   );

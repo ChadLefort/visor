@@ -1,6 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
-import { CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server';
 import { chatIdFromMcpPath } from '@visor/shared/agent-mcp';
 import * as z from 'zod';
 
@@ -8,6 +7,7 @@ import type { OwnerPrincipal } from '@/server/auth/principal';
 import { ItemDoc } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
+import { loadMcpServer } from './agent-mcp';
 import type { Clients } from './clients';
 
 const NamedSchema = z.object({
@@ -19,12 +19,12 @@ const NamedSchema = z.object({
 
 const InfoSchema = z.object({ name: z.string() });
 
-const clientName = (request: Request, body: unknown) => {
+const clientName = (request: Request, body: unknown, clientInfoMetaKey: string) => {
   for (const message of Array.isArray(body) ? body : [body]) {
     const named = NamedSchema.safeParse(message);
 
     const info = named.success
-      ? InfoSchema.safeParse(named.data.params._meta?.[CLIENT_INFO_META_KEY])
+      ? InfoSchema.safeParse(named.data.params._meta?.[clientInfoMetaKey])
       : undefined;
 
     const name =
@@ -87,10 +87,13 @@ export const createMcpChats = ({ clients, engine, harness, owner }: Dependencies
 
     const id = chatIdFromMcpPath(new URL(request.url).pathname);
 
-    return id
-      ? scoped(id)
-      : forClient(
-          clients.nameOf(request.headers.get('mcp-session-id')) ?? clientName(request, parsedBody),
-        );
+    if (id) return scoped(id);
+
+    const known = clients.nameOf(request.headers.get('mcp-session-id'));
+
+    const name =
+      known ?? clientName(request, parsedBody, (await loadMcpServer()).CLIENT_INFO_META_KEY);
+
+    return forClient(name);
   };
 };

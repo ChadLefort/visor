@@ -16,9 +16,11 @@ type ChatGitProps = {
   checkout: boolean;
   tab: GitPanelTab;
   onTab: (tab: GitPanelTab) => void;
+  draft?: string;
+  onDraft?: (draft: string) => void;
 };
 
-export const ChatGit: FC<ChatGitProps> = ({ ticketKey, checkout, tab, onTab }) => {
+export const ChatGit: FC<ChatGitProps> = ({ ticketKey, checkout, tab, onTab, draft, onDraft }) => {
   const [scope, setScope] = useState<DiffScope>(DEFAULT_SCOPE);
   const [view, setView] = useState<ChatGitView>();
 
@@ -45,6 +47,8 @@ export const ChatGit: FC<ChatGitProps> = ({ ticketKey, checkout, tab, onTab }) =
           onTab={onTab}
           onOpen={setView}
           showing={view}
+          draft={draft}
+          onDraft={onDraft}
         />
       </CompareWithWorkingTree>
       {view && (

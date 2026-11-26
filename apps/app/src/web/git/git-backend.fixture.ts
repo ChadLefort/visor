@@ -4,7 +4,9 @@ import {
   GIT_ROUTES,
   type GitAction,
   type GitActionRequest,
+  type GitActionResult,
   GitAuthorsPageSchema,
+  type GitCommitMessage,
   GitCommitSchema,
   GitFileDiffSchema,
   GitGraphPageSchema,
@@ -16,7 +18,10 @@ import {
   GitStatusSchema,
 } from '@visor/shared/git';
 import fixtures from '@visor/shared/git.fixtures.json';
+import { type SettingsSnapshot, SettingsUpdateSchema } from '@visor/shared/settings';
 import { DiffScopeSchema, WorkspaceDiffSchema } from '@visor/shared/types';
+
+import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 
 import {
   graphLayout,
@@ -177,11 +182,35 @@ const compared = (url: URL) => {
   });
 };
 
+const MODELS_CATALOG = {
+  models: [
+    {
+      provider: 'anthropic',
+      id: 'claude-opus-5-5',
+      name: 'Claude Opus 5.5',
+      contextWindow: 1_000_000,
+      thinkingLevels: ['off', 'low', 'medium', 'high'],
+    },
+    {
+      provider: 'anthropic',
+      id: 'claude-haiku-5-5',
+      name: 'Claude Haiku 5.5',
+      contextWindow: 200_000,
+      thinkingLevels: ['off', 'low', 'medium', 'high'],
+    },
+  ],
+  runnable: ['anthropic/claude-opus-5-5', 'anthropic/claude-haiku-5-5'],
+  availability: 'available',
+  workspace: { path: null, branch: null },
+};
+
 type GitBackendOptions = {
   huge?: boolean;
   expireCursor?: boolean;
   stopped?: boolean;
   status?: Partial<GitStatus>;
+  commitMessage?: GitCommitMessage;
+  commitResult?: GitActionResult;
 };
 
 const moved = (status: GitStatus, from: 'staged' | 'unstaged', paths: string[]) => {
@@ -200,9 +229,12 @@ export const gitBackend = ({
   expireCursor = false,
   stopped = false,
   status: overrides,
+  commitMessage = { message: 'Add greeting banner to home page', truncated: false },
+  commitResult,
 }: GitBackendOptions = {}) => {
   let expired = !expireCursor;
   let status = fixtureStatus(overrides, stopped);
+  let settings: SettingsSnapshot = structuredClone(settingsFixture);
   const requests: { path: string; body: unknown }[] = [];
   const graphPages: string[] = [];
   const graph = huge ? hugeGraph() : smallGraph;
@@ -218,7 +250,13 @@ export const gitBackend = ({
     if (action.kind === 'discard')
       status = { ...status, unstaged: status.unstaged.filter(({ path }) => !paths.includes(path)) };
 
-    if (action.kind === 'commit') status = { ...status, staged: [] };
+    if (action.kind === 'commit') {
+      if (commitResult && commitResult.outcome !== 'done') return commitResult;
+
+      status = { ...status, staged: [] };
+
+      if (commitResult) return commitResult;
+    }
 
     const history = !['stage', 'unstage', 'discard', 'commit', 'push'].includes(action.kind);
 
@@ -234,6 +272,11 @@ export const gitBackend = ({
     [GIT_ROUTES.action.path]: (body) => act(GIT_ROUTES.action.body.parse(body)),
     [GIT_ROUTES.undo.path]: () => fixtures.results.done,
     [GIT_ROUTES.ask.path]: () => fixtures.ask,
+    [GIT_ROUTES.commitMessage.path]: (body) => {
+      GIT_ROUTES.commitMessage.body.parse(body);
+
+      return commitMessage;
+    },
     [GIT_ROUTES.resolve.path]: (body) => {
       const known: Record<string, unknown> = fixtures.resolve.answer.commits;
 
@@ -267,12 +310,30 @@ export const gitBackend = ({
     [GIT_ROUTES.commitFile.path]: fileAt,
     [GIT_ROUTES.undoList.path]: () => ({ entries: [] }),
     '/api/tickets/TEST-431/diff': compared,
+    '/api/models/available': () => MODELS_CATALOG,
+    '/api/settings': () => settings,
   };
 
   const handle = async (request: Request) => {
     const url = new URL(request.url);
 
     if (url.pathname.startsWith(AVATARS)) return avatarImage(url.pathname.slice(AVATARS.length));
+
+    if (request.method === 'PUT' && url.pathname === '/api/settings') {
+      const body: unknown = await request.json();
+      const parsed = SettingsUpdateSchema.parse(body);
+
+      requests.push({ path: url.pathname, body: parsed });
+      settings = {
+        ...settings,
+        revision: parsed.revision + 1,
+        activeRevision: parsed.revision + 1,
+        restartRequired: false,
+        settings: parsed.settings,
+      };
+
+      return Response.json(settings);
+    }
 
     if (request.method === 'POST') {
       const answer = posts[url.pathname];

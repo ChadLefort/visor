@@ -6,6 +6,7 @@ import { Button } from '@visor/ui/controls';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
+import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Pencil, Plus, Search } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -174,15 +175,23 @@ const CronCardSkeleton: FC<{ index: number; height?: { blockSize: number } }> = 
 );
 
 // The filter bar is there from the first paint, so a phone lays the panel out for it at once.
-const FilterBarSkeleton: FC = () => (
-  <div className="filter-bar" aria-hidden="true">
-    <span className="search-field search-field-inline">
-      <Search size={17} />
-      <input placeholder="Filter crons" disabled tabIndex={-1} />
-    </span>
-    <Bone width={130} height="var(--control-height)" className="bone-box" />
-  </div>
-);
+const FilterBarSkeleton: FC = () => {
+  const iconOnly = useIsMobile();
+
+  return (
+    <div className="filter-bar" aria-hidden="true">
+      <span className="search-field search-field-inline">
+        <Search size={17} />
+        <input placeholder="Filter crons" disabled tabIndex={-1} />
+      </span>
+      <Bone
+        width={iconOnly ? 'var(--control-height)' : 130}
+        height="var(--control-height)"
+        className="bone-box"
+      />
+    </div>
+  );
+};
 
 const CronsSkeleton: FC<{ heights: ReturnType<typeof useRememberedHeights> }> = ({ heights }) => (
   <ul className="crons-list" {...skeleton('Loading crons')}>
@@ -223,6 +232,7 @@ export const CronsView: FC = () => {
   const filters = useCronFilters(crons);
   const [list, setList] = useState<HTMLUListElement | null>(null);
   const heights = useRememberedHeights('bot:crons');
+  const iconOnly = useIsMobile();
 
   useRememberHeights(
     'bot:crons',
@@ -249,6 +259,7 @@ export const CronsView: FC = () => {
             total: filters.typed.length,
             value: filters.show,
             onChange: filters.setShow,
+            iconOnly,
           }}
         />
       )}

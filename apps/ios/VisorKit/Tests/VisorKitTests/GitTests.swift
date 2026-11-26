@@ -152,3 +152,113 @@ private func raw() throws -> JSONValue { try sharedFixture(fixturePath) }
   #expect(pill.kind == .unknown("stash"))
   #expect(refused == .refused(reason: .unknown("policy"), message: "Blocked."))
 }
+
+@Test func encodesAndDecodesCommitMessageWireTypes() throws {
+  let route = Contract.shared.git.routes.commitMessage
+
+  #expect(route.method == "POST")
+  #expect(route.path == "/api/git/commit-message")
+
+  let empty = try JSONDecoder().decode(
+    JSONValue.self, from: JSONEncoder().encode(GitCommitMessageRequest(model: nil)))
+
+  #expect(empty == .object([:]))
+
+  let model = ModelReference(provider: "anthropic", modelId: "claude-sonnet-4-6")
+  let chosen = try JSONDecoder().decode(
+    JSONValue.self, from: JSONEncoder().encode(GitCommitMessageRequest(model: model)))
+
+  #expect(chosen == .object(["provider": .string("anthropic"), "modelId": .string("claude-sonnet-4-6")]))
+
+  let answer = try JSONDecoder().decode(
+    GitCommitMessage.self, from: Data(#"{"message":"Add greeting banner","truncated":true}"#.utf8))
+
+  #expect(answer == GitCommitMessage(message: "Add greeting banner", truncated: true))
+}
+
+@Test func parsesAndValidatesModelReferences() throws {
+  let standard = try #require(ModelReference(rawValue: "anthropic/claude-sonnet-4-6"))
+  let nested = try #require(ModelReference(rawValue: "openrouter/google/gemini-2.5-flash"))
+  let colon = try #require(ModelReference(rawValue: "bedrock/claude-v1:0"))
+
+  #expect(standard == ModelReference(provider: "anthropic", modelId: "claude-sonnet-4-6"))
+  #expect(standard.rawValue == "anthropic/claude-sonnet-4-6")
+  #expect(nested == ModelReference(provider: "openrouter", modelId: "google/gemini-2.5-flash"))
+  #expect(colon == ModelReference(provider: "bedrock", modelId: "claude-v1:0"))
+
+  for bad in ["", "anthropic", "anthropic/", "/claude", " anthropic/claude", "anthropic/claude ", "a/b\n"] {
+    #expect(ModelReference(rawValue: bad) == nil, "Expected \(bad) to fail")
+  }
+}
+
+private final class GitStubProtocol: URLProtocol, @unchecked Sendable {
+  nonisolated(unsafe) static var answer: (status: Int, body: String) = (200, "{}")
+  nonisolated(unsafe) static var seen: URLRequest?
+  nonisolated(unsafe) static var seenBody: Data?
+
+  override class func canInit(with request: URLRequest) -> Bool { true }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+  override func startLoading() {
+    Self.seen = request
+    Self.seenBody = request.httpBody ?? request.httpBodyStream.map(Self.drain)
+
+    guard let url = request.url,
+      let response = HTTPURLResponse(
+        url: url, statusCode: Self.answer.status, httpVersion: "HTTP/1.1", headerFields: nil)
+    else {
+      client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+
+      return
+    }
+
+    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client?.urlProtocol(self, didLoad: Data(Self.answer.body.utf8))
+    client?.urlProtocolDidFinishLoading(self)
+  }
+
+  override func stopLoading() {}
+
+  private static func drain(_ stream: InputStream) -> Data {
+    stream.open()
+    defer { stream.close() }
+
+    var data = Data()
+    var buffer = [UInt8](repeating: 0, count: 1024)
+
+    while stream.hasBytesAvailable {
+      let read = stream.read(&buffer, maxLength: buffer.count)
+
+      if read > 0 { data.append(buffer, count: read) } else { break }
+    }
+
+    return data
+  }
+}
+
+@Suite(.serialized) struct GitCommitMessageClientTests {
+  @Test func requestsAGeneratedCommitMessageWithOptionalModel() async throws {
+    let configuration = URLSessionConfiguration.ephemeral
+
+    configuration.protocolClasses = [GitStubProtocol.self]
+
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://visor.example.com"))),
+      cookie: nil, configuration: configuration)
+
+    GitStubProtocol.answer = (200, #"{"message":"Add greeting banner","truncated":false}"#)
+
+    let model = ModelReference(provider: "anthropic", modelId: "claude-sonnet-4-6")
+    let generated = try await client.gitCommitMessage(.folder("/work/repo"), model: model)
+
+    #expect(generated == GitCommitMessage(message: "Add greeting banner", truncated: false))
+    #expect(GitStubProtocol.seen?.httpMethod == "POST")
+    #expect(
+      GitStubProtocol.seen?.url?.absoluteString
+        == "https://visor.example.com/api/git/commit-message?folder=%2Fwork%2Frepo")
+
+    let body = try JSONDecoder().decode(JSONValue.self, from: try #require(GitStubProtocol.seenBody))
+
+    #expect(body == .object(["provider": .string("anthropic"), "modelId": .string("claude-sonnet-4-6")]))
+  }
+}

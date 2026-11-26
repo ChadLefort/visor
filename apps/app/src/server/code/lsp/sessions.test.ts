@@ -16,8 +16,8 @@ afterEach(async () => {
   for (const clean of cleanups.splice(0)) await clean();
 });
 
-const opened = (limit?: number) => {
-  const sessions = createTrackedLspSessions(limit);
+const opened = (limit?: number, idleMs?: number) => {
+  const sessions = createTrackedLspSessions(limit, idleMs);
 
   cleanups.push(() => sessions.closeAll());
 
@@ -361,5 +361,62 @@ it('refuses a failed pipe write and ends the session instead of reporting accept
   await ready.promise;
   expect(await sessions.write(id, '{}')).toBe(false);
   expect(ended).toBe(true);
+  expect(sessions.size()).toBe(0);
+});
+
+it('ends an idle session cleanly without marking it as crashed', async () => {
+  const sessions = opened(undefined, 60);
+  const path = await folder();
+  const ended = Promise.withResolvers<boolean | undefined>();
+
+  const id = sessions.open(path, fake, {
+    message: () => {},
+    ended: ended.resolve,
+  });
+
+  expect(await ended.promise).toBe(false);
+  expect(sessions.size()).toBe(0);
+  expect(sessions.keepsStopping(path, fake)).toBe(false);
+  expect(await sessions.write(id, '{}')).toBe(false);
+});
+
+it('keeps an active session alive past the idle timeout while messages arrive', async () => {
+  const sessions = opened(2, 180);
+  const path = await folder();
+  const idleEnded = Promise.withResolvers<boolean | undefined>();
+  const activeEnded = Promise.withResolvers<boolean | undefined>();
+  const activeMessages: string[] = [];
+  let activeStopped = false;
+
+  const activeId = sessions.open(path, fake, {
+    message: (text) => activeMessages.push(text),
+    ended: (exited) => {
+      activeStopped = true;
+      activeEnded.resolve(exited);
+    },
+  });
+
+  sessions.open(path, fake, {
+    message: () => {},
+    ended: idleEnded.resolve,
+  });
+
+  const keepAlive = setInterval(() => {
+    void sessions.write(activeId, '{}');
+  }, 50);
+
+  try {
+    expect(await idleEnded.promise).toBe(false);
+    expect(activeStopped).toBe(false);
+
+    const before = activeMessages.length;
+
+    expect(await sessions.write(activeId, '{}')).toBe(true);
+    await until(() => activeMessages.length > before);
+  } finally {
+    clearInterval(keepAlive);
+  }
+
+  expect(await activeEnded.promise).toBe(false);
   expect(sessions.size()).toBe(0);
 });

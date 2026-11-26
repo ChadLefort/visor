@@ -1,7 +1,3 @@
-import {
-  hostHeaderValidationResponse,
-  localhostAllowedHostnames,
-} from '@modelcontextprotocol/server';
 import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 import { isLoopbackAddress } from '@visor/shared/network';
 import { Hono } from 'hono';
@@ -10,7 +6,7 @@ import type { PublicEnv } from '@/lib/http/middleware.server';
 import { json } from '@/lib/http/response.server';
 import { requestPolicy } from '@/server/auth/request-policy';
 
-import type { AgentMcp } from './agent-mcp';
+import { type AgentMcp, loadMcpServer } from './agent-mcp';
 
 type Access = {
   origin: string;
@@ -21,13 +17,16 @@ export const createMcpRoute = (mcp: AgentMcp, { origin, signedIn }: Access) =>
   new Hono<PublicEnv>().all(`${AGENT_MCP_PATH}/*`, async (c) => {
     const { raw } = c.req;
     const here = isLoopbackAddress(c.env.address);
+    let rejected = requestPolicy.foreignOrigin(raw, origin);
 
     // Block DNS rebinding on loopback and foreign browser origins everywhere.
-    const rejected =
-      requestPolicy.foreignOrigin(raw, origin) ??
-      (here
-        ? hostHeaderValidationResponse(raw, localhostAllowedHostnames())
-        : requestPolicy.host(raw, origin));
+    if (!rejected) {
+      if (here) {
+        const { hostHeaderValidationResponse, localhostAllowedHostnames } = await loadMcpServer();
+
+        rejected = hostHeaderValidationResponse(raw, localhostAllowedHostnames());
+      } else rejected = requestPolicy.host(raw, origin);
+    }
 
     if (rejected) return rejected;
 

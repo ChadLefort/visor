@@ -5042,6 +5042,8 @@
     "homeAssistantToken": 20,
     "highlight": 200000,
     "githubImage": 8192,
+    "modelProvider": 100,
+    "modelId": 200,
     "attachments": {
       "images": 6,
       "imageLength": 2000000,
@@ -6051,6 +6053,10 @@
       "ask": {
         "method": "POST",
         "path": "/api/git/ask"
+      },
+      "commitMessage": {
+        "method": "POST",
+        "path": "/api/git/commit-message"
       },
       "resolve": {
         "method": "POST",

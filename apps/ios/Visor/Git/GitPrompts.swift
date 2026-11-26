@@ -188,41 +188,169 @@ private struct GitPreviewSheet: View {
 }
 
 private struct GitCommitSheet: View {
+  @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
-  let git: GitModel
+  @Bindable var git: GitModel
   let client: VisorClient?
-  @State private var message = ""
+  @State private var pickingModel = false
   @FocusState private var typing: Bool
 
+  private var staged: Int { git.status.value?.staged.count ?? 0 }
+
+  private var chosenModel: ModelReference? { git.commitSettings.gitCommitModel }
+
+  private var chosenModelLabel: String {
+    guard let chosen = chosenModel else { return "Default model" }
+
+    return app.catalog.models.first { $0.provider == chosen.provider && $0.id == chosen.modelId }?.shortName
+      ?? chosen.modelId
+  }
+
+  private var errorMessage: String? { git.commitMessageError ?? git.commitSettings.failure }
+
+  private var canCommit: Bool {
+    staged > 0 && !git.working && !git.generatingCommitMessage
+      && !git.commitDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
   var body: some View {
-    let staged = git.status.value?.staged.count ?? 0
-
     NavigationStack {
-      TextEditor(text: $message)
-        .font(.body)
-        .scrollContentBackground(.hidden)
-        .focused($typing)
-        .padding(.horizontal, 12)
-        .screenBackground()
-        .navigationTitle("Commit")
-        .navigationSubtitle("\(staged) staged \(staged == 1 ? "file" : "files")")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
-          ToolbarItem(placement: .confirmationAction) {
-            Button("Commit") {
-              let text = message
+      VStack(alignment: .leading, spacing: 0) {
+        if let error = errorMessage { errorBanner(error) }
 
-              dismiss()
-              Task { await git.run(.commit(text), client) }
-            }
-            .buttonStyle(.glassProminent)
-            .disabled(message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        ZStack(alignment: .topLeading) {
+          if git.commitDraft.isEmpty {
+            Text("Commit message")
+              .font(.body)
+              .foregroundStyle(Palette.dim)
+              .padding(.horizontal, 17)
+              .padding(.top, 8)
+              .allowsHitTesting(false)
+          }
+
+          TextEditor(text: $git.commitDraft)
+            .font(.body)
+            .scrollContentBackground(.hidden)
+            .focused($typing)
+            .disabled(git.generatingCommitMessage)
+            .padding(.horizontal, 12)
+            .accessibilityIdentifier("git-commit-message")
+        }
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) { commitControls }
+      .screenBackground()
+      .navigationTitle("Commit")
+      .navigationSubtitle("\(staged) staged \(staged == 1 ? "file" : "files")")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Commit") {
+            let text = git.commitDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            dismiss()
+            Task { await git.run(.commit(text), client) }
+          }
+          .buttonStyle(.glassProminent)
+          .disabled(!canCommit)
+          .accessibilityIdentifier("git-commit-submit")
+        }
+      }
+      .sheet(isPresented: $pickingModel) {
+        ModelPickerSheet(
+          title: "Commit model", selected: chosenModel,
+          useDefault: { Task { await git.commitSettings.save(client, remove: [.gitCommitModel]) } }
+        ) { option in
+          Task {
+            await git.commitSettings.save(client, now: [.gitCommitModel: .string(ModelReference(option).rawValue)])
           }
         }
-        .onAppear { typing = true }
+      }
+      .task {
+        async let settings: Void = git.commitSettings.load(client)
+        async let models: Void = app.catalog.models.isEmpty ? app.catalog.load() : ()
+
+        _ = await (settings, models)
+      }
+      .onAppear { typing = true }
+      .onDisappear { git.cancelCommitMessageGeneration() }
     }
     .presentationDetents([.medium, .large])
+  }
+
+  private func errorBanner(_ message: String) -> some View {
+    HStack(alignment: .top, spacing: 8) {
+      Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.red)
+      Text(message).font(.footnote).foregroundStyle(Palette.text)
+      Spacer(minLength: 0)
+      Button("Dismiss", systemImage: "xmark") {
+        git.commitMessageError = nil
+        git.commitSettings.failure = nil
+      }
+      .labelStyle(.iconOnly)
+      .font(.caption.weight(.semibold))
+      .foregroundStyle(Palette.dim)
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 10)
+    .background(Palette.panel, in: .rect(cornerRadius: 12))
+    .padding(.horizontal, 16)
+    .padding(.top, 10)
+  }
+
+  private var commitControls: some View {
+    GlassEffectContainer {
+      HStack(spacing: 8) {
+        Button {
+          if git.generatingCommitMessage {
+            git.cancelCommitMessageGeneration()
+          } else {
+            git.generateCommitMessage(model: chosenModel, client)
+          }
+        } label: {
+          HStack(spacing: 6) {
+            if git.generatingCommitMessage {
+              ProgressView().controlSize(.mini)
+              Text("Cancel")
+            } else {
+              Image(systemName: "sparkles")
+              Text("Generate")
+            }
+          }
+        }
+        .buttonStyle(.glass)
+        .tint(git.generatingCommitMessage ? Palette.text : Palette.accent)
+        .disabled(git.working || (!git.generatingCommitMessage && staged == 0))
+        .accessibilityLabel(
+          git.generatingCommitMessage ? "Cancel commit message generation" : "Generate commit message"
+        )
+        .accessibilityIdentifier("git-commit-generate")
+
+        Button {
+          pickingModel = true
+        } label: {
+          HStack(spacing: 6) {
+            if let chosen = chosenModel {
+              ProviderMark(provider: chosen.provider, size: 13)
+              Text(chosenModelLabel).font(.mono(12)).lineLimit(1)
+            } else {
+              Image(systemName: "cpu")
+              Text("Default model").lineLimit(1)
+            }
+            Image(systemName: "chevron.up.chevron.down").font(.caption2).foregroundStyle(Palette.dim)
+          }
+        }
+        .buttonStyle(.glass)
+        .disabled(git.working || git.generatingCommitMessage)
+        .accessibilityLabel("Commit message model: \(chosenModelLabel)")
+        .accessibilityIdentifier("git-commit-model")
+
+        Spacer(minLength: 0)
+      }
+      .controlSize(.small)
+      .padding(.horizontal, 16)
+      .padding(.vertical, 10)
+    }
   }
 }
 

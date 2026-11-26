@@ -86,6 +86,7 @@ import {
   resetHistory,
   showSyntax,
   viewHandlers,
+  wakeOnEdit,
 } from './setup';
 import { cursorPlace, indentText, languageName, selectionText } from './status';
 import { lineChanges } from './text-edits';
@@ -871,13 +872,24 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
 
   let gone = false;
   let wanted = !session.readOnly;
+  let parked = false;
   let release: (() => void) | undefined;
   let starting: Promise<void> | undefined;
+
+  const wake = () => {
+    if (wanted && parked && !document.hidden) void connect();
+  };
 
   const connect = () => {
     wanted = true;
 
-    return (starting ??= (async () => {
+    if (starting) return starting;
+
+    if (gone || release) return Promise.resolve();
+
+    parked = false;
+
+    return (starting = (async () => {
       const [lsp, outline, { holdLspClient }] = await Promise.all([
         loadLanguageServer(),
         import('../lsp/outline'),
@@ -886,10 +898,14 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
 
       if (gone || release) return;
 
+      let active = false;
+
       const stop = () => {
         release = undefined;
+        parked = active;
+        active = false;
 
-        if (!gone) lsp.removeLanguageFeatures(view, lspFeatures([]));
+        if (!gone) lsp.removeLanguageFeatures(view, lspFeatures(parked ? wakeOnEdit(wake) : []));
       };
 
       const held = holdLspClient(session.folder, stop, server);
@@ -898,7 +914,11 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
 
       const started = await held.ready;
 
-      if (!gone && started) {
+      if (gone || release !== held.release) return;
+
+      if (started) {
+        active = true;
+
         const { folder, path } = session;
 
         const features = lsp.lspExtension(started, fileUri(folder, path), language, {
@@ -907,7 +927,7 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
         });
 
         view.dispatch({ effects: lspFeatures([features, outline.lspOutline]) });
-      } else if (!gone) stop();
+      } else stop();
     })().finally(() => {
       starting = undefined;
     }));
@@ -917,8 +937,11 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
 
   const stopComingBack = whileVisible(() => wanted && void connect());
 
+  view.dom.addEventListener('focusin', wake);
+
   return () => {
     session.startServer = undefined;
+    view.dom.removeEventListener('focusin', wake);
     stopComingBack();
     gone = true;
     release?.();

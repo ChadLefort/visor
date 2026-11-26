@@ -2,6 +2,8 @@ import { expect, it } from 'bun:test';
 
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 
+import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '@/server/git/commit-message';
+
 import { createDemoResponder } from './script';
 
 const respond = createDemoResponder([]);
@@ -35,4 +37,16 @@ it('gives a chat that asks to explain at length the same reply of about 5 KB', a
   expect(first).toBe(second);
   expect(first.length).toBeGreaterThan(4500);
   expect(first.length).toBeLessThan(5500);
+});
+
+it('returns a deterministic commit message for commit-message generation prompts', async () => {
+  const reply = await respond({
+    messages: [
+      { role: 'system', content: COMMIT_MESSAGE_SYSTEM_PROMPT, timestamp: 0 },
+      { role: 'user', content: 'Staged summary:\n styles/site.css | 4 ++--', timestamp: 0 },
+    ],
+  } as unknown as TranscriptContext);
+
+  expect(reply.stopReason).toBe('stop');
+  expect(reply.content).toEqual([{ type: 'text', text: 'Make chamber grid responsive on phones' }]);
 });

@@ -259,3 +259,30 @@ it('answers 404 without asking GitHub for a key that is no picture, and for one 
   expect((await request('/api/git/avatar/u5003')).status).toBe(404);
   expect(fetched).toEqual(['https://avatars.githubusercontent.com/u/5003?s=64']);
 });
+
+it('generates a commit message for staged changes and refuses empty staging or partial model refs', async () => {
+  const { path, request } = await signedIn();
+  const folder = `folder=${encodeURIComponent(path)}`;
+  const url = `${GIT_ROUTES.commitMessage.path}?${folder}`;
+
+  const empty = await request(url, { method: GIT_ROUTES.commitMessage.method, body: {} });
+
+  expect(empty.status).toBe(400);
+
+  const partial = await request(url, {
+    method: GIT_ROUTES.commitMessage.method,
+    body: { provider: 'fixture' },
+  });
+
+  expect(partial.status).toBe(400);
+
+  gitAt(path, 'add', 'change.txt');
+
+  const generated = await request(url, { method: GIT_ROUTES.commitMessage.method, body: {} });
+
+  expect(generated.status).toBe(200);
+  expect(await generated.json()).toEqual({
+    message: 'Fixture response. No external action or verified evidence.',
+    truncated: false,
+  });
+});

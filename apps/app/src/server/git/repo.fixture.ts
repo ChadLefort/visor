@@ -9,6 +9,7 @@ import { createMemorySecretRows } from '@/server/database/secret-rows';
 
 import { createMemoryAvatarRows } from './avatar-rows';
 import { createAvatars } from './avatars';
+import type { CommitMessageComplete } from './commit-message';
 import { createGit } from './service';
 
 /** The owner's identity, which a test home's git doesn't have. */
@@ -83,7 +84,11 @@ export const makeRepo = async (files: Record<string, string> = { 'README.md': 'h
   return { root, path };
 };
 
-export const gitPanel = (passes: string, agents: string[] = []) => {
+export const gitPanel = (
+  passes: string,
+  agents: string[] = [],
+  complete: CommitMessageComplete = async () => 'Update staged changes',
+) => {
   const asked: { path: string; prompt: string }[] = [];
   // A stand-in for the system's Trash beside the passes, which a test must never reach.
   const trash = join(dirname(passes), 'trash');
@@ -99,6 +104,7 @@ export const gitPanel = (passes: string, agents: string[] = []) => {
 
       return 'chat-1';
     },
+    complete,
     passes,
     // These folders have no GitHub behind them to ask who wrote a commit.
     avatars: createAvatars({

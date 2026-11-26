@@ -42,6 +42,22 @@ public enum SearchItems {
       link: .chat(ticket.key), due: nil)
   }
 
+  public static func started(_ chat: StartedChat) -> SearchItem {
+    SearchItem(
+      kind: .conversation, id: chat.key, title: chat.summary, subtitle: "Chat · Working",
+      text: "", synonyms: [], link: .chat(chat.key), due: nil)
+  }
+
+  public static func needConversation(_ row: NeedRow, key: String) -> SearchItem {
+    let ticketKey = row.ref.flatMap { JiraKey.matches($0) ? $0 : nil }
+
+    return SearchItem(
+      kind: .conversation, id: key, title: row.title, subtitle: row.subtitle,
+      text: row.detail,
+      synonyms: ticketKey.map { [$0, $0.replacingOccurrences(of: "-", with: " ")] } ?? [],
+      link: .chat(key), due: nil)
+  }
+
   /// The pull requests conversations link, each once, under the conversation's title.
   public static func pullRequests(_ dashboard: Dashboard) -> [SearchItem] {
     var seen = Set<String>()

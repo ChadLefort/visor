@@ -12,7 +12,7 @@ struct CommitPickerSheet: View {
   init(target: GitTarget, branch: String?, client: VisorClient?, pick: @escaping (GitGraphRow) -> Void) {
     var filters = GitHistoryFilters()
 
-    filters.focus = branch.map { [$0] } ?? []
+    filters.focus = [branch ?? "HEAD"]
     filters.hideOthers = true
     self.client = client
     self.pick = pick

@@ -32,6 +32,7 @@ const {
   undoList,
   undo,
   ask,
+  commitMessage,
   resolve,
 } = GIT_ROUTES;
 
@@ -78,6 +79,11 @@ export const createGitRoutes = (git: GitService) =>
     )
     .post(at(ask), jsonBody(ask.body), async (c) =>
       c.json(await git.ask(targetOf(c.req.query()), c.req.valid('json'), c.var.session.owner)),
+    )
+    .post(at(commitMessage), jsonBody(commitMessage.body), async (c) =>
+      c.json(
+        await git.commitMessage(targetOf(c.req.query()), c.req.valid('json'), c.req.raw.signal),
+      ),
     )
     .post(at(resolve), jsonBody(resolve.body), async (c) =>
       c.json(await git.resolve(targetOf(c.req.query()), c.req.valid('json').hashes)),

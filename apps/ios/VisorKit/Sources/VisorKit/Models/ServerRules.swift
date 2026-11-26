@@ -21,6 +21,8 @@ public struct ServerLimits: Decodable, Sendable {
   public let homeAssistantToken: Int
   let highlight: Int
   let githubImage: Int
+  let modelProvider: Int
+  let modelId: Int
   let attachments: AttachmentLimits
 
   public static var server: ServerLimits { Contract.shared.limits }
@@ -89,7 +91,7 @@ public struct NotificationButtons: Decodable, Sendable {
 }
 
 /// What a Needs you row asks of the owner.
-public enum NeedKind: String, Sendable, CaseIterable {
+public enum NeedKind: String, Codable, Sendable, CaseIterable {
   case approval, question, review, event, todo, blocked, completed, other
 }
 

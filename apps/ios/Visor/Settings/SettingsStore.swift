@@ -3,7 +3,8 @@ import Observation
 import VisorKit
 
 enum SettingKey: String {
-  case provider, model, homeCards, workflow, workflowDefaultMode, jiraEnabled, jiraIntervalMs, errorReports
+  case provider, model, gitCommitModel, homeCards, workflow, workflowDefaultMode, jiraEnabled, jiraIntervalMs,
+    errorReports
 }
 
 /// Sends the keys the phone doesn't know back as read, with the revision. Switches save at once; typed changes wait for the save bar.
@@ -15,6 +16,10 @@ final class SettingsStore {
 
   var saved: [String: JSONValue] { read.value?.settings ?? [:] }
 
+  var gitCommitModel: ModelReference? {
+    value(.gitCommitModel)?.string.flatMap(ModelReference.init(rawValue:))
+  }
+
   func load(_ client: VisorClient?) async { await read.load(client) { try await $0.settings() } }
 
   func value(_ key: SettingKey) -> JSONValue? { pending[key] ?? saved[key.rawValue] }
@@ -25,11 +30,13 @@ final class SettingsStore {
 
   func discard() { pending = [:] }
 
-  func save(_ client: VisorClient?, now: [SettingKey: JSONValue] = [:]) async {
+  func save(_ client: VisorClient?, now: [SettingKey: JSONValue] = [:], remove: Set<SettingKey> = []) async {
     guard let client else { return }
 
+    failure = nil
+
     do {
-      try await write(client, now: now)
+      try await write(client, now: now, remove: remove)
     } catch {
       failure = error.localizedDescription
       await load(client)

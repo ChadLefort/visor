@@ -22,6 +22,7 @@ export const CodeGitPanel: EditorGit['Panel'] = ({ folder, tab, onTab, onOpen, s
     >
       <SidebarResize side="details" />
       <GitPanel
+        key={folder}
         target={{ folder }}
         tab={tab}
         onTab={onTab}

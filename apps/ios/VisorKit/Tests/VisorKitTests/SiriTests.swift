@@ -195,3 +195,35 @@ private struct PageCase: Decodable {
     try demoTicket(["kind": "chat", "status": "waiting", "question": NSNull()]).spokenStatus
       == "The chat is waiting for your reply.")
 }
+
+@Test func aStartedChatBecomesASearchItemForShortcuts() throws {
+  let started = StartedChat(key: "chat-42", summary: "Check the footer year")
+  let item = SearchItems.started(started)
+
+  #expect(item.kind == .conversation)
+  #expect(item.id == "chat-42")
+  #expect(item.title == "Check the footer year")
+  #expect(item.subtitle == "Chat · Working")
+  #expect(item.link == .chat("chat-42"))
+  #expect(item.due == nil)
+}
+
+@Test func aNeedRowFallsBackToASearchItemForShortcuts() throws {
+  let rows = try needs([
+    [
+      "kind": "approval",
+      "title": "Fix the login redirect loop",
+      "ref": "TEST-428",
+      "detail": "Research completed",
+      "conversation": "TEST-428",
+    ]
+  ]).rows
+  let row = try #require(rows.first)
+  let item = SearchItems.needConversation(row, key: "TEST-428")
+
+  #expect(item.id == "TEST-428")
+  #expect(item.title == "Fix the login redirect loop")
+  #expect(item.subtitle == "TEST-428 · Research completed")
+  #expect(item.synonyms == ["TEST-428", "TEST 428"])
+  #expect(item.link == .chat("TEST-428"))
+}

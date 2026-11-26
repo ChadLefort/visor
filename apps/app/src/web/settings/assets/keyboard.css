@@ -5,34 +5,41 @@
 
 /*
  * On a phone, where the page scrolls, Keys pins its filter bar under the page's title and each
- * group's heading flush under the bar, from heights usePinnedKeys measures, so no row shows between
- * them. Past a phone the bar sits still above the rows' own scrolling view, and the headings pin
- * at its top. Rows scroll under both, so they stay solid in the Mac app's see-through window, and
- * a row moved to with the keyboard stops clear of them.
+ * group's heading flush under the bar, from heights usePinnedKeys measures. Past a phone the bar
+ * sits still above the rows' own scrolling view, and the headings pin at its top. A 6px opaque veil
+ * under the toolbar's border (inside `h3`'s 8px top padding) covers any WebKit sticky-layer lag or
+ * subpixel rounding without overlapping `.keybind-groups`'s box, which Vim pane navigation reads.
  */
 .settings-keyboard .settings-panel-toolbar {
   position: sticky;
-  top: var(--pinned-above, 0px);
+  top: var(--keys-pinned-above, 0px);
   z-index: 2;
   background: var(--panel-dark-solid);
 }
 
+.settings-keyboard .settings-panel-toolbar:has(+ .keybind-groups .keybind-group)::after {
+  content: '';
+  position: absolute;
+  top: calc(100% + 1px);
+  right: 0;
+  left: 0;
+  height: 6px;
+  background: var(--panel-dark-solid);
+  pointer-events: none;
+}
+
 .keybind-row {
   scroll-margin-top: calc(
-    var(--pinned-above, 0px) + var(--pinned-bar, 0px) + var(--pinned-heading, 0px)
+    var(--keys-pinned-above, 0px) + var(--keys-pinned-bar, 0px) + var(--keys-pinned-heading, 0px)
   );
 }
 
-.keybind-group h3 {
+.settings-keyboard .keybind-group h3 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   position: sticky;
-  /*
-   * A pixel into the bar above, or past the top of the rows' own view, so rounding in any engine
-   * can't open a strip between them.
-   */
-  top: calc(var(--pinned-above, 0px) + var(--pinned-bar, 0px) - 1px);
+  top: calc(var(--keys-pinned-above, 0px) + var(--keys-pinned-bar, 0px) - 1px);
   z-index: 1;
   margin: 0;
   padding: var(--space-2) var(--space-3);
@@ -41,21 +48,6 @@
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
-}
-
-/*
- * The card's color over the space just above a heading, which the bar covers or the rows' view
- * clips while it's pinned, so one a few pixels low, as WebKit can place it, still shows no rows
- * above it. Unpinned, it falls on the bottom padding of the row above.
- */
-.keybind-group h3::before {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  left: 0;
-  height: var(--space-1);
-  background: var(--panel-dark-solid);
 }
 
 .keybind-list {
@@ -241,9 +233,14 @@
     padding: 0;
   }
 
-  /* The bar stays put above the rows, which scroll in a view of their own. */
+  /* Keep `position: relative` (not `static`) so `z-index: 2` paints the toolbar veil above rows. */
   .settings-keyboard .settings-panel-toolbar {
-    position: static;
+    position: relative;
+    top: auto;
+  }
+
+  .settings-keyboard .keybind-group h3 {
+    top: 0;
   }
 
   .keybind-groups {

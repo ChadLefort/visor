@@ -78,11 +78,11 @@ const account = (
   })),
 });
 
-const demoCodex = (drift: number) => ({
+const demoCodex = () => ({
   ...account(
     'Codex',
     [
-      ['5-hour limit', 300, 12 + drift, 241],
+      ['5-hour limit', 300, 12, 241],
       ['Weekly limit', 10_080, 23, 5 * 24 * 60],
     ],
     'pi',
@@ -90,18 +90,14 @@ const demoCodex = (drift: number) => ({
   banked: { count: 2, expiresLabel: resetIn(14 * 24 * 60) },
 });
 
-const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['transport'] => {
-  const started = Date.now();
-
-  return async (request) => {
-    const drift = Math.min(20, (Date.now() - started) / 60_000);
-
+const demoUsage =
+  (): NonNullable<ApplicationModelsOptions['providerUsage']>['transport'] => async (request) => {
     if (request.family === 'anthropic') {
       const anthropic = account(
         'Anthropic',
         [
-          ['5-hour limit', 300, 38 + drift, 137],
-          ['Weekly limit', 10_080, 87 + drift / 8, 3 * 24 * 60],
+          ['5-hour limit', 300, 38, 137],
+          ['Weekly limit', 10_080, 87, 3 * 24 * 60],
         ],
         'pi-oauth',
       );
@@ -123,11 +119,10 @@ const demoUsage = (): NonNullable<ApplicationModelsOptions['providerUsage']>['tr
       };
     }
 
-    if (request.family === 'openai-codex') return demoCodex(drift);
+    if (request.family === 'openai-codex') return demoCodex();
 
     return null;
   };
-};
 
 export const createDemoModels = (respond: FauxResponseFactory, tokensPerSecond = 400) => {
   const models = createModels();

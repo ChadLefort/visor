@@ -54,12 +54,31 @@ final class SiriTour: XCTestCase {
     let blocked = visor.entities["ConversationEntity"].makeReference(identifier: "TEST-431")
     let topic = "Check the footer year on the chamber board"
 
-    try await visor.intents["NeedsYouIntent"].makeIntent().run()
+    let needsResult = try await visor.intents["NeedsYouIntent"].makeIntent().run()
+    let needs: [AnyTransientAppEntity] = try needsResult.value
+
+    XCTAssertFalse(needs.isEmpty)
+    XCTAssertFalse((try needs[0].title as String).isEmpty)
+
     try await visor.intents["NeedsSnippetIntent"].makeIntent().run()
-    try await visor.intents["ConversationStatusIntent"].makeIntent(target: ticket).run()
+
+    let statusResult = try await visor.intents["ConversationStatusIntent"].makeIntent(target: ticket).run()
+    let status: String = try statusResult.value
+
+    XCTAssertTrue(status.contains("TEST-428"), status)
+
     // Nothing waits on approval there, so it answers without asking for a yes.
-    try await visor.intents["ApproveConversationIntent"].makeIntent(target: blocked).run()
-    try await visor.intents["StartChatIntent"].makeIntent(topic: topic).run()
+    let approveResult = try await visor.intents["ApproveConversationIntent"].makeIntent(target: blocked).run()
+    let approved: AnyAppEntity? = try approveResult.value
+
+    XCTAssertNil(approved)
+
+    let startedResult = try await visor.intents["StartChatIntent"].makeIntent(topic: topic).run()
+    let started: AnyAppEntity = try startedResult.value
+    let startedTitle: String = try started.title
+
+    XCTAssertFalse(started.identifier.instanceIdentifier.isEmpty)
+    XCTAssertFalse(startedTitle.isEmpty)
 
     let chats = String(decoding: try await read("/api/dashboard"), as: UTF8.self)
 

@@ -2,7 +2,7 @@ import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { hasRepository, type Ticket } from '@visor/shared/types';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { type FC, lazy, Suspense, use } from 'react';
+import { type FC, lazy, Suspense, use, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
 import { EvidenceSkeleton } from '@/web/conversation/ConversationSkeleton';
@@ -21,6 +21,9 @@ type RunPanelProps = { ticket: Ticket; snapshot?: ConversationSnapshot; dashboar
 export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => {
   const { tab, show } = use(RunPanelContext);
   const coding = hasRepository(ticket);
+  const [commitDraft, setCommitDraft] = useState({ key: ticket.key, text: '' });
+  const draft = commitDraft.key === ticket.key ? commitDraft.text : '';
+  const onDraft = (text: string) => setCommitDraft({ key: ticket.key, text });
 
   const select = (next: string | number) => {
     const matched = RUN_PANEL_TABS.find((each) => each === next);
@@ -54,6 +57,8 @@ export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => 
                 checkout={hasCheckout(ticket)}
                 tab={id}
                 onTab={show}
+                draft={draft}
+                onDraft={onDraft}
               />
             </Suspense>
           </TabPanel>

@@ -14,13 +14,14 @@ import { usePaneJump } from '@/web/vim/usePaneJump';
 import { askVisor } from './ask-visor';
 import { BranchRow } from './BranchRow';
 import { ChangesBar, ChangesTab } from './ChangesTab';
+import { CommitComposer } from './CommitComposer';
 import { ConflictBanner } from './ConflictBanner';
 import { type GitActions, useGitActions } from './git-actions';
 import { type GitSide, statusQuery } from './git-api';
 import { GitDialogs } from './GitDialogs';
 import { GitTabBones } from './GitSkeletons';
 import { GraphRows } from './GraphRows';
-import { GitMenu, PanelFooter } from './PanelFooter';
+import { GitMenu } from './PanelFooter';
 import { useRowKeys } from './row-keys';
 import './assets/git.css';
 
@@ -39,12 +40,17 @@ type GitPanelProps = {
   onAsked?: (key: string) => void;
 };
 
+type GitTabProps = GitPanelProps & {
+  draft?: string;
+  onDraft?: (draft: string) => void;
+};
+
 type PanelBodyProps = Omit<GitPanelProps, 'tab' | 'onTab'> & {
   status: GitStatus;
   actions: GitActions;
   onTab: (tab: GitPanelTab) => void;
-  committing: boolean;
-  onCommitting: (committing: boolean) => void;
+  draft: string;
+  onDraft: (draft: string) => void;
 };
 
 const ChangesBody: FC<PanelBodyProps> = ({
@@ -55,8 +61,8 @@ const ChangesBody: FC<PanelBodyProps> = ({
   onTab,
   changes,
   onAsked,
-  committing,
-  onCommitting,
+  draft,
+  onDraft,
 }) => {
   const ask = askVisor(target, onAsked);
 
@@ -83,13 +89,14 @@ const ChangesBody: FC<PanelBodyProps> = ({
           onHistory={() => onTab('history')}
         />
       )}
-      {!changes && (
-        <PanelFooter
+      {!changes && !status.operation && (
+        <CommitComposer
+          target={target}
           status={status}
+          message={draft}
+          onChange={onDraft}
           run={actions.run}
           onAsk={() => void ask({ intent: 'commit' })}
-          committing={committing}
-          onCommitting={onCommitting}
         />
       )}
     </>
@@ -140,11 +147,19 @@ const HistoryBody: FC<PanelBodyProps> = ({
 
 const useGitStatus = (target: GitTarget) => useQuery(statusQuery(target));
 
-export const GitTab: FC<GitPanelProps> = ({ tab, onTab, changesBar, ...props }) => {
+export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, draft, onDraft, ...props }) => {
   const status = useGitStatus(props.target);
-  const actions = useGitActions(props.target);
-  const [committing, setCommitting] = useState(false);
-  const body = { ...props, actions, onTab, committing, onCommitting: setCommitting };
+  const [localDraft, setLocalDraft] = useState('');
+  const setDraft = onDraft ?? setLocalDraft;
+  const actions = useGitActions(props.target, () => setDraft(''));
+
+  const body = {
+    ...props,
+    actions,
+    onTab,
+    draft: draft ?? localDraft,
+    onDraft: setDraft,
+  };
 
   const jump = usePaneJump({
     leader: 'leader.go-git',
@@ -158,14 +173,7 @@ export const GitTab: FC<GitPanelProps> = ({ tab, onTab, changesBar, ...props }) 
       {status.data && (
         <header className="git-panel-head" {...jump}>
           <BranchRow status={status.data} run={actions.run} />
-          <GitMenu
-            status={status.data}
-            run={actions.run}
-            onCommit={() => {
-              onTab('changes');
-              setCommitting(true);
-            }}
-          />
+          <GitMenu status={status.data} run={actions.run} />
         </header>
       )}
       {status.data &&
@@ -201,24 +209,28 @@ const ChangesCount: FC<{ target: GitTarget }> = ({ target }) => {
   return count ? <span className="git-count">{count}</span> : null;
 };
 
-export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => (
-  <aside className="git-panel" aria-label="Git" onKeyDown={useRowKeys()}>
-    <Tabs
-      className="git-panel-frame"
-      selectedKey={tab}
-      onSelectionChange={(key) => onTab(key === 'history' ? 'history' : 'changes')}
-    >
-      <TabList aria-label="Git" className="panel-tabs" {...{ [VIM.pane]: true }}>
-        <Tab id="changes">
-          Changes <ChangesCount target={props.target} />
-        </Tab>
-        <Tab id="history">History</Tab>
-      </TabList>
-      {(['changes', 'history'] as const).map((id) => (
-        <TabPanel key={id} id={id} className="git-panel-body">
-          <GitTab {...props} tab={id} onTab={onTab} />
-        </TabPanel>
-      ))}
-    </Tabs>
-  </aside>
-);
+export const GitPanel: FC<GitPanelProps> = ({ tab, onTab, ...props }) => {
+  const [draft, setDraft] = useState('');
+
+  return (
+    <aside className="git-panel" aria-label="Git" onKeyDown={useRowKeys()}>
+      <Tabs
+        className="git-panel-frame"
+        selectedKey={tab}
+        onSelectionChange={(key) => onTab(key === 'history' ? 'history' : 'changes')}
+      >
+        <TabList aria-label="Git" className="panel-tabs" {...{ [VIM.pane]: true }}>
+          <Tab id="changes">
+            Changes <ChangesCount target={props.target} />
+          </Tab>
+          <Tab id="history">History</Tab>
+        </TabList>
+        {(['changes', 'history'] as const).map((id) => (
+          <TabPanel key={id} id={id} className="git-panel-body">
+            <GitTab {...props} tab={id} onTab={onTab} draft={draft} onDraft={setDraft} />
+          </TabPanel>
+        ))}
+      </Tabs>
+    </aside>
+  );
+};

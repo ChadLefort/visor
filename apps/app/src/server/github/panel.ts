@@ -105,6 +105,8 @@ const stackPlace = (node: Raw): GithubStackPlace | undefined => {
     : undefined;
 };
 
+const authorLogin = (node: Raw) => text(record(node.author).login) || 'ghost';
+
 const parsePull = (node: Raw): GithubPull | undefined => {
   const repository = text(record(node.repository).nameWithOwner);
 
@@ -119,7 +121,7 @@ const parsePull = (node: Raw): GithubPull | undefined => {
     number: node.number,
     title: text(node.title),
     url: text(node.url),
-    author: text(record(node.author).login),
+    author: authorLogin(node),
     draft: node.isDraft === true,
     state: GITHUB_PULL_STATES[text(node.state)] ?? 'open',
     branch: text(node.headRefName),
@@ -186,7 +188,7 @@ const COLLABORATORS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 const WORKFLOW_AUTHORS = new Set(['github-actions', 'github-actions[bot]']);
 
 const parseComment = (node: Raw, review?: GithubComment['review']): GithubComment => {
-  const author = text(record(node.author).login);
+  const author = authorLogin(node);
   const body = text(node.body);
 
   return {

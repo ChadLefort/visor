@@ -1,7 +1,8 @@
 import { defineExtension } from '@earendil-works/pi-durable';
 import {
+  closeAntigravityChat,
+  closeAntigravityChats,
   createTurnTool,
-  REAL_PARTS,
   type TurnHost,
   type TurnParts,
 } from '@visor/antigravity/turn-tool';
@@ -15,7 +16,6 @@ type Dependencies = {
 export const createAntigravity = ({ url, parts }: Dependencies) => {
   const waiting = new Map<string, (optionId?: string) => void>();
   const key = (conversationId: string, id: string) => `${conversationId}:${id}`;
-  const turnParts = parts ?? REAL_PARTS;
 
   const host: TurnHost = {
     settings: async (api, context) => {
@@ -49,7 +49,7 @@ export const createAntigravity = ({ url, parts }: Dependencies) => {
   return {
     extension: defineExtension({
       name: 'durable.antigravity',
-      tools: [createTurnTool(host, turnParts)],
+      tools: [createTurnTool(host, parts)],
     }),
     answer: (conversationId: string, id: string, optionId?: string) => {
       const settle = waiting.get(key(conversationId, id));
@@ -58,8 +58,8 @@ export const createAntigravity = ({ url, parts }: Dependencies) => {
 
       return Boolean(settle);
     },
-    closeChat: turnParts.live.close,
-    close: turnParts.live.closeAll,
+    closeChat: (chat: string) => (parts ? parts.live.close(chat) : closeAntigravityChat(chat)),
+    close: () => (parts ? parts.live.closeAll() : closeAntigravityChats()),
   };
 };
 

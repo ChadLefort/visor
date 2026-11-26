@@ -2,7 +2,7 @@ import Foundation
 
 /// A place in the app a `visor://` link names. Widgets, intents, notifications and the tours build
 /// links from it, and the app reads them back through it.
-public enum DeepLink: Sendable, Hashable {
+public enum DeepLink: Codable, Sendable, Hashable {
   case home, needs, chats, terminals, settings, todos, calendar, code, work, github, servers, browser, search, sentinel
   /// Home's composer, open for a new chat.
   case newChat
@@ -87,5 +87,22 @@ public enum DeepLink: Sendable, Hashable {
       }
 
     return URL(string: text) ?? URL(string: "visor://home")!
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    let raw = try container.decode(String.self)
+
+    guard let url = URL(string: raw), let link = DeepLink(url) else {
+      throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid deep link: \(raw)")
+    }
+
+    self = link
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.singleValueContainer()
+
+    try container.encode(url.absoluteString)
   }
 }

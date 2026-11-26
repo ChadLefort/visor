@@ -118,6 +118,7 @@ import { createMemoryReview } from '@/server/memory/review/runtime';
 import { createMemoryReviewService } from '@/server/memory/review/service';
 import { giveProjectChatsMemory } from '@/server/memory/startup';
 import { type ApplicationModelState, harnessModels } from '@/server/models/application-models';
+import { createCommitMessageCompleter } from '@/server/models/commit-completion';
 import { createDiscoveryCredentials } from '@/server/models/discovery-storage';
 import { createFastMode } from '@/server/models/fast-mode';
 import { createModelAvailability } from '@/server/models/model-availability';
@@ -1562,7 +1563,14 @@ export const openApplication = async (options: ApplicationOptions) => {
       loadImage: options.gitAvatars?.loadImage,
     });
 
-    const git = createGit(gitDependencies(opened, profile.pushPasses, avatars, options.trash));
+    const git = createGit(
+      gitDependencies(
+        { ...opened, complete: createCommitMessageCompleter(core.modelState, core.readSettings) },
+        profile.pushPasses,
+        avatars,
+        options.trash,
+      ),
+    );
 
     lateServices.opened.needs = needs;
 
