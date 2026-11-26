@@ -65,6 +65,7 @@ struct ComposerCard<Chips: View>: View {
   let chips: Chips?
   let send: () -> Void
   var stop: () -> Void = {}
+  var showDictationAlert = true
   @Environment(\.composerCaret) private var caretEye
   @State private var selection: TextSelection?
   @State private var fieldWidth: CGFloat = 0
@@ -93,38 +94,40 @@ struct ComposerCard<Chips: View>: View {
         if before != nil { reportCaret() }
       }
 
-      HStack(spacing: 2) {
-        icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach)
+      if dictation.active {
+        DictationBar(dictation: dictation)
+      } else {
+        HStack(spacing: 2) {
+          icon(.symbol("plus"), "Add attachment", tint: Palette.text, attach)
 
-        if case .terminal(let back) = mode { icon(.prompt, "Back to the terminal", tint: Palette.text, back) }
+          if case .terminal(let back) = mode { icon(.prompt, "Back to the terminal", tint: Palette.text, back) }
 
-        if let chips {
-          chips.frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-          Spacer(minLength: 8)
-        }
+          if let chips {
+            chips.frame(maxWidth: .infinity, alignment: .leading)
+          } else {
+            Spacer(minLength: 8)
+          }
 
-        icon(
-          .symbol(dictation.listening ? "mic.fill" : "mic"), dictation.listening ? "Stop dictating" : "Dictate",
-          tint: dictation.listening ? Palette.accent : Palette.text
-        ) { dictation.toggle(into: $text) }
+          icon(.symbol("mic"), "Dictate", tint: Palette.text) { dictation.start(into: $text) }
 
-        if working && !canSend {
-          Button("Stop", systemImage: "stop.fill", action: stop)
-            .labelStyle(.iconOnly)
-            .font(.footnote.weight(.bold))
-            .foregroundStyle(Palette.bg)
-            .frame(width: 40, height: 40)
-            .background(Palette.text, in: .circle)
-        } else {
-          SendButton(enabled: canSend, action: send)
+          if working && !canSend {
+            Button("Stop", systemImage: "stop.fill", action: stop)
+              .labelStyle(.iconOnly)
+              .font(.footnote.weight(.bold))
+              .foregroundStyle(Palette.bg)
+              .frame(width: 40, height: 40)
+              .background(Palette.text, in: .circle)
+          } else {
+            SendButton(enabled: canSend, action: send)
+          }
         }
       }
     }
     .padding(.horizontal, 10)
     .padding(.vertical, 8)
     .composerSurface()
-    .dictationFailureAlert(dictation)
+    .animation(.snappy, value: dictation.phase)
+    .dictationFailureAlert(showDictationAlert ? dictation : nil)
   }
 
   private var mono: Bool {
@@ -151,11 +154,11 @@ extension ComposerCard where Chips == EmptyView {
   init(
     text: Binding<String>, focused: FocusState<Bool>.Binding, placeholder: String, mode: ComposerMode = .message,
     dictation: Dictation, canSend: Bool, attach: @escaping () -> Void, tray: AttachmentTray? = nil,
-    send: @escaping () -> Void
+    showDictationAlert: Bool = true, send: @escaping () -> Void
   ) {
     self.init(
       text: text, focused: focused, placeholder: placeholder, mode: mode, dictation: dictation, canSend: canSend,
-      attach: attach, tray: tray, chips: nil, send: send)
+      attach: attach, tray: tray, chips: nil, send: send, showDictationAlert: showDictationAlert)
   }
 }
 

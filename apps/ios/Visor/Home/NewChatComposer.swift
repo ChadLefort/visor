@@ -161,7 +161,7 @@ struct NewChatComposer: View {
   }
 
   private func dismiss() {
-    if dictation.listening { dictation.toggle(into: $text) }
+    if dictation.active { dictation.cancel() }
 
     focused = false
     app.compose = nil
@@ -172,7 +172,7 @@ struct NewChatComposer: View {
 
     guard canSend else { return }
 
-    if dictation.listening { dictation.toggle(into: $text) }
+    if dictation.active { dictation.cancel() }
 
     sending = true
 

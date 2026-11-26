@@ -68,28 +68,38 @@ struct TerminalBar: View {
   var body: some View {
     let layout = KeyBarLayout(saved: order)
 
-    HStack(spacing: 6) {
-      pinned(layout.left)
+    Group {
+      if host.keyboard.dictation.active {
+        DictationBar(dictation: host.keyboard.dictation)
+          .padding(.horizontal, 10)
+          .padding(.vertical, 4)
+          .glassEffect(Palette.glass, in: .capsule)
+      } else {
+        HStack(spacing: 6) {
+          pinned(layout.left)
 
-      ComposerChips {
-        ForEach(layout.middle) { item($0, round: false) }
-      }
-      .padding(5)
-      .glassEffect(Palette.glass, in: .capsule)
+          ComposerChips {
+            ForEach(layout.middle) { item($0, round: false) }
+          }
+          .padding(5)
+          .glassEffect(Palette.glass, in: .capsule)
 
-      pinned(layout.right)
-    }
-    // Over the bar rather than in it, where the glass would draw through the stick.
-    .overlayPreferenceValue(ArrowStickSpot.self) { spot in
-      if let spot {
-        GeometryReader { proxy in
-          let key = proxy[spot.bounds]
-
-          ArrowStick(leaning: spot.leaning).frame(width: 84, height: 84).position(x: key.midX, y: key.midY)
+          pinned(layout.right)
         }
-        .allowsHitTesting(false)
+        // Over the bar rather than in it, where the glass would draw through the stick.
+        .overlayPreferenceValue(ArrowStickSpot.self) { spot in
+          if let spot {
+            GeometryReader { proxy in
+              let key = proxy[spot.bounds]
+
+              ArrowStick(leaning: spot.leaning).frame(width: 84, height: 84).position(x: key.midX, y: key.midY)
+            }
+            .allowsHitTesting(false)
+          }
+        }
       }
     }
+    .animation(.snappy, value: host.keyboard.dictation.phase)
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
   }

@@ -18,7 +18,7 @@ final class TerminalKeyboard {
   var keyboardShown = false
   let dictation = Dictation()
 
-  var listening: Bool { dictation.listening }
+  var listening: Bool { dictation.active }
 
   /// The held modifiers for one key; a one-shot one lets go.
   func takeModifiers() -> TerminalModifiers {

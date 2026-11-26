@@ -13,6 +13,7 @@ import {
   IOS,
   IOS_SWIFT_FOLDERS,
   swiftFiles,
+  WHISPER_PACKAGE as WHISPER,
   xcodeEnv,
 } from './xcode';
 
@@ -130,7 +131,7 @@ const testPackage = async (path: string) => {
   }
 };
 
-const PACKAGES = [`${IOS}/VisorKit`, GHOSTTY];
+const PACKAGES = [`${IOS}/VisorKit`, GHOSTTY, WHISPER];
 
 const isAppSwift = (file: string) =>
   file.startsWith(`${ROOT}/${IOS}/`) &&
@@ -249,7 +250,7 @@ const test = async () => {
     return 1;
   }
 
-  return kit || (await testPackage(GHOSTTY)) || (await testApp());
+  return kit || (await testPackage(GHOSTTY)) || (await testPackage(WHISPER)) || (await testApp());
 };
 
 const [command, mode] = process.argv.slice(2);

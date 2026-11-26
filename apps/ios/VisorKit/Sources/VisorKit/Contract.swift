@@ -36,7 +36,7 @@ struct Contract: Decodable, Sendable {
   let weatherWords: [String: String]
   let search: SearchRules
   let snooze: SnoozeRules
-  let greetingHours: GreetingHours
+  let greetings: GreetingRules
   let typing: TypingPace
   let look: SentinelLook
   let intro: SentinelIntro

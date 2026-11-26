@@ -13,6 +13,16 @@ import { fontsLoaded } from './capture.fixture';
  */
 export const test = demoTest.extend({
   page: async ({ page }, use) => {
+    // Keep random picks like Home's greeting on their first everyday line for stable baselines.
+    await page.addInitScript(() => {
+      let step = 0;
+
+      Math.random = () => {
+        step = (step + 1) % 1_000_000;
+
+        return (step - 1) * 1e-9;
+      };
+    });
     await page.route('**/api/conversations/seen', (route) =>
       route.fulfill({ json: { viewed: false } }),
     );

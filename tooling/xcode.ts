@@ -8,6 +8,8 @@ export const IOS = 'apps/ios';
 // The terminal's package links libghostty-vt, which `bun run ios:ghostty` builds and git ignores.
 export const GHOSTTY_PACKAGE = `${IOS}/GhosttyVT`;
 
+export const WHISPER_PACKAGE = `${IOS}/WhisperCore`;
+
 export const IOS_SWIFT_FOLDERS = [
   `${IOS}/Visor`,
   `${IOS}/VisorWidgets`,
@@ -17,6 +19,7 @@ export const IOS_SWIFT_FOLDERS = [
   `${IOS}/Shared`,
   `${IOS}/VisorKit`,
   GHOSTTY_PACKAGE,
+  WHISPER_PACKAGE,
 ];
 
 // xcode-select often points at the Command Line Tools, which have no swift-format or iOS SDKs.

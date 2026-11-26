@@ -145,11 +145,11 @@ final class TerminalHost {
   }
 
   func dictate() {
-    keyboard.dictation.toggle(done: { [weak self] heard in
+    keyboard.dictation.start { [weak self] heard in
       guard let session = self?.session, !heard.isEmpty else { return }
 
       session.send(session.terminal.paste(heard))
-    })
+    }
   }
 }
 

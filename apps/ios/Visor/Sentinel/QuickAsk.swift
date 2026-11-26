@@ -30,18 +30,19 @@ final class QuickAsk {
       attributes: VoiceActivityAttributes(), content: .init(state: state, staleDate: nil), pushType: nil)
 
     let session = VoiceSession()
+    let useWhisper = WhisperStore.shared.engine == .whisper && WhisperStore.shared.activeModel != nil
 
     self.session = session
 
     do {
-      try await session.start { [weak self] in self?.hear($0) }
+      try await session.start(withPlayback: true, appleSpeech: !useWhisper) { [weak self] in self?.hear($0) }
     } catch {
       return finish("Visor couldn't listen: \(error.localizedDescription)")
     }
 
     guard self.session === session else { return session.stop() }
 
-    task = Task { await ask(session) }
+    task = Task { await ask(session, useWhisper: useWhisper) }
   }
 
   func stop() {
@@ -73,20 +74,42 @@ final class QuickAsk {
     Task.detached { await Self.activity(id)?.update(content) }
   }
 
-  private func ask(_ session: VoiceSession) async {
+  private func ask(_ session: VoiceSession, useWhisper: Bool) async {
     let said: String
 
-    switch await session.turn(.question) {
-    case nil: return
-    case .quiet: return finish("Didn't hear anything.")
-    case .failed(let problem): return finish(problem)
-    case .said(let text): said = text
+    if useWhisper {
+      switch await session.captureUntilPause(.question) {
+      case nil: return
+      case .quiet: return finish("Didn't hear anything.")
+      case .samples(let samples):
+        state.phase = .thinking
+        state.levels = VoiceLevels.thinking
+        think()
+
+        do {
+          said = try await WhisperStore.shared.transcribe(samples: samples)
+        } catch {
+          return finish(error.localizedDescription)
+        }
+
+        guard !Task.isCancelled else { return }
+
+        if said.isEmpty { return finish("Didn't hear anything.") }
+      }
+    } else {
+      switch await session.turn(.question) {
+      case nil: return
+      case .quiet: return finish("Didn't hear anything.")
+      case .failed(let problem): return finish(problem)
+      case .said(let text): said = text
+      }
+
+      state.phase = .thinking
+      state.levels = VoiceLevels.thinking
+      think()
     }
 
-    state.phase = .thinking
     state.heard = said
-    state.levels = VoiceLevels.thinking
-    think()
 
     guard let client = AppModel.shared.voiceClient else { return finish("Open Visor to sign in.") }
 

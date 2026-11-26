@@ -55,7 +55,7 @@ struct Composer: View {
       compose()
     }
     .onChange(of: focused.wrappedValue) { _, isFocused in
-      if !isFocused && text.isEmpty && images.isEmpty && files.isEmpty && !dictation.listening {
+      if !isFocused && text.isEmpty && images.isEmpty && files.isEmpty && !dictation.active {
         open = false
         shell = false
       }
@@ -81,7 +81,7 @@ struct Composer: View {
       compose()
     } dictate: {
       compose()
-      dictation.toggle(into: $text)
+      dictation.start(into: $text)
     }
   }
 
@@ -167,7 +167,7 @@ struct Composer: View {
   private func submit() {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    if dictation.listening { dictation.toggle(into: $text) }
+    if dictation.active { dictation.cancel() }
 
     if shell {
       model.runShell(trimmed)

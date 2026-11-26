@@ -6,6 +6,7 @@ import Foundation
 nonisolated enum AudioSession {
   enum Use {
     case voiceChat
+    case dictation
     case voiceNote
     case video
   }
@@ -19,6 +20,9 @@ nonisolated enum AudioSession {
     switch use {
     case .voiceChat:
       try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
+      try session.setActive(true, options: .notifyOthersOnDeactivation)
+    case .dictation:
+      try session.setCategory(.record, mode: .default, options: [.allowBluetoothHFP])
       try session.setActive(true, options: .notifyOthersOnDeactivation)
     case .voiceNote:
       try session.setCategory(.playback, mode: .spokenAudio)

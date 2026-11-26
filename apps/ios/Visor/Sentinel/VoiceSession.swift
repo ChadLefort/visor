@@ -13,6 +13,11 @@ final class VoiceSession {
     case failed(String)
   }
 
+  enum CaptureEnding {
+    case samples([Float])
+    case quiet
+  }
+
   struct MicrophoneOff: LocalizedError {
     var errorDescription: String? { "Visor needs the microphone. Turn it on in Settings, Visor." }
 
@@ -21,10 +26,15 @@ final class VoiceSession {
 
   private let engine = VoiceEngine()
 
-  func start(hear: @escaping @MainActor @Sendable (VoiceEngine.Heard) -> Void) async throws {
+  func start(
+    withPlayback: Bool = true, appleSpeech: Bool = true,
+    hear: @escaping @MainActor @Sendable (VoiceEngine.Heard) -> Void
+  ) async throws {
     guard await AVAudioApplication.requestRecordPermission() else { throw MicrophoneOff() }
 
-    try await engine.start { update in Task { @MainActor in hear(update) } }
+    try await engine.start(withPlayback: withPlayback, appleSpeech: appleSpeech) { update in
+      Task { @MainActor in hear(update) }
+    }
   }
 
   /// Waits for the owner's turn to end, or nil when it's cancelled first.
@@ -51,6 +61,48 @@ final class VoiceSession {
   }
 
   var cancelsEcho: Bool { engine.cancelsEcho }
+
+  var failure: Error? { engine.failure }
+
+  func beginCapture() { engine.beginCapture() }
+
+  func takeSamples() -> [Float] { engine.takeSamples() }
+
+  /// Captures 16 kHz PCM with a short pre-roll until adaptive voice activity detects a pause after
+  /// speech, or until patience runs out with no speech. Returns nil when cancelled first.
+  func captureUntilPause(_ turn: VoiceTurn) async -> CaptureEnding? {
+    var activity = SpeechActivity(pause: turn.pause, patience: turn.patience ?? 8)
+    var locked = false
+    let started = Date()
+
+    engine.beginCapture(preRollSeconds: 0.35)
+
+    while !Task.isCancelled {
+      try? await Task.sleep(for: .milliseconds(50))
+
+      guard !Task.isCancelled else { return nil }
+
+      let outcome = activity.feed(level: engine.latestLevel, at: Date().timeIntervalSince(started))
+
+      if !locked, activity.spoke {
+        engine.lockCapture()
+        locked = true
+      }
+
+      switch outcome {
+      case .waiting, .speaking: continue
+      case .ended: return .samples(engine.takeSamples())
+      case .quiet:
+        _ = engine.takeSamples()
+
+        return .quiet
+      }
+    }
+
+    return nil
+  }
+
+  func finishSpeech() async -> String { await engine.finishSpeech() }
 
   func take() -> String { engine.take() }
 

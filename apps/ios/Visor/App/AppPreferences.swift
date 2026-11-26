@@ -16,6 +16,8 @@ enum AppPreferences {
     UserDefaults.standard.object(forKey: speakReplies) as? Bool ?? speaksRepliesByDefault
   }
   static let handsFree = "sentinelHandsFree"
+  static let dictationEngine = "dictationEngine"
+  static let whisperModel = "whisperModel"
   static let siteRecents = "siteRecents"
   static let openFolders = "codeOpenFolders"
   /// The linked Visor on screen when the app last closed, by its address, which the app comes back to.

@@ -11,6 +11,7 @@ struct HomeView: View {
   @Environment(\.greetingDate) private var greetingDate
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var showsUsage = false
+  @State private var greetingRoll = Double.random(in: 0..<1)
 
   var body: some View {
     ScrollView {
@@ -141,9 +142,13 @@ struct HomeView: View {
   }
 
   private var salutation: String {
-    let part = Greeting.dayPart(Calendar.current.component(.hour, from: greetingDate ?? .now))
+    let date = greetingDate ?? .now
+    let calendar = Calendar.current
+    let hour = calendar.component(.hour, from: date)
+    let weekday = calendar.component(.weekday, from: date) - 1
 
-    return app.owner.map { "\(part), \($0.firstName)" } ?? "Good \(part.lowercased())"
+    return Greeting.line(
+      hour: hour, weekday: weekday, name: app.owner?.firstName, roll: greetingDate == nil ? greetingRoll : 0)
   }
 }
 

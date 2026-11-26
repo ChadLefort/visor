@@ -16,7 +16,6 @@ struct TerminalComposer: View {
   @State private var choosingPhotos = false
   @State private var takingPhoto = false
   @State private var sending = false
-  @State private var dictation = Dictation()
   var focused: FocusState<Bool>.Binding
 
   var body: some View {
@@ -24,7 +23,8 @@ struct TerminalComposer: View {
 
     ComposerCard(
       text: $text, focused: focused, placeholder: "Write to the terminal", mode: .terminal(back: back),
-      dictation: dictation, canSend: canSend && !sending, attach: { attaching = true }, tray: tray, send: send
+      dictation: host.keyboard.dictation, canSend: canSend && !sending, attach: { attaching = true }, tray: tray,
+      showDictationAlert: false, send: send
     )
     .padding(.horizontal, 8)
     .padding(.bottom, 4)
@@ -106,7 +106,7 @@ struct TerminalComposer: View {
   private func refocus() { focused.wrappedValue = true }
 
   private func back() {
-    if dictation.listening { dictation.cancel() }
+    if host.keyboard.dictation.active { host.keyboard.dictation.cancel() }
 
     for attachment in attachments { attachment.discard() }
 
@@ -117,7 +117,7 @@ struct TerminalComposer: View {
   private func send() {
     let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    if dictation.listening { dictation.toggle(into: $text) }
+    if host.keyboard.dictation.active { host.keyboard.dictation.cancel() }
 
     sending = true
     uploading = Set(attachments.map(\.id))

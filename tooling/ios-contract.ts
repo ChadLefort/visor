@@ -33,7 +33,7 @@ import { REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
 import { GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
-import { GREETING_HOURS } from '@visor/shared/greeting';
+import { GREETINGS } from '@visor/shared/greeting';
 import {
   HEARTBEAT_DEFAULTS,
   HEARTBEAT_EVERY,
@@ -284,7 +284,7 @@ export const iosContract = () =>
       weatherWords: WEATHER_WORDS,
       search: search(),
       snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
-      greetingHours: GREETING_HOURS,
+      greetings: GREETINGS,
       typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
       look: { reach: SENTINEL_REACH },
       intro: { ms: INTRO_MS, fadeMs: INTRO_FADE_MS, steps: introSteps() },

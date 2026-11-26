@@ -4,10 +4,13 @@ import Testing
 
 private struct GreetingCase: Decodable, Sendable {
   let hour: Int
-  let part: String
+  let weekday: Int
+  let name: String?
+  let roll: Double
+  let text: String
 }
 
 @Test(arguments: try sharedFixture("packages/shared/src/greeting.fixtures.json", as: [GreetingCase].self))
-private func greetsTheHourAsTheWebDoes(_ test: GreetingCase) {
-  #expect(Greeting.dayPart(test.hour) == test.part)
+private func greetsAsTheWebDoes(_ test: GreetingCase) {
+  #expect(Greeting.line(hour: test.hour, weekday: test.weekday, name: test.name, roll: test.roll) == test.text)
 }

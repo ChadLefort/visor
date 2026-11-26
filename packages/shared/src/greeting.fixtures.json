@@ -1,26 +1,156 @@
 [
   {
     "hour": 0,
-    "part": "Morning"
+    "weekday": 3,
+    "name": "Chell",
+    "roll": 0,
+    "text": "Late one, Chell"
+  },
+  {
+    "hour": 4,
+    "weekday": 3,
+    "name": null,
+    "roll": 0.4,
+    "text": "Night owl"
+  },
+  {
+    "hour": 5,
+    "weekday": 3,
+    "name": "Chell",
+    "roll": 0,
+    "text": "Early start, Chell"
+  },
+  {
+    "hour": 6,
+    "weekday": 3,
+    "name": null,
+    "roll": 0.5,
+    "text": "Good morning"
+  },
+  {
+    "hour": 7,
+    "weekday": 1,
+    "name": "Chell",
+    "roll": 0,
+    "text": "Morning, Chell"
   },
   {
     "hour": 11,
-    "part": "Morning"
+    "weekday": 2,
+    "name": null,
+    "roll": 0.54,
+    "text": "Good morning"
   },
   {
     "hour": 12,
-    "part": "Afternoon"
+    "weekday": 2,
+    "name": "Chell Johnson",
+    "roll": 0,
+    "text": "Afternoon, Chell"
   },
   {
     "hour": 16,
-    "part": "Afternoon"
+    "weekday": 4,
+    "name": null,
+    "roll": 0.2,
+    "text": "Good afternoon"
   },
   {
     "hour": 17,
-    "part": "Evening"
+    "weekday": 4,
+    "name": "Chell",
+    "roll": 0,
+    "text": "Evening, Chell"
   },
   {
-    "hour": 23,
-    "part": "Evening"
+    "hour": 21,
+    "weekday": 4,
+    "name": null,
+    "roll": 0.3,
+    "text": "Good evening"
+  },
+  {
+    "hour": 22,
+    "weekday": 4,
+    "name": "Chell",
+    "roll": 0.25,
+    "text": "Still up, Chell?"
+  },
+  {
+    "hour": 10,
+    "weekday": 3,
+    "name": "Chell",
+    "roll": 0.55,
+    "text": "Hey, Chell"
+  },
+  {
+    "hour": 10,
+    "weekday": 3,
+    "name": null,
+    "roll": 0.55,
+    "text": "Hey there"
+  },
+  {
+    "hour": 10,
+    "weekday": 1,
+    "name": "Chell",
+    "roll": 0.74,
+    "text": "Happy Monday, Chell"
+  },
+  {
+    "hour": 10,
+    "weekday": 3,
+    "name": "Chell",
+    "roll": 0.7,
+    "text": "Happy hump day, Chell"
+  },
+  {
+    "hour": 10,
+    "weekday": 3,
+    "name": null,
+    "roll": 0.74,
+    "text": "Halfway there"
+  },
+  {
+    "hour": 10,
+    "weekday": 5,
+    "name": "Chell",
+    "roll": 0.74,
+    "text": "Almost there, Chell"
+  },
+  {
+    "hour": 10,
+    "weekday": 0,
+    "name": "Chell",
+    "roll": 0.74,
+    "text": "Slow Sunday, Chell"
+  },
+  {
+    "hour": 10,
+    "weekday": 6,
+    "name": null,
+    "roll": 0.74,
+    "text": "Weekend mode"
+  },
+  {
+    "hour": 10,
+    "weekday": 2,
+    "name": "Chell",
+    "roll": 0.75,
+    "text": "Oh. It’s you, Chell."
+  },
+  {
+    "hour": 10,
+    "weekday": 2,
+    "name": null,
+    "roll": 0.75,
+    "text": "Oh. It’s you."
+  },
+  {
+    "hour": 10,
+    "weekday": 2,
+    "name": "Chell",
+    "roll": 0.99,
+    "text": "I was just resting."
   }
 ]

@@ -92,8 +92,14 @@ struct SettingsView: View {
     }
   }
 
-  private var voiceName: String {
-    voices.value?.first { $0.id == app.dashboard?.speech?.voice }?.name ?? ""
+  private var voiceSummary: String {
+    let engine = WhisperStore.shared.engine.title
+
+    if let name = voices.value?.first(where: { $0.id == app.dashboard?.speech?.voice })?.name, !name.isEmpty {
+      return "\(engine) · \(name)"
+    }
+
+    return engine
   }
 
   private var defaultModel: ModelOption? {
@@ -112,7 +118,10 @@ struct SettingsView: View {
         ActionButtonView()
       },
       SettingsRow("Notifications", "bell", tint: Palette.red, value: "Approvals, blockers") { NotificationsView() },
-      SettingsRow("Voice", "mic", tint: Palette.accent, value: voiceName) { VoiceView() },
+      SettingsRow(
+        "Voice", "mic", tint: Palette.accent, value: voiceSummary,
+        terms: ["Dictation", "Speech", "Whisper", "Apple"]
+      ) { VoiceView() },
       SettingsRow(
         "Appearance", "paintpalette", tint: Palette.purple, value: ThemeStore.shared.theme.name,
         terms: ["Themes", "App icon matches the theme"]
@@ -341,43 +350,6 @@ struct NotificationsView: View {
     .listScreen()
     .navigationTitle("Notifications")
     .task { status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
-  }
-}
-
-struct VoiceView: View {
-  @Environment(AppModel.self) private var app
-  @State private var voices = Resource<[SpeechVoice]>()
-  @State private var chosen: String?
-
-  var body: some View {
-    List {
-      Section {
-        if voices.loading { GhostRows(label: "Loading voices", count: 5) }
-
-        ForEach(voices.value ?? []) { voice in
-          Button {
-            chosen = voice.id
-            app.perform("Couldn't change the voice") { try await $0.chooseVoice(voice.id) }
-          } label: {
-            HStack {
-              VStack(alignment: .leading, spacing: 2) {
-                Text(voice.name).foregroundStyle(Palette.text)
-                Text(voice.description).font(.footnote).foregroundStyle(Palette.muted)
-              }
-              Spacer()
-              if voice.id == (chosen ?? app.dashboard?.speech?.voice) {
-                Image(systemName: "checkmark").foregroundStyle(Palette.accent)
-              }
-            }
-          }
-        }
-      }
-      .listRowBackground(Palette.panel)
-    }
-    .listScreen()
-    .navigationTitle("Voice")
-    .overlay { ResourceStatus(resource: voices, failure: "Can't read the voices", ghosted: true) }
-    .task { await voices.load(app.client) { try await $0.voices() } }
   }
 }
 

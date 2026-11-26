@@ -32,6 +32,7 @@ final class SentinelModel {
   @ObservationIgnored private var lastSaid = ""
   @ObservationIgnored private var saidAt = Date.distantPast
   @ObservationIgnored private var opening = Opening.waiting
+  @ObservationIgnored private var whisperActive = false
   @ObservationIgnored private var pauseWatch: Task<Void, Never>?
   @ObservationIgnored private var resting: Task<Void, Never>?
 
@@ -69,6 +70,22 @@ final class SentinelModel {
 
     pauseEnds = true
     pauseWatch = Task {
+      if whisperActive {
+        let captured = await session.captureUntilPause(.question)
+
+        guard !Task.isCancelled else { return }
+
+        pauseEnds = false
+
+        if case .samples(let samples) = captured {
+          await transcribeAndFinish(samples, app: app, session: session)
+        } else {
+          await endTurn("", app: app, session: session)
+        }
+
+        return
+      }
+
       let ending = await session.turn(.question)
 
       guard !Task.isCancelled else { return }
@@ -92,6 +109,7 @@ final class SentinelModel {
     unsaid = nil
     session.hush()
     _ = session.take()
+    if whisperActive { session.beginCapture() }
     listen()
   }
 
@@ -104,6 +122,15 @@ final class SentinelModel {
     guard let session, let app, phase == .listening, !handsFree else { return }
 
     endPauseWatch()
+
+    if whisperActive {
+      let samples = session.takeSamples()
+
+      answering = Task { await transcribeAndFinish(samples, app: app, session: session) }
+
+      return
+    }
+
     answering = Task {
       // The transcriber's last words land a moment after the button comes up. SpeechAnalyzer's
       // finalize says when they're published, but not when the results loop has read them.
@@ -112,6 +139,24 @@ final class SentinelModel {
       guard !Task.isCancelled else { return }
 
       await endTurn(session.take(), app: app, session: session)
+    }
+  }
+
+  private func transcribeAndFinish(_ samples: [Float], app: AppModel, session: VoiceSession) async {
+    phase = .thinking
+    heard = ""
+    levels = VoiceLevels.thinking
+
+    do {
+      let said = try await WhisperStore.shared.transcribe(samples: samples)
+
+      guard !Task.isCancelled else { return }
+
+      await endTurn(said, app: app, session: session)
+    } catch {
+      guard !Task.isCancelled else { return }
+
+      phase = .failed(error.localizedDescription)
     }
   }
 
@@ -163,11 +208,13 @@ final class SentinelModel {
   // talk ends, and held when Sentinel rests or stops.
   private func talk(_ app: AppModel) async {
     let session = VoiceSession()
+    let useWhisper = !handsFree && WhisperStore.shared.engine == .whisper && WhisperStore.shared.activeModel != nil
 
     self.session = session
+    whisperActive = useWhisper
 
     do {
-      try await session.start { [weak self] in self?.hear($0) }
+      try await session.start(withPlayback: true, appleSpeech: !useWhisper) { [weak self] in self?.hear($0) }
     } catch is VoiceSession.MicrophoneOff {
       session.stop()
       phase = .microphoneOff

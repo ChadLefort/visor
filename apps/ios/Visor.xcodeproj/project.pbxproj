@@ -11,6 +11,7 @@
 		5A1E0000000000000000000F /* VisorWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A1E00000000000000000007 /* VisorWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A1E00000000000000000016 /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000017 /* VisorKit */; };
 		5A1E00000000000000000040 /* TerminalCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000041 /* TerminalCore */; };
+		5A1E00000000000000000090 /* WhisperCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000091 /* WhisperCore */; };
 		5A1E00000000000000000052 /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000053 /* VisorKit */; };
 		5A1E00000000000000000051 /* VisorShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A1E00000000000000000050 /* VisorShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5A1E0000000000000000006E /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E0000000000000000006D /* SnapshotTesting */; };
@@ -165,6 +166,7 @@
 			files = (
 				5A1E0000000000000000000E /* VisorKit in Frameworks */,
 				5A1E00000000000000000040 /* TerminalCore in Frameworks */,
+				5A1E00000000000000000090 /* WhisperCore in Frameworks */,
 				5A1E00000000000000000082 /* Sentry in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -256,6 +258,7 @@
 			packageProductDependencies = (
 				5A1E00000000000000000012 /* VisorKit */,
 				5A1E00000000000000000041 /* TerminalCore */,
+				5A1E00000000000000000091 /* WhisperCore */,
 				5A1E00000000000000000081 /* Sentry */,
 			);
 			productName = Visor;
@@ -396,6 +399,7 @@
 			packageReferences = (
 				5A1E00000000000000000023 /* XCLocalSwiftPackageReference "VisorKit" */,
 				5A1E00000000000000000042 /* XCLocalSwiftPackageReference "GhosttyVT" */,
+				5A1E00000000000000000092 /* XCLocalSwiftPackageReference "WhisperCore" */,
 				5A1E0000000000000000006C /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
 				5A1E00000000000000000080 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 			);
@@ -875,6 +879,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = GhosttyVT;
 		};
+		5A1E00000000000000000092 /* XCLocalSwiftPackageReference "WhisperCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = WhisperCore;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -909,6 +917,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5A1E00000000000000000042 /* XCLocalSwiftPackageReference "GhosttyVT" */;
 			productName = TerminalCore;
+		};
+		5A1E00000000000000000091 /* WhisperCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A1E00000000000000000092 /* XCLocalSwiftPackageReference "WhisperCore" */;
+			productName = WhisperCore;
 		};
 		5A1E00000000000000000053 /* VisorKit */ = {
 			isa = XCSwiftPackageProductDependency;
