@@ -1,5 +1,7 @@
-import type { TerminalChatHarness } from '@visor/shared/terminal-chat';
+import type { TerminalChatHarness, TerminalChatQuestion } from '@visor/shared/terminal-chat';
 import type { LiveTool, Message } from '@visor/shared/types';
+
+import type { PendingLocalImage } from '../images';
 
 export type TranscriptCandidate = {
   id: string;
@@ -14,6 +16,8 @@ export type ParsedTranscript = {
   tools: LiveTool[];
   thinking?: string;
   model?: string;
+  question?: TerminalChatQuestion;
+  pendingImages?: PendingLocalImage[];
   hasEarlier: boolean;
 };
 

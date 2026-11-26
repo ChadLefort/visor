@@ -63,6 +63,114 @@ describe('parseAntigravityTranscript', () => {
       { id: 'ag-2', name: 'mcp__visor__todo_list', arguments: '{}', output: '' },
     ]);
   });
+
+  test('strips USER_REQUEST/ADDITIONAL_METADATA wrappers, resolves GENERIC tool results, unwraps args, and surfaces open ask_question', () => {
+    const raw = jsonl(
+      {
+        type: 'USER_INPUT',
+        content:
+          '<USER_REQUEST>\nFix the model switcher\n</USER_REQUEST>\n<ADDITIONAL_METADATA>\nThe current local time is: 2026-11-26.\n</ADDITIONAL_METADATA>',
+      },
+      {
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-neon-high',
+        tool_calls: [{ name: 'read_file', args: { Path: '"/work/visor/package.json"' } }],
+      },
+      { type: 'GENERIC', status: 'DONE', content: '{"name":"visor"}' },
+      {
+        type: 'PLANNER_RESPONSE',
+        model: 'gemini-4-neon-high',
+        tool_calls: [
+          {
+            name: 'ask_question',
+            args: {
+              questions: JSON.stringify([
+                {
+                  question: 'Which platform first?',
+                  options: ['iOS', 'Web'],
+                  is_multi_select: false,
+                },
+              ]),
+            },
+          },
+        ],
+      },
+    );
+
+    const parsed = parseAntigravityTranscript(raw, 60);
+
+    expect(parsed.messages[0]).toEqual({
+      id: 'agy-0',
+      role: 'user',
+      text: 'Fix the model switcher',
+    });
+    expect(parsed.messages[1]?.toolArguments).toBe('{"path":"/work/visor/package.json"}');
+    expect(parsed.messages[2]?.toolPhase).toBe('result');
+    expect(parsed.tools).toEqual([]);
+    expect(parsed.question).toEqual({
+      id: 'agy-3:call:0',
+      submitMode: 'tui-menu',
+      questions: [
+        {
+          question: 'Which platform first?',
+          options: [{ label: 'iOS' }, { label: 'Web' }],
+        },
+      ],
+    });
+  });
+
+  test('normalizes call_mcp_tool, update_steps, GENERIC timestamps, and user media refs', () => {
+    const raw = jsonl(
+      {
+        type: 'USER_INPUT',
+        content: '<USER_REQUEST>\nSee screenshot\n</USER_REQUEST>',
+        media: [{ mime_type: 'image/jpeg', uri: '/brain/conv/.user_uploaded/shot.jpg' }],
+      },
+      {
+        type: 'PLANNER_RESPONSE',
+        tool_calls: [
+          {
+            name: 'call_mcp_tool',
+            args: {
+              ServerName: '"visor"',
+              ToolName: '"web_fetch"',
+              Arguments: '{"url":"https://example.com"}',
+            },
+          },
+          {
+            name: 'update_steps',
+            args: {
+              steps: JSON.stringify([
+                { status: 'done', title: 'Step 1' },
+                { status: 'in_progress', title: 'Build UI' },
+              ]),
+            },
+          },
+        ],
+      },
+      {
+        type: 'GENERIC',
+        content: 'Created At: 2026-11-26T08:00:00Z\nCompleted At: 2026-11-26T08:00:01Z\nFetched OK',
+      },
+      { type: 'GENERIC', content: 'Created At: 2026-11-26T08:00:01Z\nOK' },
+    );
+
+    const parsed = parseAntigravityTranscript(raw, 60);
+
+    expect(parsed.pendingImages).toEqual([
+      {
+        messageId: 'agy-0',
+        uri: '/brain/conv/.user_uploaded/shot.jpg',
+        mimeType: 'image/jpeg',
+      },
+    ]);
+    expect(parsed.messages[1]?.toolName).toBe('mcp__visor__web_fetch');
+    expect(parsed.messages[1]?.toolArguments).toBe('{"url":"https://example.com"}');
+    expect(parsed.messages[2]?.toolName).toBe('checklist');
+    expect(parsed.messages[2]?.toolArguments).toContain('"prompt":"1/2 · Build UI"');
+    expect(parsed.messages[3]?.text).toBe('[{"type":"text","text":"Fetched OK"}]');
+    expect(parsed.tools).toEqual([]);
+  });
 });
 
 describe('antigravityAdapter.discover', () => {

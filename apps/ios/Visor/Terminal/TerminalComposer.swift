@@ -115,6 +115,21 @@ enum TerminalPromptSender {
 
     return true
   }
+
+  /// Sends encoded question answer steps to the terminal, spaced ~60 ms apart so TUIs never drop arrows or Enter.
+  static func send(steps: [TerminalChatKeyStep], to session: TerminalSession) async {
+    guard !steps.isEmpty else { return }
+
+    let terminal = session.terminal
+    let pieces: [[UInt8]] = steps.map { step in
+      switch step {
+      case .raw(let data): Array(data.utf8)
+      case .paste(let text): terminal.paste(text)
+      }
+    }
+
+    await session.send(apart: pieces, spacing: .milliseconds(60))
+  }
 }
 
 private struct TerminalAttachmentPickers: ViewModifier {

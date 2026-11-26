@@ -3,6 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import {
   chatHarnessForProgram,
   chatHarnessInfo,
+  encodeQuestionAnswers,
+  modelSwitchCommand,
   TERMINAL_CHAT_EVENTS,
   TERMINAL_CHAT_HARNESSES,
   TerminalChatHarnessSchema,
@@ -114,5 +116,82 @@ describe('schemas', () => {
     expect(snapshot.harness).toBe('claude');
     expect(TERMINAL_CHAT_EVENTS.snapshot).toBe('chat_snapshot');
     expect(TerminalChatSnapshotSchema.safeParse({ ...snapshot, extra: true }).success).toBe(false);
+  });
+});
+
+describe('modelSwitchCommand and encodeQuestionAnswers', () => {
+  test('formats /model slash command', () => {
+    expect(modelSwitchCommand(' gemini-4-neon-xhigh ')).toBe('/model gemini-4-neon-xhigh');
+  });
+
+  test('encodes single-select, custom Other, multi-select, and prompt answers', () => {
+    expect(
+      encodeQuestionAnswers(
+        {
+          id: 'q1',
+          submitMode: 'tui-menu',
+          questions: [{ question: 'Pick one', options: [{ label: 'A' }, { label: 'B' }] }],
+        },
+        [{ selectedIndices: [1] }],
+      ),
+    ).toEqual([
+      { kind: 'raw', data: '\x1b[B' },
+      { kind: 'raw', data: '\r' },
+    ]);
+
+    expect(
+      encodeQuestionAnswers(
+        {
+          id: 'q2',
+          submitMode: 'tui-menu',
+          questions: [{ question: 'Pick one', options: [{ label: 'A' }, { label: 'B' }] }],
+        },
+        [{ selectedIndices: [], customText: 'Custom choice' }],
+      ),
+    ).toEqual([
+      { kind: 'raw', data: '\x1b[B' },
+      { kind: 'raw', data: '\x1b[B' },
+      { kind: 'paste', text: 'Custom choice' },
+      { kind: 'raw', data: '\r' },
+    ]);
+
+    expect(
+      encodeQuestionAnswers(
+        {
+          id: 'q3',
+          submitMode: 'tui-menu',
+          questions: [
+            {
+              question: 'Pick many',
+              multiSelect: true,
+              options: [{ label: 'A' }, { label: 'B' }, { label: 'C' }],
+            },
+          ],
+        },
+        [{ selectedIndices: [2, 0] }],
+      ),
+    ).toEqual([
+      { kind: 'raw', data: ' ' },
+      { kind: 'raw', data: '\x1b[B' },
+      { kind: 'raw', data: '\x1b[B' },
+      { kind: 'raw', data: ' ' },
+      { kind: 'raw', data: '\x1b[B' },
+      { kind: 'raw', data: '\x1b[B' },
+      { kind: 'raw', data: '\r' },
+    ]);
+
+    expect(
+      encodeQuestionAnswers(
+        {
+          id: 'q4',
+          submitMode: 'prompt',
+          questions: [{ question: 'Pick one', options: [{ label: 'Ship it' }] }],
+        },
+        [{ selectedIndices: [0] }],
+      ),
+    ).toEqual([
+      { kind: 'paste', text: 'Ship it' },
+      { kind: 'raw', data: '\r' },
+    ]);
   });
 });

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
   TerminalChatInterrupt,
+  TerminalChatModel,
   TerminalChatSession,
   TerminalChatSnapshot,
 } from '@visor/shared/terminal-chat';
@@ -24,28 +25,59 @@ import { MessageItem } from '@/web/conversation/messages/MessageItem';
 import { TimelineItems } from '@/web/conversation/TimelineItems';
 import { WorkingMessage } from '@/web/conversation/WorkingMessage';
 
-import { type ActiveTerminalChatHarness, sendTerminalInterrupt, sendTerminalPrompt } from './api';
+import {
+  type ActiveTerminalChatHarness,
+  sendTerminalInterrupt,
+  sendTerminalModelSwitch,
+  sendTerminalPrompt,
+  sendTerminalRawInput,
+} from './api';
+import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
 import { terminalChatStatusKey, useTerminalChatStream } from './useTerminalChat';
 
 const INITIAL_LIMIT = 60;
 const LIMIT_STEP = 60;
-const MAX_LIMIT = 200;
+const MAX_LIMIT = 1000;
 const BOTTOM_SLACK_PX = 24;
+const TOP_LOAD_THRESHOLD_PX = 160;
+const OPEN_TERMINAL_MODEL_ID = '__open_terminal_model__';
 
 const sessionLabel = (session: TerminalChatSession) =>
   session.title?.trim() || session.id.slice(0, 12);
 
-const useChatScroll = (revision: number) => {
+type ChatScrollOptions = {
+  revision: number;
+  canLoadEarlier: boolean;
+  loadingEarlier: boolean;
+  onLoadEarlier: () => void;
+};
+
+const useChatScroll = ({
+  revision,
+  canLoadEarlier,
+  loadingEarlier,
+  onLoadEarlier,
+}: ChatScrollOptions) => {
   const viewport = useRef<HTMLDivElement>(null);
   const following = useRef(true);
+  const prependAnchor = useRef<{ top: number; height: number } | null>(null);
   const [atBottom, setAtBottom] = useState(true);
 
   useEffect(() => {
     const element = viewport.current;
 
-    if (!element || !following.current) return;
+    if (!element) return;
 
-    element.scrollTop = element.scrollHeight;
+    if (prependAnchor.current) {
+      const anchor = prependAnchor.current;
+
+      prependAnchor.current = null;
+      element.scrollTop = anchor.top + (element.scrollHeight - anchor.height);
+
+      return;
+    }
+
+    if (following.current) element.scrollTop = element.scrollHeight;
   }, [revision]);
 
   const onScroll = () => {
@@ -58,11 +90,23 @@ const useChatScroll = (revision: number) => {
 
     following.current = nearBottom;
     setAtBottom(nearBottom);
+
+    if (
+      canLoadEarlier &&
+      !loadingEarlier &&
+      !nearBottom &&
+      element.scrollHeight > element.clientHeight + 40 &&
+      element.scrollTop <= TOP_LOAD_THRESHOLD_PX
+    ) {
+      prependAnchor.current = { top: element.scrollTop, height: element.scrollHeight };
+      onLoadEarlier();
+    }
   };
 
   const jumpToBottom = () => {
     const element = viewport.current;
 
+    prependAnchor.current = null;
     following.current = true;
     setAtBottom(true);
 
@@ -112,32 +156,114 @@ const SessionSwitcher: FC<SessionSwitcherProps> = ({ candidates, selectedId, onS
   </Select>
 );
 
+type ModelSwitcherProps = {
+  model?: string;
+  availableModels: readonly TerminalChatModel[];
+  disabled: boolean;
+  onSelectModel: (modelId: string) => void;
+  onOpenTerminalModel: () => void;
+};
+
+const ModelSwitcher: FC<ModelSwitcherProps> = ({
+  model,
+  availableModels,
+  disabled,
+  onSelectModel,
+  onOpenTerminalModel,
+}) => {
+  const matched = model
+    ? availableModels.find((entry) => entry.id === model || entry.label === model)
+    : undefined;
+
+  const selectedKey = matched?.id ?? (model || null);
+
+  const items: TerminalChatModel[] = [
+    ...(model && !matched ? [{ id: model, label: model }] : []),
+    ...availableModels,
+    { id: OPEN_TERMINAL_MODEL_ID, label: 'Open /model in terminal' },
+  ];
+
+  return (
+    <Select
+      className="terminal-chat-model-select"
+      aria-label="Model"
+      placeholder="Model"
+      isDisabled={disabled}
+      selectedKey={selectedKey}
+      onSelectionChange={(key) => {
+        if (typeof key !== 'string') return;
+
+        if (key === OPEN_TERMINAL_MODEL_ID) {
+          onOpenTerminalModel();
+
+          return;
+        }
+
+        if (key !== selectedKey) onSelectModel(key);
+      }}
+    >
+      <Button className="select-trigger terminal-chat-session-trigger terminal-chat-model">
+        <SelectValue />
+        <ChevronDown size={14} aria-hidden="true" />
+      </Button>
+      <Popover className="popover">
+        <ListBox>
+          {items.map((entry) => (
+            <ListBoxItem key={entry.id} id={entry.id} textValue={entry.label}>
+              {({ isSelected }) => (
+                <>
+                  <span className="option-label">{entry.label}</span>
+                  {isSelected && entry.id !== OPEN_TERMINAL_MODEL_ID && (
+                    <Check size={14} aria-hidden="true" />
+                  )}
+                </>
+              )}
+            </ListBoxItem>
+          ))}
+        </ListBox>
+      </Popover>
+    </Select>
+  );
+};
+
 type ChatHeaderProps = {
   mark: string;
   name: string;
   model?: string;
+  availableModels: readonly TerminalChatModel[];
+  modelSwitching: boolean;
   candidates: readonly TerminalChatSession[];
   sessionId: string | null;
-  hasEarlier: boolean;
+  onSelectModel: (modelId: string) => void;
+  onOpenTerminalModel: () => void;
   onSelectSession: (sessionId: string) => void;
-  onLoadEarlier: () => void;
 };
 
 const ChatHeader: FC<ChatHeaderProps> = ({
   mark,
   name,
   model,
+  availableModels,
+  modelSwitching,
   candidates,
   sessionId,
-  hasEarlier,
+  onSelectModel,
+  onOpenTerminalModel,
   onSelectSession,
-  onLoadEarlier,
 }) => (
   <div className="terminal-chat-header">
     <div className="terminal-chat-identity">
       <ProviderIcon provider={mark} size={16} />
       <span className="terminal-chat-name">{name}</span>
-      {model && <span className="badge terminal-chat-model">{model}</span>}
+      {(availableModels.length > 0 || model) && (
+        <ModelSwitcher
+          model={model}
+          availableModels={availableModels}
+          disabled={modelSwitching}
+          onSelectModel={onSelectModel}
+          onOpenTerminalModel={onOpenTerminalModel}
+        />
+      )}
     </div>
     <div className="terminal-chat-actions">
       {candidates.length > 1 && (
@@ -147,24 +273,36 @@ const ChatHeader: FC<ChatHeaderProps> = ({
           onSelect={onSelectSession}
         />
       )}
-      {hasEarlier && (
-        <Button className="button button-quiet terminal-chat-earlier" onPress={onLoadEarlier}>
-          Load earlier
-        </Button>
-      )}
     </div>
   </div>
 );
 
-type BlockedBannerProps = { onSwitchToTerminal: () => void };
+type BlockedBannerProps = {
+  toolName?: string;
+  cancelling: boolean;
+  onCancel: () => void;
+  onSwitchToTerminal: () => void;
+};
 
-const BlockedBanner: FC<BlockedBannerProps> = ({ onSwitchToTerminal }) => (
+const BlockedBanner: FC<BlockedBannerProps> = ({
+  toolName,
+  cancelling,
+  onCancel,
+  onSwitchToTerminal,
+}) => (
   <div className="terminal-chat-blocked" role="status">
     <AlertTriangle size={15} aria-hidden="true" />
-    <span>Waiting for input in terminal</span>
-    <Button className="button button-quiet" onPress={onSwitchToTerminal}>
-      Switch to terminal
-    </Button>
+    <span>
+      {toolName ? `${toolName} needs input in terminal` : 'Waiting for input in terminal'}
+    </span>
+    <div className="terminal-chat-actions">
+      <Button className="button button-quiet" isDisabled={cancelling} onPress={onCancel}>
+        Cancel
+      </Button>
+      <Button className="button button-quiet" onPress={onSwitchToTerminal}>
+        Switch to terminal
+      </Button>
+    </div>
   </div>
 );
 
@@ -219,6 +357,7 @@ type ChatTranscriptProps = {
   snapshot?: TerminalChatSnapshot;
   error?: string;
   working: boolean;
+  loadingEarlier: boolean;
   viewport: RefObject<HTMLDivElement | null>;
   atBottom: boolean;
   onScroll: () => void;
@@ -233,6 +372,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
   snapshot,
   error,
   working,
+  loadingEarlier,
   viewport,
   atBottom,
   onScroll,
@@ -256,6 +396,11 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
       >
         {hasContent && snapshot ? (
           <div className="timeline-content">
+            {loadingEarlier && (
+              <div className="terminal-chat-loading-earlier" role="status">
+                Loading earlier…
+              </div>
+            )}
             <TimelineItems
               messages={snapshot.messages}
               tools={snapshot.tools}
@@ -408,6 +553,66 @@ const ChatComposer: FC<ChatComposerProps> = ({ terminalId, name, interrupt, work
   );
 };
 
+const useTerminalChatActions = (terminalId: string, onSwitchToTerminal: () => void) => {
+  const queryClient = useQueryClient();
+
+  const refreshStatus = () =>
+    void queryClient.invalidateQueries({ queryKey: terminalChatStatusKey(terminalId) });
+
+  const switchModel = useMutation({
+    retry: false,
+    mutationFn: (modelId: string) => sendTerminalModelSwitch(terminalId, modelId),
+    onSettled: refreshStatus,
+  });
+
+  const cancelBlocked = useMutation({
+    retry: false,
+    mutationFn: () => sendTerminalRawInput(terminalId, '\x1b'),
+    onSettled: refreshStatus,
+  });
+
+  const openTerminalModel = () => {
+    void sendTerminalRawInput(terminalId, '/model\r').catch(() => undefined);
+    onSwitchToTerminal();
+  };
+
+  return { switchModel, cancelBlocked, openTerminalModel };
+};
+
+type ChatFooterProps = {
+  terminalId: string;
+  name: string;
+  interrupt: TerminalChatInterrupt;
+  working: boolean;
+  question?: TerminalChatSnapshot['question'];
+  onSent: () => void;
+};
+
+const ChatFooter: FC<ChatFooterProps> = ({
+  terminalId,
+  name,
+  interrupt,
+  working,
+  question,
+  onSent,
+}) =>
+  question ? (
+    <TerminalChatQuestionPrompt
+      key={question.id}
+      terminalId={terminalId}
+      question={question}
+      onSent={onSent}
+    />
+  ) : (
+    <ChatComposer
+      terminalId={terminalId}
+      name={name}
+      interrupt={interrupt}
+      working={working}
+      onSent={onSent}
+    />
+  );
+
 type TerminalChatViewProps = {
   terminalId: string;
   harness: ActiveTerminalChatHarness;
@@ -422,13 +627,32 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
   const [selectedSession, setSelectedSession] = useState<string>();
   const [limit, setLimit] = useState<number>();
 
-  const { snapshot, error } = useTerminalChatStream(terminalId, true, selectedSession, limit);
+  const { snapshot, error, syncing } = useTerminalChatStream(
+    terminalId,
+    true,
+    selectedSession,
+    limit,
+  );
+
+  const { switchModel, cancelBlocked, openTerminalModel } = useTerminalChatActions(
+    terminalId,
+    onSwitchToTerminal,
+  );
 
   const mark = snapshot?.mark || harness.mark;
   const name = snapshot?.name || harness.name;
   const interrupt = snapshot?.interrupt ?? harness.interrupt;
   const working = snapshot?.status === 'working';
-  const { viewport, atBottom, onScroll, jumpToBottom } = useChatScroll(snapshot?.revision ?? 0);
+  const currentLimit = limit ?? INITIAL_LIMIT;
+  const canLoadEarlier = Boolean(snapshot?.hasEarlier) && currentLimit < MAX_LIMIT;
+  const loadingEarlier = Boolean(limit) && syncing;
+
+  const { viewport, atBottom, onScroll, jumpToBottom } = useChatScroll({
+    revision: snapshot?.revision ?? 0,
+    canLoadEarlier,
+    loadingEarlier,
+    onLoadEarlier: () => setLimit(Math.min(currentLimit + LIMIT_STEP, MAX_LIMIT)),
+  });
 
   return (
     <div className="terminal-chat" data-terminal-chat>
@@ -436,18 +660,25 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         mark={mark}
         name={name}
         model={snapshot?.model}
+        availableModels={snapshot?.availableModels ?? []}
+        modelSwitching={switchModel.isPending}
         candidates={snapshot?.candidates ?? []}
         sessionId={selectedSession ?? snapshot?.sessionId ?? null}
-        hasEarlier={Boolean(snapshot?.hasEarlier)}
+        onSelectModel={(modelId) => switchModel.mutate(modelId)}
+        onOpenTerminalModel={openTerminalModel}
         onSelectSession={(nextId) => {
           setSelectedSession(nextId);
           setLimit(undefined);
         }}
-        onLoadEarlier={() =>
-          setLimit((current) => Math.min((current ?? INITIAL_LIMIT) + LIMIT_STEP, MAX_LIMIT))
-        }
       />
-      {snapshot?.status === 'blocked' && <BlockedBanner onSwitchToTerminal={onSwitchToTerminal} />}
+      {snapshot?.status === 'blocked' && !snapshot.question && (
+        <BlockedBanner
+          toolName={snapshot.tools.at(-1)?.name}
+          cancelling={cancelBlocked.isPending}
+          onCancel={() => cancelBlocked.mutate()}
+          onSwitchToTerminal={onSwitchToTerminal}
+        />
+      )}
       <ChatTranscript
         terminalId={terminalId}
         mark={mark}
@@ -455,17 +686,19 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         snapshot={snapshot}
         error={error}
         working={working}
+        loadingEarlier={loadingEarlier}
         viewport={viewport}
         atBottom={atBottom}
         onScroll={onScroll}
         onJumpToBottom={jumpToBottom}
         onSwitchToTerminal={onSwitchToTerminal}
       />
-      <ChatComposer
+      <ChatFooter
         terminalId={terminalId}
         name={name}
         interrupt={interrupt}
         working={working}
+        question={snapshot?.question}
         onSent={jumpToBottom}
       />
     </div>

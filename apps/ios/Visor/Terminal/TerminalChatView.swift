@@ -15,6 +15,7 @@ struct TerminalChatView: View {
   @State private var uploading: Set<UUID> = []
   @State private var attaching = false
   @State private var sending = false
+  @State private var answeringQuestion: String?
   @State private var showing = false
   @State private var atLatest = true
   @State private var dictation = Dictation()
@@ -26,7 +27,15 @@ struct TerminalChatView: View {
     ScrollViewReader { proxy in
       transcript
         .onChange(of: model.earlierAnchor) { _, anchor in
-          if let anchor { proxy.scrollTo(anchor, anchor: .top) }
+          if let anchor {
+            proxy.scrollTo(anchor, anchor: .top)
+            model.consumeEarlierAnchor()
+          }
+        }
+        .onChange(of: model.snapshot?.revision) { _, _ in
+          if atLatest && !model.loadingEarlier && model.earlierAnchor == nil {
+            proxy.scrollTo(latest, anchor: .bottom)
+          }
         }
         .overlay(alignment: .bottomTrailing) {
           if !atLatest {
@@ -52,6 +61,7 @@ struct TerminalChatView: View {
     .screenBackground()
     .animation(.snappy, value: atLatest)
     .animation(.snappy, value: model.snapshot?.status == .blocked)
+    .animation(.snappy, value: model.snapshot?.question?.id)
     .terminalAttachmentPickers(attaching: $attaching, attachments: $attachments, showing: showing)
     .task(id: "\(workspace.session):\(workspace.block)") {
       guard let client = app.client else { return }
@@ -84,17 +94,9 @@ struct TerminalChatView: View {
           }
           .padding(.top, 40)
         } else if let snapshot = model.snapshot {
-          if model.canLoadEarlier {
-            Button {
-              model.loadEarlier()
-            } label: {
-              Group {
-                if model.loadingEarlier { SentinelDashes(color: Palette.muted) } else { Text("Load earlier") }
-              }
-              .font(.subheadline.weight(.medium))
+          if model.loadingEarlier {
+            SentinelDashes(color: Palette.muted)
               .frame(maxWidth: .infinity, minHeight: 20)
-            }
-            .buttonStyle(.glass)
           }
 
           if model.items.isEmpty {
@@ -127,16 +129,26 @@ struct TerminalChatView: View {
     .scrollDismissesKeyboard(.immediately)
     .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
     .onScrollGeometryChange(for: Bool.self) { geometry in
-      geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 120
+      geometry.contentSize.height <= geometry.visibleRect.height + 20
+        || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
     } action: { _, isNear in
       atLatest = isNear
+    }
+    .onScrollGeometryChange(for: Bool.self) { geometry in
+      geometry.contentSize.height > geometry.visibleRect.height + 40 && geometry.visibleRect.minY <= 160
+    } action: { _, nearTop in
+      if nearTop && !atLatest { model.loadEarlier() }
     }
     .pinnedBar(.top, inset: false) {
       VStack(spacing: 6) {
         ConnectionBanner(trouble: model.status.trouble) { model.reconnect() }
 
         if let snapshot = model.snapshot, needsHeader(snapshot) {
-          TerminalChatHeader(snapshot: snapshot) { model.selectSession($0) }
+          TerminalChatHeader(
+            snapshot: snapshot,
+            onSelectModel: switchModel,
+            onOpenModelPicker: openModelPicker,
+            onSelectSession: { model.selectSession($0) })
         }
       }
     }
@@ -147,18 +159,30 @@ struct TerminalChatView: View {
     let working = model.snapshot?.status == .working
 
     return VStack(spacing: 10) {
-      if model.snapshot?.status == .blocked {
-        TerminalChatBlockedBar(onOpenTerminal: onOpenTerminal)
+      if let question = model.snapshot?.question {
+        TerminalChatQuestionPrompt(question: question, sending: answeringQuestion == question.id) { answers in
+          answerQuestion(question, answers: answers)
+        }
+        .id(question.id)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+      } else {
+        if let snapshot = model.snapshot, snapshot.status == .blocked {
+          TerminalChatBlockedBar(
+            toolName: snapshot.tools.last?.name,
+            onCancel: { model.cancel(host: host) },
+            onOpenTerminal: onOpenTerminal
+          )
           .transition(.move(edge: .bottom).combined(with: .opacity))
-      }
+        }
 
-      ComposerCard<EmptyView>(
-        text: $draft, focused: $composerFocused, placeholder: placeholder, mode: .message, dictation: dictation,
-        canSend: canSend && !sending, working: working, attach: { attaching = true }, tray: tray, chips: nil,
-        send: send, stop: { model.interrupt(host: host) }
-      )
-      .padding(.horizontal, 12)
-      .padding(.bottom, 6)
+        ComposerCard<EmptyView>(
+          text: $draft, focused: $composerFocused, placeholder: placeholder, mode: .message, dictation: dictation,
+          canSend: canSend && !sending, working: working, attach: { attaching = true }, tray: tray, chips: nil,
+          send: send, stop: { model.interrupt(host: host) }
+        )
+        .padding(.horizontal, 12)
+        .padding(.bottom, 6)
+      }
     }
     .composerFade()
   }
@@ -192,7 +216,7 @@ struct TerminalChatView: View {
   }
 
   private func needsHeader(_ snapshot: TerminalChatSnapshot) -> Bool {
-    let hasModel = !(snapshot.model ?? "").isEmpty
+    let hasModel = !(snapshot.model ?? "").isEmpty || !snapshot.models.isEmpty || snapshot.harness != nil
 
     return hasModel || snapshot.candidates.count > 1 || snapshot.state == .ambiguous
   }
@@ -206,6 +230,35 @@ struct TerminalChatView: View {
   private func askAboutTool(_ prompt: String) {
     draft = draft.isEmpty ? prompt : "\(draft)\n\n\(prompt)"
     composerFocused = true
+  }
+
+  private func switchModel(_ modelId: String) {
+    Task {
+      _ = await TerminalPromptSender.send(
+        text: TerminalChatSnapshot.modelSwitchCommand(modelId), attachments: [], to: host.session, app: app)
+    }
+  }
+
+  private func openModelPicker() {
+    Task {
+      _ = await TerminalPromptSender.send(text: "/model", attachments: [], to: host.session, app: app)
+    }
+
+    onOpenTerminal()
+  }
+
+  private func answerQuestion(_ question: TerminalChatQuestion, answers: [TerminalChatQuestionAnswer]) {
+    let steps = question.encodeAnswers(answers)
+
+    guard !steps.isEmpty else { return }
+
+    answeringQuestion = question.id
+
+    Task {
+      await TerminalPromptSender.send(steps: steps, to: host.session)
+
+      if answeringQuestion == question.id { answeringQuestion = nil }
+    }
   }
 
   private func send() {
@@ -237,19 +290,43 @@ struct TerminalChatView: View {
 
 private struct TerminalChatHeader: View {
   let snapshot: TerminalChatSnapshot
+  let onSelectModel: (String) -> Void
+  let onOpenModelPicker: () -> Void
   let onSelectSession: (String) -> Void
 
   var body: some View {
     HStack(spacing: 8) {
-      if let model = snapshot.model, !model.isEmpty {
-        Text(model)
-          .font(.mono(12))
-          .foregroundStyle(Palette.muted)
-          .lineLimit(1)
+      if showModelMenu {
+        Menu {
+          ForEach(snapshot.models) { choice in
+            Button {
+              onSelectModel(choice.id)
+            } label: {
+              if isActiveModel(choice) {
+                Label(Self.modelTitle(choice), systemImage: "checkmark")
+              } else {
+                Text(Self.modelTitle(choice))
+              }
+            }
+          }
+
+          Divider()
+
+          Button("Open /model in terminal", action: onOpenModelPicker)
+        } label: {
+          HStack(spacing: 5) {
+            Text(activeModelLabel)
+              .font(.mono(12))
+              .lineLimit(1)
+            Image(systemName: "chevron.up.chevron.down")
+              .font(.caption2.weight(.semibold))
+          }
+          .foregroundStyle(Palette.text)
           .padding(.horizontal, 10)
           .frame(minHeight: 28)
-          .background(Palette.panel, in: .capsule)
-          .overlay(Capsule().stroke(Palette.borderSubtle))
+          .glassEffect(Palette.glass.interactive(), in: .capsule)
+        }
+        .accessibilityLabel("Switch model")
       }
 
       Spacer(minLength: 0)
@@ -285,6 +362,24 @@ private struct TerminalChatHeader: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 4)
+  }
+
+  private var showModelMenu: Bool {
+    !(snapshot.model ?? "").isEmpty || !snapshot.models.isEmpty || snapshot.harness != nil
+  }
+
+  private var activeModelLabel: String {
+    if let current = snapshot.model, !current.isEmpty { return current }
+
+    return "Model"
+  }
+
+  private func isActiveModel(_ choice: VisorKit.TerminalChatModel) -> Bool {
+    snapshot.model == choice.id || snapshot.model == choice.label
+  }
+
+  private static func modelTitle(_ choice: VisorKit.TerminalChatModel) -> String {
+    choice.label.isEmpty ? choice.id : choice.label
   }
 
   private var activeTitle: String {
@@ -383,26 +478,44 @@ private struct TerminalChatEmpty: View {
 }
 
 private struct TerminalChatBlockedBar: View {
+  let toolName: String?
+  let onCancel: () -> Void
   let onOpenTerminal: () -> Void
 
   var body: some View {
-    HStack(spacing: 12) {
-      Image(systemName: "hand.raised.fill")
-        .foregroundStyle(Palette.yellow)
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 8) {
+        Image(systemName: "hand.raised.fill")
+          .foregroundStyle(Palette.yellow)
 
-      Text("Waiting for input in terminal")
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(Palette.text)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        Text(message)
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(Palette.text)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
 
-      Button("Open Terminal", action: onOpenTerminal)
-        .font(.subheadline.weight(.semibold))
-        .buttonStyle(.glassProminent)
-        .foregroundStyle(Palette.onAccent)
+      HStack(spacing: 8) {
+        Button("Cancel", action: onCancel)
+          .font(.subheadline.weight(.medium))
+          .buttonStyle(.glass)
+
+        Spacer(minLength: 0)
+
+        Button("Open Terminal", action: onOpenTerminal)
+          .font(.subheadline.weight(.semibold))
+          .buttonStyle(.glassProminent)
+          .foregroundStyle(Palette.onAccent)
+      }
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 10)
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
     .padding(.horizontal, 12)
+  }
+
+  private var message: String {
+    if let toolName, !toolName.isEmpty { return "\(toolName) waiting for approval" }
+
+    return "Waiting for input in terminal"
   }
 }

@@ -2,14 +2,21 @@ import { readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { isRecord, type Raw, text } from '@visor/shared/json-shape';
+import type {
+  TerminalChatQuestion,
+  TerminalChatQuestionSubmitMode,
+} from '@visor/shared/terminal-chat';
+import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { Message } from '@visor/shared/types';
 
+import type { PendingLocalImage } from '../images';
 import {
   finalizeTranscript,
   normalizeCwd,
   normalizeToolName,
   type OpenTool,
   openToolsToLive,
+  parseQuestionInput,
   sanitizeSessionId,
   toolCallMessage,
 } from '../normalize';
@@ -22,6 +29,7 @@ const MAX_CANDIDATES = 30;
 export type TranscriptParseState = {
   messages: Message[];
   openTools: Map<string, OpenTool>;
+  pendingImages: PendingLocalImage[];
   thinking?: string;
   model?: string;
 };
@@ -29,18 +37,74 @@ export type TranscriptParseState = {
 export const createParseState = (): TranscriptParseState => ({
   messages: [],
   openTools: new Map(),
+  pendingImages: [],
 });
+
+const findOpenMenuQuestion = (
+  openTools: ReadonlyMap<string, OpenTool>,
+): TerminalChatQuestion | undefined => {
+  for (const [callId, tool] of [...openTools.entries()].reverse()) {
+    if (tool.name !== TOOL_NAMES.ask_question) continue;
+
+    const parsed = parseQuestionInput(callId, tool.args, 'tui-menu');
+
+    if (parsed) return parsed;
+  }
+
+  return undefined;
+};
+
+const findOpenPromptQuestion = (messages: readonly Message[]): TerminalChatQuestion | undefined => {
+  const failedIds = new Set(
+    messages
+      .filter((msg) => msg.toolPhase === 'result' && msg.error === true && msg.toolCallId)
+      .map((msg) => msg.toolCallId!),
+  );
+
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const msg = messages[index]!;
+
+    if (msg.role === 'user') return undefined;
+
+    if (msg.toolName !== TOOL_NAMES.ask_question || msg.toolPhase !== 'call') continue;
+
+    if (msg.toolCallId && failedIds.has(msg.toolCallId)) continue;
+
+    const parsed = parseQuestionInput(msg.toolCallId ?? msg.id, msg.toolArguments, 'prompt');
+
+    if (parsed) return parsed;
+  }
+
+  return undefined;
+};
 
 export const finishParsedTranscript = (
   state: TranscriptParseState,
   limit: number,
+  submitMode: TerminalChatQuestionSubmitMode = 'tui-menu',
 ): ParsedTranscript => {
-  const finalized = finalizeTranscript(state.messages, openToolsToLive(state.openTools), limit);
+  // Interactive TUI question tools (like Pi's `ask_user_question` extension or Claude's
+  // `AskUserQuestion`) stay open in `openTools` until answered; non-blocking prompt tools return
+  // immediately and wait for a normal user reply.
+  const question =
+    findOpenMenuQuestion(state.openTools) ??
+    (submitMode === 'prompt' ? findOpenPromptQuestion(state.messages) : undefined);
+
+  const finalized = finalizeTranscript(
+    state.messages,
+    openToolsToLive(state.openTools, question?.id),
+    limit,
+  );
+
+  const visibleIds = new Set(finalized.messages.map((msg) => msg.id));
+  const pendingImages = state.pendingImages.filter((ref) => visibleIds.has(ref.messageId));
 
   return {
     ...finalized,
     ...(state.model ? { model: state.model } : {}),
     ...(state.thinking ? { thinking: state.thinking } : {}),
+    ...(question ? { question } : {}),
+    ...(pendingImages.length > 0 ? { pendingImages } : {}),
   };
 };
 
@@ -81,7 +145,12 @@ export const parseAssistantBlocks = (
     if (kind === toolBlockType) {
       const callId = text(block.id) || `${id}:call:${index}`;
       const name = normalizeToolName(text(block.name) || 'tool');
-      const args = block[argsField];
+      const rawArgs = block[argsField];
+
+      const args =
+        isRecord(rawArgs) && typeof rawArgs.pattern === 'string' && rawArgs.query === undefined
+          ? { ...rawArgs, query: rawArgs.pattern }
+          : rawArgs;
 
       state.openTools.set(callId, { name, args });
       state.messages.push(toolCallMessage(`${id}:call:${index}`, callId, name, args));

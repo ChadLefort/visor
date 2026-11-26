@@ -109,6 +109,65 @@ describe('parsePiTranscript', () => {
       { id: 'tc-2', name: 'edit', arguments: '{"path":"a.ts"}', output: '' },
     ]);
   });
+
+  test('exposes open Pi ask_user_question extension calls as tui-menu questions', () => {
+    const raw = jsonl(
+      { type: 'session', id: 'pi-ask', cwd: '/work/visor' },
+      {
+        type: 'message',
+        id: 'm1',
+        parentId: null,
+        message: { role: 'user', content: 'Help me pick a testing approach' },
+      },
+      {
+        type: 'message',
+        id: 'm2',
+        parentId: 'm1',
+        message: {
+          role: 'assistant',
+          content: [
+            {
+              type: 'toolCall',
+              id: 'auq-1',
+              name: 'ask_user_question',
+              arguments: {
+                questions: [
+                  {
+                    header: 'Tests',
+                    question: 'Which checks should run?',
+                    multiSelect: true,
+                    options: [
+                      { label: 'Unit', description: 'Fast bun tests' },
+                      { label: 'E2E', description: 'Playwright browser suite' },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    );
+
+    const parsed = parsePiTranscript(raw, 60);
+
+    expect(parsed.tools).toEqual([]);
+    expect(parsed.question).toEqual({
+      id: 'auq-1',
+      submitMode: 'tui-menu',
+      questions: [
+        {
+          header: 'Tests',
+          question: 'Which checks should run?',
+          multiSelect: true,
+          options: [
+            { label: 'Unit', description: 'Fast bun tests' },
+            { label: 'E2E', description: 'Playwright browser suite' },
+          ],
+        },
+      ],
+    });
+  });
 });
 
 describe('piAdapter.discover', () => {

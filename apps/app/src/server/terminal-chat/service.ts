@@ -5,6 +5,7 @@ import {
   chatHarnessForProgram,
   chatHarnessInfo,
   type TerminalChatHarness,
+  type TerminalChatModel,
   type TerminalChatSession,
   TerminalChatSessionIdSchema,
   type TerminalChatSnapshot,
@@ -19,7 +20,13 @@ import { claudeAdapter } from './adapters/claude';
 import { codexAdapter } from './adapters/codex';
 import { piAdapter } from './adapters/pi';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './adapters/types';
+import { createLocalImageLoader, type LocalImageLoader } from './images';
 import { createSessionMatcher, type OpenFilesReader } from './match';
+import {
+  createTerminalModelCatalog,
+  type TerminalModelCatalog,
+  type TerminalModelCatalogOptions,
+} from './models';
 import { clampMessageLimit, DEFAULT_MESSAGE_LIMIT } from './normalize';
 import { assertSafeTranscriptFile, DEFAULT_MAX_BYTES, readBoundedTail, readRange } from './safe-fs';
 import { watchTranscript } from './watcher';
@@ -74,7 +81,7 @@ export const parseChatStreamQuery = (
 
   return {
     ok: true,
-    query: { sessionId, limit: Math.min(Math.max(numeric, 10), 200) },
+    query: { sessionId, limit: Math.min(Math.max(numeric, 10), 1000) },
   };
 };
 
@@ -159,6 +166,7 @@ type SnapshotFields = {
   status: RexStatus;
   sessionId: string | null;
   parsed: ParsedTranscript;
+  availableModels: TerminalChatModel[];
   candidates: TerminalChatSession[];
   state: TerminalChatState;
 };
@@ -174,7 +182,9 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
     status: fields.status,
     sessionId: fields.sessionId,
     ...(fields.parsed.model ? { model: fields.parsed.model } : {}),
+    ...(fields.availableModels.length > 0 ? { availableModels: fields.availableModels } : {}),
     ...(fields.parsed.thinking ? { thinking: fields.parsed.thinking } : {}),
+    ...(fields.parsed.question ? { question: fields.parsed.question } : {}),
     messages: fields.parsed.messages,
     tools: fields.parsed.tools,
     hasEarlier: fields.parsed.hasEarlier,
@@ -189,6 +199,8 @@ type FollowerContext = {
   adapter: TranscriptAdapter;
   target: FollowPaneTarget;
   matcher: ReturnType<typeof createSessionMatcher>;
+  modelCatalog: TerminalModelCatalog;
+  imageLoader: LocalImageLoader;
   home: () => string;
   debounceMs: number;
   pollMs: number;
@@ -228,6 +240,7 @@ type PaneRefreshState = {
   isClosed: () => boolean;
   getStatus: () => RexStatus;
   rebindWatcher: (dir: string, filePath?: string) => void;
+  scheduleRefresh: () => void;
 };
 
 const refreshPane = async ({
@@ -238,6 +251,7 @@ const refreshPane = async ({
   isClosed,
   getStatus,
   rebindWatcher,
+  scheduleRefresh,
 }: PaneRefreshState) => {
   if (isClosed()) return;
 
@@ -255,6 +269,10 @@ const refreshPane = async ({
 
   if (isClosed()) return;
 
+  const onModelsLoaded = () => {
+    if (!isClosed()) scheduleRefresh();
+  };
+
   if (!match.selected) {
     resetTail(tail);
     rebindWatcher(root);
@@ -263,6 +281,12 @@ const refreshPane = async ({
       status: getStatus(),
       sessionId: null,
       parsed: emptyTranscript(),
+      availableModels: context.modelCatalog.peek(
+        context.harness,
+        currentHome,
+        undefined,
+        onModelsLoaded,
+      ),
       candidates: [],
       state: 'waiting',
     });
@@ -276,11 +300,22 @@ const refreshPane = async ({
 
   if (isClosed()) return;
 
+  const parsed = context.adapter.parse(raw, limit);
+  const messages = await context.imageLoader.attach(root, parsed.messages, parsed.pendingImages);
+
+  if (isClosed()) return;
+
   emitter.emit({
     harness: context.harness,
     status: getStatus(),
     sessionId: match.selected.id,
-    parsed: context.adapter.parse(raw, limit),
+    parsed: { ...parsed, messages },
+    availableModels: context.modelCatalog.peek(
+      context.harness,
+      currentHome,
+      parsed.model,
+      onModelsLoaded,
+    ),
     candidates: toSessionList(match.candidates, match.selected.id),
     state: match.state,
   });
@@ -324,6 +359,7 @@ const startPaneFollower = (context: FollowerContext) => {
         isClosed: () => closed,
         getStatus: () => status,
         rebindWatcher,
+        scheduleRefresh: () => void refresh(),
       }),
     );
 
@@ -346,15 +382,19 @@ const startPaneFollower = (context: FollowerContext) => {
 export const createTerminalChatService = ({
   home = homeDirectory,
   openFiles,
+  models,
   debounceMs = 100,
   pollMs = 1000,
 }: {
   home?: () => string;
   openFiles?: OpenFilesReader;
+  models?: TerminalModelCatalogOptions;
   debounceMs?: number;
   pollMs?: number;
 } = {}) => {
   const matcher = createSessionMatcher({ openFiles });
+  const modelCatalog = createTerminalModelCatalog(models);
+  const imageLoader = createLocalImageLoader();
 
   const followPane = (
     target: FollowPaneTarget,
@@ -373,6 +413,8 @@ export const createTerminalChatService = ({
       adapter: ADAPTERS[harness],
       target,
       matcher,
+      modelCatalog,
+      imageLoader,
       home,
       debounceMs,
       pollMs,

@@ -134,5 +134,6 @@ export const useTerminalChatStream = (
     snapshot: open && state.terminalId === terminalId ? state.snapshot : undefined,
     error: open && state.url === url ? state.error : undefined,
     connected: open && state.url === url && state.connected,
+    syncing: open && Boolean(url) && state.url !== url,
   };
 };

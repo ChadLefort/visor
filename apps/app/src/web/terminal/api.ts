@@ -1,7 +1,9 @@
 import {
+  modelSwitchCommand,
   TerminalChatHarnessSchema,
   type TerminalChatInterrupt,
   TerminalChatInterruptSchema,
+  type TerminalChatKeyStep,
 } from '@visor/shared/terminal-chat';
 import { call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
@@ -57,18 +59,34 @@ export const terminalChatEventsUrl = (
   return query ? `${base}?${query}` : base;
 };
 
-const sendTerminalInput = (id: string, data: string) => call(shellRoutes(id).input(data));
+export const sendTerminalRawInput = (id: string, data: string) => call(shellRoutes(id).input(data));
 
 const PASTE_START = '\x1b[200~';
 const PASTE_END = '\x1b[201~';
 // Ink/Claude TUIs drop a trailing Return sent in the same paste chunk, so submit arrives after.
-const SUBMIT_DELAY_MS = 50;
+const STEP_DELAY_MS = 50;
 
-export const sendTerminalPrompt = async (id: string, text: string) => {
-  await sendTerminalInput(id, `${PASTE_START}${text}${PASTE_END}`);
-  await new Promise<void>((resolve) => setTimeout(resolve, SUBMIT_DELAY_MS));
-  await sendTerminalInput(id, '\r');
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+export const sendTerminalKeySteps = async (id: string, steps: readonly TerminalChatKeyStep[]) => {
+  for (let index = 0; index < steps.length; index += 1) {
+    if (index > 0) await wait(STEP_DELAY_MS);
+
+    const step = steps[index]!;
+    const data = step.kind === 'paste' ? `${PASTE_START}${step.text}${PASTE_END}` : step.data;
+
+    await sendTerminalRawInput(id, data);
+  }
 };
 
+export const sendTerminalPrompt = (id: string, text: string) =>
+  sendTerminalKeySteps(id, [
+    { kind: 'paste', text },
+    { kind: 'raw', data: '\r' },
+  ]);
+
+export const sendTerminalModelSwitch = (id: string, modelId: string) =>
+  sendTerminalPrompt(id, modelSwitchCommand(modelId));
+
 export const sendTerminalInterrupt = (id: string, interrupt: TerminalChatInterrupt) =>
-  sendTerminalInput(id, interrupt === 'escape' ? '\x1b' : '\x03');
+  sendTerminalRawInput(id, interrupt === 'escape' ? '\x1b' : '\x03');

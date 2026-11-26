@@ -67,7 +67,7 @@ describe('parseCodexTranscript', () => {
         toolName: 'bash',
         toolCallId: 'call-1',
         toolPhase: 'call',
-        toolArguments: '{"cmd":"git status"}',
+        toolArguments: '{"cmd":"git status","command":"git status"}',
       },
       {
         id: 'codex-5',

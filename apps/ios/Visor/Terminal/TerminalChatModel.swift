@@ -7,7 +7,7 @@ import VisorKit
 @Observable
 final class TerminalChatModel {
   private static let defaultLimit = 60
-  private static let maxLimit = 200
+  private static let maxLimit = 1000
 
   private(set) var snapshot: TerminalChatSnapshot?
   private(set) var items: [TimelineItem] = []
@@ -18,6 +18,7 @@ final class TerminalChatModel {
   private(set) var loadingEarlier = false
   private(set) var earlierAnchor: String?
 
+  @ObservationIgnored private var pendingEarlierAnchor: String?
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var target: (client: VisorClient, session: String, block: String)?
 
@@ -35,6 +36,7 @@ final class TerminalChatModel {
       limit = Self.defaultLimit
       loadingEarlier = false
       earlierAnchor = nil
+      pendingEarlierAnchor = nil
     } else if stream != nil {
       return
     }
@@ -75,14 +77,22 @@ final class TerminalChatModel {
   func loadEarlier() {
     guard !loadingEarlier, canLoadEarlier else { return }
 
-    earlierAnchor = items.first?.id
+    pendingEarlierAnchor = items.first?.id
     limit = min(limit + Self.defaultLimit, Self.maxLimit)
     loadingEarlier = true
     connect()
   }
 
+  func consumeEarlierAnchor() {
+    earlierAnchor = nil
+  }
+
   func interrupt(host: TerminalHost) {
     host.session.send((snapshot?.interrupt ?? .escape).bytes)
+  }
+
+  func cancel(host: TerminalHost) {
+    host.session.send([0x1B])
   }
 
   private func connect() {
@@ -124,7 +134,7 @@ final class TerminalChatModel {
     items = Timeline.items(next.messages, tools: next.tools)
     error = nil
     loadingEarlier = false
-
-    if !wasLoadingEarlier { earlierAnchor = nil }
+    earlierAnchor = wasLoadingEarlier ? pendingEarlierAnchor : nil
+    pendingEarlierAnchor = nil
   }
 }

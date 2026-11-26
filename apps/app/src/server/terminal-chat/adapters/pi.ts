@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { type Raw, record, text } from '@visor/shared/json-shape';
 
 import {
+  cleanUserText,
+  extractImageBlocks,
   extractTextBlocks,
   normalizeCwd,
   normalizeToolName,
@@ -44,7 +46,7 @@ const piCandidateMeta = async (filePath: string) => {
     if (!title && entry.type === 'message') {
       const msg = record(entry.message);
 
-      if (msg.role === 'user') title = trimTitle(extractTextBlocks(msg.content));
+      if (msg.role === 'user') title = trimTitle(cleanUserText(extractTextBlocks(msg.content)));
     }
   }
 
@@ -101,11 +103,17 @@ const handlePiMessage = (msg: Raw, id: string, state: TranscriptParseState) => {
   const role = text(msg.role);
 
   if (role === 'user') {
-    const userText = extractTextBlocks(msg.content);
+    const userText = cleanUserText(extractTextBlocks(msg.content));
+    const images = extractImageBlocks(msg.content);
 
-    if (userText) {
+    if (userText || images.length > 0) {
       state.thinking = undefined;
-      state.messages.push({ id, role: 'user', text: userText });
+      state.messages.push({
+        id,
+        role: 'user',
+        text: userText,
+        ...(images.length > 0 ? { images } : {}),
+      });
     }
 
     return;
@@ -149,7 +157,7 @@ export const parsePiTranscript = (raw: string, limit: number): ParsedTranscript 
     if (entry.type === 'message') handlePiMessage(record(entry.message), id, state);
   });
 
-  return finishParsedTranscript(state, limit);
+  return finishParsedTranscript(state, limit, 'prompt');
 };
 
 export const piAdapter: TranscriptAdapter = {

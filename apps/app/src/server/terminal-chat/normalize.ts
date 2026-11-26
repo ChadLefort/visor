@@ -1,12 +1,24 @@
 import { open } from 'node:fs/promises';
 
+import {
+  IMAGE_TYPES,
+  type ImageAttachment,
+  MAX_IMAGE_LENGTH,
+  MAX_IMAGES,
+} from '@visor/shared/images/attachments';
 import { isRecord, type Raw, text as rawText } from '@visor/shared/json-shape';
-import { TerminalChatSessionIdSchema } from '@visor/shared/terminal-chat';
+import {
+  type TerminalChatQuestion,
+  type TerminalChatQuestionItem,
+  type TerminalChatQuestionOption,
+  type TerminalChatQuestionSubmitMode,
+  TerminalChatSessionIdSchema,
+} from '@visor/shared/terminal-chat';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
 
 export const DEFAULT_MESSAGE_LIMIT = 60;
-const MAX_MESSAGE_LIMIT = 200;
+const MAX_MESSAGE_LIMIT = 1000;
 
 const TOOL_NAME_MAP: Record<string, string> = {
   Read: TOOL_NAMES.read,
@@ -32,11 +44,109 @@ const TOOL_NAME_MAP: Record<string, string> = {
   Agent: TOOL_NAMES.delegate,
   Task: TOOL_NAMES.delegate,
   invoke_subagent: TOOL_NAMES.delegate,
+  define_subagent: TOOL_NAMES.delegate,
+  send_message: TOOL_NAMES.delegate,
+  manage_subagents: TOOL_NAMES.list_agents,
+  update_steps: TOOL_NAMES.checklist,
+  AskUserQuestion: TOOL_NAMES.ask_question,
+  ask_user_question: TOOL_NAMES.ask_question,
+  request_user_input: TOOL_NAMES.ask_question,
 };
 
 /** Maps external harness tool names onto Visor's tool catalog while preserving MCP and unknown names. */
 export const normalizeToolName = (name: string): string =>
   Object.hasOwn(TOOL_NAME_MAP, name) ? TOOL_NAME_MAP[name]! : name;
+
+const USER_REQUEST_BLOCK = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/i;
+const COMMAND_NAME_TAG = /<command-name>\s*([^<]+?)\s*<\/command-name>/i;
+const COMMAND_ARGS_TAG = /<command-args>\s*([\s\S]*?)\s*<\/command-args>/i;
+
+const HARNESS_WRAPPER_TAGS = [
+  /<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/gi,
+  /<SYSTEM_MESSAGE>[\s\S]*?<\/SYSTEM_MESSAGE>/gi,
+  /<CONTEXT_SUMMARY>[\s\S]*?<\/CONTEXT_SUMMARY>/gi,
+  /<system-reminder>[\s\S]*?<\/system-reminder>/gi,
+  /<local-command-caveat>[\s\S]*?<\/local-command-caveat>/gi,
+  /<local-command-stdout>[\s\S]*?<\/local-command-stdout>/gi,
+  /<command-message>[\s\S]*?<\/command-message>/gi,
+  /<ide_opened_file>[\s\S]*?<\/ide_opened_file>/gi,
+  /<ide_selection>[\s\S]*?<\/ide_selection>/gi,
+];
+
+/** Strips XML prompt wrappers injected by agent CLIs (`<USER_REQUEST>`, `<ADDITIONAL_METADATA>`, etc.). */
+export const cleanUserText = (raw: string): string => {
+  const trimmed = raw.trim();
+
+  if (!trimmed) return '';
+
+  const extracted = USER_REQUEST_BLOCK.exec(trimmed);
+  let cleaned = extracted ? extracted[1]! : trimmed;
+
+  const commandName = COMMAND_NAME_TAG.exec(cleaned)?.[1]?.trim();
+
+  if (commandName) {
+    const commandArgs = COMMAND_ARGS_TAG.exec(cleaned)?.[1]?.trim();
+
+    cleaned = cleaned.replace(COMMAND_NAME_TAG, '').replace(COMMAND_ARGS_TAG, '').trim();
+
+    const slashLine = commandArgs ? `${commandName} ${commandArgs}` : commandName;
+
+    cleaned = cleaned ? `${slashLine}\n${cleaned}` : slashLine;
+  }
+
+  for (const pattern of HARNESS_WRAPPER_TAGS) cleaned = cleaned.replace(pattern, '');
+
+  return cleaned.trim();
+};
+
+const VALID_IMAGE_TYPES = new Set<string>(IMAGE_TYPES);
+const DATA_URL_IMAGE = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
+
+const parseInlineImageBlock = (block: Raw): ImageAttachment | undefined => {
+  const kind = rawText(block.type);
+
+  if (kind === 'image') {
+    const source = isRecord(block.source) ? block.source : block;
+    const mimeType = (rawText(source.media_type) || rawText(source.mimeType)).toLowerCase();
+    const data = rawText(source.data).trim();
+
+    if (VALID_IMAGE_TYPES.has(mimeType) && data.length > 0 && data.length <= MAX_IMAGE_LENGTH)
+      return { mimeType: mimeType as ImageAttachment['mimeType'], data };
+
+    return undefined;
+  }
+
+  if (kind === 'input_image' || kind === 'image_url') {
+    const url =
+      rawText(block.image_url) || (isRecord(block.image_url) ? rawText(block.image_url.url) : '');
+
+    const match = DATA_URL_IMAGE.exec(url.trim());
+
+    if (match && match[2]!.length <= MAX_IMAGE_LENGTH)
+      return { mimeType: match[1] as ImageAttachment['mimeType'], data: match[2]! };
+  }
+
+  return undefined;
+};
+
+/** Extracts inline base64 images from Claude, Pi, or Codex content block arrays. */
+export const extractImageBlocks = (content: unknown): ImageAttachment[] => {
+  if (!Array.isArray(content)) return [];
+
+  const images: ImageAttachment[] = [];
+
+  for (const block of content) {
+    if (!isRecord(block)) continue;
+
+    const image = parseInlineImageBlock(block);
+
+    if (image) images.push(image);
+
+    if (images.length >= MAX_IMAGES) break;
+  }
+
+  return images;
+};
 
 const stringifyArguments = (args: unknown): string => {
   if (typeof args === 'string') return args;
@@ -84,13 +194,112 @@ export const toolResultMessage = (
 
 export type OpenTool = { name: string; args: unknown };
 
-export const openToolsToLive = (openTools: ReadonlyMap<string, OpenTool>): LiveTool[] =>
-  [...openTools.entries()].map(([id, tool]) => ({
-    id,
-    name: tool.name,
-    arguments: stringifyArguments(tool.args),
-    output: '',
-  }));
+export const openToolsToLive = (
+  openTools: ReadonlyMap<string, OpenTool>,
+  excludeId?: string,
+): LiveTool[] =>
+  [...openTools.entries()]
+    .filter(([id]) => id !== excludeId)
+    .map(([id, tool]) => ({
+      id,
+      name: tool.name,
+      arguments: stringifyArguments(tool.args),
+      output: '',
+    }));
+
+const parseMaybeJson = (value: unknown): unknown => {
+  if (typeof value !== 'string') return value;
+
+  const trimmed = value.trim();
+
+  if (!trimmed || (!trimmed.startsWith('{') && !trimmed.startsWith('['))) return value;
+
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return value;
+  }
+};
+
+const parseQuestionOptions = (rawOptions: unknown): TerminalChatQuestionOption[] => {
+  const list = parseMaybeJson(rawOptions);
+
+  if (!Array.isArray(list)) return [];
+
+  const options: TerminalChatQuestionOption[] = [];
+
+  for (const entry of list) {
+    if (typeof entry === 'string') {
+      const label = entry.trim();
+
+      if (label) options.push({ label });
+
+      continue;
+    }
+
+    if (!isRecord(entry)) continue;
+
+    const label = rawText(entry.label).trim() || rawText(entry.text).trim();
+
+    if (!label) continue;
+
+    const description = rawText(entry.description).trim();
+
+    options.push(description ? { label, description } : { label });
+  }
+
+  return options;
+};
+
+const parseQuestionItem = (entry: unknown): TerminalChatQuestionItem | undefined => {
+  if (!isRecord(entry)) return undefined;
+
+  const question = rawText(entry.question).trim();
+
+  if (!question) return undefined;
+
+  const options = parseQuestionOptions(entry.options);
+
+  if (options.length === 0) return undefined;
+
+  const header = rawText(entry.header).trim();
+  const multiSelect = entry.multiSelect === true || entry.is_multi_select === true;
+
+  return {
+    question,
+    ...(header ? { header } : {}),
+    ...(multiSelect ? { multiSelect: true } : {}),
+    options,
+  };
+};
+
+/** Parses `ask_question`, `AskUserQuestion`, and `request_user_input` tool inputs into one shape. */
+export const parseQuestionInput = (
+  callId: string,
+  rawArgs: unknown,
+  submitMode: TerminalChatQuestionSubmitMode,
+): TerminalChatQuestion | undefined => {
+  const args = parseMaybeJson(rawArgs);
+
+  if (!isRecord(args)) return undefined;
+
+  const nested = parseMaybeJson(args.questions);
+  const items: TerminalChatQuestionItem[] = [];
+
+  if (Array.isArray(nested)) {
+    for (const entry of nested) {
+      const item = parseQuestionItem(entry);
+
+      if (item) items.push(item);
+    }
+  } else {
+    const single = parseQuestionItem(args);
+
+    if (single) items.push(single);
+  }
+
+  return items.length > 0 ? { id: callId, submitMode, questions: items } : undefined;
+};
 
 export const clampMessageLimit = (limit: number | undefined): number => {
   if (limit === undefined || !Number.isFinite(limit)) return DEFAULT_MESSAGE_LIMIT;

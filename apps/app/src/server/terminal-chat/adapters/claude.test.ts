@@ -106,6 +106,66 @@ describe('parseClaudeTranscript', () => {
     expect(parsed.hasEarlier).toBe(true);
     expect(parsed.messages.map((m) => m.text)).toEqual(['two', 'three']);
   });
+
+  test('strips harness XML wrappers and exposes open AskUserQuestion calls', () => {
+    const raw = jsonl(
+      {
+        uuid: 'u1',
+        type: 'user',
+        message: {
+          role: 'user',
+          content: '<system-reminder>internal</system-reminder>\nDeploy now',
+        },
+      },
+      {
+        uuid: 'a1',
+        type: 'assistant',
+        message: {
+          role: 'assistant',
+          content: [
+            {
+              type: 'tool_use',
+              id: 'ask-1',
+              name: 'AskUserQuestion',
+              input: {
+                questions: [
+                  {
+                    header: 'Target',
+                    question: 'Deploy where?',
+                    multiSelect: true,
+                    options: [
+                      { label: 'cake', description: 'Linux server' },
+                      { label: 'iPhone', description: 'iOS app' },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+    );
+
+    const parsed = parseClaudeTranscript(raw, 60);
+
+    expect(parsed.messages[0]?.text).toBe('Deploy now');
+    expect(parsed.tools).toEqual([]);
+    expect(parsed.question).toEqual({
+      id: 'ask-1',
+      submitMode: 'tui-menu',
+      questions: [
+        {
+          header: 'Target',
+          question: 'Deploy where?',
+          multiSelect: true,
+          options: [
+            { label: 'cake', description: 'Linux server' },
+            { label: 'iPhone', description: 'iOS app' },
+          ],
+        },
+      ],
+    });
+  });
 });
 
 describe('claudeAdapter.discover', () => {

@@ -4,6 +4,8 @@ import { basename, join } from 'node:path';
 import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
 
 import {
+  cleanUserText,
+  extractImageBlocks,
   extractTextBlocks,
   normalizeCwd,
   normalizeToolName,
@@ -80,7 +82,7 @@ const codexCandidateMeta = async (filePath: string) => {
     }
 
     if (!title && entry.type === 'event_msg' && payload.type === 'user_message')
-      title = trimTitle(text(payload.message) || text(payload.text));
+      title = trimTitle(cleanUserText(text(payload.message) || text(payload.text)));
 
     if (
       !title &&
@@ -88,7 +90,7 @@ const codexCandidateMeta = async (filePath: string) => {
       payload.type === 'message' &&
       payload.role === 'user'
     )
-      title = trimTitle(extractTextBlocks(payload.content, CODEX_TEXT_TYPES));
+      title = trimTitle(cleanUserText(extractTextBlocks(payload.content, CODEX_TEXT_TYPES)));
   }
 
   return { id, cwd, title };
@@ -137,18 +139,20 @@ const pushUniqueMessage = (
   id: string,
   role: 'user' | 'assistant',
   value: string,
+  images?: ReturnType<typeof extractImageBlocks>,
 ) => {
-  const trimmed = value.trim();
+  const trimmed = role === 'user' ? cleanUserText(value) : value.trim();
+  const hasImages = Boolean(images && images.length > 0);
 
-  if (!trimmed) return;
+  if (!trimmed && !hasImages) return;
 
   const previous = state.messages.at(-1);
 
-  if (previous?.role === role && previous.text === trimmed) return;
+  if (previous?.role === role && previous.text === trimmed && !hasImages) return;
 
   if (role === 'user') state.thinking = undefined;
 
-  state.messages.push({ id, role, text: trimmed });
+  state.messages.push({ id, role, text: trimmed, ...(hasImages ? { images } : {}) });
 };
 
 const extractReasoningText = (payload: Raw): string => {
@@ -164,14 +168,29 @@ const extractReasoningText = (payload: Raw): string => {
   return extractTextBlocks(payload.content, new Set(['text', 'reasoning_text', 'summary_text']));
 };
 
+const normalizeCodexToolArgs = (rawArgs: unknown): unknown => {
+  if (typeof rawArgs !== 'string' || !rawArgs.trim().startsWith('{')) return rawArgs;
+
+  try {
+    const parsed: unknown = JSON.parse(rawArgs);
+
+    return isRecord(parsed) && typeof parsed.cmd === 'string' && parsed.command === undefined
+      ? { ...parsed, command: parsed.cmd }
+      : rawArgs;
+  } catch {
+    return rawArgs;
+  }
+};
+
 const handleResponseItem = (payload: Raw, id: string, state: TranscriptParseState) => {
   const kind = text(payload.type);
 
   if (kind === 'message') {
     const role = text(payload.role);
     const body = extractTextBlocks(payload.content, CODEX_TEXT_TYPES);
+    const images = role === 'user' ? extractImageBlocks(payload.content) : [];
 
-    if (role === 'user' || role === 'assistant') pushUniqueMessage(state, id, role, body);
+    if (role === 'user' || role === 'assistant') pushUniqueMessage(state, id, role, body, images);
 
     return;
   }
@@ -187,7 +206,7 @@ const handleResponseItem = (payload: Raw, id: string, state: TranscriptParseStat
   if (kind === 'function_call' || kind === 'custom_tool_call') {
     const callId = text(payload.call_id) || id;
     const name = normalizeToolName(text(payload.name) || 'tool');
-    const args = payload.arguments ?? payload.input ?? {};
+    const args = normalizeCodexToolArgs(payload.arguments ?? payload.input ?? {});
 
     state.openTools.set(callId, { name, args });
     state.messages.push(toolCallMessage(id, callId, name, args));

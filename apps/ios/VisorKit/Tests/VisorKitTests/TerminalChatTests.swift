@@ -131,3 +131,152 @@ import Testing
   #expect(snapshots[0].state == .ambiguous)
   #expect(snapshots[1] == snapshots[0])
 }
+
+@Test func decodesAvailableModelsAndQuestionInSnapshot() throws {
+  let json = """
+    {
+      "harness": "claude",
+      "mark": "claude-code",
+      "name": "Claude Code",
+      "interrupt": "escape",
+      "status": "blocked",
+      "sessionId": "session-1",
+      "model": "claude-sonnet-4-6",
+      "availableModels": [
+        {"id": "claude-sonnet-4-6", "label": "Sonnet 4.6"},
+        {"id": "claude-opus-4-6", "label": "Opus 4.6"}
+      ],
+      "question": {
+        "id": "call-1",
+        "submitMode": "tui-menu",
+        "questions": [
+          {
+            "header": "Deploy",
+            "question": "Which environment?",
+            "multiSelect": false,
+            "options": [
+              {"label": "Staging", "description": "Deploy to staging first"},
+              {"label": "Production"}
+            ]
+          }
+        ]
+      },
+      "messages": [],
+      "tools": [],
+      "hasEarlier": false,
+      "candidates": [],
+      "state": "ready",
+      "revision": 7
+    }
+    """
+  let snapshot = try JSONDecoder().decode(TerminalChatSnapshot.self, from: Data(json.utf8))
+
+  #expect(snapshot.models.count == 2)
+  #expect(snapshot.models[0] == TerminalChatModel(id: "claude-sonnet-4-6", label: "Sonnet 4.6"))
+  #expect(snapshot.models[1] == TerminalChatModel(id: "claude-opus-4-6", label: "Opus 4.6"))
+  #expect(snapshot.question?.id == "call-1")
+  #expect(snapshot.question?.submitMode == .tuiMenu)
+  #expect(snapshot.question?.questions.count == 1)
+  #expect(snapshot.question?.questions[0].header == "Deploy")
+  #expect(snapshot.question?.questions[0].question == "Which environment?")
+  #expect(snapshot.question?.questions[0].multiSelect == false)
+  #expect(snapshot.question?.questions[0].options.count == 2)
+  #expect(snapshot.question?.questions[0].options[0].description == "Deploy to staging first")
+  #expect(snapshot.question?.questions[0].options[1].description == nil)
+}
+
+@Test func formatsModelSwitchCommand() {
+  #expect(TerminalChatSnapshot.modelSwitchCommand(" gemini-4-neon-xhigh ") == "/model gemini-4-neon-xhigh")
+  #expect(TerminalChatSnapshot.modelSwitchCommand("claude-opus-4-6") == "/model claude-opus-4-6")
+}
+
+@Test func encodesQuestionAnswersForSingleSelectCustomMultiSelectMultiQuestionAndPrompt() {
+  let down = TerminalChatKeyStep.raw("\u{1B}[B")
+  let enter = TerminalChatKeyStep.raw("\r")
+  let space = TerminalChatKeyStep.raw(" ")
+
+  let single = TerminalChatQuestion(
+    id: "q1",
+    submitMode: .tuiMenu,
+    questions: [
+      TerminalChatQuestionItem(
+        question: "Pick one", header: nil, multiSelect: nil,
+        options: [
+          TerminalChatQuestionOption(label: "A", description: nil),
+          TerminalChatQuestionOption(label: "B", description: nil),
+        ])
+    ])
+
+  #expect(single.encodeAnswers([TerminalChatQuestionAnswer(selectedIndices: [1])]) == [down, enter])
+  #expect(
+    single.encodeAnswers([TerminalChatQuestionAnswer(selectedIndices: [], customText: "Custom choice")])
+      == [down, down, .paste("Custom choice"), enter])
+
+  let multi = TerminalChatQuestion(
+    id: "q2",
+    submitMode: .tuiMenu,
+    questions: [
+      TerminalChatQuestionItem(
+        question: "Pick many", header: nil, multiSelect: true,
+        options: [
+          TerminalChatQuestionOption(label: "A", description: nil),
+          TerminalChatQuestionOption(label: "B", description: nil),
+          TerminalChatQuestionOption(label: "C", description: nil),
+        ])
+    ])
+
+  #expect(
+    multi.encodeAnswers([TerminalChatQuestionAnswer(selectedIndices: [2, 0])])
+      == [space, down, down, space, down, down, enter])
+  #expect(
+    multi.encodeAnswers([TerminalChatQuestionAnswer(selectedIndices: [1], customText: "Extra")])
+      == [down, space, down, down, .paste("Extra"), enter])
+
+  let multiQuestion = TerminalChatQuestion(
+    id: "q3",
+    submitMode: .tuiMenu,
+    questions: [
+      TerminalChatQuestionItem(
+        question: "First", header: nil, multiSelect: false,
+        options: [
+          TerminalChatQuestionOption(label: "One", description: nil),
+          TerminalChatQuestionOption(label: "Two", description: nil),
+        ]),
+      TerminalChatQuestionItem(
+        question: "Second", header: nil, multiSelect: false,
+        options: [
+          TerminalChatQuestionOption(label: "Yes", description: nil),
+          TerminalChatQuestionOption(label: "No", description: nil),
+        ]),
+    ])
+
+  #expect(
+    multiQuestion.encodeAnswers([
+      TerminalChatQuestionAnswer(selectedIndices: [1]),
+      TerminalChatQuestionAnswer(selectedIndices: [0]),
+    ]) == [down, enter, enter, enter])
+
+  let prompt = TerminalChatQuestion(
+    id: "q4",
+    submitMode: .prompt,
+    questions: [
+      TerminalChatQuestionItem(
+        question: "Pick one", header: nil, multiSelect: nil,
+        options: [
+          TerminalChatQuestionOption(label: "Ship it", description: nil),
+          TerminalChatQuestionOption(label: "Wait", description: nil),
+        ]),
+      TerminalChatQuestionItem(
+        question: "Notes", header: nil, multiSelect: true,
+        options: [
+          TerminalChatQuestionOption(label: "Fast", description: nil)
+        ]),
+    ])
+
+  #expect(
+    prompt.encodeAnswers([
+      TerminalChatQuestionAnswer(selectedIndices: [0]),
+      TerminalChatQuestionAnswer(selectedIndices: [0], customText: "Now"),
+    ]) == [.paste("Ship it\nFast, Now"), enter])
+  #expect(prompt.encodeAnswers([]) == [])
+}

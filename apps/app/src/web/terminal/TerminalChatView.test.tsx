@@ -176,15 +176,9 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
 
   await screen.findByText('Running tests now.');
   expect(screen.getByText('Check the build')).toBeTruthy();
-  expect(screen.getByText('claude-sonnet-4-6')).toBeTruthy();
+  expect(screen.getByRole('button', { name: /Model/i }).textContent).toContain('claude-sonnet-4-6');
   expect(screen.getByText('package.json')).toBeTruthy();
   expect(screen.queryByText('Visor')).toBeNull();
-
-  // Clicking Load earlier reconnects with a larger limit.
-  fireEvent.click(screen.getByRole('button', { name: 'Load earlier' }));
-  await waitFor(() =>
-    expect(latestStream()?.url).toBe('/api/terminals/home/chat/events?limit=120'),
-  );
 
   // Send a prompt via the composer (bracketed paste + delayed Return).
   const composer = screen.getByRole('textbox', { name: 'Message Claude Code' });
@@ -204,11 +198,25 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
   fireEvent.click(stopButton);
   await waitFor(() => expect(inputs.at(-1)).toBe('\x1b'));
 
-  // Blocked status shows the inline notice and Switch to terminal returns cleanly.
+  // Blocked status shows the pending tool name, lets the user cancel with Escape, and switches back.
   const openBeforeSwitch = latestStream();
 
   act(() => {
-    openBeforeSwitch?.pushSnapshot(claudeSnapshot({ status: 'blocked', revision: 3 }));
+    openBeforeSwitch?.pushSnapshot(
+      claudeSnapshot({
+        status: 'blocked',
+        tools: [{ id: 'tool-2', name: 'bash', arguments: '{"cmd":"rm"}', output: '' }],
+        revision: 3,
+      }),
+    );
+  });
+
+  await screen.findByText('bash needs input in terminal');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(inputs.at(-1)).toBe('\x1b'));
+
+  act(() => {
+    openBeforeSwitch?.pushSnapshot(claudeSnapshot({ status: 'blocked', tools: [], revision: 4 }));
   });
 
   await screen.findByText('Waiting for input in terminal');
@@ -283,4 +291,226 @@ test('sends Ctrl-C for Codex interrupts', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Stop' }));
   await waitFor(() => expect(inputs).toEqual(['\x03']));
+});
+
+const openClaudeChat = async () => {
+  const inputs: string[] = [];
+
+  await renderWebComponent(
+    <TerminalPanel
+      id="home"
+      folder="/workspace"
+      full={false}
+      onFullChange={() => {}}
+      onClose={() => {}}
+    />,
+    {
+      handleRequest: async (request) => {
+        const url = new URL(request.url);
+
+        if (url.pathname === '/api/terminals/home/chat/status')
+          return jsonResponse({
+            harness: 'claude',
+            mark: 'claude-code',
+            name: 'Claude Code',
+            interrupt: 'escape',
+          });
+
+        if (url.pathname === '/api/terminals/home/input' && request.method === 'POST') {
+          const body = (await request.json()) as { data: string };
+
+          inputs.push(body.data);
+
+          return jsonResponse({ ok: true });
+        }
+      },
+    },
+  );
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Open Claude Code chat view' }));
+  await waitFor(() => expect(latestStream()).toBeDefined());
+
+  return inputs;
+};
+
+test('lists available models in the header switcher and sends /model commands', async () => {
+  const inputs = await openClaudeChat();
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        model: 'claude-sonnet-4-6',
+        availableModels: [
+          { id: 'claude-sonnet-4-6', label: 'Sonnet 4.6' },
+          { id: 'claude-opus-4-6', label: 'Opus 4.6' },
+        ],
+        revision: 1,
+      }),
+    );
+  });
+
+  const trigger = await screen.findByRole('button', { name: /Model/i });
+
+  expect(trigger.textContent).toContain('Sonnet 4.6');
+  fireEvent.click(trigger);
+
+  const opusOption = await screen.findByRole('option', { name: 'Opus 4.6' });
+
+  expect(screen.getByRole('option', { name: 'Open /model in terminal' })).toBeTruthy();
+  fireEvent.click(opusOption);
+
+  await waitFor(() => expect(inputs).toEqual(['\x1b[200~/model claude-opus-4-6\x1b[201~', '\r']));
+
+  fireEvent.click(screen.getByRole('button', { name: /Model/i }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Open /model in terminal' }));
+
+  await waitFor(() => expect(inputs.at(-1)).toBe('/model\r'));
+  await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).toBeNull());
+});
+
+test('renders single-select question prompts for tui-menu and prompt modes and sends encoded keystrokes', async () => {
+  const inputs = await openClaudeChat();
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        status: 'blocked',
+        question: {
+          id: 'q-menu',
+          submitMode: 'tui-menu',
+          questions: [
+            {
+              header: 'Database',
+              question: 'Which database should we use?',
+              options: [
+                { label: 'SQLite', description: 'Local file' },
+                { label: 'Postgres', description: 'Remote server' },
+              ],
+            },
+          ],
+        },
+        revision: 1,
+      }),
+    );
+  });
+
+  await screen.findByText('Which database should we use?');
+  expect(screen.queryByText(/needs input in terminal/i)).toBeNull();
+  expect(screen.queryByRole('textbox', { name: 'Message Claude Code' })).toBeNull();
+
+  fireEvent.click(screen.getByRole('option', { name: /Postgres/i }));
+  await waitFor(() => expect(inputs).toEqual(['\x1b[B', '\r']));
+
+  inputs.length = 0;
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        status: 'blocked',
+        question: {
+          id: 'q-prompt',
+          submitMode: 'prompt',
+          questions: [
+            {
+              question: 'Pick a package manager',
+              options: [{ label: 'Bun' }, { label: 'pnpm' }],
+            },
+          ],
+        },
+        revision: 2,
+      }),
+    );
+  });
+
+  const heading = await screen.findByText('Pick a package manager');
+
+  fireEvent.keyDown(heading, { key: '1' });
+  await waitFor(() => expect(inputs).toEqual(['\x1b[200~Bun\x1b[201~', '\r']));
+});
+
+test('toggles multi-select question checkboxes, steps through multi-question prompts, and submits encoded steps', async () => {
+  const inputs = await openClaudeChat();
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        status: 'blocked',
+        question: {
+          id: 'q-multi',
+          submitMode: 'tui-menu',
+          questions: [
+            {
+              header: 'Checks',
+              question: 'Select checks to run',
+              multiSelect: true,
+              options: [{ label: 'Lint' }, { label: 'Types' }, { label: 'Unit tests' }],
+            },
+            {
+              header: 'Notes',
+              question: 'Any extra instruction?',
+              options: [{ label: 'None' }],
+            },
+          ],
+        },
+        revision: 1,
+      }),
+    );
+  });
+
+  await screen.findByText('Question 1 of 2');
+  expect(screen.getByText('Checks')).toBeTruthy();
+
+  fireEvent.click(screen.getByRole('checkbox', { name: /Lint/i }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /Unit tests/i }));
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+  await screen.findByText('Question 2 of 2');
+
+  const customInput = screen.getByRole('textbox', { name: 'Your own answer' });
+
+  fireEvent.change(customInput, { target: { value: 'Skip slow tests' } });
+  fireEvent.submit(customInput.closest('form')!);
+
+  await waitFor(() =>
+    expect(inputs).toEqual([
+      ' ',
+      '\x1b[B',
+      '\x1b[B',
+      ' ',
+      '\x1b[B',
+      '\x1b[B',
+      '\r',
+      '\x1b[B',
+      '\x1b[200~Skip slow tests\x1b[201~',
+      '\r',
+      '\r',
+    ]),
+  );
+});
+
+test('automatically loads earlier messages when scrolling near the top without a Load earlier button', async () => {
+  await openClaudeChat();
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        hasEarlier: true,
+        messages: [{ id: 'm1', role: 'assistant', text: 'Latest message' }],
+        revision: 1,
+      }),
+    );
+  });
+
+  await screen.findByText('Latest message');
+  expect(screen.queryByRole('button', { name: 'Load earlier' })).toBeNull();
+
+  const region = screen.getByRole('region', { name: 'Claude Code chat messages' });
+
+  Object.defineProperty(region, 'clientHeight', { value: 400, configurable: true });
+  Object.defineProperty(region, 'scrollHeight', { value: 1200, configurable: true });
+  Object.defineProperty(region, 'scrollTop', { value: 40, writable: true, configurable: true });
+
+  fireEvent.scroll(region);
+
+  await waitFor(() => expect(latestStream()?.url).toContain('limit=120'));
 });

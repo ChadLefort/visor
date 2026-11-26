@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
 
 import {
+  cleanUserText,
   encodePathSegment,
+  extractImageBlocks,
   extractTextBlocks,
   normalizeCwd,
   parseJsonLines,
@@ -34,7 +36,7 @@ const candidateMeta = async (filePath: string) => {
       title = trimTitle(entry.summary);
 
     if (!title && entry.type === 'user' && entry.isSidechain !== true)
-      title = trimTitle(extractTextBlocks(record(entry.message).content));
+      title = trimTitle(cleanUserText(extractTextBlocks(record(entry.message).content)));
   }
 
   return { cwd, title };
@@ -52,7 +54,7 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
   const content = record(entry.message).content;
 
   if (typeof content === 'string') {
-    const value = content.trim();
+    const value = cleanUserText(content);
 
     if (value) {
       state.thinking = undefined;
@@ -64,11 +66,17 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
 
   if (!Array.isArray(content)) return;
 
-  const userText = extractTextBlocks(content);
+  const userText = cleanUserText(extractTextBlocks(content));
+  const images = extractImageBlocks(content);
 
-  if (userText) {
+  if (userText || images.length > 0) {
     state.thinking = undefined;
-    state.messages.push({ id: `${id}:text`, role: 'user', text: userText });
+    state.messages.push({
+      id: `${id}:text`,
+      role: 'user',
+      text: userText,
+      ...(images.length > 0 ? { images } : {}),
+    });
   }
 
   content.forEach((block, index) => {

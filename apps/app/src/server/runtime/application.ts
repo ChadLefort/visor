@@ -1055,7 +1055,15 @@ const createDeveloperServices = (
       folderOf: terminals.folder,
     }),
     rex: createRexBridge(rexSocket(process.env, homeDirectory())),
-    terminalChat: createTerminalChatService(),
+    terminalChat: createTerminalChatService({
+      models: {
+        piModels: async () =>
+          (await core.modelState.availableModels()).map((model) => ({
+            id: `${model.provider}/${model.id}`,
+            label: model.name || model.id,
+          })),
+      },
+    }),
     lspSessions: createLspSessions(),
     copilot: createCopilotServer({
       folder: profilePaths(core.options.config.database).copilotServer,

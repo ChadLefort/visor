@@ -26,6 +26,151 @@ public struct TerminalChatSession: Identifiable, Hashable, Decodable, Sendable {
   public let active: Bool
 }
 
+/// A model offered by a terminal chat harness's catalog.
+public struct TerminalChatModel: Identifiable, Hashable, Decodable, Sendable {
+  public let id: String
+  public let label: String
+}
+
+/// One selectable option in a terminal chat question.
+public struct TerminalChatQuestionOption: Hashable, Decodable, Sendable {
+  public let label: String
+  public let description: String?
+}
+
+/// One question inside an interactive terminal chat prompt.
+public struct TerminalChatQuestionItem: Hashable, Decodable, Sendable {
+  public let question: String
+  public let header: String?
+  public let multiSelect: Bool?
+  public let options: [TerminalChatQuestionOption]
+}
+
+/// How answers to a terminal chat question are submitted back to the PTY.
+public enum TerminalChatQuestionSubmitMode: String, Hashable, Decodable, Sendable, CaseIterable {
+  case tuiMenu = "tui-menu"
+  case prompt
+}
+
+/// The user's selection and optional freeform response for one question item.
+public struct TerminalChatQuestionAnswer: Hashable, Sendable {
+  public let selectedIndices: [Int]
+  public let customText: String?
+
+  public init(selectedIndices: [Int] = [], customText: String? = nil) {
+    self.selectedIndices = selectedIndices
+    self.customText = customText
+  }
+}
+
+/// One ordered PTY input step emitted when submitting terminal chat question answers.
+public enum TerminalChatKeyStep: Equatable, Sendable {
+  case raw(String)
+  case paste(String)
+}
+
+/// An interactive question prompt currently waiting on user input inside a terminal pane.
+public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable {
+  public let id: String
+  public let submitMode: TerminalChatQuestionSubmitMode
+  public let questions: [TerminalChatQuestionItem]
+
+  private static let downArrow = "\u{1B}[B"
+
+  /// Encodes user answers into ordered PTY keystrokes and bracketed pastes matching `packages/shared/src/terminal-chat.ts`.
+  public func encodeAnswers(_ answers: [TerminalChatQuestionAnswer]) -> [TerminalChatKeyStep] {
+    if submitMode == .prompt {
+      let text = questions.enumerated().compactMap { index, item -> String? in
+        let answer = index < answers.count ? answers[index] : TerminalChatQuestionAnswer()
+        let formatted = Self.formatPromptAnswer(item: item, answer: answer)
+
+        return formatted.isEmpty ? nil : formatted
+      }
+      .joined(separator: "\n")
+
+      return text.isEmpty ? [] : [.paste(text), .raw("\r")]
+    }
+
+    var steps: [TerminalChatKeyStep] = []
+
+    for (index, item) in questions.enumerated() {
+      let answer = index < answers.count ? answers[index] : TerminalChatQuestionAnswer()
+
+      steps.append(contentsOf: Self.encodeSingleMenuAnswer(item: item, answer: answer))
+    }
+
+    if questions.count > 1 { steps.append(.raw("\r")) }
+
+    return steps
+  }
+
+  private static func formatPromptAnswer(item: TerminalChatQuestionItem, answer: TerminalChatQuestionAnswer) -> String {
+    var parts: [String] = answer.selectedIndices.compactMap { index in
+      guard index >= 0, index < item.options.count else { return nil }
+
+      let label = item.options[index].label
+
+      return label.isEmpty ? nil : label
+    }
+
+    let custom = answer.customText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+    if !custom.isEmpty { parts.append(custom) }
+
+    return parts.joined(separator: ", ")
+  }
+
+  private static func encodeSingleMenuAnswer(
+    item: TerminalChatQuestionItem, answer: TerminalChatQuestionAnswer
+  ) -> [TerminalChatKeyStep] {
+    var steps: [TerminalChatKeyStep] = []
+    let custom = answer.customText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+    if item.multiSelect == true {
+      let indices = Set(answer.selectedIndices.filter { $0 >= 0 && $0 < item.options.count }).sorted()
+      var cursor = 0
+
+      for index in indices {
+        for _ in cursor..<index { steps.append(.raw(downArrow)) }
+
+        steps.append(.raw(" "))
+        cursor = index
+      }
+
+      if !custom.isEmpty {
+        for _ in cursor..<item.options.count { steps.append(.raw(downArrow)) }
+
+        steps.append(.paste(custom))
+        steps.append(.raw("\r"))
+      } else {
+        for _ in cursor..<(item.options.count + 1) { steps.append(.raw(downArrow)) }
+
+        steps.append(.raw("\r"))
+      }
+
+      return steps
+    }
+
+    if !custom.isEmpty {
+      for _ in 0..<item.options.count { steps.append(.raw(downArrow)) }
+
+      steps.append(.paste(custom))
+      steps.append(.raw("\r"))
+
+      return steps
+    }
+
+    let chosen = answer.selectedIndices.first ?? 0
+    let clamped = min(max(chosen, 0), max(item.options.count - 1, 0))
+
+    for _ in 0..<clamped { steps.append(.raw(downArrow)) }
+
+    steps.append(.raw("\r"))
+
+    return steps
+  }
+}
+
 /// A live snapshot of an agent CLI's transcript running inside a terminal pane.
 public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let harness: String?
@@ -35,13 +180,22 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let status: RexStatus
   public let sessionId: String?
   public let model: String?
+  public let availableModels: [TerminalChatModel]?
   public let thinking: String?
+  public let question: TerminalChatQuestion?
   public let messages: [Message]
   public let tools: [LiveTool]
   public let hasEarlier: Bool
   public let candidates: [TerminalChatSession]
   public let state: TerminalChatState
   public let revision: Int
+
+  public var models: [TerminalChatModel] { availableModels ?? [] }
+
+  /// Slash command typed into a running agent CLI to switch its active model.
+  public static func modelSwitchCommand(_ modelId: String) -> String {
+    "/model \(modelId.trimmingCharacters(in: .whitespacesAndNewlines))"
+  }
 }
 
 extension RexConnection {
