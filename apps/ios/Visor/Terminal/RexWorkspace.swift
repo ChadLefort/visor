@@ -45,8 +45,8 @@ final class RexWorkspace {
   }
 
   /// Puts a pane on screen, keeping the bar as it was.
-  func show(session: String, block: String) {
-    switching = false
+  func show(session: String, block: String, keepSwitching: Bool = false) {
+    if !keepSwitching { switching = false }
 
     guard block != self.block || session != self.session else { return }
 
@@ -59,6 +59,24 @@ final class RexWorkspace {
 
     self.session = session
     self.block = block
+  }
+
+  /// After a menu action closes the active pane or session, retargets the terminal to a surviving
+  /// pane without dismissing the quick menu. Returns false when no Rex panes remain.
+  func reconcileAfterChange() -> Bool {
+    if rex?.locate(block) != nil { return true }
+
+    if let focused = rex?.focused(in: session) {
+      show(session: session, block: focused, keepSwitching: switching)
+      return true
+    }
+
+    if let other = rex?.sessions.first, let focused = rex?.focused(in: other.id) {
+      show(session: other.id, block: focused, keepSwitching: switching)
+      return true
+    }
+
+    return false
   }
 
   func paneEnded() {

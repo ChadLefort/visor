@@ -132,7 +132,10 @@ struct RexTiles: View {
   var body: some View {
     PanelGrid(items: tiles) { tile($0) }
     if let spot = workspace.current, spot.session.windows.count > 1 {
-      RexTabRow(windows: Array(spot.session.windows.prefix(9)), current: spot.tabNumber) {
+      RexTabRow(
+        windows: Array(spot.session.windows.prefix(9)), session: spot.session, workspace: workspace,
+        current: spot.tabNumber
+      ) {
         workspace.run(.goToTab($0))
       }
     }
@@ -177,6 +180,8 @@ struct RexTiles: View {
 /// and number, then the number, as more tabs open.
 private struct RexTabRow: View {
   let windows: [RexSessions.Window]
+  let session: RexSessions.Session
+  let workspace: RexWorkspace
   let current: Int?
   let go: (Int) -> Void
   @State private var width: CGFloat = 0
@@ -222,6 +227,8 @@ private struct RexTabRow: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .contentShape(.contextMenuPreview, .rect(cornerRadius: 9))
+    .rexWindowMenu(window, in: session, workspace: workspace)
     .accessibilityLabel("Tab \(number), \(window.name(number))")
     .accessibilityAddTraits(number == current ? .isSelected : [])
   }

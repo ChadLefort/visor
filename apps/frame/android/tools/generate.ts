@@ -564,7 +564,7 @@ object FrameWire {
   const val CAMERA_ENTITY_PATTERN = ${kotlinString(FRAME_CAMERA_ENTITY_PATTERN.source)}
   const val CAMERA_ENTITY_MAX = ${FRAME_CAMERA_ENTITY_MAX}
   const val PHOTO_MIN_SECONDS = ${FRAME_PHOTO_SECONDS.min}
-${FRAME_PHOTO_ORDERS.map((order) => `  const val PHOTO_ORDER_${order.toUpperCase()} = ${kotlinString(order)}`).join('\n')}
+${FRAME_PHOTO_ORDERS.map(({ id }) => `  const val PHOTO_ORDER_${id.toUpperCase()} = ${kotlinString(id)}`).join('\n')}
 
   /** The setup code's \`v\`, \`FRAME_SETUP_VERSION\`. */
   const val SETUP_VERSION = ${FRAME_SETUP_VERSION}L

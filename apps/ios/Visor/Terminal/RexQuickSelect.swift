@@ -21,12 +21,14 @@ struct RexQuickSelect: View {
                   ForEach(cards, id: \.pane.id) { card in
                     RexCard(workspace: workspace, session: session.id, pane: card.pane, title: card.title)
                       .frame(maxWidth: .infinity)
+                      .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
+                      .rexWindowMenu(card.window, in: session, workspace: workspace)
                   }
 
                   if cards.count == 1 { Color.clear.frame(maxWidth: .infinity) }
                 }
               case .tab(let window, let number):
-                RexTabGroup(workspace: workspace, session: session.id, window: window, number: number)
+                RexTabGroup(workspace: workspace, session: session, window: window, number: number)
               }
             }
           }
@@ -39,18 +41,23 @@ struct RexQuickSelect: View {
     }
     .tabViewStyle(.page(indexDisplayMode: sessions.count > 1 ? .always : .never))
     .overlay(alignment: .bottom) {
-      if let name = sessions.first(where: { $0.id == page })?.name {
-        Text(name)
+      if let current = sessions.first(where: { $0.id == page }) {
+        Text(current.name)
           .font(.headline)
           .foregroundStyle(Palette.text)
           .padding(.horizontal, 16)
           .padding(.vertical, 8)
           .glassEffect(Palette.glass, in: .capsule)
+          .contentShape(.contextMenuPreview, .capsule)
+          .rexSessionMenu(current, workspace: workspace)
           .padding(.bottom, 44)
       }
     }
     .background { Palette.bg.ignoresSafeArea() }
     .onAppear { page = workspace.session }
+    .onChange(of: sessions.map(\.id)) { _, ids in
+      if let page, !ids.contains(page) { self.page = ids.first }
+    }
     .task {
       if let client = app.client { app.rex.follow(client) }
     }
@@ -60,7 +67,7 @@ struct RexQuickSelect: View {
 
 extension RexQuickSelect {
   enum Row: Identifiable {
-    case cards([(pane: RexSessions.Pane, title: String)])
+    case cards([(window: RexSessions.Window, pane: RexSessions.Pane, title: String)])
     case tab(RexSessions.Window, number: Int)
 
     var id: String {
@@ -73,7 +80,7 @@ extension RexQuickSelect {
 
   static func rows(_ session: RexSessions.Session) -> [Row] {
     var rows: [Row] = []
-    var waiting: [(pane: RexSessions.Pane, title: String)] = []
+    var waiting: [(window: RexSessions.Window, pane: RexSessions.Pane, title: String)] = []
 
     for (index, window) in session.windows.enumerated() {
       guard window.panes.count == 1, let pane = window.panes.first else {
@@ -85,7 +92,7 @@ extension RexQuickSelect {
         continue
       }
 
-      waiting.append((pane, window.name(index + 1)))
+      waiting.append((window, pane, window.name(index + 1)))
 
       if waiting.count == 2 {
         rows.append(.cards(waiting))
@@ -101,7 +108,7 @@ extension RexQuickSelect {
 
 private struct RexTabGroup: View {
   let workspace: RexWorkspace
-  let session: String
+  let session: RexSessions.Session
   let window: RexSessions.Window
   let number: Int
 
@@ -113,11 +120,18 @@ private struct RexTabGroup: View {
         Spacer(minLength: 8)
         Text(window.paneCount).font(.caption).foregroundStyle(Palette.dim)
       }
+      .padding(.horizontal, 4)
+      .padding(.vertical, 2)
+      .contentShape(.rect)
+      .contentShape(.contextMenuPreview, .rect(cornerRadius: 10))
+      .rexWindowMenu(window, in: session, workspace: workspace)
       .accessibilityElement(children: .combine)
 
       LazyVGrid(columns: [GridItem(spacing: 10), GridItem(spacing: 10)], spacing: 14) {
         ForEach(Array(window.panes.enumerated()), id: \.element.id) { index, pane in
-          RexCard(workspace: workspace, session: session, pane: pane, title: pane.name(index + 1))
+          RexCard(workspace: workspace, session: session.id, pane: pane, title: pane.name(index + 1))
+            .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
+            .rexPaneMenu(pane, in: session, workspace: workspace)
         }
       }
     }

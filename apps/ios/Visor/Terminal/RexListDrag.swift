@@ -41,12 +41,15 @@ extension RexPaneDrag {
 }
 
 extension AppModel {
-  func rexMove(_ pane: RexPaneDrag, onto anchor: String, side: RexDropSide) {
-    rexAct("Couldn't move the pane", session: pane.session, .movePane(pane.block, onto: anchor, side: side))
+  func rexMove(_ pane: RexPaneDrag, onto anchor: String, side: RexDropSide, workspace: RexWorkspace? = nil) {
+    rexAct(
+      "Couldn't move the pane", session: pane.session, .movePane(pane.block, onto: anchor, side: side),
+      workspace: workspace)
   }
 
-  func rexBreakOut(_ pane: RexPaneDrag) {
-    rexAct("Couldn't move the pane to its own tab", session: pane.session, .breakOut(pane.block))
+  func rexBreakOut(_ pane: RexPaneDrag, workspace: RexWorkspace? = nil) {
+    rexAct(
+      "Couldn't move the pane to its own tab", session: pane.session, .breakOut(pane.block), workspace: workspace)
   }
 }
 
@@ -93,6 +96,7 @@ struct RexMoveItems: View {
   @Environment(AppModel.self) private var app
   let pane: RexPaneDrag
   let session: RexSessions.Session
+  var workspace: RexWorkspace?
 
   var body: some View {
     let targets = session.windows.enumerated().compactMap { index, window in
@@ -104,7 +108,9 @@ struct RexMoveItems: View {
         ForEach(targets, id: \.anchor) { target in
           Menu(target.name) {
             ForEach(RexDropSide.allCases, id: \.self) { side in
-              Button(side.rawValue.capitalized) { app.rexMove(pane, onto: target.anchor, side: side) }
+              Button(side.rawValue.capitalized) {
+                app.rexMove(pane, onto: target.anchor, side: side, workspace: workspace)
+              }
             }
           }
         }
@@ -112,7 +118,9 @@ struct RexMoveItems: View {
     }
 
     if pane.breaksOut(of: session) {
-      Button("Move to its own tab", systemImage: "rectangle.portrait.and.arrow.right") { app.rexBreakOut(pane) }
+      Button("Move to its own tab", systemImage: "rectangle.portrait.and.arrow.right") {
+        app.rexBreakOut(pane, workspace: workspace)
+      }
     }
   }
 }
