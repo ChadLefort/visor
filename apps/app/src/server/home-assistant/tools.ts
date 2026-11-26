@@ -8,6 +8,7 @@ import { textOutput } from '@/server/tools/text-output';
 import { ItemDoc } from '@/server/workflow/documents';
 
 import type { EntityState, HomeAssistantClient } from './client';
+import { changedLine, entityLine, type HomeUnits, homeUnits, localTimes } from './entity-text';
 
 const LISTED = 150;
 const ATTRIBUTES_LIMIT = 4000;
@@ -24,12 +25,6 @@ const BLOCKED_DOMAINS = new Set([
   'rest_command',
 ]);
 
-const entityLine = ({ entity_id, state, attributes }: EntityState) => {
-  const name = typeof attributes.friendly_name === 'string' ? attributes.friendly_name : '';
-
-  return `${entity_id}: ${state}${name ? ` (${name})` : ''}`;
-};
-
 const matches = (entity: EntityState, domain?: string, query?: string) => {
   if (domain && !entity.entity_id.startsWith(`${domain}.`)) return false;
 
@@ -41,7 +36,7 @@ const matches = (entity: EntityState, domain?: string, query?: string) => {
 };
 
 // Without a filter the whole home is too long to read, so it's counted by domain instead.
-const listing = (states: EntityState[], domain?: string, query?: string) => {
+const listing = (states: EntityState[], units: HomeUnits, domain?: string, query?: string) => {
   const found = states.filter((entity) => matches(entity, domain, query));
 
   if (!domain && !query && found.length > LISTED) {
@@ -60,7 +55,7 @@ const listing = (states: EntityState[], domain?: string, query?: string) => {
 
   if (!found.length) return 'No entity matches that.';
 
-  const lines = found.slice(0, LISTED).map(entityLine);
+  const lines = found.slice(0, LISTED).map((entity) => entityLine(entity, units));
   const more = found.length - lines.length;
 
   return [...lines, ...(more > 0 ? [`…and ${more} more. Narrow the filter.`] : [])].join('\n');
@@ -107,16 +102,20 @@ const requireField = <T>(value: T | undefined, action: Action, field: string) =>
   return value;
 };
 
+const units = async (client: HomeAssistantClient) => homeUnits(await client.info());
+
 const getState = async (client: HomeAssistantClient, args: Args) => {
   const id = requireField(args.entity_id, args.action, 'entity_id');
 
   if (typeof id !== 'string' || !ENTITY_ID.test(id))
     throw new Error('get_state reads one `entity_id`, like light.kitchen.');
 
-  const entity = await client.state(id);
-  const attributes = JSON.stringify(entity.attributes, null, 2);
+  const [entity, home] = await Promise.all([client.state(id), units(client)]);
+  const changed = entity.last_changed ? localTimes(entity.last_changed, home) : 'unknown';
+  const attributes = localTimes(JSON.stringify(entity.attributes, null, 2), home);
+  const temperature = home.temperature ? `Temperatures are in ${home.temperature}.\n` : '';
 
-  return `${entityLine(entity)}\nLast changed ${entity.last_changed ?? 'unknown'}\n${attributes.slice(0, ATTRIBUTES_LIMIT)}`;
+  return `${entityLine(entity, home)}\nLast changed ${changed}\n${temperature}${attributes.slice(0, ATTRIBUTES_LIMIT)}`;
 };
 
 const listServices = async (client: HomeAssistantClient, args: Args) => {
@@ -134,18 +133,25 @@ const callService = async (client: HomeAssistantClient, args: Args) => {
   if (BLOCKED_DOMAINS.has(domain))
     throw new Error(`Visor doesn't call ${domain} services; they run code outside the home.`);
 
+  // Read first, so a failed read can't hide a call that already ran.
+  const home = await units(client);
+
   const changed = await client.callService(domain, service, {
     ...args.data,
     ...(args.entity_id ? { entity_id: args.entity_id } : {}),
   });
 
   return changed.length
-    ? `Called ${domain}.${service}. Now:\n${changed.map(entityLine).join('\n')}`
-    : `Called ${domain}.${service}.`;
+    ? `Done. Now:\n${changed.map((entity) => changedLine(entity, home)).join('\n')}`
+    : 'Done.';
 };
 
 const ACTIONS: Record<Action, (client: HomeAssistantClient, args: Args) => Promise<string>> = {
-  list_entities: async (client, args) => listing(await client.states(), args.domain, args.query),
+  list_entities: async (client, args) => {
+    const [states, home] = await Promise.all([client.states(), units(client)]);
+
+    return listing(states, home, args.domain, args.query);
+  },
   get_state: getState,
   list_services: listServices,
   call_service: callService,
@@ -160,7 +166,9 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
       '`list_entities` lists entities and their states, filtered by `domain` (light, switch, climate, sensor, cover, lock, media_player...) and by words in the entity id or name as `query`, such as a room.',
       "`get_state` reads one `entity_id`'s state and attributes, such as a thermostat's target, a light's brightness or a sensor's reading.",
       "`list_services` lists the services a `domain` offers and the fields they take, before calling one you haven't used.",
-      "`call_service` runs a `domain`'s `service`, such as light.turn_on, climate.set_temperature or lock.lock, with an optional `entity_id` and `data`. Check the entity's state first, and say what changed.",
+      "`call_service` runs a `domain`'s `service`, such as light.turn_on, climate.set_temperature or lock.lock, with an optional `entity_id` and `data`. Check the entity's state first.",
+      'Entity ids, domains and service names are only for calls; never say them to the owner. Name things by their friendly names and say how they are now, like "The bedroom lamp is on", not how they changed, like "from off to on".',
+      "Readings already come in the home's own time zone and units, so repeat them as they are.",
     ].join(' '),
     parameters: PARAMETERS,
     execute: async (args, api, context) => {

@@ -9,6 +9,15 @@ export type EntityState = {
   last_changed?: string;
 };
 
+/** The parts of Home Assistant's config Visor reads. */
+export type HomeInfo = {
+  location_name?: string;
+  version?: string;
+  time_zone?: string;
+  language?: string;
+  unit_system?: { temperature?: string };
+};
+
 /** A Home Assistant service call: its service name and the data beside `entity_id`. */
 export type HomeServiceCall = { domain: string; service: string; data: Record<string, unknown> };
 
@@ -112,7 +121,7 @@ export const createHomeAssistantClient = (
       return Boolean(url && token);
     },
     // The Connectors page waits on this, so a home that's down fails fast.
-    info: () => call<{ location_name?: string; version?: string }>('/api/config', {}, 5000),
+    info: () => call<HomeInfo>('/api/config', {}, 5000),
     states: () => call<EntityState[]>('/api/states'),
     state: (entityId: string) => call<EntityState>(`/api/states/${encodeURIComponent(entityId)}`),
     services: () => call<ServiceDomain[]>('/api/services'),

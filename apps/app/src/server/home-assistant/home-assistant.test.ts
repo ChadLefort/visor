@@ -331,8 +331,8 @@ describe('home assistant chats', () => {
     const [, loaded, entities, state, services, blocked, extra, missing, many] = results;
 
     expect(loaded?.text).toContain('home_assistant');
-    expect(entities?.text).toBe('light.kitchen: off (Kitchen lights)');
-    expect(state?.text).toStartWith('light.kitchen: off (Kitchen lights)\nLast changed unknown\n');
+    expect(entities?.text).toBe('Kitchen lights: off [light.kitchen]');
+    expect(state?.text).toStartWith('Kitchen lights: off [light.kitchen]\nLast changed unknown\n');
     expect(services?.text).toBe('light.turn_on: Turn on\n  fields: brightness');
     expect(blocked?.text).toContain("doesn't call shell_command services");
     expect(extra?.text).toContain("get_state doesn't take `query`");
