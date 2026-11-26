@@ -1,36 +1,35 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type {
+  TerminalChatContext,
   TerminalChatInterrupt,
   TerminalChatModel,
   TerminalChatSession,
   TerminalChatSnapshot,
 } from '@visor/shared/terminal-chat';
-import { errorText } from '@visor/ui/api';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
-import { Button, TextArea } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { AlertTriangle, ArrowDown, ArrowUp, Check, ChevronDown, Square } from 'lucide-react';
-import {
-  type FC,
-  type FormEvent,
-  type KeyboardEvent,
-  type RefObject,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
-import { Form, ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
+import { AlertTriangle, ArrowDown, Check, ChevronDown, Gauge, History } from 'lucide-react';
+import { type FC, type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 
+import { ComposerForm } from '@/web/conversation/composer/ComposerForm';
 import { MessageItem } from '@/web/conversation/messages/MessageItem';
 import { TimelineItems } from '@/web/conversation/TimelineItems';
 import { WorkingMessage } from '@/web/conversation/WorkingMessage';
+import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
+import { contextColor, contextPercent } from '@/web/runs/statusline/color';
+import { contextText } from '@/web/runs/statusline/format';
+import '@/web/runs/assets/statusline.css';
 
 import {
   type ActiveTerminalChatHarness,
   sendTerminalInterrupt,
   sendTerminalModelSwitch,
+  sendTerminalOpenResume,
   sendTerminalPrompt,
   sendTerminalRawInput,
+  sendTerminalResumeSession,
 } from './api';
 import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
 import { terminalChatStatusKey, useTerminalChatStream } from './useTerminalChat';
@@ -41,6 +40,7 @@ const MAX_LIMIT = 1000;
 const BOTTOM_SLACK_PX = 24;
 const TOP_LOAD_THRESHOLD_PX = 160;
 const OPEN_TERMINAL_MODEL_ID = '__open_terminal_model__';
+const OPEN_TERMINAL_RESUME_ID = '__open_terminal_resume__';
 
 const sessionLabel = (session: TerminalChatSession) =>
   session.title?.trim() || session.id.slice(0, 12);
@@ -120,43 +120,68 @@ type SessionSwitcherProps = {
   candidates: readonly TerminalChatSession[];
   selectedId: string | null;
   onSelect: (sessionId: string) => void;
+  onOpenTerminalResume: () => void;
 };
 
-const SessionSwitcher: FC<SessionSwitcherProps> = ({ candidates, selectedId, onSelect }) => (
-  <Select
-    className="terminal-chat-session"
-    aria-label="Session"
-    selectedKey={selectedId ?? candidates[0]?.id}
-    onSelectionChange={(key) => {
-      if (typeof key === 'string') onSelect(key);
-    }}
-  >
-    <Button className="select-trigger terminal-chat-session-trigger">
-      <SelectValue />
-      <ChevronDown size={14} aria-hidden="true" />
-    </Button>
-    <Popover className="popover">
-      <ListBox>
-        {candidates.map((session) => {
-          const label = sessionLabel(session);
+const SessionSwitcher: FC<SessionSwitcherProps> = ({
+  candidates,
+  selectedId,
+  onSelect,
+  onOpenTerminalResume,
+}) => {
+  const items = [
+    ...candidates.map((session) => ({ id: session.id, label: sessionLabel(session) })),
+    { id: OPEN_TERMINAL_RESUME_ID, label: 'Open /resume in terminal' },
+  ];
 
-          return (
-            <ListBoxItem key={session.id} id={session.id} textValue={label}>
-              {({ isSelected }) => (
-                <>
-                  <span className="option-label">{label}</span>
-                  {isSelected && <Check size={14} aria-hidden="true" />}
-                </>
-              )}
-            </ListBoxItem>
-          );
-        })}
-      </ListBox>
-    </Popover>
-  </Select>
-);
+  return (
+    <div className="runtime-segment runtime-select">
+      <Select
+        className="runtime-picker"
+        aria-label="Session"
+        placeholder="Resume"
+        selectedKey={selectedId}
+        onSelectionChange={(key) => {
+          if (typeof key !== 'string') return;
+
+          if (key === OPEN_TERMINAL_RESUME_ID) {
+            onOpenTerminalResume();
+
+            return;
+          }
+
+          onSelect(key);
+        }}
+      >
+        <Button className="runtime-control">
+          <History size={15} aria-hidden="true" />
+          <SelectValue />
+          <ChevronDown size={14} aria-hidden="true" />
+        </Button>
+        <Popover className="popover" placement="top start">
+          <ListBox>
+            {items.map((item) => (
+              <ListBoxItem key={item.id} id={item.id} textValue={item.label}>
+                {({ isSelected }) => (
+                  <>
+                    <span className="option-label">{item.label}</span>
+                    {isSelected && item.id !== OPEN_TERMINAL_RESUME_ID && (
+                      <Check size={14} aria-hidden="true" />
+                    )}
+                  </>
+                )}
+              </ListBoxItem>
+            ))}
+          </ListBox>
+        </Popover>
+      </Select>
+    </div>
+  );
+};
 
 type ModelSwitcherProps = {
+  mark: string;
+  name: string;
   model?: string;
   availableModels: readonly TerminalChatModel[];
   disabled: boolean;
@@ -165,6 +190,8 @@ type ModelSwitcherProps = {
 };
 
 const ModelSwitcher: FC<ModelSwitcherProps> = ({
+  mark,
+  name,
   model,
   availableModels,
   disabled,
@@ -184,98 +211,123 @@ const ModelSwitcher: FC<ModelSwitcherProps> = ({
   ];
 
   return (
-    <Select
-      className="terminal-chat-model-select"
-      aria-label="Model"
-      placeholder="Model"
-      isDisabled={disabled}
-      selectedKey={selectedKey}
-      onSelectionChange={(key) => {
-        if (typeof key !== 'string') return;
+    <div className="runtime-segment runtime-select runtime-model">
+      <Select
+        className="runtime-picker"
+        aria-label="Model"
+        placeholder={name}
+        isDisabled={disabled}
+        selectedKey={selectedKey}
+        onSelectionChange={(key) => {
+          if (typeof key !== 'string') return;
 
-        if (key === OPEN_TERMINAL_MODEL_ID) {
-          onOpenTerminalModel();
+          if (key === OPEN_TERMINAL_MODEL_ID) {
+            onOpenTerminalModel();
 
-          return;
-        }
+            return;
+          }
 
-        if (key !== selectedKey) onSelectModel(key);
-      }}
-    >
-      <Button className="select-trigger terminal-chat-session-trigger terminal-chat-model">
-        <SelectValue />
-        <ChevronDown size={14} aria-hidden="true" />
-      </Button>
-      <Popover className="popover">
-        <ListBox>
-          {items.map((entry) => (
-            <ListBoxItem key={entry.id} id={entry.id} textValue={entry.label}>
-              {({ isSelected }) => (
-                <>
-                  <span className="option-label">{entry.label}</span>
-                  {isSelected && entry.id !== OPEN_TERMINAL_MODEL_ID && (
-                    <Check size={14} aria-hidden="true" />
-                  )}
-                </>
-              )}
-            </ListBoxItem>
-          ))}
-        </ListBox>
-      </Popover>
-    </Select>
+          if (key !== selectedKey) onSelectModel(key);
+        }}
+      >
+        <Button className="runtime-control">
+          <ProviderIcon provider={mark} size={16} />
+          <SelectValue />
+          <ChevronDown size={14} aria-hidden="true" />
+        </Button>
+        <Popover className="popover" placement="top start">
+          <ListBox>
+            {items.map((entry) => (
+              <ListBoxItem key={entry.id} id={entry.id} textValue={entry.label}>
+                {({ isSelected }) => (
+                  <>
+                    <span className="option-label">{entry.label}</span>
+                    {isSelected && entry.id !== OPEN_TERMINAL_MODEL_ID && (
+                      <Check size={14} aria-hidden="true" />
+                    )}
+                  </>
+                )}
+              </ListBoxItem>
+            ))}
+          </ListBox>
+        </Popover>
+      </Select>
+    </div>
   );
 };
 
-type ChatHeaderProps = {
+type ContextMeterProps = { context: TerminalChatContext };
+
+const ContextMeter: FC<ContextMeterProps> = ({ context }) => {
+  const label = contextText(context);
+  const percent = contextPercent(context);
+
+  return (
+    <span
+      className="runtime-segment runtime-context"
+      style={{ color: contextColor(percent) }}
+      title={`Context: ${label} used`}
+    >
+      <Gauge size={16} aria-hidden="true" />
+      <span>{label}</span>
+    </span>
+  );
+};
+
+type ChatStatuslineProps = {
   mark: string;
   name: string;
-  model?: string;
-  availableModels: readonly TerminalChatModel[];
+  snapshot?: TerminalChatSnapshot;
   modelSwitching: boolean;
-  candidates: readonly TerminalChatSession[];
   sessionId: string | null;
   onSelectModel: (modelId: string) => void;
   onOpenTerminalModel: () => void;
   onSelectSession: (sessionId: string) => void;
+  onOpenTerminalResume: () => void;
 };
 
-const ChatHeader: FC<ChatHeaderProps> = ({
+const ChatStatusline: FC<ChatStatuslineProps> = ({
   mark,
   name,
-  model,
-  availableModels,
+  snapshot,
   modelSwitching,
-  candidates,
   sessionId,
   onSelectModel,
   onOpenTerminalModel,
   onSelectSession,
-}) => (
-  <div className="terminal-chat-header">
-    <div className="terminal-chat-identity">
-      <ProviderIcon provider={mark} size={16} />
-      <span className="terminal-chat-name">{name}</span>
-      {(availableModels.length > 0 || model) && (
-        <ModelSwitcher
-          model={model}
-          availableModels={availableModels}
-          disabled={modelSwitching}
-          onSelectModel={onSelectModel}
-          onOpenTerminalModel={onOpenTerminalModel}
-        />
-      )}
+  onOpenTerminalResume,
+}) => {
+  const candidates = snapshot?.candidates ?? [];
+  const showSessions = candidates.length > 0;
+
+  return (
+    <div className="runtime-statusline-container">
+      <div className="runtime-statusline" aria-label={`${name} session controls`}>
+        <div className="runtime-group runtime-group-model">
+          <ModelSwitcher
+            mark={mark}
+            name={name}
+            model={snapshot?.model}
+            availableModels={snapshot?.availableModels ?? []}
+            disabled={modelSwitching}
+            onSelectModel={onSelectModel}
+            onOpenTerminalModel={onOpenTerminalModel}
+          />
+          {snapshot?.context && <ContextMeter context={snapshot.context} />}
+          {snapshot?.providerUsage && <AccountLimits usage={snapshot.providerUsage} />}
+          {showSessions && (
+            <SessionSwitcher
+              candidates={candidates}
+              selectedId={sessionId}
+              onSelect={onSelectSession}
+              onOpenTerminalResume={onOpenTerminalResume}
+            />
+          )}
+        </div>
+      </div>
     </div>
-    <div className="terminal-chat-actions">
-      {candidates.length > 1 && (
-        <SessionSwitcher
-          candidates={candidates}
-          selectedId={sessionId}
-          onSelect={onSelectSession}
-        />
-      )}
-    </div>
-  </div>
-);
+  );
+};
 
 type BlockedBannerProps = {
   toolName?: string;
@@ -310,6 +362,7 @@ type ChatEmptyStateProps = {
   mark: string;
   name: string;
   state?: TerminalChatSnapshot['state'];
+  hasCandidates: boolean;
   error?: string;
   onSwitchToTerminal: () => void;
 };
@@ -318,6 +371,7 @@ const ChatEmptyState: FC<ChatEmptyStateProps> = ({
   mark,
   name,
   state,
+  hasCandidates,
   error,
   onSwitchToTerminal,
 }) => {
@@ -342,7 +396,9 @@ const ChatEmptyState: FC<ChatEmptyStateProps> = ({
 
   const message =
     state === 'waiting'
-      ? `New ${name} session — send a message below to start.`
+      ? hasCandidates
+        ? `New ${name} session — send a message below, or pick an existing session.`
+        : `New ${name} session — send a message below to start.`
       : !state
         ? `Waiting for ${name}...`
         : `Send a message to ${name}.`;
@@ -370,6 +426,12 @@ type ChatTranscriptProps = {
   onSwitchToTerminal: () => void;
 };
 
+const hasTranscriptContent = (snapshot: TerminalChatSnapshot | undefined, working: boolean) => {
+  if (!snapshot || snapshot.state === 'waiting' || snapshot.state === 'unsupported') return false;
+
+  return snapshot.messages.length > 0 || snapshot.tools.length > 0 || working;
+};
+
 const ChatTranscript: FC<ChatTranscriptProps> = ({
   terminalId,
   mark,
@@ -384,11 +446,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
   onJumpToBottom,
   onSwitchToTerminal,
 }) => {
-  const hasContent =
-    Boolean(snapshot) &&
-    snapshot?.state !== 'waiting' &&
-    snapshot?.state !== 'unsupported' &&
-    ((snapshot?.messages.length ?? 0) > 0 || (snapshot?.tools.length ?? 0) > 0 || working);
+  const showTranscript = hasTranscriptContent(snapshot, working);
 
   return (
     <div className="terminal-chat-scroll-wrap">
@@ -399,7 +457,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
         aria-label={`${name} chat messages`}
         onScroll={onScroll}
       >
-        {hasContent && snapshot ? (
+        {showTranscript && snapshot ? (
           <div className="timeline-content">
             {loadingEarlier && (
               <div className="terminal-chat-loading-earlier" role="status">
@@ -431,12 +489,13 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
             mark={mark}
             name={name}
             state={snapshot?.state}
+            hasCandidates={Boolean(snapshot?.candidates.length)}
             error={error}
             onSwitchToTerminal={onSwitchToTerminal}
           />
         )}
       </div>
-      {!atBottom && hasContent && (
+      {!atBottom && showTranscript && (
         <div className="terminal-chat-jump">
           <Button
             className="button button-quiet terminal-chat-jump-button"
@@ -487,19 +546,49 @@ const useChatComposer = (
     send.mutate(text);
   };
 
-  return { draft, setDraft, send, stop, submitPrompt };
+  const sendVoice = (spoken: string) => {
+    const text = spoken.trim();
+
+    if (!text || send.isPending) return;
+
+    send.mutate(text);
+  };
+
+  return { draft, setDraft, send, stop, submitPrompt, sendVoice };
 };
 
-type ChatComposerProps = {
+type ChatFooterProps = {
   terminalId: string;
+  mark: string;
   name: string;
   interrupt: TerminalChatInterrupt;
   working: boolean;
+  snapshot?: TerminalChatSnapshot;
+  modelSwitching: boolean;
+  sessionId: string | null;
+  onSelectModel: (modelId: string) => void;
+  onOpenTerminalModel: () => void;
+  onSelectSession: (sessionId: string) => void;
+  onOpenTerminalResume: () => void;
   onSent: () => void;
 };
 
-const ChatComposer: FC<ChatComposerProps> = ({ terminalId, name, interrupt, working, onSent }) => {
-  const { draft, setDraft, send, stop, submitPrompt } = useChatComposer(
+const ChatFooter: FC<ChatFooterProps> = ({
+  terminalId,
+  mark,
+  name,
+  interrupt,
+  working,
+  snapshot,
+  modelSwitching,
+  sessionId,
+  onSelectModel,
+  onOpenTerminalModel,
+  onSelectSession,
+  onOpenTerminalResume,
+  onSent,
+}) => {
+  const { draft, setDraft, send, stop, submitPrompt, sendVoice } = useChatComposer(
     terminalId,
     interrupt,
     onSent,
@@ -510,50 +599,49 @@ const ChatComposer: FC<ChatComposerProps> = ({ terminalId, name, interrupt, work
     submitPrompt();
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      submitPrompt();
-    }
-  };
-
-  const failure = send.error ?? stop.error;
+  const question = snapshot?.question;
 
   return (
     <div className="terminal-chat-composer-wrap">
-      {failure && <ErrorNotice>{errorText(failure)}</ErrorNotice>}
-      <Form className="terminal-chat-composer" onSubmit={onSubmit}>
-        <TextArea
-          className="terminal-chat-input"
-          aria-label={`Message ${name}`}
-          placeholder={`Message ${name}...`}
-          rows={1}
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          onKeyDown={onKeyDown}
+      {question && (
+        <TerminalChatQuestionPrompt
+          key={question.id}
+          terminalId={terminalId}
+          question={question}
+          onSent={onSent}
         />
-        <div className="terminal-chat-composer-actions">
-          {working && (
-            <Button
-              className="button button-quiet terminal-chat-stop"
-              aria-label="Stop"
-              isDisabled={stop.isPending}
-              onPress={() => stop.mutate()}
-            >
-              <Square size={14} aria-hidden="true" />
-              Stop
-            </Button>
-          )}
-          <Button
-            type="submit"
-            className="button button-primary terminal-chat-send"
-            aria-label="Send message"
-            isDisabled={!draft.trim() || send.isPending}
-          >
-            <ArrowUp size={16} aria-hidden="true" />
-          </Button>
-        </div>
-      </Form>
+      )}
+      <div hidden={Boolean(question)}>
+        <ComposerForm
+          content={draft}
+          onChange={setDraft}
+          onSubmit={onSubmit}
+          authenticated
+          pending={send.isPending}
+          sendDisabled={!draft.trim() || send.isPending}
+          error={send.error ?? stop.error}
+          label={`Message ${name}`}
+          placeholder={`Message ${name}...`}
+          onVoice={sendVoice}
+          working={
+            working
+              ? { onStop: () => stop.mutate(), stopLabel: 'Stop', isStopping: stop.isPending }
+              : undefined
+          }
+        >
+          <ChatStatusline
+            mark={mark}
+            name={name}
+            snapshot={snapshot}
+            modelSwitching={modelSwitching}
+            sessionId={sessionId}
+            onSelectModel={onSelectModel}
+            onOpenTerminalModel={onOpenTerminalModel}
+            onSelectSession={onSelectSession}
+            onOpenTerminalResume={onOpenTerminalResume}
+          />
+        </ComposerForm>
+      </div>
     </div>
   );
 };
@@ -581,42 +669,13 @@ const useTerminalChatActions = (terminalId: string, onSwitchToTerminal: () => vo
     onSwitchToTerminal();
   };
 
-  return { switchModel, cancelBlocked, openTerminalModel };
-};
+  const openTerminalResume = () => {
+    void sendTerminalOpenResume(terminalId).catch(() => undefined);
+    onSwitchToTerminal();
+  };
 
-type ChatFooterProps = {
-  terminalId: string;
-  name: string;
-  interrupt: TerminalChatInterrupt;
-  working: boolean;
-  question?: TerminalChatSnapshot['question'];
-  onSent: () => void;
+  return { switchModel, cancelBlocked, openTerminalModel, openTerminalResume };
 };
-
-const ChatFooter: FC<ChatFooterProps> = ({
-  terminalId,
-  name,
-  interrupt,
-  working,
-  question,
-  onSent,
-}) =>
-  question ? (
-    <TerminalChatQuestionPrompt
-      key={question.id}
-      terminalId={terminalId}
-      question={question}
-      onSent={onSent}
-    />
-  ) : (
-    <ChatComposer
-      terminalId={terminalId}
-      name={name}
-      interrupt={interrupt}
-      working={working}
-      onSent={onSent}
-    />
-  );
 
 type TerminalChatViewProps = {
   terminalId: string;
@@ -639,10 +698,8 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
     limit,
   );
 
-  const { switchModel, cancelBlocked, openTerminalModel } = useTerminalChatActions(
-    terminalId,
-    onSwitchToTerminal,
-  );
+  const { switchModel, cancelBlocked, openTerminalModel, openTerminalResume } =
+    useTerminalChatActions(terminalId, onSwitchToTerminal);
 
   const mark = snapshot?.mark || harness.mark;
   const name = snapshot?.name || harness.name;
@@ -661,21 +718,6 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
 
   return (
     <div className="terminal-chat" data-terminal-chat>
-      <ChatHeader
-        mark={mark}
-        name={name}
-        model={snapshot?.model}
-        availableModels={snapshot?.availableModels ?? []}
-        modelSwitching={switchModel.isPending}
-        candidates={snapshot?.candidates ?? []}
-        sessionId={selectedSession ?? snapshot?.sessionId ?? null}
-        onSelectModel={(modelId) => switchModel.mutate(modelId)}
-        onOpenTerminalModel={openTerminalModel}
-        onSelectSession={(nextId) => {
-          setSelectedSession(nextId);
-          setLimit(undefined);
-        }}
-      />
       {snapshot?.status === 'blocked' && !snapshot.question && (
         <BlockedBanner
           toolName={snapshot.tools.at(-1)?.name}
@@ -700,10 +742,27 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
       />
       <ChatFooter
         terminalId={terminalId}
+        mark={mark}
         name={name}
         interrupt={interrupt}
         working={working}
-        question={snapshot?.question}
+        snapshot={snapshot}
+        modelSwitching={switchModel.isPending}
+        sessionId={selectedSession ?? snapshot?.sessionId ?? null}
+        onSelectModel={(modelId) => switchModel.mutate(modelId)}
+        onOpenTerminalModel={openTerminalModel}
+        onSelectSession={(nextId) => {
+          setSelectedSession(nextId);
+          setLimit(undefined);
+
+          if (!working && nextId !== snapshot?.sessionId)
+            void sendTerminalResumeSession(
+              terminalId,
+              snapshot?.harness ?? harness.harness,
+              nextId,
+            ).catch(() => undefined);
+        }}
+        onOpenTerminalResume={openTerminalResume}
         onSent={jumpToBottom}
       />
     </div>

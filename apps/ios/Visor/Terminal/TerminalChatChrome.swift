@@ -3,13 +3,16 @@ import VisorKit
 
 struct TerminalChatStatusChips: View {
   let snapshot: TerminalChatSnapshot
+  let selectedSessionId: String?
   let onSelectModel: (String) -> Void
   let onOpenModelPicker: () -> Void
+  let onSelectSession: (String) -> Void
+  let onOpenResumePicker: () -> Void
   let onCompact: (String) -> Void
   @State private var sheet: Sheet?
 
   enum Sheet: String, Identifiable {
-    case model, context, usage
+    case model, session, context, usage
 
     var id: String { rawValue }
   }
@@ -26,6 +29,24 @@ struct TerminalChatStatusChips: View {
         .chip()
       }
       .accessibilityLabel("Switch model \(snapshot.shortModelName)")
+
+      if !snapshot.candidates.isEmpty {
+        let sessionLabel = snapshot.sessionChipLabel(selectedSessionId: selectedSessionId)
+
+        Button {
+          sheet = .session
+        } label: {
+          HStack(spacing: 5) {
+            Image(systemName: "clock.arrow.circlepath")
+              .font(.system(size: 11, weight: .medium))
+              .foregroundStyle(Palette.muted)
+            Text(sessionLabel).font(.mono(12)).foregroundStyle(Palette.muted).lineLimit(1)
+          }
+          .frame(maxWidth: 160)
+          .chip()
+        }
+        .accessibilityLabel("Session \(sessionLabel)")
+      }
 
       if snapshot.context != nil {
         Button {
@@ -52,10 +73,87 @@ struct TerminalChatStatusChips: View {
       case .model:
         TerminalModelPickerSheet(
           snapshot: snapshot, onSelectModel: onSelectModel, onOpenModelPicker: onOpenModelPicker)
+      case .session:
+        TerminalSessionPickerSheet(
+          snapshot: snapshot,
+          selectedSessionId: selectedSessionId,
+          onSelectSession: onSelectSession,
+          onOpenResumePicker: onOpenResumePicker)
       case .context: TerminalContextSheet(snapshot: snapshot, onCompact: onCompact)
       case .usage: UsageSheet(usage: snapshot.providerUsage)
       }
     }
+  }
+}
+
+struct TerminalSessionPickerSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  let snapshot: TerminalChatSnapshot
+  let selectedSessionId: String?
+  let onSelectSession: (String) -> Void
+  let onOpenResumePicker: () -> Void
+
+  var body: some View {
+    let activeId = selectedSessionId ?? snapshot.sessionId
+
+    NavigationStack {
+      List {
+        if snapshot.candidates.isEmpty {
+          Section {
+            Text("No previous sessions found in this folder.").foregroundStyle(Palette.muted)
+          }
+          .listRowBackground(Palette.panel)
+        } else {
+          Section {
+            ForEach(snapshot.candidates) { session in
+              Button {
+                onSelectSession(session.id)
+                dismiss()
+              } label: {
+                HStack(spacing: 12) {
+                  VStack(alignment: .leading, spacing: 2) {
+                    Text(session.displayTitle).foregroundStyle(Palette.text).lineLimit(2)
+                    Text(Self.shortDate(session.updatedAt))
+                      .font(.mono(11))
+                      .foregroundStyle(Palette.dim)
+                      .lineLimit(1)
+                  }
+                  Spacer()
+                  if session.id == activeId {
+                    Image(systemName: "checkmark").foregroundStyle(Palette.accent)
+                  }
+                }
+              }
+            }
+          } header: {
+            Text("Sessions")
+          }
+          .listRowBackground(Palette.panel)
+        }
+
+        Section {
+          Button {
+            dismiss()
+            onOpenResumePicker()
+          } label: {
+            Label("Open /resume in terminal", systemImage: "apple.terminal")
+              .foregroundStyle(Palette.text)
+          }
+        }
+        .listRowBackground(Palette.panel)
+      }
+      .scrollContentBackground(.hidden)
+      .navigationTitle("Resume Session")
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
+    }
+    .presentationDetents([.medium, .large])
+  }
+
+  private static func shortDate(_ iso: String) -> String {
+    guard let date = ISO8601DateFormatter().date(from: iso) else { return iso }
+
+    return date.formatted(.relative(presentation: .named))
   }
 }
 
@@ -243,6 +341,7 @@ struct TerminalChatEmpty: View {
   let snapshot: TerminalChatSnapshot
   let program: String?
   let onOpenTerminal: () -> Void
+  let onPickSession: () -> Void
 
   var body: some View {
     let name = snapshot.name.isEmpty ? (program ?? "agent") : snapshot.name
@@ -252,10 +351,20 @@ struct TerminalChatEmpty: View {
 
       switch snapshot.state {
       case .waiting:
-        Text("New \(name) session — send a message below to start.")
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-          .multilineTextAlignment(.center)
+        Text(
+          snapshot.candidates.isEmpty
+            ? "New \(name) session — send a message below to start."
+            : "New \(name) session — send a message below, or resume an existing session."
+        )
+        .font(.subheadline)
+        .foregroundStyle(Palette.muted)
+        .multilineTextAlignment(.center)
+
+        if !snapshot.candidates.isEmpty {
+          Button("Resume session", action: onPickSession)
+            .buttonStyle(.glass)
+            .foregroundStyle(Palette.text)
+        }
       case .unsupported:
         Text("Chat view isn't available for \(name).")
           .font(.subheadline)

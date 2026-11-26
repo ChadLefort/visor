@@ -195,6 +195,14 @@ import Testing
   #expect(TerminalChatSnapshot.modelSwitchCommand("claude-opus-4-6") == "/model claude-opus-4-6")
 }
 
+@Test func formatsResumeSessionCommand() {
+  #expect(TerminalChatSnapshot.resumePickerCommand == "/resume")
+  #expect(
+    TerminalChatSnapshot.resumeSessionCommand(harness: "claude", sessionId: " sess-123 ") == "/resume sess-123")
+  #expect(TerminalChatSnapshot.resumeSessionCommand(harness: "pi", sessionId: "sess-123") == nil)
+  #expect(TerminalChatSnapshot.resumeSessionCommand(harness: "claude", sessionId: "   ") == nil)
+}
+
 @Test func encodesQuestionAnswersForSingleSelectCustomMultiSelectMultiQuestionAndPrompt() {
   let down = TerminalChatKeyStep.raw("\u{1B}[B")
   let enter = TerminalChatKeyStep.raw("\r")

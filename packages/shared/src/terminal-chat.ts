@@ -79,6 +79,21 @@ export const chatHarnessInfo = (harness: TerminalChatHarness) => {
 /** Slash command typed into a running agent CLI to switch its active model. */
 export const modelSwitchCommand = (modelId: string) => `/model ${modelId.trim()}`;
 
+/** Slash command typed into a running agent CLI to open its interactive session picker. */
+export const RESUME_PICKER_COMMAND = '/resume';
+
+/** Slash command to resume a specific session directly in-TUI, when the harness supports it. */
+export const resumeSessionCommand = (
+  harness: TerminalChatHarness | null,
+  sessionId: string,
+): string | null => {
+  const trimmed = sessionId.trim();
+
+  if (!trimmed || harness !== 'claude') return null;
+
+  return `/resume ${trimmed}`;
+};
+
 export type TerminalChatQuestionAnswer = {
   selectedIndices: number[];
   customText?: string;

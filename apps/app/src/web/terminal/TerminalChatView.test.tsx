@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 
+import { EditorView } from '@codemirror/view';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { TERMINAL_CHAT_EVENTS, type TerminalChatSnapshot } from '@visor/shared/terminal-chat';
 
@@ -169,17 +170,35 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
 
   act(() => {
     latestStream()?.pushSnapshot(
-      claudeSnapshot({ state: 'waiting', sessionId: null, messages: [], tools: [], revision: 0 }),
+      claudeSnapshot({
+        state: 'waiting',
+        sessionId: null,
+        messages: [],
+        tools: [],
+        candidates: [],
+        revision: 0,
+      }),
     );
   });
 
   await screen.findByText('New Claude Code session — send a message below to start.');
 
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({ state: 'waiting', sessionId: null, messages: [], tools: [], revision: 1 }),
+    );
+  });
+
+  await screen.findByText(
+    'New Claude Code session — send a message below, or pick an existing session.',
+  );
+  expect(screen.getByRole('button', { name: /Session/i })).toBeTruthy();
+
   // The terminal view stays mounted underneath so toggling back loses nothing.
   expect(document.querySelector('[data-terminal-stub="home"]')).not.toBeNull();
 
   act(() => {
-    latestStream()?.pushSnapshot(claudeSnapshot({ hasEarlier: true, revision: 1 }));
+    latestStream()?.pushSnapshot(claudeSnapshot({ hasEarlier: true, revision: 2 }));
   });
 
   await screen.findByText('Running tests now.');
@@ -188,17 +207,21 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
   expect(screen.getByText('package.json')).toBeTruthy();
   expect(screen.queryByText('Visor')).toBeNull();
 
-  // Send a prompt via the composer (bracketed paste + delayed Return).
+  // Send a prompt via the shared ComposerForm (bracketed paste + delayed Return).
   const composer = screen.getByRole('textbox', { name: 'Message Claude Code' });
+  const editor = EditorView.findFromDOM(composer.closest('.cm-editor') as HTMLElement);
 
-  fireEvent.change(composer, { target: { value: 'Fix the failing test' } });
-  fireEvent.keyDown(composer, { key: 'Enter' });
+  expect(editor).not.toBeNull();
+  act(() => {
+    editor!.dispatch({ changes: { from: 0, to: 0, insert: 'Fix the failing test' } });
+  });
+  await view.user.click(screen.getByRole('button', { name: 'Send message' }));
 
   await waitFor(() => expect(inputs).toEqual(['\x1b[200~Fix the failing test\x1b[201~', '\r']));
 
   // Working status shows Stop button sending Escape for Claude Code.
   act(() => {
-    latestStream()?.pushSnapshot(claudeSnapshot({ status: 'working', revision: 2 }));
+    latestStream()?.pushSnapshot(claudeSnapshot({ status: 'working', revision: 3 }));
   });
 
   const stopButton = await screen.findByRole('button', { name: 'Stop' });
@@ -214,7 +237,7 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
       claudeSnapshot({
         status: 'blocked',
         tools: [{ id: 'tool-2', name: 'bash', arguments: '{"cmd":"rm"}', output: '' }],
-        revision: 3,
+        revision: 4,
       }),
     );
   });
@@ -224,7 +247,7 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
   await waitFor(() => expect(inputs.at(-1)).toBe('\x1b'));
 
   act(() => {
-    openBeforeSwitch?.pushSnapshot(claudeSnapshot({ status: 'blocked', tools: [], revision: 4 }));
+    openBeforeSwitch?.pushSnapshot(claudeSnapshot({ status: 'blocked', tools: [], revision: 5 }));
   });
 
   await screen.findByText('Waiting for input in terminal');
@@ -373,6 +396,50 @@ test('lists available models in the header switcher and sends /model commands', 
   fireEvent.click(await screen.findByRole('option', { name: 'Open /model in terminal' }));
 
   await waitFor(() => expect(inputs.at(-1)).toBe('/model\r'));
+  await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).toBeNull());
+});
+
+test('lists prior sessions in the toolbar switcher, resumes Claude sessions, and opens /resume in terminal', async () => {
+  const inputs = await openClaudeChat();
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        state: 'waiting',
+        sessionId: null,
+        messages: [],
+        tools: [],
+        candidates: [
+          {
+            id: 'sess-prev',
+            title: 'Make Claude dotfiles portable',
+            updatedAt: '2026-11-26T08:00:00Z',
+            active: false,
+          },
+        ],
+        revision: 1,
+      }),
+    );
+  });
+
+  const trigger = await screen.findByRole('button', { name: /Session/i });
+
+  fireEvent.click(trigger);
+
+  const prevOption = await screen.findByRole('option', { name: 'Make Claude dotfiles portable' });
+
+  expect(screen.getByRole('option', { name: 'Open /resume in terminal' })).toBeTruthy();
+  fireEvent.click(prevOption);
+
+  await waitFor(() =>
+    expect(latestStream()?.url).toBe('/api/terminals/home/chat/events?sessionId=sess-prev'),
+  );
+  await waitFor(() => expect(inputs).toEqual(['\x1b[200~/resume sess-prev\x1b[201~', '\r']));
+
+  fireEvent.click(screen.getByRole('button', { name: /Session/i }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Open /resume in terminal' }));
+
+  await waitFor(() => expect(inputs.at(-1)).toBe('/resume\r'));
   await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).toBeNull());
 });
 

@@ -17,6 +17,7 @@ final class TerminalChatModel {
   private(set) var loadingEarlier = false
   private(set) var earlierAnchor: String?
   private(set) var earlierRevision = 0
+  private(set) var selectedSessionId: String?
 
   @ObservationIgnored private var pendingAnchorCandidates: [String] = []
   @ObservationIgnored private var stream: LiveStream?
@@ -36,6 +37,7 @@ final class TerminalChatModel {
       loadingEarlier = false
       earlierAnchor = nil
       pendingAnchorCandidates = []
+      selectedSessionId = nil
     } else if stream != nil {
       return
     }
@@ -69,6 +71,17 @@ final class TerminalChatModel {
     connect(keepStatus: true)
   }
 
+  func selectSession(_ sessionId: String?) {
+    guard selectedSessionId != sessionId else { return }
+
+    selectedSessionId = sessionId
+    limit = Self.defaultLimit
+    loadingEarlier = false
+    earlierAnchor = nil
+    pendingAnchorCandidates = []
+    connect(keepStatus: true)
+  }
+
   func consumeEarlierAnchor() {
     earlierAnchor = nil
   }
@@ -95,7 +108,7 @@ final class TerminalChatModel {
     if !keepStatus { status = .connecting }
 
     let next = RexConnection.chatStream(
-      target.client, session: target.session, block: target.block, limit: limit)
+      target.client, session: target.session, block: target.block, sessionId: selectedSessionId, limit: limit)
 
     next.start(
       status: { [weak self] status in

@@ -24,6 +24,12 @@ public struct TerminalChatSession: Identifiable, Hashable, Decodable, Sendable {
   public let title: String?
   public let updatedAt: String
   public let active: Bool
+
+  public var displayTitle: String {
+    let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+    return trimmed.isEmpty ? String(id.prefix(12)) : trimmed
+  }
 }
 
 /// A model offered by a terminal chat harness's catalog.
@@ -226,6 +232,29 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   /// Slash command typed into a running agent CLI to switch its active model.
   public static func modelSwitchCommand(_ modelId: String) -> String {
     "/model \(modelId.trimmingCharacters(in: .whitespacesAndNewlines))"
+  }
+
+  /// Slash command typed into a running agent CLI to open its interactive resume picker.
+  public static let resumePickerCommand = "/resume"
+
+  /// Slash command to resume a specific session directly in-TUI, when the harness supports it.
+  public static func resumeSessionCommand(harness: String?, sessionId: String) -> String? {
+    let trimmed = sessionId.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    guard !trimmed.isEmpty, harness == "claude" else { return nil }
+
+    return "/resume \(trimmed)"
+  }
+
+  /// Label for the session switcher chip, preferring the active session title.
+  public func sessionChipLabel(selectedSessionId: String?) -> String {
+    let activeId = selectedSessionId ?? sessionId
+
+    if let activeId, let match = candidates.first(where: { $0.id == activeId }) {
+      return match.displayTitle
+    }
+
+    return "Resume"
   }
 }
 

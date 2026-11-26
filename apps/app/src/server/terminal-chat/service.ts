@@ -353,7 +353,7 @@ const refreshPane = async ({
         onModelsLoaded,
       ),
       providerUsage,
-      candidates: [],
+      candidates: toSessionList(match.candidates, undefined),
       state: 'waiting',
     });
 

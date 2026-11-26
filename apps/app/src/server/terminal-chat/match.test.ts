@@ -178,12 +178,56 @@ describe('createSessionMatcher', () => {
     expect(resumed.selected?.id).toBe('sess-previous');
   });
 
+  test('attaches to an interactively resumed session once it receives new writes while waiting', async () => {
+    const startedAtMs = 1_700_000_100_000;
+
+    let files: TranscriptCandidate[] = [
+      {
+        id: 'sess-existing',
+        filePath: '/tmp/home/.pi/agent/sessions/p/sess-existing.jsonl',
+        createdAt: startedAtMs - 86_400_000,
+        updatedAt: startedAtMs - 60_000,
+      },
+    ];
+
+    const matcher = createSessionMatcher({
+      openFiles: async () => [],
+      processLaunch: async () => ({ startedAtMs, resumed: false }),
+    });
+
+    const adapter = makeAdapter(() => files);
+
+    const waiting = await matcher.resolve({
+      paneKey: 'pane-pi',
+      adapter,
+      home: '/tmp/home',
+      pid: 200,
+    });
+
+    expect(waiting.state).toBe('waiting');
+    expect(waiting.candidates).toHaveLength(1);
+
+    files = [{ ...files[0]!, updatedAt: startedAtMs + 10_000 }];
+
+    const attached = await matcher.resolve({
+      paneKey: 'pane-pi',
+      adapter,
+      home: '/tmp/home',
+      pid: 200,
+    });
+
+    expect(attached.state).toBe('ready');
+    expect(attached.selected?.id).toBe('sess-existing');
+  });
+
   test('parsePsLaunchOutput parses start time and detects resume flags', () => {
     const fresh = parsePsLaunchOutput('Thu Nov 26 11:40:00 2026 /opt/bin/agy');
     const resumed = parsePsLaunchOutput('Thu Nov 26 11:40:00 2026 claude --resume abc');
+    const piSession = parsePsLaunchOutput('Thu Nov 26 11:40:00 2026 pi --session abc');
 
     expect(fresh?.startedAtMs).toBe(Date.parse('Thu Nov 26 11:40:00 2026'));
     expect(fresh?.resumed).toBe(false);
     expect(resumed?.resumed).toBe(true);
+    expect(piSession?.resumed).toBe(true);
   });
 });

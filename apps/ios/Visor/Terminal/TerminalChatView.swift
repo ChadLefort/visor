@@ -21,6 +21,7 @@ struct TerminalChatView: View {
   @State private var scrollMetrics = TerminalChatScrollMetrics.initial
   @State private var userScrolling = false
   @State private var dictation = Dictation()
+  @State private var pickingSession = false
   @FocusState private var composerFocused: Bool
 
   private let latest = "terminal-chat-latest"
@@ -100,6 +101,15 @@ struct TerminalChatView: View {
       if !sending { for attachment in attachments { attachment.discard() } }
     }
     .onChange(of: app.wakes) { model.reconnect() }
+    .sheet(isPresented: $pickingSession) {
+      if let snapshot = model.snapshot {
+        TerminalSessionPickerSheet(
+          snapshot: snapshot,
+          selectedSessionId: model.selectedSessionId,
+          onSelectSession: selectSession,
+          onOpenResumePicker: openResumePicker)
+      }
+    }
   }
 
   private func loadSavedDraft() {
@@ -174,7 +184,10 @@ struct TerminalChatView: View {
 
       if model.items.isEmpty {
         TerminalChatEmpty(
-          snapshot: snapshot, program: pane.program, onOpenTerminal: onOpenTerminal)
+          snapshot: snapshot,
+          program: pane.program,
+          onOpenTerminal: onOpenTerminal,
+          onPickSession: { pickingSession = true })
       } else {
         ForEach(model.items) { item in
           TerminalChatRow(
@@ -252,8 +265,11 @@ struct TerminalChatView: View {
     if let snapshot = model.snapshot, snapshot.harness != nil {
       TerminalChatStatusChips(
         snapshot: snapshot,
+        selectedSessionId: model.selectedSessionId,
         onSelectModel: switchModel,
         onOpenModelPicker: openModelPicker,
+        onSelectSession: selectSession,
+        onOpenResumePicker: openResumePicker,
         onCompact: compactSession)
     }
   }
@@ -307,6 +323,29 @@ struct TerminalChatView: View {
   private func openModelPicker() {
     Task {
       _ = await TerminalPromptSender.send(text: "/model", attachments: [], to: host.session, app: app)
+    }
+
+    onOpenTerminal()
+  }
+
+  private func selectSession(_ sessionId: String) {
+    let snapshot = model.snapshot
+
+    model.selectSession(sessionId)
+
+    guard snapshot?.status != .working, snapshot?.sessionId != sessionId,
+      let command = TerminalChatSnapshot.resumeSessionCommand(harness: snapshot?.harness, sessionId: sessionId)
+    else { return }
+
+    Task {
+      _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
+    }
+  }
+
+  private func openResumePicker() {
+    Task {
+      _ = await TerminalPromptSender.send(
+        text: TerminalChatSnapshot.resumePickerCommand, attachments: [], to: host.session, app: app)
     }
 
     onOpenTerminal()

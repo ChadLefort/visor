@@ -8,7 +8,9 @@ import type { TranscriptAdapter, TranscriptCandidate } from './adapters/types';
 const SUBPROCESS_TIMEOUT_MS = 250;
 // Allow brief clock/startup skew between a CLI spawning and creating its first transcript file.
 const PROCESS_START_GRACE_MS = 5_000;
-const RESUME_FLAG_PATTERN = /(?:^|\s)(?:-r|--resume|-c|--continue)(?:\s|=|$)/;
+
+const RESUME_FLAG_PATTERN =
+  /(?:^|\s)(?:-r|--resume|-c|--continue|--session|--session-id|--fork)(?:\s|=|$)/;
 
 export type OpenFilesReader = (pid: number, rootDir: string) => Promise<string[]>;
 
@@ -160,6 +162,40 @@ const createdAfterLaunch = (candidate: TranscriptCandidate, startedAtMs: number)
   return true;
 };
 
+const matchResumedActivity = (
+  waitingSeen: Map<string, Map<string, number>>,
+  paneKey: string,
+  candidates: TranscriptCandidate[],
+  claimed: ReadonlySet<string>,
+): TranscriptCandidate | undefined => {
+  const seen = waitingSeen.get(paneKey);
+
+  if (!seen) {
+    waitingSeen.set(
+      paneKey,
+      new Map(candidates.map((candidate) => [candidate.id, candidate.updatedAt])),
+    );
+
+    return undefined;
+  }
+
+  const active = candidates.find((candidate) => {
+    if (claimed.has(candidate.id)) return false;
+
+    const baseline = seen.get(candidate.id);
+
+    return baseline !== undefined && candidate.updatedAt > baseline;
+  });
+
+  if (active) return active;
+
+  for (const candidate of candidates) {
+    if (!seen.has(candidate.id)) seen.set(candidate.id, candidate.updatedAt);
+  }
+
+  return undefined;
+};
+
 /** Layered transcript matcher with sticky per-pane bindings and cross-pane collision avoidance. */
 export const createSessionMatcher = ({
   openFiles = lsofOpenFiles,
@@ -167,6 +203,7 @@ export const createSessionMatcher = ({
 }: { openFiles?: OpenFilesReader; processLaunch?: ProcessLaunchReader } = {}) => {
   const bindings = new Map<string, string>();
   const launchCache = new Map<number, ProcessLaunchInfo | null>();
+  const waitingSeen = new Map<string, Map<string, number>>();
 
   const readLaunch = async (pid: number | undefined): Promise<ProcessLaunchInfo | undefined> => {
     if (!pid) return undefined;
@@ -188,6 +225,7 @@ export const createSessionMatcher = ({
     candidates: TranscriptCandidate[],
     state: 'ready' | 'ambiguous' = 'ready',
   ): MatchResult => {
+    waitingSeen.delete(paneKey);
     bindings.set(paneKey, selected.id);
 
     return { state, selected, candidates };
@@ -206,6 +244,7 @@ export const createSessionMatcher = ({
 
       if (candidates.length === 0) {
         bindings.delete(paneKey);
+        waitingSeen.delete(paneKey);
 
         return { state: 'waiting', candidates: [] };
       }
@@ -228,18 +267,24 @@ export const createSessionMatcher = ({
 
       if (sticky) return bind(paneKey, sticky, candidates);
 
+      const claimed = claimedByOthers(bindings, paneKey);
       const launch = await readLaunch(pid);
 
       // A newly launched agent without a resume flag shouldn't hijack an older transcript from the
-      // same directory; wait in an empty chat view until it writes its own session file.
+      // same directory; wait until it writes a new file or updates an interactively resumed one.
       const eligible =
         launch && !launch.resumed
           ? candidates.filter((candidate) => createdAfterLaunch(candidate, launch.startedAtMs))
           : candidates;
 
-      if (eligible.length === 0) return { state: 'waiting', candidates };
+      if (eligible.length === 0) {
+        const resumedInTui = matchResumedActivity(waitingSeen, paneKey, candidates, claimed);
 
-      const claimed = claimedByOthers(bindings, paneKey);
+        if (resumedInTui) return bind(paneKey, resumedInTui, candidates);
+
+        return { state: 'waiting', candidates };
+      }
+
       const unclaimed = eligible.filter((candidate) => !claimed.has(candidate.id));
       const pool = unclaimed.length > 0 ? unclaimed : eligible;
       const newest = pool[0]!;
@@ -248,6 +293,7 @@ export const createSessionMatcher = ({
     },
     release: (paneKey: string) => {
       bindings.delete(paneKey);
+      waitingSeen.delete(paneKey);
     },
   };
 };

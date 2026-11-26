@@ -1,5 +1,8 @@
 import {
   modelSwitchCommand,
+  RESUME_PICKER_COMMAND,
+  resumeSessionCommand,
+  type TerminalChatHarness,
   TerminalChatHarnessSchema,
   type TerminalChatInterrupt,
   TerminalChatInterruptSchema,
@@ -87,6 +90,19 @@ export const sendTerminalPrompt = (id: string, text: string) =>
 
 export const sendTerminalModelSwitch = (id: string, modelId: string) =>
   sendTerminalPrompt(id, modelSwitchCommand(modelId));
+
+export const sendTerminalResumeSession = (
+  id: string,
+  harness: TerminalChatHarness | null,
+  sessionId: string,
+) => {
+  const command = resumeSessionCommand(harness, sessionId);
+
+  return command ? sendTerminalPrompt(id, command) : Promise.resolve();
+};
+
+export const sendTerminalOpenResume = (id: string) =>
+  sendTerminalRawInput(id, `${RESUME_PICKER_COMMAND}\r`);
 
 export const sendTerminalInterrupt = (id: string, interrupt: TerminalChatInterrupt) =>
   sendTerminalRawInput(id, interrupt === 'escape' ? '\x1b' : '\x03');
