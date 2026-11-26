@@ -19,6 +19,7 @@ import {
   discoverProjectJsonls,
   finishParsedTranscript,
   parseAssistantBlocks,
+  positiveNumber,
   type TranscriptParseState,
 } from './shared';
 import type { ParsedTranscript, TranscriptAdapter } from './types';
@@ -120,6 +121,15 @@ const handlePiMessage = (msg: Raw, id: string, state: TranscriptParseState) => {
   }
 
   if (role === 'assistant') {
+    const usage = record(msg.usage);
+
+    const tokens =
+      positiveNumber(usage.input) +
+        positiveNumber(usage.cacheRead) +
+        positiveNumber(usage.cacheWrite) || positiveNumber(usage.totalTokens);
+
+    if (tokens > 0) state.contextTokens = tokens;
+
     parseAssistantBlocks(msg, id, state, 'toolCall', 'arguments');
 
     return;

@@ -17,7 +17,12 @@ import {
   trimTitle,
 } from '../normalize';
 import { assertSafeTranscriptFile } from '../safe-fs';
-import { createParseState, finishParsedTranscript, type TranscriptParseState } from './shared';
+import {
+  createParseState,
+  finishParsedTranscript,
+  positiveNumber,
+  type TranscriptParseState,
+} from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './types';
 
 const MAX_RECENT_DAYS = 14;
@@ -241,6 +246,19 @@ const handleEventMsg = (payload: Raw, id: string, state: TranscriptParseState) =
     const thought = text(payload.text).trim();
 
     if (thought) state.thinking = thought;
+  } else if (kind === 'token_count') {
+    const info = record(payload.info);
+    const last = record(info.last_token_usage);
+
+    const tokens =
+      positiveNumber(last.total_tokens) ||
+      positiveNumber(last.input_tokens) + positiveNumber(last.cached_input_tokens);
+
+    if (tokens > 0) state.contextTokens = tokens;
+
+    const windowSize = positiveNumber(info.model_context_window);
+
+    if (windowSize > 0) state.contextWindow = windowSize;
   }
 };
 

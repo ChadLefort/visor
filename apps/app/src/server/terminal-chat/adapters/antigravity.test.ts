@@ -75,6 +75,8 @@ describe('parseAntigravityTranscript', () => {
       {
         type: 'PLANNER_RESPONSE',
         model: 'gemini-4-neon-high',
+        input_tokens: 12000,
+        cache_read_tokens: 188000,
         tool_calls: [{ name: 'read_file', args: { Path: '"/work/visor/package.json"' } }],
       },
       { type: 'GENERIC', status: 'DONE', content: '{"name":"visor"}' },
@@ -107,6 +109,7 @@ describe('parseAntigravityTranscript', () => {
     });
     expect(parsed.messages[1]?.toolArguments).toBe('{"path":"/work/visor/package.json"}');
     expect(parsed.messages[2]?.toolPhase).toBe('result');
+    expect(parsed.contextTokens).toBe(200_000);
     expect(parsed.tools).toEqual([]);
     expect(parsed.question).toEqual({
       id: 'agy-3:call:0',

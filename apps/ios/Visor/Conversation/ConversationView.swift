@@ -13,12 +13,21 @@ struct ConversationView: View {
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
+  @State private var hasScrolledAway = false
   @State private var commitLinks: CommitLinks
   @State private var openedCommit: GitCommitRef?
 
+  private let draftKey: String
+
   init(key: String, instance: LinkMember? = nil) {
+    let draftKey = DraftStore.chatKey(key, instance: instance?.id)
+    let saved = DraftStore.shared.draft(for: draftKey)
+
+    self.draftKey = draftKey
     _model = State(initialValue: ConversationModel(key: key, instance: instance))
     _commitLinks = State(initialValue: CommitLinks(key: key))
+    _draft = State(initialValue: saved)
+    _composerOpen = State(initialValue: !saved.isEmpty)
   }
 
   private var checkout: String? {
@@ -39,9 +48,6 @@ struct ConversationView: View {
   var body: some View {
     ScrollViewReader { proxy in
       transcript
-        .onChange(of: model.earlierAnchor) { _, anchor in
-          if let anchor { proxy.scrollTo(anchor, anchor: .top) }
-        }
         .safeAreaInset(edge: .bottom) {
           VStack(spacing: 10) {
             if let ticket = model.ticket, ticket.status == .approval, !composerOpen, draft.isEmpty {
@@ -78,6 +84,13 @@ struct ConversationView: View {
         }
     }
     .environment(\.mediaClient, .resolved(model.client))
+    .onChange(of: draft) { _, next in
+      #if DEBUG
+        if DemoMode.draft != nil { return }
+      #endif
+
+      DraftStore.shared.set(next, for: draftKey)
+    }
     .toolbar(.hidden, for: .tabBar)
   }
 
@@ -86,17 +99,14 @@ struct ConversationView: View {
       LazyVStack(alignment: .leading, spacing: 18) {
         if model.snapshot == nil {
           TranscriptGhost()
-        } else if model.hasEarlier {
-          Button {
-            model.loadEarlier()
-          } label: {
-            Group {
-              if model.loadingEarlier { SentinelDashes(color: Palette.muted) } else { Text("Show earlier") }
+        } else if model.hasEarlier || model.loadingEarlier {
+          SentinelDashes(color: Palette.muted)
+            .opacity(model.loadingEarlier ? 1 : 0)
+            .frame(maxWidth: .infinity, minHeight: 28)
+            .animation(.easeInOut(duration: 0.2), value: model.loadingEarlier)
+            .onAppear {
+              if hasScrolledAway { model.loadEarlier() }
             }
-            .font(.subheadline.weight(.medium))
-            .frame(maxWidth: .infinity, minHeight: 20)
-          }
-          .buttonStyle(.glass)
         }
 
         ForEach(model.items) { item in
@@ -135,7 +145,8 @@ struct ConversationView: View {
     // A new scroll view once the rows replace the ghost: rows coming into the ghost's lazy stack left a
     // transcript a little taller than the screen at the bottom with nothing drawn until it scrolled.
     .id(model.snapshot == nil)
-    .defaultScrollAnchor(.bottom)
+    .defaultScrollAnchor(.bottom, for: .initialOffset)
+    .defaultScrollAnchor(.bottom, for: .sizeChanges)
     .scrollDismissesKeyboard(.immediately)
     .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.status.trouble) { model.reconnect() } }
     .animation(.snappy, value: model.status.trouble == nil)
@@ -143,9 +154,18 @@ struct ConversationView: View {
     .simultaneousGesture(TapGesture().onEnded { composing = false })
     .screenBackground()
     .onScrollGeometryChange(for: Bool.self) { geometry in
-      geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 120
+      geometry.contentSize.height <= geometry.visibleRect.height + 24
+        || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
     } action: { _, isNear in
       atLatest = isNear
+      if !isNear { hasScrolledAway = true }
+    }
+    .onScrollGeometryChange(for: Bool.self) { geometry in
+      geometry.visibleRect.minY <= 640
+    } action: { _, nearTop in
+      if nearTop && hasScrolledAway && model.hasEarlier && !model.loadingEarlier {
+        model.loadEarlier()
+      }
     }
     .navigationBarTitleDisplayMode(.inline)
     .paletteButton()

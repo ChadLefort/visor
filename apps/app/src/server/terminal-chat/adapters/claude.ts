@@ -18,6 +18,7 @@ import {
   discoverProjectJsonls,
   finishParsedTranscript,
   parseAssistantBlocks,
+  positiveNumber,
   type TranscriptParseState,
 } from './shared';
 import type { ParsedTranscript, TranscriptAdapter } from './types';
@@ -111,8 +112,19 @@ export const parseClaudeTranscript = (raw: string, limit: number): ParsedTranscr
     const id = text(entry.uuid) || `claude-${index}`;
 
     if (entry.type === 'user') handleClaudeUser(entry, id, state);
-    else if (entry.type === 'assistant')
-      parseAssistantBlocks(record(entry.message), id, state, 'tool_use', 'input');
+    else if (entry.type === 'assistant') {
+      const msg = record(entry.message);
+      const usage = record(msg.usage);
+
+      const tokens =
+        positiveNumber(usage.input_tokens) +
+        positiveNumber(usage.cache_read_input_tokens) +
+        positiveNumber(usage.cache_creation_input_tokens);
+
+      if (tokens > 0) state.contextTokens = tokens;
+
+      parseAssistantBlocks(msg, id, state, 'tool_use', 'input');
+    }
   });
 
   return finishParsedTranscript(state, limit);

@@ -142,6 +142,7 @@ import Testing
       "status": "blocked",
       "sessionId": "session-1",
       "model": "claude-sonnet-4-6",
+      "context": {"tokens": 50000, "window": 200000, "estimated": false},
       "availableModels": [
         {"id": "claude-sonnet-4-6", "label": "Sonnet 4.6"},
         {"id": "claude-opus-4-6", "label": "Opus 4.6"}
@@ -174,6 +175,10 @@ import Testing
   #expect(snapshot.models.count == 2)
   #expect(snapshot.models[0] == TerminalChatModel(id: "claude-sonnet-4-6", label: "Sonnet 4.6"))
   #expect(snapshot.models[1] == TerminalChatModel(id: "claude-opus-4-6", label: "Opus 4.6"))
+  #expect(snapshot.context?.tokens == 50000)
+  #expect(snapshot.context?.window == 200000)
+  #expect(snapshot.contextPercent == 25)
+  #expect(snapshot.shortModelName == "Sonnet 4.6")
   #expect(snapshot.question?.id == "call-1")
   #expect(snapshot.question?.submitMode == .tuiMenu)
   #expect(snapshot.question?.questions.count == 1)

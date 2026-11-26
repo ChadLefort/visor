@@ -11,6 +11,7 @@ struct TerminalChatView: View {
 
   @State private var model = TerminalChatModel()
   @State private var draft = ""
+  @State private var loadedDraftKey: String?
   @State private var attachments: [TerminalAttachment] = []
   @State private var uploading: Set<UUID> = []
   @State private var attaching = false
@@ -30,23 +31,24 @@ struct TerminalChatView: View {
 
   private var atLatest: Bool { scrollMetrics.atBottom }
 
+  private var draftKey: String {
+    DraftStore.terminalKey(
+      server: app.client?.server.origin.absoluteString, session: workspace.session, block: workspace.block)
+  }
+
   var body: some View {
     ScrollViewReader { proxy in
       transcript(proxy: proxy)
         .onChange(of: model.earlierRevision) { _, _ in
-          handleEarlierLoaded(proxy: proxy)
-        }
-        .onChange(of: model.snapshot?.revision) { _, _ in
-          if (atLatest || stickingToBottom) && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil {
-            scrollToBottomImmediately(proxy: proxy)
+          Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(120))
+            maybeLoadEarlier(metrics: scrollMetrics)
           }
         }
-        .onChange(of: model.snapshot?.sessionId) { oldId, newId in
-          guard oldId != nil, oldId != newId else { return }
-
-          hasScrolledAway = false
-          stickingToBottom = true
-          scrollToBottomImmediately(proxy: proxy)
+        .onChange(of: model.snapshot?.revision) { _, _ in
+          if (atLatest || stickingToBottom) && !userScrolling && !model.loadingEarlier {
+            scrollToBottomImmediately(proxy: proxy)
+          }
         }
         .overlay(alignment: .bottomTrailing) {
           if !atLatest {
@@ -74,14 +76,24 @@ struct TerminalChatView: View {
     .animation(.snappy, value: model.snapshot?.status == .blocked)
     .animation(.snappy, value: model.snapshot?.question?.id)
     .terminalAttachmentPickers(attaching: $attaching, attachments: $attachments, showing: showing)
-    .task(id: "\(workspace.session):\(workspace.block)") {
+    .task(id: draftKey) {
+      loadSavedDraft()
+
       guard let client = app.client else { return }
 
       hasScrolledAway = false
       stickingToBottom = true
       model.start(client: client, session: workspace.session, block: workspace.block)
     }
-    .onAppear { showing = true }
+    .onChange(of: draft) { _, next in
+      guard loadedDraftKey == draftKey else { return }
+
+      DraftStore.shared.set(next, for: draftKey)
+    }
+    .onAppear {
+      showing = true
+      loadSavedDraft()
+    }
     .onDisappear {
       showing = false
       jumpTask?.cancel()
@@ -92,6 +104,15 @@ struct TerminalChatView: View {
       if !sending { for attachment in attachments { attachment.discard() } }
     }
     .onChange(of: app.wakes) { model.reconnect() }
+  }
+
+  private func loadSavedDraft() {
+    let key = draftKey
+
+    guard loadedDraftKey != key else { return }
+
+    loadedDraftKey = key
+    draft = DraftStore.shared.draft(for: key)
   }
 
   private func transcript(proxy: ScrollViewProxy) -> some View {
@@ -106,7 +127,10 @@ struct TerminalChatView: View {
     }
     .id(model.snapshot == nil)
     .scrollPosition($scrollPosition)
-    .defaultScrollAnchor(.bottom)
+    // Keeping size changes anchored to the bottom lets older messages prepend at the top without
+    // shifting the visible viewport or interrupting scroll momentum.
+    .defaultScrollAnchor(.bottom, for: .initialOffset)
+    .defaultScrollAnchor(.bottom, for: .sizeChanges)
     .scrollDismissesKeyboard(.immediately)
     .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
     .onScrollPhaseChange { _, phase in
@@ -130,7 +154,7 @@ struct TerminalChatView: View {
 
       // LazyVStack materializes offscreen tall rows while jumping down; keep following through to
       // the true bottom until we land or the user takes over scrolling.
-      if stickingToBottom && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil
+      if stickingToBottom && !userScrolling && !model.loadingEarlier
         && next.contentHeight != previous.contentHeight && !next.atExactBottom
       {
         scrollToBottomImmediately(proxy: proxy)
@@ -139,18 +163,7 @@ struct TerminalChatView: View {
       maybeLoadEarlier(metrics: next)
     }
     .pinnedBar(.top, inset: false) {
-      VStack(spacing: 6) {
-        ConnectionBanner(trouble: model.status.trouble) { model.reconnect() }
-
-        if let snapshot = model.snapshot, needsHeader(snapshot) {
-          TerminalChatHeader(
-            snapshot: snapshot,
-            switchingSession: model.switchingSession,
-            onSelectModel: switchModel,
-            onOpenModelPicker: openModelPicker,
-            onSelectSession: { model.selectSession($0) })
-        }
-      }
+      ConnectionBanner(trouble: model.status.trouble) { model.reconnect() }
     }
   }
 
@@ -193,25 +206,22 @@ struct TerminalChatView: View {
     }
   }
 
+  // Constant height prevents a layout shift when the loading indicator fades in and out.
   private var topLoadTrigger: some View {
-    Group {
-      if model.loadingEarlier {
-        SentinelDashes(color: Palette.muted)
-      } else {
-        Color.clear
+    SentinelDashes(color: Palette.muted)
+      .opacity(model.loadingEarlier ? 1 : 0)
+      .frame(maxWidth: .infinity, minHeight: 28)
+      .animation(.easeInOut(duration: 0.2), value: model.loadingEarlier)
+      .onAppear {
+        if hasScrolledAway || !scrollMetrics.scrollable {
+          stickingToBottom = false
+          model.loadEarlier()
+        }
       }
-    }
-    .frame(maxWidth: .infinity, minHeight: model.loadingEarlier ? 22 : 1)
-    .onAppear {
-      if hasScrolledAway || !scrollMetrics.scrollable {
-        stickingToBottom = false
-        model.loadEarlier()
-      }
-    }
   }
 
   private func maybeLoadEarlier(metrics: TerminalChatScrollMetrics) {
-    guard model.canLoadEarlier, !model.loadingEarlier, !model.switchingSession else { return }
+    guard model.canLoadEarlier, !model.loadingEarlier else { return }
 
     let pulledPastTop = metrics.distanceFromTop < -12
     let shortTranscript = !metrics.scrollable && metrics.contentHeight > 0
@@ -221,24 +231,6 @@ struct TerminalChatView: View {
 
     stickingToBottom = false
     model.loadEarlier()
-  }
-
-  private func handleEarlierLoaded(proxy: ScrollViewProxy) {
-    let anchor = model.earlierAnchor
-
-    model.consumeEarlierAnchor()
-
-    Task { @MainActor in
-      // Let LazyVStack register the newly prepended rows before restoring the anchor.
-      await Task.yield()
-
-      if let anchor {
-        proxy.scrollTo(anchor, anchor: .top)
-      }
-
-      try? await Task.sleep(for: .milliseconds(80))
-      maybeLoadEarlier(metrics: scrollMetrics)
-    }
   }
 
   private func scrollToBottomImmediately(proxy: ScrollViewProxy) {
@@ -289,16 +281,27 @@ struct TerminalChatView: View {
           .transition(.move(edge: .bottom).combined(with: .opacity))
         }
 
-        ComposerCard<EmptyView>(
+        ComposerCard(
           text: $draft, focused: $composerFocused, placeholder: placeholder, mode: .message, dictation: dictation,
-          canSend: canSend && !sending, working: working, attach: { attaching = true }, tray: tray, chips: nil,
-          send: send, stop: { model.interrupt(host: host) }
+          canSend: canSend && !sending, working: working, attach: { attaching = true }, tray: tray,
+          chips: composerChips, send: send, stop: { model.interrupt(host: host) }
         )
         .padding(.horizontal, 12)
         .padding(.bottom, 6)
       }
     }
     .composerFade()
+  }
+
+  @ViewBuilder
+  private var composerChips: some View {
+    if let snapshot = model.snapshot, snapshot.harness != nil {
+      TerminalChatStatusChips(
+        snapshot: snapshot,
+        onSelectModel: switchModel,
+        onOpenModelPicker: openModelPicker,
+        onCompact: compactSession)
+    }
   }
 
   private var tray: AttachmentTray? {
@@ -329,12 +332,6 @@ struct TerminalChatView: View {
     snapshot.name.isEmpty ? (pane.program ?? "Agent") : snapshot.name
   }
 
-  private func needsHeader(_ snapshot: TerminalChatSnapshot) -> Bool {
-    let hasModel = !(snapshot.model ?? "").isEmpty || !snapshot.models.isEmpty || snapshot.harness != nil
-
-    return hasModel || snapshot.candidates.count > 1 || snapshot.state == .ambiguous
-  }
-
   private func isLastBatch(_ item: TimelineItem) -> Bool {
     guard case .batch = item else { return false }
 
@@ -361,6 +358,15 @@ struct TerminalChatView: View {
     onOpenTerminal()
   }
 
+  private func compactSession(_ focus: String) {
+    let trimmed = focus.trimmingCharacters(in: .whitespacesAndNewlines)
+    let command = trimmed.isEmpty ? "/compact" : "/compact \(trimmed)"
+
+    Task {
+      _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
+    }
+  }
+
   private func answerQuestion(_ question: TerminalChatQuestion, answers: [TerminalChatQuestionAnswer]) {
     let steps = question.encodeAnswers(answers)
 
@@ -383,6 +389,7 @@ struct TerminalChatView: View {
 
     let text = draft
     let pending = attachments
+    let key = draftKey
 
     Task {
       defer {
@@ -398,6 +405,7 @@ struct TerminalChatView: View {
 
       draft = ""
       attachments = []
+      DraftStore.shared.set("", for: key)
     }
   }
 }
@@ -429,135 +437,8 @@ private struct TerminalChatScrollMetrics: Equatable {
 
   var atBottom: Bool { !scrollable || distanceFromBottom <= 80 }
   var atExactBottom: Bool { !scrollable || distanceFromBottom <= 10 }
-  var nearTop: Bool { distanceFromTop <= 180 }
-}
-
-private struct TerminalChatHeader: View {
-  let snapshot: TerminalChatSnapshot
-  let switchingSession: Bool
-  let onSelectModel: (String) -> Void
-  let onOpenModelPicker: () -> Void
-  let onSelectSession: (String) -> Void
-
-  var body: some View {
-    HStack(spacing: 8) {
-      if showModelMenu {
-        Menu {
-          ForEach(snapshot.models) { choice in
-            Button {
-              onSelectModel(choice.id)
-            } label: {
-              if isActiveModel(choice) {
-                Label(Self.modelTitle(choice), systemImage: "checkmark")
-              } else {
-                Text(Self.modelTitle(choice))
-              }
-            }
-          }
-
-          Divider()
-
-          Button("Open /model in terminal", action: onOpenModelPicker)
-        } label: {
-          HStack(spacing: 5) {
-            Text(activeModelLabel)
-              .font(.mono(12))
-              .lineLimit(1)
-            Image(systemName: "chevron.up.chevron.down")
-              .font(.caption2.weight(.semibold))
-          }
-          .foregroundStyle(Palette.text)
-          .padding(.horizontal, 10)
-          .frame(minHeight: 28)
-          .glassEffect(Palette.glass.interactive(), in: .capsule)
-        }
-        .accessibilityLabel("Switch model")
-      }
-
-      Spacer(minLength: 4)
-
-      if snapshot.candidates.count > 1 || snapshot.state == .ambiguous {
-        Menu {
-          Section("Transcripts") {
-            ForEach(snapshot.candidates) { candidate in
-              Button {
-                onSelectSession(candidate.id)
-              } label: {
-                if candidate.active {
-                  Label(Self.sessionTitle(candidate), systemImage: "checkmark")
-                } else {
-                  Text(Self.sessionTitle(candidate))
-                }
-
-                if let updated = Self.relativeTime(candidate.updatedAt) {
-                  Text(updated)
-                }
-              }
-            }
-          }
-        } label: {
-          HStack(spacing: 5) {
-            if switchingSession {
-              ProgressView().controlSize(.mini)
-            }
-            Text(activeTitle)
-              .font(.caption.weight(.medium))
-              .lineLimit(1)
-              .truncationMode(.tail)
-            Image(systemName: "chevron.up.chevron.down")
-              .font(.caption2.weight(.semibold))
-          }
-          .foregroundStyle(Palette.text)
-          .padding(.horizontal, 10)
-          .frame(maxWidth: 185, minHeight: 28)
-          .glassEffect(Palette.glass.interactive(), in: .capsule)
-        }
-        .accessibilityLabel("Switch transcript")
-      }
-    }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 4)
-  }
-
-  private var showModelMenu: Bool {
-    !(snapshot.model ?? "").isEmpty || !snapshot.models.isEmpty || snapshot.harness != nil
-  }
-
-  private var activeModelLabel: String {
-    if let current = snapshot.model, !current.isEmpty { return current }
-
-    return "Model"
-  }
-
-  private func isActiveModel(_ choice: VisorKit.TerminalChatModel) -> Bool {
-    snapshot.model == choice.id || snapshot.model == choice.label
-  }
-
-  private static func modelTitle(_ choice: VisorKit.TerminalChatModel) -> String {
-    choice.label.isEmpty ? choice.id : choice.label
-  }
-
-  private var activeTitle: String {
-    if let active = snapshot.candidates.first(where: \.active) { return Self.sessionTitle(active) }
-
-    return "Transcripts"
-  }
-
-  private static func sessionTitle(_ session: TerminalChatSession) -> String {
-    if let title = session.title, !title.isEmpty { return title }
-
-    return String(session.id.prefix(12))
-  }
-
-  private static func relativeTime(_ iso: String) -> String? {
-    let parser = ISO8601DateFormatter()
-
-    parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
-    guard let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
-
-    return date.formatted(.relative(presentation: .named))
-  }
+  /// Prefetch well ahead of the top edge so older messages arrive before scroll momentum hits top.
+  var nearTop: Bool { distanceFromTop <= 640 }
 }
 
 private struct TerminalChatRow: View {
@@ -600,87 +481,5 @@ private struct TerminalChatRow: View {
         }
       }
     }
-  }
-}
-
-private struct TerminalChatEmpty: View {
-  let snapshot: TerminalChatSnapshot
-  let program: String?
-  let onOpenTerminal: () -> Void
-
-  var body: some View {
-    let name = snapshot.name.isEmpty ? (program ?? "agent") : snapshot.name
-
-    VStack(spacing: 12) {
-      RexProgramMark(program: program, size: 28)
-
-      switch snapshot.state {
-      case .waiting:
-        Text("Waiting for \(name)...")
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-      case .unsupported:
-        Text("Chat view isn't available for \(name).")
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-        Button("Open Terminal", action: onOpenTerminal)
-          .buttonStyle(.glassProminent)
-          .foregroundStyle(Palette.onAccent)
-      case .ambiguous:
-        Text("Multiple \(name) sessions match this pane. Pick one above.")
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-          .multilineTextAlignment(.center)
-      case .ready:
-        Text("No messages yet.")
-          .font(.subheadline)
-          .foregroundStyle(Palette.muted)
-      }
-    }
-    .frame(maxWidth: .infinity)
-    .padding(.top, 56)
-  }
-}
-
-private struct TerminalChatBlockedBar: View {
-  let toolName: String?
-  let onCancel: () -> Void
-  let onOpenTerminal: () -> Void
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      HStack(spacing: 8) {
-        Image(systemName: "hand.raised.fill")
-          .foregroundStyle(Palette.yellow)
-
-        Text(message)
-          .font(.subheadline.weight(.medium))
-          .foregroundStyle(Palette.text)
-          .frame(maxWidth: .infinity, alignment: .leading)
-      }
-
-      HStack(spacing: 8) {
-        Button("Cancel", action: onCancel)
-          .font(.subheadline.weight(.medium))
-          .buttonStyle(.glass)
-
-        Spacer(minLength: 0)
-
-        Button("Open Terminal", action: onOpenTerminal)
-          .font(.subheadline.weight(.semibold))
-          .buttonStyle(.glassProminent)
-          .foregroundStyle(Palette.onAccent)
-      }
-    }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
-    .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
-    .padding(.horizontal, 12)
-  }
-
-  private var message: String {
-    if let toolName, !toolName.isEmpty { return "\(toolName) waiting for approval" }
-
-    return "Waiting for input in terminal"
   }
 }

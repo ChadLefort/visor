@@ -15,7 +15,6 @@ final class ConversationModel {
   private(set) var earlier: [Message] = []
   private(set) var moreEarlier: Bool?
   private(set) var loadingEarlier = false
-  private(set) var earlierAnchor: String?
   @ObservationIgnored private var earlierPages = 0
   // Once earlier pages show, messages that slide out of the snapshot's window stay on screen, as on the web.
   @ObservationIgnored private var slid: [Message] = []
@@ -183,14 +182,10 @@ final class ConversationModel {
         return
       }
 
-      let anchor = items.first?.id
-
       earlier = page.messages
       moreEarlier = page.more
 
       if let snapshot { rebuildItems(snapshot) }
-
-      earlierAnchor = anchor
     }
   }
 

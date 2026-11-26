@@ -6,21 +6,17 @@ import VisorKit
 @MainActor
 @Observable
 final class TerminalChatModel {
-  private static let defaultLimit = 80
+  private static let defaultLimit = 120
   private static let maxLimit = 1000
 
   private(set) var snapshot: TerminalChatSnapshot?
   private(set) var items: [TimelineItem] = []
-  private(set) var selectedSessionId: String?
   private(set) var error: String?
   private(set) var status: StreamStatus = .connecting
   private(set) var limit = defaultLimit
   private(set) var loadingEarlier = false
-  private(set) var switchingSession = false
-  private(set) var earlierAnchor: String?
   private(set) var earlierRevision = 0
 
-  @ObservationIgnored private var pendingAnchorCandidates: [String] = []
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var target: (client: VisorClient, session: String, block: String)?
 
@@ -33,13 +29,9 @@ final class TerminalChatModel {
     if changed {
       snapshot = nil
       items = []
-      selectedSessionId = nil
       error = nil
       limit = Self.defaultLimit
       loadingEarlier = false
-      switchingSession = false
-      earlierAnchor = nil
-      pendingAnchorCandidates = []
     } else if stream != nil {
       return
     }
@@ -52,7 +44,6 @@ final class TerminalChatModel {
     stream?.stop()
     stream = nil
     loadingEarlier = false
-    switchingSession = false
   }
 
   func reconnect() {
@@ -65,30 +56,12 @@ final class TerminalChatModel {
     }
   }
 
-  func selectSession(_ id: String) {
-    guard id != selectedSessionId, id != snapshot?.sessionId else { return }
-
-    selectedSessionId = id
-    error = nil
-    limit = Self.defaultLimit
-    loadingEarlier = false
-    switchingSession = true
-    earlierAnchor = nil
-    pendingAnchorCandidates = []
-    connect(keepStatus: true)
-  }
-
   func loadEarlier() {
-    guard !loadingEarlier, !switchingSession, canLoadEarlier else { return }
+    guard !loadingEarlier, canLoadEarlier else { return }
 
-    pendingAnchorCandidates = Self.anchorCandidates(from: items)
     limit = min(limit + Self.defaultLimit, Self.maxLimit)
     loadingEarlier = true
     connect(keepStatus: true)
-  }
-
-  func consumeEarlierAnchor() {
-    earlierAnchor = nil
   }
 
   func interrupt(host: TerminalHost) {
@@ -109,7 +82,7 @@ final class TerminalChatModel {
     if !keepStatus { status = .connecting }
 
     let next = RexConnection.chatStream(
-      target.client, session: target.session, block: target.block, sessionId: selectedSessionId, limit: limit)
+      target.client, session: target.session, block: target.block, limit: limit)
 
     next.start(
       status: { [weak self] status in
@@ -117,7 +90,7 @@ final class TerminalChatModel {
           guard let self else { return }
 
           // Avoid flashing the connection banner while silently re-opening SSE for pagination.
-          if (self.loadingEarlier || self.switchingSession) && status == .connecting { return }
+          if self.loadingEarlier && status == .connecting { return }
 
           self.status = status
         }
@@ -140,39 +113,12 @@ final class TerminalChatModel {
 
   private func apply(_ next: TerminalChatSnapshot) {
     let wasLoadingEarlier = loadingEarlier
-    let nextItems = Timeline.items(next.messages, tools: next.tools)
 
     snapshot = next
-    items = nextItems
+    items = Timeline.items(next.messages, tools: next.tools)
     error = nil
     loadingEarlier = false
-    switchingSession = false
 
-    if wasLoadingEarlier {
-      let existingIds = Set(nextItems.map(\.id))
-
-      earlierAnchor = pendingAnchorCandidates.first(where: { existingIds.contains($0) })
-      earlierRevision += 1
-    } else {
-      earlierAnchor = nil
-    }
-
-    pendingAnchorCandidates = []
-  }
-
-  /// Picks stable item IDs near the top of the current page. Plain messages never merge across page
-  /// boundaries, whereas a leading tool batch can merge into an earlier batch when prepending.
-  private static func anchorCandidates(from items: [TimelineItem]) -> [String] {
-    var candidates: [String] = []
-
-    for item in items.prefix(6) {
-      if case .message = item { candidates.append(item.id) }
-    }
-
-    for item in items.prefix(4) where !candidates.contains(item.id) {
-      candidates.append(item.id)
-    }
-
-    return candidates
+    if wasLoadingEarlier { earlierRevision += 1 }
   }
 }

@@ -16,6 +16,8 @@ export type ParsedTranscript = {
   tools: LiveTool[];
   thinking?: string;
   model?: string;
+  contextTokens?: number;
+  contextWindow?: number;
   question?: TerminalChatQuestion;
   pendingImages?: PendingLocalImage[];
   hasEarlier: boolean;

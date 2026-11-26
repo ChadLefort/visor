@@ -32,7 +32,12 @@ export type TranscriptParseState = {
   pendingImages: PendingLocalImage[];
   thinking?: string;
   model?: string;
+  contextTokens?: number;
+  contextWindow?: number;
 };
+
+export const positiveNumber = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
 
 export const createParseState = (): TranscriptParseState => ({
   messages: [],
@@ -102,6 +107,8 @@ export const finishParsedTranscript = (
   return {
     ...finalized,
     ...(state.model ? { model: state.model } : {}),
+    ...(state.contextTokens !== undefined ? { contextTokens: state.contextTokens } : {}),
+    ...(state.contextWindow !== undefined ? { contextWindow: state.contextWindow } : {}),
     ...(state.thinking ? { thinking: state.thinking } : {}),
     ...(question ? { question } : {}),
     ...(pendingImages.length > 0 ? { pendingImages } : {}),

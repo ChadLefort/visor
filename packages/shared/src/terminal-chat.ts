@@ -1,8 +1,9 @@
 import * as z from 'zod/mini';
 
+import { ProviderUsageSnapshotSchema } from './models/provider-usage';
 import { RexStatusSchema } from './rex';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
-import { LiveToolSchema, MessageSchema } from './types';
+import { AmountSchema, LiveToolSchema, MessageSchema } from './types';
 
 export const TERMINAL_CHAT_HARNESSES = CHAT_HARNESS_IDS;
 
@@ -203,6 +204,15 @@ export const TerminalChatStateSchema = z.enum(['ready', 'waiting', 'unsupported'
 
 export type TerminalChatState = z.infer<typeof TerminalChatStateSchema>;
 
+export const TerminalChatContextSchema = z.strictObject({
+  tokens: z.nullable(AmountSchema),
+  window: z.nullable(z.number().check(z.gt(0))),
+  estimated: z.boolean(),
+  reason: z.optional(z.string()),
+});
+
+export type TerminalChatContext = z.infer<typeof TerminalChatContextSchema>;
+
 export const TerminalChatSnapshotSchema = z.strictObject({
   harness: z.nullable(TerminalChatHarnessSchema),
   mark: z.string(),
@@ -212,6 +222,8 @@ export const TerminalChatSnapshotSchema = z.strictObject({
   sessionId: z.nullable(z.string()),
   model: z.optional(z.string()),
   availableModels: z.optional(z.array(TerminalChatModelSchema)),
+  context: z.optional(TerminalChatContextSchema),
+  providerUsage: z.optional(z.catch(z.optional(ProviderUsageSnapshotSchema), undefined)),
   thinking: z.optional(z.string()),
   question: z.optional(TerminalChatQuestionSchema),
   messages: z.array(MessageSchema),

@@ -181,6 +181,8 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let sessionId: String?
   public let model: String?
   public let availableModels: [TerminalChatModel]?
+  public let context: AgentStatus.Context?
+  public let providerUsage: ProviderUsage?
   public let thinking: String?
   public let question: TerminalChatQuestion?
   public let messages: [Message]
@@ -191,6 +193,35 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let revision: Int
 
   public var models: [TerminalChatModel] { availableModels ?? [] }
+
+  /// How full the active session's context window is, from 0 to 100, when known.
+  public var contextPercent: Double? {
+    guard let tokens = context?.tokens, let window = context?.window, window > 0 else { return nil }
+
+    return max(0, min(100, tokens / window * 100))
+  }
+
+  /// Provider id for rendering the model chip icon, matching `ProviderMark`.
+  public var providerMarkId: String {
+    if let provider = providerUsage?.providerId, !provider.isEmpty { return provider }
+
+    if let model, let slash = model.firstIndex(of: "/"), slash > model.startIndex {
+      return String(model[..<slash])
+    }
+
+    return mark.isEmpty ? (harness ?? "") : mark
+  }
+
+  /// Short model label shown in the composer chip, stripping any leading `provider/` prefix.
+  public var shortModelName: String {
+    guard let model, !model.isEmpty else { return "Model" }
+
+    if let match = models.first(where: { $0.id == model }), !match.label.isEmpty { return match.label }
+
+    if let slash = model.lastIndex(of: "/") { return String(model[model.index(after: slash)...]) }
+
+    return model
+  }
 
   /// Slash command typed into a running agent CLI to switch its active model.
   public static func modelSwitchCommand(_ modelId: String) -> String {

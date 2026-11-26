@@ -1045,6 +1045,7 @@ const createExternalSurfaces = (
 const createDeveloperServices = (
   core: ApplicationCore,
   projects: ReturnType<typeof createProfileProjects>,
+  usage: ReturnType<typeof createUsageReader>,
 ) => {
   const terminals = createTerminals();
 
@@ -1063,6 +1064,7 @@ const createDeveloperServices = (
             label: model.name || model.id,
           })),
       },
+      providerUsage: usage.read,
     }),
     lspSessions: createLspSessions(),
     copilot: createCopilotServer({
@@ -1107,7 +1109,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   opened.link = instances.link;
 
   const surfaces = createExternalSurfaces(core, opened, dashboard, instances);
-  const developer = createDeveloperServices(core, projects);
+  const developer = createDeveloperServices(core, projects, usage);
 
   return {
     usage,

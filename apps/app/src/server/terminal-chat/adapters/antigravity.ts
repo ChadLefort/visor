@@ -18,7 +18,12 @@ import {
   trimTitle,
 } from '../normalize';
 import { assertSafeTranscriptFile } from '../safe-fs';
-import { createParseState, finishParsedTranscript, type TranscriptParseState } from './shared';
+import {
+  createParseState,
+  finishParsedTranscript,
+  positiveNumber,
+  type TranscriptParseState,
+} from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './types';
 
 const MAX_CONVERSATIONS = 40;
@@ -340,6 +345,15 @@ const handlePlannerResponse = (entry: Raw, id: string, state: TranscriptParseSta
   const model = text(entry.model) || text(nested.model);
 
   if (model) state.model = model;
+
+  const tokens =
+    positiveNumber(entry.input_tokens) +
+    positiveNumber(entry.cache_read_tokens) +
+    positiveNumber(entry.cache_creation_tokens) +
+    positiveNumber(nested.input_tokens) +
+    positiveNumber(nested.cache_read_tokens);
+
+  if (tokens > 0) state.contextTokens = tokens;
 
   const thought = (text(entry.thinking) || text(nested.thinking)).trim();
 

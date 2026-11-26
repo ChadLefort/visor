@@ -1,9 +1,11 @@
 import { dirname } from 'node:path';
 
+import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { RexStatus } from '@visor/shared/rex';
 import {
   chatHarnessForProgram,
   chatHarnessInfo,
+  type TerminalChatContext,
   type TerminalChatHarness,
   type TerminalChatModel,
   type TerminalChatSession,
@@ -167,8 +169,59 @@ type SnapshotFields = {
   sessionId: string | null;
   parsed: ParsedTranscript;
   availableModels: TerminalChatModel[];
+  context?: TerminalChatContext;
+  providerUsage?: ProviderUsageSnapshot;
   candidates: TerminalChatSession[];
   state: TerminalChatState;
+};
+
+const defaultContextWindow = (harness: TerminalChatHarness, model?: string): number | null => {
+  const lower = (model ?? '').toLowerCase();
+
+  if (lower.includes('[1m]') || lower.includes('gemini') || harness === 'antigravity')
+    return 1_000_000;
+
+  if (lower.includes('claude')) return 200_000;
+
+  if (lower.includes('gpt-5') || lower.includes('codex') || harness === 'codex') return 272_000;
+
+  if (lower.includes('o3') || lower.includes('o4') || lower.includes('gpt-4')) return 200_000;
+
+  return null;
+};
+
+const usageProviderForHarness = (
+  harness: TerminalChatHarness,
+  model?: string,
+): string | undefined => {
+  if (harness === 'antigravity') return 'antigravity';
+
+  if (harness === 'claude') return 'claude-code';
+
+  if (harness === 'codex') return 'openai-codex';
+
+  if (harness === 'pi' && model) {
+    const slash = model.indexOf('/');
+
+    if (slash > 0) return model.slice(0, slash);
+  }
+
+  return undefined;
+};
+
+const buildContext = (
+  harness: TerminalChatHarness,
+  parsed: ParsedTranscript,
+): TerminalChatContext | undefined => {
+  const windowSize = parsed.contextWindow ?? defaultContextWindow(harness, parsed.model);
+
+  if (parsed.contextTokens === undefined && windowSize === null) return undefined;
+
+  return {
+    tokens: parsed.contextTokens ?? null,
+    window: windowSize,
+    estimated: false,
+  };
 };
 
 const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSnapshot => {
@@ -183,6 +236,8 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
     sessionId: fields.sessionId,
     ...(fields.parsed.model ? { model: fields.parsed.model } : {}),
     ...(fields.availableModels.length > 0 ? { availableModels: fields.availableModels } : {}),
+    ...(fields.context ? { context: fields.context } : {}),
+    ...(fields.providerUsage ? { providerUsage: fields.providerUsage } : {}),
     ...(fields.parsed.thinking ? { thinking: fields.parsed.thinking } : {}),
     ...(fields.parsed.question ? { question: fields.parsed.question } : {}),
     messages: fields.parsed.messages,
@@ -194,6 +249,8 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
   };
 };
 
+type ProviderUsageReader = (selection?: { provider: string }) => ProviderUsageSnapshot;
+
 type FollowerContext = {
   harness: TerminalChatHarness;
   adapter: TranscriptAdapter;
@@ -201,6 +258,7 @@ type FollowerContext = {
   matcher: ReturnType<typeof createSessionMatcher>;
   modelCatalog: TerminalModelCatalog;
   imageLoader: LocalImageLoader;
+  providerUsage?: ProviderUsageReader;
   home: () => string;
   debounceMs: number;
   pollMs: number;
@@ -305,6 +363,13 @@ const refreshPane = async ({
 
   if (isClosed()) return;
 
+  const usageProvider = usageProviderForHarness(context.harness, parsed.model);
+
+  const providerUsage =
+    usageProvider && context.providerUsage
+      ? context.providerUsage({ provider: usageProvider })
+      : undefined;
+
   emitter.emit({
     harness: context.harness,
     status: getStatus(),
@@ -316,6 +381,8 @@ const refreshPane = async ({
       parsed.model,
       onModelsLoaded,
     ),
+    context: buildContext(context.harness, parsed),
+    providerUsage,
     candidates: toSessionList(match.candidates, match.selected.id),
     state: match.state,
   });
@@ -383,12 +450,14 @@ export const createTerminalChatService = ({
   home = homeDirectory,
   openFiles,
   models,
+  providerUsage,
   debounceMs = 100,
   pollMs = 1000,
 }: {
   home?: () => string;
   openFiles?: OpenFilesReader;
   models?: TerminalModelCatalogOptions;
+  providerUsage?: ProviderUsageReader;
   debounceMs?: number;
   pollMs?: number;
 } = {}) => {
@@ -415,6 +484,7 @@ export const createTerminalChatService = ({
       matcher,
       modelCatalog,
       imageLoader,
+      providerUsage,
       home,
       debounceMs,
       pollMs,
