@@ -169,7 +169,9 @@ def rir_files(data: Path) -> list[tuple[str, Path]]:
     listed = data / "downloads" / repo / "listing.json"
     if not listed.exists():
         listed.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(f"{HUGGING_FACE}/api/datasets/{repo}/tree/main/16khz") as listing:
+        with urllib.request.urlopen(
+            f"{HUGGING_FACE}/api/datasets/{repo}/tree/main/16khz", timeout=30
+        ) as listing:
             listed.write_bytes(listing.read())
     paths = [entry["path"] for entry in json.loads(listed.read_text()) if entry["path"].endswith(".wav")]
     return [dataset_file(data, repo, path) for path in sorted(paths)]
