@@ -22,6 +22,7 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.ui.MessageView
 import com.visor.frame.ui.Ui
@@ -322,7 +323,7 @@ class WebFrame(
     private const val RETRY_MAX_MS = 60000L
     private const val PAIR_FLUSH_MS = 15000L
     private const val CANCEL_POINTER_IDS = 10
-    const val FRAME_COOKIE = "visor_frame"
+    const val FRAME_COOKIE = FrameWire.COOKIE
 
     /** Clears the WebView's cookies and storage, as forgetting the pairing does. */
     fun clearWebData() {
@@ -336,11 +337,11 @@ class WebFrame(
      * version, and once after an update from the WebView-only kiosk, so neither needs pairing again.
      */
     fun importCookie(origin: String, cookies: FrameCookies) {
-      val url = "$origin/api/frame/".toHttpUrlOrNull() ?: return
+      val url = "$origin${FrameWire.API_PATH}/".toHttpUrlOrNull() ?: return
       val header = CookieManager.getInstance().getCookie(url.toString()) ?: return
       val value = header.split(';').map { it.trim() }.firstOrNull { it.startsWith("$FRAME_COOKIE=") }?.substringAfter('=') ?: return
       if (cookies.all().any { it.name == FRAME_COOKIE && it.value == value }) return
-      val cookie = Cookie.Builder().name(FRAME_COOKIE).value(value).hostOnlyDomain(url.host).path("/api/frame").httpOnly()
+      val cookie = Cookie.Builder().name(FRAME_COOKIE).value(value).hostOnlyDomain(url.host).path(FrameWire.API_PATH).httpOnly()
         .apply { if (url.isHttps) secure() }.build()
       cookies.replace(url, listOf(cookie))
     }

@@ -15,15 +15,15 @@ const permission = {
   ],
 };
 
-const open = () => {
+const open = (request = permission) => {
   const bodies: unknown[] = [];
 
-  const view = renderComponent(<PermissionPrompt ticketKey="PROJ-1" permission={permission} />, {
-    handleRequest: async (request) => {
-      if (request.method !== 'POST' || !request.url.endsWith('/api/tickets/PROJ-1/permission'))
+  const view = renderComponent(<PermissionPrompt ticketKey="PROJ-1" permission={request} />, {
+    handleRequest: async (req) => {
+      if (req.method !== 'POST' || !req.url.endsWith('/api/tickets/PROJ-1/permission'))
         return undefined;
 
-      bodies.push(await request.json());
+      bodies.push(await req.json());
 
       return Response.json({ answered: true });
     },
@@ -50,4 +50,18 @@ it('answers without an option when the owner declines', async () => {
 
   await user.click(screen.getByRole('option', { name: 'Decline' }));
   await waitFor(() => expect(bodies).toEqual([{ id: 'ask-1' }]));
+});
+
+it('keeps an agent option named decline distinct from the built-in decline', async () => {
+  const { user, bodies } = open({
+    id: 'ask-2',
+    title: 'Delete file?',
+    options: [
+      { id: 'allow', label: 'Allow' },
+      { id: 'decline', label: 'Decline forever' },
+    ],
+  });
+
+  await user.click(screen.getByRole('option', { name: 'Decline forever' }));
+  await waitFor(() => expect(bodies).toEqual([{ id: 'ask-2', optionId: 'decline' }]));
 });

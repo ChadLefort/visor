@@ -45,6 +45,6 @@ See [the monorepo guide](monorepo.md) for package boundaries.
 
 Add metadata in `tool-catalog.ts`, then register the server implementation with `toolRegistration(name)` (plus runtime wiring if adding a new feature module). Views read `toolInfo` and `TOOL_NAMES` rather than keeping separate tool lists; dynamic MCP tools use server-provided definitions and shared display fallbacks.
 
-Visor's MCP server automatically exposes new catalog tools to external agents. Add a tool to `NATIVE` or `WORKFLOW` in `agent-mcp.ts` if external agents already provide it or if it only applies to workflow stages.
+Visor's MCP server automatically exposes new catalog tools to external agents. Add a tool to `NATIVE`, `WORKFLOW`, or `MODEL_ONLY` in `agent-mcp.ts` if external agents already provide it, if it only applies to workflow stages, or if it stays model-only.
 
-Execution, availability checks, and workflow guards remain server-only. `readOnly` marks browser inspection tools; the guard still inspects screenshot file paths and shell commands. The legacy `todo` entry remains only to render historical calls from before the checklist rename.
+Execution, availability checks, and workflow guards remain server-only. `readOnly` marks read-only tools (browser inspection, `web_search`, `web_fetch`, `search_chats`, `cron_list`, `planning_context`, `vault_logins`, `todo_list`, and `calendar_list`); the guard still inspects screenshot file paths and shell commands. The legacy `todo` name sits in `SAVED_TOOL_NAMES` alongside `checklist` (outside `TOOL_CATALOG`) only to render historical calls from before the checklist rename.

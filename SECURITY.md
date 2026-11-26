@@ -31,7 +31,7 @@ Bypassing any of these boundaries is a vulnerability:
 
 ## What doesn't
 
-- Ordinary chats using their allowed tools. Ordinary chats run unsandboxed by design; only sandboxed crons and chats they spawn run in a sandbox.
+- Ordinary chats using their allowed tools. Ordinary chats run unsandboxed by design; only sandboxed crons, chats they spawn, and memory reviews run in a sandbox.
 - Users you allowed to message the bot via Discord or voice exercising ordinary chat capabilities.
 - Documented sandbox limits. The sandbox protects listed secret stores, not the whole machine or the network.
 - Documented workflow guard limits. The guard inspects top-level commands, not what invoked scripts do internally. Protect your default branch on GitHub as well.

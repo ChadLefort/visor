@@ -2,13 +2,14 @@ import { useCommands, useRegisteredCommands } from '@visor/ui/commands/registry'
 import { useKeybindings } from '@visor/ui/keys/keymap';
 import { WhichKey } from '@visor/ui/vim/WhichKey';
 import { Keyboard } from 'lucide-react';
-import { type FC, useState } from 'react';
+import { type FC, lazy, Suspense, useState } from 'react';
 
 import { SHOW_KEYS } from './command-ids';
-import { KeyGuide } from './KeyGuide';
 import { leaderEntries } from './leader-entries';
 import { useLeaderKeys } from './useLeaderKeys';
 import { useVimNavigation } from './useVimNavigation';
+
+const KeyGuide = lazy(() => import('./KeyGuide').then((module) => ({ default: module.KeyGuide })));
 
 /**
  * Leader keys, and which-key in the bottom right corner once a binding has started: the keys that
@@ -19,6 +20,7 @@ export const LeaderKeys: FC = () => {
   const pending = useLeaderKeys();
   const commands = useRegisteredCommands();
   const [guide, setGuide] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useKeybindings();
   useCommands([
@@ -27,7 +29,10 @@ export const LeaderKeys: FC = () => {
       leader: 'leader.keys' as const,
       label: 'Show all keys',
       icon: Keyboard,
-      run: () => setGuide(true),
+      run: () => {
+        setMounted(true);
+        setGuide(true);
+      },
     },
   ]);
 
@@ -42,7 +47,11 @@ export const LeaderKeys: FC = () => {
           ...entry,
         }))}
       />
-      <KeyGuide isOpen={guide} onOpenChange={setGuide} />
+      {mounted && (
+        <Suspense fallback={null}>
+          <KeyGuide isOpen={guide} onOpenChange={setGuide} />
+        </Suspense>
+      )}
     </>
   );
 };

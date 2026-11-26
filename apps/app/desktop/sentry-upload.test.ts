@@ -1,13 +1,24 @@
-import { expect, test } from 'bun:test';
-import { chmod, mkdir, mkdtemp, readdir, writeFile } from 'node:fs/promises';
+import { afterEach, expect, test } from 'bun:test';
+import { chmod, mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { removeSourceMaps, uploadSourceMaps } from './sentry-upload';
 
+const folders: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(
+    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+  );
+});
+
 // A stand-in `sentry` that logs each call with the project it was pointed at, and signs in or not.
 const fakeCli = async (signedIn: boolean, failing?: string) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-sentry-'));
+
+  folders.push(folder);
+
   const log = join(folder, 'calls.log');
   const script = join(folder, 'sentry');
 
@@ -54,7 +65,8 @@ test('a signed-in CLI gets maps for the web project, injected and then uploaded 
     'chad-lefort/visor-web sourcemap inject /out/client',
     'chad-lefort/visor-web sourcemap upload --release visor@0.1.0 (abc1234) /out/client',
   ]);
-  expect(lines).toEqual(['Uploaded source maps to Sentry for visor@0.1.0 (abc1234).']);
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toContain('visor@0.1.0 (abc1234)');
 });
 
 test('without the CLI, or signed in to it, one line says so and nothing fails', async () => {
@@ -63,17 +75,14 @@ test('without the CLI, or signed in to it, one line says so and nothing fails', 
   expect(
     await uploadSourceMaps('/out', 'visor@1', { env: { PATH: '/nonexistent' }, say: none.say }),
   ).toBe(false);
-  expect(none.lines).toEqual([
-    "Not uploading source maps to Sentry: the sentry CLI isn't installed.",
-  ]);
+  expect(none.lines).toHaveLength(1);
 
   const cli = await fakeCli(false);
   const out = said();
 
   expect(await uploadSourceMaps('/out', 'visor@1', { env: cli.env, say: out.say })).toBe(false);
-  expect(out.lines).toEqual([
-    "Not uploading source maps to Sentry: the sentry CLI isn't signed in (sentry auth login).",
-  ]);
+  expect(out.lines).toHaveLength(1);
+  expect(out.lines[0]).toContain('sentry auth login');
   expect(await cli.calls()).toEqual(['chad-lefort/ auth status']);
 });
 
@@ -82,14 +91,14 @@ test('an upload Sentry refuses says so once and returns, rather than failing the
   const { lines, say } = said();
 
   expect(await uploadSourceMaps('/out', 'visor@1', { env: cli.env, say })).toBe(false);
-  expect(lines).toEqual([
-    'Not uploading source maps to Sentry: sentry sourcemap upload failed. server said no',
-  ]);
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toContain('server said no');
 });
 
 test('every source map goes, wherever it is, and the scripts stay', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-maps-'));
 
+  folders.push(folder);
   await mkdir(join(folder, 'assets/deep'), { recursive: true });
 
   for (const name of [

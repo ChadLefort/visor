@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { findContext } from './context';
+import { createContextEnv, findContext } from './context';
 
 type Engine = { current?: boolean; proxy?: string; down?: boolean };
 
@@ -74,4 +74,20 @@ test('a context or host the environment names, or a lone context, is left to doc
   expect(await findContext(run, { DOCKER_HOST: 'unix:///tmp/docker.sock' })).toBeUndefined();
   expect(asked).toEqual([]);
   expect(await findContext(docker({ only: { current: true } }).run, {})).toBeUndefined();
+});
+
+test('a rejected context lookup is not cached so the next call retries', async () => {
+  let calls = 0;
+
+  const read = createContextEnv(async () => {
+    calls++;
+
+    if (calls === 1) throw new Error('docker unavailable');
+
+    return 'kiri';
+  });
+
+  expect(await read()).toEqual({});
+  expect(await read()).toEqual({ DOCKER_CONTEXT: 'kiri' });
+  expect(calls).toBe(2);
 });

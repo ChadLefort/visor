@@ -34,7 +34,7 @@ You need `git`. `gh` and `jira` are optional. First launch walks through profile
 
 ## Run from a checkout
 
-Install `git` and [Bun](https://bun.sh), then run `bun upgrade --canary` until Bun 1.4.4 ships. On Linux, run `bun run setup` first to create the owner password account.
+Install `git` and [Bun](https://bun.sh), then run `bun upgrade --canary` (`bun lint` requires Bun canary). On Linux, run `bun run setup` first to create the owner password account.
 
 ```sh
 bun install --frozen-lockfile

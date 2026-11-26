@@ -115,7 +115,7 @@ export const graphStartsOver = (error: unknown) =>
 export const gitCalls = (target: GitTarget) => ({
   preview: (action: GitAction) => send(GIT_ROUTES.preview, target, action),
   act: (body: GitActionRequest) => send(GIT_ROUTES.action, target, body),
-  undo: (id: string, override = false) => send(GIT_ROUTES.undo, target, { id, override }),
+  undo: (id: string) => send(GIT_ROUTES.undo, target, { id, override: false }),
   ask: (asked: GitAsk) => send(GIT_ROUTES.ask, target, asked),
 });
 

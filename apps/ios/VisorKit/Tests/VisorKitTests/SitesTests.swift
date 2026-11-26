@@ -126,13 +126,6 @@ func aCopiedAddressIsTheSitesOwnWithoutItsTicket(_ page: String, _ copied: Strin
   #expect(site.shareable(try #require(URL(string: page))).absoluteString == copied)
 }
 
-@Test func aSiteGoesByItsServiceBeforeItsTitle() {
-  let owner = Site.Owner(key: "PROJ-12", label: "PROJ-12 · Checkout", service: "web")
-
-  #expect(Site(id: "a", title: "Shop", address: nil, localUrl: "", running: true, owner: owner).name == "web")
-  #expect(Site(id: "a", title: "Shop", address: nil, localUrl: "", running: true).name == "Shop")
-}
-
 @Test func aTypedAddressWithoutASchemeOpensOverHTTPS() throws {
   let site = try #require(Site.typed("  qa.example.com/login?next=%2F \n"))
 
@@ -146,24 +139,29 @@ func refusesWhatIsNotAWebAddress(_ text: String) {
 }
 
 @Test func recentsKeepTheNewestFirstOnceEach() throws {
-  let recents = try freshRecents()
-  let sites = (0..<(SiteRecents.limit + 2)).compactMap { Site.typed("site\($0).example.com") }
+  try withFreshRecents { recents, _ in
+    let sites = (0..<(SiteRecents.limit + 2)).compactMap { Site.typed("site\($0).example.com") }
 
-  for site in sites { recents.remember(site, as: .app) }
+    for site in sites { recents.remember(site, as: .app) }
 
-  recents.remember(sites[5], as: .app)
+    recents.remember(sites[5], as: .app)
 
-  let kept = recents.load().apps
+    let kept = recents.load().apps
 
-  #expect(kept.count == SiteRecents.limit)
-  #expect(kept.first == sites[5])
-  #expect(kept.filter { $0 == sites[5] }.count == 1)
-  #expect(kept[1] == sites.last)
-  #expect(!kept.contains(sites[0]))
+    #expect(kept.count == SiteRecents.limit)
+    #expect(kept.first == sites[5])
+    #expect(kept.filter { $0 == sites[5] }.count == 1)
+    #expect(kept[1] == sites.last)
+    #expect(!kept.contains(sites[0]))
+  }
 }
 
-private func freshRecents() throws -> SiteRecents {
-  SiteRecents(defaults: try #require(UserDefaults(suiteName: "sites-\(UUID().uuidString)")), key: "recents")
+private func withFreshRecents(_ body: (SiteRecents, UserDefaults) throws -> Void) throws {
+  let suite = "sites-\(UUID().uuidString)"
+  let defaults = try #require(UserDefaults(suiteName: suite))
+  defer { defaults.removePersistentDomain(forName: suite) }
+
+  try body(SiteRecents(defaults: defaults, key: "recents"), defaults)
 }
 
 private struct SiteRules: Decodable {
@@ -203,76 +201,79 @@ private let savedBeforeKinds = #"""
   """#
 
 @Test func recentsSavedBeforeKindsListUntilVisorSaysWhatTheyAre() throws {
-  let defaults = try #require(UserDefaults(suiteName: "sites-\(UUID().uuidString)"))
-  let recents = SiteRecents(defaults: defaults, key: "recents")
-  let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
+  try withFreshRecents { recents, defaults in
+    let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
 
-  defaults.set(Data(savedBeforeKinds.utf8), forKey: "recents")
+    defaults.set(Data(savedBeforeKinds.utf8), forKey: "recents")
 
-  // Read, and none known yet, so a failed answer lists all but the other Visors.
-  #expect(recents.load().count == 5)
-  #expect(
-    recents.load().apps.map(\.id) == [
-      "http://api.proj-12.shop.localhost/", "localhost-4400", "https://visor.example.com/",
-    ])
+    // Read, and none known yet, so a failed answer lists all but the other Visors.
+    #expect(recents.load().count == 5)
+    #expect(
+      recents.load().apps.map(\.id) == [
+        "http://api.proj-12.shop.localhost/", "localhost-4400", "https://visor.example.com/",
+      ])
 
-  let shown = recents.classify(with: list).apps.map(\.id)
+    let shown = recents.classify(with: list).apps.map(\.id)
 
-  #expect(shown == ["localhost-4400", "https://visor.example.com/"])
-  #expect(recents.load().apps.map(\.id) == shown)
+    #expect(shown == ["localhost-4400", "https://visor.example.com/"])
+    #expect(recents.load().apps.map(\.id) == shown)
+  }
 }
 
 @Test func anAPIOrAnotherVisorStaysHiddenOnceKnownEvenWhenVisorForgetsIt() throws {
-  let recents = try freshRecents()
-  let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
-  let forgotten = try JSONDecoder().decode(SiteList.self, from: Data(#"{"sites":[]}"#.utf8))
-  let api = try #require(Site.typed("http://api.proj-9.shop.localhost/orders"))
-  let demo = try #require(Site.typed("localhost:3332")).titled("Visor")
+  try withFreshRecents { recents, _ in
+    let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
+    let forgotten = try JSONDecoder().decode(SiteList.self, from: Data(#"{"sites":[]}"#.utf8))
+    let api = try #require(Site.typed("http://api.proj-9.shop.localhost/orders"))
+    let demo = try #require(Site.typed("localhost:3332")).titled("Visor")
 
-  #expect(SiteKind.of(api, in: list) == .api)
-  #expect(SiteKind.of(api, in: nil) == nil)
-  #expect(SiteKind.of(demo, in: nil) == .visor)
+    #expect(SiteKind.of(api, in: list) == .api)
+    #expect(SiteKind.of(api, in: nil) == nil)
+    #expect(SiteKind.of(demo, in: nil) == .visor)
 
-  recents.remember(api, as: SiteKind.of(api, in: list))
-  recents.remember(demo, as: SiteKind.of(demo, in: nil))
-  recents.classify(with: forgotten)
-  recents.remember(api, as: SiteKind.of(api, in: forgotten))
+    recents.remember(api, as: SiteKind.of(api, in: list))
+    recents.remember(demo, as: SiteKind.of(demo, in: nil))
+    recents.classify(with: forgotten)
+    recents.remember(api, as: SiteKind.of(api, in: forgotten))
 
-  #expect(recents.load().apps.isEmpty)
-  #expect(recents.load().map(\.kind) == [.api, .visor])
+    #expect(recents.load().apps.isEmpty)
+    #expect(recents.load().map(\.kind) == [.api, .visor])
+  }
 }
 
 @Test func aSiteOpenedBeforeVisorAnswersListsAndIsKnownOnceItDoes() throws {
-  let recents = try freshRecents()
-  let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
-  let docs = try #require(Site.typed("localhost:4400"))
-  let qa = try #require(Site.typed("qa.example.com"))
+  try withFreshRecents { recents, _ in
+    let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
+    let docs = try #require(Site.typed("localhost:4400"))
+    let qa = try #require(Site.typed("qa.example.com"))
 
-  // Off this computer's network a site can't be one of its APIs, so it's known at once.
-  #expect(SiteKind.of(qa, in: nil) == .app)
-  #expect(SiteKind.of(docs, in: nil) == nil)
+    // Off this computer's network a site can't be one of its APIs, so it's known at once.
+    #expect(SiteKind.of(qa, in: nil) == .app)
+    #expect(SiteKind.of(docs, in: nil) == nil)
 
-  recents.remember(qa, as: SiteKind.of(qa, in: nil))
-  recents.remember(docs, as: SiteKind.of(docs, in: nil))
-  #expect(recents.load().apps == [docs, qa])
+    recents.remember(qa, as: SiteKind.of(qa, in: nil))
+    recents.remember(docs, as: SiteKind.of(docs, in: nil))
+    #expect(recents.load().apps == [docs, qa])
 
-  // A title arriving without an answer keeps what an earlier answer said.
-  recents.classify(with: list)
-  recents.remember(docs.titled("Aperture docs"), as: nil)
+    // A title arriving without an answer keeps what an earlier answer said.
+    recents.classify(with: list)
+    recents.remember(docs.titled("Aperture docs"), as: nil)
 
-  #expect(recents.load().map(\.kind) == [.app, .app])
-  #expect(recents.load().apps.map(\.shownTitle) == ["Aperture docs", "qa.example.com"])
+    #expect(recents.load().map(\.kind) == [.app, .app])
+    #expect(recents.load().apps.map(\.shownTitle) == ["Aperture docs", "qa.example.com"])
+  }
 }
 
 @Test func forgetsOneRecentOrAll() throws {
-  let recents = try freshRecents()
-  let sites = ["a.example.com", "b.example.com"].compactMap(Site.typed)
+  try withFreshRecents { recents, _ in
+    let sites = ["a.example.com", "b.example.com"].compactMap(Site.typed)
 
-  for site in sites { recents.remember(site, as: .app) }
+    for site in sites { recents.remember(site, as: .app) }
 
-  #expect(recents.forget(sites[1].id).apps == [sites[0]])
+    #expect(recents.forget(sites[1].id).apps == [sites[0]])
 
-  recents.forget()
+    recents.forget()
 
-  #expect(recents.load().isEmpty)
+    #expect(recents.load().isEmpty)
+  }
 }

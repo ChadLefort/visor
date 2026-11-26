@@ -82,7 +82,7 @@ struct GitFocusItems: View {
       Button("Compare with working tree", systemImage: "arrow.left.arrow.right") { compare(row) }
     }
 
-    ForEach(row.pills.filter { $0.kind == "branch" || $0.kind == "remote" }, id: \.name) { pill in
+    ForEach(row.pills.filter { $0.kind == .branch || $0.kind == .remote }, id: \.name) { pill in
       let focused = git.filters.focus.contains(pill.name)
 
       Button(focused ? "Unfocus \(pill.name)" : "Focus \(pill.name)", systemImage: "scope") {
@@ -130,9 +130,8 @@ struct GitHistoryRow: View {
     .accessibilityAddTraits(.isButton)
   }
 
-  /// HEAD first, then the checked-out branch, other local branches, tags and remote branches.
   private var pills: [GitPill] {
-    let order = ["head", "branch", "tag", "remote"]
+    let order: [GitPill.Kind] = [.head, .branch, .tag, .remote]
 
     return row.pills.enumerated().sorted { left, right in
       let rank = { (pill: GitPill) in
@@ -180,15 +179,14 @@ struct GitPillView: View {
 
   private var tint: Color {
     switch pill.kind {
-    case "head": Palette.accent
-    case "tag": Palette.yellow
-    case "remote": Palette.dim
-    default: Palette.muted
+    case .head: Palette.accent
+    case .tag: Palette.yellow
+    case .remote: Palette.dim
+    case .branch, .unknown: Palette.muted
     }
   }
 }
 
-/// "+N" marks lines folded into the overflow lane; the node is hollow for a merge.
 struct GitGraphGutter: View {
   let row: GitGraphRow
   let lanes: Int
@@ -219,7 +217,7 @@ struct GitGraphGutter: View {
         context.fill(Path(ellipseIn: node), with: .color(color))
       }
 
-      if row.pills.contains(where: { $0.kind == "head" }) {
+      if row.pills.contains(where: { $0.kind == .head }) {
         context.stroke(Path(ellipseIn: node.insetBy(dx: -3, dy: -3)), with: .color(color), lineWidth: 1.5)
       }
 

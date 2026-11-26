@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, setSystemTime, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readdir, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,7 +13,7 @@ import { AVATAR_KEY, noreplyKey } from './avatar-keys';
 import { createAvatarRows, createMemoryAvatarRows } from './avatar-rows';
 import { createAvatars } from './avatars';
 import noreplies from './noreply.fixtures.json';
-import { gitAt, IDENTITY, makeRepo, removeRepos } from './repo.fixture';
+import { gitAt, makeRepo, removeRepos, setGitIdentity } from './repo.fixture';
 import { gitIn } from './run';
 
 const secret = () => createMemorySecretRows()('git-avatars');
@@ -22,9 +22,7 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 const cleanups: (() => Promise<void>)[] = [];
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
+setGitIdentity();
 
 afterEach(async () => {
   setSystemTime();
@@ -241,11 +239,24 @@ test('lookups from every request together run only a few at a time', async () =>
   const { git, folder } = await setup({ remote: 'https://github.com/aperture/chambers.git' });
   let active = 0;
   let most = 0;
+  let hold = true;
+  const waiting: (() => void)[] = [];
+  const full = Promise.withResolvers<void>();
 
   const github: GithubFetch = async () => {
     active++;
     most = Math.max(most, active);
-    await Bun.sleep(10);
+
+    if (hold) {
+      const gate = Promise.withResolvers<void>();
+
+      waiting.push(gate.resolve);
+
+      if (waiting.length === 3) full.resolve();
+
+      await gate.promise;
+    }
+
     active--;
 
     return Response.json([{ author: null }]);
@@ -266,8 +277,15 @@ test('lookups from every request together run only a few at a time', async () =>
       ),
     ),
   );
-  await avatars.idle();
+  await full.promise;
+  await Promise.resolve();
+  expect(active).toBe(3);
 
+  hold = false;
+
+  for (const release of waiting.splice(0)) release();
+
+  await avatars.idle();
   expect(most).toBe(3);
 });
 
@@ -499,25 +517,4 @@ test('keeps what GitHub said about an email in the database, by its hash, never 
   expect((await restarted.pictures(git, [SIGHTING]))(SIGHTING).avatar).toBe(
     '/api/git/avatar/u5001',
   );
-});
-
-test('keeps rows by hash: written, replaced and read back', async () => {
-  const fixture = await createAuthFixture();
-
-  cleanups.push(fixture.close);
-
-  const rows = createAvatarRows(fixture.store);
-  const checkedAt = new Date('2026-11-22T16:00:00Z');
-
-  expect(await rows.read(['abc'])).toEqual([]);
-  expect(await rows.read([])).toEqual([]);
-
-  await rows.write({ emailHash: 'abc', key: 'u5001', checkedAt });
-  await rows.write({ emailHash: 'def', key: null, checkedAt });
-  await rows.write({ emailHash: 'abc', key: 'u5002', checkedAt });
-
-  expect(await rows.read(['abc', 'def', 'ghi'])).toEqual([
-    { emailHash: 'abc', key: 'u5002', checkedAt },
-    { emailHash: 'def', key: null, checkedAt },
-  ]);
 });

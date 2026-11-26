@@ -28,7 +28,7 @@ Verify every change with `bun run bench --compare` against the baseline.
 
 Agree on scope before starting.
 
-- **Git staging and conflict polish.** Single-hunk staging and end-to-end verification of conflict Continue and "Ask Visor to resolve", only if warranted (Visor is not a full Git client).
+- **Git commit composer and staging polish.** Always show a composer-styled commit box at the bottom of Changes (matching the main composer with Vim motions and focus-ring mode styling like other Vim inputs, no extra Vim badge; a sparkle button + model picker to draft a commit message from the staged diff; and direct Commit alongside Ask Visor to commit; plus manual commit and message generation on iOS). Also single-hunk staging and end-to-end verification of conflict Continue and "Ask Visor to resolve", only if warranted.
 - **"Against a commit" on detached HEAD.** The phone commit picker lists HEAD alongside `main` and upstream because server focus accepts only named refs.
 
 ### Agent VMs: Boxery and DevVM

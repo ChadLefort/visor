@@ -21,6 +21,7 @@ import { settings } from '@/server/database/schema';
 import { writeFileAtomic } from '@/server/files/write-atomic';
 
 import {
+  CONFIG_VERSION,
   type ConfigContents,
   ConfigFileError,
   parseConfig,
@@ -29,13 +30,11 @@ import {
   writeConfigFile,
 } from './config-file';
 import { readLocalFile, writeLocalFile } from './local-file';
+import { CONFIG_FILE, LOCAL_FILE } from './machine-settings';
 import { portableSettings, splitSettings } from './scope';
 import { defaultSettings, readStoredSettings, retiredProjectsFolder } from './settings';
 
 const logger = getLogger(['visor', 'backend', 'settings']);
-
-export const CONFIG = 'config.json';
-export const LOCAL = 'local.json';
 
 export type SettingsPlace = {
   store: Pick<OwnedStore, 'db'>;
@@ -63,9 +62,9 @@ const stampOf = async (root: string) => {
 
   return (
     await Promise.all([
-      read(lstat, join(root, CONFIG)),
-      read(stat, join(root, CONFIG)),
-      read(lstat, join(root, LOCAL)),
+      read(lstat, join(root, CONFIG_FILE)),
+      read(stat, join(root, CONFIG_FILE)),
+      read(lstat, join(root, LOCAL_FILE)),
     ])
   ).join('|');
 };
@@ -110,7 +109,7 @@ const valuesOf = (contents: ConfigContents, text: string, local: Record<string, 
 };
 
 const RowSchema = z.object({
-  version: z.literal(2),
+  version: z.literal(CONFIG_VERSION),
   settings: z.unknown(),
   appearance: z.unknown(),
 });
@@ -147,13 +146,22 @@ const lastGood = (
 ): Values => {
   const settled = isRecord(saved?.settings) ? saved.settings : {};
 
+  const resolvedSettings = (() => {
+    if (!local) return readStoredSettings(settled);
+
+    try {
+      return readStoredSettings({ ...settled, ...local });
+    } catch {
+      return readStoredSettings(settled);
+    }
+  })();
+
   return {
-    settings: readStoredSettings({ ...settled, ...local }),
+    settings: resolvedSettings,
     appearance: parseAppearance(saved?.appearance) ?? DEFAULT_APPEARANCE,
   };
 };
 
-// A file from before local.json was split out: backed up, then its machine's own settings move.
 const splitVersionOne = async (
   { root, config, uid }: SettingsPlace,
   text: string,
@@ -169,7 +177,7 @@ const splitVersionOne = async (
     uid,
     `${JSON.stringify(
       {
-        version: 2,
+        version: CONFIG_VERSION,
         settings: { ...portableSettings(stored), ...(folder ? { projectsFolder: folder } : {}) },
       },
       null,
@@ -181,13 +189,13 @@ const splitVersionOne = async (
 const syncRow = ({ store }: SettingsPlace, values: Values) =>
   store.db.transaction((tx) => {
     const row = rowOf(store);
-    const value = JSON.stringify({ version: 2, ...values });
+    const value = JSON.stringify({ version: CONFIG_VERSION, ...values });
 
     if (row.value === value) return row.revision;
 
     const saved = savedValues(row.value);
 
-    // Only a change to the settings moves the revision; a resized sidebar isn't a conflict.
+    // Only a settings change bumps revision; appearance edits shouldn't cause save conflicts.
     const revision =
       saved && !Bun.deepEquals(saved.settings, values.settings) ? row.revision + 1 : row.revision;
 
@@ -196,13 +204,13 @@ const syncRow = ({ store }: SettingsPlace, values: Values) =>
     return revision;
   });
 
-// Logged once each time the problem changes, by where it is and what, never with the file's text.
 const report = (
   config: string,
   previous: ConfigFileError | undefined,
   problem: ConfigFileError,
 ) => {
   if (
+    previous?.file === problem.file &&
     previous?.message === problem.message &&
     previous.line === problem.line &&
     previous.column === problem.column
@@ -231,8 +239,7 @@ const readFiles = async (place: SettingsPlace, previous: Loaded | undefined): Pr
 
     const file = await readConfigFile(config, uid);
 
-    // Gone for a moment while it's moved and stowed, so the last values stay until it's back. Only
-    // a new profile, with none yet, starts from an empty one.
+    // A missing file on an existing profile may be mid-stow; keep last good values instead of resetting.
     if (!file && saved)
       throw new ConfigFileError("It's missing. Visor keeps the last settings until it's back.");
 

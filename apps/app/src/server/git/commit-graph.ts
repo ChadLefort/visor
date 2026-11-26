@@ -9,9 +9,6 @@ const logger = getLogger(['visor', 'git', 'commit-graph']);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const WRITE_TIMEOUT_MS = 30 * 60 * 1000;
 
-const started = new Map<string, number>();
-let writing: Promise<void> | undefined;
-
 const exists = (path: string) =>
   access(path).then(
     () => true,
@@ -33,30 +30,42 @@ const write = async (git: Git, repository: string) => {
     logger.debug('No commit-graph for {repository}: {error}', { repository, error: result.stderr });
 };
 
-export const commitGraphSettled = () => writing ?? Promise.resolve();
+export const createCommitGraph = () => {
+  const started = new Map<string, number>();
+  let writing: Promise<void> | undefined;
 
-/** Starts a commit-graph write, which Git reads history from far faster: once a day per repository. */
-export const startCommitGraph = async (git: Git, now = Date.now()) => {
-  if (writing) return undefined;
+  const start = async (git: Git, now = Date.now()) => {
+    if (writing) return undefined;
 
-  const [repository, single, chain] = await Promise.all([
-    gitPath(git, '.'),
-    gitPath(git, 'objects/info/commit-graph'),
-    gitPath(git, 'objects/info/commit-graphs/commit-graph-chain'),
-  ]);
+    const [repository, single, chain] = await Promise.all([
+      gitPath(git, '.'),
+      gitPath(git, 'objects/info/commit-graph'),
+      gitPath(git, 'objects/info/commit-graphs/commit-graph-chain'),
+    ]);
 
-  const present = (await exists(single)) || (await exists(chain));
+    const present = (await exists(single)) || (await exists(chain));
 
-  // Nothing may wait between this check and taking the slot, or two starts could both write.
-  if (writing || present || now - (started.get(repository) ?? -Infinity) < DAY_MS) return undefined;
+    // Re-check synchronously after awaits so two concurrent starts can't both take the slot.
+    if (writing || present || now - (started.get(repository) ?? -Infinity) < DAY_MS)
+      return undefined;
 
-  started.set(repository, now);
+    started.set(repository, now);
 
-  const done = write(git, repository).finally(() => {
-    writing = undefined;
-  });
+    const done = write(git, repository).finally(() => {
+      writing = undefined;
+    });
 
-  writing = done;
+    writing = done;
 
-  return done;
+    return done;
+  };
+
+  return { start, settled: () => writing ?? Promise.resolve() };
 };
+
+export type CommitGraph = ReturnType<typeof createCommitGraph>;
+
+export const defaultCommitGraph = createCommitGraph();
+
+export const startCommitGraph = defaultCommitGraph.start;
+export const commitGraphSettled = defaultCommitGraph.settled;

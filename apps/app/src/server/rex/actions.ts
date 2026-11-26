@@ -10,8 +10,17 @@ import { balanced, focusedOf, placeOf, ViewSchema, windowOf } from './view';
 
 const logger = getLogger(['visor', 'rex']);
 
-const ProcessSchema = z.object({
-  foreground: z.optional(z.nullable(z.object({ cwd: z.optional(z.string()) }))),
+export const ProcessSchema = z.object({
+  foreground: z.optional(
+    z.nullable(
+      z.object({
+        cwd: z.optional(z.string()),
+        script: z.optional(z.string()),
+        argv0: z.optional(z.string()),
+        name: z.optional(z.string()),
+      }),
+    ),
+  ),
 });
 
 // Rex lists the new blocks, but an answer without them still made them, so it isn't a failure.
@@ -90,8 +99,15 @@ const newWindow = async (context: Context, layout: object) => {
   return block_ids?.[0];
 };
 
-// A new tab with a shell that starts the agent, so the shell is still there when the agent ends.
-const newAgentTab = async (context: Context, block: string | undefined, launch: AgentLaunch) => {
+// Start the agent inside a shell so the shell remains after the agent exits.
+export const newAgent = async (
+  control: RexControl,
+  session: string,
+  block: string | undefined,
+  launch: AgentLaunch,
+) => {
+  const context = { control, session };
+
   const opened = await newWindow(
     context,
     launch.folder ? shell(launch.folder) : await shellBeside(context, block),
@@ -146,7 +162,7 @@ const balance = async (context: Context, block: string | undefined) => {
   return focus(context.session, block);
 };
 
-// Rex moves through panes and tabs from its own focus, so the phone's pane takes it first.
+// Rex cycles relative to its own focus, so focus the phone's pane first.
 const cycle = async (context: Context, method: string, block?: string) => {
   if (block) await onBlock(context, 'session.focus_block', block);
 
@@ -168,7 +184,6 @@ const goToTab = async (context: Context, index: number) => {
   return focusedNow(context);
 };
 
-// The owner's own config actions, which run on the Rex server for whichever client asks.
 const configAction = async (
   context: Context,
   block: string | undefined,
@@ -186,7 +201,6 @@ const configAction = async (
     PerformedSchema,
   );
 
-  // A new session asks its client to show it, which here means the phone goes there.
   const selected = (client_actions ?? []).find((queued) => queued.action === 'session.select');
   const target = (selected?.args as { session_id?: unknown } | undefined)?.session_id;
 
@@ -213,7 +227,6 @@ const moveBeside = (context: Context, block: string, anchor: string, beside: Bes
     AnySchema,
   );
 
-/** Runs an undo after a failed step, which can only say it failed too: the step's error is the one told. */
 const undo = async (what: string, step: () => Promise<unknown>) => {
   await step().catch((error: unknown) => {
     logger.warn('A Rex pane move failed, and so did undoing it ({what}): {code}', {
@@ -223,11 +236,7 @@ const undo = async (what: string, step: () => Promise<unknown>) => {
   });
 };
 
-/**
- * A pane in a split becomes a tab of its own. Rex has no server call for it (Rex.app's own action
- * isn't on a headless server), so a stand-in shell holds a new tab while the pane moves in beside
- * it, then closes. A failed step undoes the ones before it.
- */
+// Headless Rex has no break-out RPC, so open a temporary tab with a stand-in shell, move the pane beside it, then close the stand-in.
 const breakOut = async (context: Context, block: string) => {
   const from = windowOf(await view(context), block);
   const place = from ? placeOf(from, block) : undefined;
@@ -278,14 +287,18 @@ const breakOut = async (context: Context, block: string) => {
   return focus(context.session, block);
 };
 
-type ActionOf<N extends RexActionName> = Extract<RexAction, { action: N }>;
+export type StandardRexAction = Exclude<RexAction, { action: 'new-agent' }>;
 
-type Entry<N extends RexActionName> = {
+type StandardRexActionName = Exclude<RexActionName, 'new-agent'>;
+
+type ActionOf<N extends StandardRexActionName> = Extract<StandardRexAction, { action: N }>;
+
+type Entry<N extends StandardRexActionName> = {
   keys?: KeyMatch;
-  run: (context: Context, action: ActionOf<N>, launch?: AgentLaunch) => Promise<RexActionResult>;
+  run: (context: Context, action: ActionOf<N>) => Promise<RexActionResult>;
 };
 
-export const REX_ACTIONS: { [N in RexActionName]: Entry<N> } = {
+export const REX_ACTIONS: { [N in StandardRexActionName]: Entry<N> } = {
   'split-right': {
     keys: { action: 'pane.split', args: { direction: 'right' } },
     run: (context, { block }) => split(context, block, 'horizontal'),
@@ -343,7 +356,7 @@ export const REX_ACTIONS: { [N in RexActionName]: Entry<N> } = {
     keys: { action: 'session_new_numbered' },
     run: (context, { block }) => configAction(context, block, 'session_new_numbered'),
   },
-  // A popup's keys are the owner's per name, so they're read from the keymap by name instead.
+  // Popup keys are per-name in Rex's keymap, so keys.ts reads them by popup name instead.
   popup: { run: (context, { block, name }) => configAction(context, block, 'popup', { name }) },
   'close-session': {
     run: async ({ control, session }) => {
@@ -393,22 +406,12 @@ export const REX_ACTIONS: { [N in RexActionName]: Entry<N> } = {
     },
   },
   'break-out': { run: (context, { block }) => breakOut(context, block) },
-  'new-agent': {
-    run: (context, { block }, launch) =>
-      launch ? newAgentTab(context, block, launch) : Promise.resolve(focus(context.session, block)),
-  },
 };
 
-const run = <N extends RexActionName>(
-  context: Context,
-  action: ActionOf<N>,
-  launch?: AgentLaunch,
-) => (REX_ACTIONS[action.action] as Entry<N>).run(context, action, launch);
+const run = <N extends StandardRexActionName>(context: Context, action: ActionOf<N>) =>
+  (REX_ACTIONS[action.action] as Entry<N>).run(context, action);
 
-/**
- * A new session with one window holding a shell, which starts the agent when there's one. Rex
- * doesn't attach the connection that creates a session, and a view needs it attached.
- */
+// Rex doesn't attach the creating connection automatically, and session.view requires attachment.
 export const createSession = async (control: RexControl, launch?: AgentLaunch) => {
   const { session_id, initial_windows } = await control.call(
     'session.create',
@@ -427,10 +430,5 @@ export const createSession = async (control: RexControl, launch?: AgentLaunch) =
   return shown;
 };
 
-/** Does what one of the owner's Rex keys does, on the phone's pane, and says which pane to show. */
-export const runAction = (
-  control: RexControl,
-  session: string,
-  action: RexAction,
-  launch?: AgentLaunch,
-) => run({ control, session }, action, launch);
+export const runAction = (control: RexControl, session: string, action: StandardRexAction) =>
+  run({ control, session }, action);

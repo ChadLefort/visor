@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -6,12 +6,10 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { commitGraphSettled, startCommitGraph } from './commit-graph';
 import { readGraph } from './graph';
-import { IDENTITY, makeRepo, removeRepos } from './repo.fixture';
+import { makeRepo, removeRepos, setGitIdentity } from './repo.fixture';
 import { gitIn } from './run';
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
+setGitIdentity();
 
 // The graph's own reads start writes in the background, which a test here must not run into.
 beforeEach(commitGraphSettled);

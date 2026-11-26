@@ -3,7 +3,7 @@ title: 'Bot: crons, memory and scripts'
 description: Schedule crons, run the heartbeat, give general chats memory and run your own scripts.
 ---
 
-Bot includes tabs for crons, persona, and connectors, covering Discord, Google, Home Assistant, Homepage, and Vaultwarden.
+Bot includes tabs for Crons, Heartbeat, Persona, Voice, and Connectors, covering Discord, Google, Home Assistant, Immich, Beszel, Homepage, and Vaultwarden.
 
 ## Schedule a cron
 
@@ -59,11 +59,11 @@ Project chats and tickets never load personal memory or Home Assistant tools, re
 
 Place executable scripts at the top level of `~/.config/visor/scripts`. Tests are ignored; keep helpers and tests in a subfolder like `lib`:
 
-| Extension    | Runner  |
-| ------------ | ------- |
-| `.ts`, `.js` | Bun     |
-| `.sh`        | bash    |
-| `.py`        | python3 |
+| Extension            | Runner  |
+| -------------------- | ------- |
+| `.ts`, `.js`, `.mjs` | Bun     |
+| `.sh`                | bash    |
+| `.py`                | python3 |
 
 Scripts run in that folder with a 5-minute timeout, configurable up to one hour on crons, and receive `~/.config/visor/scripts/.env`, `HASS_URL`, `HASS_TOKEN`, and a 1-hour `GOOGLE_WORKSPACE_CLI_TOKEN`.
 

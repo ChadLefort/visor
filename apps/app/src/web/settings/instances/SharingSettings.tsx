@@ -1,3 +1,4 @@
+import { isLoopbackHost } from '@visor/shared/network';
 import {
   hostnameOf,
   LOCAL_SUFFIX,
@@ -17,6 +18,7 @@ import { Label, Switch, Text, TextField } from 'react-aria-components';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { AddPhoneDialog } from './AddPhoneDialog';
+import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { SharedBones } from './LinkSkeleton';
 import { type NameStatus, useNetworkName } from './network-name';
 import { useSetOwnAddress, useSetSharing, useSharing, useTrustOnThisMac } from './sharing-hooks';
@@ -263,9 +265,7 @@ const Shared: FC<{ view: SharingView }> = ({ view }) => (
   </>
 );
 
-const onThisMachine = () =>
-  typeof location !== 'undefined' &&
-  (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+const onThisMachine = () => typeof location !== 'undefined' && isLoopbackHost(location.hostname);
 
 const failed = (enabled: boolean) => ({
   onError: (error: unknown) =>
@@ -291,13 +291,15 @@ const TrustNotice: FC = () => {
 
 const useSharedShape = (view: SharingView | undefined) => {
   const shared = Boolean(view?.available && view.enabled);
-  const wasShared = useRememberedCount('sharing:shared', 0) > 0;
-  const hadPhones = useRememberedCount('sharing:phones', 0) > 0;
+  const wasShared = useRememberedCount(INSTANCE_COUNT_KEYS.sharingShared, 0) > 0;
+  const hadPhones = useRememberedCount(INSTANCE_COUNT_KEYS.sharingPhones, 0) > 0;
 
   useRememberCounts(
     view && {
-      'sharing:shared': Number(shared),
-      'sharing:phones': Number(view.certificate === 'visor' && view.state === 'advertising'),
+      [INSTANCE_COUNT_KEYS.sharingShared]: Number(shared),
+      [INSTANCE_COUNT_KEYS.sharingPhones]: Number(
+        view.certificate === 'visor' && view.state === 'advertising',
+      ),
     },
   );
 

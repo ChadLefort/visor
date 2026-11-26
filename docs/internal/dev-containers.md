@@ -25,12 +25,18 @@ Visor invokes `visor managed`, which runs the first provider claiming the repo o
 
 ## Agent commands
 
-The workflow guard checks the raw bash command and stage, then the bash hook routes execution by saved runtime. Container commands pass JSON on stdin to `<cli> managed exec`:
+The workflow guard checks the raw bash command and stage, then the bash hook routes execution by saved runtime. Container commands pass JSON on stdin to `<cli> managed exec`, preferring `bash -lc` when available and falling back to `sh -lc`:
 
 ```json
 {
   "workspace": "/path/to/worktree",
-  "argv": ["sh", "-lc", "bun test src/example.test.ts"],
+  "argv": [
+    "sh",
+    "-c",
+    "if command -v bash >/dev/null 2>&1; then exec bash -lc \"$1\"; else exec sh -lc \"$1\"; fi",
+    "pi",
+    "bun test src/example.test.ts"
+  ],
   "cwd": "."
 }
 ```

@@ -58,8 +58,8 @@ Visor invokes these subcommands with stable arguments and JSON shapes:
 
 - `visor capabilities` (see [above](#capabilities))
 - `visor managed <command>` for worktree prep and dev servers via the provider claiming `sourceRepo` or `workspace` ([managed contract](managed-protocol.md)). Agents may run `visor managed restart` on their own host workspace ([managed service recovery](managed-protocol.md#managed-service-recovery)).
-- `visor --ai-usage-json` for sanitized provider account limits ([usage protocol v2](../../apps/cli/USAGE-PROTOCOL.md))
-- `visor durable <start|status|stop|share|unshare>` for backend control, and `visor durable appearance [--theme ID]` for JSON appearance output
+- `visor --ai-usage-json` for sanitized provider account limits ([usage protocol v4](../../apps/cli/USAGE-PROTOCOL.md))
+- `visor durable <start|status|stop|share|unshare|instances|usage>` for backend control and JSON output, and `visor durable appearance [--theme ID]` for JSON appearance output
 - `visor deploy-json` for Deploy tab planning and dispatch when `deployJson` is defined (schemas in `packages/shared/src/deploy.ts`)
 
 Workflow agents cannot deploy. `visorDeploys` (`apps/app/src/server/workflow/command-analysis.ts`) blocks `deploy` or `deploy-json` as the first argument after:

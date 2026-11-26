@@ -15,7 +15,7 @@ Visor exposes its tools over MCP for Antigravity and external MCP clients at `/a
 
 - File, shell, and search tools that external agents already provide
 - Workflow-specific tools (stages, checklists, artifacts, runs, and subagents whose reports would wake a chat later)
-- Hidden tools
+- Model-only tools (`generate_image`) and hidden tools
 
 New catalog tools expose automatically unless added to those exclusion lists. Descriptions and schemas come from Pi Durable, with hints defaulting to worst-case unless `HINTS` or catalog `readOnly` overrides them.
 
@@ -23,7 +23,7 @@ New catalog tools expose automatically unless added to those exclusion lists. De
 
 ## Which chat a call runs in
 
-`createMcpChats` (`chats.ts`) resolves every call to an owner chat so browser, device, vault, image, voice note, `start_chat`, and `planning_context` tools have tabs, files, and records:
+`createMcpChats` (`chats.ts`) resolves every call to an owner chat so browser, device, vault, voice note, `start_chat`, and `planning_context` tools have tabs, files, and records:
 
 - `/api/mcp/chats/<id>` targets that specific chat (used per Antigravity session).
 - `/api/mcp` routes to a dedicated visible chat per client titled with the client's handshake name (key `mcp-<name>`, falling back to `User-Agent`). Because 2025 clients send their name only in `initialize`, Visor returns an `Mcp-Session-Id` (`clients.ts`) that subsequent requests repeat.

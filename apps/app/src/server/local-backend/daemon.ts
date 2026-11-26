@@ -19,6 +19,103 @@ if (environmentReady) process.argv.splice(2, 1);
 
 const logger = getLogger(['visor', 'backend']);
 
+type DaemonOptions = Exclude<ReturnType<typeof parseDaemonArguments>, { help: true }>;
+
+// Loaded only once the environment is the owner's: the first process just reads it and replaces
+// itself, so loading the backend there would only load it twice.
+const loadDaemonModules = async () => {
+  const [
+    { sharedProfilePaths },
+    { prepareSharedProfile },
+    { startDesktopApplication },
+    { keepBackendLogRotated },
+    { builtFrom },
+    { backUpAtStart },
+    { isSharedProfile },
+    { homeDirectory },
+    { hostPlatform },
+  ] = await Promise.all([
+    import('@/server/database/profile-paths'),
+    import('../auth/profiles/shared-profile'),
+    import('./application'),
+    import('./log-file'),
+    import('@/server/runtime/build-version'),
+    import('@/server/backups/startup'),
+    import('@/server/backups/place'),
+    import('@/server/runtime/home'),
+    import('@visor/shared/profile-files.node'),
+  ]);
+
+  markStartup('daemon code');
+
+  return {
+    sharedProfilePaths,
+    prepareSharedProfile,
+    startDesktopApplication,
+    keepBackendLogRotated,
+    builtFrom,
+    backUpAtStart,
+    isSharedProfile,
+    homeDirectory,
+    hostPlatform,
+  };
+};
+
+const startLoadedDaemon = async (
+  options: DaemonOptions,
+  loaded: (entry: DesktopServerEntry) => void,
+) => {
+  const {
+    sharedProfilePaths,
+    prepareSharedProfile,
+    startDesktopApplication,
+    keepBackendLogRotated,
+    builtFrom,
+    backUpAtStart,
+    isSharedProfile,
+    homeDirectory,
+    hostPlatform,
+  } = await loadDaemonModules();
+
+  const home = homeDirectory();
+  const profilePath = options.root ?? sharedProfilePaths(home).root;
+  const resourcesPath = options.resourcesPath ?? defaultBackendResources();
+  const build = await builtFrom(resourcesPath);
+
+  // Backups and restores happen here, before anything has the profile open.
+  if (isSharedProfile(profilePath, home))
+    await backUpAtStart({ home, platform: hostPlatform(), now: () => new Date(), build });
+
+  keepBackendLogRotated(profilePath);
+  noteStartupBuild(build);
+
+  const application = await startDesktopApplication(
+    { resourcesPath, profilePath },
+    {
+      prepareProfile: ({ profilePath, onCompromised }) =>
+        prepareSharedProfile({ root: profilePath, port: options.port, onCompromised }),
+      loadServer: async (path) => {
+        const entry = await import(path);
+
+        entry.enableRuntimeRestart();
+        loaded(entry);
+
+        return entry;
+      },
+      listen: (listenOptions) => Bun.serve(listenOptions),
+    },
+  );
+
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+    process.on(signal, () => {
+      void application.close().catch(() => {
+        logger.error('Visor backend could not drain; ownership retained.');
+        process.exitCode = 1;
+      });
+    });
+  }
+};
+
 const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEntry) => void) => {
   if (args.length === 1 && args[0] === '--help') {
     console.log(
@@ -47,69 +144,7 @@ const runBackendDaemon = async (args: string[], loaded: (entry: DesktopServerEnt
     ]);
   }
 
-  // Loaded only once the environment is the owner's: the first process just reads it and replaces
-  // itself, so loading the backend there would only load it twice.
-  const [
-    { sharedProfilePaths },
-    { prepareSharedProfile },
-    { startDesktopApplication },
-    { keepBackendLogRotated },
-    { builtFrom },
-    { backUpAtStart },
-    { isSharedProfile },
-    { homeDirectory },
-    { hostPlatform },
-  ] = await Promise.all([
-    import('@/server/database/profile-paths'),
-    import('../auth/profiles/shared-profile'),
-    import('./application'),
-    import('./log-file'),
-    import('@/server/runtime/build-version'),
-    import('@/server/backups/startup'),
-    import('@/server/backups/place'),
-    import('@/server/runtime/home'),
-    import('@visor/shared/profile-files.node'),
-  ]);
-
-  markStartup('daemon code');
-
-  const home = homeDirectory();
-  const profilePath = options.root ?? sharedProfilePaths(home).root;
-  const resourcesPath = options.resourcesPath ?? defaultBackendResources();
-  const build = await builtFrom(resourcesPath);
-
-  // Backups and restores happen here, before anything has the profile open.
-  if (isSharedProfile(profilePath, home))
-    await backUpAtStart({ home, platform: hostPlatform(), now: () => new Date(), build });
-
-  keepBackendLogRotated(profilePath);
-  noteStartupBuild(build);
-
-  const application = await startDesktopApplication(
-    { resourcesPath, profilePath },
-    {
-      prepareProfile: ({ profilePath, onCompromised }) =>
-        prepareSharedProfile({ root: profilePath, port: options.port, onCompromised }),
-      loadServer: async (path) => {
-        const entry = await import(path);
-
-        entry.enableRuntimeRestart();
-        loaded(entry);
-
-        return entry;
-      },
-      listen: (options) => Bun.serve(options),
-    },
-  );
-
-  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
-    process.on(signal, () => {
-      void application.close().catch(() => {
-        logger.error('Visor backend could not drain; ownership retained.');
-        process.exitCode = 1;
-      });
-    });
-  }
+  await startLoadedDaemon(options, loaded);
 };
 
 export const startBackendDaemon = async (args: string[]) => {

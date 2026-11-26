@@ -42,7 +42,7 @@ Stopping or restarting the backend from the app, or signing out of the Mac app's
 
 Settings, macOS permissions appears in the desktop app when viewing this Mac's own instance. Each row describes a permission and links to its System Settings pane.
 
-App Management and Full Disk Access include **Show Visor in Finder** so you can add Visor with **+** or drag it into System Settings. Visor never modifies macOS's permission database. **Allow notifications** requests notification access (or opens Notifications settings if denied), and **Request access** under Local Network triggers a brief browse so macOS can prompt.
+App Management, Full Disk Access and Accessibility include **Show Visor in Finder** so you can add Visor with **+** or drag it into System Settings. Visor never modifies macOS's permission database. **Allow notifications** requests notification access (or opens Notifications settings if denied), and **Request access** under Local Network triggers a brief browse so macOS can prompt.
 
 ### Local Network
 
@@ -54,7 +54,7 @@ If you denied Local Network access, linked instances show as away and LAN servic
 
 ### What the checks can confirm
 
-Only Notifications reports its status directly. Opening the section, returning to Visor or clicking **Check again** runs probes and shows **Confirmed** only when a test passes:
+Notifications and **Accessibility** (via `AXIsProcessTrusted()`) report their status directly. For the other permissions, opening the section, returning to Visor or clicking **Check again** runs probes and shows **Confirmed** only when a test passes:
 
 | Permission       | Check                                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

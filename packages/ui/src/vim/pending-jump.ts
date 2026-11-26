@@ -1,24 +1,25 @@
-// A Space w key for an area that wasn't showing, which lands there once the area shows.
 let pendingJump: string | undefined;
+let cancel: AbortController | undefined;
 
-/**
- * Lands on the area this jump goes to once it shows, for a key that first had to open it. The
- * next key drops it, so an area that never shows can't take focus later.
- */
 export const jumpOnceShown = (jump: string) => {
+  cancel?.abort();
+  cancel = new AbortController();
   pendingJump = jump;
 
   addEventListener('keydown', () => pendingJump === jump && (pendingJump = undefined), {
     capture: true,
     once: true,
+    signal: cancel.signal,
   });
 };
 
-/** Whether this jump was waiting for its area to show, which it now has. */
 export const takePendingJump = (jump: string) => {
   const waiting = pendingJump === jump;
 
-  if (waiting) pendingJump = undefined;
+  if (waiting) {
+    pendingJump = undefined;
+    cancel?.abort();
+  }
 
   return waiting;
 };

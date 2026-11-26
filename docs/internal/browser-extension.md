@@ -13,8 +13,8 @@ bun run extension:build
 ```
 
 - Output goes to `apps/browser-extension/dist`. Load it unpacked or reload after rebuilding; see the [user guide](https://visor.chadlefort.com/docs/connect/browser-extension/) for desktop and backend pairing requirements.
-- The build targets Bun's browser runtime with the React Compiler and fails on compiler diagnostics. Unreferenced emitted files are dropped.
-- Popup styles come from `base.css`, `tokens.css`, and `components.css`, not the app stylesheet. Toolbar PNGs in `assets/` come from the app's vector mark.
+- The build targets Bun's browser runtime with the React Compiler and fails on compiler diagnostics.
+- Popup styles come from `base.css`, `tokens.css`, and `components.css`, not the app stylesheet. `apps/browser-extension/build.ts` renders `icon-{16,32,48,128}.png` directly into `dist/` via `sentinelIconPng` from `@visor/brand/image.node`.
 
 ## Source layout
 

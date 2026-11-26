@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises';
 
 import type { GitPill, GitRef, GitRefsPage } from '@visor/shared/git';
 
-import type { Git } from './run';
+import { type Git, READ_TIMEOUT_MS } from './run';
 
 const KINDS = [
   ['refs/heads/', 'branch'],
@@ -23,13 +23,15 @@ export type RefEntry = {
 };
 
 export type RefMap = {
-  /** Changes whenever any ref or HEAD moves, so cached answers keyed by it stay true. */
   fingerprint: string;
   head: string | null;
   refs: RefEntry[];
 };
 
-// Visor's own refs, like refs/visor/deleted, and the stash stay out: only these three namespaces.
+export const checkedOutElsewhere = (worktree: string | undefined) =>
+  worktree ? `It's checked out in ${worktree}.` : undefined;
+
+// Limit to these three namespaces so refs/visor/deleted and refs/stash stay excluded.
 const FORMAT =
   '%(objectname)%00%(*objectname)%00%(refname)%00%(symref)%00%(creatordate:unix)%00%(HEAD)%00%(worktreepath)';
 
@@ -39,7 +41,7 @@ const sameFolder = async (a: string, b: string) =>
 export const readRefs = async (git: Git): Promise<RefMap> => {
   const [listed, head] = await Promise.all([
     git.read(['for-each-ref', `--format=${FORMAT}`, 'refs/heads', 'refs/remotes', 'refs/tags']),
-    git.run(['rev-parse', '--verify', '--quiet', 'HEAD'], { timeout: 15_000 }),
+    git.run(['rev-parse', '--verify', '--quiet', 'HEAD'], { timeout: READ_TIMEOUT_MS }),
   ]);
 
   const headId = head.ok ? head.stdout.trim() : null;
@@ -69,12 +71,6 @@ export const readRefs = async (git: Git): Promise<RefMap> => {
   return { fingerprint, head: headId, refs };
 };
 
-const PILL_KINDS: Record<Kind, GitPill['kind']> = {
-  branch: 'branch',
-  remote: 'remote',
-  tag: 'tag',
-};
-
 export const pillsByCommit = ({ head, refs }: RefMap) => {
   const pills = new Map<string, GitPill[]>();
 
@@ -87,7 +83,7 @@ export const pillsByCommit = ({ head, refs }: RefMap) => {
     for (const ref of refs)
       if (ref.kind === kind)
         add(ref.target, {
-          kind: PILL_KINDS[kind],
+          kind,
           name: ref.name,
           ...(ref.current ? { current: true } : {}),
         });
@@ -97,7 +93,6 @@ export const pillsByCommit = ({ head, refs }: RefMap) => {
 
 const REFS_PAGE = 100;
 
-// "ahead 1, behind 2", either part left out when it's none, or "gone" for an upstream deleted.
 const parseTrack = (track: string) => ({
   ahead: Number(/ahead (\d+)/.exec(track)?.[1] ?? 0),
   behind: Number(/behind (\d+)/.exec(track)?.[1] ?? 0),

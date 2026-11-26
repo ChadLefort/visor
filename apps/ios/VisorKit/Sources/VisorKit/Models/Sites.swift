@@ -3,9 +3,7 @@ import Foundation
 public struct Site: Codable, Sendable, Hashable, Identifiable {
   public let id: String
   public let title: String
-  /// Nil once it stopped.
   public let address: URL?
-  /// Its address on Visor's computer, like `http://localhost:5173`, which the phone shows but can't reach.
   public let localUrl: String
   public let running: Bool
   public let icon: String?
@@ -32,11 +30,9 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
 
   public var name: String { owner?.service ?? title }
 
-  /// The query item a mirrored site's address signs a device in with, once; `TICKET` in
-  /// apps/app/src/server/sites/mirror.ts.
-  static let ticket = "visor-site-ticket"
+  /// `SITE_TICKET_PARAM` in packages/shared/src/sites.ts.
+  static var ticket: String { Contract.shared.siteTicketParam }
 
-  /// Never carries a sign-in ticket.
   public func shareable(_ page: URL) -> URL {
     var clean = page
 
@@ -59,7 +55,6 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
       id: id, title: title, address: address, localUrl: localUrl, running: running, icon: icon, owner: owner)
   }
 
-  /// An address the owner typed or pasted, opened as it is. One without a scheme is taken as https.
   public static func typed(_ text: String) -> Site? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     let written = trimmed.contains("://") ? trimmed : "https://" + trimmed
@@ -76,20 +71,14 @@ public struct Site: Codable, Sendable, Hashable, Identifiable {
 }
 
 extension Site {
-  /// The id Visor gives the site at `address`: its proxy name, or `localhost-<port>` for one on a
-  /// port, `siteId` in packages/shared/src/sites.ts.
   public static func id(of address: String) -> String? {
     guard let url = URL(string: address), let host = url.host()?.lowercased() else { return nil }
 
     return loopback.contains(host) ? "localhost-\(url.port ?? (url.scheme == "https" ? 443 : 80))" : host
   }
 
-  /// Whether its page looks like another Visor's, an agent's demo say: titled Visor at a local or
-  /// private network address, `isVisorPage` in packages/shared/src/sites.ts.
   public var isVisor: Bool { title == Contract.shared.visorTitle && isLocal }
 
-  // On this computer or its network: loopback, a `.localhost` or `.local` name, or a private IPv4
-  // address written out in full, `isLocalHost` in packages/shared/src/sites.ts.
   fileprivate var isLocal: Bool {
     guard let host = URL(string: localUrl)?.host()?.lowercased() else { return false }
 
@@ -126,8 +115,6 @@ extension Site {
       id: id, title: title, address: address, localUrl: localUrl, running: running, icon: icon, owner: owner)
   }
 
-  /// Where the phone opens `url` when it's on one of these sites, at its own or Visor's address,
-  /// with the site's current ticket. Nil for anything else.
   public static func listed(_ url: URL, in sites: [Site]) -> (site: Site, address: URL)? {
     for site in sites where site.running {
       guard let address = site.address else { continue }
@@ -140,7 +127,7 @@ extension Site {
     return nil
   }
 
-  private static let loopback: Set<String> = ["localhost", "127.0.0.1", "::1", "[::1]"]
+  private static let loopback = Set(Contract.shared.loopbackHosts)
 
   // A typed address may leave out its scheme and so its port, and loopback has several names.
   private static func sameServer(_ one: URL, _ other: URL) -> Bool {
@@ -157,11 +144,9 @@ extension Site {
 }
 
 extension URL {
-  /// The host and any port, as a site's address reads without its scheme.
   public var hostAndPort: String { (host() ?? "") + (port.map { ":\($0)" } ?? "") }
 
-  /// This address at another one's page: its path, query and fragment, with this one's query first;
-  /// this one's query replaces the page's, so a fresh ticket replaces an older one.
+  /// Keeps this URL's query items first so a fresh ticket replaces an older one on `url`.
   public func page(of url: URL) -> URL {
     guard
       var parts = URLComponents(url: self, resolvingAgainstBaseURL: false),
@@ -180,14 +165,11 @@ extension URL {
   }
 }
 
-/// What Visor answers for its sites, `SitesSchema` in `packages/shared/src/sites.ts`.
 public struct SiteList: Decodable, Sendable {
   public let sites: [Site]
-  /// The ids of the servers Visor knows as APIs, which no list shows. Empty from a Visor too old to
-  /// send them.
+  /// Empty from a Visor too old to send `apis`.
   public let apis: Set<String>
-  /// Each running server's mirror origin by its local ones, like `http://localhost:3000`, for a page's
-  /// calls to another of them. Empty from a Visor too old to send it.
+  /// Empty from a Visor too old to send `origins`.
   public let origins: [String: String]
 
   enum CodingKeys: String, CodingKey { case sites, apis, origins }
@@ -215,7 +197,6 @@ extension VisorClient {
   }
 }
 
-/// What Visor knew a site the phone opened to be: a site to open again, an API, or another Visor.
 public enum SiteKind: String, Codable, Sendable {
   case app, api, visor
 
@@ -230,7 +211,6 @@ public enum SiteKind: String, Codable, Sendable {
   }
 }
 
-/// A site this iPhone opened, with what Visor knew it to be; no kind until an answer said.
 public struct RecentSite: Codable, Sendable, Hashable, Identifiable {
   public let site: Site
   public let kind: SiteKind?
@@ -265,11 +245,9 @@ public struct RecentSite: Codable, Sendable, Hashable, Identifiable {
 }
 
 extension [RecentSite] {
-  /// Never an API or another Visor; one not known yet lists unless its page is another Visor's.
   public var apps: [Site] { filter { $0.kind == .app || ($0.kind == nil && !$0.site.isVisor) }.map(\.site) }
 }
 
-/// The sites this iPhone opened lately, newest first, each as it was last seen.
 public struct SiteRecents {
   static let limit = 20
 
@@ -281,12 +259,11 @@ public struct SiteRecents {
     self.key = key
   }
 
-  // A list this build can't read starts again empty; the next site opened saves over it.
+  // Unreadable stored data resets to empty on the next save.
   public func load() -> [RecentSite] {
     defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([RecentSite].self, from: $0) } ?? []
   }
 
-  /// Puts `site` first as `kind`, which may be nil before Visor answers.
   @discardableResult
   public func remember(_ site: Site, as kind: SiteKind?) -> [RecentSite] {
     let saved = load()
@@ -295,7 +272,6 @@ public struct SiteRecents {
     return save([RecentSite(site: site, kind: known)] + saved.filter { $0.id != site.id })
   }
 
-  /// Gives each site the kind `list` says, so the ones it knows as APIs or other Visors go for good.
   @discardableResult
   public func classify(with list: SiteList) -> [RecentSite] {
     save(load().map { RecentSite(site: $0.site, kind: $0.known(as: SiteKind.of($0.site, in: list))) })
@@ -309,7 +285,6 @@ public struct SiteRecents {
   private func save(_ sites: [RecentSite]) -> [RecentSite] {
     let kept = Array(sites.prefix(Self.limit))
 
-    // Strings, URLs and flags always encode.
     if let data = try? JSONEncoder().encode(kept) { defaults.set(data, forKey: key) }
 
     return kept

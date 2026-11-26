@@ -2,6 +2,7 @@ package com.visor.frame.data
 
 import com.visor.frame.generated.FrameGlyphs
 import com.visor.frame.generated.FrameIcons
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.theme.Tokens
 
 /*
@@ -323,18 +324,18 @@ data class Forecast(
 
 /** The stream's event names, each with its parser. `ping` is the stream's own and carries nothing. */
 enum class Section(val wire: String) {
-  TODAY("today"),
-  HOME("home"),
-  VOICE("voice"),
-  PHOTOS("photos"),
-  NIGHT("night"),
-  BRIGHTNESS("brightness"),
-  THEME("theme"),
-  WEATHER("weather"),
-  LAYOUT("layout"),
-  HISTORY("history"),
-  CAMERAS("cameras"),
-  SERVERS("servers"),
+  TODAY(FrameWire.SECTION_TODAY),
+  HOME(FrameWire.SECTION_HOME),
+  VOICE(FrameWire.SECTION_VOICE),
+  PHOTOS(FrameWire.SECTION_PHOTOS),
+  NIGHT(FrameWire.SECTION_NIGHT),
+  BRIGHTNESS(FrameWire.SECTION_BRIGHTNESS),
+  THEME(FrameWire.SECTION_THEME),
+  WEATHER(FrameWire.SECTION_WEATHER),
+  LAYOUT(FrameWire.SECTION_LAYOUT),
+  HISTORY(FrameWire.SECTION_HISTORY),
+  CAMERAS(FrameWire.SECTION_CAMERAS),
+  SERVERS(FrameWire.SECTION_SERVERS),
   ;
 
   companion object {

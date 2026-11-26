@@ -3,12 +3,11 @@ import { join } from 'node:path';
 
 import type { GitFileChange, GitOperation, GitStatus } from '@visor/shared/git';
 
-import { filterOverrides } from '@/server/processes/git';
 import { defaultBranch } from '@/server/workspaces/git-policy';
 
-import type { Git } from './run';
+import { type Git, READ_TIMEOUT_MS, readFilterOverrides } from './run';
 
-const CHANGES: Record<string, GitFileChange['change']> = {
+export const CHANGE_KINDS: Record<string, GitFileChange['change']> = {
   A: 'added',
   M: 'modified',
   D: 'deleted',
@@ -19,8 +18,7 @@ const CHANGES: Record<string, GitFileChange['change']> = {
 
 type Counts = Map<string, { added?: number; removed?: number }>;
 
-// `git diff --numstat -z`: counts, a tab, then the path, or an empty path and the old and new ones.
-// A binary file counts as "-".
+// `git diff --numstat -z`: binary files report "-" and renames emit an empty path then old and new.
 export const parseNumstat = (output: string): Counts => {
   const counts: Counts = new Map();
   const fields = output.split('\0');
@@ -65,16 +63,15 @@ const readHeader = (entries: Entries, fields: string[], upstream: { name?: strin
 const readChanged = (entries: Entries, kind: string, fields: string[], oldPath?: string) => {
   const [xy] = fields;
   const path = fields.slice(kind === '1' ? 7 : 8).join(' ');
-  const index = CHANGES[xy[0]];
-  const tree = CHANGES[xy[1]];
+  const index = CHANGE_KINDS[xy[0]];
+  const tree = CHANGE_KINDS[xy[1]];
 
   if (index) entries.staged.push({ path, ...(oldPath ? { oldPath } : {}), change: index });
 
   if (tree) entries.unstaged.push({ path, change: tree });
 };
 
-// `git status --porcelain=v2 -z --branch`: headers, then one record per path. A rename's record is
-// followed by the path it came from.
+// `git status --porcelain=v2 -z`: rename records ('2') are followed by their source path record.
 const parseStatus = (output: string): Entries => {
   const entries: Entries = { branch: null, head: null, staged: [], unstaged: [], conflicts: [] };
   const records = output.split('\0');
@@ -170,8 +167,10 @@ const fromDefault = async (git: Git, branch: string | null, head: string | null)
   if (!main || !head || branch === main.name) return { main, distance: null, forkPoint: null };
 
   const [counts, base] = await Promise.all([
-    git.run(['rev-list', '--left-right', '--count', `${main.ref}...HEAD`], { timeout: 15_000 }),
-    git.run(['merge-base', main.ref, 'HEAD'], { timeout: 15_000 }),
+    git.run(['rev-list', '--left-right', '--count', `${main.ref}...HEAD`], {
+      timeout: READ_TIMEOUT_MS,
+    }),
+    git.run(['merge-base', main.ref, 'HEAD'], { timeout: READ_TIMEOUT_MS }),
   ]);
 
   if (!counts.ok) return { main, distance: null, forkPoint: null };
@@ -186,7 +185,7 @@ const fromDefault = async (git: Git, branch: string | null, head: string | null)
 };
 
 export const readStatus = async (git: Git, agents: string[]): Promise<GitStatus> => {
-  const overrides = filterOverrides(await git.read(['config', '--null', '--name-only', '--list']));
+  const overrides = await readFilterOverrides(git);
 
   const [status, staged, unstaged, remotes] = await Promise.all([
     git.read(['status', '--porcelain=v2', '-z', '--branch', '--untracked-files=all']),

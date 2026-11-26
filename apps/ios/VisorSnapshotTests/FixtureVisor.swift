@@ -64,16 +64,46 @@ nonisolated final class FixtureVisor: URLProtocol, @unchecked Sendable {
       contentsOf: try #require(Bundle(for: FixtureVisor.self).url(forResource: "Fixtures/\(name)", withExtension: nil)))
   }
 
+  @MainActor private static weak var activeApp: AppModel?
+
   @MainActor
-  static func app() async throws -> AppModel {
+  private static func client() throws -> VisorClient {
     let configuration = URLSessionConfiguration.ephemeral
 
     configuration.protocolClasses = [FixtureVisor.self]
 
     let server = Server(origin: try #require(URL(string: "http://fixture.invalid")))
-    let app = AppModel(showing: VisorClient(server: server, cookie: nil, configuration: configuration))
 
+    return VisorClient(server: server, cookie: nil, configuration: configuration)
+  }
+
+  /// Stops live streams and background polling started by `AppModel(showing:)`.
+  @MainActor
+  static func stop(_ app: AppModel) {
+    app.live.follow(nil, surfaces: false, arrived: { _ in }, signedOut: {})
+    app.group.forget()
+  }
+
+  @MainActor
+  static func app() async throws -> AppModel {
+    if let previous = activeApp { stop(previous) }
+
+    let app = AppModel(showing: try client())
+
+    activeApp = app
     await until { app.dashboard != nil && app.live.needsLoaded }
+
+    return app
+  }
+
+  /// An isolated `AppModel` backed by the fixture protocol with background streams stopped immediately.
+  @MainActor
+  static func idleApp() throws -> AppModel {
+    if let previous = activeApp { stop(previous) }
+
+    let app = AppModel(showing: try client())
+
+    stop(app)
 
     return app
   }

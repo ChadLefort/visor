@@ -4,7 +4,7 @@ import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 
 import { themeCache, themeScript } from './cache';
 
-const saved = memoryStorage();
+memoryStorage();
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, 'window');
@@ -40,16 +40,6 @@ it('paints the theme drawn last before anything loads', () => {
   expect(replaced).toEqual([':root{--bg-solid:#fff}']);
   expect(document.adoptedStyleSheets).toHaveLength(1);
   expect(window.__visorThemeSheet).toBe(document.adoptedStyleSheets[0] as CSSStyleSheet);
-});
-
-it('paints a theme cached under the earlier key', () => {
-  saved.set('visor:theme', JSON.stringify({ css: ':root{--bg-solid:#000}' }));
-
-  const { replaced } = page();
-
-  new Function(themeScript)();
-
-  expect(replaced).toEqual([':root{--bg-solid:#000}']);
 });
 
 it('keeps the sheet it already drew when the router runs the script again', () => {

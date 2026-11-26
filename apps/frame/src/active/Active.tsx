@@ -378,23 +378,16 @@ const Detail = ({
   return screen ? <TodayDetail detail={screen} back={`Back to ${title}`} onBack={back} /> : null;
 };
 
-/**
- * The frame once touched: the owner's tabs, each a page of 16 by 10 cards under the header at a
- * time, swiped through page by page and on to the next tab, and Home's detail screens. A tab the
- * owner has since removed gives way to the first one. A picked room packs its cards from every
- * page of the tab.
- */
-export const Active = (props: Props) => {
-  const layout = useLayout();
+const useActivePage = (requestedView: View, onView: (view: View) => void) => {
+  const { tabs } = useLayout();
   const home = useFrame('home');
+  const cameras = useFrame('cameras');
   const [areas, setAreas] = useState<Record<string, string | undefined>>({});
   // The page a swipe moved to and from which side, the one page that slides in.
   const [slide, setSlide] = useState<{ key: string; from: 1 | -1 }>();
-  const { tabs } = layout;
   const entities = home?.entities ?? [];
-  const cameras = useFrame('cameras');
-  const { screen, pages, page, cards } = shownPage(tabs, props.view, areas, entities, cameras);
-  const view = screen && screen.id !== props.view.tab ? tabView(screen.id) : props.view;
+  const { screen, pages, page, cards } = shownPage(tabs, requestedView, areas, entities, cameras);
+  const view = screen && screen.id !== requestedView.tab ? tabView(screen.id) : requestedView;
   const area = screen ? areas[screen.id] : undefined;
   const shown = `${view.tab}/${page}/${area ?? ''}`;
 
@@ -407,13 +400,8 @@ export const Active = (props: Props) => {
     if (!screen) return;
 
     setAreas((current) => ({ ...current, [screen.id]: next }));
-    props.onView(tabView(screen.id));
+    onView(tabView(screen.id));
   };
-
-  const chips = chipAreas.length ? { areas: chipAreas, area, onArea: pick } : undefined;
-  const quick = useModule(loadQuick, view.quick === true);
-  // A card's detail keeps the page it was opened from, so closing it comes back there.
-  const open = (next: View) => props.onView({ ...next, page });
 
   const swipe = usePageSwipe((direction) => {
     const counts = tabs.map((tab) => shownPages(tab, areas[tab.id], entities, cameras).length);
@@ -423,8 +411,38 @@ export const Active = (props: Props) => {
     if (!to || !tab) return;
 
     setSlide({ key: `${tab.id}/${to.page}/${areas[tab.id] ?? ''}`, from: direction });
-    props.onView(tabView(tab.id, to.page));
+    onView(tabView(tab.id, to.page));
   });
+
+  return {
+    tabs,
+    screen,
+    pages,
+    page,
+    cards,
+    view,
+    shown,
+    slide,
+    swipe,
+    chips: chipAreas.length ? { areas: chipAreas, area, onArea: pick } : undefined,
+  };
+};
+
+/**
+ * The frame once touched: the owner's tabs, each a page of 16 by 10 cards under the header at a
+ * time, swiped through page by page and on to the next tab, and Home's detail screens. A tab the
+ * owner has since removed gives way to the first one. A picked room packs its cards from every
+ * page of the tab.
+ */
+export const Active = (props: Props) => {
+  const { tabs, screen, pages, page, cards, view, shown, slide, swipe, chips } = useActivePage(
+    props.view,
+    props.onView,
+  );
+
+  const quick = useModule(loadQuick, view.quick === true);
+  // A card's detail keeps the page it was opened from, so closing it comes back there.
+  const open = (next: View) => props.onView({ ...next, page });
 
   return (
     <DashboardShown value={props.shown}>

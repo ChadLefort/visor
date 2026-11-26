@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/useCopy';
@@ -22,26 +22,24 @@ const copy = (text: string) => void copyText(text);
 
 const chats = (items: readonly Picked[]) => `${items.length} chats`;
 
-/** The menu for any list's picked rows and the dialogs it opens, mounted once for the app. */
-export const BulkActions: FC<{ children: ReactNode }> = ({ children }) => {
+const copyTicketLinks = (client: QueryClient, items: readonly Picked[]) => {
+  void Promise.all(items.map((item) => client.query(ticketLinksOptions(item.ticket))))
+    .then((links) =>
+      copy(
+        links
+          .flatMap((link) => (link.jira.state === 'available' ? [link.jira.url] : []))
+          .join('\n'),
+      ),
+    )
+    .catch(() => undefined);
+};
+
+const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
   const client = useQueryClient();
   const openMenu = useContextMenu();
   const setPins = useSetPins();
   const wake = useSnoozeConversations();
   const archive = useArchiveConversations();
-  const [dialog, setDialog] = useState<BulkDialog>();
-
-  const copyLinks = (items: readonly Picked[]) => {
-    void Promise.all(items.map((item) => client.query(ticketLinksOptions(item.ticket))))
-      .then((links) =>
-        copy(
-          links
-            .flatMap((link) => (link.jira.state === 'available' ? [link.jira.url] : []))
-            .join('\n'),
-        ),
-      )
-      .catch(() => undefined);
-  };
 
   const sections = (items: readonly Picked[], current: string) =>
     bulkMenuSections(items, {
@@ -56,7 +54,7 @@ export const BulkActions: FC<{ children: ReactNode }> = ({ children }) => {
           },
           `Couldn't ${pinned ? 'pin' : 'unpin'} ${chats(items)}`,
         ),
-      snooze: () => setDialog({ kind: 'snooze', items, current }),
+      snooze: () => onDialog({ kind: 'snooze', items, current }),
       unsnooze: () =>
         mutateWithRetry(
           wake.mutate,
@@ -70,12 +68,12 @@ export const BulkActions: FC<{ children: ReactNode }> = ({ children }) => {
           `Couldn't ${archived ? 'archive' : 'unarchive'} ${chats(items)}`,
         ),
       copyKeys: () => copy(items.map((item) => item.ticket.key).join('\n')),
-      copyLinks: () => copyLinks(items),
-      remove: () => setDialog({ kind: 'remove', items, current }),
+      copyLinks: () => copyTicketLinks(client, items),
+      remove: () => onDialog({ kind: 'remove', items, current }),
       pending: wake.isPending || archive.isPending,
     });
 
-  const open = ({ event, keys, current }: BulkRequest) => {
+  return ({ event, keys, current }: BulkRequest) => {
     const items = pickedItems(
       client.getQueryData<Dashboard>(DASHBOARD_KEY),
       keys,
@@ -86,7 +84,12 @@ export const BulkActions: FC<{ children: ReactNode }> = ({ children }) => {
 
     openMenu?.(event, sections(items, current));
   };
+};
 
+/** The menu for any list's picked rows and the dialogs it opens, mounted once for the app. */
+export const BulkActions: FC<{ children: ReactNode }> = ({ children }) => {
+  const [dialog, setDialog] = useState<BulkDialog>();
+  const open = useBulkMenuOpen(setDialog);
   const close = () => setDialog(undefined);
 
   return (

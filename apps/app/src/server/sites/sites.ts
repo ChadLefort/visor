@@ -115,7 +115,6 @@ export const createSites = ({
     return {
       found: shownServers(running, items, kinds),
       apis: apiIds(running, items, kinds),
-      running,
       items,
     };
   };
@@ -130,8 +129,11 @@ export const createSites = ({
         origins: Object.fromEntries(origins.mirrors),
       };
     },
-    server: async (id: string, signal: AbortSignal) =>
-      servers.get(id) ?? (await look(signal)).running.find((server) => siteId(server.url) === id),
+    server: async (id: string, signal: AbortSignal) => {
+      if (!servers.has(id)) await look(signal);
+
+      return servers.get(id);
+    },
     close: () => {
       for (const id of [...mirrors.keys()]) stop(id);
     },

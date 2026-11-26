@@ -117,6 +117,8 @@ struct TerminalSettingsView: View {
       .accessibilityLabel("Move \(item.title)")
       .accessibilityValue(part.title)
     }
+    // A dragged row lifts as a rounded card, not a dark square behind one.
+    .contentShape(.dragPreview, .rect(cornerRadius: 14))
   }
 
   private static func keys(_ part: Part, in layout: KeyBarLayout) -> [KeyBarItem] {
@@ -139,7 +141,6 @@ struct TerminalSettingsView: View {
     return changed
   }
 
-  // A key moves to the end of its new part.
   private static func move(_ item: KeyBarItem, to part: Part, in layout: KeyBarLayout) -> KeyBarLayout {
     let without = KeyBarLayout(
       left: layout.left.filter { $0 != item }, middle: layout.middle.filter { $0 != item },

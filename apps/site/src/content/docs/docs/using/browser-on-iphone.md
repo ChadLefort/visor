@@ -17,12 +17,12 @@ Type or paste any URL to open an unlisted page. Worktree dev servers also show a
 
 ## Phone and Desktop
 
-The browser bar has back, forward, an editable address field, **New** to clear and show running or recent sites, and a layout switch:
+The browser bar shows the tappable address and a `...` menu holding **Back**, **Forward**, **Reload**, **New** (to clear and show running or recent sites), the Phone/Desktop layout switch, **Copy address**, and **Open in Safari**:
 
 - **Phone** loads the mobile layout.
 - **Desktop** requests the desktop layout scaled to fit; pinch to zoom.
 
-The `...` menu holds **New**, the Phone/Desktop switch, **Reload**, **Copy address**, and **Open in Safari**. Load failures show an error message, and HTTP error responses appear in a top banner.
+Load failures show an error message, and HTTP error responses appear in a top banner.
 
 ## Sites on your network
 

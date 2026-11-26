@@ -9,9 +9,6 @@ import { splitStreaming } from './streaming-markdown';
 import type { LiveReply } from './useLiveReplies';
 import { useRevealedText } from './useRevealedText';
 
-/** Whether a typing reply draws the block cursor after its newest letter. Without it, it types the same. */
-const REPLY_CURSOR = true;
-
 /** How long the cursor takes to go once the whole reply shows, like the greeting's `typed-caret` in typed-text.css. */
 const CURSOR_END_MS = 1200;
 
@@ -19,36 +16,34 @@ type LiveReplyMessageProps = {
   text: string;
   /** Whether the reply reveals as it arrives; a message that doesn't is only `children`. */
   live?: LiveReply;
-  cursor?: boolean;
   children?: React.ReactNode;
 };
 
 type RevealingReplyProps = {
   text: string;
   fresh: boolean;
-  cursor: boolean;
   children?: React.ReactNode;
 };
 
-const useCursorEnd = (done: boolean, cursor: boolean) => {
+const useCursorEnd = (done: boolean, drawn: boolean) => {
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
-    if (!done || gone) return;
+    if (!done || !drawn || gone) return;
 
-    const timer = setTimeout(() => setGone(true), cursor ? CURSOR_END_MS : 0);
+    const timer = setTimeout(() => setGone(true), CURSOR_END_MS);
 
     return () => clearTimeout(timer);
-  }, [done, gone, cursor]);
+  }, [done, drawn, gone]);
 
   return gone;
 };
 
 // The head keeps its text as the reply grows, so only the tail renders again.
-const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, cursor, children }) => {
+const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, children }) => {
   const ended = Boolean(children);
   const { shown, still, run } = useRevealedText(text, fresh, ended);
-  const drawn = cursor && !still;
+  const drawn = !still;
   const done = ended && shown.length === text.length;
   const gone = useCursorEnd(done, drawn);
 
@@ -82,14 +77,9 @@ const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, cursor, ch
   );
 };
 
-export const LiveReplyMessage: React.FC<LiveReplyMessageProps> = ({
-  text,
-  live,
-  cursor = REPLY_CURSOR,
-  children,
-}) =>
+export const LiveReplyMessage: React.FC<LiveReplyMessageProps> = ({ text, live, children }) =>
   live ? (
-    <RevealingReply text={text} fresh={live.fresh} cursor={cursor}>
+    <RevealingReply text={text} fresh={live.fresh}>
       {children}
     </RevealingReply>
   ) : (

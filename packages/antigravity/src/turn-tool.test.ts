@@ -12,6 +12,7 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
+import type { TurnDetails } from '@visor/shared/agent-turn';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createFakeTurn } from './fake-turn.fixture';
@@ -39,7 +40,7 @@ const open = async (env: () => Record<string, string> = () => ({})) => {
   const tool = createTurnTool(
     {
       settings: async () => ({ cwd: folder }),
-      mcp: async () => undefined,
+      mcp: () => undefined,
       answer: async () => 'allow',
     },
     parts,
@@ -98,7 +99,12 @@ it("runs the owner's message as Antigravity's turn and answers with its reply, r
   const reply = messages.findLast((message) => message.role === 'assistant');
 
   expect(result).toMatchObject({ toolName: 'antigravity', isError: false });
-  expect(JSON.stringify((result as { details?: unknown }).details)).toContain('Run ls');
+  expect((result as { details?: TurnDetails }).details).toMatchObject({
+    sent: true,
+    steps: expect.arrayContaining([
+      expect.objectContaining({ type: 'tool', id: 't1', title: 'Run ls', status: 'completed' }),
+    ]),
+  });
   expect(reply?.role === 'assistant' && reply.content).toEqual([
     { type: 'text', text: 'Hello there.' },
   ]);

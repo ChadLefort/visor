@@ -6,9 +6,6 @@ const KEPT = 8;
 
 type Listed = { name: string; email: string; latest: number; commit: string };
 
-/** Each repository's authors, by its checkout and refs, so a page or a search reads Git once. */
-const lists = new Map<string, Promise<Listed[]>>();
-
 const readAuthors = async (git: Git, refs: RefMap) => {
   const listed = await git.read([
     'log',
@@ -44,39 +41,41 @@ const readAuthors = async (git: Git, refs: RefMap) => {
   );
 };
 
-const authorsOf = (git: Git, refs: RefMap) => {
-  const key = `${git.checkout}\0${refs.fingerprint}`;
-  const found = lists.get(key) ?? readAuthors(git, refs);
+export const createAuthorsReader = () => {
+  const lists = new Map<string, Promise<Listed[]>>();
 
-  lists.delete(key);
-  lists.set(key, found);
-  found.catch(() => lists.delete(key));
+  const authorsOf = (git: Git, refs: RefMap) => {
+    const key = `${git.checkout}\0${refs.fingerprint}`;
+    const found = lists.get(key) ?? readAuthors(git, refs);
 
-  for (const old of lists.keys()) {
-    if (lists.size <= KEPT) break;
+    lists.delete(key);
+    lists.set(key, found);
+    found.catch(() => lists.delete(key));
 
-    lists.delete(old);
-  }
+    for (const old of lists.keys()) {
+      if (lists.size <= KEPT) break;
 
-  return found;
-};
+      lists.delete(old);
+    }
 
-export const authorsPage = async (
-  git: Git,
-  refs: RefMap,
-  { query, cursor }: { query: string; cursor?: string },
-) => {
-  const wanted = query.toLowerCase();
+    return found;
+  };
 
-  const matching = (await authorsOf(git, refs)).filter(
-    ({ name, email }) =>
-      name.toLowerCase().includes(wanted) || email.toLowerCase().includes(wanted),
-  );
+  return async (git: Git, refs: RefMap, { query, cursor }: { query: string; cursor?: string }) => {
+    const wanted = query.toLowerCase();
 
-  const offset = Number(cursor ?? 0) || 0;
+    const matching = (await authorsOf(git, refs)).filter(
+      ({ name, email }) =>
+        name.toLowerCase().includes(wanted) || email.toLowerCase().includes(wanted),
+    );
 
-  return {
-    authors: matching.slice(offset, offset + PAGE),
-    cursor: offset + PAGE < matching.length ? String(offset + PAGE) : null,
+    const offset = Number(cursor ?? 0) || 0;
+
+    return {
+      authors: matching.slice(offset, offset + PAGE),
+      cursor: offset + PAGE < matching.length ? String(offset + PAGE) : null,
+    };
   };
 };
+
+export type AuthorsReader = ReturnType<typeof createAuthorsReader>;

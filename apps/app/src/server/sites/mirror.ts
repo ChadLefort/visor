@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import { SITE_TICKET_PARAM } from '@visor/shared/sites';
 import type { Server, ServerWebSocket } from 'bun';
 
 import { AUTH_COOKIE_PREFIX } from '@/server/auth/engine';
@@ -160,7 +161,14 @@ const websocket = {
       for (const message of data.waiting.splice(0)) upstream.send(message);
     });
     upstream.addEventListener('message', (event) => socket.send(event.data));
-    upstream.addEventListener('close', () => socket.close());
+    upstream.addEventListener('error', () => {
+      data.waiting.length = 0;
+      socket.close();
+    });
+    upstream.addEventListener('close', () => {
+      data.waiting.length = 0;
+      socket.close();
+    });
   },
   message: (socket: ServerWebSocket<Relay>, received: string | Buffer) => {
     const { upstream, waiting } = socket.data;
@@ -169,7 +177,10 @@ const websocket = {
     if (upstream?.readyState === WebSocket.OPEN) upstream.send(message);
     else waiting.push(message);
   },
-  close: (socket: ServerWebSocket<Relay>) => socket.data.upstream?.close(),
+  close: (socket: ServerWebSocket<Relay>) => {
+    socket.data.waiting.length = 0;
+    socket.data.upstream?.close();
+  },
 };
 
 const upgrade = (request: Request, bun: Server<Relay>, target: string) => {
@@ -228,8 +239,6 @@ const listen = (host: SiteHost, port: number, fetch: Handler) => {
   }
 };
 
-const TICKET = 'visor-site-ticket';
-
 const refused = (why = '', status = 401) =>
   new Response(
     `${why ? `${why} ` : ''}Open this site from Visor on this device to sign in to it.`,
@@ -285,7 +294,7 @@ export const openMirror = (
 
   const signIn = (request: Request, url: URL, ticket: string) => {
     // A redeemed ticket leaves the address, so a reload or a copied link never carries it.
-    url.searchParams.delete(TICKET);
+    url.searchParams.delete(SITE_TICKET_PARAM);
 
     const clean = `${mirror.origin}${url.pathname}${url.search}`;
 
@@ -303,7 +312,7 @@ export const openMirror = (
 
   const answer = async (request: Request, bun: Server<Relay>) => {
     const url = new URL(request.url);
-    const [ticket, ...more] = url.searchParams.getAll(TICKET);
+    const [ticket, ...more] = url.searchParams.getAll(SITE_TICKET_PARAM);
 
     // Each address is good once, so one carrying two was put together from an old one.
     if (more.length) return refused('That address carries more than one ticket.', 400);
@@ -340,7 +349,7 @@ export const openMirror = (
 
   return {
     origin: mirror.origin,
-    address: () => `${mirror.origin}/?${TICKET}=${tickets.issue(id)}`,
+    address: () => `${mirror.origin}/?${SITE_TICKET_PARAM}=${tickets.issue(id)}`,
     stop: () => listener.stop(true),
   };
 };

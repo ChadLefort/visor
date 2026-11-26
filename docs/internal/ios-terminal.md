@@ -4,7 +4,7 @@ The iPhone app's terminal runs Visor backend login shells in conversation folder
 
 ## How it works
 
-- **libghostty-vt emulates, Core Text draws.** Full libghostty is macOS-only and owns a PTY and child process, which iOS forbids. `libghostty-vt` compiles for iOS with parser, screen, scrollback, render state, key encoder, selection, and snapshots (matching the web's `ghostty-web` WASM build). Core Text draws dirty rows (fast enough at 40 to 60 columns; Metal can swap in behind the same view).
+- **libghostty-vt emulates, Core Text draws.** Full libghostty is macOS-only and owns a PTY and child process, which iOS forbids. `libghostty-vt` compiles for iOS with parser, screen, scrollback, render state, key encoder, selection, and snapshots (matching the web's `ghostty-web` WASM build). Core Text draws the viewport on each change (fast enough at 40 to 60 columns; Metal can swap in behind the same view).
 - **Key encoding.** Input passes through `libghostty-vt`'s encoder rather than a custom escape table, supporting cursor-key and Kitty keyboard modes.
 - **Visor shells.** Reuses `/api/terminals/:id/{open,events,input,resize,close}` (`:id` is a conversation key, `home`, or a Code terminal) with `VisorClient`'s cookie, `Origin`, and paired CA.
 - **Rex bridge.** Rex listens on a local Unix socket, so the backend bridges it at `/api/rex` using the same SSE and POST transport (`VisorKit/Terminal/TerminalTransport.swift`).
@@ -15,7 +15,7 @@ The iPhone app's terminal runs Visor backend login shells in conversation folder
 bun run ios:ghostty
 ```
 
-- Run once per Mac (or copy `ghostty-vt.xcframework`) to build the commit pinned in `tooling/ios-ghostty.ts` into git-ignored `apps/ios/GhosttyVT/` (~3 min, ~51 MB).
+- Run once per Mac (or copy `ghostty-vt.xcframework`) to build the commit pinned in `tooling/ios-ghostty.ts` into git-ignored `apps/ios/GhosttyVT/ghostty-vt.xcframework/` (along with `.build/`; ~3 min, ~51 MB).
 - Requires Zig 0.17.1 (`zig` via Homebrew) and Xcode (set `DEVELOPER_DIR` if `xcode-select` points to Command Line Tools).
 - `apps/ios/GhosttyVT` wraps the Swift module `GhosttyVt` as `TerminalCore` (tested by `bun run test:swift`).
 - Licensed MIT (Mitchell Hashimoto and Ghostty contributors); include in app notices before shipping.
@@ -33,7 +33,7 @@ bun run ios:ghostty
 Rex serves API docs at `/llms.txt` on its socket, using a control WebSocket (`rex.control.v1`) and data WebSocket (`rex.data.terminal.v1`) starting with a `libghostty-vt` snapshot (verified against Rex 0.1.0-preview.19, API rev 14).
 
 - **One connection per viewer.** Each stream opens dedicated control and data sockets and closes with code 1000 (Rex rejects duplicate streams per client).
-- **Nonce validation.** The server checks message nonces and splits `resize`, `theme`, and `exit` into distinct SSE events so program output cannot spoof them.
+- **Nonce validation.** The server checks message nonces and splits `resize` and `exit` into distinct SSE events so program output cannot spoof them (`theme` messages mark snapshot end and are discarded).
 - **Binary snapshots.** Bytes before the first `rex1` message are sent base64 in one event. Long scrollback reaches megabytes, so Rex streams allow a larger backlog than shells' 1 MB cap.
 - **Pane ownership.** `fit` claims the pane via `session.own_block` at phone dimensions; closing the stream restores Mac size. If the Mac reclaims it, the phone scrolls horizontally.
 - **Actions and keymap.** `POST /api/rex/sessions/:session/actions` runs Rex server methods, config actions route via `client.action`, and `client.keymap` populates the snippets panel.
@@ -47,7 +47,7 @@ Rex serves API docs at `/llms.txt` on its socket, using a control WebSocket (`re
 
 - **Pasting images into agent CLIs.** Claude Code converts a pasted image path into `[Image #1]` only when pasted alone, so `TerminalSession.send(apart:)` writes each photo path and then the text 150 ms apart. The server stores these conversation-less uploads in `uploads/terminal`, where Settings > Terminal inspects and clears them.
 - **Photos and videos.** The composer picks from camera or library, uploads to Visor, and pastes the path.
-- **New agent CLIs.** `GET /api/terminals/agents` lists PATH CLIs found via `which` (Pi first), launching only in home or a project folder. When any linked Visor has Rex, `+` offers a Visor shell, new Rex session, or new Rex window on each Rex machine; launching on another Visor switches the app to it.
+- **New agent CLIs.** `GET /api/terminals/agents` checks a 9-CLI allowlist (`pi`, `claude`, `codex`, `gemini`, `opencode`, `copilot`, `cursor-agent`, `amp`, `agy`) via `which` and launches in home, a project folder, or the current terminal or pane working directory (`here`). When any linked Visor has Rex, `+` offers a Visor shell, new Rex session, or new Rex window on each Rex machine; launching on another Visor switches the app to it.
 
 ### Terminal list, status and drag
 

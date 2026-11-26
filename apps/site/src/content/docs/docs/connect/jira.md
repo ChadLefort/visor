@@ -88,7 +88,7 @@ If the default board has an unmapped column, a banner offers **Map it** to jump 
 
 Merged, Done and Stopped close the ticket, remove it from My tickets and archive its chat. Empty optional lanes show **Not used**.
 
-Mappings bind to Jira status names, so renaming columns or moving statuses between columns preserves lanes. Visor flags two issues:
+Mappings bind to **Jira status IDs**, so renaming columns, moving statuses between columns, or renaming a status preserves lanes (only the built-in placeholder `PROJ` board matches by status name). Visor flags two issues:
 
 - **Not mapped** holds new statuses. Their tickets appear on the board, but Visor does not act on them until mapped.
 - **Empty required lanes** (such as Testing or Building) are highlighted because features like intake depend on them.

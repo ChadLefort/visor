@@ -10,10 +10,10 @@ final class TerminalAgents {
   private(set) var installed: [AgentCLI] = []
   @ObservationIgnored private var loadedFrom: URL?
 
-  func load(_ app: AppModel) async {
-    guard let client = app.client, client.server.origin != loadedFrom else { return }
+  func load(_ app: AppModel, force: Bool = false) async {
+    guard let client = app.client, force || client.server.origin != loadedFrom else { return }
 
-    installed = []
+    if client.server.origin != loadedFrom { installed = [] }
 
     // A Visor from before agent terminals has no list, and one that didn't answer is asked again
     // next time, so neither offers an agent.
@@ -21,6 +21,11 @@ final class TerminalAgents {
 
     installed = read
     loadedFrom = client.server.origin
+  }
+
+  func forget() {
+    installed = []
+    loadedFrom = nil
   }
 
   func start(_ agent: AgentCLI, in place: AgentPlace, from shell: String?, _ app: AppModel) {

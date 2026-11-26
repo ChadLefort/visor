@@ -25,15 +25,17 @@ struct ErrorReportsView: View {
     "Session recordings or screenshots",
   ]
 
-  private var available: Bool { ["off", "on"].contains(status.value?.state) }
+  private var available: Bool {
+    status.value?.state == .off || status.value?.state == .on
+  }
 
   private var note: String {
     switch status.value?.state {
-    case "unavailable": "This build of Visor has no Sentry address, so it can't send reports."
-    case "blocked":
+    case .unavailable: "This build of Visor has no Sentry address, so it can't send reports."
+    case .blocked:
       "\(status.value?.variable ?? "A variable") is set in the environment Visor runs in, so reports stay off. Remove it and restart Visor to turn them on."
-    default:
-      "Turn it off any time and Visor stops sending right away. Setting DO_NOT_TRACK or DISABLE_ERROR_REPORTING in the environment Visor runs in keeps it off."
+    case .off, .on, .unknown, nil:
+      "Turn it off any time and Visor stops sending right away. Setting \(ErrorReportsStatus.offVariables.joined(separator: " or ")) in the environment Visor runs in keeps it off."
     }
   }
 

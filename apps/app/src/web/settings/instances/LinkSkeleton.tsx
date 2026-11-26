@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import { useRememberedCount } from '@/web/settings/remembered-counts';
 import { FieldBone, TextBones } from '@/web/settings/SettingsBones';
 
+import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { SYNC_NOTE, SYNC_SWITCHES } from './link-sync';
 
 export const MemberBones: FC<{ count: number; label: string }> = ({ count, label }) => (
@@ -48,7 +49,7 @@ const LinkedBones: FC<{ members: number }> = ({ members }) => (
 );
 
 export const LinkBones: FC = () => {
-  const members = useRememberedCount('link:members', 0);
+  const members = useRememberedCount(INSTANCE_COUNT_KEYS.linkMembers, 0);
 
   if (members) return <LinkedBones members={members} />;
 

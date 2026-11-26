@@ -39,7 +39,7 @@ Calendar combines:
 - Connected [Home Assistant calendar](#home-assistant-calendars) and [Google calendar](#google-calendars) events.
 - Open todos at their due time.
 - Snoozed conversations at their wake time, protected from automatic cleanup until wake time.
-- Upcoming runs from enabled agent schedules, previewing up to 100 per schedule in the visible range. Paused schedules stay in Bot, Crons and linked details.
+- Upcoming runs from enabled agent schedules, previewing up to 289 runs per day per schedule and collapsing days with more than 4 runs into a summary row. Paused schedules stay in Bot, Crons and linked details.
 
 Desktop offers Month, Week, and Agenda views with a toggleable day panel on Month and Week; phones offer a 7-day agenda and Month grid. Times display in your browser's time zone, while timed event details also note the saved zone. Use arrow keys and Tab or Enter to navigate days and entries.
 
@@ -69,13 +69,13 @@ These use the same durable scheduler as **Bot, Crons**. See [cron behavior](/doc
 
 ## Home Assistant calendars
 
-When [Bot, Connectors](/docs/connect/home-assistant/) connects Home Assistant, Calendar displays all its calendars in orange, polled at most every two minutes and immediately on config change. Failed calendars show a warning without hiding others.
+When [Bot, Connectors](/docs/connect/home-assistant/) connects Home Assistant, Calendar displays all its calendars using the swatch chosen in Settings, Calendars (falling back to the calendar's own color, then a deterministic color), polled at most every two minutes and immediately on config change. Failed calendars show a warning without hiding others.
 
 Home Assistant events are read-only and cannot link to todos, chats, or schedules. **Do with an agent** prefills a composer message without auto-sending. The [heartbeat](/docs/using/bot/#heartbeat-and-pr-feedback) reads the same cached calendars for upcoming meetings.
 
 ## Google calendars
 
-When [Google](/docs/connect/google/) is connected, Calendar shows all calendars visible to the agent's Google account in rose, polled at most every two minutes and immediately on login or event creation. Existing Google events are read-only, offering **Open in Google Calendar** and **Do with an agent**.
+When [Google](/docs/connect/google/) is connected, Calendar shows all calendars visible to the agent's Google account using the swatch chosen in Settings, Calendars (falling back to Google's calendar color, then a deterministic color), polled at most every two minutes and immediately on login or event creation. Existing Google events are read-only, offering **Open in Google Calendar** and **Do with an agent**.
 
 When creating a new event, the **Calendar** chip can target Visor or any writable Google calendar. Title, time, zone, location, and notes save to Google, while reminders stay in Visor like any [Remind me](#remind-me) setting. Todo and chat links apply to Visor events only.
 
@@ -106,4 +106,4 @@ Each event's **Remind me** chip sets None, At start, or 5, 10, 15, 30 minutes, 1
 - Browsers and phones with the bell enabled receive Web Push notifications even when Visor is closed.
 - While the desktop app is focused, phone push is suppressed; the Mac app shows reminders itself regardless of focus.
 - Browsers without Web Push notify when Visor is open in the background.
-- Across [linked instances](/docs/settings/instances/#link-instances), only the leader sends Home Assistant and Google reminders, while each instance sends reminders for its own events and todos.
+- Across [linked instances](/docs/settings/instances/#link-instances), only the leader sends Home Assistant and Google reminders. When **Sync todos** or **Sync the calendar** is enabled, followers also hold back reminders for synced Visor todos and events so only the leader fires them; each instance sends its own Visor reminders when sync is off or if the leader goes away.

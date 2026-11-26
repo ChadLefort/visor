@@ -174,14 +174,7 @@ export const drawnSets = () => [
   ...fileTypeSymbols().map(({ id }) => `FileType-${id}.imageset`),
 ];
 
-const main = async () => {
-  const oneDark = BUILT_IN_THEMES[0];
-
-  if (!oneDark) throw new Error('No built-in themes.');
-
-  await writeSet(ASSETS, { info: INFO });
-  await writeSet(WIDGET_ASSETS, { info: INFO });
-
+const drawAppIcons = async (oneDark: (typeof BUILT_IN_THEMES)[number]) => {
   for (const theme of BUILT_IN_THEMES) {
     const png = await render(iconSvg(theme.palette.panel, theme.palette.accent), 1024);
 
@@ -202,7 +195,9 @@ const main = async () => {
     { images: [{ filename: 'mark.png', idiom: 'universal', scale: '3x' }], info: INFO },
     { 'mark.png': mark },
   );
+};
 
+const drawProviderMarks = async () => {
   // Each mark as the web draws it, from a provider its rule matches, at three times 16 points.
   for (const { name, sample } of PROVIDER_MARKS) {
     const svg = renderToStaticMarkup(
@@ -234,7 +229,9 @@ const main = async () => {
       ),
     },
   );
+};
 
+const drawInstanceGlyphs = async () => {
   // Every glyph a linked instance's badge can show, the machines and the systems' logos, drawn by the
   // web's own InstanceGlyph, in the badge's ink.
   for (const icon of INSTANCE_ICONS) {
@@ -254,6 +251,19 @@ const main = async () => {
       },
     );
   }
+};
+
+const main = async () => {
+  const oneDark = BUILT_IN_THEMES[0];
+
+  if (!oneDark) throw new Error('No built-in themes.');
+
+  await writeSet(ASSETS, { info: INFO });
+  await writeSet(WIDGET_ASSETS, { info: INFO });
+
+  await drawAppIcons(oneDark);
+  await drawProviderMarks();
+  await drawInstanceGlyphs();
 
   for (const [folder, contents] of Object.entries(colorSets())) await writeSet(folder, contents);
 

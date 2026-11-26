@@ -23,6 +23,8 @@ import {
   TextField,
 } from 'react-aria-components';
 
+import { branchRemote } from './remotes';
+
 type CommitFormProps = {
   count: number;
   run: (action: GitAction) => Promise<unknown>;
@@ -79,8 +81,8 @@ type GitMenuProps = {
 };
 
 export const GitMenu: FC<GitMenuProps> = ({ status, run, onCommit }) => {
-  const { branch, upstream, defaultBranch, remotes } = status;
-  const remote = upstream?.name.split('/')[0] ?? remotes[0];
+  const { branch, upstream, defaultBranch } = status;
+  const remote = branchRemote(status);
 
   return (
     <MenuTrigger>

@@ -13,10 +13,6 @@ type Span = ReturnType<Sentry['startInactiveSpan']>;
 // A warning, not an error: the log sink reports errors, and a failing reporter mustn't report itself.
 const logger = getLogger(['visor', 'error-reports']);
 
-/**
- * Where this backend's reports go, while they're on, and how to load Sentry's code, which the
- * caller names so a process that never reports never has it in its bundle.
- */
 export type Reporting = {
   dsn: string;
   release: string;
@@ -24,37 +20,28 @@ export type Reporting = {
   load: () => Promise<Sentry>;
 };
 
-/** What a span of Pi Durable work starts with. */
 export type SpanOptions = {
   name: string;
   op: string;
   attributes: Record<string, string>;
-  /** The span this one runs under; without one it starts a trace of its own. */
   under?: SpanHandle;
 };
 
 export type SpanHandle = {
   end: (failed?: boolean) => void;
-  /** Adds attributes to the span while it runs. */
   set: (attributes: Record<string, string>) => void;
   readonly span: Span;
 };
 
 export type Report = {
   category: string;
-  /** Which model and provider the failed work was running on, when Visor knows. */
   tags?: Record<string, string>;
   level: 'error' | 'fatal';
-  /** The log record's message before its values go in, so no value reaches Sentry as text. */
+  // Message template before interpolation so interpolated values never reach Sentry.
   template: string;
   error?: Error;
 };
 
-/**
- * Errors, and the runs and tool calls of Pi Durable: no profiling, sessions, breadcrumbs or request
- * data, and the sampler turns every other trace down. Only the integrations that catch errors are
- * added, and a rejection nobody handled still ends the process, as it does without Sentry.
- */
 const initOptions = (
   loaded: Sentry,
   { dsn, release: version, environment }: Pick<Reporting, 'dsn' | 'release' | 'environment'>,
@@ -110,7 +97,6 @@ export const createErrorReporter = () => {
   };
 
   return {
-    /** Makes Sentry run, or stop with none given; turned off, nothing more is sent. */
     apply: (reporting: Reporting | undefined) => {
       queue = queue
         .then(() => settle(reporting))
@@ -121,9 +107,7 @@ export const createErrorReporter = () => {
 
       return queue;
     },
-    /** Whether reports are on. */
     running: () => running,
-    /** A span that ends when the work does, or nothing while reports are off. */
     startSpan: ({ name, op, attributes, under }: SpanOptions): SpanHandle | undefined => {
       if (!running || !sentry) return undefined;
 
@@ -167,10 +151,8 @@ export const createErrorReporter = () => {
 export type ErrorReporter = ReturnType<typeof createErrorReporter>;
 
 declare global {
-  // Run from source, the daemon and the server bundle each load this module, so the process keeps one
-  // reporter, or the log sink the daemon sets up would feed one that nothing ever turns on.
+  // Run from source, the daemon and the server bundle each load this module, so share one reporter.
   var __visorErrorReporter: ErrorReporter | undefined;
 }
 
-/** The process's reporter, which the log sink reaches before any profile or setting is read. */
 export const errorReporter = (globalThis.__visorErrorReporter ??= createErrorReporter());

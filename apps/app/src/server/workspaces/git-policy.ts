@@ -23,7 +23,7 @@ export const defaultBranch = async (repository: string) => {
     return { ref, name: ref.replace(/^refs\/remotes\/origin\//, '') };
   }
 
-  for (const name of ['main', 'master']) {
+  for (const name of DEFAULT_BRANCHES) {
     const local = await ask([
       '-C',
       repository,

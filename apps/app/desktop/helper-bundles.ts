@@ -69,7 +69,15 @@ const applicationIcon = async (app: string, name: unknown) => {
   return path;
 };
 
-export const finishMacHelperBundles = async (app: string, mainInfo: InfoPlist) => {
+type PreparedHelper = {
+  bundle: string;
+  path: string;
+  resources: string;
+  info: InfoPlist;
+  identifier: string;
+};
+
+const validateMainBundle = async (app: string, mainInfo: InfoPlist) => {
   if (
     !identifier(mainInfo.CFBundleIdentifier) ||
     !bundleVersion(mainInfo.CFBundleVersion) ||
@@ -95,56 +103,85 @@ export const finishMacHelperBundles = async (app: string, mainInfo: InfoPlist) =
     throw new Error('Missing or unexpected Bun helper bundle.');
   }
 
+  return { frameworks, icon };
+};
+
+const prepareHelperBundle = async (
+  frameworks: string,
+  mainInfo: InfoPlist,
+  variant: string,
+  suffix: string,
+): Promise<PreparedHelper> => {
+  const executable = `bun Helper${variant}`;
+  const bundle = join(frameworks, `${executable}.app`);
+  const path = join(bundle, 'Contents/Info.plist');
+
+  await inspectBundleFiles(bundle);
+  await assertBundleDirectory(join(bundle, 'Contents/MacOS'));
+
+  const resources = join(bundle, 'Contents/Resources');
+
+  if ((await readdir(join(bundle, 'Contents'))).includes('Resources')) {
+    await assertBundleDirectory(resources);
+  }
+
+  const stat = await lstat(join(bundle, 'Contents/MacOS', executable));
+
+  if (!stat.isFile() || (stat.mode & 0o111) === 0) {
+    throw new Error(`Missing regular helper executable: ${executable}`);
+  }
+
+  const info: InfoPlist = {
+    CFBundleIdentifier: `${mainInfo.CFBundleIdentifier}.${suffix}`,
+    CFBundleExecutable: executable,
+    CFBundleName: `${APP_NAME} Helper${variant}`,
+    CFBundleDisplayName: `${APP_NAME} Helper${variant}`,
+    CFBundlePackageType: 'APPL',
+    CFBundleVersion: mainInfo.CFBundleVersion,
+    CFBundleShortVersionString: mainInfo.CFBundleShortVersionString ?? mainInfo.CFBundleVersion,
+    ...(await optionalPlist(path)),
+    CFBundleIconFile: `${APP_NAME}.icns`,
+    LSUIElement: true,
+  };
+
+  // An asset-catalog name takes precedence over the copied app icon.
+  delete info.CFBundleIconName;
+
+  if (
+    !identifier(info.CFBundleIdentifier) ||
+    info.CFBundleExecutable !== executable ||
+    info.CFBundlePackageType !== 'APPL' ||
+    !bundleVersion(info.CFBundleVersion) ||
+    !version(info.CFBundleShortVersionString)
+  ) {
+    throw new Error(`Invalid helper bundle metadata: ${executable}`);
+  }
+
+  return { bundle, path, resources, info, identifier: info.CFBundleIdentifier };
+};
+
+const signHelperBundle = async (helper: PreparedHelper, icon: string) => {
+  await mkdir(helper.resources, { recursive: true });
+  await copyFile(icon, join(helper.resources, `${APP_NAME}.icns`));
+  await writeInfoPlist(helper.path, helper.info);
+
+  // Bind the plist before the outer app is signed, without losing CEF's JIT entitlements.
+  await adHocSign(helper.bundle, 'the helper bundle', [
+    '--identifier',
+    helper.identifier,
+    '--preserve-metadata=entitlements,flags,runtime',
+  ]);
+  await verifySignature(helper.bundle, 'the helper bundle');
+};
+
+export const finishMacHelperBundles = async (app: string, mainInfo: InfoPlist) => {
+  const { frameworks, icon } = await validateMainBundle(app, mainInfo);
+
   // Validate every helper before changing any of them.
   const helpers = await Promise.all(
-    MAC_HELPERS.map(async ([variant, suffix]) => {
-      const executable = `bun Helper${variant}`;
-      const bundle = join(frameworks, `${executable}.app`);
-      const path = join(bundle, 'Contents/Info.plist');
-
-      await inspectBundleFiles(bundle);
-      await assertBundleDirectory(join(bundle, 'Contents/MacOS'));
-
-      const resources = join(bundle, 'Contents/Resources');
-
-      if ((await readdir(join(bundle, 'Contents'))).includes('Resources')) {
-        await assertBundleDirectory(resources);
-      }
-
-      const stat = await lstat(join(bundle, 'Contents/MacOS', executable));
-
-      if (!stat.isFile() || (stat.mode & 0o111) === 0) {
-        throw new Error(`Missing regular helper executable: ${executable}`);
-      }
-
-      const info: InfoPlist = {
-        CFBundleIdentifier: `${mainInfo.CFBundleIdentifier}.${suffix}`,
-        CFBundleExecutable: executable,
-        CFBundleName: `${APP_NAME} Helper${variant}`,
-        CFBundleDisplayName: `${APP_NAME} Helper${variant}`,
-        CFBundlePackageType: 'APPL',
-        CFBundleVersion: mainInfo.CFBundleVersion,
-        CFBundleShortVersionString: mainInfo.CFBundleShortVersionString ?? mainInfo.CFBundleVersion,
-        ...(await optionalPlist(path)),
-        CFBundleIconFile: `${APP_NAME}.icns`,
-        LSUIElement: true,
-      };
-
-      // An asset-catalog name takes precedence over the copied app icon.
-      delete info.CFBundleIconName;
-
-      if (
-        !identifier(info.CFBundleIdentifier) ||
-        info.CFBundleExecutable !== executable ||
-        info.CFBundlePackageType !== 'APPL' ||
-        !bundleVersion(info.CFBundleVersion) ||
-        !version(info.CFBundleShortVersionString)
-      ) {
-        throw new Error(`Invalid helper bundle metadata: ${executable}`);
-      }
-
-      return { bundle, path, resources, info, identifier: info.CFBundleIdentifier };
-    }),
+    MAC_HELPERS.map(([variant, suffix]) =>
+      prepareHelperBundle(frameworks, mainInfo, variant, suffix),
+    ),
   );
 
   const identifiers = new Set([
@@ -157,16 +194,6 @@ export const finishMacHelperBundles = async (app: string, mainInfo: InfoPlist) =
   }
 
   for (const helper of helpers) {
-    await mkdir(helper.resources, { recursive: true });
-    await copyFile(icon, join(helper.resources, `${APP_NAME}.icns`));
-    await writeInfoPlist(helper.path, helper.info);
-
-    // Bind the plist before the outer app is signed, without losing CEF's JIT entitlements.
-    await adHocSign(helper.bundle, 'the helper bundle', [
-      '--identifier',
-      helper.identifier,
-      '--preserve-metadata=entitlements,flags,runtime',
-    ]);
-    await verifySignature(helper.bundle, 'the helper bundle');
+    await signHelperBundle(helper, icon);
   }
 };

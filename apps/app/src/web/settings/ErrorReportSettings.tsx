@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { ErrorReportsStatus } from '@visor/shared/error-reports';
+import { type ErrorReportsStatus, REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
 import { errorText } from '@visor/ui/api';
 import { CopyButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -29,8 +29,7 @@ const NEVER_CONTAINS = [
   'Session recordings or screenshots',
 ];
 
-// Either line in a shell profile keeps reports off on that machine, whatever the switch says.
-const OFF_LINES = ['export DO_NOT_TRACK=1', 'export DISABLE_ERROR_REPORTING=1'];
+const OFF_LINES = REPORTING_OFF_VARIABLES.map((variable) => `export ${variable}=1`);
 
 const switchNote = (status: ErrorReportsStatus | undefined) => {
   if (status?.state === 'unavailable')
@@ -53,9 +52,6 @@ const Facts: FC<{ title: string; items: readonly string[] }> = ({ title, items }
   </div>
 );
 
-// A switch on its own, so it saves the moment it changes, like the other switches. The server says
-// whether reports can run here, since a build without a Sentry address or a variable in the
-// environment overrules it.
 export const ErrorReportSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
   value,
   disabled,

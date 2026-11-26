@@ -162,7 +162,17 @@ const respond = (
     case 'client.keymap':
       return KEYMAP;
     case TERMINAL.process:
-      return { foreground: { cwd: '/work/visor', argv0: '-zsh' } };
+      // The lone tab runs an agent CLI under node, which Rex names by its script.
+      return payload.block_id === TAB
+        ? {
+            foreground: {
+              cwd: '/work/visor',
+              name: 'node',
+              argv0: 'node',
+              script: '/opt/homebrew/bin/gemini',
+            },
+          }
+        : { foreground: { cwd: '/work/visor', argv0: '-zsh' } };
     case TERMINAL.size:
       return {
         columns: 80,

@@ -3,19 +3,20 @@ package com.visor.frame.update
 import com.visor.frame.Pin
 import com.visor.frame.data.BadSection
 import com.visor.frame.data.JsonFields
+import com.visor.frame.generated.FrameWire
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.security.MessageDigest
 
 /** The only package the frame installs: itself. */
-const val FRAME_PACKAGE = "com.visor.frame"
+const val FRAME_PACKAGE = FrameWire.APP_PACKAGE
 
 /** Visor's update event, `FRAME_UPDATE_EVENT`, never a section. */
-const val UPDATE_EVENT = "update"
+const val UPDATE_EVENT = FrameWire.UPDATE_EVENT
 
 /** Like Visor's `FRAME_APK_MAX_BYTES`: no frame app comes near it. */
-const val APK_MAX_BYTES = 64L * 1024 * 1024
+const val APK_MAX_BYTES = FrameWire.APK_MAX_BYTES
 
 private val SHA256 = Regex("^[0-9a-f]{64}$")
 

@@ -1,13 +1,11 @@
-import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
-import { authorsPage } from './authors';
+import { createAuthorsReader } from './authors';
 import { readRefs } from './refs';
-import { gitAt, IDENTITY, makeRepo, removeRepos } from './repo.fixture';
+import { gitAt, makeRepo, removeRepos, setGitIdentity } from './repo.fixture';
 import { gitIn } from './run';
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
+setGitIdentity();
 
 afterEach(removeRepos);
 
@@ -23,6 +21,7 @@ test('authors are listed by their latest commit, not by how many they made', asy
   commitBy(path, 'Cave Johnson <cave@aperture.example>', '2026-11-10T10:00:00Z');
   commitBy(path, 'Chell <chell@aperture.example>', '2026-11-20T10:00:00Z');
 
+  const authorsPage = createAuthorsReader();
   const git = gitIn(path);
   const page = await authorsPage(git, await readRefs(git), { query: '' });
 
@@ -31,7 +30,6 @@ test('authors are listed by their latest commit, not by how many they made', asy
     'cave@aperture.example',
     'doug@aperture.example',
   ]);
-  expect(page.authors[0]).not.toHaveProperty('commits');
 
   const searched = await authorsPage(git, await readRefs(git), { query: 'APERTURE' });
 

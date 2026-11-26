@@ -108,7 +108,7 @@ Trash closes open tabs and uses Finder Trash on macOS 15+ or freedesktop.org Tra
 - **Restore.** Linux restores to the original unoccupied path. macOS `/usr/bin/trash` cannot undo, so restore manually from Finder Trash.
 - **Safety.** Mutations and undo never overwrite existing items, escape the project folder, enter `.git`, or touch Git-ignored paths.
 
-The menu also offers **Duplicate** under a free name, **Collapse all**, **Copy path**, and your desktop editor. In read-only mode, Copy path, Collapse all, **Open in Visor**, and the status-line editor button remain available.
+The menu also offers **Duplicate** under a free name, **Collapse all**, **Copy path**, and your desktop editor. In read-only mode, Copy path, Collapse all, your configured external desktop editor (such as Open in VS Code, Zed, Neovim, or the system default app), and the status-line editor button remain available.
 
 ## Terminal and test commands
 

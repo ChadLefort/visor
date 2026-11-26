@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import { DEFAULT_LAUNCH_COLORS, type LaunchColors } from '@visor/shared/appearance/launch-colors';
 import { DEFAULT_WINDOW_LOOK, type WindowLook } from '@visor/shared/appearance/window-look';
 import type { PaneSeen } from '@visor/shared/browser-pane-check';
@@ -12,6 +13,8 @@ import { launchPage } from './launch-page';
 import { createDesktopLifecycle, type DesktopLifetime } from './lifecycle';
 import { classifyNavigation, ownedOrigin } from './navigation';
 import { createTrustedClaim } from './protocol';
+
+const logger = getLogger(['visor', 'desktop']);
 
 export type DesktopApplication = DesktopLifetime & {
   origin: string;
@@ -186,8 +189,8 @@ const launchColorsOf = (setup: DesktopWindowSetup) => {
       if (colors.background === kept.background && colors.accent === kept.accent) return;
 
       kept = colors;
-      void setup.saveLaunchColors?.(colors).catch(() => {
-        console.error('Visor could not save the launch colors.');
+      void setup.saveLaunchColors?.(colors).catch((error: unknown) => {
+        logger.warning('Visor could not save the launch colors: {error}', { error });
       });
     },
   };
@@ -227,8 +230,8 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
       await setup.saveEditorPreferences(preferences);
     },
     saveLook: (look) => {
-      void setup.saveWindowLook?.(look).catch(() => {
-        console.error('Visor could not save the window look.');
+      void setup.saveWindowLook?.(look).catch((error: unknown) => {
+        logger.warning('Visor could not save the window look: {error}', { error });
       });
     },
     onLaunchShown: launch.shown,

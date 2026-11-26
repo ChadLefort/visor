@@ -19,15 +19,9 @@ import type { RexBridge } from './bridge';
 import { rexFailure } from './control';
 import type { RexPart } from './stream';
 
-/**
- * Output a slow phone hasn't read yet. A Rex terminal opens with its whole scrollback in the
- * snapshot, up to Rex's 64 MiB, so this is far more than a Visor shell's replay needs.
- */
+// Rex terminal snapshots carry full scrollback (up to 64 MiB), much larger than Visor's own shells.
 const MAX_BACKLOG_BYTES = 32 * 1024 * 1024;
-
-/** Statuses are tiny, so a phone that falls this far behind has stopped reading. */
 const MAX_STATUS_BACKLOG_BYTES = 64 * 1024;
-
 const BLOCK = '/blocks/:session/:block/*';
 
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
@@ -50,7 +44,6 @@ const event = (part: RexPart): [string, string] => {
   }
 };
 
-/** A Rex terminal's stream, until its program exits, the block closes or the phone stops reading. */
 const rexEvents = (
   rex: RexBridge,
   request: Request,
@@ -74,7 +67,6 @@ const rexEvents = (
 // Named, because the phone treats a stream with no event for 15 seconds as dead.
 const PING = { text: 'event: ping\ndata: {}\n\n', every: 1 };
 
-/** Each pane's status as its program changes it, until Rex goes away or the phone stops reading. */
 const statusEvents = (rex: RexBridge, request: Request, hooks: StreamHooks) =>
   ownedEventStream(
     request,
@@ -110,12 +102,21 @@ const withAgent = async (
   }
 };
 
-const act = (c: Context<ApiEnv>, uses: Uses, session: string, action: RexAction) =>
-  withAgent(c, uses, action.action === 'new-agent' ? action : undefined, (launch) =>
-    uses.rex.act(session, action, launch),
-  );
+const act = async (c: Context<ApiEnv>, uses: Uses, session: string, action: RexAction) => {
+  if (action.action === 'new-agent')
+    return withAgent(c, uses, action, (launch) => {
+      if (!launch) throw new Error('Missing agent launch details.');
 
-/** The Rex sessions on this machine and their terminals, for the phone. */
+      return uses.rex.newAgent(session, action.block, launch);
+    });
+
+  try {
+    return c.json(await uses.rex.act(session, action));
+  } catch (error) {
+    return rexFailed(c, error);
+  }
+};
+
 export const createRexRoutes = (
   rex: RexBridge,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
@@ -178,7 +179,6 @@ export const createRexRoutes = (
         return c.json({ ok: true });
       },
     )
-    // The phone's screen, which the pane it reads takes while it does.
     .post(
       '/blocks/:session/:block/fit',
       jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' }),

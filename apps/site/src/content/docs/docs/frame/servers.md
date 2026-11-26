@@ -7,7 +7,7 @@ With [Beszel](/docs/connect/beszel/) connected, add **Server** cards (one per sy
 
 ![A Servers tab with Center the cards on: three server cards, enrichment, chamber-19 and turret-farm, each up with its CPU, memory and disk](../../../../assets/screenshots/frame-servers.webp)
 
-- **Server card.** Shows status, uptime and side-by-side CPU, memory and disk when small. At 3+ tall meters stack, 4+ tall adds sizes, 5+ wide adds network, temperature and containers, and 5+ tall adds OS. New cards default to the next unshown system, changeable under **System**.
+- **Server card.** Shows status, uptime and side-by-side CPU, memory and disk when small. At 3+ tall meters stack, 4+ tall adds sizes, 5+ wide and 4+ tall adds network, temperature and containers, and 5+ tall adds OS. New cards default to the next unshown system, changeable under **System**.
 - **Busiest containers.** Lists the busiest containers across all systems with each host name.
 - **Detail view.** Tap a server card to view live CPU, memory, disk and swap plus 1-hour CPU, memory, network and disk I/O charts.
 

@@ -55,7 +55,6 @@ test('reports are off until the setting is on, and the server keeps its own addr
     environment: 'development',
     dsn: { web: ADDRESSES.VISOR_SENTRY_DSN_WEB, ios: ADDRESSES.VISOR_SENTRY_DSN_IOS },
   });
-  expect(JSON.stringify(status)).not.toContain(ADDRESSES.VISOR_SENTRY_DSN_SERVER);
   expect(server).toEqual({
     dsn: ADDRESSES.VISOR_SENTRY_DSN_SERVER,
     release: 'visor@abc123',

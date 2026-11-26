@@ -1,5 +1,6 @@
 package com.visor.frame.logic
 
+import com.visor.frame.generated.FrameWire
 import java.util.Random
 
 /**
@@ -91,8 +92,8 @@ class PhotoOrder(private val random: Random = Random()) {
   }
 
   companion object {
-    const val ALBUM = "album"
-    const val SHUFFLE = "shuffle"
-    const val RANDOM = "random"
+    const val ALBUM = FrameWire.PHOTO_ORDER_ALBUM
+    const val SHUFFLE = FrameWire.PHOTO_ORDER_SHUFFLE
+    const val RANDOM = FrameWire.PHOTO_ORDER_RANDOM
   }
 }

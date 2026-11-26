@@ -51,7 +51,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
             {
               id: rex.tab,
               label: 'shell',
-              program: 'zsh',
+              program: 'gemini',
               status: 'idle',
               rect: [0, 0, 1, 1],
               floating: false,

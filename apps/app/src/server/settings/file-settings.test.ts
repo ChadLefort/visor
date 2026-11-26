@@ -61,28 +61,43 @@ const stow = async (path: string, text: string) => {
   return target;
 };
 
-// macOS drops file events that land just after a watch starts, so the edit is written again until
-// the watcher hears one; what's checked is that it then applies with no read asked for.
-const editUntilHeard = async (repository: SettingsRepository, write: () => Promise<void>) => {
+// macOS drops file events that land just after a watch starts, so retry the write until the
+// watcher hears one or time out.
+const editUntilHeard = async (
+  repository: SettingsRepository,
+  write: () => Promise<void>,
+  timeoutMs = 5_000,
+) => {
+  const deadline = Date.now() + timeoutMs;
   let heard = false;
+  const settled = Promise.withResolvers<void>();
 
   const stop = repository.watch(() => {
     heard = true;
+    settled.resolve();
   });
 
-  const settled = new Promise<void>((resolve) => {
-    const done = repository.watch(() => {
-      done();
-      resolve();
-    });
-  });
+  try {
+    while (!heard) {
+      const remaining = deadline - Date.now();
 
-  while (!heard) {
-    await write();
-    await Promise.race([settled, new Promise((resolve) => setTimeout(resolve, 250))]);
+      if (remaining <= 0) throw new Error('Timed out waiting for settings file watch event.');
+
+      await write();
+
+      let timer: ReturnType<typeof setTimeout> | undefined;
+
+      await Promise.race([
+        settled.promise,
+        new Promise<void>((done) => {
+          timer = setTimeout(done, Math.min(250, remaining));
+        }),
+      ]);
+      clearTimeout(timer);
+    }
+  } finally {
+    stop();
   }
-
-  stop();
 };
 
 const firstTheme = BUILT_IN_THEMES[1]?.id ?? 'one-dark';

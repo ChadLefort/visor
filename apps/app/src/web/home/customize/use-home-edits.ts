@@ -112,16 +112,9 @@ type EditOptions = {
   newCard: (kind: HomeCardKind) => NewCard;
 };
 
-/**
- * Each change to Home's cards, saved through Settings' changes and only when it changes something,
- * so an untouched Home keeps following the default. Every save is the whole layout, boxed and in
- * reading order. Arrow keys save once they rest. Removing, reordering and Reset offer Undo, which
- * puts back the cards as they were, or the default Home followed.
- */
-export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: EditOptions) => {
+const useHomeSave = (cards: readonly HomeCard[]) => {
   const changes = useSettingChanges();
   const { saved, shown, setAhead } = useAheadCards(cards);
-  const keep = useKeepFocus(shown.map((card) => card.id).join('\n'));
   const before = isDefault(cards) ? undefined : [...cards];
 
   const send = (next: readonly HomeCard[], failed = "save Home's cards") => {
@@ -129,6 +122,14 @@ export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: Edit
   };
 
   const batch = useBatchedSave(send);
+
+  const offerUndo = (text: string) =>
+    toast.show(text, {
+      action: {
+        label: 'Undo',
+        onPress: () => changes.set('homeCards', before, "put Home's cards back"),
+      },
+    });
 
   const save = (next: PlacedCard[], failed?: string) => {
     if (sameCards(next, shown)) return false;
@@ -141,15 +142,39 @@ export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: Edit
   };
 
   const undoable = (next: PlacedCard[], text: string) => {
-    if (!save(next)) return;
-
-    toast.show(text, {
-      action: {
-        label: 'Undo',
-        onPress: () => changes.set('homeCards', before, "put Home's cards back"),
-      },
-    });
+    if (save(next)) offerUndo(text);
   };
+
+  const defer = (next: PlacedCard[]) => {
+    if (sameCards(next, shown)) return false;
+
+    setAhead(next);
+    batch.later(next);
+
+    return true;
+  };
+
+  const resetSaved = () => {
+    batch.cancel();
+
+    if (!before) return;
+
+    changes.set('homeCards', undefined, 'reset Home');
+    offerUndo('Home is back to its first cards.');
+  };
+
+  return { shown, save, undoable, defer, resetSaved, flush: batch.flush };
+};
+
+/**
+ * Each change to Home's cards, saved through Settings' changes and only when it changes something,
+ * so an untouched Home keeps following the default. Every save is the whole layout, boxed and in
+ * reading order. Arrow keys save once they rest. Removing, reordering and Reset offer Undo, which
+ * puts back the cards as they were, or the default Home followed.
+ */
+export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: EditOptions) => {
+  const { shown, save, undoable, defer, resetSaved, flush } = useHomeSave(cards);
+  const keep = useKeepFocus(shown.map((card) => card.id).join('\n'));
 
   // A card of a kind from the library, at a cell it was dropped on or the first free spot.
   const add = (kind: HomeCardKind, cell?: { x: number; y: number }) => {
@@ -169,14 +194,10 @@ export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: Edit
     add,
     /** A card moved or resized by a key: shown at once, saved once the keys rest. */
     step: (id: string, next: PlacedCard[]) => {
-      if (sameCards(next, shown)) return;
-
-      keep({ id });
-      setAhead(next);
-      batch.later(next);
+      if (defer(next)) keep({ id });
     },
     /** Saves what the keys left now, as when focus or the pick moves on. */
-    flush: batch.flush,
+    flush,
     /** A card's kind as a drag from the library carries it, dropped on a cell. */
     drop: (text: string, cell: { x: number; y: number }) => {
       const kind = z.safeParse(HomeCardKindSchema, text);
@@ -206,17 +227,7 @@ export const useHomeEdits = (cards: readonly HomeCard[], { pick, newCard }: Edit
     },
     reset: () => {
       pick(undefined);
-      batch.cancel();
-
-      if (!before) return;
-
-      changes.set('homeCards', undefined, 'reset Home');
-      toast.show('Home is back to its first cards.', {
-        action: {
-          label: 'Undo',
-          onPress: () => changes.set('homeCards', before, "put Home's cards back"),
-        },
-      });
+      resetSaved();
     },
   };
 };

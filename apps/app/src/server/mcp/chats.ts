@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import { CLIENT_INFO_META_KEY } from '@modelcontextprotocol/server';
-import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
+import { chatIdFromMcpPath } from '@visor/shared/agent-mcp';
 import * as z from 'zod';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
@@ -9,8 +9,6 @@ import { ItemDoc } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
 import type { Clients } from './clients';
-
-const SCOPED = new RegExp(`^${AGENT_MCP_PATH}/chats/([^/]+)$`);
 
 const NamedSchema = z.object({
   params: z.object({
@@ -21,14 +19,7 @@ const NamedSchema = z.object({
 
 const InfoSchema = z.object({ name: z.string() });
 
-// What the client calls itself: in its handshake, in each request of the 2026 protocol, or else by
-// the program that sends them.
-const clientName = async (request: Request) => {
-  const body: unknown = await request
-    .clone()
-    .json()
-    .catch(() => undefined);
-
+const clientName = (request: Request, body: unknown) => {
   for (const message of Array.isArray(body) ? body : [body]) {
     const named = NamedSchema.safeParse(message);
 
@@ -59,10 +50,6 @@ type Dependencies = {
   owner?: OwnerPrincipal;
 };
 
-/**
- * The chat a request's calls run in: the one its address names, or else one chat Visor keeps for
- * each client, named for it, so the owner sees what outside agents did.
- */
 export const createMcpChats = ({ clients, engine, harness, owner }: Dependencies) => {
   const forClients = new Map<string, ConversationId>();
 
@@ -95,15 +82,15 @@ export const createMcpChats = ({ clients, engine, harness, owner }: Dependencies
     return id;
   };
 
-  return async (request: Request | undefined) => {
+  return async (request: Request | undefined, parsedBody?: unknown) => {
     if (!request) throw new Error('This call came with no request to find its chat from.');
 
-    const id = SCOPED.exec(new URL(request.url).pathname)?.[1];
+    const id = chatIdFromMcpPath(new URL(request.url).pathname);
 
     return id
-      ? scoped(decodeURIComponent(id))
+      ? scoped(id)
       : forClient(
-          clients.nameOf(request.headers.get('mcp-session-id')) ?? (await clientName(request)),
+          clients.nameOf(request.headers.get('mcp-session-id')) ?? clientName(request, parsedBody),
         );
   };
 };

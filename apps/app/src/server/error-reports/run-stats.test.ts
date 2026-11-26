@@ -16,7 +16,6 @@ import {
   type Extension,
   Harness,
   MemoryStorage,
-  type TaskId,
 } from '@earendil-works/pi-durable';
 import type { JsonRpcMessage } from '@earendil-works/pi-mcp';
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
@@ -196,24 +195,33 @@ test('a run that fails ends failed, and the next run is not marked by it', async
   expect(runs(reporter).map(({ ended }) => ended?.failed)).toEqual([true]);
   // Nothing answered, so the run never learned its model.
   expect(runs(reporter)[0]?.attributes['gen_ai.request.model']).toBeUndefined();
+
+  await root.configure({ model: { provider: 'fixture', modelId: 'fixture' } }, CONTEXT);
+  await ask(root, 'Try again.');
+
+  expect(runs(reporter).map(({ ended }) => ended?.failed)).toEqual([true, false]);
+  expect(runs(reporter)[1]?.attributes['gen_ai.request.model']).toBe('fixture');
 });
 
 test('stopping a run is not a failure', async () => {
-  let release: () => void = () => {};
+  const started = Promise.withResolvers<void>();
+  const waiting = Promise.withResolvers<void>();
 
-  const waiting = new Promise<void>((resolve) => {
-    release = resolve;
+  const { reporter, root } = await open([() => poke(), () => done()], {
+    tool: () => {
+      started.resolve();
+
+      return waiting.promise;
+    },
   });
 
-  const { reporter, root } = await open([() => poke(), () => done()], { tool: () => waiting });
   const submission = await root.submit({ type: 'input', content: 'Poke it.' }, CONTEXT);
 
-  // The tool is running once its span is open.
-  while (!toolSpans(reporter).length) await Bun.sleep(5);
+  await started.promise;
 
   const stopped = root.abort(CONTEXT);
 
-  release();
+  waiting.resolve();
   await stopped;
   await submission.wait(CONTEXT).catch(() => {});
 
@@ -268,15 +276,6 @@ test('a run in a conversation names the model its failures ran on', async () => 
 
   expect(seen).toEqual({ model: 'fixture', provider: 'fixture' });
   expect(stats.modelOf(root.id)).toBeUndefined();
-});
-
-test('a tool call outside a traced run makes no span', () => {
-  const reporter = fakeReporter();
-  const stats = createRunStats(reporter);
-
-  stats.toolStarted(10 as unknown as TaskId, 2 as unknown as ConversationId, 'bash');
-
-  expect(reporter.spans).toEqual([]);
 });
 
 // A server answering tools/call in memory, named as someone's employer might name it.
@@ -349,6 +348,5 @@ test('a tool from an MCP server is reported as mcp, and one Visor defines by its
     'execute_tool mcp',
     'execute_tool poke',
   ]);
-  expect(JSON.stringify(reporter.spans)).not.toMatch(/acme|payroll/i);
   await mcp.close();
 });

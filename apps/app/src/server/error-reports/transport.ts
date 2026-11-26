@@ -1,18 +1,12 @@
+import { isRecord } from '@visor/shared/json-shape';
+
 type Transport = ReturnType<typeof import('@sentry/bun').makeFetchTransport>;
 
 type Envelope = Parameters<Transport['send']>[0];
 
 const NEVER = { infer_ip: 'never', infer_user_agent: 'never' } as const;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/**
- * Tells Sentry never to work out an IP address, or where it is, from the connection a report
- * arrives on. Without it Sentry reads one from the backend's own connection, and derives a city
- * and country before its scrubbing drops the address. Errors say so in their `sdk.settings` and
- * spans in their container's ingest settings; the SDK sets neither for a server.
- */
+// The server SDK doesn't set infer_ip: never, so Sentry would otherwise derive geo from our socket IP before scrubbing.
 const withoutIpInference = <E extends Envelope>(envelope: E): E => {
   const [, items] = envelope;
 
@@ -34,7 +28,6 @@ const withoutIpInference = <E extends Envelope>(envelope: E): E => {
   return envelope;
 };
 
-/** A transport that sends what `base` would, told never to infer an address. */
 export const neverInferringIp = (base: Transport): Transport => ({
   ...base,
   send: (envelope) => base.send(withoutIpInference(envelope)),

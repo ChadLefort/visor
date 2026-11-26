@@ -1,6 +1,8 @@
+import { lstat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import type { Appearance } from '@visor/shared/appearance/themes';
+import { isMissing } from '@visor/shared/fs-errors';
 import { isRecord } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
@@ -8,17 +10,11 @@ import { type SettingsFile, settingsFileProblem } from '@visor/shared/settings-f
 
 import type { OwnedStore } from '@/server/database/owned-store';
 
-import { ConfigFileError, patchConfig, readConfigFile, writeConfigFile } from './config-file';
+import { ConfigFileError, patchConfig, writeConfigFile } from './config-file';
 import { readLocalFile, writeLocalFile } from './local-file';
+import { CONFIG_FILE, LOCAL_FILE } from './machine-settings';
 import { portableSettings, splitSettings } from './scope';
-import {
-  CONFIG,
-  createSettingsReader,
-  describe,
-  type Loaded,
-  LOCAL,
-  type SettingsPlace,
-} from './settings-reader';
+import { createSettingsReader, describe, type Loaded, type SettingsPlace } from './settings-reader';
 import { watchSettingsFiles } from './settings-watch';
 
 type Load = () => Promise<Loaded>;
@@ -31,7 +27,6 @@ const ownerUid = () => {
   return uid;
 };
 
-/** Writes a new profile's settings files. Files already there, like a stowed config.json, win. */
 export const createSettingsFiles = async (database: string, values: SettingsValues) => {
   const uid = ownerUid();
   const root = dirname(database);
@@ -39,17 +34,24 @@ export const createSettingsFiles = async (database: string, values: SettingsValu
   if ((await readLocalFile(root, uid)) === undefined)
     await writeLocalFile(root, uid, splitSettings(values).local);
 
-  const existing = await readConfigFile(join(root, CONFIG), uid).catch(() => true);
+  const existing = await lstat(join(root, CONFIG_FILE)).then(
+    () => true,
+    (error: unknown) => {
+      if (isMissing(error)) return false;
+
+      throw error;
+    },
+  );
 
   if (!existing)
     await writeConfigFile(
-      join(root, CONFIG),
+      join(root, CONFIG_FILE),
       uid,
       patchConfig('', 'settings', {}, portableSettings(values)),
     );
 };
 
-// Nothing is saved over a config.json that doesn't read, so the owner's edit isn't lost.
+// Refuse saves while config.json has an error so the owner's in-progress edit isn't overwritten.
 const readable = ({ config }: SettingsPlace, current: Loaded) => {
   if (current.problem || !current.file)
     throw new RequestError(
@@ -121,7 +123,7 @@ const createListeners = (place: SettingsPlace, settle: () => Promise<void>) => {
 
   const listen = <T>(listeners: Set<T>, listener: T) => {
     listeners.add(listener);
-    stop ??= watchSettingsFiles(place.root, { config: CONFIG, local: LOCAL }, settle);
+    stop ??= watchSettingsFiles(place.root, { config: CONFIG_FILE, local: LOCAL_FILE }, settle);
 
     return () => {
       listeners.delete(listener);
@@ -156,13 +158,9 @@ const createListeners = (place: SettingsPlace, settle: () => Promise<void>) => {
   };
 };
 
-/**
- * The one owner of config.json, which follows the owner to each machine and may be a stow link, and
- * local.json, which stays here. It notices outside edits and patches only what a save changes.
- */
 export const openSettingsFiles = async (store: Pick<OwnedStore, 'db' | 'path' | 'access'>) => {
   const root = dirname(store.path);
-  const place: SettingsPlace = { store, root, config: join(root, CONFIG), uid: ownerUid() };
+  const place: SettingsPlace = { store, root, config: join(root, CONFIG_FILE), uid: ownerUid() };
   const load = createSettingsReader(place);
   const run = <T>(work: () => Promise<T>) => store.access.run(work);
 
@@ -189,7 +187,6 @@ export const openSettingsFiles = async (store: Pick<OwnedStore, 'db' | 'path' | 
           listeners.notify(await run(() => saveAppearance(place, load, change))).appearance,
         ),
       watch: listeners.appearance,
-      /** Moves an appearance from before it lived in config.json there, unless the file has one. True once the file holds it. */
       adopt: async (appearance: Appearance) => {
         const current = await run(async () => {
           const read = await load();

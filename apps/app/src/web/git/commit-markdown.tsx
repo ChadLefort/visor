@@ -58,6 +58,7 @@ const withIds = (conversation: string, code: Code): FC<CodeProps> => {
   };
 };
 
+const MAX_CACHED = 500;
 const made = new Map<string, MarkdownAddition>();
 
 export const commitMarkdown = (conversation: string): MarkdownAddition => {
@@ -86,6 +87,8 @@ export const commitMarkdown = (conversation: string): MarkdownAddition => {
       return { ...shown, code, 'pi-commit': Id };
     },
   };
+
+  if (made.size >= MAX_CACHED) made.clear();
 
   made.set(conversation, addition);
 

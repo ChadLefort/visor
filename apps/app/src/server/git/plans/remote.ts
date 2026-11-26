@@ -1,11 +1,11 @@
-import type { GitAction } from '@visor/shared/git';
-
 import { ownerPushPass } from '@/server/workspaces/push-hook';
 
 import { tag } from '../reflog';
+import { READ_TIMEOUT_MS } from '../run';
 import {
   commitLines,
   count,
+  type Kind,
   localBranch,
   outcome,
   plan,
@@ -15,13 +15,13 @@ import {
   refusal,
 } from './plan';
 
-type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
-
 const FETCH_TIMEOUT_MS = 60_000;
 
 const remoteOf = async (context: PlanContext, branch: string) =>
   (
-    await context.git.run(['config', '--get', `branch.${branch}.remote`], { timeout: 15_000 })
+    await context.git.run(['config', '--get', `branch.${branch}.remote`], {
+      timeout: READ_TIMEOUT_MS,
+    })
   ).stdout.trim();
 
 const fetchUpstream = async (context: PlanContext, remote: string) =>
@@ -59,8 +59,6 @@ export const pull: Planner<Kind<'pull'>> = async (context) => {
     run: async () => {
       const tagged = tag('pull', summary);
 
-      await fetchUpstream(context, await remoteOf(context, branch));
-
       const merged = await context.git.run(['merge', '--ff-only', '@{upstream}'], {
         env: tagged.env,
       });
@@ -70,10 +68,6 @@ export const pull: Planner<Kind<'pull'>> = async (context) => {
   });
 };
 
-/**
- * Sends a branch to a remote. Force is --force-with-lease against the remote branch as Visor last
- * fetched it. The default branch goes up only as the owner's own push, with a one-use pass.
- */
 export const push: Planner<Kind<'push'>> = async (context, { branch, remote, force }) => {
   const summary = `Push ${branch} to ${remote}${force ? ' with force' : ''}`;
   const local = localBranch(context.refs, branch);

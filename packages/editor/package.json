@@ -31,6 +31,7 @@
     "./file-editor/selection-watch": "./src/file-editor/selection-watch.ts",
     "./file-editor/view-preferences": "./src/file-editor/view-preferences.ts",
     "./finder/CodeFinder": "./src/finder/CodeFinder.tsx",
+    "./finder/Finder": "./src/finder/Finder.tsx",
     "./host": "./src/host.tsx",
     "./layout": "./src/layout.ts",
     "./open-in/EditorIcon": "./src/open-in/EditorIcon.tsx",

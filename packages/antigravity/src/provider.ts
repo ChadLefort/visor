@@ -1,5 +1,3 @@
-import { mkdirSync } from 'node:fs';
-
 import type { Provider, ProviderAuthInteraction } from '@earendil-works/pi-ai';
 import { getLogger } from '@logtape/logtape';
 import {
@@ -17,13 +15,11 @@ import { createAntigravityProvider as createPackageProvider } from 'pi-antigravi
 import { AntigravityRuntime } from 'pi-antigravity-acp-provider/src/runtime.ts';
 
 import { relayRequest } from './relay';
-import { WORK_FOLDER } from './turn';
+import { ensureWorkFolder, WORK_FOLDER } from './turn';
 
 const logger = getLogger(['visor', 'antigravity']);
 
-// Antigravity runs commands in a chat, so it gets a toolchain's environment, as a chat's shell does,
-// and Google's login and network settings, not the backend's credentials or overrides. The package
-// runs its supervisor script with $NODE, which Bun runs as it is.
+// Allowlist toolchain and Google login/proxy env vars; package supervisor runs via $NODE (Bun).
 const AGENT_ENVIRONMENT = [
   /^(PATH|HOME|TMPDIR|LANG|LC_[A-Z]+|USER|LOGNAME|SHELL|TERM|TZ)$/,
   /^GIT_CONFIG_(GLOBAL|SYSTEM|NOSYSTEM)$/,
@@ -41,7 +37,7 @@ const agentEnvironment = (env: NodeJS.ProcessEnv = process.env) => ({
 export const connectAntigravity = (options: AntigravityConnectionOptions) =>
   new AntigravityAcpConnection({ ...options, env: agentEnvironment(options.env ?? process.env) });
 
-// Sign-in, model lists and usage need no chat's folder, and agy leaves files in a session's.
+// agy writes files into a session's folder, so metadata calls use a dedicated scratch folder.
 class WorkFolderConnection extends AntigravityAcpConnection {
   override newSession(...[, ...rest]: Parameters<AntigravityAcpConnection['newSession']>) {
     return super.newSession(WORK_FOLDER, ...rest);
@@ -49,7 +45,7 @@ class WorkFolderConnection extends AntigravityAcpConnection {
 }
 
 const connectInWorkFolder = (options: AntigravityConnectionOptions) => {
-  mkdirSync(WORK_FOLDER, { recursive: true, mode: 0o700 });
+  ensureWorkFolder();
 
   return new WorkFolderConnection({
     ...options,
@@ -57,14 +53,12 @@ const connectInWorkFolder = (options: AntigravityConnectionOptions) => {
   });
 };
 
-// The package's only sign-in switch. Manual sign-in shows Google's link, which works when the
-// browser isn't beside the backend; an owner's own setting wins.
+// Manual OAuth prints Google's link so headless/remote backends work when no local browser opens.
 process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
 
 export const antigravitySessions = new AcpSessionStore();
 
-// Passing a connection turns off the package's own server install, so sign-in and model
-// refreshes install it below.
+// Custom connect disables the package's auto-install, so login and refreshModels call ensureAntigravityAcpReady.
 const { provider, runtime } = createPackageProvider(
   new AntigravityRuntime(connectInWorkFolder, 'default', antigravitySessions),
 );
@@ -74,7 +68,6 @@ export const antigravityRuntime = runtime;
 const installed = (interaction: ProviderAuthInteraction) =>
   ensureAntigravityAcpReady((message) => interaction.notify({ type: 'progress', message }));
 
-// Antigravity signs in only with its own Google sign-in, so the package's API key sign-in is left out.
 const { oauth, apiKey: _apiKey, ...auth } = provider.auth;
 
 if (!oauth) throw new Error('The Antigravity provider no longer signs in by account.');
@@ -85,7 +78,7 @@ const relay = relayRequest((model, options) =>
 
 export const antigravityProvider: Provider<'antigravity-acp'> = {
   ...provider,
-  // Google lets a personal sign-in run Gemini models here, whatever else its server lists.
+  // Personal Google sign-ins are restricted to Gemini models even if the server lists others.
   getModels: () => provider.getModels().filter(({ id }) => id.startsWith('gemini-')),
   auth: {
     ...auth,
@@ -112,7 +105,7 @@ export const antigravityProvider: Provider<'antigravity-acp'> = {
 
 const KEYCHAIN_TOOL = '/usr/bin/security';
 
-// The server keeps its login in the macOS Keychain, which its own logout leaves behind.
+// The agy server leaves its macOS Keychain entry behind on logout.
 export const signOutAntigravity = async () => {
   await runtime.logout();
 

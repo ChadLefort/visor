@@ -249,60 +249,101 @@ const follow = async (socket: HomeSocket, home: HomeState) => {
   return () => clearTimeout(timer);
 };
 
+type FollowedSocketOptions = {
+  options: LiveOptions;
+  home: HomeState;
+  url: string;
+  token: string;
+  onFollowing: (socket: HomeSocket, stop: () => void) => void;
+  onClosed: (socket: HomeSocket, rejected: boolean) => void;
+};
+
+const openFollowedSocket = ({
+  options,
+  home,
+  url,
+  token,
+  onFollowing,
+  onClosed,
+}: FollowedSocketOptions) => {
+  const current = openHomeSocket({
+    url,
+    token,
+    WebSocket: options.WebSocket ?? WebSocket,
+    heartbeatMs: options.heartbeatMs ?? 30_000,
+    commandMs: options.commandMs ?? 20_000,
+    onReady: () => {
+      follow(current, home)
+        .then((stop) => onFollowing(current, stop))
+        .catch((error: unknown) => {
+          logger.warning('Home Assistant could not be followed: {error}', { error });
+          current.close();
+        });
+    },
+    onClose: (rejected) => onClosed(current, rejected),
+  });
+
+  return current;
+};
+
+const createBackoff = ({ first, max }: { first: number; max: number }, onRetry: () => void) => {
+  let wait = first;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  return {
+    schedule: () => {
+      if (timer) return;
+
+      logger.info('Home Assistant is away; trying again in {seconds} s.', { seconds: wait / 1000 });
+      timer = setTimeout(() => {
+        timer = undefined;
+        onRetry();
+      }, wait);
+      wait = Math.min(wait * 2, max);
+    },
+    reset: () => {
+      wait = first;
+    },
+    toMax: () => {
+      wait = max;
+    },
+    cancel: () => {
+      clearTimeout(timer);
+      timer = undefined;
+      wait = first;
+    },
+  };
+};
+
 // One socket at a time while `wanted`, opened again with doubling waits whenever it drops.
 const createReconnecting = (options: LiveOptions, home: HomeState, wanted: () => boolean) => {
-  const { first, max } = options.backoff ?? { first: 1000, max: 60_000 };
   let socket: HomeSocket | undefined;
   let stopFollowing = () => {};
-  let wait = first;
-  let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const retry = () => {
-    if (!wanted() || retryTimer) return;
+  const backoff = createBackoff(options.backoff ?? { first: 1000, max: 60_000 }, () => {
+    void open();
+  });
 
-    logger.info('Home Assistant is away; trying again in {seconds} s.', { seconds: wait / 1000 });
-    retryTimer = setTimeout(() => {
-      retryTimer = undefined;
-      void open();
-    }, wait);
-    wait = Math.min(wait * 2, max);
+  const onFollowing = (current: HomeSocket, stop: () => void) => {
+    if (socket !== current) return stop();
+
+    stopFollowing = stop;
+    backoff.reset();
   };
 
-  const connect = (url: string, token: string) => {
-    const current = openHomeSocket({
-      url,
-      token,
-      WebSocket: options.WebSocket ?? WebSocket,
-      heartbeatMs: options.heartbeatMs ?? 30_000,
-      commandMs: options.commandMs ?? 20_000,
-      onReady: () => {
-        follow(current, home)
-          .then((stop) => {
-            if (socket !== current) return stop();
+  const onClosed = (current: HomeSocket, rejected: boolean) => {
+    if (socket !== current) return;
 
-            stopFollowing = stop;
-            wait = first;
-          })
-          .catch((error: unknown) => {
-            logger.warning('Home Assistant could not be followed: {error}', { error });
-            current.close();
-          });
-      },
-      onClose: (rejected) => {
-        if (socket !== current) return;
+    if (rejected) logger.warning('Home Assistant rejected the access token.');
 
-        if (rejected) logger.warning('Home Assistant rejected the access token.');
+    socket = undefined;
+    stopFollowing();
+    stopFollowing = () => {};
+    home.setConnected(false);
 
-        socket = undefined;
-        stopFollowing();
-        stopFollowing = () => {};
-        home.setConnected(false);
-        wait = rejected ? max : wait;
-        retry();
-      },
-    });
+    if (rejected) backoff.toMax();
 
-    return current;
+    if (wanted()) backoff.schedule();
   };
 
   const open = async () => {
@@ -315,12 +356,11 @@ const createReconnecting = (options: LiveOptions, home: HomeState, wanted: () =>
     // Not set up: there's nothing to follow until the owner saves a token.
     if (!url || !token || !wanted() || socket) return;
 
-    socket = connect(url, token);
+    socket = openFollowedSocket({ options, home, url, token, onFollowing, onClosed });
   };
 
   const stop = () => {
-    clearTimeout(retryTimer);
-    retryTimer = undefined;
+    backoff.cancel();
     stopFollowing();
 
     const ending = socket;
@@ -328,10 +368,93 @@ const createReconnecting = (options: LiveOptions, home: HomeState, wanted: () =>
     socket = undefined;
     ending?.close();
     home.setConnected(false);
-    wait = first;
   };
 
   return { open, stop };
+};
+
+const createHomeView = (home: HomeState) => ({
+  entities: (): ReadonlyMap<string, LiveEntity> => home.entities,
+  areas: (): ReadonlyMap<string, string> => home.registries.areas,
+  area: (entityId: string) => home.registries.entityAreas.get(entityId),
+  /** An area's own icon in Home Assistant, like `mdi:sofa`. */
+  areaIcon: (areaId: string) => home.registries.areaIcons.get(areaId),
+  temperatureUnit: () => home.unit,
+  /** The device and entity registries, for what needs more than areas; replaced, never changed. */
+  registry: (): Registry => home.registry,
+  connected: () => home.connected,
+  /** One request on the open connection; refused while Home Assistant isn't connected. */
+  command: (message: Record<string, unknown>) => {
+    if (!home.socket) return Promise.reject(new Error('Home Assistant is not connected.'));
+
+    return home.socket.command(message);
+  },
+  /**
+   * Runs `session` on each connection once its states arrive, ending it when that connection
+   * ends or the returned function is called. It doesn't keep the connection open; `retain` does.
+   */
+  attach: (session: LiveSession) => {
+    const attached: Attached = {
+      session,
+      end: home.socket ? runSession(session, home.socket) : () => {},
+    };
+
+    home.sessions.add(attached);
+
+    return () => {
+      if (home.sessions.delete(attached)) attached.end();
+    };
+  },
+  onChange: (listener: (change: LiveChange) => void) => {
+    home.listeners.add(listener);
+
+    return () => void home.listeners.delete(listener);
+  },
+});
+
+const resetHomeState = (home: HomeState) => {
+  home.entities.clear();
+  home.registries = { areas: new Map(), areaIcons: new Map(), entityAreas: new Map() };
+  home.registry = EMPTY_REGISTRY;
+  home.emit({ registries: true });
+};
+
+const createIdleRetainer = (idleMs: number) => {
+  let holders = 0;
+  let closed = false;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+  return {
+    wanted: () => !closed && (holders > 0 || idleTimer !== undefined),
+    retain: (onOpen: () => void, onIdle: () => void) => {
+      let held = true;
+
+      holders++;
+      clearTimeout(idleTimer);
+      idleTimer = undefined;
+      onOpen();
+
+      return () => {
+        if (!held) return;
+
+        held = false;
+        holders--;
+
+        if (holders > 0 || closed) return;
+
+        idleTimer = setTimeout(() => {
+          idleTimer = undefined;
+
+          if (holders === 0) onIdle();
+        }, idleMs);
+      };
+    },
+    close: () => {
+      closed = true;
+      clearTimeout(idleTimer);
+      idleTimer = undefined;
+    },
+  };
 };
 
 /**
@@ -339,52 +462,17 @@ const createReconnecting = (options: LiveOptions, home: HomeState, wanted: () =>
  * area each one is in, and the home's temperature unit. It reconnects with backoff.
  */
 export const createHomeAssistantLive = (options: LiveOptions) => {
-  const idleMs = options.idleMs ?? 60_000;
   const home = createHomeState();
-  let holders = 0;
-  let closed = false;
-  let idleTimer: ReturnType<typeof setTimeout> | undefined;
+  const retainer = createIdleRetainer(options.idleMs ?? 60_000);
+  const { open, stop } = createReconnecting(options, home, retainer.wanted);
 
-  const { open, stop } = createReconnecting(
-    options,
-    home,
-    () => !closed && (holders > 0 || idleTimer !== undefined),
-  );
-
-  const retain = () => {
-    let held = true;
-
-    holders++;
-    clearTimeout(idleTimer);
-    idleTimer = undefined;
-    void open();
-
-    return () => {
-      if (!held) return;
-
-      held = false;
-      holders--;
-
-      if (holders > 0 || closed) return;
-
-      idleTimer = setTimeout(() => {
-        idleTimer = undefined;
-
-        if (holders === 0) stop();
-      }, idleMs);
-    };
-  };
+  const retain = () =>
+    retainer.retain(() => {
+      void open();
+    }, stop);
 
   return {
-    entities: (): ReadonlyMap<string, LiveEntity> => home.entities,
-    areas: (): ReadonlyMap<string, string> => home.registries.areas,
-    area: (entityId: string) => home.registries.entityAreas.get(entityId),
-    /** An area's own icon in Home Assistant, like `mdi:sofa`. */
-    areaIcon: (areaId: string) => home.registries.areaIcons.get(areaId),
-    temperatureUnit: () => home.unit,
-    /** The device and entity registries, for what needs more than areas; replaced, never changed. */
-    registry: (): Registry => home.registry,
-    connected: () => home.connected,
+    ...createHomeView(home),
     /** Keeps the connection open until the returned function lets go, and a minute after. */
     retain,
     /** Connects if needed and waits for the first states, or `timeoutMs`, whichever comes first. */
@@ -397,46 +485,14 @@ export const createHomeAssistantLive = (options: LiveOptions) => {
 
       await Promise.race([home.synced.promise, Bun.sleep(timeoutMs)]).finally(free);
     },
-    /** One request on the open connection; refused while Home Assistant isn't connected. */
-    command: (message: Record<string, unknown>) => {
-      if (!home.socket) return Promise.reject(new Error('Home Assistant is not connected.'));
-
-      return home.socket.command(message);
-    },
-    /**
-     * Runs `session` on each connection once its states arrive, ending it when that connection
-     * ends or the returned function is called. It doesn't keep the connection open; `retain` does.
-     */
-    attach: (session: LiveSession) => {
-      const attached: Attached = {
-        session,
-        end: home.socket ? runSession(session, home.socket) : () => {},
-      };
-
-      home.sessions.add(attached);
-
-      return () => {
-        if (home.sessions.delete(attached)) attached.end();
-      };
-    },
-    onChange: (listener: (change: LiveChange) => void) => {
-      home.listeners.add(listener);
-
-      return () => void home.listeners.delete(listener);
-    },
     /** The address or token changed: start over with the saved ones. */
     reload: () => {
       stop();
-      home.entities.clear();
-      home.registries = { areas: new Map(), areaIcons: new Map(), entityAreas: new Map() };
-      home.registry = EMPTY_REGISTRY;
-      home.emit({ registries: true });
+      resetHomeState(home);
       void open();
     },
     close: () => {
-      closed = true;
-      clearTimeout(idleTimer);
-      idleTimer = undefined;
+      retainer.close();
       stop();
       home.listeners.clear();
       home.sessions.clear();

@@ -18,7 +18,6 @@ const shownTitle = (key: string) =>
     (title) => title.getClientRects().length > 0,
   ) ?? null;
 
-// Mod+G and Space g g toggle the panel's Git, in place of opening Code with Git.
 const gitCommands = (panel: RunPanelControl): Command[] => [
   {
     id: 'git',

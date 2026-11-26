@@ -12,6 +12,7 @@ import { Label, Switch, Text, TextField } from 'react-aria-components';
 import { CopyCode } from '@/web/shared/CopyCode';
 
 import { useRememberCounts } from '../remembered-counts';
+import { INSTANCE_COUNT_KEYS } from './count-keys';
 import {
   useInviteLink,
   useJoinLink,
@@ -361,7 +362,9 @@ export const LinkSettings: FC = () => {
   const link = useLink();
   const view = link.data;
 
-  useRememberCounts(view && { 'link:members': view.linked ? view.members.length : 0 });
+  useRememberCounts(
+    view && { [INSTANCE_COUNT_KEYS.linkMembers]: view.linked ? view.members.length : 0 },
+  );
 
   return (
     <section

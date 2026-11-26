@@ -2,8 +2,6 @@ import Observation
 import SwiftUI
 import VisorKit
 
-/// A Rex pane on its way across the terminal list. It only travels within the app, as text naming its
-/// session and block.
 nonisolated struct RexPaneDrag: Transferable, Hashable {
   let session: String
   let block: String
@@ -52,8 +50,6 @@ extension AppModel {
   }
 }
 
-/// The pane being dragged in the terminal list, for the drop targets to show whether they take it,
-/// and the drops, for the haptic each one gives.
 @Observable
 final class RexListDrag {
   var dragging: RexPaneDrag?
@@ -82,9 +78,6 @@ enum RexDropMove: Equatable {
 }
 
 extension View {
-  /// Lets a pane, or a tab holding just one, be held and dragged onto another tab of its session. A
-  /// hold that moves at once drags it; one held still opens the row's menu, whose moves do the same as
-  /// the drops, as its accessibility actions do.
   func rexPaneDraggable(
     _ pane: RexPaneDrag, title: String, window: RexSessions.Window, session: RexSessions.Session, drag: RexListDrag
   ) -> some View {
@@ -230,7 +223,7 @@ private struct RexDropMark: View {
       let area = area(in: geometry.size)
 
       // Inset and concentric with the card, whose clip would cut a tighter corner on its first row.
-      RoundedRectangle(cornerRadius: cardCorner - dropInset)
+      RoundedRectangle(cornerRadius: TerminalsView.cardCorner - dropInset)
         .fill(Palette.accent.opacity(0.22))
         .strokeBorder(Palette.accent, lineWidth: 1.5)
         .frame(width: area.width, height: area.height)

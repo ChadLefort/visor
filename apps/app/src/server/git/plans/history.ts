@@ -2,18 +2,20 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { GitAction } from '@visor/shared/git';
-
 import { tag } from '../reflog';
-import type { RefEntry } from '../refs';
-import type { GitResult } from '../run';
+import { checkedOutElsewhere, type RefEntry } from '../refs';
+import { type Git, type GitResult, READ_TIMEOUT_MS } from '../run';
 import {
   count,
+  DIRTY,
   dirty,
   isAncestor,
+  type Kind,
   localBranch,
   mergeConflicts,
   moveBranch,
+  NO_EDITOR,
+  operationBlocking,
   outcome,
   type Plan,
   plan,
@@ -21,32 +23,21 @@ import {
   type Planner,
   plural,
   refusal,
+  singleParent,
+  unmergedFiles,
 } from './plan';
-
-type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
 
 const stashing = ({ autostash }: { autostash?: boolean | undefined }) =>
   autostash ? ['--autostash'] : [];
 
-// Rebase and rewrite replay commits through the editor only when told to; these keep Git's own
-// messages without one.
-export const NO_EDITOR = { GIT_EDITOR: 'true' };
-
-export const DIRTY = 'Commit or discard the changes to tracked files first.';
-
 const STASHED = 'Your changes to tracked files are stashed first and put back after.';
-
-const where = (branch: RefEntry) =>
-  branch.worktree ? `It's checked out in ${branch.worktree}.` : undefined;
 
 type Replay = Kind<'rebase'> | Kind<'rewrite'>;
 
 const checkedOutProblem = ({ status }: PlanContext, action: Replay) => {
   if (!status.branch) return 'Check out a branch first.';
 
-  if (status.operation) return `Finish or abort the ${status.operation.kind} first.`;
-
-  return dirty(status) && !action.autostash ? DIRTY : undefined;
+  return operationBlocking(status) ?? (dirty(status) && !action.autostash ? DIRTY : undefined);
 };
 
 const refuseReplay = (action: Replay, summary: string, problem: string) =>
@@ -58,8 +49,7 @@ const refuseReplay = (action: Replay, summary: string, problem: string) =>
       : [],
   );
 
-// How a replay went. Putting the stash back can conflict after the replay itself finished: Git then
-// keeps the stash and leaves the files conflicted, and the replay still undoes.
+// Git exits 0 after a rebase even when popping --autostash conflicts, leaving files unmerged.
 const replayOutcome = async (
   context: PlanContext,
   result: GitResult,
@@ -70,9 +60,7 @@ const replayOutcome = async (
 
   if (finished.outcome !== 'done') return finished;
 
-  const conflicted = (await context.git.read(['diff', '--name-only', '-z', '--diff-filter=U']))
-    .split('\0')
-    .filter(Boolean);
+  const conflicted = await unmergedFiles(context.git);
 
   return conflicted.length
     ? {
@@ -110,7 +98,7 @@ export const rebase: Planner<Kind<'rebase'>> = async (context, action) => {
   const commits = await count(git, `${target}..HEAD`);
   const summary = `Rebase ${branch} (${plural(commits, 'commit')}) onto ${onto}`;
 
-  // Nothing to rebase comes first, so a dirty checkout isn't asked to stash for a rebase that's a no-op.
+  // Check for a no-op rebase first so a dirty checkout isn't asked to stash unnecessarily.
   if (await isAncestor(git, target, 'HEAD'))
     return refusal(summary, `${branch} already has everything on ${onto}.`);
 
@@ -200,7 +188,7 @@ export const fastForward: Planner<Kind<'fast-forward'>> = async (context, { bran
       `There's nothing called ${branch ? to : name}.`,
     );
 
-  const elsewhere = where(branch);
+  const elsewhere = checkedOutElsewhere(branch.worktree);
 
   if (elsewhere) return refusal(`Fast-forward ${name} to ${to}`, elsewhere);
 
@@ -229,7 +217,7 @@ export const merge: Planner<Kind<'merge'>> = async (context, { branch: name, int
   if (!target || !incoming)
     return refusal(summary, `There's nothing called ${target ? name : into}.`);
 
-  const elsewhere = where(target);
+  const elsewhere = checkedOutElsewhere(target.worktree);
 
   if (elsewhere) return refusal(summary, elsewhere);
 
@@ -254,8 +242,9 @@ export const merge: Planner<Kind<'merge'>> = async (context, { branch: name, int
       `It stops on conflicts in ${conflicts?.join(', ') || 'some files'}. Check out ${into} to resolve them.`,
     );
 
-  if (target.current && context.status.operation)
-    return refusal(summary, `Finish or abort the ${context.status.operation.kind} first.`);
+  const blocking = target.current ? operationBlocking(context.status) : undefined;
+
+  if (blocking) return refusal(summary, blocking);
 
   const message = `Merge branch '${name}' into ${into}`;
 
@@ -293,35 +282,46 @@ export const merge: Planner<Kind<'merge'>> = async (context, { branch: name, int
   });
 };
 
-const copyOf = async (context: PlanContext, commit: string, onto: string) => {
-  const [parent, name, email, date, ...body] = (
-    await context.git.read(['log', '-1', '--format=%P%x1f%an%x1f%ae%x1f%aI%x1f%B', commit])
-  ).split('\x1f');
+type PlannedCopy = { commit: string; tree: string };
 
-  const merged = await mergeConflicts(context.git, onto, commit, parent);
+const planCopies = async (
+  git: Git,
+  commits: readonly string[],
+  parents: readonly string[],
+  onto: string,
+) => {
+  let base = onto;
+  const planned: PlannedCopy[] = [];
 
-  if (!merged || merged.conflicts.length) return { conflicts: merged?.conflicts ?? [] };
+  for (const [index, commit] of commits.entries()) {
+    const merged = await mergeConflicts(git, base, commit, parents[index]);
 
-  const made = await context.git.read(['commit-tree', merged.tree, '-p', onto, '-F', '-'], {
-    input: body.join('\x1f'),
-    env: { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: date },
-  });
+    if (!merged || merged.conflicts.length) return { conflicts: merged?.conflicts ?? [] };
 
-  return { commit: made.trim(), conflicts: [] };
-};
-
-const copyAll = async (context: PlanContext, commits: string[], onto: string) => {
-  let tip = onto;
-
-  for (const commit of commits) {
-    const copied = await copyOf(context, commit, tip);
-
-    if (!copied.commit) return { conflicts: copied.conflicts };
-
-    tip = copied.commit;
+    planned.push({ commit, tree: merged.tree });
+    base = merged.tree;
   }
 
-  return { tip, conflicts: [] };
+  return { planned, conflicts: [] };
+};
+
+const commitCopies = async (git: Git, planned: readonly PlannedCopy[], onto: string) => {
+  let tip = onto;
+
+  for (const { commit, tree } of planned) {
+    const [name, email, date, ...body] = (
+      await git.read(['log', '-1', '--format=%an%x1f%ae%x1f%aI%x1f%B', commit])
+    ).split('\x1f');
+
+    tip = (
+      await git.read(['commit-tree', tree, '-p', tip, '-F', '-'], {
+        input: body.join('\x1f'),
+        env: { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_AUTHOR_DATE: date },
+      })
+    ).trim();
+  }
+
+  return tip;
 };
 
 export const cherryPick: Planner<Kind<'cherry-pick'>> = async (context, { commits, onto }) => {
@@ -331,29 +331,34 @@ export const cherryPick: Planner<Kind<'cherry-pick'>> = async (context, { commit
 
   if (!target) return refusal(summary, `There's no branch called ${onto}.`);
 
-  const elsewhere = where(target);
+  const elsewhere = checkedOutElsewhere(target.worktree);
 
   if (elsewhere) return refusal(summary, elsewhere);
 
+  const parents: string[] = [];
+
   for (const commit of commits) {
-    const parents = (
-      await git.run(['rev-list', '--parents', '-n', '1', commit], { timeout: 15_000 })
-    ).stdout
-      .trim()
-      .split(' ');
+    const checked = await singleParent(git, commit);
 
-    if (parents.length < 2)
-      return refusal(summary, `There's no commit ${commit.slice(0, 7)} here.`);
+    if ('error' in checked)
+      return refusal(
+        summary,
+        checked.error === 'merge'
+          ? 'A merge commit can’t be copied this way.'
+          : `There's no commit ${commit.slice(0, 7)} here.`,
+      );
 
-    if (parents.length > 2) return refusal(summary, 'A merge commit can’t be copied this way.');
+    parents.push(checked.parent);
   }
 
-  const copied = target.current ? undefined : await copyAll(context, commits, target.target);
+  const copied = target.current
+    ? undefined
+    : await planCopies(git, commits, parents, target.target);
 
-  if (copied?.conflicts.length)
+  if (copied && !copied.planned)
     return refusal(
       summary,
-      `It stops on conflicts in ${copied.conflicts.join(', ')}. Check out ${onto} to resolve them.`,
+      `It stops on conflicts in ${copied.conflicts.join(', ') || 'some files'}. Check out ${onto} to resolve them.`,
     );
 
   return plan({
@@ -371,11 +376,8 @@ export const cherryPick: Planner<Kind<'cherry-pick'>> = async (context, { commit
             tagged.id,
           );
         }
-      : moveElsewhere(
-          context,
-          target,
-          summary,
-          async () => (await copyAll(context, commits, target.target)).tip,
+      : moveElsewhere(context, target, summary, async () =>
+          copied?.planned ? commitCopies(git, copied.planned, target.target) : undefined,
         ),
   });
 };
@@ -392,7 +394,9 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
   if (problem) return refuseReplay(action, summary, problem);
 
   const listed = (
-    await git.run(['rev-list', '--reverse', '--parents', `${base}..HEAD`], { timeout: 15_000 })
+    await git.run(['rev-list', '--reverse', '--parents', `${base}..HEAD`], {
+      timeout: READ_TIMEOUT_MS,
+    })
   ).stdout
     .split('\n')
     .filter(Boolean)
@@ -409,12 +413,15 @@ export const rewrite: Planner<Kind<'rewrite'>> = async (context, action) => {
   if (steps[0].step !== 'pick')
     return refusal(summary, 'The first commit has nothing before it to join.');
 
-  const joined = steps.filter((step) => step.step !== 'pick');
+  const joined = steps.flatMap((step) =>
+    step.step === 'pick' ? [] : [`${STEP_WORDS[step.step]} ${step.commit.slice(0, 7)}`],
+  );
+
   const lost = await pushedAmong(context, base);
 
   return plan({
     summary: joined.length
-      ? `${summary}: ${joined.map((step) => `${STEP_WORDS[step.step as keyof typeof STEP_WORDS]} ${step.commit.slice(0, 7)}`).join(', ')}`
+      ? `${summary}: ${joined.join(', ')}`
       : `Reorder ${plural(steps.length, 'commit')} of ${branch}`,
     details: action.autostash ? [STASHED] : [],
     undoable: true,

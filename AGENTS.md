@@ -1,6 +1,6 @@
 # Visor
 
-Visor is a local development agent, a TanStack Start app on Bun built on Pi Durable.
+Visor is a local development agent built on Pi Durable and Bun. The repo covers the web/desktop app (`apps/app`), CLI/TUI (`apps/cli`), native iPhone app (`apps/ios`), wall frame web and Android apps (`apps/frame`), Chrome extension (`apps/browser-extension`), Home Assistant integration (`apps/home-assistant`), and docs site (`apps/site`).
 
 ## Read when relevant
 
@@ -8,30 +8,33 @@ Visor is a local development agent, a TanStack Start app on Bun built on Pi Dura
 - [Workspace and server conventions](docs/internal/monorepo.md), package READMEs and the [contributor docs](docs/internal/README.md)
 - [Forms, persisted state, and keyboard and Vim navigation](docs/internal/ui.md)
 - [UI design](DESIGN.md) and [the design system](packages/design-system/README.md)
+- [iOS app](docs/internal/ios-app.md) and [iPhone terminal](docs/internal/ios-terminal.md)
+- [Wall frame web](apps/frame/README.md) and [Android frame](apps/frame/android/README.md)
+- [CLI internals](docs/internal/cli.md), [MCP server](docs/internal/mcp.md) and [Chrome extension](docs/internal/browser-extension.md)
 - [Testing](docs/internal/testing.md)
 
 ## Architecture
 
-- Organize by feature. Server code lives in `apps/app/src/server` and web UI in `apps/app/src/web`. Repo-wide tooling goes in `tooling/`; app-specific build tooling stays in that app. `bun run check` enforces package import boundaries.
+- Organize by feature (`apps/app/src/server`, `apps/app/src/web`, `apps/app/src/desktop`). Repo-wide tooling goes in `tooling/`; app-specific build tooling stays in its app. Package import boundaries (`packages/*`) are enforced by `tooling/package-boundaries.test.ts` during `bun run test` / `bun run test:affected`.
 - Pi Durable owns conversation persistence, recovery, scheduling and cancellation. Do not build parallel systems around it.
 - One backend owns the SQLite database. Use the owned store and Drizzle for app data, and Pi Durable's APIs for its data. Generate and embed migrations; never rewrite shipped migrations or use schema push.
-- TanStack Query owns server state, Router search params hold linkable state, and Zustand holds client state. Persist through the existing layer, not browser storage directly.
+- In `apps/app/src/web`, TanStack Query owns server state, Router search params hold linkable state, and Zustand holds client state. Persist through `persistedStore`, not browser storage directly. Other apps use their own platform storage (`apps/frame` `localStorage`, extension `chrome.storage`, iOS Keychain/UserDefaults, Android SharedPreferences).
 - Visor runs CLIs built from this checkout, bundled with the app, or named by `VISOR_CLI_PATH`, never one found on `PATH`.
 
 ## Code
 
 - Follow nearby code and the `personal-code-style` skill. Prefer direct solutions and established packages over custom machinery.
-- Keep tests beside their source. No barrel files, compatibility forwarding modules or dead replacement code.
+- Keep TypeScript unit and component tests beside their source (E2E lives in `apps/app/e2e/`, Swift tests in `apps/ios/` targets, Android tests in `apps/frame/android/src/`). No barrel files, compatibility forwarding modules or dead replacement code.
 - Use Bun with the repo's scripts and lockfile. Use Bun APIs on the server and web-standard APIs in browser code. Do not upgrade global Bun.
-- Use React Aria for web interactions, TanStack Form for forms, OpenTUI for terminal UI, and the tokens in `DESIGN.md`.
+- Match each platform's UI stack: React Aria, TanStack Form and `DESIGN.md` tokens in `apps/app/src/web`; OpenTUI in `apps/cli`; SwiftUI, Observation and Swift 6 (Liquid Glass on controls only) in `apps/ios`; Chrome 106-safe CSS without React Aria/`@visor/ui` in `apps/frame` web and Kotlin Views/Canvas in `apps/frame/android`; Astro/Starlight in `apps/site`.
 - Validate wire data with shared Zod schemas through the existing Hono middleware and typed clients.
-- Use semantic structure and shared layout components for new pages and sections so Vim navigation finds their panes (see `docs/internal/ui.md`).
+- Use semantic structure and shared layout components in `apps/app/src/web` so Vim navigation finds panes (see `docs/internal/ui.md`).
 
 ## Keep it untangled
 
 Build so no cleanup pass is needed later. For each piece, ask whether it changes together with what it depends on.
 
-- **One owner per rule or value.** Server, web and iOS never keep separate copies. Either the server sends the answer, or `packages/shared` owns it and `tooling/ios-contract.ts` carries it to Swift. Shared client rules keep a fixture file listed in `packages/shared/shared-fixtures.json` that both suites read.
+- **One owner per rule or value.** Server, web, iOS and Android Frame never keep separate copies. Either the server sends the answer, or `packages/shared` owns it and `tooling/ios-contract.ts` (iOS) or `apps/frame/android/tools/generate.ts` (Android) carries it across platforms. Shared client rules keep a fixture listed in `packages/shared/shared-fixtures.json` that each suite reads.
 - **No hidden links.** Modules never read globals, saved defaults or files set by another module, and callers never rely on call order. Keep a feature's pieces together.
 - **No needless links.** Callers do not reach into internals, and stable code does not import volatile code. General functions take no parameter only one caller understands.
 - **No surplus.** No pass-through wrappers, no options for things that never vary, and delete what you replace.
@@ -49,7 +52,7 @@ Build so no cleanup pass is needed later. For each piece, ask whether it changes
 
 ## Validation
 
-- `bun run check` runs types, formatting, lint, health, dead code, a Fallow diff audit, React Compiler, size budgets and doc command checks. The commit hook runs it too. Fix issues instead of suppressing them. Split functions when parts do separate jobs, not just to satisfy line limits.
-- Run `bun run test:affected` and `bun run test:browser:affected`. Run the full suite only when asked or preparing a release.
-- Prove performance changes with `bun run bench --compare`, and build changes with `bun run build`. See [testing guidance](docs/internal/testing.md).
+- `bun run check` runs types (including `site:typecheck` and `home-assistant:check`), formatting (including Swift), generated-file checks (`check:generated`), lint (including SwiftLint), health/dead code, Fallow diff audit, React Compiler, size budgets and doc command checks. The commit hook runs it too. It does not run package-boundary tests or build/test Android Kotlin. Fix issues instead of suppressing them; split functions when parts do separate jobs, not just to satisfy line limits.
+- Run `bun run test:affected` (triggers Kotlin and Swift lanes automatically when their paths or shared fixtures change) and `bun run test:browser:affected`. Standalone platform checks: `bun run test:swift`, `bun run ios:snapshots`, `bun run frame:test:kotlin`, `bun run home-assistant:check`. Run the full suite only when asked or preparing a release.
+- Prove performance changes with `bun run bench --compare`, and build changes with `bun run build` (plus `bun run site:build`, `bun run test:swift` or `bun run --cwd apps/frame build:apk` when touching those targets). See [testing guidance](docs/internal/testing.md).
 - Review the final diff and report checks and blockers. Do not commit unless asked.

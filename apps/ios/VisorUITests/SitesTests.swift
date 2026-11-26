@@ -33,22 +33,6 @@ final class SitesTests: DemoTestCase {
     shot("sites-desktop")
   }
 
-  // A site opened from the list loads on the one ticket its fresh address carries. The mirror turns
-  // away an address carrying two, as the app once made by adding the fresh ticket to the listed one.
-  func testOpensAListedSiteOnOneTicket() {
-    visit("visor://browser")
-
-    let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
-
-    XCTAssertTrue(site.waitForExistence(timeout: 20))
-    site.tap()
-
-    XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
-    XCTAssertFalse(
-      app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Page problem'")).firstMatch
-        .exists)
-  }
-
   func testTypesAnAddressThenEditsItFromThePill() throws {
     visit("visor://browser")
 
@@ -89,31 +73,7 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
   }
 
-  func testBarIsGlassOverWhiteAndDarkPages() {
-    for theme in ["github-light", nil] {
-      visit("visor://browser", theme.map { ["-themeOverride", $0] } ?? [])
-      // The note follows the page's first load, well after launch.
-      dismissIconNote(timeout: 15)
-
-      let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
-
-      XCTAssertTrue(site.waitForExistence(timeout: 20))
-      site.tap()
-      XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
-      app.swipeUp(velocity: .slow)
-      shot("browser-glass-\(theme ?? "dark")-white-page")
-
-      page.links["Observation deck"].tap()
-      XCTAssertTrue(page.staticTexts["The lights are dimmed for testing."].waitForExistence(timeout: 15))
-      shot("browser-glass-\(theme ?? "dark")-dark-page")
-
-      app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Address'")).firstMatch.tap()
-      XCTAssertTrue(app.textFields["site-address"].waitForExistence(timeout: 5))
-      shot("browser-glass-\(theme ?? "dark")-address")
-    }
-  }
-
-  func testNewPageFromTheListTakesAnAddressAtOnce() {
+  func testNewPageFromTheListTakesAnAddressAtOnce() throws {
     visit("visor://browser")
 
     let site = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Enrichment Center'")).firstMatch
@@ -121,7 +81,7 @@ final class SitesTests: DemoTestCase {
     XCTAssertTrue(site.waitForExistence(timeout: 20))
 
     // The row's label ends with the site's own address, like `localhost:57369`.
-    let local = try? XCTUnwrap(site.label.components(separatedBy: ", ").last)
+    let local = try XCTUnwrap(site.label.components(separatedBy: ", ").last)
 
     app.buttons["New page"].tap()
 
@@ -129,7 +89,7 @@ final class SitesTests: DemoTestCase {
 
     XCTAssertTrue(field.waitForExistence(timeout: 5))
     shot("sites-new-page")
-    field.typeText("\(local ?? "")/login\n")
+    field.typeText("\(local)/login\n")
     XCTAssertTrue(page.buttons["Log on"].waitForExistence(timeout: 15))
   }
 

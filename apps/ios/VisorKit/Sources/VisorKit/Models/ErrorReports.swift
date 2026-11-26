@@ -1,6 +1,5 @@
 import Foundation
 
-/// Where the iPhone's error reports go, when Visor says they're on.
 public struct ReportingTarget: Codable, Sendable, Equatable {
   public let dsn: String
   public let environment: String
@@ -11,12 +10,37 @@ public struct ReportingTarget: Codable, Sendable, Equatable {
   }
 }
 
-/// What Visor says about error reports: whether this build can send them, whether the owner turned
-/// them on, and where the iPhone's go. Visor decides, so the app never reads the environment itself.
 public struct ErrorReportsStatus: Decodable, Sendable, Equatable {
-  /// `unavailable`, `blocked`, `off` or `on`. Others are treated as off.
-  public let state: String
-  /// The environment variable that turned reports off, when `state` is `blocked`.
+  public enum State: OpenEnum, Sendable, Hashable {
+    case unavailable, blocked, off, on
+    case unknown(String)
+
+    public init?(rawValue: String) {
+      switch rawValue {
+      case "unavailable": self = .unavailable
+      case "blocked": self = .blocked
+      case "off": self = .off
+      case "on": self = .on
+      default: return nil
+      }
+    }
+
+    public init(unknown: String) { self = .unknown(unknown) }
+
+    public var rawValue: String {
+      switch self {
+      case .unavailable: "unavailable"
+      case .blocked: "blocked"
+      case .off: "off"
+      case .on: "on"
+      case .unknown(let raw): raw
+      }
+    }
+  }
+
+  public static var offVariables: [String] { Contract.shared.errorReportingOffVariables }
+
+  public let state: State
   public let variable: String?
   let environment: String?
   let dsn: Addresses?
@@ -25,16 +49,15 @@ public struct ErrorReportsStatus: Decodable, Sendable, Equatable {
     let ios: String?
   }
 
-  public init(state: String, variable: String? = nil, environment: String? = nil, ios: String? = nil) {
+  public init(state: State, variable: String? = nil, environment: String? = nil, ios: String? = nil) {
     self.state = state
     self.variable = variable
     self.environment = environment
     self.dsn = ios.map { Addresses(ios: $0) }
   }
 
-  /// Where to send, or nothing when reports are off or this build has no address for the iPhone.
   public var target: ReportingTarget? {
-    guard state == "on", let address = dsn?.ios, let environment else { return nil }
+    guard state == .on, let address = dsn?.ios, let environment else { return nil }
 
     return ReportingTarget(dsn: address, environment: environment)
   }
@@ -50,11 +73,8 @@ struct ReportScrubRules: Decodable, Sendable {
   let rules: [Rule]
 }
 
-/// An error's message as it may leave the phone: the rules the web and the backend run, from
-/// `contract.json`, so a report says the same thing whichever of them it came from.
 public enum ErrorReportScrub {
-  /// The message with quoted text, links, paths, file names and secrets taken out, cut short. A rule
-  /// that doesn't read leaves nothing of the message, since the alternative is sending it whole.
+  /// Fails closed if any scrub regex fails to compile so an unscrubbed message is never sent.
   public static func message(_ text: String) -> String {
     let scrub = Contract.shared.errorReportScrub
     let rules = scrub.rules.compactMap { rule in Contract.regex(rule.pattern).map { ($0, rule.replacement) } }

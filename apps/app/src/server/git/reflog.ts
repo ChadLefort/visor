@@ -1,15 +1,12 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { isMissing } from '@visor/shared/fs-errors';
 import type { GitUndoEntry } from '@visor/shared/git';
 
-import type { Git } from './run';
+import { checkedOutElsewhere } from './refs';
+import { type Git, READ_TIMEOUT_MS } from './run';
 
-/**
- * Every history change Visor makes is written to the reflog as "visor <id> <kind> [<summary>]",
- * through GIT_REFLOG_ACTION for Git's own commands and update-ref's message otherwise. Undo reads
- * them back from there, so it needs no store of its own and outlives a restart.
- */
 const TAG = /^visor ([0-9a-z]+) ([a-z-]+(?::[0-9a-z]+)?) \[(.*?)\]/;
 
 export const DELETED = 'refs/visor/deleted';
@@ -28,13 +25,23 @@ export const tag = (kind: string, summary: string): Tag => {
 
 export const tagTime = (id: string) => parseInt(id.slice(0, 8), 36);
 
+export const deletedRef = (branch: string, id: string) => `${DELETED}/${branch}/${id}`;
+
+export const parseDeletedRef = (ref: string) => {
+  if (!ref.startsWith(`${DELETED}/`)) return undefined;
+
+  const parts = ref.slice(DELETED.length + 1).split('/');
+  const id = parts.pop() ?? '';
+
+  return { branch: parts.join('/'), id };
+};
+
 const ZERO = /^0+$/;
 
 type Move = { ref: string; before?: string; after?: string };
 
 type Entry = { id: string; kind: string; summary: string; at: number; moves: Map<string, Move> };
 
-// Reflog lines: old and new ids, who and when, a tab, then the message.
 const readLog = async (path: string, ref: string, entries: Map<string, Entry>) => {
   const kept = await stat(path).then(
     (found) => Date.now() - found.mtimeMs < KEPT_MS,
@@ -71,44 +78,40 @@ const logsUnder = async (root: string, folder: string) => {
   try {
     for await (const path of new Bun.Glob('**').scan({ cwd: join(root, 'logs', folder) }))
       found.push(path);
-  } catch {
-    // No ref here has a reflog yet.
+  } catch (error) {
+    if (!isMissing(error)) throw error;
   }
 
   return found;
 };
 
-// A deleted branch's marker stands in for the branch's own reflog, which Git removed with it.
+// Git deletes a branch's own reflog with the branch, so the marker reflog stands in for it.
 const asBranch = (move: Move): Move => {
-  const branch = move.ref
-    .slice(DELETED.length + 1)
-    .split('/')
-    .slice(0, -1)
-    .join('/');
+  const parsed = parseDeletedRef(move.ref);
 
-  return { ref: `refs/heads/${branch}`, before: move.after };
+  return parsed ? { ref: `refs/heads/${parsed.branch}`, before: move.after } : move;
 };
 
 const movesOf = (entry: Entry) => {
   const moves = [...entry.moves.values()];
   const branches = moves.filter((move) => move.ref !== 'HEAD');
 
-  return (branches.length ? branches : moves).map((move) =>
-    move.ref.startsWith(`${DELETED}/`) ? asBranch(move) : move,
-  );
+  return (branches.length ? branches : moves).map(asBranch);
 };
 
 const current = async (git: Git, ref: string) => {
-  const found = await git.run(['rev-parse', '--verify', '--quiet', ref], { timeout: 15_000 });
+  const found = await git.run(['rev-parse', '--verify', '--quiet', ref], {
+    timeout: READ_TIMEOUT_MS,
+  });
 
   return found.ok ? found.stdout.trim() : undefined;
 };
 
 const blockedBy = async (git: Git, moves: Move[], elsewhere: ReadonlyMap<string, string>) => {
   for (const move of moves) {
-    const worktree = elsewhere.get(move.ref);
+    const blocked = checkedOutElsewhere(elsewhere.get(move.ref));
 
-    if (worktree) return `It's checked out in ${worktree}.`;
+    if (blocked) return blocked;
 
     if ((await current(git, move.ref)) !== move.after)
       return `${move.ref.replace(/^refs\/heads\//, '')} moved since.`;
@@ -119,10 +122,6 @@ const blockedBy = async (git: Git, moves: Move[], elsewhere: ReadonlyMap<string,
 
 export type UndoEntry = GitUndoEntry & { kind: string };
 
-/**
- * Visor's recent history changes in this repository, newest first, each with what undo restores.
- * `elsewhere` names the branches other worktrees have checked out, which undo leaves alone.
- */
 export const readUndo = async (
   git: Git,
   elsewhere: ReadonlyMap<string, string>,

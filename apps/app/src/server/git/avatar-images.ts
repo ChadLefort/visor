@@ -34,7 +34,7 @@ const saveImage = async (folder: string, key: string, { bytes, type }: RemoteIma
   await Bun.write(partial, bytes);
   await rename(partial, path);
 
-  // A picture that changed type leaves its old file behind, which would be served first.
+  // Remove old extensions so a content-type change doesn't serve a stale file first.
   await Promise.all(
     Object.values(EXTENSIONS)
       .filter((other) => other !== extension)
@@ -49,7 +49,6 @@ export type AvatarImageDependencies = {
 
 export const createAvatarImages = ({ folder, loadImage = fetchImage }: AvatarImageDependencies) => {
   const loading = new Map<string, Promise<RemoteImage | undefined>>();
-  // Recent failures, so a request doesn't wait on GitHub again.
   const held = new Map<string, number>();
 
   const load = async (key: string) => {
@@ -75,7 +74,6 @@ export const createAvatarImages = ({ folder, loadImage = fetchImage }: AvatarIma
     return saved?.image;
   };
 
-  // A page of rows asks for the same picture many times at once.
   return (key: string) => {
     const under = loading.get(key) ?? load(key).finally(() => loading.delete(key));
 

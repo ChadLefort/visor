@@ -1,17 +1,29 @@
 import { toolInfo, type ToolName } from './tool-catalog';
 
-/** Where the backend serves its tools over MCP, and the name clients know it by. */
 export const AGENT_MCP_PATH = '/api/mcp';
 
 export const AGENT_MCP_SERVER = 'visor';
 
-/** The same, with the chat the tools that work in one use. */
 export const chatMcpPath = (chat: string) => `${AGENT_MCP_PATH}/chats/${encodeURIComponent(chat)}`;
+
+const CHAT_MCP_PATH = new RegExp(`^${AGENT_MCP_PATH}/chats/([^/]+)$`);
+
+export const chatIdFromMcpPath = (pathname: string) => {
+  const match = CHAT_MCP_PATH.exec(pathname);
+
+  if (!match?.[1]) return undefined;
+
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return undefined;
+  }
+};
 
 // Antigravity has these of its own.
 const NATIVE: readonly ToolName[] = ['read', 'write', 'edit', 'bash', 'find_files', 'grep'];
 
-// A stage's, a run's or Pi's own, or one whose result arrives later as a message the caller never sees.
+// Stage, run, or Pi-internal tools, or async tools whose result arrives later.
 const WORKFLOW: readonly ToolName[] = [
   'checklist',
   'tidy_up',
@@ -29,9 +41,11 @@ const WORKFLOW: readonly ToolName[] = [
   'stop_run',
 ];
 
-const LEFT_OUT = new Set<string>([...NATIVE, ...WORKFLOW]);
+// Model-only so scripts/MCP can't loop image quota.
+const MODEL_ONLY: readonly ToolName[] = ['generate_image'];
 
-/** Whether Visor hands the tool out over MCP: every tool in its catalog but those above, a stage's own and its hidden ones. */
+const LEFT_OUT = new Set<string>([...NATIVE, ...WORKFLOW, ...MODEL_ONLY]);
+
 export const handedOut = (name: string) => {
   const info = toolInfo(name);
 
@@ -41,18 +55,14 @@ export const handedOut = (name: string) => {
 type Hints = {
   title?: string;
   idempotent?: true;
-  /** For one that only adds. */
   destructive?: false;
-  /** For one that never leaves this machine. */
   local?: true;
 };
 
-// What is known beyond the catalog; the rest is told to a client as the worst case, since a hint a
-// tool doesn't earn is one a client may act on.
+// Unspecified hints default to the worst case so MCP clients don't skip confirmation.
 const HINTS: { readonly [Name in ToolName]?: Hints } = {
   web_search: { title: 'Search the web', idempotent: true },
   web_fetch: { title: 'Read a web page', idempotent: true },
-  generate_image: { title: 'Generate an image', destructive: false },
   memory: { title: 'Visor memory', local: true },
   search_chats: { title: "Search the owner's chats", idempotent: true, local: true },
   home_assistant: { title: 'Home Assistant' },
@@ -76,7 +86,6 @@ const humanized = (name: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** What a client is told about a tool Visor hands out. */
 export const mcpEntry = (name: string) => {
   if (!handedOut(name)) return undefined;
 

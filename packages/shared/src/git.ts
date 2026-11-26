@@ -1,11 +1,10 @@
-// The Git panel's wire answers. The server owns every rule behind them: the graph's lanes, what an
-// action loses, whether it conflicts and what undo restores. Clients only draw what these carry.
 import * as z from 'zod/mini';
 
 import type { PaletteKey } from './appearance/themes';
-import { COMMIT_RESOLVE_PATH, GitResolvedSchema, GitResolveSchema } from './commit-ids';
+import { COMMIT_ID, COMMIT_RESOLVE_PATH, GitResolvedSchema, GitResolveSchema } from './commit-ids';
 
 export const GIT_API_ROOT = '/api/git';
+export const GIT_AVATAR_PATH = `${GIT_API_ROOT}/avatar`;
 
 export const GitTargetSchema = z.union([
   z.object({ key: z.string().check(z.minLength(1), z.maxLength(200)) }),
@@ -16,7 +15,8 @@ export type GitTarget = z.infer<typeof GitTargetSchema>;
 
 const path = z.string().check(z.minLength(1), z.maxLength(4096));
 const ref = z.string().check(z.minLength(1), z.maxLength(255));
-const commitId = z.string().check(z.regex(/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/));
+const commitId = z.string().check(z.regex(COMMIT_ID));
+const email = z.string().check(z.minLength(1), z.maxLength(320));
 
 export const GIT_CHANGES = [
   'added',
@@ -29,7 +29,6 @@ export const GIT_CHANGES = [
   'conflicted',
 ] as const;
 
-/** Line counts are missing for binary and untracked files. */
 export const GitFileChangeSchema = z.object({
   path: z.string(),
   oldPath: z.optional(z.string()),
@@ -54,7 +53,6 @@ export const GitOperationSchema = z.object({
   kind: z.enum(GIT_OPERATIONS),
   onto: z.optional(z.string()),
   conflicts: z.array(z.string()),
-  /** A rebase's step, counting from one, of `total`. */
   step: z.optional(z.number()),
   total: z.optional(z.number()),
 });
@@ -62,22 +60,16 @@ export const GitOperationSchema = z.object({
 export type GitOperation = z.infer<typeof GitOperationSchema>;
 
 export const GitStatusSchema = z.object({
-  /** Null when HEAD is detached. */
   branch: z.nullable(z.string()),
-  /** Null before the first commit. */
   head: z.nullable(z.string()),
-  /** The repository's default branch: origin's, else a local main or master. */
   defaultBranch: z.nullable(z.string()),
   upstream: z.nullable(GitDistanceSchema),
-  /** Against the default branch; null on it or without one. */
   main: z.nullable(GitDistanceSchema),
-  /** Where the branch left the default branch, the base of a rewrite of its own commits. */
   forkPoint: z.nullable(z.string()),
   remotes: z.array(z.string()),
   operation: z.nullable(GitOperationSchema),
   staged: z.array(GitFileChangeSchema),
   unstaged: z.array(GitFileChangeSchema),
-  /** Conversations whose agent is working in this checkout right now. Writes wait for them. */
   agents: z.array(z.string()),
 });
 
@@ -87,7 +79,6 @@ export const GIT_SIDES = ['staged', 'unstaged'] as const;
 
 export const GitFileQuerySchema = z.object({ path, side: z.enum(GIT_SIDES) });
 
-/** A hunk of a file's diff, by the id an action names it with. Lines count from one. */
 export const GitHunkSchema = z.object({
   id: z.string(),
   header: z.string(),
@@ -110,7 +101,6 @@ export type GitFileDiff = z.infer<typeof GitFileDiffSchema>;
 
 export const GitPersonSchema = z.object({ name: z.string(), email: z.string() });
 
-/** The graph's lane palette, in the order lines take it; each is a theme palette colour. */
 export const GIT_LANE_COLORS = [
   'blue',
   'green',
@@ -124,10 +114,6 @@ export const GIT_LANE_COLORS = [
 
 export type GitLaneColor = (typeof GIT_LANE_COLORS)[number];
 
-/**
- * A commit's author as Visor draws them: `avatar` is the path of their picture on this Visor, once
- * it has found one, to load as it is; without one, `tone` colours their monogram.
- */
 export const GitAuthorPersonSchema = z.object({
   ...GitPersonSchema.shape,
   avatar: z.nullable(z.string()),
@@ -158,15 +144,9 @@ export const GitCommitSummarySchema = z.object({
 
 export type GitCommitSummary = z.infer<typeof GitCommitSummarySchema>;
 
-/** The most lanes a graph page draws, and how many it draws when a client doesn't say. */
 export const GIT_MAX_LANES = 50;
 export const GIT_DEFAULT_LANES = 12;
 
-/**
- * A line in a graph row between two lanes: the top half runs from the row's top edge to its middle,
- * the bottom half from its middle to its bottom edge. `color` stays with a line of history from row
- * to row and page to page.
- */
 export const GitSegmentSchema = z.object({
   from: z.number(),
   to: z.number(),
@@ -176,52 +156,29 @@ export const GitSegmentSchema = z.object({
 
 export type GitSegment = z.infer<typeof GitSegmentSchema>;
 
-/**
- * A commit as the graph draws it. `lane` is its node's column. Past the page's lane cap, nodes and
- * lines share the overflow column, and `hidden` counts the lines folded into it at this row.
- */
 export const GitGraphRowSchema = z.object({
   ...GitCommitSummarySchema.shape,
   lane: z.number(),
   color: z.enum(GIT_LANE_COLORS),
   segments: z.array(GitSegmentSchema),
   hidden: z.number(),
-  /**
-   * One of the checked-out branch's own commits, past where it left the default branch: the ones an
-   * interactive rewrite may reorder, squash or fix up, onto status's `forkPoint`.
-   */
   own: z.boolean(),
-  /** Outside the focused branches' history or by another author, drawn faded. */
   dim: z.boolean(),
 });
 
 export type GitGraphRow = z.infer<typeof GitGraphRowSchema>;
 
-/** This branch with its upstream and the default branch, or every branch, remote and tag. */
 export const GIT_GRAPH_SCOPES = ['branch', 'all'] as const;
 
-const refName = z.string().check(z.minLength(1), z.maxLength(255));
-const email = z.string().check(z.minLength(1), z.maxLength(320));
-
-/** What a focus or author filter does to the rest: fades it, or leaves it out. */
 export const GIT_GRAPH_OTHERS = ['dim', 'hide'] as const;
 
-/**
- * `lanes` caps the columns, the overflow column included. `remotes` false leaves remote branches
- * out of `all`. `focus` names branches whose history takes the leftmost lanes, with the rest
- * faded, or with `others: 'hide'` left out (tags and remotes too, unless named). `author`, by
- * email, given once or more, fades other authors' commits, or hides them, which leaves a list
- * newest first with no lines. `query` changes no rows: it finds commits by an id prefix of 4 or
- * more hex digits, their message, or their author's name or email, for the first page's
- * `search`. A page asked for by cursor keeps its first page's settings.
- */
 export const GitGraphQuerySchema = z.object({
   scope: z._default(z.enum(GIT_GRAPH_SCOPES), 'branch'),
   lanes: z._default(
     z.coerce.number().check(z.int(), z.minimum(2), z.maximum(GIT_MAX_LANES)),
     GIT_DEFAULT_LANES,
   ),
-  focus: z.optional(z.union([refName, z.array(refName).check(z.maxLength(100))])),
+  focus: z.optional(z.union([ref, z.array(ref).check(z.maxLength(100))])),
   others: z._default(z.enum(GIT_GRAPH_OTHERS), 'dim'),
   author: z.optional(z.union([email, z.array(email).check(z.maxLength(50))])),
   // Not z.stringbool(): its parsing would come with this schema into the web app's entry chunk.
@@ -247,13 +204,6 @@ export const GitGraphSearchSchema = z.object({
 
 export type GitGraphSearch = z.infer<typeof GitGraphSearchSchema>;
 
-/**
- * One page of the graph, newest first. `lanes` is how many columns the page draws, the overflow
- * column included; `overflow` is that column, when lines were folded into it, and `hidden` the most
- * lines it held on one row, for "+N branches". `search` answers the query on the first page, and
- * is null on the others and without one. `cursor` asks for the next page; a server that no longer
- * knows it, or whose refs have moved, answers 409 and the graph starts again.
- */
 export const GitGraphPageSchema = z.object({
   rows: z.array(GitGraphRowSchema),
   search: z.nullable(GitGraphSearchSchema),
@@ -284,7 +234,6 @@ export const GitRefSchema = z.object({
   date: z.string(),
   current: z.optional(z.boolean()),
   upstream: z.optional(GitDistanceSchema),
-  /** The worktree it's checked out in, other than this one. */
   worktree: z.optional(z.string()),
 });
 
@@ -312,7 +261,6 @@ export const GitCommitSchema = z.object({
   ...GitCommitSummarySchema.shape,
   body: z.string(),
   committer: GitPersonSchema,
-  /** Against the first parent; a root commit against nothing. */
   files: z.array(GitFileChangeSchema),
 });
 
@@ -332,7 +280,6 @@ export const GIT_RESET_MODES = ['soft', 'mixed', 'hard'] as const;
 export const GitActionSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('stage'), selection: GitSelectionSchema }),
   z.object({ kind: z.literal('unstage'), selection: GitSelectionSchema }),
-  /** Unstaged changes go back to the index, untracked files are removed; staged ones stay. */
   z.object({ kind: z.literal('discard'), selection: GitSelectionSchema }),
   z.object({
     kind: z.literal('commit'),
@@ -343,10 +290,8 @@ export const GitActionSchema = z.discriminatedUnion('kind', [
     kind: z.literal('push'),
     branch: ref,
     remote: z._default(ref, 'origin'),
-    /** --force-with-lease, for a branch whose pushed commits were rewritten. */
     force: z._default(z.boolean(), false),
   }),
-  /** `autostash` stashes changed tracked files first and puts them back after. */
   z.object({ kind: z.literal('rebase'), onto: ref, autostash: z.optional(z.boolean()) }),
   z.object({ kind: z.literal('merge'), branch: ref, into: ref }),
   z.object({ kind: z.literal('fast-forward'), branch: ref, to: ref }),
@@ -364,11 +309,8 @@ export const GitActionSchema = z.discriminatedUnion('kind', [
       .check(z.minLength(1), z.maxLength(1000)),
   }),
   z.object({ kind: z.literal('branch-create'), name: ref, at: ref }),
-  /** A local branch, a remote branch (through a local one of its name), or a tag or commit detached. */
   z.object({ kind: z.literal('checkout'), ref }),
-  /** A new commit on the checked-out branch that undoes this one. */
   z.object({ kind: z.literal('revert'), commit: commitId }),
-  /** Moves the checked-out branch to `to`: `soft` keeps changes staged, `mixed` unstaged, `hard` drops them. */
   z.object({ kind: z.literal('reset'), to: commitId, mode: z.enum(GIT_RESET_MODES) }),
   z.object({ kind: z.literal('branch-delete'), name: ref }),
   z.object({ kind: z.literal('continue') }),
@@ -377,20 +319,10 @@ export const GitActionSchema = z.discriminatedUnion('kind', [
 
 export type GitAction = z.infer<typeof GitActionSchema>;
 
-export type GitActionKind = GitAction['kind'];
-
-/**
- * What an action would do, said for the owner: "Rebase TEST-431 (3 commits) onto main". `refused`
- * says why it can't run now, `lost` what it would throw away, and `conflicts` the files it would
- * stop on, when Git can tell without touching the checkout. An action that loses anything runs only
- * with this preview's `confirm`, which stops working once the checkout moves. `alternatives` are
- * the actions to offer instead, like rebase or merge for a pull whose branches have diverged.
- */
 export const GitPreviewSchema = z.object({
   summary: z.string(),
   refused: z.optional(z.string()),
   lost: z.array(z.string()),
-  /** What it carries, one line each, like the commits a push sends up. */
   details: z.array(z.string()),
   conflicts: z.optional(z.array(z.string())),
   undoable: z.boolean(),
@@ -400,7 +332,6 @@ export const GitPreviewSchema = z.object({
 
 export type GitPreview = z.infer<typeof GitPreviewSchema>;
 
-/** `override` runs it while an agent works in the checkout. */
 export const GitActionRequestSchema = z.object({
   action: GitActionSchema,
   confirm: z.optional(z.string().check(z.maxLength(1000))),
@@ -411,11 +342,6 @@ export type GitActionRequest = z.infer<typeof GitActionRequestSchema>;
 
 export const GIT_REFUSALS = ['agent-running', 'confirm', 'changed', 'not-allowed'] as const;
 
-/**
- * How an action went. `refused` changed nothing: an agent is working (send `override`), it needs a
- * preview's `confirm`, the checkout moved since the preview, or it isn't allowed here. `stopped`
- * left an operation waiting on conflicts. `failed` carries Git's own words, like a hook's.
- */
 export const GitActionResultSchema = z.discriminatedUnion('outcome', [
   z.object({
     outcome: z.literal('done'),
@@ -433,7 +359,6 @@ export const GitActionResultSchema = z.discriminatedUnion('outcome', [
 
 export type GitActionResult = z.infer<typeof GitActionResultSchema>;
 
-/** A missing side means the ref didn't exist then. */
 export const GitRefMoveSchema = z.object({
   ref: z.string(),
   before: z.optional(z.string()),
@@ -445,7 +370,6 @@ export const GitUndoEntrySchema = z.object({
   summary: z.string(),
   at: z.string(),
   moves: z.array(GitRefMoveSchema),
-  /** Why it can't be undone now, like a ref that moved again since. */
   blocked: z.optional(z.string()),
 });
 
@@ -457,8 +381,6 @@ export const GitUndoRequestSchema = z.object({
   id: z.string().check(z.minLength(1), z.maxLength(100)),
   override: z._default(z.boolean(), false),
 });
-
-export const GIT_ASK_INTENTS = ['commit', 'resolve', 'explain'] as const;
 
 export const GitAskSchema = z.discriminatedUnion('intent', [
   z.object({ intent: z.enum(['commit', 'resolve']) }),
@@ -472,10 +394,6 @@ export const GitAskResultSchema = z.object({ key: z.string() });
 const route = <Method extends 'GET' | 'POST'>(method: Method, path: string) =>
   ({ method, path: `${GIT_API_ROOT}${path}` }) as const;
 
-/**
- * Every route, its method, and what it reads and answers. Each also takes a GitTarget in its query.
- * `409` from graph means its cursor is gone or its refs moved, so the graph starts again.
- */
 export const GIT_ROUTES = {
   status: { ...route('GET', '/status'), answer: GitStatusSchema },
   file: { ...route('GET', '/file'), query: GitFileQuerySchema, answer: GitFileDiffSchema },

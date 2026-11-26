@@ -19,6 +19,7 @@ import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.FrameLayout
 import com.visor.frame.MainActivity
 import com.visor.frame.data.Focus
+import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.IdleFade
 import com.visor.frame.logic.KeptSlide
 import com.visor.frame.logic.PhotoFit
@@ -614,7 +615,7 @@ class Slideshow(
   }
 
   companion object {
-    private const val SHORTEST_MS = 5000L
+    private const val SHORTEST_MS = FrameWire.PHOTO_MIN_SECONDS * 1000L
     private const val RETRY_MS = 10_000L
     private const val HISTORY = 50
   }

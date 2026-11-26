@@ -361,7 +361,6 @@ button.summary-badge[data-pressed] {
   background: var(--sidebar);
   /* Not hidden: focus and scrollIntoView can still scroll a hidden box, which carries the header out. */
   overflow: clip;
-  box-shadow: 0 8px 35px #0000000c;
 }
 
 .ticket-key {

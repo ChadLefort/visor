@@ -194,7 +194,7 @@ struct SiteActions: View {
     Button("Open as Desktop", systemImage: "desktopcomputer") { app.path.append(.site(site, .desktop)) }
 
     if let address = site.address {
-      Button("Copy address", systemImage: "doc.on.doc") { UIPasteboard.general.url = address }
+      Button("Copy address", systemImage: "doc.on.doc") { UIPasteboard.general.url = site.shareable(address) }
     }
   }
 }

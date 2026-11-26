@@ -1,12 +1,10 @@
-import { afterEach, beforeAll, expect, it } from 'bun:test';
+import { afterEach, expect, it } from 'bun:test';
 
-import { commitIn, gitAt, IDENTITY, makeRepo, removeRepos } from './repo.fixture';
+import { commitIn, gitAt, makeRepo, removeRepos, setGitIdentity } from './repo.fixture';
 import { resolveCommits } from './resolve';
 import { gitIn } from './run';
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
+setGitIdentity();
 
 afterEach(removeRepos);
 

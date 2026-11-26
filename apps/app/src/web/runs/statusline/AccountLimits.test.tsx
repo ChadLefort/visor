@@ -1,5 +1,7 @@
+/** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
+import { render } from '@testing-library/react';
 import {
   type ProviderUsageAccount,
   type ProviderUsageRead,
@@ -65,6 +67,13 @@ const unreported: ProviderUsageAccount = {
   ],
 };
 
+const renderContent = (value?: ProviderUsageRead) =>
+  render(
+    <Dialog>
+      <AccountLimitsContent usage={value && providerUsageSnapshot(value)} />
+    </Dialog>,
+  );
+
 const content = (value?: ProviderUsageRead) =>
   renderToStaticMarkup(
     <Dialog>
@@ -91,14 +100,21 @@ it('retains usage meters during background refresh without loading text or a lay
 });
 
 it('names the account by its provider alone', () => {
-  const html = content({ ...usage, account: { ...account, credentialSource: 'pi' } });
+  const codex = renderContent({ ...usage, account: { ...account, credentialSource: 'pi' } });
 
-  expect(html).toContain('>Codex</span></h2>');
+  expect(codex.getByRole('heading', { name: 'Codex' }).textContent).toBe('Codex');
+  codex.unmount();
 
-  expect(content({ ...usage, providerId: 'openai', family: 'openai' })).toContain(
-    '>OpenAI</span></h2>',
+  const openai = renderContent({ ...usage, providerId: 'openai', family: 'openai' });
+
+  expect(openai.getByRole('heading', { name: 'OpenAI' }).textContent).toBe('OpenAI');
+  openai.unmount();
+
+  const fallback = renderContent({ ...usage, providerId: null });
+
+  expect(fallback.getByRole('heading', { name: 'Account limits' }).textContent).toBe(
+    'Account limits',
   );
-  expect(content({ ...usage, providerId: null })).toContain('Account limits');
 });
 
 it('renders compact summary fallbacks for missing, unreported and loading usage', () => {
@@ -415,10 +431,10 @@ it("leads a work Anthropic account's ring with its extra usage spend, and shows 
     percentage: 42.5,
   });
 
-  const html = content(work);
+  const view = renderContent(work);
 
-  expect(html).toContain('>Anthropic</span></h2>');
-  expect(html).toContain('120 USD of 500 USD used');
+  expect(view.getByRole('heading', { name: 'Anthropic' }).textContent).toBe('Anthropic');
+  expect(view.getByText('120 USD of 500 USD used')).toBeTruthy();
 });
 
 it('warns about the limit its ring shows, so a fuller plan window on a billed account stays quiet', () => {

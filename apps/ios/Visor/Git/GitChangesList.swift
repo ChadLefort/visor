@@ -123,21 +123,30 @@ struct GitChangesList: View {
 }
 
 struct GitChangeCounts: View {
-  let file: GitFileChange
+  let change: String
+  let counts: (added: Int, removed: Int)?
+  var selected = false
+
+  init(file: some ChangedFile, selected: Bool = false) {
+    change = file.change
+    counts = file.counts
+    self.selected = selected
+  }
 
   var body: some View {
     HStack(spacing: 6) {
       // As the web shows them: a side with no lines leaves its count out.
-      if let counts = file.counts {
+      if let counts {
         if counts.added > 0 { Text("+\(counts.added)").foregroundStyle(Palette.green) }
         if counts.removed > 0 { Text("−\(counts.removed)").foregroundStyle(Palette.red) }
       }
-      Text(FileIcon.letter(file.change)).fontWeight(.bold).foregroundStyle(FileIcon.tint(file.change))
+      Text(FileIcon.letter(change)).fontWeight(.bold).foregroundStyle(FileIcon.tint(change))
+      if selected { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
     }
     .font(.mono(12))
   }
 
-  static func spoken(_ name: String, _ file: GitFileChange) -> String {
+  static func spoken(_ name: String, _ file: some ChangedFile) -> String {
     [
       name, file.change, file.from.map { "from \($0)" }, file.counts.map { "\($0.added) added" },
       file.counts.map { "\($0.removed) removed" },

@@ -14,11 +14,11 @@ import { RequestError } from '@visor/shared/responses';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 
-import { authorsPage } from './authors';
+import { type AuthorsReader, createAuthorsReader } from './authors';
 import type { GitAvatars } from './avatars';
 import { confirms, confirmToken } from './confirm';
 import { readCommit, readCommitFile, readFileDiff } from './diffs';
-import { readGraph } from './graph';
+import { createGraphReader } from './graph';
 import { branchCreate, branchDelete } from './plans/branches';
 import { commit, discard, stage, unstage } from './plans/changes';
 import { checkout, reset, revert } from './plans/head';
@@ -86,7 +86,7 @@ const exists = (path: string) =>
 const opener = (dependencies: GitDependencies) => async (target: GitTarget) => {
   const checkout = await dependencies.checkoutOf(target);
 
-  // Git run in a folder that's gone fails like a slow or broken Git, which is worth retrying; this isn't.
+  // Return 404 for deleted folders instead of a retryable 503 from spawning git in a missing cwd.
   if (!(await exists(checkout.path)))
     throw new RequestError('not-found', 'This checkout is gone. Its folder was moved or deleted.');
 
@@ -118,6 +118,8 @@ const elsewhere = (refs: PlanContext['refs']) =>
 
 const createReads = (dependencies: GitDependencies) => {
   const open = opener(dependencies);
+  const readGraph = createGraphReader();
+  const authorsPage = createAuthorsReader();
 
   return {
     status: async (target: GitTarget) => {
@@ -143,7 +145,7 @@ const createReads = (dependencies: GitDependencies) => {
 
       return refsPage(git, await readRefs(git), query);
     },
-    authors: async (target: GitTarget, query: Parameters<typeof authorsPage>[2]) => {
+    authors: async (target: GitTarget, query: Parameters<AuthorsReader>[2]) => {
       const { git } = await open(target);
 
       const page = await authorsPage(git, await readRefs(git), query);

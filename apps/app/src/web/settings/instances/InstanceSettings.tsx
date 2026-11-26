@@ -9,6 +9,7 @@ import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
 import type { SettingsGroupProps } from '../draft';
 import { useRememberedCount } from '../remembered-counts';
 import type { SectionProps } from '../sections';
+import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { InstanceBadgePicker } from './InstanceBadgePicker';
 import { useLink } from './link-hooks';
 import { LinkSettings } from './LinkSettings';
@@ -143,7 +144,7 @@ const OtherInstances: FC<OtherInstancesProps> = ({ value, onChange, disabled, on
 
 export const InstanceSettings: FC<SectionProps> = (props) => {
   const link = useLink();
-  const wasLinked = useRememberedCount('link:members', 0) > 0;
+  const wasLinked = useRememberedCount(INSTANCE_COUNT_KEYS.linkMembers, 0) > 0;
   const linked = link.data ? link.data.linked : wasLinked;
   const restart = useDesktopRestart();
 

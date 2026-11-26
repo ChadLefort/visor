@@ -40,7 +40,6 @@ export const eyeOf = (pupil: () => Element | null | undefined): Eye => {
   };
 };
 
-/** Has the eye read `letters` letters as `.typed-text` types them. Returns what stops it. */
 export const readAlong = (eye: Eye, letters: number) => {
   if (stillness() || !letters) return () => {};
 

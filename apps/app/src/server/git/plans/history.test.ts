@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 import type { GitAction } from '@visor/shared/git';
@@ -7,15 +7,13 @@ import {
   commitIn,
   gitAt,
   gitPanel,
-  IDENTITY,
   makeRepo,
   removeRepos,
+  setGitIdentity,
   writeIn,
 } from '../repo.fixture';
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
+setGitIdentity();
 
 afterEach(removeRepos);
 

@@ -14,16 +14,16 @@ Official animations read `id(led_ring).current_values` even while off (at >=20% 
 
 ## What this firmware changes
 
-| Phase           | Official                       | Visor                                                        |
-| --------------- | ------------------------------ | ------------------------------------------------------------ |
-| Wake            | Slow spin, 100 ms a step       | Whole ring rises to `accent` in about 180 ms and holds       |
-| Listening       | Fast spin, 50 ms a step        | Whole ring breathes unevenly in `accent`, 2.6 s loop         |
-| Thinking        | Two LEDs blink, 10 ms a step   | 3-LED arc steps across the top half and back, 1.4 s a cycle  |
-| Speaking        | Fast reverse spin, 50 ms       | Whole ring pulses in `#286558` with uneven peaks, 1.1 s loop |
-| Error           | Red pulse until the phase ends | `danger` pulse, 1 s, three times, then dark                  |
-| Muted or silent | Red markers                    | The same markers in `#ff0800`                                |
+| Phase           | Official                       | Visor                                                           |
+| --------------- | ------------------------------ | --------------------------------------------------------------- |
+| Wake            | Slow spin, 100 ms a step       | Whole ring rises to `accent` in about 180 ms and holds          |
+| Listening       | Fast spin, 50 ms a step        | Whole ring breathes unevenly in `accent`, 2.6 s loop            |
+| Thinking        | Two LEDs blink, 10 ms a step   | 3-LED arc steps across the speaker half and back, 1.4 s a cycle |
+| Speaking        | Fast reverse spin, 50 ms       | Whole ring pulses in `#286558` with uneven peaks, 1.1 s loop    |
+| Error           | Red pulse until the phase ends | `danger` pulse, 1 s, three times, then dark                     |
+| Muted or silent | Red markers                    | The same markers in `#ff0800`                                   |
 
-Breathing and pulse keyframes match the frame's Sentinel halo; the thinking arc tracks LEDs 9 through 0 to 3 across the top half between the microphone markers.
+Breathing and pulse keyframes match the frame's Sentinel halo; the thinking arc tracks LEDs 3 through 6 to 9 across the speaker half (centered on LED 6) between the microphone markers.
 
 Additional firmware changes:
 

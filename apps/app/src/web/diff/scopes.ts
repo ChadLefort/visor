@@ -3,7 +3,7 @@ import { type DiffScope, type NamedDiffScope } from '@visor/shared/types';
 
 export const DEFAULT_SCOPE: DiffScope = 'working';
 
-export const SCOPE_LABELS: Record<NamedDiffScope, { full: string; short: string }> = {
+const SCOPE_LABELS: Record<NamedDiffScope, { full: string; short: string }> = {
   working: { full: 'Working tree', short: 'Working' },
   branch: { full: 'Against main', short: 'Main' },
   base: { full: 'Against its base branch', short: 'Base' },

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { GitGraphRow, GitTarget } from '@visor/shared/git';
+import type { GitAuthorPerson, GitGraphRow, GitTarget } from '@visor/shared/git';
 import { Button } from '@visor/ui/controls';
 import { X } from 'lucide-react';
 import { type FC, type ReactNode, use, useState } from 'react';
@@ -9,7 +9,7 @@ import { ToolbarEnd } from '@/web/diff/toolbar-end';
 import { ClearFilters } from '@/web/shared/filters/FilterMenu';
 
 import { AuthorAvatar } from './AuthorAvatar';
-import { AuthorPicker, type PickedAuthor } from './AuthorPicker';
+import { AuthorPicker } from './AuthorPicker';
 import { BranchPicker } from './BranchPicker';
 import { useGitActions } from './git-actions';
 import { statusQuery } from './git-api';
@@ -37,7 +37,7 @@ const FilterChip: FC<FilterChipProps> = ({ label, value, leading, onRemove }) =>
 
 const useGraphFilters = () => {
   const [focus, setFocus] = useState<string[]>([]);
-  const [authors, setAuthors] = useState<PickedAuthor[]>([]);
+  const [authors, setAuthors] = useState<GitAuthorPerson[]>([]);
   const [remotes, setRemotes] = useState(true);
   const [hide, setHide] = useState(false);
 

@@ -3,18 +3,12 @@ import SwiftUI
 import TerminalCore
 import VisorKit
 
-/// The composer in the bar's place: the phone's own keyboard, with its corrections and dictation, and
-/// photos and videos for the agent in the terminal. Send uploads each one to Visor and pastes its path
-/// on its own, which an agent CLI like Claude Code turns into the image, then pastes the text and
-/// presses Return. `>_` goes back to the terminal's keys.
 struct TerminalComposer: View {
   @Environment(AppModel.self) private var app
   let host: TerminalHost
   @State private var text = ""
   @State private var attachments: [TerminalAttachment] = []
-  /// Whether the composer is on screen, so a pick that finishes after it's gone throws its copies away.
   @State private var showing = false
-  /// The attachments still on their way to Visor while it sends.
   @State private var uploading: Set<UUID> = []
   @State private var attaching = false
   @State private var chosen: AttachmentSheet.Choice?
@@ -164,11 +158,9 @@ struct TerminalComposer: View {
   }
 }
 
-/// A photo or video waiting to go to the terminal.
 private struct TerminalAttachment: Identifiable {
   enum Media {
     case image(ImageAttachment)
-    /// The copy of the library's file the composer keeps until it's sent or removed.
     case video(URL, duration: Double, frame: UIImage?)
   }
 
@@ -199,7 +191,6 @@ private struct TerminalAttachment: Identifiable {
     if case .video(let url, _, _) = media { PickedMovie.discard(url) }
   }
 
-  /// What the picker chose, a video over what Visor takes left out with the reason shown.
   static func load(_ items: [PhotosPickerItem], app: AppModel) async -> [TerminalAttachment] {
     var loaded: [TerminalAttachment] = []
 
@@ -222,7 +213,6 @@ private struct TerminalAttachment: Identifiable {
     return loaded
   }
 
-  /// A video kept on the phone, or none, with the reason shown, when it's over what Visor takes.
   static func video(_ url: URL, app: AppModel) async -> TerminalAttachment? {
     let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
 
@@ -238,7 +228,6 @@ private struct TerminalAttachment: Identifiable {
     return TerminalAttachment(video: url, duration: preview.duration, frame: preview.frame)
   }
 
-  /// Keeps it with Visor, on the same Mac as the terminal, and answers where it is.
   func upload(number: Int, with client: VisorClient) async throws -> UploadedFile {
     switch media {
     case .image(let image):

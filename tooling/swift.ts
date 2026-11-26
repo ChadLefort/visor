@@ -1,6 +1,5 @@
-// The iPhone app's Swift checks, with the swift-format that ships with Xcode and the pinned SwiftLint:
-// `bun tooling/swift.ts format [--check | --staged]`, `lint`, `test` and `fetch`. On a machine
-// without Xcode each says it skipped, as the desktop type check does, so `bun run check` still passes there.
+// Swift format, lint, and test runner (`bun tooling/swift.ts format [--check | --staged] | lint | test | fetch`).
+// Skips on machines without Xcode so `bun run check` still passes there.
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -91,10 +90,7 @@ const showBuildFailure = (log: string, what: string) => {
   console.log(`${what} didn't build.`);
 };
 
-/**
- * Builds a package and its tests from scratch, runs the tests, then SwiftLint's analyzer rule. A
- * fresh build is what makes the verbose log name every file's compiler arguments for the analyzer.
- */
+// Fresh scratch build produces verbose compiler arguments required by SwiftLint's analyzer.
 const testPackage = async (path: string) => {
   const scratch = mkdtempSync(join(tmpdir(), 'visor-swift-'));
   const build = ['--package-path', path, '--scratch-path', `${scratch}/build`];
@@ -165,11 +161,7 @@ const buildApp = (scheme: string, derived: string) => {
   return { exitCode: built.exitCode ?? 1, log: `${built.stdout}\n${built.stderr}` };
 };
 
-/**
- * Builds the app and every target of it from scratch, failing on a warning, since the compiler lets
- * some concurrency ones through its warnings-as-errors, then runs SwiftLint's analyzer over each
- * module with the compiler call Xcode logged for it.
- */
+// Checks warnings explicitly since swiftc lets some concurrency warnings through warnings-as-errors.
 const testApp = async () => {
   const scratch = mkdtempSync(join(tmpdir(), 'visor-ios-'));
 
@@ -217,10 +209,6 @@ const testApp = async () => {
   }
 };
 
-/**
- * Each module the build compiled app Swift into, with its compiler call, which names its files in a
- * file list beside the build.
- */
 const appModules = async (log: string, scratch: string) => {
   const calls = new Map<string, string>();
 

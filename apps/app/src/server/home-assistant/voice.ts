@@ -156,66 +156,121 @@ const waitForReply = async (
   }
 };
 
-export const createVoice = (options: VoiceOptions) => {
-  const { context } = options;
-  const now = options.now ?? Date.now;
+type SentVoice = { chat: string; after: string | undefined; followed: boolean };
 
-  const dayChat = async (day: string) =>
-    (await options.harness().snapshot(VoiceDoc, options.root().id, context))?.days[day];
+const readDayChat = async (
+  options: Pick<VoiceOptions, 'harness' | 'root' | 'context'>,
+  day: string,
+) => (await options.harness().snapshot(VoiceDoc, options.root().id, options.context))?.days[day];
 
-  // The chat the frame asked the next request to go to, until a minute passes.
+// The followed chat takes the request while it can still be read; a reply that asks again keeps
+// following it, since the satellite listens for the answer.
+const sendToFollowedChat = async (
+  options: VoiceOptions,
+  chat: string,
+  request: HeardRequest,
+  asked: string,
+): Promise<SentVoice | undefined> => {
+  const turn = await options.readTurn(chat).catch(() => undefined);
+
+  if (!turn) return undefined;
+
+  await askOnSurface(options, chat, asked, () => options.message(chat, request, asked, 'steer'));
+
+  return { chat, after: turn.messages.at(-1)?.id, followed: true };
+};
+
+// A chat removed in the app can't be read anymore, so the day starts a new one.
+const sendToDayChat = async (
+  options: VoiceOptions,
+  day: string,
+  request: HeardRequest,
+  asked: string,
+): Promise<SentVoice> => {
+  const known = await readDayChat(options, day);
+  const turn = known ? await options.readTurn(known).catch(() => undefined) : undefined;
+
+  if (known && turn) {
+    await askOnSurface(options, known, asked, () => options.message(known, request, asked));
+
+    return { chat: known, after: turn.messages.at(-1)?.id, followed: false };
+  }
+
+  const chat = newChatKey();
+
+  // Linked so later requests the same day find this chat.
+  await linkDay(options, day, chat);
+  await askOnSurface(options, chat, asked, () => options.startChat(chat, request, day));
+
+  return { chat, after: undefined, followed: false };
+};
+
+// A reply Home Assistant couldn't wait for is in the chat only, so Needs you shows it.
+const awaitVoiceReply = async (
+  options: VoiceOptions,
+  now: () => number,
+  { chat, after, followed }: SentVoice,
+  asked: string,
+) => {
+  const reply = await waitForReply({ ...options, now }, chat, after).catch(
+    async (error: unknown) => {
+      await recordReplied(options, chat, asked, undefined);
+
+      throw error;
+    },
+  );
+
+  await recordReplied(options, chat, asked, reply && new Date(now()).toISOString());
+
+  return reply ?? (followed ? STILL_ON_IT_THERE : STILL_ON_IT);
+};
+
+// The chat the frame asked the next request to go to, until a minute passes.
+const createFollowLease = (now: () => number) => {
   let following: { chat: string; until: number } | undefined;
 
-  // The followed chat takes the request while it can still be read; a reply that asks again keeps
-  // following it, since the satellite listens for the answer.
-  const sendFollowed = async (request: HeardRequest, asked: string) => {
-    const chat = following && following.until > now() ? following.chat : undefined;
-
-    following = undefined;
-
-    const turn = chat ? await options.readTurn(chat).catch(() => undefined) : undefined;
-
-    if (!chat || !turn) return undefined;
-
-    await askOnSurface(options, chat, asked, () => options.message(chat, request, asked, 'steer'));
-
-    return { chat, after: turn.messages.at(-1)?.id, followed: true };
-  };
-
-  // A chat removed in the app can't be read anymore, so the day starts a new one.
-  const send = async (heard: string, asked: string) => {
-    const request = withAskedTime(heard, now(), options.timeZone ?? machineTimeZone());
-    const followed = await sendFollowed(request, asked);
-
-    if (followed) return followed;
-
-    const day = localDay(now(), options.timeZone);
-    const known = await dayChat(day);
-    const turn = known ? await options.readTurn(known).catch(() => undefined) : undefined;
-
-    if (known && turn) {
-      await askOnSurface(options, known, asked, () => options.message(known, request, asked));
-
-      return { chat: known, after: turn.messages.at(-1)?.id, followed: false };
-    }
-
-    const chat = newChatKey();
-
-    // Linked so later requests the same day find this chat.
-    await linkDay(options, day, chat);
-    await askOnSurface(options, chat, asked, () => options.startChat(chat, request, day));
-
-    return { chat, after: undefined, followed: false };
-  };
-
-  const follow = (chat: string) => {
+  const set = (chat: string) => {
     following = { chat, until: now() + FOLLOW_MS };
   };
 
+  return {
+    set,
+    take: () => {
+      const chat = following && following.until > now() ? following.chat : undefined;
+
+      following = undefined;
+
+      return chat;
+    },
+    follow: (chat: string) => {
+      set(chat);
+
+      return () => {
+        if (following?.chat === chat) following = undefined;
+      };
+    },
+  };
+};
+
+export const createVoice = (options: VoiceOptions) => {
+  const now = options.now ?? Date.now;
+  const followLease = createFollowLease(now);
   // Requests take turns reaching the day's chat, so two at once don't start two chats.
   let sending: Promise<unknown> = Promise.resolve();
 
-  // A reply Home Assistant couldn't wait for is in the chat only, so Needs you shows it.
+  const send = async (heard: string, asked: string) => {
+    const request = withAskedTime(heard, now(), options.timeZone ?? machineTimeZone());
+    const followedChat = followLease.take();
+
+    if (followedChat) {
+      const followed = await sendToFollowedChat(options, followedChat, request, asked);
+
+      if (followed) return followed;
+    }
+
+    return sendToDayChat(options, localDay(now(), options.timeZone), request, asked);
+  };
+
   const ask = async ({ text }: VoiceRequest) => {
     options.onExchange?.({ heard: text });
 
@@ -226,21 +281,10 @@ export const createVoice = (options: VoiceOptions) => {
       // The caller receives the failure; later voice requests must still run.
     });
 
-    const { chat, after, followed } = await sent;
+    const dispatched = await sent;
+    const answer = await awaitVoiceReply(options, now, dispatched, asked);
 
-    const reply = await waitForReply({ ...options, now }, chat, after).catch(
-      async (error: unknown) => {
-        await recordReplied(options, chat, asked, undefined);
-
-        throw error;
-      },
-    );
-
-    await recordReplied(options, chat, asked, reply && new Date(now()).toISOString());
-
-    const answer = reply ?? (followed ? STILL_ON_IT_THERE : STILL_ON_IT);
-
-    if (followed && answer.listen) follow(chat);
+    if (dispatched.followed && answer.listen) followLease.set(dispatched.chat);
 
     options.onExchange?.({ heard: text, reply: answer.speech });
 
@@ -253,15 +297,9 @@ export const createVoice = (options: VoiceOptions) => {
      * Sends the next request, if it comes within a minute, to `chat` rather than the day's chat,
      * for the frame's conversation view. Answers how to take it back, as a failed start does.
      */
-    follow: (chat: string) => {
-      follow(chat);
-
-      return () => {
-        if (following?.chat === chat) following = undefined;
-      };
-    },
+    follow: followLease.follow,
     /** Today's chat, once Home Assistant has started one. */
-    today: () => dayChat(localDay(now())),
+    today: () => readDayChat(options, localDay(now())),
   };
 };
 

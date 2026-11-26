@@ -62,7 +62,7 @@ Platform limits:
 - **macOS DevTools ports.** Blocked on macOS, but bubblewrap on Linux cannot block individual ports, so Linux sandboxed commands can reach configured Chrome DevTools ports.
 - **Missing or symlinked dotfiles on Linux.** Bubblewrap protects existing files, not paths that do not exist yet. A command on Linux could create a missing `~/.zshenv` or replace a symlinked dotfile, though the symlink target stays read-only. macOS blocks both.
 - **Root and setuid Linux.** When Visor runs as root on Linux or bubblewrap is setuid, sandboxed commands get an isolated PID namespace, so background jobs exit with the command, and drop root privileges. They cannot `chown`, write files owned by other users, bind ports below 1024, or run `apt-get` or `ping`. If a container blocks PID namespaces, sandboxed commands fail closed instead of running unconfined.
-- **Antigravity models.** Refused in sandboxed chats because Antigravity's built-in file and shell tools run outside the sandbox on Google's server.
+- **Antigravity models.** Refused in sandboxed chats because Antigravity's built-in file and shell tools run locally on the host inside the Antigravity ACP server outside Visor's sandbox.
 
 ### Failure and inheritance rules
 
@@ -113,7 +113,7 @@ Subagent discovery and delegation:
 
 - **`list_agents`.** Lists enabled global definitions plus the project's `.visor/agents` and `.pi/agents`. Project definitions override global ones, worktrees fall back to their source project, and plain chats see global definitions only. Changing **Agents directory** in Settings, Instructions and subagents takes effect immediately. See [subagents](/docs/using/subagents/).
 - **`delegate`.** Leading `@<AgentName>` or `@subagent` mentions instruct the agent to call `delegate` with `background: true`. An optional `model` overrides the definition's `model` and `thinking` front matter, which otherwise override the caller's model.
-- **Subagent limits.** Subagents report to the parent conversation, not to you. They never receive `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat`, `tidy_up`, `choose_workflow`, `propose_split`, `propose_council`, `message_run`, `carry_on_run`, `stop_run`, or `move_run`. They share the parent's worktree and dev servers, and keep their own `checklist` separate from the conversation's. If a subagent exits without writing an answer due to three refusals, a stop, or an error, the parent receives the reason and last output, and Agents marks it blocked.
+- **Subagent limits.** Subagents report to the parent conversation, not to you. They never receive `stage_report`, `return_to_stage`, `prepare_workspace`, `ask_question`, `start_chat`, `tidy_up`, `choose_project`, `choose_workflow`, `propose_split`, `propose_council`, `message_run`, `carry_on_run`, `stop_run`, or `move_run`. They share the parent's worktree and dev servers, and keep their own `checklist` separate from the conversation's. If a subagent exits without writing an answer due to three refusals, a stop, or an error, the parent receives the reason and last output, and Agents marks it blocked.
 
 Each conversation's instructions include a short, capped list of linked instances with reachability and available models with the current model listed first. Agents use that list to resolve names like "the studio Mac" or "Opus" without extra tool calls.
 
@@ -123,7 +123,7 @@ Open **Settings, Tools, skills and MCP** to toggle tools, skills, and MCP server
 
 - **Groups.** Tools split into **Sent with every chat** and **Loaded on demand**. Skills split into **Bundled with Visor** and **Your own**. Each group header shows its count, enabled count, and estimated token cost. Select a row to inspect its full description, scope, load mode, size, or source.
 - **Chat scopes.** **General chats** are chats outside projects, including voice, the heartbeat, and projectless Discord chats and crons. **Project chats and tickets** cover project chats and all tickets. Subagents inherit their parent's enabled tools.
-- **Locked tools.** `stage_report`, `prepare_workspace`, and `list_services` stay locked on for stages. `nothing_to_add` is hidden and always enabled so agents do not echo remote reports. Disabling any other tool takes effect on the next agent reply.
+- **Locked tools.** `stage_report`, `prepare_workspace`, and `list_services` stay locked on for stages, and core routing and orchestration tools (`tool_search`, `choose_project`, `choose_workflow`, `propose_split`, `propose_council`, `message_run`, `move_run`, `carry_on_run`, and `stop_run`) are also locked on. `nothing_to_add` is hidden and always enabled so agents do not echo remote reports. Disabling any other tool takes effect on the next agent reply.
 - **Skills.** Agents see enabled skills' descriptions and `SKILL.md` paths and read them as needed. Disabling a skill here affects Visor only. Skills with `disable-model-invocation` in front matter show a lock and run only via slash command; toggling **On slash command only** in the skill's details edits `SKILL.md` directly. You can run any skill manually, even disabled ones, with `/skill:name`.
 
 ## Questions and suggested replies
@@ -210,7 +210,7 @@ Visor reads `~/.pi/agent/mcp.json`, not project `.pi/mcp.json`, and connects ena
 
 Visor serves an MCP endpoint at `http://127.0.0.1:<port>/api/mcp` supporting both the current and 2025 MCP specs. Local requests pass through directly; remote requests require normal Visor authentication.
 
-Exposed tools cover personal and workspace integrations, including web search and fetch, memory, chat search, Home Assistant, Google Workspace, scripts, crons, todos, calendar, planning context, the browser, connected tabs, devices, the vault, images, and voice notes. File, shell, code-editing, stage, and subagent tools are excluded because each coding agent brings its own.
+Exposed tools cover personal and workspace integrations, including web search and fetch, memory, chat search, Home Assistant, Google Workspace, scripts, crons, todos, calendar, planning context, the browser, connected tabs, devices, the vault, and voice notes. File, shell, code-editing, stage, and subagent tools are excluded because each coding agent brings its own (and `generate_image` stays model-only).
 
 Calls run as you in a chat named for the client, or in Antigravity's own chat, and errors return directly to the calling model.
 

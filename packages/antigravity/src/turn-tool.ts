@@ -3,6 +3,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { JsonValue } from '@earendil-works/chord/json';
 import { defineTool, ProviderDoc, type ToolExecutionApi } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
+import { getLogger } from '@logtape/logtape';
 import type { TurnDetails, TurnStep } from '@visor/shared/agent-turn';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
@@ -19,11 +20,11 @@ import {
   type TurnEvent,
 } from './turn';
 
+const logger = getLogger(['visor', 'antigravity']);
+
 export type TurnHost = {
   settings: (api: ToolExecutionApi, context: Context) => Promise<{ cwd?: string }>;
-  /** Visor's tools as an MCP server for the chat's session to reach. */
-  mcp: (api: ToolExecutionApi) => McpServer;
-  /** Waits for the owner's answer to the question `id`, which the turn's details already show. */
+  mcp: (api: ToolExecutionApi) => McpServer | undefined;
   answer: (api: ToolExecutionApi, id: string, signal: AbortSignal) => Promise<string | undefined>;
 };
 
@@ -77,16 +78,18 @@ export const REAL_PARTS: TurnParts = {
   live: createLiveSessions(),
 };
 
-// What the call shows while it runs: its steps, the question it waits on, and whether the message
-// was sent. One write after another, and the last awaited, since the call can't write once it returns.
+// Serialize detail writes and await the last before returning, since tool calls can't write after return.
 const trackDetails = (api: ToolExecutionApi, context: Context) => {
   const details: TurnDetails = { steps: [] };
   let shown: Promise<void> = Promise.resolve();
-  // One question at a time, since the details hold the one the owner is answering.
   let asking: Promise<unknown> = Promise.resolve();
 
   const show = () => {
-    shown = shown.then(() => api.details(details as unknown as JsonValue, context));
+    shown = shown
+      .then(() => api.details(details as unknown as JsonValue, context))
+      .catch((error: unknown) => {
+        logger.warning('Antigravity turn details could not be updated: {error}', { error });
+      });
 
     return shown;
   };
@@ -117,10 +120,6 @@ const trackDetails = (api: ToolExecutionApi, context: Context) => {
   return { details, show, ask, written: () => shown };
 };
 
-/**
- * The owner's message to Antigravity, as a Durable tool so its run, stop and recovery belong to the
- * chat. The Visor tools it asks for run as this call's nested calls.
- */
 export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
   defineTool({
     ...toolRegistration('antigravity'),
@@ -140,7 +139,6 @@ export const createTurnTool = (host: TurnHost, parts: TurnParts = REAL_PARTS) =>
       const settings = await host.settings(api, context);
       const cwd = settings.cwd ?? ensureWorkFolder();
 
-      // What Antigravity was sent so far, read from the transcript when a new session needs it.
       const kept = () =>
         api.commit(async (tx) => {
           const { items } = await tx.scanEntries(

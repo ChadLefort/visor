@@ -15,6 +15,7 @@ import {
 
 import { refsQuery } from './git-api';
 import { GraphPicker } from './GraphPicker';
+import { mergePicked } from './picker-selection';
 
 type Kind = GitRef['kind'];
 
@@ -115,15 +116,15 @@ export const BranchPicker: FC<BranchPickerProps> = ({ target, selected, onChange
         // Esc closes the picker; React Aria would clear every pick first.
         escapeKeyBehavior="none"
         selectedKeys={shown.filter((each) => chosen.has(each.name)).map(keyOf)}
-        onSelectionChange={(keys) => {
-          const picked = new Set(keys === 'all' ? shown.map(keyOf) : [...keys].map(String));
-          const listed = new Set(shown.map((each) => each.name));
-
-          onChange([
-            ...selected.filter((name) => !listed.has(name)),
-            ...shown.filter((each) => picked.has(keyOf(each))).map((each) => each.name),
-          ]);
-        }}
+        onSelectionChange={(keys) =>
+          onChange(
+            mergePicked(keys, selected, shown, {
+              key: keyOf,
+              value: ({ name }) => name,
+              same: (name) => name,
+            }),
+          )
+        }
         renderEmptyState={() => (
           <p className="picker-note">{pages.pending ? 'Reading branches…' : 'Nothing matches.'}</p>
         )}

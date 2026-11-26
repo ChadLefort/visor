@@ -7,6 +7,8 @@ import VisorKit
 struct SentinelMark: View {
   var glow: Color = Palette.accent
   var look: CGPoint = .zero
+  /// Whether the eye glows; off, the lens shows empty.
+  var lit = true
   /// How strong the glow is: 1 as on Home, more where the mark sits on black or speaks.
   var halo: Double = 1
 
@@ -34,7 +36,7 @@ struct SentinelMark: View {
 
       fill(SentinelLayer.lens, SentinelLayer.void)
 
-      for layer in SentinelLayer.pupil {
+      for layer in SentinelLayer.pupil where lit {
         let moved = layer.cells.map { SentinelLayer.Cell(x: $0.x + dx, y: $0.y + dy) }
           .filter { SentinelLayer.lensSet.contains($0) }
 

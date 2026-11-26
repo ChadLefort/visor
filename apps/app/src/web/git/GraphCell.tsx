@@ -14,7 +14,7 @@ export const GraphCell: FC<GraphCellProps> = ({ row, lanes, height }) => {
     <svg className="git-graph-cell" width={lanes * LANE_WIDTH} height={height} aria-hidden="true">
       {row.segments.map((segment) => (
         <path
-          key={`${segment.from}:${segment.to}:${segment.half}`}
+          key={`${segment.from}:${segment.to}:${segment.half}:${segment.color}`}
           d={segmentPath(segment, height)}
           stroke={`var(--${segment.color})`}
         />

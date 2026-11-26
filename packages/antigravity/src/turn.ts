@@ -8,6 +8,7 @@ import type {
   RequestPermissionResponse,
   SessionNotification,
 } from '@agentclientprotocol/sdk/unstable';
+import { isRecord } from '@visor/shared/json-shape';
 import type {
   AntigravityAcpConnection,
   AntigravityConnectionOptions,
@@ -26,10 +27,8 @@ export type TurnEvent =
       kind?: string;
       status?: string;
       output?: string;
-      /** The file it works on, and what it asked for. */
       path?: string;
       input?: Record<string, unknown>;
-      /** The changes of an edit, as its diff content gives them. */
       edits?: { before: string; after: string }[];
     }
   | { type: 'plan'; entries: { content: string; status: string }[] };
@@ -40,24 +39,19 @@ export type PermissionQuestion = {
 };
 
 export type TurnRequest = {
-  /** The chat, whose server stays up between its turns. */
   chat: string;
-  /** The chat's Pi session, which its saved Antigravity session is kept under. */
   sessionKey: string;
   cwd: string;
   message: string;
   model: string;
-  /** What Antigravity was sent before this message, and with it; a saved session continues only when it matches. */
   history: { before: string; after: string };
   images?: { mimeType: string; data: string }[];
-  /** What Antigravity was sent so far, asked for only when a new session replaces a saved one. */
   kept?: () => Promise<string>;
   mcp?: McpServer;
 };
 
 export type TurnHandlers = {
   onEvent: (event: TurnEvent) => void;
-  /** Where a permission request goes: to the owner, who answers with an option or declines. */
   ask: (question: PermissionQuestion, signal: AbortSignal) => Promise<string | undefined>;
   onPrompt?: () => Promise<void>;
 };
@@ -105,9 +99,6 @@ const toolEdits = (content: unknown) =>
       )
     : [];
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
   switch (update.sessionUpdate) {
     case 'agent_message_chunk':
@@ -144,9 +135,6 @@ const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
   }
 };
 
-// The chat's saved session while it matches what Antigravity was sent and its folder, else a new
-// one; this is the one place that decides. `replaced` says a saved session was left behind, so the
-// new one needs what the old one held.
 const openSession = async (
   connection: AntigravityAcpConnection,
   request: TurnRequest,
@@ -155,7 +143,6 @@ const openSession = async (
 ) => {
   const initialize = await connection.initialize(signal);
 
-  // An agent only takes the servers it says it can reach.
   const mcpServers =
     request.mcp && initialize.agentCapabilities?.mcpCapabilities?.http ? [request.mcp] : [];
 
@@ -171,7 +158,7 @@ const openSession = async (
       ? () => connection.resumeSession(saved.acpSessionId, request.cwd, mcpServers, signal)
       : () => connection.loadSession(saved.acpSessionId, request.cwd, mcpServers, signal);
 
-    // agy may no longer have the session.
+    // agy may have expired the saved session.
     sessionId = await resume().then(
       () => saved.acpSessionId,
       () => undefined,
@@ -185,7 +172,6 @@ const openSession = async (
   return { sessionId, replaced: Boolean(saved) && !resumed };
 };
 
-/** The updates and questions of one turn, as the connection takes them. */
 const connectionHandlers = (handlers: TurnHandlers, signal: AbortSignal): ConnectionHandlers => ({
   onUpdate: (notification) => {
     for (const event of eventsOf(notification)) handlers.onEvent(event);
@@ -202,8 +188,7 @@ const connectionHandlers = (handlers: TurnHandlers, signal: AbortSignal): Connec
       signal,
     );
 
-    // Declining is the owner's answer; `cancelled` would end the whole turn, so it's Antigravity's
-    // own reject option when it offers one.
+    // Returning `cancelled` aborts the whole turn; prefer agy's reject option when the user declines.
     const rejected = options.find(({ kind }) => kind === 'reject_once' || kind === 'reject_always');
     const optionId = choice ?? rejected?.optionId;
 
@@ -213,7 +198,6 @@ const connectionHandlers = (handlers: TurnHandlers, signal: AbortSignal): Connec
   },
 });
 
-// Antigravity always runs unprompted, in its yolo mode; Visor answers none of what it still asks.
 const runUnprompted = async (
   connection: AntigravityAcpConnection,
   sessionId: string,
@@ -225,7 +209,6 @@ const runUnprompted = async (
     await connection.setMode(sessionId, YOLO, signal);
 };
 
-// A new server for the chat, with its saved session or a fresh one, running unprompted.
 const openLive = async (
   request: TurnRequest,
   turn: ConnectionHandlers,
@@ -265,12 +248,6 @@ const openLive = async (
   }
 };
 
-/**
- * One owner message to Antigravity, in its chat's running server or a new one with the chat's saved
- * session or a fresh one. Antigravity runs its own tools in the chat's folder, and whatever it asks
- * the owner goes through `ask`. The server stays up for the chat's next message unless the turn is
- * stopped or fails.
- */
 export const runTurn = async (
   request: TurnRequest,
   handlers: TurnHandlers,
@@ -281,7 +258,6 @@ export const runTurn = async (
   const generation = live.generation(request.chat);
   let session = live.take(request.chat);
 
-  // It carries on only from where this message's history says Antigravity was left.
   if (session && (session.cwd !== request.cwd || session.fingerprint !== request.history.before)) {
     await session.connection.close();
     session = undefined;
@@ -306,7 +282,7 @@ export const runTurn = async (
       session.model = request.model;
     }
 
-    // Saved before the prompt, so a turn that is stopped or fails still continues its session.
+    // Save before prompting so a stopped or failed turn still resumes its session next time.
     store.save({
       piSessionId: request.sessionKey,
       acpSessionId: session.sessionId,

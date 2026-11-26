@@ -25,7 +25,7 @@ Stages are progress markers and approval gates inside one primary Pi session, no
 
 ### Returning to an earlier stage
 
-From Implement onward, the agent may jump back to an allowed earlier stage and replay subsequent stages. This handles missed acceptance criteria and stacked PRs (using `gh stack` to branch atop the prior PR). Jumping back obeys the active mode, pausing for approval in Manual.
+From Validate onward, the agent may jump back to an allowed earlier stage (as far back as Implement) and replay subsequent stages. This handles missed acceptance criteria and stacked PRs (using `gh stack` to branch atop the prior PR). Jumping back obeys the active mode, pausing for approval in Manual.
 
 ## Manual and Auto
 

@@ -1,19 +1,15 @@
 import Foundation
 
-/// The Rex sessions on Visor's own machine with their tabs and panes, and the owner's keys for what
-/// the phone can do with them, from `GET /api/rex/sessions`.
 public struct RexSessions: Decodable, Sendable, Equatable {
   public struct Session: Decodable, Sendable, Equatable, Identifiable {
     public let id: String
     public let label: String
-    /// The tab Rex shows.
     public let active: String?
     public let windows: [Window]
 
     public var name: String { label.isEmpty ? "Session" : label }
   }
 
-  /// A window, which Rex shows as a tab, with its panes in layout order.
   public struct Window: Decodable, Sendable, Equatable, Identifiable {
     public let id: String
     public let label: String
@@ -31,15 +27,13 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public var paneCount: String { panes.count == 1 ? "1 pane" : "\(panes.count) panes" }
   }
 
-  /// A terminal in a window, and where it sits as fractions of the window.
   public struct Pane: Decodable, Sendable, Equatable, Identifiable {
     public let id: String
     public let label: String
     public let program: String?
     public let status: RexStatus
-    /// x, y, width and height, each from 0 to 1.
+    /// Normalized `[x, y, width, height]` in 0...1 of the window.
     public let rect: [Double]
-    /// Over the layout, like a popup.
     public let floating: Bool
 
     public func name(_ number: Int) -> String { label.isEmpty ? "Pane \(number)" : label }
@@ -60,12 +54,9 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     }
   }
 
-  /// Whether a Rex server answered at all.
   public let available: Bool
   public let sessions: [Session]
-  /// The owner's keys by action, like `split-right` or `popup:lazygit`, as their config binds them.
   public let keys: [String: [String]]
-  /// The popups the owner's config binds, in its order.
   public let popups: [String]
 
   public func locate(_ block: String) -> Spot? {
@@ -80,7 +71,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     return nil
   }
 
-  /// The pane Rex shows in a session: its active tab's focused pane.
   public func focused(in session: String) -> String? {
     guard let found = sessions.first(where: { $0.id == session }) else { return nil }
 
@@ -93,7 +83,6 @@ public struct RexSessions: Decodable, Sendable, Equatable {
 public struct RexScreen: Decodable, Sendable {
   public let columns: Int
   public let rows: Int
-  /// Escape sequences, starting at a line.
   public let vt: String
 }
 
@@ -115,7 +104,6 @@ public enum RexStatus: String, Decodable, Sendable, CaseIterable {
   }
 }
 
-/// Keys as the owner's Rex config names them, in words: `["ctrl+b", "shift+5"]` is `ctrl b, %`.
 public enum RexKeys {
   private static let shifted: [String: String] = [
     "1": "!", "2": "@", "3": "#", "4": "$", "5": "%", "6": "^", "7": "&", "8": "*", "9": "(", "0": ")",
@@ -131,7 +119,6 @@ public enum RexKeys {
     keys.map(press).joined(separator: ", ")
   }
 
-  // One press: its modifiers as words, and Shift folded into the character it types.
   private static func press(_ key: String) -> String {
     var parts = key.split(separator: "+", omittingEmptySubsequences: false).map(String.init)
 
@@ -155,23 +142,16 @@ public enum RexKeys {
   }
 }
 
-/// What the phone asks Rex to do, as one of the owner's keys does on the Mac.
 public enum RexAction: Sendable, Equatable {
   case command(RexCommand)
-  /// The tab to go to, from 1.
   case goToTab(Int)
-  /// The popup to open or close, by its name in the owner's config.
   case popup(String)
-  /// The agent a new tab runs, and where it starts.
   case newAgent(agent: String, place: AgentPlace)
   case closeSession
-  /// A new name for the session; an empty one gives back the name Rex chose.
   case renameSession(String)
   case closeWindow(String)
   case renameWindow(String, label: String)
-  /// A pane moves into a split beside another, on the side of it the pane was dropped on.
   case movePane(String, onto: String, side: RexDropSide)
-  /// A pane leaves its tab's split for a tab of its own.
   case breakOut(String)
 
   public var name: String {
@@ -189,15 +169,12 @@ public enum RexAction: Sendable, Equatable {
     }
   }
 
-  /// Its key in the owner's keys: the action, or `popup:<name>`.
   public var keyName: String {
     if case .popup(let name) = self { return "popup:\(name)" }
 
     return name
   }
 
-  /// The request for it. A pane's action acts on `block`, the pane the phone shows; a tab's
-  /// doesn't take one.
   func request(block: String?) -> some Encodable {
     nonisolated struct Request: Encodable {
       let action: String
@@ -228,7 +205,6 @@ public enum RexAction: Sendable, Equatable {
   }
 }
 
-/// The side of a pane another is dropped on, which the dropped one takes in their split.
 public enum RexDropSide: String, Encodable, Sendable, CaseIterable {
   case left, right, top, bottom
 
@@ -241,7 +217,6 @@ public enum RexDropSide: String, Encodable, Sendable, CaseIterable {
   }
 }
 
-/// The actions that take nothing but the pane on screen, in the order the snippets panel shows them.
 public enum RexCommand: String, Sendable, CaseIterable {
   case splitRight = "split-right"
   case splitDown = "split-down"
@@ -254,7 +229,6 @@ public enum RexCommand: String, Sendable, CaseIterable {
   case nextTab = "next-tab"
   case newSession = "new-session"
 
-  /// A tab's action, which acts on the session's tab rather than a pane.
   var onTab: Bool { self == .nextTab || self == .previousTab }
 
   public var destructive: Bool { self == .close }
@@ -292,7 +266,6 @@ public enum RexCommand: String, Sendable, CaseIterable {
   }
 }
 
-/// A terminal in a Rex session, through the Visor backend that runs beside it.
 public struct RexConnection: TerminalTransport {
   public let client: VisorClient
   public let session: String
@@ -322,7 +295,7 @@ public struct RexConnection: TerminalTransport {
 
     guard event.kind == .status else { return nil }
 
-    return (try? JSONDecoder().decode(Change.self, from: Data(event.data.utf8))).map { ($0.block, $0.status) }
+    return (try? VisorClient.decoder.decode(Change.self, from: Data(event.data.utf8))).map { ($0.block, $0.status) }
   }
 
   private nonisolated struct Shown: Decodable {
@@ -340,7 +313,7 @@ public struct RexConnection: TerminalTransport {
     _ client: VisorClient, session: String, block: String?, _ action: RexAction
   ) async throws -> (session: String, block: String)? {
     let shown: Shown = try await client.post(
-      "/api/rex/sessions/\(session)/actions", action.request(block: block))
+      "/api/rex/sessions/\(VisorClient.escape(session))/actions", action.request(block: block))
 
     return shown.pane
   }
@@ -360,12 +333,13 @@ public struct RexConnection: TerminalTransport {
     return shown.pane
   }
 
-  /// The end of a pane's output, which redraws its screen at its size, for a card that shows it.
   public static func screen(_ client: VisorClient, session: String, block: String) async throws -> RexScreen {
-    try await client.get("/api/rex/blocks/\(session)/\(block)/screen")
+    try await client.get("/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/screen")
   }
 
-  private func path(_ action: String) -> String { "/api/rex/blocks/\(session)/\(block)/\(action)" }
+  private func path(_ action: String) -> String {
+    "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/\(action)"
+  }
 
   public func connect(_ size: TerminalSize) async throws -> AsyncThrowingStream<TerminalOutput, any Error> {
     client.terminalOutput(path("events")) { event, _ in Self.output(from: event) }
@@ -381,7 +355,7 @@ public struct RexConnection: TerminalTransport {
     case .snapshot: return Data(base64Encoded: event.data).map(TerminalOutput.snapshot)
     case .data: return Data(base64Encoded: event.data).map(TerminalOutput.data)
     case .resize:
-      return (try? JSONDecoder().decode(Size.self, from: Data(event.data.utf8))).map {
+      return (try? VisorClient.decoder.decode(Size.self, from: Data(event.data.utf8))).map {
         .resize(columns: $0.cols, rows: $0.rows)
       }
     case .exit: return .exit

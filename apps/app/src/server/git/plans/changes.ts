@@ -1,14 +1,13 @@
 import { join } from 'node:path';
 
-import type { GitAction, GitSelection } from '@visor/shared/git';
+import type { GitSelection } from '@visor/shared/git';
 
 import { refuseIgnored } from '@/server/code/files/code-access';
 
 import { hunkPatch } from '../diffs';
 import { tag } from '../reflog';
-import { outcome, plan, type PlanContext, type Planner, plural, refusal } from './plan';
-
-type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
+import { readFilterOverrides } from '../run';
+import { type Kind, outcome, plan, type PlanContext, type Planner, plural, refusal } from './plan';
 
 const MOVED = 'That change is no longer there. Refresh and try again.';
 
@@ -27,7 +26,6 @@ const describe = (verb: string, selection: GitSelection) =>
     ? `${verb} ${selection.paths.length === 1 ? selection.paths[0] : plural(selection.paths.length, 'path')}`
     : `${verb} a change in ${selection.path}`;
 
-// Paths Git ignores stay out of the panel's reach, as they do out of Code's.
 const ignored = async (checkout: string, selection: GitSelection) => {
   const found = await refuseIgnored(checkout, named(selection));
 
@@ -36,7 +34,6 @@ const ignored = async (checkout: string, selection: GitSelection) => {
 
 type Hunk = { path: string; hunk: string };
 
-// Staging and discarding take a hunk of the unstaged diff, unstaging one of the staged diff.
 const applyHunk = async (
   context: PlanContext,
   kind: 'stage' | 'unstage' | 'discard',
@@ -90,7 +87,7 @@ export const unstage: Planner<Kind<'unstage'>> = async (context, action) => {
 
   const { paths } = action.selection;
 
-  // Before the first commit there's nothing to restore from, so the paths leave the index instead.
+  // `git restore --staged` requires HEAD, so unborn branches remove paths from the index instead.
   const args = context.status.head
     ? ['restore', '--staged', '--', ...paths]
     : ['rm', '--cached', '-r', '-q', '--', ...paths];
@@ -132,7 +129,14 @@ export const discard: Planner<Kind<'discard'>> = async (context, action) => {
   const untracked = files.filter((file) => file.change === 'untracked').map((file) => file.path);
 
   const patch = tracked.length
-    ? await context.git.read(['diff', '--no-ext-diff', '--', ...tracked])
+    ? await context.git.read([
+        ...(await readFilterOverrides(context.git)),
+        'diff',
+        '--no-ext-diff',
+        '--no-textconv',
+        '--',
+        ...tracked,
+      ])
     : '';
 
   return plan({
@@ -148,7 +152,6 @@ export const discard: Planner<Kind<'discard'>> = async (context, action) => {
         if (!restored.ok) return outcome(context, restored, `${summary}.`);
       }
 
-      // Only what Git lists as untracked, which never includes an ignored file.
       try {
         if (untracked.length)
           await context.trash(untracked.map((path) => join(context.git.checkout, path)));

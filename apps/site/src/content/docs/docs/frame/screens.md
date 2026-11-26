@@ -35,21 +35,21 @@ With room chips enabled, selecting a room shows only that room's devices and cam
 
 ### What a card shows at each size
 
-| Card        | Small                             | Larger                                                                                                |
-| ----------- | --------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Thermostat  | Number, mode and status           | 6+ wide adds minus/plus buttons; 5x4+ shows a dial with modes                                         |
-| Sensor      | Current value                     | 5+ wide adds a 24-hour graph; arrow opens detail screen                                               |
-| Speaker     | Now playing, play, pause          | 6+ wide adds previous and next; arrow opens detail screen                                             |
-| Light       | Icon, name and brightness         | 4+ tall adds a brightness bar                                                                         |
-| Weather now | Icon and temperature              | 4x3+ adds sky, condition, feels-like and high/low; 6+ tall adds sensor readings                       |
-| Next hours  | Times, sky and temperatures       | 3+ tall adds rain chance; 4+ tall adds sunrise and sunset                                             |
-| Events      | As many rows as fit               | 8x4+ shows next event with countdown, following event and a timeline of the day                       |
-| Lists       | As many rows as fit               |                                                                                                       |
-| Camera      | Name and last event               | 4x3+ plays live video; arrow opens full video, today's events and doorbell settings                   |
-| Vacuum      | Status, battery and routines      | Arrow opens rooms, routines, suction, settings, upkeep and history                                    |
-| Server      | Side-by-side CPU, memory and disk | 3+ tall stacks meters; 4+ tall adds sizes; 5+ wide adds network, temp and containers; 5+ tall adds OS |
-| Containers  | As many rows as fit               |                                                                                                       |
-| Fan         | Speed and switch                  | 5+ wide adds speed buttons when supported                                                             |
+| Card        | Small                             | Larger                                                                                                            |
+| ----------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Thermostat  | Number, mode and status           | 6+ wide adds minus/plus buttons; 5x4+ shows a dial with modes                                                     |
+| Sensor      | Current value                     | 5+ wide adds a 24-hour graph; arrow opens detail screen                                                           |
+| Speaker     | Now playing, play, pause          | 6+ wide adds previous and next; arrow opens detail screen                                                         |
+| Light       | Icon, name and brightness         | 4+ tall adds a brightness bar                                                                                     |
+| Weather now | Icon and temperature              | 4x3+ adds sky, condition, feels-like and high/low; 6+ tall adds sensor readings                                   |
+| Next hours  | Times, sky and temperatures       | 3+ tall adds rain chance; 4+ tall adds sunrise and sunset                                                         |
+| Events      | As many rows as fit               | 8x4+ shows next event with countdown, following event and a timeline of the day                                   |
+| Lists       | As many rows as fit               |                                                                                                                   |
+| Camera      | Name and last event               | 4x3+ plays live video; arrow opens full video, today's events and doorbell settings                               |
+| Vacuum      | Status, battery and routines      | Arrow opens rooms, routines, suction, settings, upkeep and history                                                |
+| Server      | Side-by-side CPU, memory and disk | 3+ tall stacks meters; 4+ tall adds sizes; 5+ wide and 4+ tall adds network, temp and containers; 5+ tall adds OS |
+| Containers  | As many rows as fit               |                                                                                                                   |
+| Fan         | Speed and switch                  | 5+ wide adds speed buttons when supported                                                                         |
 
 See [Today](/docs/frame/today/), [Home devices](/docs/frame/home/), [Cameras and the doorbell](/docs/frame/cameras/) and [Servers](/docs/frame/servers/) for full card behavior.
 

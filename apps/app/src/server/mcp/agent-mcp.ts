@@ -7,6 +7,7 @@ import {
   McpServer,
   type ToolAnnotations,
 } from '@modelcontextprotocol/server';
+import { AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 import * as z from 'zod';
 
 import { version } from '../../../package.json';
@@ -18,8 +19,11 @@ export type McpToolResult = {
   isError: boolean;
 };
 
-/** What a call comes with: its own cancellation and the request it arrived in. */
-export type McpCall = { signal: AbortSignal; request: Request | undefined };
+export type McpCall = {
+  signal: AbortSignal;
+  request: Request | undefined;
+  parsedBody?: unknown;
+};
 
 export type McpTool = {
   name: string;
@@ -36,9 +40,13 @@ export type McpSession = { tools: () => Promise<McpTool[]> };
 const INSTRUCTIONS =
   "Visor's tools for its owner. Each one stands alone: what it needs is in its arguments, and a refused or failed call says why in its result.";
 
-const buildServer = async (session: McpSession, request: Request | undefined) => {
+const buildServer = async (
+  session: McpSession,
+  request: Request | undefined,
+  parsedBody: unknown,
+) => {
   const server = new McpServer(
-    { name: 'visor', title: 'Visor', version },
+    { name: AGENT_MCP_SERVER, title: 'Visor', version },
     {
       instructions: INSTRUCTIONS,
       cacheHints: { 'tools/list': { ttlMs: 60_000, cacheScope: 'private' } },
@@ -63,6 +71,7 @@ const buildServer = async (session: McpSession, request: Request | undefined) =>
         const { content, structured, isError } = await tool.run(args as Record<string, unknown>, {
           signal: ctx.mcpReq.signal,
           request,
+          parsedBody,
         });
 
         return {
@@ -81,16 +90,22 @@ const InitializeSchema = z.object({
   params: z.object({ clientInfo: z.object({ name: z.string() }) }),
 });
 
-/**
- * Visor's tools over MCP, in both protocol eras; who may call is the route's to decide. A 2025
- * client that introduces itself is handed a session id to repeat, so its calls can be told apart.
- */
 export const createAgentMcp = (session: McpSession, clients: Clients) => {
-  const handler = createMcpHandler((ctx) => buildServer(session, ctx.requestInfo));
+  const bodies = new WeakMap<Request, unknown>();
+
+  const handler = createMcpHandler((ctx) =>
+    buildServer(
+      session,
+      ctx.requestInfo,
+      ctx.requestInfo ? bodies.get(ctx.requestInfo) : undefined,
+    ),
+  );
 
   return {
     close: handler.close,
     fetch: async (request: Request, options: McpHandlerRequestOptions) => {
+      if (options.parsedBody !== undefined) bodies.set(request, options.parsedBody);
+
       const response = await handler.fetch(request, options);
       const hello = InitializeSchema.safeParse(options.parsedBody);
 
@@ -98,6 +113,7 @@ export const createAgentMcp = (session: McpSession, clients: Clients) => {
 
       const headers = new Headers(response.headers);
 
+      // 2025 clients send clientInfo only in initialize and repeat Mcp-Session-Id on later calls.
       headers.set('Mcp-Session-Id', clients.begin(hello.data.params.clientInfo.name));
 
       return new Response(response.body, { status: response.status, headers });

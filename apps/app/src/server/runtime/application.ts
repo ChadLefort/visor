@@ -67,6 +67,8 @@ import { createDevices } from '@/server/devices/service';
 import { createDiscordReplies } from '@/server/discord/replies';
 import { openDiscord } from '@/server/discord/runtime';
 import { type DiscordService } from '@/server/discord/service';
+import { errorReporter } from '@/server/error-reports/reporter';
+import { createRunStats } from '@/server/error-reports/run-stats';
 import { createErrorReports } from '@/server/error-reports/runtime';
 import { checkOwnerFolder } from '@/server/folders/owner-folders';
 import { readFrameChat } from '@/server/frame/chat';
@@ -383,8 +385,66 @@ const createMemory = (
   return { memory, memoryReviewTask };
 };
 
-const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
+type BackgroundMonitorInputs = {
+  agent: ReturnType<typeof createUnattendedAgent>;
+  readChatTurn: ReturnType<typeof createChatTurnReader>;
+  gate: ReturnType<typeof createAutomaticRunGate>;
+  retained: ReturnType<typeof createStartedChats>['scheduled']['planning']['retainedConversations'];
+};
+
+const createBackgroundMonitors = (
+  dependencies: BackgroundDependencies,
+  { agent, readChatTurn, gate, retained }: BackgroundMonitorInputs,
+) => {
   const { options, late, readSettings, modelState, local } = dependencies;
+
+  const discordReplyTask = createDiscordReplies({
+    discord: late.discord,
+    speech: local.speech,
+    readTurn: readChatTurn,
+    engine: late.engine,
+    store: late,
+  });
+
+  const { memory, memoryReviewTask } = createMemory(dependencies, agent, readChatTurn, gate);
+  const instructions = createInstructions(profilePaths(options.config.database).root);
+
+  const heartbeatTask = createHeartbeat(
+    {
+      late,
+      github: dependencies.integrations.github,
+      agent,
+      calendarSources: dependencies.calendarSources,
+    },
+    readChatTurn,
+    gate,
+  );
+
+  const chatPruner = createChatPruner({
+    harness: late.harness,
+    root: late.root,
+    readSettings,
+    readTurn: readChatTurn,
+    remove: async (key) => {
+      await late.removeChat(key);
+    },
+    retained,
+    context,
+  });
+
+  return {
+    discordReplyTask,
+    memory,
+    memoryReviewTask,
+    instructions,
+    heartbeatTask,
+    chatPruner,
+    council: createCouncils({ late, readSettings, modelState, database: options.config.database }),
+  };
+};
+
+const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
+  const { options, late, readSettings, modelState } = dependencies;
 
   const modelAvailability = createModelAvailability(late);
   const agent = createUnattendedAgent(modelState, modelAvailability);
@@ -417,39 +477,11 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     gate,
   );
 
-  const discordReplyTask = createDiscordReplies({
-    discord: late.discord,
-    speech: local.speech,
-    readTurn: readChatTurn,
-    engine: late.engine,
-    store: late,
-  });
-
-  const { memory, memoryReviewTask } = createMemory(dependencies, agent, readChatTurn, gate);
-
-  const instructions = createInstructions(profilePaths(options.config.database).root);
-
-  const heartbeatTask = createHeartbeat(
-    {
-      late,
-      github: dependencies.integrations.github,
-      agent,
-      calendarSources: dependencies.calendarSources,
-    },
+  const monitors = createBackgroundMonitors(dependencies, {
+    agent,
     readChatTurn,
     gate,
-  );
-
-  const chatPruner = createChatPruner({
-    harness: late.harness,
-    root: late.root,
-    readSettings,
-    readTurn: readChatTurn,
-    remove: async (key) => {
-      await late.removeChat(key);
-    },
     retained: scheduled.planning.retainedConversations,
-    context,
   });
 
   return {
@@ -457,16 +489,10 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     modelAvailability,
     unattendedAgent: agent,
     ...scheduled,
-    heartbeatTask,
-    memoryReviewTask,
-    chatPruner,
     readChatTurn,
-    discordReplyTask,
     ...linked,
     orchestration,
-    council: createCouncils({ late, readSettings, modelState, database: options.config.database }),
-    memory,
-    instructions,
+    ...monitors,
   };
 };
 
@@ -524,6 +550,7 @@ const createAgentServices = (
     agentMcp: createAgentMcp(visorTools(tools, { harness: late.harness, chatFor }), clients),
     antigravityTools,
     antigravity: createAntigravity({ url, ...(turnParts ? { parts: turnParts } : {}) }),
+    runStats: createRunStats(errorReporter),
   };
 };
 
@@ -564,7 +591,6 @@ const prepareServices = async (
 
   const fast = createFastMode();
   const sendNow = createSendNow(late.harness);
-  // The tools exist once they're made, and are what every harness is offered.
   const registered: { tools: () => readonly ToolRegistration[] } = { tools: () => [] };
   const agent = createAgentServices(options, () => registered.tools(), late);
   const shellTask = createOwnerShell(options, sandbox, late);
@@ -647,7 +673,7 @@ const openRuntime = async (
       harnessModels(modelState, services.fast, services.sandbox.nativeTools),
       services.tools.registry,
       services.promptCache.retention,
-      { setUp: setUpProfile, now: options.now },
+      { setUp: setUpProfile, now: options.now, runStats: services.runStats },
     ),
   );
 
@@ -971,6 +997,69 @@ const sitesOf = (core: ApplicationCore, dashboard: () => Promise<Dashboard>) =>
     ),
   });
 
+const createExternalSurfaces = (
+  core: ApplicationCore,
+  opened: Partial<LateParts>,
+  dashboard: () => Promise<Dashboard>,
+  instances: ReturnType<typeof createInstanceServices>,
+) => {
+  const browserExtension = createBrowserExtension({
+    origin: core.config.origin,
+    row: core.secrets('browser-extension'),
+    settings: core.readSettings,
+    dashboard,
+    instanceStatus: instances.instanceStatus.all,
+    link: instances.link,
+  });
+
+  opened.connectedTabs = browserExtension.control;
+
+  const lentPanes = createLentPanes({
+    endpoint: core.tools.desktopBrowsers.endpoint,
+    origin: core.config.origin,
+    readSettings: core.readSettings,
+    link: instances.link,
+  });
+
+  const homepage = createHomepageService({
+    row: core.secrets('homepage'),
+    items: async () => conversationsOf(await dashboard()),
+    started: () => readBoardItems(core.harness, core.root),
+  });
+
+  const devices = core.options.devices ?? createDevices();
+
+  opened.deviceScreens = createDeviceScreens(devices);
+
+  return {
+    browserExtension,
+    lentPanes,
+    homepage,
+    devices,
+    sites: sitesOf(core, dashboard),
+  };
+};
+
+const createDeveloperServices = (
+  core: ApplicationCore,
+  projects: ReturnType<typeof createProfileProjects>,
+) => {
+  const terminals = createTerminals();
+
+  return {
+    terminals,
+    agents: createAgentLauncher({
+      projects: async () => (await projects.readProjects()).map(({ path }) => path),
+      folderOf: terminals.folder,
+    }),
+    rex: createRexBridge(rexSocket(process.env, homeDirectory())),
+    lspSessions: createLspSessions(),
+    copilot: createCopilotServer({
+      folder: profilePaths(core.options.config.database).copilotServer,
+    }),
+  };
+};
+
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
   const { harness, engine, options, late } = core;
   const usage = createUsageReader(core.config, options.modelOptions);
@@ -1006,61 +1095,21 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   opened.link = instances.link;
 
-  const browserExtension = createBrowserExtension({
-    origin: core.config.origin,
-    row: core.secrets('browser-extension'),
-    settings: core.readSettings,
-    dashboard,
-    instanceStatus: instances.instanceStatus.all,
-    link: instances.link,
-  });
-
-  opened.connectedTabs = browserExtension.control;
-
-  const lentPanes = createLentPanes({
-    endpoint: core.tools.desktopBrowsers.endpoint,
-    origin: core.config.origin,
-    readSettings: core.readSettings,
-    link: instances.link,
-  });
-
-  const homepage = createHomepageService({
-    row: core.secrets('homepage'),
-    items: async () => conversationsOf(await dashboard()),
-    started: () => readBoardItems(core.harness, core.root),
-  });
-
-  const devices = options.devices ?? createDevices();
-
-  opened.deviceScreens = createDeviceScreens(devices);
-
-  const terminals = createTerminals();
+  const surfaces = createExternalSurfaces(core, opened, dashboard, instances);
+  const developer = createDeveloperServices(core, projects);
 
   return {
     usage,
     ticketCi,
     browser: core.browser,
-    devices,
-    terminals,
-    agents: createAgentLauncher({
-      projects: async () => (await projects.readProjects()).map(({ path }) => path),
-      folderOf: terminals.folder,
-    }),
-    rex: createRexBridge(rexSocket(process.env, homeDirectory())),
-    lspSessions: createLspSessions(),
-    copilot: createCopilotServer({
-      folder: profilePaths(core.options.config.database).copilotServer,
-    }),
+    ...developer,
     projects,
     views,
     lifecycle,
     commits,
     dashboard,
     ...instances,
-    browserExtension,
-    lentPanes,
-    homepage,
-    sites: sitesOf(core, dashboard),
+    ...surfaces,
   };
 };
 
@@ -1074,6 +1123,7 @@ const closeApplication = async (
     discord,
     homeAssistant,
     beszel,
+    agentMcp,
     antigravity,
     errorReports,
   }: ApplicationCore,
@@ -1096,8 +1146,10 @@ const closeApplication = async (
     parts.link.close(),
     parts.ticketCi.close(),
     parts.usage.close(),
+    parts.rex.close(),
     workspaces.close(),
     tools.mcp.close(),
+    agentMcp.close(),
     antigravity.close(),
     tools.codemodeSandbox.close(),
     tools.codeFinders.close(),
@@ -1440,6 +1492,42 @@ const checkProjects = async (
   );
 };
 
+const startApplicationServices = async (
+  options: ApplicationOptions,
+  core: ApplicationCore,
+  parts: ApplicationParts,
+) => {
+  await timeStartupAsync('projects', () => checkProjects(options, core, parts));
+  await timeStartupAsync('link', () => parts.link.start());
+  await timeStartupAsync('revive', () =>
+    reviveCutOffTasks(core.harness, async () => {
+      await core.crons.reviveCrons();
+      await core.heartbeat.revive();
+      await core.memoryReview.revive();
+    }),
+  );
+
+  // Before Home Assistant can ask again, as no wait survives a restart.
+  await abandonVoiceWaits(core.late);
+  // Resume recovered runs only after Pi's models have loaded.
+  void core.modelState.ready
+    .then(() => core.harness.resume())
+    .catch((error: unknown) => {
+      if (parts.lifecycle.closing)
+        logger.debug('Skipped resuming runs because Visor is closing: {error}', { error });
+      else logger.warning('Recovered runs could not resume: {error}', { error });
+    });
+  void core.discord.start().catch((error) => {
+    logger.warning('Discord could not start: {error}', { error });
+  });
+  void core.homeAssistant.start();
+  void core.vault.start();
+  core.beszel.start();
+  void parts.push.start().catch((error) => {
+    logger.warning('Push notifications could not start: {error}', { error });
+  });
+};
+
 export const openApplication = async (options: ApplicationOptions) => {
   options.signal?.throwIfAborted();
 
@@ -1448,46 +1536,23 @@ export const openApplication = async (options: ApplicationOptions) => {
   const parts = createApplicationParts(core, lateServices.opened);
 
   try {
-    await timeStartupAsync('projects', () => checkProjects(options, core, parts));
-    await timeStartupAsync('link', () => parts.link.start());
-    await timeStartupAsync('revive', () =>
-      reviveCutOffTasks(core.harness, async () => {
-        await core.crons.reviveCrons();
-        await core.heartbeat.revive();
-        await core.memoryReview.revive();
-      }),
-    );
-
-    // Before Home Assistant can ask again, as no wait survives a restart.
-    await abandonVoiceWaits(core.late);
-    // A run reads its model as it starts, so recovered runs resume once Pi's models have loaded.
-    // Closed before then, the harness refuses, and there is nothing left to resume.
-    void core.modelState.ready.then(() => core.harness.resume()).catch(() => {});
-    void core.discord.start().catch((error) => {
-      logger.warning('Discord could not start: {error}', { error });
-    });
-    void core.homeAssistant.start();
-    void core.vault.start();
-    core.beszel.start();
-    void parts.push.start().catch((error) => {
-      logger.warning('Push notifications could not start: {error}', { error });
-    });
+    await startApplicationServices(options, core, parts);
 
     const opened = {
       ...createApplicationReads(core, parts),
       ...createApplicationActions(core, parts),
     };
 
+    const profile = profilePaths(options.config.database);
+
     const frame = openFrame(opened, {
       secrets: core.secrets,
       lan: () => options.frameLan?.(),
       authorities: () => parts.sharing.frameAuthorities(),
-      appFolder: profilePaths(options.config.database).frameApp,
+      appFolder: profile.frameApp,
     });
 
     const needs = openNeeds(opened, core.integrations.ghInstalled);
-
-    const profile = profilePaths(options.config.database);
 
     const avatars = createAvatars({
       rows: options.gitAvatars?.rows ?? createMemoryAvatarRows(),

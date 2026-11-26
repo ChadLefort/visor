@@ -7,6 +7,7 @@ import type {
   ToolRegistration,
 } from '@earendil-works/pi-durable';
 import { mcpEntry } from '@visor/shared/agent-mcp';
+import { isRecord } from '@visor/shared/json-shape';
 
 import type { McpSession, McpTool, McpToolResult } from './agent-mcp';
 
@@ -26,12 +27,9 @@ const contentOf = (output: ToolExecutionResult['output']): Content =>
       : { type: 'text', text: block.text },
   );
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const fromResult = ({ output, structuredOutput, isError }: ToolExecutionResult): McpToolResult => ({
   content: contentOf(output),
-  ...(isObject(structuredOutput) ? { structured: structuredOutput } : {}),
+  ...(isRecord(structuredOutput) ? { structured: structuredOutput } : {}),
   isError: isError === true,
 });
 
@@ -65,17 +63,16 @@ const describeTool = (registration: ToolRegistration, run: McpTool['run']): McpT
 
 export type CallerContext = {
   harness: () => Pick<Harness, 'snapshot' | 'commit'>;
-  /** The chat a request's calls run in. */
-  chatFor: (request: Request | undefined) => Promise<ConversationId>;
+  chatFor: (request: Request | undefined, parsedBody?: unknown) => Promise<ConversationId>;
 };
 
-// A call runs as the owner in a chat, which is all the tools ask of their call: its chat's id and
-// the documents it holds. One that wants more of a call says so.
 const callerApi = (harness: ReturnType<CallerContext['harness']>, chat: ConversationId) =>
   new Proxy(
     {},
     {
       get: (_target, name) => {
+        if (typeof name === 'symbol' || name === 'then') return undefined;
+
         if (name === 'conversationId') return chat;
 
         if (name === 'commit') return harness.commit.bind(harness);
@@ -87,7 +84,6 @@ const callerApi = (harness: ReturnType<CallerContext['harness']>, chat: Conversa
     },
   ) as unknown as ToolExecutionApi;
 
-/** The tools Visor hands out, from the ones it has registered now. */
 export const visorTools = (
   registrations: () => readonly ToolRegistration[],
   caller: CallerContext,
@@ -96,12 +92,12 @@ export const visorTools = (
     registrations().flatMap((registration) => {
       if (registration.callers && !registration.callers.includes('tools')) return [];
 
-      const tool = describeTool(registration, async (args, { signal, request }) => {
+      const tool = describeTool(registration, async (args, { signal, request, parsedBody }) => {
         try {
           return fromResult(
             await registration.execute(
               args,
-              callerApi(caller.harness(), await caller.chatFor(request)),
+              callerApi(caller.harness(), await caller.chatFor(request, parsedBody)),
               withAbortSignal(signal, BACKGROUND_CONTEXT),
             ),
           );

@@ -1,4 +1,4 @@
-import { INTRO_MS, type IntroFrame, introFrame } from '@visor/brand/intro';
+import { INTRO_FADE_MS, INTRO_MS, type IntroFrame, introFrame } from '@visor/brand/intro';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 
 import { LAUNCH_HANDLED, LAUNCH_SHOWN, LOADED_KEY, QUIET_START } from './launch-protocol';
@@ -8,7 +8,6 @@ import { LAUNCH_HANDLED, LAUNCH_SHOWN, LOADED_KEY, QUIET_START } from './launch-
 // shows whole from the first frame, and the eye lights and scans.
 // Fine enough to land on every step of the eye's look.
 const SAMPLE_MS = 5;
-const FADE_MS = 200;
 
 const frames = Array.from({ length: Math.floor(INTRO_MS / SAMPLE_MS) + 1 }, (_, step) => ({
   at: ((step * SAMPLE_MS) / INTRO_MS) * 100,
@@ -30,7 +29,7 @@ const shown = (
   fadeDelay = `${INTRO_MS}ms`,
   eyeDelay = '',
 ) => `@media (prefers-reduced-motion: no-preference){
-.launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--panel,${LAUNCH_BACKGROUND});animation:launch-intro-out ${FADE_MS}ms ease-out ${fadeDelay} forwards}
+.launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--panel,${LAUNCH_BACKGROUND});animation:launch-intro-out ${INTRO_FADE_MS}ms ease-out ${fadeDelay} forwards}
 .launch-intro .sentinel-pupil{animation:launch-intro-eye ${INTRO_MS}ms step-end${eyeDelay ? ` ${eyeDelay}` : ''} both}}`;
 
 /** The eye's look, a step wherever the timeline changes; the desktop window's launch page plays it too. */

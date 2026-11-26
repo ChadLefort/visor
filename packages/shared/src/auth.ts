@@ -24,6 +24,7 @@ export type Session = z.infer<typeof SessionSchema>;
 
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 128;
+export const SESSION_COOKIE_SUFFIX = 'session_token';
 
 /** How every password message states the rule. */
 export const PASSWORD_LENGTH = `${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`;

@@ -147,12 +147,7 @@ const toolFinder = (given: Partial<Tools> | undefined) => {
   };
 };
 
-/**
- * Hearing and speaking on this Mac: Whisper turns recordings into text and Piper reads replies
- * aloud in the owner's chosen voice. Models live in `folder`; each voice downloads there the first
- * time Visor speaks in it.
- */
-export const createSpeech = (options: {
+type SpeechOptions = {
   folder: string;
   /** The voice the owner chose; without it Visor speaks as GLaDOS. */
   chosenVoice?: () => Promise<VoiceId>;
@@ -160,25 +155,19 @@ export const createSpeech = (options: {
   fetch?: typeof fetch;
   /** Where each voice downloads from and its checksums; tests swap in their own files. */
   voiceSources?: Partial<Record<VoiceId, VoiceSource>>;
-}) => {
-  const { folder, chosenVoice = async () => DEFAULT_VOICE } = options;
-  const tools = toolFinder(options.tools);
-  const download = options.fetch ?? fetch;
-  const clips = createClips(join(folder, 'clips'));
-  const whisperModel = join(folder, WHISPER_MODEL);
-  let checked: { status: MachineSpeech; at: number } | undefined;
+};
+
+// Concurrent requests for one voice share its download; different voices download apart.
+const createVoiceInstaller = (
+  folder: string,
+  download: typeof fetch,
+  voiceSources?: Partial<Record<VoiceId, VoiceSource>>,
+) => {
   const installing = new Map<VoiceId, Promise<void>>();
 
-  const check = () => {
-    checked = { status: machineSpeech(folder, tools()), at: Date.now() };
-
-    return checked.status;
-  };
-
-  // Concurrent requests for one voice share its download; different voices download apart.
-  const install = (voice: Voice) => {
+  return (voice: Voice) => {
     const model = voiceModel(folder, voice);
-    const source = options.voiceSources?.[voice.id] ?? voice.source;
+    const source = voiceSources?.[voice.id] ?? voice.source;
 
     const pending =
       installing.get(voice.id) ??
@@ -188,6 +177,38 @@ export const createSpeech = (options: {
 
     return pending;
   };
+};
+
+const createStatusCache = (folder: string, tools: () => Partial<Tools>) => {
+  let checked: { status: MachineSpeech; at: number } | undefined;
+
+  const check = () => {
+    checked = { status: machineSpeech(folder, tools()), at: Date.now() };
+
+    return checked.status;
+  };
+
+  return {
+    check,
+    recent: () => (checked && Date.now() - checked.at <= RECHECK_MS ? checked.status : check()),
+    invalidate: () => {
+      checked = undefined;
+    },
+  };
+};
+
+/**
+ * Hearing and speaking on this Mac: Whisper turns recordings into text and Piper reads replies
+ * aloud in the owner's chosen voice. Models live in `folder`; each voice downloads there the first
+ * time Visor speaks in it.
+ */
+export const createSpeech = (options: SpeechOptions) => {
+  const { folder, chosenVoice = async () => DEFAULT_VOICE } = options;
+  const tools = toolFinder(options.tools);
+  const clips = createClips(join(folder, 'clips'));
+  const whisperModel = join(folder, WHISPER_MODEL);
+  const statusCache = createStatusCache(folder, tools);
+  const install = createVoiceInstaller(folder, options.fetch ?? fetch, options.voiceSources);
 
   /** A voice message: what was said, and the recording kept as a clip the app can play. */
   const hear = (audio: Uint8Array, signal?: AbortSignal) =>
@@ -205,7 +226,7 @@ export const createSpeech = (options: {
 
     await install(speaker);
     // The voice may have just downloaded.
-    checked = undefined;
+    statusCache.invalidate();
 
     return synthesize(found, voiceModel(folder, speaker), text, format);
   };
@@ -224,10 +245,12 @@ export const createSpeech = (options: {
   };
 
   return {
-    status: async (): Promise<SpeechStatus> => ({ ...check(), voice: await chosenVoice() }),
+    status: async (): Promise<SpeechStatus> => ({
+      ...statusCache.check(),
+      voice: await chosenVoice(),
+    }),
     /** Whether this Mac can hear and speak, checked at most once a minute for the dashboard. */
-    recentStatus: () =>
-      checked && Date.now() - checked.at <= RECHECK_MS ? checked.status : check(),
+    recentStatus: statusCache.recent,
     hear,
     speak,
     speakClip,

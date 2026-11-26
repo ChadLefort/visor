@@ -1,12 +1,7 @@
-import { mkdtemp, symlink } from 'node:fs/promises';
+import { mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
-/**
- * Where this machine's Rex server listens: the Unix socket `REX_SERVER` names, or Rex's own place
- * for it, in Application Support on a Mac and the user's runtime folder on Linux. A server at a
- * network address isn't this machine's, so it has none.
- */
 export const rexSocket = (
   environment: Record<string, string | undefined>,
   home: string,
@@ -27,11 +22,7 @@ export const rexSocket = (
   return runtime ? join(runtime, 'rex/server.sock') : undefined;
 };
 
-/**
- * A path to the socket Bun's `ws+unix://` can open. It reads the path from a URL, where a space
- * doesn't survive, and Rex's folder on a Mac has one; a link from a new folder in the temporary
- * folder, which only this user can read, doesn't.
- */
+// Bun's ws+unix:// URL parser rejects spaces (e.g. macOS Application Support), so symlink from tmpdir.
 export const reachableSocket = async (socket: string) => {
   if (!/\s/.test(socket)) return socket;
 
@@ -40,4 +31,8 @@ export const reachableSocket = async (socket: string) => {
   await symlink(socket, link);
 
   return link;
+};
+
+export const removeReachableSocket = async (socket: string, reachable: string) => {
+  if (reachable !== socket) await rm(dirname(reachable), { recursive: true, force: true });
 };

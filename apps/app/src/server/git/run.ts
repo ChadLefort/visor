@@ -1,8 +1,8 @@
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { captureGit, captureGitRecords } from '@/server/processes/git';
+import { captureGit, captureGitRecords, filterOverrides } from '@/server/processes/git';
 
-const READ_TIMEOUT_MS = 15_000;
+export const READ_TIMEOUT_MS = 15_000;
 const WRITE_TIMEOUT_MS = 120_000;
 const SCAN_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
@@ -14,11 +14,6 @@ export type GitResult = Awaited<ReturnType<typeof captureGit>>;
 export const gitWords = (result: Pick<GitResult, 'stdout' | 'stderr'>) =>
   `${result.stderr}${result.stdout}`.trim();
 
-/**
- * Git in one checkout. `run` gives the result whatever the exit code, for commands whose failure is
- * an answer, like a merge that stops on conflicts; `read` throws when Git fails. Paths are always
- * literal, so a name like `*.ts` never matches more than itself.
- */
 export const gitIn = (checkout: string) => {
   const run = (args: readonly string[], { env, input, timeout }: GitRun = {}) =>
     captureGit(['--literal-pathspecs', ...args], {
@@ -64,9 +59,7 @@ export const gitIn = (checkout: string) => {
   const commitOf = async (name: string) => {
     const result = await run(
       ['rev-parse', '--verify', '--quiet', '--end-of-options', `${name}^{commit}`],
-      {
-        timeout: READ_TIMEOUT_MS,
-      },
+      { timeout: READ_TIMEOUT_MS },
     );
 
     return result.ok ? result.stdout.trim() : undefined;
@@ -76,3 +69,6 @@ export const gitIn = (checkout: string) => {
 };
 
 export type Git = ReturnType<typeof gitIn>;
+
+export const readFilterOverrides = async (git: Git) =>
+  filterOverrides(await git.read(['config', '--null', '--name-only', '--list']));

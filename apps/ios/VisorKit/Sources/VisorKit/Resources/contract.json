@@ -4894,6 +4894,44 @@
       "done",
       "idle"
     ],
+    "agentMarks": [
+      {
+        "command": "pi",
+        "mark": "pi"
+      },
+      {
+        "command": "claude",
+        "mark": "claude-code"
+      },
+      {
+        "command": "agy",
+        "mark": "antigravity"
+      },
+      {
+        "command": "codex",
+        "mark": "openai"
+      },
+      {
+        "command": "gemini",
+        "mark": "google"
+      },
+      {
+        "command": "opencode",
+        "mark": "opencode"
+      },
+      {
+        "command": "copilot",
+        "mark": "github"
+      },
+      {
+        "command": "cursor-agent",
+        "mark": "cursor"
+      },
+      {
+        "command": "amp",
+        "mark": "amp"
+      }
+    ],
     "fromPalette": {
       "background": "panel",
       "foreground": "text",
@@ -5068,6 +5106,19 @@
   },
   "visorService": "_visor._tcp",
   "visorTitle": "Visor",
+  "siteTicketParam": "visor-site-ticket",
+  "eventStream": {
+    "staleMs": 15000,
+    "backoffFirstMs": 1000,
+    "backoffMaxMs": 30000
+  },
+  "sessionCookieSuffix": "session_token",
+  "loopbackHosts": [
+    "localhost",
+    "127.0.0.1",
+    "::1",
+    "[::1]"
+  ],
   "themes": [
     {
       "id": "one-dark",
@@ -5809,6 +5860,102 @@
   "look": {
     "reach": 3
   },
+  "intro": {
+    "ms": 1075,
+    "fadeMs": 200,
+    "steps": [
+      {
+        "ms": 0,
+        "lit": false,
+        "eye": 0
+      },
+      {
+        "ms": 100,
+        "lit": true,
+        "eye": 0
+      },
+      {
+        "ms": 160,
+        "lit": false,
+        "eye": 0
+      },
+      {
+        "ms": 220,
+        "lit": true,
+        "eye": 0
+      },
+      {
+        "ms": 280,
+        "lit": false,
+        "eye": 0
+      },
+      {
+        "ms": 360,
+        "lit": true,
+        "eye": 0
+      },
+      {
+        "ms": 485,
+        "lit": true,
+        "eye": -1
+      },
+      {
+        "ms": 520,
+        "lit": true,
+        "eye": -2
+      },
+      {
+        "ms": 555,
+        "lit": true,
+        "eye": -3
+      },
+      {
+        "ms": 625,
+        "lit": true,
+        "eye": -2
+      },
+      {
+        "ms": 660,
+        "lit": true,
+        "eye": -1
+      },
+      {
+        "ms": 695,
+        "lit": true,
+        "eye": 0
+      },
+      {
+        "ms": 730,
+        "lit": true,
+        "eye": 1
+      },
+      {
+        "ms": 765,
+        "lit": true,
+        "eye": 2
+      },
+      {
+        "ms": 800,
+        "lit": true,
+        "eye": 3
+      },
+      {
+        "ms": 870,
+        "lit": true,
+        "eye": 2
+      },
+      {
+        "ms": 905,
+        "lit": true,
+        "eye": 1
+      },
+      {
+        "ms": 940,
+        "lit": true,
+        "eye": 0
+      }
+    ]
+  },
   "liveActivity": {
     "dismissS": 900,
     "limits": {
@@ -5855,6 +6002,7 @@
       "cyan"
     ],
     "commitInText": "(?<![\\w-])(?=[a-f0-9]*[0-9])[a-f0-9]{7,40}(?![\\w-])",
+    "commitResolveLimit": 50,
     "routes": {
       "status": {
         "method": "GET",
@@ -6101,5 +6249,9 @@
         "replacement": "$1[REDACTED]"
       }
     ]
-  }
+  },
+  "errorReportingOffVariables": [
+    "DO_NOT_TRACK",
+    "DISABLE_ERROR_REPORTING"
+  ]
 }

@@ -8,15 +8,10 @@ import {
 import { AGENT_MCP_SERVER, chatMcpPath } from '@visor/shared/agent-mcp';
 
 type Dependencies = {
-  /** Where this machine reaches Visor, whose MCP server Antigravity calls for Visor's tools. */
   url: string;
   parts?: TurnParts;
 };
 
-/**
- * Antigravity as an agent in a chat: its turn tool and the questions it puts to the owner, which
- * wait here for an answer.
- */
 export const createAntigravity = ({ url, parts }: Dependencies) => {
   const waiting = new Map<string, (optionId?: string) => void>();
   const key = (conversationId: string, id: string) => `${conversationId}:${id}`;
@@ -63,9 +58,7 @@ export const createAntigravity = ({ url, parts }: Dependencies) => {
 
       return Boolean(settle);
     },
-    /** A deleted chat's server. */
     closeChat: turnParts.live.close,
-    /** Every chat's server, for a sign-in, a sign-out or a shutdown. */
     close: turnParts.live.closeAll,
   };
 };

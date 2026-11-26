@@ -1,9 +1,5 @@
-import type { GitAction } from '@visor/shared/git';
-
 import { tag } from '../reflog';
-import { outcome, plan, type Planner, plural, refusal } from './plan';
-
-type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
+import { type Kind, NO_EDITOR, outcome, plan, type Planner, plural, refusal } from './plan';
 
 export const continueOperation: Planner<Kind<'continue'>> = async (context) => {
   const { operation } = context.status;
@@ -25,7 +21,7 @@ export const continueOperation: Planner<Kind<'continue'>> = async (context) => {
       const tagged = tag('continue', summary);
 
       const result = await context.git.run([operation.kind, '--continue'], {
-        env: { ...tagged.env, GIT_EDITOR: 'true' },
+        env: { ...tagged.env, ...NO_EDITOR },
       });
 
       return outcome(context, result, `Continued the ${operation.kind}.`, tagged.id);

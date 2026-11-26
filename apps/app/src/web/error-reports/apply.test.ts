@@ -7,7 +7,6 @@ import { ApiError } from '@visor/ui/api';
 type Options = {
   beforeSend: (event: object, hint: { originalException?: unknown }) => object | null;
   beforeBreadcrumb: () => null;
-  integrations: unknown[];
 } & Record<string, unknown>;
 
 // The module as it is, for the tests in other files that need the real one.
@@ -87,12 +86,16 @@ test('reports on start errors-only Sentry once, and off stops reporting', async 
   await apply(on);
 
   expect(calls.inits).toHaveLength(1);
-  expect(calls.inits[0]).toMatchObject({ dsn: on.dsn.web, release: 'visor@1', maxBreadcrumbs: 0 });
-  expect(calls.inits[0]).not.toHaveProperty('tracesSampleRate');
-  expect(calls.inits[0]).not.toHaveProperty('replaysSessionSampleRate');
+  expect(calls.inits[0]).toMatchObject({
+    dsn: on.dsn.web,
+    release: 'visor@1',
+    environment: 'production',
+    defaultIntegrations: false,
+    maxBreadcrumbs: 0,
+    sendClientReports: false,
+    dataCollection: { userInfo: false, cookies: false },
+  });
   expect(calls.inits[0]?.beforeBreadcrumb()).toBeNull();
-  expect(calls.inits[0]?.integrations).toHaveLength(4);
-  expect(calls.inits[0]).toMatchObject({ dataCollection: { userInfo: false, cookies: false } });
 
   const error = new Error('boom');
 

@@ -20,7 +20,7 @@ Run `bun run db:generate` to generate a migration after a schema change. See [te
 
 ## Where it fits
 
-This is the main Visor app. It imports `@visor/editor`, `@visor/ui`, `@visor/brand`, and `@visor/shared`, and never imports another app. Server code lives in `src/server`, the web UI in `src/web`, the desktop shell in `desktop/`, build tooling in `src/build`, and the Claude design-system artifact in `design-system/`.
+This is the main Visor app. It imports `@visor/editor`, `@visor/ui`, `@visor/brand`, `@visor/antigravity`, and `@visor/shared`, and never imports another app. Server code lives in `src/server`, the web UI in `src/web`, the desktop shell in `desktop/`, and build tooling in `src/build` (the design-system package lives in `packages/design-system/`).
 
 ## Docs
 

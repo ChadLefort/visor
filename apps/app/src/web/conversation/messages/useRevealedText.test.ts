@@ -77,7 +77,6 @@ it('types a burst the base pace can keep within a second at the base pace', () =
   const { ms } = play(startReveal(text, 0), whole(text), { ended: always });
 
   // 13 words at 16 a second.
-  expect(BASE_PACE).toBe(16);
   expect(ms).toBeGreaterThanOrEqual(780);
   expect(ms).toBeLessThanOrEqual(880);
 });
@@ -217,7 +216,7 @@ it('types onto a line without parsing it again only while what types is plain wo
   // A new line, Markdown or a heading's closing mark changes what the text before it is.
   expect(lengthensLine(text, from(' lie'), to('Run'))).toBe(false);
   expect(lengthensLine(text, from(' **'), to('**it'))).toBe(false);
-  expect(lengthensLine('## Issue', 8, 10)).toBe(true);
+  expect(lengthensLine('## Issue 4', 8, 10)).toBe(true);
   expect(lengthensLine('## Issue #4', 8, 10)).toBe(false);
   // A web address turns into a link as it grows, so none of its letters, or what follows it, can.
   expect(lengthensLine(text, from(' https'), to('https'))).toBe(true);

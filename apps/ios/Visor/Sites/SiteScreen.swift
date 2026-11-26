@@ -4,19 +4,20 @@ import VisorKit
 struct SiteScreen: View {
   @Environment(AppModel.self) private var app
   let site: Site?
-  let layout: SiteLayout
+  @State private var browser: SiteBrowser
+
+  init(site: Site?, layout: SiteLayout) {
+    self.site = site
+    _browser = State(initialValue: SiteBrowser(site: site, start: site?.address, layout: layout))
+  }
 
   var body: some View {
     if let client = app.client {
-      if let site {
-        if let address = site.address {
-          SitePage(browser: SiteBrowser(site: site, start: address, layout: layout), client: client)
-        } else {
-          ContentUnavailableView(
-            "\(site.title) stopped", systemImage: "globe", description: Text(site.localUrl))
-        }
+      if let site, site.address == nil {
+        ContentUnavailableView(
+          "\(site.title) stopped", systemImage: "globe", description: Text(site.localUrl))
       } else {
-        SitePage(browser: SiteBrowser(site: nil, start: nil, layout: layout), client: client)
+        SitePage(browser: browser, client: client)
       }
     } else {
       ContentUnavailableView("Not connected", systemImage: "network.slash")
@@ -30,7 +31,7 @@ extension AppModel {
 
 private struct SitePage: View {
   @Environment(AppModel.self) private var app
-  @State var browser: SiteBrowser
+  @Bindable var browser: SiteBrowser
   let client: VisorClient
 
   var body: some View {
@@ -89,8 +90,6 @@ private struct SitePage: View {
         ToolbarItem(placement: .principal) { SiteTitle(browser: browser) }
         ToolbarItem(placement: .topBarTrailing) { menu }
       }
-      // Opened lately, as the list shows it, by its page's title once it has one; a blank page isn't
-      // remembered until a site opens on it.
       .onChange(of: browser.site, initial: true) { _, site in
         if let site { app.sites.remember(site) }
       }
@@ -101,7 +100,6 @@ private struct SitePage: View {
       }
   }
 
-  // The page showing is on the site it opened, not one a link went on to.
   private var onItsSite: Bool {
     guard let address = browser.address, let start = browser.start ?? browser.site?.address else { return false }
 
@@ -123,7 +121,10 @@ private struct SitePage: View {
       }
 
       Section {
-        Button("New", systemImage: "plus") { browser.starting = true }
+        Button("New", systemImage: "plus") {
+          browser.starting = true
+          browser.typing = ""
+        }
 
         if let site = browser.site, let address = browser.address {
           // The page at the site's own address, which a ticket the mirror spends once would only spoil.
@@ -210,9 +211,6 @@ private struct SiteTitle: View {
     .buttonStyle(.plain)
     .accessibilityLabel("Address \(shown)")
     .accessibilityHint("Type another address")
-    .onChange(of: browser.starting, initial: true) { _, starting in
-      if starting { browser.typing = "" }
-    }
   }
 
   private var shown: String {
@@ -262,7 +260,6 @@ private struct AddressField: View {
         }
 
       Button("Cancel") {
-        // A blank page has nothing under the field to go back to, so Cancel leaves it.
         guard !browser.blank else { return dismiss() }
 
         browser.typing = nil

@@ -1,3 +1,4 @@
+import { afterAll, beforeAll } from 'bun:test';
 import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -11,11 +12,31 @@ import { createAvatars } from './avatars';
 import { createGit } from './service';
 
 /** The owner's identity, which a test home's git doesn't have. */
-export const IDENTITY = {
+const IDENTITY = {
   GIT_AUTHOR_NAME: 'Owner',
   GIT_AUTHOR_EMAIL: 'owner@example.com',
   GIT_COMMITTER_NAME: 'Owner',
   GIT_COMMITTER_EMAIL: 'owner@example.com',
+};
+
+/**
+ * Sets Git author and committer environment variables for the test file and puts any previous
+ * values back afterwards.
+ */
+export const setGitIdentity = (identity: Record<string, string> = IDENTITY) => {
+  let saved: [string, string | undefined][] = [];
+
+  beforeAll(() => {
+    saved = Object.keys(identity).map((name) => [name, process.env[name]]);
+    Object.assign(process.env, identity);
+  });
+
+  afterAll(() => {
+    for (const [name, value] of saved) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
 };
 
 const made: string[] = [];

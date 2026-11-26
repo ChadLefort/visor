@@ -9,7 +9,7 @@ Visor runs conversations on models from providers you sign in to through [Pi](ht
 
 Sign in during setup's **Models** step or in Settings, Providers. Visor lists providers it can track usage for (Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, Antigravity, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go) plus any other provider you signed in to with Pi.
 
-**Connected** lists active providers with **Reconnect** and **Sign out** actions (Claude Code manages its own sign-in). **Add a provider** offers **Sign in**, **Add key**, or **Use an API key instead** inside the sign-in sheet. Setup shows Claude Code, Codex, GitHub Copilot and Antigravity first behind **More providers**, while Settings, Providers lists all of them.
+**Connected** lists active providers with **Reconnect** and **Sign out** actions (Claude Code manages its own sign-in). **Add a provider** offers **Sign in**, **Add key**, or **Use an API key instead** inside the sign-in sheet. Setup shows Claude Code, Codex, GitHub Copilot and Antigravity first and the rest behind **More providers**, while Settings, Providers lists all of them.
 
 You do not need Pi installed. Visor bundles Pi's libraries along with its own [Claude Code](#claude-through-claude-code) and [Antigravity](#antigravity) providers. If you already use Pi, Visor reads `~/.pi/agent/auth.json`, custom models in `models.json`, and your default model, thinking level and `enabledModels` in `settings.json`. Provider packages installed with `pi install` appear without restarting Visor (only the provider loads, not Pi terminal commands).
 

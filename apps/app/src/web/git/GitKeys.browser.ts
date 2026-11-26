@@ -58,10 +58,8 @@ test('Ctrl+L from a chat lands in its Git, dimming the conversation, and Ctrl+J/
   await expect(panel(page).locator('.panel-tabs')).toHaveAttribute('data-vim-landed');
   await page.keyboard.press('L');
   await expect(tab(page, 'History')).toHaveAttribute('aria-selected', 'true');
-  // The open tab keeps its accent underline while focus moves with it.
-  expect(await tab(page, 'History').evaluate((el) => getComputedStyle(el).boxShadow)).toContain(
-    '0px -2px 0px',
-  );
+  await expect(tab(page, 'History')).toBeFocused();
+  await expect(tab(page, 'Changes')).toHaveAttribute('aria-selected', 'false');
 
   await page.keyboard.press('Control+j');
   await expect(panel(page).locator('.git-panel-head')).toHaveAttribute('data-vim-landed');
@@ -101,16 +99,6 @@ test("Space g g toggles a chat's Git, Space w g shows it and lands on it, and Sp
   await page.keyboard.press('l');
   await expect(tab(page, 'History')).toHaveAttribute('aria-selected', 'true');
   await expect(panel(page).locator('.git-graph')).toHaveAttribute('data-vim-landed');
-});
-
-test('Space w g lands on Git the first time, before its status has loaded', async ({
-  page,
-  openFixture,
-}) => {
-  await openChat(page, openFixture);
-  await leave(page);
-  await page.keyboard.type(' wg');
-  await expect(panel(page).locator('.git-branch-row')).toBeFocused();
 });
 
 test('in the Git window, Ctrl+H/L walk the files, the diff and Git beside them, Space e hides Files, and Space g g, w g and g l go to Git', async ({

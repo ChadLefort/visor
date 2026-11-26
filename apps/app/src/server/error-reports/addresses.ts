@@ -1,7 +1,4 @@
-/**
- * Where each part of Visor sends error reports. These are Sentry's public client keys, which can
- * only send events, so a release build carries them. A run from source uses only the environment's.
- */
+// Public Sentry ingest DSNs shipped in release builds; source runs only use env overrides.
 const BUILT_IN = {
   server:
     'https://16a9b062a3c49b66517d4774118d1784@o4512487897694208.ingest.de.sentry.io/4512487908900944',
@@ -20,7 +17,6 @@ type Part = keyof typeof BUILT_IN;
 const valid = (dsn: string | undefined) =>
   dsn && URL.parse(dsn.trim())?.protocol === 'https:' ? dsn.trim() : undefined;
 
-/** Each part's address: the environment's, else a release build's own, else none. */
 export const sentryAddresses = (
   env: NodeJS.ProcessEnv,
   release: boolean,

@@ -25,6 +25,7 @@ struct ConversationPanelScreen: View {
   @State private var picking = false
   @State private var comparing = false
   @State private var sending = false
+  @State private var refreshingFromDiff = false
   private let coding: Bool
 
   init(key: String, folder: String?) {
@@ -165,8 +166,43 @@ struct ConversationPanelScreen: View {
         }
       }
     }
-    .onChange(of: git.status.value) { Task { await diff.refresh() } }
-    .onChange(of: diff.changes) { Task { await git.refresh(model.client) } }
+    .onChange(of: statusSignature) { old, new in
+      guard old != nil, new != nil else { return }
+
+      if refreshingFromDiff {
+        refreshingFromDiff = false
+
+        return
+      }
+
+      Task { await diff.refresh() }
+    }
+    .onChange(of: diff.changes?.files) { old, new in
+      guard old != nil, new != nil else { return }
+
+      Task {
+        let before = statusSignature
+
+        refreshingFromDiff = true
+        await git.refresh(model.client)
+        if statusSignature == before { refreshingFromDiff = false }
+      }
+    }
+  }
+
+  private struct StatusSignature: Equatable {
+    let branch: String?
+    let head: String?
+    let operation: GitOperation?
+    let staged: [GitFileChange]
+    let unstaged: [GitFileChange]
+  }
+
+  private var statusSignature: StatusSignature? {
+    git.status.value.map {
+      StatusSignature(
+        branch: $0.branch, head: $0.head, operation: $0.operation, staged: $0.staged, unstaged: $0.unstaged)
+    }
   }
 
   private func sendReview() {

@@ -7,7 +7,6 @@ import './assets/diff.css';
 // Pierre's tree row, in pixels.
 const TREE_ROW = 30;
 
-// A project's tree, a few levels deep: each row's depth, whether it's a folder, and its name's width.
 const TREE: readonly (readonly [number, boolean, number])[] = [
   [0, true, 7],
   [0, true, 3],
@@ -35,10 +34,6 @@ const TREE: readonly (readonly [number, boolean, number])[] = [
   [0, false, 9],
 ];
 
-/**
- * A file tree on its way, at the tree's row height and indent: `rows` of them, or as many as fill
- * the window.
- */
 export const TreeSkeleton: FC<{ rows?: number }> = ({ rows = rowsToFill(TREE_ROW) }) => (
   <div className="tree-skeleton">
     {range(rows).map((row) => {

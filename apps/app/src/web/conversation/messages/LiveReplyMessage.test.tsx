@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
 import { render, waitFor } from '@testing-library/react';
 import { Profiler } from 'react';
@@ -9,47 +9,52 @@ import { LiveReplyMessage } from './LiveReplyMessage';
 const REPLY = 'The cake is a lie, and the companion cube knows it. ';
 const LIVE = { key: 'reply-1', fresh: true };
 const shown = () => document.querySelector('.message-partial .markdown-body')?.textContent ?? '';
+const observers: MutationObserver[] = [];
+
+afterEach(() => {
+  for (const observer of observers.splice(0)) observer.disconnect();
+});
 
 const watchLengths = () => {
   const lengths: number[] = [];
 
-  new MutationObserver(() => {
+  const observer = new MutationObserver(() => {
     if (document.querySelector('.message-partial')) lengths.push(shown().length);
-  }).observe(document.body, { childList: true, characterData: true, subtree: true });
+  });
+
+  observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+  observers.push(observer);
 
   return lengths;
 };
 
 const stored = <p className="stored">{REPLY}</p>;
 
-for (const cursor of [true, false])
-  test(`a reply types out and gives way to the stored message, ${cursor ? 'with' : 'without'} the cursor`, async () => {
-    const lengths = watchLengths();
-    const { rerender } = render(<LiveReplyMessage text={REPLY} live={LIVE} cursor={cursor} />);
+test('a reply types out and gives way to the stored message', async () => {
+  const lengths = watchLengths();
+  const { rerender } = render(<LiveReplyMessage text={REPLY} live={LIVE} />);
 
-    await waitFor(() => expect(shown()).toBe(REPLY.trim()), { timeout: 5000 });
-    expect(new Set(lengths).size).toBeGreaterThan(10);
-    expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
-    expect(document.querySelectorAll('.stream-cursor')).toHaveLength(cursor ? 1 : 0);
+  await waitFor(() => expect(shown()).toBe(REPLY.trim()), { timeout: 5000 });
+  expect(new Set(lengths).size).toBeGreaterThan(10);
+  expect(lengths).toEqual([...lengths].sort((a, b) => a - b));
+  expect(document.querySelectorAll('.stream-cursor')).toHaveLength(1);
 
-    rerender(
-      <LiveReplyMessage text={REPLY} live={LIVE} cursor={cursor}>
-        {stored}
-      </LiveReplyMessage>,
-    );
+  rerender(
+    <LiveReplyMessage text={REPLY} live={LIVE}>
+      {stored}
+    </LiveReplyMessage>,
+  );
 
-    if (cursor) {
-      await waitFor(() =>
-        expect(document.querySelector('[data-cursor-end] .stream-cursor')).not.toBeNull(),
-      );
-      expect(document.querySelector('.stored')).toBeNull();
-    }
+  await waitFor(() =>
+    expect(document.querySelector('[data-cursor-end] .stream-cursor')).not.toBeNull(),
+  );
+  expect(document.querySelector('.stored')).toBeNull();
 
-    await waitFor(() => expect(document.querySelector('.stored')).not.toBeNull(), {
-      timeout: 5000,
-    });
-    expect(document.querySelector('.message-partial')).toBeNull();
+  await waitFor(() => expect(document.querySelector('.stored')).not.toBeNull(), {
+    timeout: 5000,
   });
+  expect(document.querySelector('.message-partial')).toBeNull();
+});
 
 test('a line types a letter at a time without drawing the reply again for each', async () => {
   const lengths = watchLengths();

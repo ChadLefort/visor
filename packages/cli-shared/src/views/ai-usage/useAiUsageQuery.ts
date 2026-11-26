@@ -41,7 +41,6 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
     staleTime: 60_000,
   });
 
-  // Without Visor, the TUI reads each account itself.
   const own = visor.data === null;
 
   const signedIn = useQuery({

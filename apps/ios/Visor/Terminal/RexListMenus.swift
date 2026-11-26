@@ -113,13 +113,7 @@ private struct RexWindowMenu: ViewModifier {
           }
         }
 
-        Section {
-          ForEach([RexCommand.splitRight, .splitDown], id: \.self) { split in
-            Button(split == .splitRight ? "Split right" : "Split down", systemImage: split.symbol) {
-              app.rexAct("Couldn't split the pane", session: session.id, block: window.shown, .command(split))
-            }
-          }
-        }
+        Section { RexSplitItems(session: session.id, block: window.shown) }
 
         if window.panes.count == 1, let only = window.panes.first {
           Section { RexMoveItems(pane: RexPaneDrag(session: session.id, block: only.id), session: session) }
@@ -159,6 +153,20 @@ private struct VisorShellMenu: ViewModifier {
   }
 }
 
+private struct RexSplitItems: View {
+  @Environment(AppModel.self) private var app
+  let session: String
+  let block: String?
+
+  var body: some View {
+    ForEach([RexCommand.splitRight, .splitDown], id: \.self) { split in
+      Button(split.title.prefix(1).uppercased() + split.title.dropFirst(), systemImage: split.symbol) {
+        app.rexAct("Couldn't split the pane", session: session, block: block, .command(split))
+      }
+    }
+  }
+}
+
 extension String {
   fileprivate var trimmed: String { trimmingCharacters(in: .whitespaces) }
 }
@@ -177,13 +185,7 @@ private struct RexPaneMenu: ViewModifier {
           }
         }
 
-        Section {
-          ForEach([RexCommand.splitRight, .splitDown], id: \.self) { split in
-            Button(split == .splitRight ? "Split right" : "Split down", systemImage: split.symbol) {
-              app.rexAct("Couldn't split the pane", session: session.id, block: pane.id, .command(split))
-            }
-          }
-        }
+        Section { RexSplitItems(session: session.id, block: pane.id) }
 
         Section { RexMoveItems(pane: RexPaneDrag(session: session.id, block: pane.id), session: session) }
 

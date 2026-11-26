@@ -102,7 +102,6 @@ const PanelToggle: FC<{ shown: boolean }> = ({ shown }) => (
 type WindowHeadingProps = {
   ticketKey: string;
   expanded: boolean;
-  /** Absent on a phone, where the window always fills the screen. */
   onExpanded?: (expanded: boolean) => void;
 };
 

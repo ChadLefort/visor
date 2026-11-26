@@ -9,7 +9,7 @@ This guide assumes you finished [setup](/docs/install/first-launch/) and connect
 
 ## Ask something
 
-1. Open **Chat** in the left rail (⌘1 on macOS, Ctrl+1 elsewhere).
+1. Open **Chats** in the left rail (⌘1 on macOS, Ctrl+1 elsewhere).
 2. Type a message in the composer and press Enter (Shift+Enter adds a newline).
 3. Click the model name below the composer to change the model or thinking level for the next request.
 

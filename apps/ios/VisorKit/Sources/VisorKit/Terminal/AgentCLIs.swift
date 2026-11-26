@@ -15,6 +15,12 @@ public struct AgentCLI: Decodable, Sendable, Hashable, Identifiable {
     self.mark = mark
   }
 
+  /// The provider mark of the agent CLI a program is, by its command, like `antigravity` for `agy`,
+  /// whether or not it's installed here.
+  public static func mark(of program: String?) -> String? {
+    Contract.shared.terminal.agentMarks.first { $0.command == program }?.mark
+  }
+
   public static func installed(_ client: VisorClient) async throws -> [AgentCLI] {
     nonisolated struct Listed: Decodable { let agents: [AgentCLI] }
 

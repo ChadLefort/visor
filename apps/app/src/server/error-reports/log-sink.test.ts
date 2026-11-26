@@ -52,8 +52,13 @@ test('the model and provider a failure ran on become tags, and no other value do
     record('error', { model: 'claude-x', provider: 'anthropic', prompt: 'private words', id: 3 }),
   );
 
-  expect(report?.tags).toEqual({ model: 'claude-x', provider: 'anthropic' });
-  expect(JSON.stringify(report)).not.toContain('private words');
+  expect(report).toEqual({
+    category: 'visor.http',
+    level: 'error',
+    template: '{route} failed with {kind}',
+    error: undefined,
+    tags: { model: 'claude-x', provider: 'anthropic' },
+  });
 });
 
 test('lower levels are not reported', () => {

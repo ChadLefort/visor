@@ -12,16 +12,12 @@ final class TerminalCanvas: UIView, UIKeyInput {
   var terminal: Terminal? { didSet { resized(force: true) } }
   var send: ([UInt8]) -> Void = { _ in }
   var onResize: (_ columns: Int, _ rows: Int) -> Void = { _, _ in }
-  /// Modifiers the keyboard row holds for the next key; reading them lets go of a one-shot one.
   var takeModifiers: () -> TerminalModifiers = { [] }
   var onFontSize: (CGFloat) -> Void = { _ in }
   var selectionColor: TerminalColor?
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
-  /// Keeps the terminal's own size, a Rex terminal's, which follows the Mac's or the phone's as Rex
-  /// gives it to one, and shows the part around the cursor: the bottom rows, and sideways by
-  /// dragging. `onResize` still hears the size that would fill the view, to ask for.
+  /// Keeps the terminal's own grid size (for mirrored Rex terminals) while still reporting view-fit via `onResize`.
   var fixedGrid = false
-  /// Sizes the text so the whole screen fits, as a preview shows it.
   var fitsScreen = false
   private var offsetX: CGFloat = 0
   private var offsetY: CGFloat = 0
@@ -36,10 +32,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private var ticker: CADisplayLink?
   private var dragging = false
   private var pinchStart = CGFloat(TerminalSettings.defaultFontSize)
-  /// The two ends of what a long press selected, in the order they were picked, until a tap, a scroll or
-  /// a copy clears it.
   private var selection: (start: GridPoint, end: GridPoint)?
-  /// The end of the selection a finger is moving by its handle.
   private var movingEnd: SelectionEnd?
   private lazy var editMenu = UIEditMenuInteraction(delegate: self)
   var focusesOnAppear = true
@@ -65,13 +58,23 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   // MARK: Layout
 
-  // JetBrains Mono, the face the web app's terminal draws with, once Fonts.register() has run, falling
-  // back to the Nerd Font glyphs for prompt icons and powerline symbols, as the web's terminal does.
-  private func fontChanged() {
+  // JetBrains Mono with Nerd Font glyph fallback to match the web terminal.
+  private static func monoFace(size: CGFloat) -> UIFont? {
     let glyphs = UIFontDescriptor(fontAttributes: [.family: Fonts.glyphs])
-    let face = UIFont(name: Fonts.monoFace, size: fontSize).map {
-      UIFont(descriptor: $0.fontDescriptor.addingAttributes([.cascadeList: [glyphs]]), size: fontSize)
+
+    return UIFont(name: Fonts.monoFace, size: size).map {
+      UIFont(descriptor: $0.fontDescriptor.addingAttributes([.cascadeList: [glyphs]]), size: size)
     }
+  }
+
+  private static func cellSize(for font: UIFont) -> CGSize {
+    let width = ("M" as NSString).size(withAttributes: [.font: font]).width
+
+    return CGSize(width: ceil(width * 100) / 100, height: ceil(font.lineHeight))
+  }
+
+  private func fontChanged() {
+    let face = Self.monoFace(size: fontSize)
 
     font = face ?? .monospacedSystemFont(ofSize: fontSize, weight: .regular)
     boldFont =
@@ -83,9 +86,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
           size: fontSize)
       } ?? .monospacedSystemFont(ofSize: fontSize, weight: .bold)
 
-    let width = ("M" as NSString).size(withAttributes: [.font: font]).width
-
-    cell = CGSize(width: ceil(width * 100) / 100, height: ceil(font.lineHeight))
+    cell = Self.cellSize(for: font)
     resized(force: true)
   }
 
@@ -117,16 +118,23 @@ final class TerminalCanvas: UIView, UIKeyInput {
     let frame = terminal.frame()
     let wide = CGFloat(max(frame.columns, 1)) * cell.width / fontSize
     let tall = CGFloat(max(frame.rows.count, 1)) * cell.height / fontSize
-    let size = (min(bounds.width / wide, bounds.height / tall) * 10).rounded(.down) / 10
-
-    if abs(size - fontSize) >= 0.1 { fontSize = size }
+    let estimate = max((min(bounds.width / wide, bounds.height / tall) * 10).rounded(.down) / 10, 1)
+    var target = abs(estimate - fontSize) >= 0.1 ? estimate : fontSize
+    var fitted =
+      target == fontSize
+      ? cell
+      : Self.cellSize(for: Self.monoFace(size: target) ?? .monospacedSystemFont(ofSize: target, weight: .regular))
 
     // Cells round up to whole points, so the estimate can leave the grid a little too big.
-    while fontSize > 1,
-      CGFloat(frame.columns) * cell.width > bounds.width || CGFloat(frame.rows.count) * cell.height > bounds.height
+    while target > 1,
+      CGFloat(frame.columns) * fitted.width > bounds.width || CGFloat(frame.rows.count) * fitted.height > bounds.height
     {
-      fontSize -= 0.1
+      target = max(target - 0.1, 1)
+      fitted = Self.cellSize(
+        for: Self.monoFace(size: target) ?? .monospacedSystemFont(ofSize: target, weight: .regular))
     }
+
+    if abs(target - fontSize) >= 0.05 { fontSize = target }
   }
 
   private func resized(force: Bool) {
@@ -529,7 +537,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
   }
 }
 
-// A long press selects, handles move the ends, and the edit menu copies.
 extension TerminalCanvas {
   @objc private func pressed(_ press: UILongPressGestureRecognizer) {
     guard let terminal else { return }
@@ -559,7 +566,6 @@ extension TerminalCanvas {
     setNeedsDisplay()
   }
 
-  /// The selection's ends in reading order, as its handles sit.
   private var ordered: (first: GridPoint, last: GridPoint)? {
     guard let selection else { return nil }
 
@@ -568,7 +574,6 @@ extension TerminalCanvas {
     return (start.row, start.column) <= (end.row, end.column) ? (start, end) : (end, start)
   }
 
-  // A handle stands at the left of the first cell and the right of the last, in the view's points.
   private func handles() -> (first: CGPoint, last: CGPoint)? {
     guard let ordered else { return nil }
 
@@ -612,7 +617,6 @@ extension TerminalCanvas {
     editMenu.presentEditMenu(with: UIEditMenuConfiguration(identifier: nil, sourcePoint: handles.last))
   }
 
-  // Drawn in the grid's own points, which draw() has moved to the part on screen.
   private func drawHandles(in context: CGContext) {
     guard let ordered else { return }
 
@@ -627,7 +631,6 @@ extension TerminalCanvas {
     context.fillEllipse(in: CGRect(x: last.x - knob / 2, y: last.y + cell.height - 1, width: knob, height: knob))
   }
 
-  // The run of cells that aren't blank, as a press on text picks a word.
   private static func word(around at: GridPoint, in frame: TerminalFrame) -> (start: GridPoint, end: GridPoint) {
     let row = frame.rows.indices.contains(at.row) ? frame.rows[at.row] : []
     let blank = { (column: Int) in

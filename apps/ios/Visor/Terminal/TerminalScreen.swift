@@ -120,6 +120,8 @@ private struct TerminalContent: View {
         if !open && !keyboard.composing { host.showKeyboard() }
       }
       .navigationBarTitleDisplayMode(.inline)
+      // The bar's buttons are glass of their own; its background flashed in as they changed.
+      .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
       .navigationBarBackButtonHidden(choosing)
       .toolbar {
         if let workspace, choosing {

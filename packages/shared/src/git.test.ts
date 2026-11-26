@@ -33,16 +33,3 @@ test('the shared Git answers decode', () => {
     ].filter(Boolean),
   ).toEqual([]);
 });
-
-test('the fixtures cover what the clients draw: an operation, folded lanes, and every outcome', () => {
-  expect(fixtures.stoppedStatus.operation?.conflicts.length).toBeGreaterThan(0);
-  expect(fixtures.graph.overflow).not.toBeNull();
-  expect(fixtures.previews.rebase.conflicts?.length).toBeGreaterThan(0);
-  expect(fixtures.previews.deleteBranch.lost.length).toBeGreaterThan(0);
-  expect(fixtures.previews.pull.alternatives.length).toBe(2);
-  expect(
-    Object.values(fixtures.results)
-      .map((result) => result.outcome)
-      .toSorted(),
-  ).toEqual(['done', 'failed', 'refused', 'stopped']);
-});

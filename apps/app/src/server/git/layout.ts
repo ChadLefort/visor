@@ -1,15 +1,9 @@
 import { GIT_LANE_COLORS, type GitLaneColor, type GitSegment } from '@visor/shared/git';
 
-/**
- * Where the graph stands between two rows: the commit each lane waits for, and its colour. Lanes
- * are a function of the commits in order and nothing else, so a page laid out from the state the
- * last one ended with draws exactly what one long layout would.
- */
 export type LaneState = {
   lanes: (string | null)[];
   colors: number[];
   nextColor: number;
-  /** Commits still to come in a focused branch's history: its tips, then each one's parents. */
   focused: Set<string>;
 };
 
@@ -40,8 +34,6 @@ const freeLane = (lanes: (string | null)[], from: number) => {
   return free < 0 ? lanes.length : free;
 };
 
-// A focused commit takes the first free lane; any other opens right of every focused lane, and of
-// one kept for each focused tip still to come, so focused history keeps to the left.
 const firstLane = ({ lanes, focused }: LaneState, isFocused: boolean) => {
   if (isFocused || !focused.size) return 0;
 
@@ -51,7 +43,6 @@ const firstLane = ({ lanes, focused }: LaneState, isFocused: boolean) => {
   return lanes.findLastIndex((waiting) => waiting !== null && focused.has(waiting)) + 1 + coming;
 };
 
-// Lanes past the cap fold into its last column, but only on a row that has more than fit.
 const fold = (lines: Line[], node: number, cap: number) => {
   const widest = Math.max(node, ...lines.flatMap(({ from, to }) => [from, to])) + 1;
 
@@ -78,7 +69,48 @@ const drawn = (lines: Line[], column: (lane: number) => number) => {
   return [...seen.values()];
 };
 
-/** Lays out one commit below the rows before it, moving `state` on. A merge's other parents open lanes; a first parent another lane waits for joins that lane. */
+const connectParents = (
+  state: LaneState,
+  parents: readonly string[],
+  node: number,
+  color: number,
+  from: number,
+  passing: Set<number>,
+  lines: Line[],
+) => {
+  const { lanes, colors } = state;
+  const [first, ...others] = parents;
+
+  if (first !== undefined) {
+    const joined = lanes.indexOf(first);
+
+    if (joined < 0) {
+      lanes[node] = first;
+      lines.push({ from: node, to: node, half: 'bottom', color });
+    } else if (joined < node) {
+      lines.push({ from: node, to: joined, half: 'bottom', color: colors[joined] });
+    } else {
+      lanes[joined] = null;
+      passing.delete(joined);
+      lanes[node] = first;
+      lines.push({ from: node, to: node, half: 'bottom', color });
+      lines.push({ from: joined, to: node, half: 'bottom', color: colors[joined] });
+    }
+  }
+
+  for (const parent of others) {
+    let lane = lanes.indexOf(parent);
+
+    if (lane < 0) {
+      lane = freeLane(lanes, from);
+      lanes[lane] = parent;
+      colors[lane] = state.nextColor++;
+    }
+
+    lines.push({ from: node, to: lane, half: 'bottom', color: colors[lane] });
+  }
+};
+
 export const layOut = (
   state: LaneState,
   commit: { id: string; parents: readonly string[] },
@@ -112,36 +144,8 @@ export const layOut = (
   for (const [lane, waiting] of lanes.entries()) if (waiting === commit.id) lanes[lane] = null;
 
   const passing = new Set(lanes.flatMap((waiting, lane) => (waiting === null ? [] : [lane])));
-  const [first, ...others] = commit.parents;
 
-  if (first !== undefined) {
-    const joined = lanes.indexOf(first);
-
-    if (joined < 0) {
-      lanes[node] = first;
-      lines.push({ from: node, to: node, half: 'bottom', color });
-    } else if (joined < node) {
-      lines.push({ from: node, to: joined, half: 'bottom', color: colors[joined] });
-    } else {
-      lanes[joined] = null;
-      passing.delete(joined);
-      lanes[node] = first;
-      lines.push({ from: node, to: node, half: 'bottom', color });
-      lines.push({ from: joined, to: node, half: 'bottom', color: colors[joined] });
-    }
-  }
-
-  for (const parent of others) {
-    let lane = lanes.indexOf(parent);
-
-    if (lane < 0) {
-      lane = freeLane(lanes, from);
-      lanes[lane] = parent;
-      colors[lane] = state.nextColor++;
-    }
-
-    lines.push({ from: node, to: lane, half: 'bottom', color: colors[lane] });
-  }
+  connectParents(state, commit.parents, node, color, from, passing, lines);
 
   for (const lane of passing)
     if (lanes[lane] !== null)

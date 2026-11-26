@@ -10,6 +10,7 @@ import {
   type CSSProperties,
   type FC,
   lazy,
+  type RefObject,
   Suspense,
   use,
   useEffect,
@@ -35,13 +36,7 @@ import type { GitActions } from './git-actions';
 import { type GraphFilters, graphQuery, graphStartsOver } from './git-api';
 import { GraphRowBones } from './GitSkeletons';
 import { LANE_WIDTH } from './graph-cell';
-import {
-  GraphContext,
-  type GraphContextValue,
-  type GraphFocus,
-  type GraphOffer,
-  pointOf,
-} from './graph-context';
+import { GraphContext, type GraphContextValue, type GraphFocus, pointOf } from './graph-context';
 import { COMMIT_TYPE, type Dragged, joinDrops, reorderCommit, rowDrops } from './graph-drops';
 import { commitMenu } from './graph-menus';
 import { type PopoverState, useGraphOffers } from './graph-offers';
@@ -98,21 +93,56 @@ const useGraphPages = (
   };
 };
 
-const rowElement = (key: unknown) =>
-  document.querySelector(`.git-graph-row[data-key="${CSS.escape(String(key))}"]`);
+const rowElement = (container: HTMLElement | null, key: unknown) =>
+  container?.querySelector(`.git-graph-row[data-key="${CSS.escape(String(key))}"]`) ?? null;
 
-const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue | undefined) => {
+const branchDropsFor = (
+  rows: readonly GitGraphRow[],
+  graph: GraphContextValue | undefined,
+  moving: string | undefined,
+  into: string,
+) => {
+  const from = rows.find((row) => row.id === moving);
+  const target = rows.find((row) => row.id === into);
+
+  return from && target && graph
+    ? rowDrops(from, target, graph.status)
+    : { title: '', options: [] };
+};
+
+const commitDropOffer = (
+  rows: readonly GitGraphRow[],
+  graph: GraphContextValue,
+  moving: string,
+  into: string,
+) => {
+  const joins = joinDrops(rows, graph.status, moving, into);
+  const branches = branchDropsFor(rows, graph, moving, into);
+  const options = [...branches.options, ...joins];
+
+  if (!options.length) return undefined;
+
+  return {
+    title: branches.options.length
+      ? branches.title
+      : `Join ${moving.slice(0, 7)} into ${into.slice(0, 7)}`,
+    options,
+  };
+};
+
+const CommitDragPreview: FC<{ row?: GitGraphRow }> = ({ row }) => (
+  <span className="git-drag-preview">
+    <span className="mono">{row?.short}</span> {row?.subject}
+  </span>
+);
+
+const useCommitDrags = (
+  rows: readonly GitGraphRow[],
+  graph: GraphContextValue | undefined,
+  list: RefObject<HTMLDivElement | null>,
+) => {
   const own = (id: unknown) => rows.some((row) => row.id === id && row.own);
   const moving = graph?.dragging?.type === 'commit' ? graph.dragging.id : undefined;
-
-  const branchDrop = (into: string) => {
-    const from = rows.find((row) => row.id === moving);
-    const target = rows.find((row) => row.id === into);
-
-    return from && target && graph
-      ? rowDrops(from, target, graph.status)
-      : { title: '', options: [] };
-  };
 
   return useDragAndDrop<GitGraphRow>({
     isDisabled: !graph,
@@ -121,16 +151,9 @@ const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue |
         [COMMIT_TYPE]: String(key),
         'text/plain': String(key).slice(0, 7),
       })),
-    renderDragPreview: (items) => {
-      const id = items[0]?.[COMMIT_TYPE];
-      const row = rows.find((each) => each.id === id);
-
-      return (
-        <span className="git-drag-preview">
-          <span className="mono">{row?.short}</span> {row?.subject}
-        </span>
-      );
-    },
+    renderDragPreview: (items) => (
+      <CommitDragPreview row={rows.find((each) => each.id === items[0]?.[COMMIT_TYPE])} />
+    ),
     onDragStart: ({ keys }) => {
       const id = String([...keys][0]);
 
@@ -142,7 +165,8 @@ const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue |
       target.type === 'item' &&
       target.key !== moving &&
       ((own(target.key) && own(moving)) ||
-        (target.dropPosition === 'on' && branchDrop(String(target.key)).options.length > 0))
+        (target.dropPosition === 'on' &&
+          branchDropsFor(rows, graph, moving, String(target.key)).options.length > 0))
         ? 'move'
         : 'cancel',
     onReorder: ({ keys, target }) => {
@@ -155,7 +179,7 @@ const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue |
 
       if (action)
         graph?.offer({
-          at: pointOf(rowElement(target.key)),
+          at: pointOf(rowElement(list.current, target.key)),
           title: `Move ${moved.slice(0, 7)}`,
           action,
         });
@@ -165,18 +189,9 @@ const useCommitDrags = (rows: readonly GitGraphRow[], graph: GraphContextValue |
 
       if (!graph || !moving || target.dropPosition !== 'on' || moving === into) return;
 
-      const joins = joinDrops(rows, graph.status, moving, into);
-      const branches = branchDrop(into);
-      const options = [...branches.options, ...joins];
+      const offered = commitDropOffer(rows, graph, moving, into);
 
-      if (options.length)
-        graph.offer({
-          at: pointOf(rowElement(target.key)),
-          title: branches.options.length
-            ? branches.title
-            : `Join ${moving.slice(0, 7)} into ${into.slice(0, 7)}`,
-          options,
-        });
+      if (offered) graph.offer({ at: pointOf(rowElement(list.current, target.key)), ...offered });
     },
   });
 };
@@ -343,9 +358,7 @@ const useGraphContext = (
   const { offer, popover } = useGraphOffers(actions);
 
   const graph: GraphContextValue | undefined =
-    status && actions
-      ? { status, dragging, setDragging, offer: (asked: GraphOffer) => offer(asked), focus }
-      : undefined;
+    status && actions ? { status, dragging, setDragging, offer, focus } : undefined;
 
   return { graph, popover };
 };
@@ -395,8 +408,8 @@ export const GraphRows: FC<GraphRowsProps> = ({
   const filters = variantFilters(props.filters, variant);
   const { graph, search, rows, lanes, hidden } = useGraphPages(target, filters, status?.head);
   const context = useGraphContext(status, actions, focus);
-  const { dragAndDropHooks } = useCommitDrags(rows, context.graph);
   const list = useJump(jump, rows.length, graph, ROW_HEIGHT[variant]);
+  const { dragAndDropHooks } = useCommitDrags(rows, context.graph, list);
   const matches = new Set(search?.matches.map(({ id }) => id));
   const ask = askVisor(target, onAsked);
 

@@ -55,10 +55,6 @@ const keepCompactionOff = (agent: AgentState, on: boolean) => {
   else delete agent.compaction;
 };
 
-/**
- * `configure` for a conversation that takes a model, which also fits it to that model: on Antigravity
- * it gets the turn tool and no compaction of Visor's own, on any other it gets neither.
- */
 const fitToModel = async (tx: Tx, id: ConversationId) => {
   const agent = await tx.doc(AgentDoc, id);
   const on = agent.model?.provider === ANTIGRAVITY;
@@ -76,7 +72,6 @@ export const configureModel = async (
   await fitToModel(tx, id);
 };
 
-/** Chats made while Antigravity was only a model are fitted to it once Visor starts. */
 export const fitAntigravityChats = async (harness: Harness, root: Conversation) => {
   const context = BACKGROUND_CONTEXT;
   const ids = Object.values((await harness.snapshot(BoardDoc, root.id, context))?.tickets ?? {});

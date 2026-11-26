@@ -14,7 +14,6 @@ export const runPanelTab = persistedStore<{ tab: RunPanelTab }>({
     typeof value === 'object' && value !== null && 'tab' in value && isTab(value.tab),
 });
 
-/** Git's button keeps whichever of its tabs was open. */
 export const tabFor = (tab: RunPanelTab, current: RunPanelTab) =>
   tab !== 'details' && current !== 'details' ? current : tab;
 

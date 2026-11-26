@@ -97,7 +97,7 @@ export const ScopeChanges: FC<ScopeChangesProps> = ({ compared, files, onOpen })
         <ChangeTree
           key={files.map((file) => file.path).join('\n')}
           status={status}
-          compared={compared}
+          compared
           onOpen={onOpen}
         />
       ) : (

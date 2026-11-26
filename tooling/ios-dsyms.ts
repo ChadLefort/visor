@@ -1,8 +1,4 @@
-// Uploads the iPhone app's debug symbols to Sentry, so a crash report reads as Swift:
-// `bun run ios:dsyms <folder>`, after a Release build or archive. The folder is the archive's dSYMs
-// or the build's products; it's scanned for dSYMs. Release builds make them, since the project's
-// Release configuration is `dwarf-with-dsym`. It uses the sentry CLI's own sign-in, so no token is
-// kept here, and where that isn't installed and signed in it says so and goes on.
+// Uploads Release dSYMs to Sentry (`bun run ios:dsyms <folder>`), using the sentry CLI's own login.
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -20,7 +16,6 @@ const sentry = (cli: string, args: string[], env: NodeJS.ProcessEnv) =>
     timeout: 600_000,
   });
 
-/** Uploads the dSYMs under `folder`. Never throws; whether they went up. */
 export const uploadDsyms = async (
   folder: string,
   env: NodeJS.ProcessEnv = process.env,

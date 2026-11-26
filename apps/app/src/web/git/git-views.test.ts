@@ -6,6 +6,7 @@ test('each view reads back from its tab path, a nested file path included', () =
   const views: GitView[] = [
     { kind: 'graph' },
     { kind: 'commit', id: 'a'.repeat(40) },
+    { kind: 'commit', id: 'b'.repeat(64) },
     { kind: 'change', side: 'unstaged', path: 'src/checkout/cart/cart-cache.ts' },
   ];
 

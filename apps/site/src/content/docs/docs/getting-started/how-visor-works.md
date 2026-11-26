@@ -20,7 +20,7 @@ These are the stages in the built-in **Default** workflow (Visor also ships **Re
 | Publish   | Commits, pushes the branch and opens the pull request.                                                |
 | Babysit   | Watches CI and review feedback and fixes failures until the pull request is green.                    |
 
-Stages are checkpoints inside one agent session, not separate agents. The agent marks each stage completed or blocked. Research can skip Reproduce or finish early when no code changes are needed, and from Implement onward the agent can return to an earlier stage for rework or stacked pull requests.
+Stages are checkpoints inside one agent session, not separate agents. The agent marks each stage completed or blocked. Research can skip Reproduce or finish early when no code changes are needed, and from Validate onward the agent can return to an earlier writable stage (starting with Implement) for rework or stacked pull requests.
 
 Workflows define stage order, instructions, verification commands and rules (such as read-only mode or Jira transitions). Jira tickets follow their project key's workflow, and project todos follow their project's workflow ([workflow stages](/docs/settings/settings/#workflow-stages)).
 

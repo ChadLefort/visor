@@ -4,55 +4,66 @@ import type { ErrorReportsStatus } from '@visor/shared/error-reports';
 
 let reporter: Promise<typeof import('./reporter')> | undefined;
 let stopListening: (() => void) | undefined;
+let generation = 0;
+let queue: Promise<void> = Promise.resolve();
 
 const listen = (client: QueryClient, router: AnyRouter, report: (error: unknown) => void) => {
-  // A failed query or mutation, and an error a route's page threw.
-  const stopQueries = client.getQueryCache().subscribe(({ type, ...event }) => {
-    if (type === 'updated' && 'action' in event && event.action.type === 'error')
-      report(event.action.error);
-  });
+  const onEvent = (event: { type: string; action?: { type: string; error?: unknown } }) => {
+    if (event.type === 'updated' && event.action?.type === 'error') report(event.action.error);
+  };
 
-  const stopMutations = client.getMutationCache().subscribe(({ type, ...event }) => {
-    if (type === 'updated' && 'action' in event && event.action.type === 'error')
-      report(event.action.error);
-  });
+  const stopQueries = client.getQueryCache().subscribe(onEvent);
+  const stopMutations = client.getMutationCache().subscribe(onEvent);
+
+  const previousOnCatch = router.options.defaultOnCatch;
 
   router.update({ ...router.options, defaultOnCatch: report });
 
   return () => {
     stopQueries();
     stopMutations();
-    router.update({ ...router.options, defaultOnCatch: undefined });
+    router.update({ ...router.options, defaultOnCatch: previousOnCatch });
   };
 };
 
-/**
- * Starts Sentry in this page when the server says reports are on, and stops it when it doesn't.
- * The SDK's chunk loads only on the first, so a page with reports off never fetches it.
- */
-export const applyErrorReports = async (
+const apply = async (
+  current: number,
   status: ErrorReportsStatus | undefined,
   client: QueryClient,
   router: AnyRouter,
 ) => {
+  if (current !== generation) return;
+
   try {
     stopListening?.();
     stopListening = undefined;
 
-    if (status?.state === 'on') {
-      reporter ??= import('./reporter');
+    const on = status?.state === 'on';
 
-      const loaded = await reporter;
+    // Lazy-load the Sentry chunk so pages with reports off never fetch it.
+    if (on) reporter ??= import('./reporter');
 
-      await loaded.applyStatus(status);
-      stopListening = listen(client, router, loaded.report);
+    const loaded = await reporter;
 
-      return;
-    }
+    if (!loaded || current !== generation) return;
 
-    await (await reporter)?.applyStatus(status);
+    await loaded.applyStatus(status);
+
+    if (on && current === generation) stopListening = listen(client, router, loaded.report);
   } catch (error) {
     reporter = undefined;
     console.warn('Error reports could not load.', error);
   }
+};
+
+export const applyErrorReports = (
+  status: ErrorReportsStatus | undefined,
+  client: QueryClient,
+  router: AnyRouter,
+) => {
+  const current = ++generation;
+
+  queue = queue.then(() => apply(current, status, client, router));
+
+  return queue;
 };

@@ -16,6 +16,11 @@ export const SSE_EVENTS = {
   exit: 'exit',
 } as const;
 
+/** A stream that's heard nothing, not even a ping, for this long is dead even if it looks open. */
+export const SSE_STALE_MS = 15_000;
+export const SSE_BACKOFF_FIRST_MS = 1_000;
+export const SSE_BACKOFF_MAX_MS = 30_000;
+
 /** Each view stream's event, and the notice it sends beside it when something outside it changes. */
 export const VIEW_STREAMS = {
   dashboard: { event: SSE_EVENTS.dashboard, notice: SSE_EVENTS.pairingsChanged },

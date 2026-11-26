@@ -9,6 +9,7 @@ import { type FC, useId, useState } from 'react';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { TextBones } from '../SettingsBones';
+import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { MemberBones } from './LinkSkeleton';
 import { usePairing, useStartPairing } from './pairing-hooks';
 import { PairingDialog } from './PairingDialog';
@@ -24,8 +25,8 @@ const NONE_NEARBY_HELP =
 const ALL_LINKED = 'Every Visor on this network is linked.';
 
 const NearbyBones: FC = () => {
-  const count = useRememberedCount('nearby', USUAL_NEARBY);
-  const found = useRememberedCount('nearby:found', USUAL_NEARBY);
+  const count = useRememberedCount(INSTANCE_COUNT_KEYS.nearby, USUAL_NEARBY);
+  const found = useRememberedCount(INSTANCE_COUNT_KEYS.nearbyFound, USUAL_NEARBY);
 
   if (!count && found)
     return (
@@ -88,7 +89,11 @@ export const NearbySettings: FC = () => {
   const allLinked = Boolean(nearby.data?.length) && unlinked?.length === 0;
 
   useRememberCounts(
-    nearby.data && unlinked && { nearby: unlinked.length, 'nearby:found': nearby.data.length },
+    nearby.data &&
+      unlinked && {
+        [INSTANCE_COUNT_KEYS.nearby]: unlinked.length,
+        [INSTANCE_COUNT_KEYS.nearbyFound]: nearby.data.length,
+      },
   );
 
   return (

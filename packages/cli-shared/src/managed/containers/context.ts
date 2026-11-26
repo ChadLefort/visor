@@ -2,10 +2,7 @@ import { execa } from 'execa';
 
 import { PROXY_NAME } from '../provider';
 
-/** One look at an engine; one that doesn't answer is left behind rather than waited on. */
 const LOOK_MS = 5_000;
-
-/** How long a choice stands, so a command's many docker calls look once between them. */
 const REUSE_MS = 30_000;
 
 type Docker = (args: string[]) => Promise<{ stdout: string; exitCode: number }>;
@@ -16,12 +13,7 @@ const look: Docker = async (args) => {
   return { stdout: typeof stdout === 'string' ? stdout : '', exitCode: exitCode ?? 1 };
 };
 
-/**
- * The Docker context visor's containers belong in: the one whose engine runs its proxy, then one
- * holding the proxy stopped, then the current one while its engine answers, then any whose engine
- * does. Workspace stacks join the proxy's networks, so they all go where it is. An owner who names
- * a context or host in the environment has chosen already, and so has one with a single context.
- */
+// Workspace stacks join the proxy's networks, so containers must use its Docker context.
 export const findContext = async (docker: Docker = look, env = process.env) => {
   if (env.DOCKER_CONTEXT || env.DOCKER_HOST) return undefined;
 
@@ -59,13 +51,27 @@ export const findContext = async (docker: Docker = look, env = process.env) => {
   )?.name;
 };
 
-let chosen: { at: number; context: Promise<string | undefined> } | undefined;
+export const createContextEnv = (find = findContext) => {
+  let chosen: { at: number; context: Promise<string | undefined> } | undefined;
 
-export const contextEnv = async (): Promise<Record<string, string>> => {
-  if (!chosen || Date.now() - chosen.at > REUSE_MS)
-    chosen = { at: Date.now(), context: findContext().catch(() => undefined) };
+  return async (): Promise<Record<string, string>> => {
+    if (!chosen || Date.now() - chosen.at > REUSE_MS) {
+      const next: { at: number; context: Promise<string | undefined> } = {
+        at: Date.now(),
+        context: find().catch(() => {
+          if (chosen === next) chosen = undefined;
 
-  const context = await chosen.context;
+          return undefined;
+        }),
+      };
 
-  return context ? { DOCKER_CONTEXT: context } : {};
+      chosen = next;
+    }
+
+    const context = await chosen.context;
+
+    return context ? { DOCKER_CONTEXT: context } : {};
+  };
 };
+
+export const contextEnv = createContextEnv();

@@ -344,7 +344,7 @@ struct PullRow: View {
             Image(systemName: "link").foregroundStyle(Palette.accent).accessibilityLabel("Linked to a chat")
           }
 
-          if pull.mergeable == "conflicting" { badge("Conflicts", stage: "stopped") }
+          if pull.conflicts { badge("Conflicts", stage: "stopped") }
 
           if let review = pull.review.badge { badge(review.label, stage: review.stage) }
 

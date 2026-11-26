@@ -55,8 +55,7 @@
   /* Clear of the status bar and the home indicator in the iPhone app. */
   padding: max(var(--space-6), var(--safe-top)) var(--space-6)
     max(var(--space-6), var(--safe-bottom));
-  /* Media reads best against dark, so a preview's tint is deeper than other overlays'. */
-  background: #101317b3;
+  background: color-mix(in srgb, var(--bg-solid) 80%, transparent);
   -webkit-backdrop-filter: var(--overlay-blur);
   backdrop-filter: var(--overlay-blur);
 }
@@ -66,10 +65,6 @@
   outline: none;
 }
 .image-preview-dialog {
-  /* Always on the dark scrim above, so it keeps light text on a light theme too. */
-  --text: #eceef2;
-  --dim: #9199a8;
-
   color: var(--text);
   display: flex;
   flex-direction: column;

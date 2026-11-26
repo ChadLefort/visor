@@ -4,11 +4,6 @@ import type { Git } from './run';
 
 const FOUND = /^([a-f0-9]{40}(?:[a-f0-9]{24})?) commit$/;
 
-/**
- * What each written id names in the checkout, in two reads whatever the count: Git says which object
- * each names, or that it names none or several, then gives the commits' subjects. An id that names a
- * file or a folder names no commit.
- */
 export const resolveCommits = async (git: Git, hashes: readonly string[]): Promise<GitResolved> => {
   const asked = [...new Set(hashes)];
 

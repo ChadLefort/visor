@@ -15,7 +15,6 @@ export const SiteSchema = z.object({
       key: z.string(),
       label: z.string(),
       service: z.optional(z.string()),
-      /** Host mode's plain `localhost` address beside the site's proxy name, for what only localhost may load. */
       localhost: z.optional(z.string()),
     }),
   ),
@@ -39,8 +38,8 @@ export const siteId = (address: string) => {
     : url.hostname;
 };
 
-/** The title every Visor's page has, an agent's demo or another checkout's backend too. */
 export const VISOR_TITLE = 'Visor';
+export const SITE_TICKET_PARAM = 'visor-site-ticket';
 
 const isPrivateIPv4 = (host: string) => {
   const parts = host.split('.');
@@ -57,22 +56,16 @@ const isPrivateIPv4 = (host: string) => {
   );
 };
 
-// This computer or a name or private address on its network, where another Visor would run.
 const isLocalHost = (host: string) =>
   LOOPBACK_HOSTS.includes(host) ||
   host.endsWith('.localhost') ||
   host.endsWith('.local') ||
   isPrivateIPv4(host);
 
-/**
- * Whether a page looks like another Visor's: titled Visor at a local or private network address. The
- * server also asks it for Visor's app manifest; a phone keeps only what it saw.
- */
 export const isVisorPage = (title: string, address: string) => {
   const host = URL.parse(address)?.hostname.toLowerCase();
 
-  // A host the parser rewrote, like the IPv4 shorthand `10.0.0`, isn't taken as local, as the
-  // iPhone, which reads the host as written, doesn't either.
+  // Reject parser-rewritten hosts like IPv4 shorthand `10.0.0` to match iOS URL parsing.
   return (
     title === VISOR_TITLE &&
     host !== undefined &&

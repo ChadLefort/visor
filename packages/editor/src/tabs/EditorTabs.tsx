@@ -191,6 +191,84 @@ const closingCommands = (
   ];
 };
 
+const navigationCommands = (
+  folder: string,
+  paths: string[],
+  file: string | undefined,
+  onOpen: (path: string) => void,
+): Command[] => {
+  if (paths.length <= 1) return [];
+
+  const at = file ? paths.indexOf(file) : -1;
+
+  const step = (by: number) => {
+    const next = paths[(at + by + paths.length) % paths.length];
+
+    if (next) onOpen(next);
+  };
+
+  const other = () => {
+    const next = otherTab(folderTabs(folder), file);
+
+    if (next) onOpen(next);
+  };
+
+  return [
+    {
+      id: NEXT_TAB,
+      leader: 'leader.next-tab' as const,
+      label: 'Next tab',
+      icon: ChevronRight,
+      run: () => step(1),
+    },
+    {
+      id: PREVIOUS_TAB,
+      leader: 'leader.previous-tab' as const,
+      label: 'Previous tab',
+      icon: ChevronLeft,
+      run: () => step(-1),
+    },
+    {
+      id: OTHER_TAB,
+      leader: 'leader.other-tab' as const,
+      label: 'Other tab',
+      icon: ArrowLeftRight,
+      run: other,
+    },
+  ];
+};
+
+const activeTabCommands = (
+  folder: string,
+  paths: string[],
+  file: string | undefined,
+  close: (path: string) => void,
+): Command[] => {
+  if (!file || !paths.includes(file)) return [];
+
+  return [
+    {
+      id: CLOSE_TAB,
+      leader: 'leader.close-tab' as const,
+      label: 'Close tab',
+      icon: X,
+      run: () => close(file),
+    },
+    {
+      id: MOVE_TAB_LEFT,
+      label: 'Move tab left',
+      icon: MoveLeft,
+      run: () => moveTab(folder, file, -1),
+    },
+    {
+      id: MOVE_TAB_RIGHT,
+      label: 'Move tab right',
+      icon: MoveRight,
+      run: () => moveTab(folder, file, 1),
+    },
+  ];
+};
+
 const useTabCommands = ({
   folder,
   paths,
@@ -200,47 +278,9 @@ const useTabCommands = ({
   closeSaved,
   list,
 }: TabCommandOptions) => {
-  const at = file ? paths.indexOf(file) : -1;
-
-  const step = (by: number) => {
-    const next = paths[(at + by + paths.length) % paths.length];
-
-    if (next && paths.length > 1) onOpen(next);
-  };
-
-  const other = () => {
-    const next = otherTab(folderTabs(folder), file);
-
-    if (next) onOpen(next);
-  };
-
   // Only what can act, since Space lists these.
   useCommands([
-    ...(paths.length > 1
-      ? [
-          {
-            id: NEXT_TAB,
-            leader: 'leader.next-tab' as const,
-            label: 'Next tab',
-            icon: ChevronRight,
-            run: () => step(1),
-          },
-          {
-            id: PREVIOUS_TAB,
-            leader: 'leader.previous-tab' as const,
-            label: 'Previous tab',
-            icon: ChevronLeft,
-            run: () => step(-1),
-          },
-          {
-            id: OTHER_TAB,
-            leader: 'leader.other-tab' as const,
-            label: 'Other tab',
-            icon: ArrowLeftRight,
-            run: other,
-          },
-        ]
-      : []),
+    ...navigationCommands(folder, paths, file, onOpen),
     ...(paths.length
       ? [
           {
@@ -252,29 +292,7 @@ const useTabCommands = ({
           },
         ]
       : []),
-    ...(file && at >= 0
-      ? [
-          {
-            id: CLOSE_TAB,
-            leader: 'leader.close-tab' as const,
-            label: 'Close tab',
-            icon: X,
-            run: () => close(file),
-          },
-          {
-            id: MOVE_TAB_LEFT,
-            label: 'Move tab left',
-            icon: MoveLeft,
-            run: () => moveTab(folder, file, -1),
-          },
-          {
-            id: MOVE_TAB_RIGHT,
-            label: 'Move tab right',
-            icon: MoveRight,
-            run: () => moveTab(folder, file, 1),
-          },
-        ]
-      : []),
+    ...activeTabCommands(folder, paths, file, close),
     ...closingCommands(paths, file, closeSaved),
   ]);
 };
@@ -385,7 +403,7 @@ type TabRowProps = Pick<EditorTabsProps, 'folder' | 'file' | 'beside' | 'onOpen'
 
 const TabRow: FC<TabRowProps> = ({ folder, file, beside, onOpen, onReveal, paths, closing }) => {
   const { dirty, close, closeSaved } = closing;
-  const labels = tabLabels(paths);
+  const labels = tabLabels(paths.filter((path) => !isViewTab(path)));
   const openMenu = useContextMenu();
   const { git } = useEditorHost();
 

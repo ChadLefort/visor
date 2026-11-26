@@ -1,27 +1,23 @@
-import type { GitAction } from '@visor/shared/git';
-
 import { tag } from '../reflog';
-import { DIRTY, NO_EDITOR } from './history';
+import { checkedOutElsewhere } from '../refs';
 import {
   count,
+  DIRTY,
   dirty,
+  type Kind,
   localBranch,
   mergeConflicts,
+  NO_EDITOR,
+  operationBlocking,
   outcome,
   plan,
   type PlanContext,
   type Planner,
   plural,
   refusal,
+  singleParent,
 } from './plan';
 
-type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
-
-const waiting = ({ status }: PlanContext) =>
-  status.operation ? `Finish or abort the ${status.operation.kind} first.` : undefined;
-
-// What `git switch` is given: a local branch by name, a remote branch through a local branch of
-// its name (made to track it when there's none), or anything else as a detached commit.
 const switchArgs = async (context: PlanContext, name: string) => {
   const found = context.refs.refs.find((ref) => ref.name === name);
 
@@ -45,7 +41,7 @@ const switchArgs = async (context: PlanContext, name: string) => {
 
 export const checkout: Planner<Kind<'checkout'>> = async (context, { ref }) => {
   const summary = `Check out ${ref}`;
-  const problem = waiting(context);
+  const problem = operationBlocking(context.status);
   const target = await switchArgs(context, ref);
 
   if (problem) return refusal(summary, problem);
@@ -55,8 +51,9 @@ export const checkout: Planner<Kind<'checkout'>> = async (context, { ref }) => {
   if (target.branch?.current)
     return refusal(summary, `${target.branch.name} is checked out already.`);
 
-  if (target.branch?.worktree)
-    return refusal(summary, `It's checked out in ${target.branch.worktree}.`);
+  const elsewhere = checkedOutElsewhere(target.branch?.worktree);
+
+  if (elsewhere) return refusal(summary, elsewhere);
 
   return plan({
     summary,
@@ -78,24 +75,23 @@ export const revert: Planner<Kind<'revert'>> = async (context, { commit }) => {
   const { git, status } = context;
   const short = commit.slice(0, 7);
   const summary = `Revert ${short} on ${status.branch ?? 'HEAD'}`;
-  const problem = waiting(context) ?? (dirty(status) ? DIRTY : undefined);
-
-  const parents = (
-    await git.run(['rev-list', '--parents', '-n', '1', commit], { timeout: 15_000 })
-  ).stdout
-    .trim()
-    .split(' ');
+  const problem = operationBlocking(status) ?? (dirty(status) ? DIRTY : undefined);
 
   if (problem) return refusal(summary, problem);
 
-  if (parents.length < 2)
-    return refusal(summary, `There's no commit ${short} here, or it has nothing before it.`);
+  const checked = await singleParent(git, commit);
 
-  if (parents.length > 2) return refusal(summary, 'A merge commit can’t be reverted this way.');
+  if ('error' in checked)
+    return refusal(
+      summary,
+      checked.error === 'merge'
+        ? 'A merge commit can’t be reverted this way.'
+        : `There's no commit ${short} here, or it has nothing before it.`,
+    );
 
   return plan({
     summary,
-    conflicts: (await mergeConflicts(git, 'HEAD', parents[1], commit))?.conflicts,
+    conflicts: (await mergeConflicts(git, 'HEAD', checked.parent, commit))?.conflicts,
     undoable: true,
     state: status.head ?? '',
     run: async () => {
@@ -121,7 +117,7 @@ export const reset: Planner<Kind<'reset'>> = async (context, { to, mode }) => {
   const { git, status } = context;
   const branch = status.branch ?? 'HEAD';
   const summary = `Reset ${branch} to ${to.slice(0, 7)} (${mode})`;
-  const problem = waiting(context);
+  const problem = operationBlocking(status);
   const target = await git.commitOf(to);
 
   if (problem) return refusal(summary, problem);

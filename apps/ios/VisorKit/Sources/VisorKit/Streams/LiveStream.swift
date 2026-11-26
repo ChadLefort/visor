@@ -31,7 +31,7 @@ public struct StreamTrouble: Sendable, Equatable {
 }
 
 /// Keeps a server-sent event stream open: reconnecting after its `Backoff`, and calling
-/// it dead after 15 seconds without a word, not even a ping, as the web app's streams do. It stops
+/// it dead once it goes quiet without a word, not even a ping, as the web app's streams do. It stops
 /// for good when Visor refuses the stream, as when the owner signed out.
 public final class LiveStream: Sendable {
   public typealias Handler = @Sendable (ServerSentEvent) async -> Void
@@ -64,7 +64,7 @@ public final class LiveStream: Sendable {
   init(
     events: @escaping @Sendable () -> AsyncThrowingStream<ServerSentEvent, any Error>,
     host: String = "visor.test",
-    staleAfter: Duration = .seconds(15),
+    staleAfter: Duration = .milliseconds(Contract.shared.eventStream.staleMs),
     wait: @escaping @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
   ) {
     self.events = events

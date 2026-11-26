@@ -37,16 +37,9 @@ const settle = (page: Page) =>
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
 
-const shot = async (page: Page, name: string) => {
-  const directory = process.env.GIT_SKELETON_SCREENSHOT_DIR;
-
-  if (directory) await page.screenshot({ path: `${directory}/git-skel-${name}.png` });
-};
-
 const expectStill = async (
   page: Page,
   openFixture: (url: URL, options?: { search?: string }) => Promise<void>,
-  name: string,
   search: string,
   selectors: readonly string[],
 ) => {
@@ -61,7 +54,6 @@ const expectStill = async (
   await openFixture(new URL('./GitPanel.fixture.tsx', import.meta.url), { search });
   await expect(page.locator('[aria-busy="true"]').first()).toBeAttached();
   await settle(page);
-  await shot(page, `${name}-loading`);
 
   const loading = await boxes(page, selectors);
 
@@ -70,7 +62,6 @@ const expectStill = async (
   release();
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   await settle(page);
-  await shot(page, `${name}-loaded`);
   expect(await boxes(page, selectors)).toEqual(loading);
 };
 
@@ -137,5 +128,5 @@ for (const { name, search, selectors } of SURFACES)
     page,
     openFixture,
   }) => {
-    await expectStill(page, openFixture, name, search, selectors);
+    await expectStill(page, openFixture, search, selectors);
   });

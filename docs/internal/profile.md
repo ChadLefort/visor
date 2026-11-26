@@ -16,7 +16,7 @@
 | `bun run profile backup`               | Copies [backup entries](../../apps/site/src/content/docs/docs/install/data.md#backups) to `~/.visor-backups/<YYYYMMDD-HHMMSS>-<commit>` |
 | `bun run profile backups`              | Lists backups and sizes                                                                                                                 |
 | `bun run profile restore <name>`       | Restores entries, moving replaced ones to `~/.visor-backups/replaced-<time>`                                                            |
-| `bun run profile prune --keep <count>` | Keeps the newest N backups of each kind, leaving `replaced-` folders alone                                                              |
+| `bun run profile prune --keep <count>` | Keeps the newest N backups total across `manual` and `update`, leaving `replaced-` folders alone                                        |
 
 - Both the CLI and Settings > Backups share `apps/app/src/server/backups`; the CLI only adds stop/start handling.
 - Uses copy-on-write clones (`cp -c` on APFS, `cp --reflink=auto` on Linux) for near-zero initial disk cost, checking free space on the `~/.visor-backups` volume first.

@@ -36,7 +36,6 @@ main.login-page {
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--sidebar);
-  box-shadow: 0 10px 50px #0001;
 }
 
 .login-header {

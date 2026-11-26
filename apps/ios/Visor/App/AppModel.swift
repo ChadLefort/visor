@@ -153,6 +153,7 @@ final class AppModel {
     show(nil)
     SpotlightIndex.clear()
     sites.forget()
+    TerminalAgents.shared.forget()
     Task {
       await EditorWebView.forgetStorage()
       await SiteWebView.forgetStorage()
@@ -240,15 +241,17 @@ final class AppModel {
     // A linked instance's session came from a one-time sign-in, never the owner's password, so one
     // that's gone takes the app back to this phone's own Visor.
     if let instance = viewing {
-      let state = try? await client.session()
+      do {
+        let state = try await client.session()
 
-      if state?.authenticated != true {
-        group.forget(instance)
-        failure = "\(instance.name) signed you out. Open it again from the sidebar."
-        switchHome()
-      } else {
-        owner = state?.owner
-      }
+        if state.authenticated {
+          owner = state.owner
+        } else {
+          leaveLinked(instance)
+        }
+      } catch let error as VisorError where error.signedOut {
+        leaveLinked(instance)
+      } catch {}
 
       return
     }
@@ -260,6 +263,12 @@ final class AppModel {
     } catch let error as VisorError where error.signedOut {
       await renewSession()
     } catch {}
+  }
+
+  private func leaveLinked(_ instance: LinkMember) {
+    group.forget(instance)
+    failure = "\(instance.name) signed you out. Open it again from the sidebar."
+    switchHome()
   }
 
   /// A phone signed in through an address it already trusts, rather than Add a phone, has no Visor

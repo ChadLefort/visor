@@ -58,15 +58,8 @@ const keepLog = async (
   }
 };
 
-export const startDemo = async (log: string[]) => {
-  const port = benchPort();
-  const origin = `http://127.0.0.1:${port}`;
-
-  // The demo and the bench's pages run on one clock, from DEMO_NOW as the demo starts, so what's
-  // due, the calendar and each "In 10 min" read the same whenever the bench runs.
-  movePageClock(Date.parse(DEMO_NOW) - Date.now());
-
-  const child = Bun.spawn(
+const spawnDemo = (port: number) =>
+  Bun.spawn(
     [
       process.execPath,
       '--no-env-file',
@@ -84,16 +77,71 @@ export const startDemo = async (log: string[]) => {
     { cwd: root, env: shippedEnvironment(), stdout: 'pipe', stderr: 'pipe', detached: true },
   );
 
+// The demo's own resident memory after a full collection, not its Chrome's or the fixture
+// site's. `ps` reads less on macOS when the system compresses the demo's idle pages.
+const createMemoryProbe = (child: ReturnType<typeof spawnDemo>) => {
+  let reportMemory: ((bytes: number) => void) | undefined;
+
+  return {
+    onLine: (line: string) => {
+      const memory = /^bench memory: (\d+)$/.exec(line);
+
+      if (memory) reportMemory?.(Number(memory[1]));
+    },
+    rss: async () => {
+      const reported = Promise.withResolvers<number>();
+
+      const timer = setTimeout(
+        () => reported.reject(new Error("The demo didn't report its memory within 10s.")),
+        10_000,
+      );
+
+      reportMemory = reported.resolve;
+      child.kill('SIGUSR2');
+
+      try {
+        return await reported.promise;
+      } finally {
+        clearTimeout(timer);
+        reportMemory = undefined;
+      }
+    },
+  };
+};
+
+const waitForStartup = async (started: Promise<void>, exited: Promise<number>) => {
+  let timer: Timer | undefined;
+
+  try {
+    return await Promise.race([
+      started.then(() => 'started' as const),
+      exited.then(() => 'exited' as const),
+      new Promise<'timeout'>((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), STARTUP_MS);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+export const startDemo = async (log: string[]) => {
+  const port = benchPort();
+  const origin = `http://127.0.0.1:${port}`;
+
+  // The demo and the bench's pages run on one clock, from DEMO_NOW as the demo starts, so what's
+  // due, the calendar and each "In 10 min" read the same whenever the bench runs.
+  movePageClock(Date.parse(DEMO_NOW) - Date.now());
+
+  const child = spawnDemo(port);
   const stopChild = ownChild(child);
   const started = Promise.withResolvers<void>();
-  let reportMemory: ((bytes: number) => void) | undefined;
+  const memory = createMemoryProbe(child);
 
   const watch = (line: string) => {
     if (line === demoBanner(origin)) started.resolve();
 
-    const memory = /^bench memory: (\d+)$/.exec(line);
-
-    if (memory) reportMemory?.(Number(memory[1]));
+    memory.onLine(line);
   };
 
   const output = Promise.all([
@@ -106,44 +154,13 @@ export const startDemo = async (log: string[]) => {
     await output;
   };
 
-  // The demo's own resident memory after a full collection, not its Chrome's or the fixture
-  // site's. `ps` reads less on macOS when the system compresses the demo's idle pages.
-  const rss = async () => {
-    const reported = Promise.withResolvers<number>();
-
-    const timer = setTimeout(
-      () => reported.reject(new Error("The demo didn't report its memory within 10s.")),
-      10_000,
-    );
-
-    reportMemory = reported.resolve;
-    child.kill('SIGUSR2');
-
-    try {
-      return await reported.promise;
-    } finally {
-      clearTimeout(timer);
-      reportMemory = undefined;
-    }
-  };
-
-  let timer: Timer | undefined;
-
-  const outcome = await Promise.race([
-    started.promise.then(() => 'started' as const),
-    child.exited.then(() => 'exited' as const),
-    new Promise<'timeout'>((resolve) => {
-      timer = setTimeout(() => resolve('timeout'), STARTUP_MS);
-    }),
-  ]);
-
-  clearTimeout(timer);
+  const outcome = await waitForStartup(started.promise, child.exited);
 
   try {
     if (outcome !== 'started' || child.exitCode !== null)
       throw new Error(`The demo didn't start on ${origin}:\n${log.slice(-40).join('\n')}`);
 
-    return { origin, stop, rss };
+    return { origin, stop, rss: memory.rss };
   } catch (error) {
     await stop();
     throw error;

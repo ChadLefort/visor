@@ -8,8 +8,6 @@ type ToolStep = Extract<TurnStep, { type: 'tool' }>;
 
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
-// What Antigravity reports of a call, as the Visor tool whose card shows it best: one mapping for
-// every client, which draw Visor's tools already. A call that fits none shows as a plain tool.
 const visorCall = (step: ToolStep) => {
   const input = step.input ?? {};
   const path = step.path ?? text(input.path) ?? text(input.file_path);
@@ -86,9 +84,6 @@ const readTurn = (details: unknown) => {
 export const turnMessages = (details: unknown, id: string): Message[] =>
   (readTurn(details)?.steps ?? []).flatMap((step, index): Message[] => {
     const shown = named(step);
-
-    if (!shown) return [];
-
     const callId = `${id}:${index}`;
 
     return [
@@ -113,24 +108,22 @@ export const turnMessages = (details: unknown, id: string): Message[] =>
     ];
   });
 
+export const readTurnPending = (details: unknown) => readTurn(details)?.pending;
+
 export const readPending = (running: readonly { name: string; details?: unknown }[]) => {
   const turn = running.find((tool) => tool.name === TOOL_NAMES.antigravity);
 
-  return turn ? readTurn(turn.details)?.pending : undefined;
+  return turn ? readTurnPending(turn.details) : undefined;
 };
 
 export const turnTools = (details: unknown, id: string): LiveTool[] =>
-  (readTurn(details)?.steps ?? []).flatMap((step, index) => {
+  (readTurn(details)?.steps ?? []).map((step, index) => {
     const shown = named(step);
 
-    return shown
-      ? [
-          {
-            id: `${id}:${index}`,
-            name: shown.name,
-            arguments: JSON.stringify(shown.args),
-            output: shown.text,
-          },
-        ]
-      : [];
+    return {
+      id: `${id}:${index}`,
+      name: shown.name,
+      arguments: JSON.stringify(shown.args),
+      output: shown.text,
+    };
   });

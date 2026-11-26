@@ -2,7 +2,7 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
@@ -53,7 +53,9 @@ it('asks nothing of the server while reports are off', async () => {
   for (const off of [false, undefined]) {
     const page = open(off);
 
-    await new Promise((settle) => setTimeout(settle, 50));
+    await act(async () => {
+      await Promise.resolve();
+    });
     page.unmount();
   }
 

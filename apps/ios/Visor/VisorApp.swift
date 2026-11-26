@@ -24,7 +24,7 @@ struct VisorApp: App {
         .onChange(of: scenePhase) { _, phase in
           if phase == .active {
             app.wake()
-            Task { await ErrorReporting.ask(app.client) }
+            Task { await ErrorReporting.ask(app.homeClient) }
           }
         }
         .task(id: app.signedOut) {
@@ -34,7 +34,7 @@ struct VisorApp: App {
             if DemoMode.server != nil { return }
           #endif
 
-          await ErrorReporting.ask(app.client)
+          await ErrorReporting.ask(app.homeClient)
 
           await Notifications.requestPermission()
           Notifications.watchActivityTokens(app)

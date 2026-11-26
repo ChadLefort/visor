@@ -6,6 +6,8 @@ import type { DevServer } from '@/server/browser/dev-servers';
 
 const portOf = (address: string) => Number(URL.parse(address)?.port);
 
+const serverId = (server: DevServer) => siteId(server.url) ?? server.url;
+
 const serviceRun = (item: Ticket, id: string, port: number) =>
   item.services?.find(({ origin, local }) =>
     [origin, local].some((at) => at && siteId(at) === id),
@@ -13,38 +15,35 @@ const serviceRun = (item: Ticket, id: string, port: number) =>
 
 export type ServiceKinds = ReadonlyMap<string, ManagedService['kind']>;
 
-// The owner never opens an API in a browser. A server nothing names as one, like a port Visor
-// found on its own or a route to a service no catalogue lists, can't be told apart reliably, so it
-// stays.
-const isApi = (server: DevServer, items: Ticket[], kinds: ServiceKinds) => {
-  const id = siteId(server.url) ?? server.url;
-
-  return (
-    (server.service !== undefined && kinds.get(server.service) === 'api') ||
-    items.some(({ services }) =>
-      services?.some(
-        ({ kind, origin, local }) =>
-          kind === 'api' && [origin, local].some((at) => at && siteId(at) === id),
-      ),
-    )
-  );
-};
-
-export const apiIds = (servers: DevServer[], items: Ticket[], kinds: ServiceKinds) => [
-  ...new Set([
-    ...servers
-      .filter((server) => isApi(server, items, kinds))
-      .map((server) => siteId(server.url) ?? server.url),
-    ...items.flatMap(({ services }) =>
+const itemApiIds = (items: Ticket[]) =>
+  new Set(
+    items.flatMap(({ services }) =>
       (services ?? []).flatMap(({ kind, origin, local }) =>
         kind === 'api' ? [origin, local].flatMap((at) => (at && siteId(at)) || []) : [],
       ),
     ),
-  ]),
-];
+  );
 
-export const shownServers = (servers: DevServer[], items: Ticket[], kinds: ServiceKinds) =>
-  servers.filter((server) => !isApi(server, items, kinds));
+const isApi = (server: DevServer, declaredApis: ReadonlySet<string>, kinds: ServiceKinds) =>
+  (server.service !== undefined && kinds.get(server.service) === 'api') ||
+  declaredApis.has(serverId(server));
+
+export const apiIds = (servers: DevServer[], items: Ticket[], kinds: ServiceKinds) => {
+  const declared = itemApiIds(items);
+
+  return [
+    ...new Set([
+      ...servers.filter((server) => isApi(server, declared, kinds)).map(serverId),
+      ...declared,
+    ]),
+  ];
+};
+
+export const shownServers = (servers: DevServer[], items: Ticket[], kinds: ServiceKinds) => {
+  const declared = itemApiIds(items);
+
+  return servers.filter((server) => !isApi(server, declared, kinds));
+};
 
 const ownerOf = (item: Ticket, service: string, local?: string) => ({
   owner: {
@@ -69,7 +68,6 @@ const owned = (id: string, port: number, items: Ticket[]) => {
 
     if (!run) continue;
 
-    // A server found on its own port is already at its plain localhost address.
     const local = 'local' in run && run.local && siteId(run.local) !== id ? run.local : undefined;
 
     return ownerOf(item, run.service, local);
@@ -79,7 +77,7 @@ const owned = (id: string, port: number, items: Ticket[]) => {
 };
 
 const runningSite = (server: DevServer, items: Ticket[], addressOf: Addresses): Site => {
-  const id = siteId(server.url) ?? server.url;
+  const id = serverId(server);
   const address = phoneAddress(server.port, items) ?? addressOf(id);
 
   return {

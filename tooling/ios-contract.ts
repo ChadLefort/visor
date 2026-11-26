@@ -2,7 +2,15 @@
 // web, and copies the app's fonts from the design system: `bun tooling/ios-contract.ts`.
 import { join } from 'node:path';
 
-import { IDLE_MS, LETTER_MS, READ_REACH, SENTINEL_REACH } from '@visor/brand/intro';
+import {
+  IDLE_MS,
+  INTRO_FADE_MS,
+  INTRO_MS,
+  introFrame,
+  LETTER_MS,
+  READ_REACH,
+  SENTINEL_REACH,
+} from '@visor/brand/intro';
 import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
 import { PERMISSION_DECLINE } from '@visor/shared/agent-access';
 import {
@@ -13,13 +21,15 @@ import {
   readablePalette,
   terminalPalette,
 } from '@visor/shared/appearance/themes';
+import { SESSION_COOKIE_SUFFIX } from '@visor/shared/auth';
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
-import { COMMIT_IN_TEXT } from '@visor/shared/commit-ids';
+import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/commit-ids';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
 import { MAX_MESSAGE, MESSAGE_RULES } from '@visor/shared/error-report-scrub';
+import { REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
 import { GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
@@ -53,6 +63,7 @@ import {
   NEED_SNOOZE_SECONDS,
   NEEDS_EVENT,
 } from '@visor/shared/needs-you-rows';
+import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
 import {
@@ -72,15 +83,20 @@ import {
   SUGGESTED,
 } from '@visor/shared/search';
 import { SETTINGS } from '@visor/shared/settings';
-import { VISOR_TITLE } from '@visor/shared/sites';
+import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites';
 import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/snooze';
 import { VOICE_MARKER } from '@visor/shared/speech';
 import { STAGE_COLORS } from '@visor/shared/stage-colors';
-import { TERMINAL_LIMITS } from '@visor/shared/terminals';
+import { AGENT_CLIS, TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import {
+  SSE_BACKOFF_FIRST_MS,
+  SSE_BACKOFF_MAX_MS,
+  SSE_EVENTS,
+  SSE_STALE_MS,
+} from '@visor/shared/transport';
 import { WorkspaceRuntimeSchema } from '@visor/shared/types';
 import { MAX_UPLOAD_BYTES, MAX_UPLOADS } from '@visor/shared/uploads';
 import { DEFAULT_RAIL, DIVIDER, PLACES } from '@visor/shared/views';
@@ -131,9 +147,16 @@ const jiraInterval = () => {
   return { defaultMs: SETTINGS.jiraIntervalMs.default, minMs: minimum, maxMs: maximum };
 };
 
+// The launch intro as the moments its frame changes, which the app plays in order.
+const introSteps = () =>
+  Array.from({ length: INTRO_MS + 1 }, (_, ms) => ({ ms, ...introFrame(ms) })).filter(
+    (step, ms, all) => ms === 0 || step.lit !== all[ms - 1]?.lit || step.eye !== all[ms - 1]?.eye,
+  );
+
 const git = () => ({
   laneColors: GIT_LANE_COLORS,
   commitInText: pattern(COMMIT_IN_TEXT),
+  commitResolveLimit: COMMIT_RESOLVE_LIMIT,
   routes: Object.fromEntries(
     Object.entries(GIT_ROUTES).map(([name, { method, path }]) => [name, { method, path }]),
   ),
@@ -194,6 +217,23 @@ const tools = () =>
     ]),
   );
 
+const terminalContract = () => ({
+  limits: TERMINAL_LIMITS,
+  rexActions: rexActions(),
+  rexStatuses: REX_STATUSES,
+  agentMarks: AGENT_CLIS.map(({ command, mark }) => ({ command, mark })),
+  fromPalette: terminalFromPalette(),
+});
+
+const themesContract = () =>
+  BUILT_IN_THEMES.map((theme) => ({
+    id: theme.id,
+    name: theme.name,
+    scheme: theme.scheme,
+    palette: theme.palette,
+    terminal: terminalPalette(theme, readablePalette(theme)),
+  }));
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -205,12 +245,7 @@ export const iosContract = () =>
       events: [
         ...new Set([...Object.values(SSE_EVENTS), ...Object.values(REX_EVENTS), NEEDS_EVENT]),
       ],
-      terminal: {
-        limits: TERMINAL_LIMITS,
-        rexActions: rexActions(),
-        rexStatuses: REX_STATUSES,
-        fromPalette: terminalFromPalette(),
-      },
+      terminal: terminalContract(),
       needKinds: NEED_ROW_KINDS,
       needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },
       permission: { decline: PERMISSION_DECLINE },
@@ -227,13 +262,15 @@ export const iosContract = () =>
       levels: { usage: USAGE_LEVELS, context: CONTEXT_LEVELS },
       visorService: VISOR_SERVICE,
       visorTitle: VISOR_TITLE,
-      themes: BUILT_IN_THEMES.map((theme) => ({
-        id: theme.id,
-        name: theme.name,
-        scheme: theme.scheme,
-        palette: theme.palette,
-        terminal: terminalPalette(theme, readablePalette(theme)),
-      })),
+      siteTicketParam: SITE_TICKET_PARAM,
+      eventStream: {
+        staleMs: SSE_STALE_MS,
+        backoffFirstMs: SSE_BACKOFF_FIRST_MS,
+        backoffMaxMs: SSE_BACKOFF_MAX_MS,
+      },
+      sessionCookieSuffix: SESSION_COOKIE_SUFFIX,
+      loopbackHosts: LOOPBACK_HOSTS,
+      themes: themesContract(),
       checkStates: CHECK_STATE,
       voiceMarker: pattern(VOICE_MARKER),
       rail: {
@@ -247,6 +284,7 @@ export const iosContract = () =>
       greetingHours: GREETING_HOURS,
       typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
       look: { reach: SENTINEL_REACH },
+      intro: { ms: INTRO_MS, fadeMs: INTRO_FADE_MS, steps: introSteps() },
       liveActivity: {
         dismissS: LIVE_ACTIVITY_DISMISS_S,
         limits: LIVE_ACTIVITY_LIMITS,
@@ -271,6 +309,7 @@ export const iosContract = () =>
       notifications: { actions: APNS_ACTIONS, categories: APNS_CATEGORIES },
       savedImage: pattern(SAVED_IMAGE),
       errorReportScrub: errorReportScrub(),
+      errorReportingOffVariables: REPORTING_OFF_VARIABLES,
     },
     null,
     2,

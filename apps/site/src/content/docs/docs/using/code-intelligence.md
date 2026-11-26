@@ -16,7 +16,7 @@ TypeScript and JavaScript use the bundled TypeScript 7 server. Other languages u
 
 Visor checks the login shell PATH captured at backend start, then Homebrew, Cargo, and Go install directories. These optional servers are not bundled.
 
-Without a server, files stay plain with no error, and insert-mode Ctrl-N or Ctrl-Space completes words from the file. **Language server status** in the palette explains what to install.
+When an optional server for a mapped language (`.rs`, `.py`, `.go`, `.json`, `.css`, `.html`) is missing, those files stay plain with no error. For file types without a built-in LSP language mapping, insert-mode Ctrl-N or Ctrl-Space completes words from the file. **Language server status** in the palette explains what to install.
 
 The backend selects binaries and settings by language; page requests cannot pick executables. Servers run in a minimal environment with relocated Rust or Go toolchain paths when needed, and never receive tokens. Like any editor, servers can execute project code, such as `rust-analyzer` reading `rust-analyzer.toml` and running `cargo check`, build scripts, and macros on save.
 
@@ -105,4 +105,4 @@ With editing on, opening a file starts its server. With editing off, only naviga
 
 Servers stop 1 minute after their last file closes or the page hides. Only one heavy server for TypeScript, Rust, Python, or Go runs at a time, yielding to another folder, window, or language. Up to three lightweight servers for JSON, CSS, and HTML run alongside it.
 
-Crashed servers clear diagnostics and keys and explain why in **Language server status**. Three rapid exits trigger a 5-minute cooldown. Diagnostics refresh on edits, window focus, and every 15 seconds so agent edits and `git pull` updates appear.
+Crashed servers clear diagnostics and keys and explain why in **Language server status**. Three rapid exits trigger a 5-minute cooldown. Diagnostics refresh on edits, window focus or visibility changes, LSP refresh events, and folder file-watcher changes so agent edits and `git pull` updates appear.

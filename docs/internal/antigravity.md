@@ -5,7 +5,7 @@ When Antigravity is selected for a chat, it runs as the agent rather than as a m
 ## One turn
 
 1. A message reaches Pi Durable like any chat. `packages/antigravity/src/relay.ts` ignores Pi's system prompt, tools, and history, and returns a call to the `antigravity` tool (registered via `modelTools` in `prepareChat`, like `nothing_to_add`) with the message, model, and a fingerprint of what Antigravity has received.
-2. `turn-tool.ts` runs the turn. It reuses or starts `agy` (`turn.ts`), resumes or creates a saved session, sets `yolo` mode, sends the message, and streams text, thoughts, tool calls, and plans into tool output and details. Stop aborts it, and a restart marks it interrupted.
+2. `turn-tool.ts` runs the turn. It reuses or starts `agy` (`turn.ts`), resumes or creates a saved session, sets `yolo` mode, sends the message, and streams text, tool calls, and plans into tool output and details (`agent_thought_chunk` is ignored). Stop aborts it, and a restart marks it interrupted.
 3. The next generation reads the tool result and emits its text as the reply. Nothing else goes to Google.
 
 Sessions persist per chat in `antigravity-acp-provider/sessions.json` inside the Pi agent folder. `runTurn` (`turn.ts`) resumes a saved session only when both the fingerprint and the chat's folder match. Otherwise it starts a new session and replays sent turns and Antigravity replies from the transcript; a chat with no saved session (such as after switching from another model) starts fresh.
@@ -24,7 +24,7 @@ The fingerprint counts turn calls whose result sets `details.sent` (written just
 
 Clients render these directly, so the iPhone app needs no separate mapping. How `agy` titles Visor MCP tool calls is still unverified.
 
-Permission requests and fixed-choice questions wait in `details.pending` and appear on the snapshot as `permission`. The UI renders the prompt in place of the composer and posts the reply to `/tickets/:key/permission`. Visor never auto-answers, and a restart ends the turn so nothing stays pending.
+Permission requests and fixed-choice questions wait in `details.pending` and appear on the snapshot as `permission`. The UI renders the prompt in place of the composer and posts the reply to `POST /api/tickets/:key/permission`. Visor never auto-answers, and a restart ends the turn so nothing stays pending.
 
 ## Permissions
 

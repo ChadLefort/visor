@@ -16,7 +16,8 @@ import { refreshDashboard } from '@/web/data/update-dashboard';
 
 import './assets/question.css';
 
-const DECLINE = 'decline';
+const DECLINE_KEY = 'decline';
+const OPTION_PREFIX = 'option:';
 
 type PromptProps = { ticketKey: string; children?: ReactNode };
 
@@ -41,8 +42,8 @@ const Asked = ({
   });
 
   const options = [
-    ...permission.options.map(({ id, label }) => ({ id, label })),
-    { id: DECLINE, label: PERMISSION_DECLINE },
+    ...permission.options.map(({ id, label }) => ({ id: `${OPTION_PREFIX}${id}`, label })),
+    { id: DECLINE_KEY, label: PERMISSION_DECLINE },
   ];
 
   return (
@@ -58,7 +59,11 @@ const Asked = ({
         selectionMode="none"
         disabledKeys={answer.isPending ? options.map(({ id }) => id) : []}
         autoFocus="first"
-        onAction={(id) => answer.mutate(id === DECLINE ? undefined : String(id))}
+        onAction={(key) => {
+          const value = String(key);
+
+          answer.mutate(value === DECLINE_KEY ? undefined : value.slice(OPTION_PREFIX.length));
+        }}
       >
         {(option) => (
           <ListBoxItem className="question-option" textValue={option.label}>

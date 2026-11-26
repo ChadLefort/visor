@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import {
   FRAME_QUIET_MS,
   type FrameCameraInfo,
@@ -11,6 +12,12 @@ import { deviceEntities } from '../registry';
 import { text } from '../socket';
 import { entityName } from './entity';
 import { followHome } from './watch';
+
+const logger = getLogger(['visor', 'home-assistant', 'frame']);
+
+const logRefreshFailure = (error: unknown) => {
+  logger.warning('Camera list refresh failed: {error}', { error });
+};
 
 /** A camera card's camera, and whether its doorbell fills the frame when it rings. */
 type CameraCard = { entity: string; ring: boolean };
@@ -213,7 +220,10 @@ const createDoorbells = (
 
       if (before === undefined || before === state || at === undefined) return;
 
-      if (now() - at < FRESH_MS) void ring(camera, at).catch(() => {});
+      if (now() - at < FRESH_MS)
+        void ring(camera, at).catch((error: unknown) => {
+          logger.warning('Doorbell ring handling failed: {error}', { error });
+        });
     },
   };
 };
@@ -321,7 +331,7 @@ export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEvents
     onRing: (listener: (ring: FrameRing) => void) => {
       ringers.add(listener);
       start();
-      void refreshCameras().catch(() => {});
+      void refreshCameras().catch(logRefreshFailure);
 
       return () => {
         ringers.delete(listener);
@@ -334,7 +344,7 @@ export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEvents
         .then(() => {
           for (const listener of listeners) listener();
         })
-        .catch(() => {});
+        .catch(logRefreshFailure);
     },
     close: () => {
       listeners.clear();

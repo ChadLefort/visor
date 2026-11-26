@@ -26,7 +26,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/brow
 
 ### Affected tests
 
-[`tooling/test-lanes.ts`](../../tooling/test-lanes.ts) runs the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), and Kotlin when `apps/frame/android/` changed. `test:affected` traces imports via `bun test --changed`, plus:
+[`tooling/test-lanes.ts`](../../tooling/test-lanes.ts) runs the main lane, component tests with `--react-compiler`, `HEAVY_TESTS` (2 workers), Kotlin when `apps/frame/android/` changed, and Swift (`bun run test:swift`) when `apps/ios/`, Swift tooling (`tooling/swift.ts`, `swiftlint.ts`, `xcode.ts`, `ios-contract.ts`), or `packages/shared/shared-fixtures.json` fixtures change (full `bun run test` and `test:ci` run it too). `test:affected` traces imports via `bun test --changed`, plus:
 
 - `tooling/` tests always run. Edits to `bun.lock`, any `bunfig.toml` or `tsconfig`, the test preload, `test-lanes.ts`, or [`import-graph.ts`](../../tooling/import-graph.ts) trigger all tests.
 - Tests spawning another script must reference it as a literal path (`new URL('./daemon.ts', import.meta.url)` or `join(import.meta.dir, 'cli.ts')`) so affected tracking finds them.

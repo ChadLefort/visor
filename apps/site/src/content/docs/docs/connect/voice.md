@@ -53,14 +53,14 @@ This works with factory firmware, ESPHome Device Builder builds and Visor's firm
 
 Visor's firmware animates the Voice PE ring like Sentinel in your theme's colors while keeping all official behavior (timers, volume, headphone jack, setup and factory reset):
 
-| Voice phase | Ring behavior                                              |
-| ----------- | ---------------------------------------------------------- |
-| Wake        | Rises to the accent in ~180 ms                             |
-| Listening   | Breathes unevenly in the accent every 2.6 s                |
-| Thinking    | 3-LED arc steps across the top half and back every 1.4 s   |
-| Speaking    | Pulses in the accent with uneven peaks every 1.1 s         |
-| Error       | Pulses three times in the theme's danger color             |
-| Muted       | Microphone and speaker markers in the theme's danger color |
+| Voice phase | Ring behavior                                                    |
+| ----------- | ---------------------------------------------------------------- |
+| Wake        | Rises to the accent in ~180 ms                                   |
+| Listening   | Breathes unevenly in the accent every 2.6 s                      |
+| Thinking    | Sweeps LEDs 3-6-9 across the speaker half every 1.4 s            |
+| Speaking    | Pulses fixed `#286558` (Sentinel's outer ring color) every 1.1 s |
+| Error       | Pulses three times in the theme's danger color                   |
+| Muted       | Lights the microphone and speaker markers in fixed `#ff0800` red |
 
 Install it from Home Assistant's ESPHome Device Builder add-on:
 

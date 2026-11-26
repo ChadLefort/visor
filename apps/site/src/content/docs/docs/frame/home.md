@@ -11,7 +11,7 @@ Tap a card's arrow to open the device's full screen when it has extra controls. 
 
 ## Lights
 
-Tap a light card's icon to toggle power. Dimmable lights show a brightness slider (below 4 cells tall) or a brightness bar (4 tall and up). Dragging sets brightness without swiping tabs and snaps to the five **Quick brightness** marks (default 10, 30, 50, 75 and 100%). Cards at least 4 by 4 also show those levels as buttons.
+Tap a light card's icon to toggle power. Dimmable lights show a brightness slider (below 4 cells tall) or a brightness bar (4 tall and up). Dragging sets brightness without swiping tabs and snaps to the five **Quick brightness** marks (default 10, 30, 50, 75 and 100%). Cards at least 4 wide by 3 tall also show those levels as buttons.
 
 ## Covers, locks and fans
 

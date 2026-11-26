@@ -191,13 +191,13 @@ final class GitModel {
       switch try await client.gitRun(target, request) {
       case .done(let message, let entry):
         undo = Undone(message: message, entry: entry)
-      case .refused("agent-running", _):
+      case .refused(.agentRunning, _):
         pending = Pending(action: request.action, confirm: request.confirm, reason: .agents)
-      case .refused("confirm", _), .refused("changed", _):
+      case .refused(.confirm, _), .refused(.changed, _):
         // The checkout moved since its preview, or it needs one: preview it afresh.
         working = false
         await ask(request.action, client)
-      case .refused(_, let message), .failed(let message, _):
+      case .refused(.notAllowed, let message), .refused(.unknown, let message), .failed(let message, _):
         failure = message
       case .stopped:
         break

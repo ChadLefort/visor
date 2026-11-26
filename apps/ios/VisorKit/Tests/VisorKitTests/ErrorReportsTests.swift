@@ -28,7 +28,9 @@ private func staysOffWhenVisorDoesNotSayOn(_ json: String) throws {
   #expect(try status(json).target == nil)
 }
 
-@Test func namesTheVariableThatTurnedReportsOff() throws {
-  #expect(
-    try status(#"{"state":"blocked","variable":"DISABLE_ERROR_REPORTING"}"#).variable == "DISABLE_ERROR_REPORTING")
+@Test func keepsUnknownErrorReportStatesForwardCompatible() throws {
+  let future = try status(#"{"state":"something new"}"#)
+
+  #expect(future.state == .unknown("something new"))
+  #expect(future.target == nil)
 }

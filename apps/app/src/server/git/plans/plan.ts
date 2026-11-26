@@ -1,9 +1,18 @@
 import type { GitAction, GitActionResult, GitPreview, GitStatus } from '@visor/shared/git';
 
 import type { RefEntry, RefMap } from '../refs';
-import type { Git, GitResult } from '../run';
-import { gitWords } from '../run';
+import { type Git, type GitResult, gitWords, READ_TIMEOUT_MS } from '../run';
 import { readOperation } from '../status';
+
+export type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
+
+// Keeps Git's default messages during rebase, revert, cherry-pick and continue without opening an editor.
+export const NO_EDITOR = { GIT_EDITOR: 'true' };
+
+export const DIRTY = 'Commit or discard the changes to tracked files first.';
+
+export const operationBlocking = (status: GitStatus) =>
+  status.operation ? `Finish or abort the ${status.operation.kind} first.` : undefined;
 
 export type PlanContext = {
   git: Git;
@@ -13,11 +22,6 @@ export type PlanContext = {
   trash: (paths: readonly string[]) => Promise<void>;
 };
 
-/**
- * One action worked out against the checkout as it is: what the preview says, and how to run it.
- * `state` is what a confirm is bound to besides the action, so a token stops working once it
- * changes. `destructive` actions run only with a confirm.
- */
 export type Plan = Omit<GitPreview, 'confirm' | 'refused'> & {
   refused?: string;
   destructive: boolean;
@@ -59,7 +63,9 @@ export const plan = (fields: Pick<Plan, 'summary' | 'run'> & Partial<Plan>): Pla
   ...fields,
 });
 
-/** How a Git command that may stop on conflicts went: done, waiting on the operation, or failed in Git's words. */
+export const unmergedFiles = async (git: Git) =>
+  (await git.read(['diff', '--name-only', '-z', '--diff-filter=U'])).split('\0').filter(Boolean);
+
 export const outcome = async (
   context: PlanContext,
   result: GitResult,
@@ -68,8 +74,7 @@ export const outcome = async (
 ): Promise<GitActionResult> => {
   if (result.ok) return { outcome: 'done', message, ...(undo ? { undo } : {}) };
 
-  const status = await context.git.read(['diff', '--name-only', '-z', '--diff-filter=U']);
-  const operation = await readOperation(context.git, status.split('\0').filter(Boolean));
+  const operation = await readOperation(context.git, await unmergedFiles(context.git));
 
   if (operation?.conflicts.length)
     return {
@@ -93,20 +98,34 @@ export const dirty = ({ staged, unstaged }: GitStatus) =>
   staged.length > 0 || unstaged.some((file) => file.change !== 'untracked');
 
 export const isAncestor = async (git: Git, commit: string, of: string) =>
-  (await git.run(['merge-base', '--is-ancestor', commit, of], { timeout: 15_000 })).ok;
+  (await git.run(['merge-base', '--is-ancestor', commit, of], { timeout: READ_TIMEOUT_MS })).ok;
 
 export const count = async (git: Git, ...range: string[]) =>
   Number((await git.read(['rev-list', '--count', ...range, '--'])).trim());
 
-export const commitLines = async (git: Git, range: string[], limit = 50) =>
-  (await git.read(['log', `--max-count=${limit}`, '--format=%h %s', ...range, '--']))
+const COMMIT_LINES_LIMIT = 50;
+
+export const commitLines = async (git: Git, range: string[]) =>
+  (await git.read(['log', `--max-count=${COMMIT_LINES_LIMIT}`, '--format=%h %s', ...range, '--']))
     .split('\n')
     .filter(Boolean);
 
-/**
- * The files a merge of two commits would stop on, read without touching the checkout, or undefined
- * when Git can't tell. `base` picks the merge base, as a cherry-pick does with its commit's parent.
- */
+export const singleParent = async (git: Git, commit: string) => {
+  const result = await git.run(['rev-list', '--parents', '-n', '1', commit], {
+    timeout: READ_TIMEOUT_MS,
+  });
+
+  if (!result.ok) return { error: 'missing' as const };
+
+  const parents = result.stdout.trim().split(' ');
+
+  if (parents.length < 2) return { error: 'root' as const };
+
+  if (parents.length > 2) return { error: 'merge' as const };
+
+  return { parent: parents[1] };
+};
+
 export const mergeConflicts = async (git: Git, ours: string, theirs: string, base?: string) => {
   const merged = await git.run(
     [
@@ -131,4 +150,6 @@ export const mergeConflicts = async (git: Git, ours: string, theirs: string, bas
 };
 
 export const moveBranch = (git: Git, ref: string, to: string, from: string, message: string) =>
-  git.run(['update-ref', '--create-reflog', '-m', message, ref, to, from], { timeout: 15_000 });
+  git.run(['update-ref', '--create-reflog', '-m', message, ref, to, from], {
+    timeout: READ_TIMEOUT_MS,
+  });

@@ -2,10 +2,9 @@ import Foundation
 import Sentry
 import VisorKit
 
-/// Runs Sentry in the app while Visor says error reports are on, and not otherwise. Visor decides,
-/// the app remembers its last answer, and nothing starts without one.
 enum ErrorReporting {
-  /// At launch, from the last answer, so a crash that happens while launching still gets reported.
+  private static var active: ReportingTarget?
+
   static func resume() {
     VisorClient.serverFailed = { status, area in
       guard SentrySDK.isEnabled else { return }
@@ -23,15 +22,13 @@ enum ErrorReporting {
     start(target)
   }
 
-  /// Asks Visor what to do, at sign-in and whenever the app comes forward, so turning reports off
-  /// anywhere stops this phone too. A Visor that can't be reached leaves the last answer standing.
+  /// An unreachable Visor leaves the last answer standing.
   static func ask(_ client: VisorClient?) async {
     guard let client, let status = try? await client.errorReports() else { return }
 
     apply(status)
   }
 
-  /// Follows what Visor just said: starts for `on`, and for anything else stops and forgets.
   static func apply(_ status: ErrorReportsStatus) {
     guard let target = status.target else { return stop() }
 
@@ -39,16 +36,20 @@ enum ErrorReporting {
     start(target)
   }
 
-  /// Stops sending and forgets the last answer, as on signing out: the next sign-in asks again.
   static func stop() {
     UserDefaults.standard.removeObject(forKey: AppPreferences.errorReportsTarget)
+    active = nil
     SentrySDK.close()
   }
 
-  /// Crashes and errors only: no performance tracing, sessions, replay, screenshots, breadcrumbs or
-  /// failed-request capture, and nothing about the person.
   private static func start(_ target: ReportingTarget) {
-    guard !SentrySDK.isEnabled else { return }
+    if SentrySDK.isEnabled {
+      guard active != target else { return }
+
+      SentrySDK.close()
+    }
+
+    active = target
 
     SentrySDK.start { options in
       options.dsn = target.dsn

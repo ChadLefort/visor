@@ -8,14 +8,12 @@ struct RexProgramMark: View {
   var size: CGFloat = 16
 
   var body: some View {
-    if let agent = TerminalAgents.shared.installed.first(where: {
-      ($0.command as NSString).lastPathComponent == program
-    }) {
-      AgentMark(agent: agent, size: size)
+    if let mark = AgentCLI.mark(of: program) {
+      ProviderMark(provider: mark, size: size)
     } else if let brand {
       Image(brand).resizable().scaledToFit().frame(width: size, height: size)
     } else {
-      Image(systemName: symbol)
+      Image(systemName: Self.symbol(for: program) ?? "apple.terminal")
         .font(.system(size: size * 0.8, weight: .medium))
         .foregroundStyle(Palette.muted)
         .frame(width: size, height: size)
@@ -34,7 +32,7 @@ struct RexProgramMark: View {
     }
   }
 
-  private var symbol: String {
+  static func symbol(for program: String?) -> String? {
     switch program {
     case "nvim", "vim", "vi", "hx", "helix": "chevron.left.forwardslash.chevron.right"
     case "yazi": "folder"
@@ -43,7 +41,7 @@ struct RexProgramMark: View {
     case "ssh", "mosh", "et": "network"
     case "htop", "btop", "top": "gauge.with.dots.needle.33percent"
     case "less", "tail", "man", "bat": "doc.text"
-    default: "apple.terminal"
+    default: nil
     }
   }
 }

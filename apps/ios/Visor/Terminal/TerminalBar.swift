@@ -24,8 +24,6 @@ enum KeyBarItem: String, CaseIterable, Identifiable {
   }
 }
 
-/// The key bar's three parts: keys pinned at the left end, keys that scroll, and keys pinned at the
-/// right end.
 struct KeyBarLayout: Equatable {
   var left: [KeyBarItem]
   var middle: [KeyBarItem]
@@ -41,8 +39,7 @@ struct KeyBarLayout: Equatable {
     self.right = right
   }
 
-  /// Read from three comma lists split by `|`. Anything else gives the standard bar, and a key this
-  /// build has that the saved bar lacks scrolls, so no key goes missing.
+  /// Newly added keys not present in a saved layout are appended to `middle` so none go missing.
   init(saved: String) {
     let parts = saved.split(separator: "|", omittingEmptySubsequences: false)
 
@@ -157,11 +154,9 @@ private func keyShape(_ round: Bool) -> AnyShape {
   round ? AnyShape(Circle()) : AnyShape(RoundedRectangle(cornerRadius: 9))
 }
 
-/// Every key is this tall, so the bar's capsules line up.
 private let keySize: CGFloat = 36
 
 extension View {
-  /// A key in the bar is its glyph alone, with a tint behind it only while it's on.
   fileprivate func barKey(_ shape: AnyShape, on: Bool = false) -> some View {
     background(on ? Palette.accentSoft : .clear, in: shape).contentShape(shape)
   }
@@ -214,14 +209,11 @@ struct KeyBarGlyph: View {
   }
 }
 
-/// A tap opens the floating pad. A hold, or a slide off the key, turns it into a stick that keeps
-/// pressing the arrow it leans toward.
 private struct ArrowKey: View {
   let host: TerminalHost
   @Binding var showsPad: Bool
   let round: Bool
   @State private var steering = false
-  /// Whether this touch steered, so letting go doesn't also open the pad.
   @State private var steered = false
   @State private var leaning: TerminalKey?
   // Resets when the touch ends or the system cancels it, which onEnded doesn't hear.
@@ -347,7 +339,6 @@ private struct ArrowStick: View {
   }
 }
 
-/// The top quarter of a circle, which the stick turns to the arrow it presses.
 private nonisolated struct QuarterWedge: Shape {
   func path(in rect: CGRect) -> Path {
     let center = CGPoint(x: rect.midX, y: rect.midY)

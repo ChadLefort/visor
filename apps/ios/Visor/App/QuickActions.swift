@@ -4,19 +4,19 @@ import VisorKit
 /// The app icon's long-press actions, each a `visor://` screen, opened as a widget's link is.
 enum QuickActions {
   static let items = [
-    item("New chat", symbol: "square.and.pencil", url: DeepLink.newChat.url.absoluteString),
-    item("Ask Sentinel", symbol: "eye", url: "visor://sentinel"),
-    item("Needs you", symbol: "checkmark.shield", url: "visor://needs"),
-    item("Todos", symbol: "checklist", url: "visor://todos"),
+    item("New chat", symbol: "square.and.pencil", link: .newChat),
+    item("Ask Sentinel", symbol: "eye", link: .sentinel),
+    item("Needs you", symbol: "checkmark.shield", link: .needs),
+    item("Todos", symbol: "checklist", link: .todos),
   ]
 
   static func open(_ item: UIApplicationShortcutItem) {
     if let url = URL(string: item.type) { AppModel.shared.open(url) }
   }
 
-  private static func item(_ title: String, symbol: String, url: String) -> UIApplicationShortcutItem {
+  private static func item(_ title: String, symbol: String, link: DeepLink) -> UIApplicationShortcutItem {
     UIApplicationShortcutItem(
-      type: url, localizedTitle: title, localizedSubtitle: nil,
+      type: link.url.absoluteString, localizedTitle: title, localizedSubtitle: nil,
       icon: UIApplicationShortcutIcon(systemImageName: symbol))
   }
 }

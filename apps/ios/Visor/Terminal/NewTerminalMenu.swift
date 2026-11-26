@@ -1,9 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// The terminals' +: a new window in a Rex session, a new Rex session, an agent, or a Visor shell. In
-/// a Rex terminal its own session comes first, with splits of the pane on screen, and what it makes
-/// shows in place; from the list, it opens. An agent asks where it runs once there's Rex to run it in.
 struct NewTerminalMenu: View {
   @Environment(AppModel.self) private var app
   var workspace: RexWorkspace?
@@ -63,7 +60,6 @@ struct NewTerminalMenu: View {
     }
   }
 
-  /// With no Rex on any machine, the agent starts in a Visor shell without asking.
   private func pick(_ start: AgentStart) {
     Task {
       await machines.load(app)
@@ -76,8 +72,6 @@ struct NewTerminalMenu: View {
     }
   }
 
-  /// Starts the agent in a new Rex session, or a new window in `session`, on `machine`, and opens it.
-  /// On another Visor the app switches there to show it.
   private func run(_ start: AgentStart, on machine: RexMachine, in session: String?) {
     let agent = (id: start.agent.id, place: start.place)
     let call: (VisorClient) async throws -> (session: String, block: String)? = { client in

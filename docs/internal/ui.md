@@ -35,11 +35,11 @@ Call `toast` from [`toast.ts`](../../packages/ui/src/toast.ts). The app root mou
 ## Client state and persistence
 
 - TanStack Query owns server data, Router search params own linkable state, and each feature uses one Zustand store (with maps for per-item data, or plain `createStore` when read outside React).
-- Persist only via [`persistedStore`](../../packages/ui/src/state/persisted.ts) (never raw browser storage or `sessionStorage`). Use keys shaped `visor:<feature>:<name>` and validate in `accept` so invalid or outdated shapes fall back to defaults without migrations.
+- Persist only via [`persistedStore`](../../packages/ui/src/state/persisted.ts) (never raw browser storage or `sessionStorage`, except the two narrow cases noted below). Use keys shaped `visor:<feature>:<name>` and validate in `accept` so invalid or outdated shapes fall back to defaults without migrations.
 - Use local storage for first-paint preferences and `storage: 'indexeddb'` for large or growing data.
 - Read with selectors (`useStore(store, state => state.x)`) or `subscribeTo`, calling `latest(store)` before deriving updates from stored values so cross-window writes aren't lost.
 - When renaming a storage key, carry over old values, mark the migration code, and remove it once installs migrate.
-- Pre-module head scripts read stores through `storedStateScript` (the review-baseline IndexedDB store is the sole direct-storage exception). Avoid custom listener sets or `useSyncExternalStore` wrappers.
+- Pre-module head scripts read stores through `storedStateScript`. The only direct-storage exceptions are the review-baseline IndexedDB store and `apps/app/src/web/pwa/launch-intro.ts` (a pre-module head script using `sessionStorage` to suppress replaying the launch intro on switches). Avoid custom listener sets or `useSyncExternalStore` wrappers.
 - Variable-height skeletons reuse last rendered heights via `useRememberHeights` / `useRememberedHeights` ([`remembered-heights.ts`](../../apps/app/src/web/shared/remembered-heights.ts), passed only real rows) or a feature store like `runs/run-shape.ts`, verified by [layout shift](bench.md#layout-shift).
 
 ## Keyboard navigation

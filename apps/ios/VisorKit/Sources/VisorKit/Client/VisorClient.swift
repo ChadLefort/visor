@@ -72,8 +72,8 @@ public final class VisorClient: Sendable {
   /// Their own watchdog ends one that goes quiet.
   let streams: URLSession
 
-  private static let encoder = JSONEncoder()
-  private static let decoder = JSONDecoder()
+  static let encoder = JSONEncoder()
+  static let decoder = JSONDecoder()
 
   /// Hears each answer that was a server failure, with its status and the part of Visor it was
   /// for, like `tickets`, never the path or what came back. The app sets it once at launch to
@@ -255,7 +255,7 @@ public final class VisorClient: Sendable {
     }
     let cookies = HTTPCookie.cookies(withResponseHeaderFields: fields, for: server.origin)
 
-    guard let cookie = cookies.first(where: { $0.name.hasSuffix("session_token") }) else {
+    guard let cookie = cookies.first(where: { $0.name.hasSuffix(Contract.shared.sessionCookieSuffix) }) else {
       throw VisorError(status: 401, message: "Visor didn't start a session.")
     }
 
@@ -370,42 +370,33 @@ public enum ServerTrust {
       return Verdict(disposition: .performDefaultHandling, credential: nil, note: "\(place) sent no certificate")
     }
 
-    guard let authority, let certificate = SecCertificateCreateWithData(nil, authority as CFData) else {
-      var error: CFError?
+    var customAnchor = false
 
-      // Answered outright either way: a web view handed one back to iOS may never go on or fail.
-      guard SecTrustEvaluateWithError(trust, &error) else {
-        let why = error.map { CFErrorCopyDescription($0) as String } ?? "untrusted"
-
-        return Verdict(
-          disposition: .performDefaultHandling, credential: nil, note: "\(place), \(held): untrusted, \(why)",
-          rejected: true)
-      }
-
-      return Verdict(
-        disposition: .useCredential, credential: URLCredential(trust: trust),
-        note: "\(place), \(held): trusted by iOS")
+    if let authority, let certificate = SecCertificateCreateWithData(nil, authority as CFData) {
+      // The CA joins the system's anchors rather than replacing them, so a proxy's public
+      // certificate still works.
+      SecTrustSetAnchorCertificates(trust, [certificate] as CFArray)
+      SecTrustSetAnchorCertificatesOnly(trust, false)
+      customAnchor = true
     }
-
-    // The CA joins the system's anchors rather than replacing them, so a proxy's public
-    // certificate still works.
-    SecTrustSetAnchorCertificates(trust, [certificate] as CFArray)
-    SecTrustSetAnchorCertificatesOnly(trust, false)
 
     var error: CFError?
 
-    // A certificate the CA didn't issue goes to the system, which turns it down as untrusted.
-    // Cancelling here would make it look like the owner cancelled.
+    // Answered outright either way: a web view handed one back to iOS may never go on or fail.
+    // Untrusted certificates go to the system rather than cancelling, which looks like user cancel.
     guard SecTrustEvaluateWithError(trust, &error) else {
       let why = error.map { CFErrorCopyDescription($0) as String } ?? "untrusted"
+      let outcome = customAnchor ? "left to iOS" : "untrusted"
 
       return Verdict(
-        disposition: .performDefaultHandling, credential: nil, note: "\(place), \(held): left to iOS, \(why)",
+        disposition: .performDefaultHandling, credential: nil, note: "\(place), \(held): \(outcome), \(why)",
         rejected: true)
     }
 
+    let outcome = customAnchor ? "trusted" : "trusted by iOS"
+
     return Verdict(
-      disposition: .useCredential, credential: URLCredential(trust: trust), note: "\(place), \(held): trusted")
+      disposition: .useCredential, credential: URLCredential(trust: trust), note: "\(place), \(held): \(outcome)")
   }
 }
 

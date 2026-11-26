@@ -62,18 +62,8 @@ const PhoneRow: FC<{ row: Row; name: string; onToggle: () => void }> = ({
   );
 };
 
-/**
- * Customize Home on a phone: Home's cards as a phone shows them, one per row in reading order.
- * Drag a row's handle to reorder them, which repacks the wide grid to read the same way; its
- * switch takes a card off Home or puts it back, and pressing it opens the card's settings.
- */
-export const PhoneEditor: FC<{ editor: Editor }> = ({ editor }) => {
-  const { rows, toggle } = useRows(editor);
-  const [open, setOpen] = useState<string>();
-  const opened = editor.cards.find((card) => card.id === open);
-  const addTitle = useId();
-
-  const { dragAndDropHooks } = useDragAndDrop({
+const usePhoneReorder = (editor: Editor) =>
+  useDragAndDrop({
     getItems: (keys) => [...keys].map((key) => ({ 'text/plain': String(key) })),
     // Where the card ends up once it's out of its old place; rows turned off don't move.
     onReorder: ({ keys, target }) => {
@@ -88,6 +78,49 @@ export const PhoneEditor: FC<{ editor: Editor }> = ({ editor }) => {
       editor.edits.reorder(id, after ? to + Number(from > to) : to - Number(from < to));
     },
   });
+
+type CardSettingsSheetProps = {
+  editor: Editor;
+  card?: PlacedCard;
+  onClose: () => void;
+  onRemove: (card: PlacedCard) => void;
+};
+
+const CardSettingsSheet: FC<CardSettingsSheetProps> = ({ editor, card, onClose, onRemove }) => (
+  <BottomSheet
+    title={card ? editor.name(card) : ''}
+    isOpen={card !== undefined}
+    onOpenChange={(isOpen) => {
+      if (!isOpen) onClose();
+    }}
+  >
+    {card && (
+      <div className="hb-sheet">
+        <CardSettings
+          card={card}
+          hidden={editor.hiddenBy(card)}
+          systems={editor.sources.systems}
+          changes={{
+            ...editor.changesTo(card),
+            remove: () => onRemove(card),
+          }}
+        />
+      </div>
+    )}
+  </BottomSheet>
+);
+
+/**
+ * Customize Home on a phone: Home's cards as a phone shows them, one per row in reading order.
+ * Drag a row's handle to reorder them, which repacks the wide grid to read the same way; its
+ * switch takes a card off Home or puts it back, and pressing it opens the card's settings.
+ */
+export const PhoneEditor: FC<{ editor: Editor }> = ({ editor }) => {
+  const { rows, toggle } = useRows(editor);
+  const [open, setOpen] = useState<string>();
+  const opened = editor.cards.find((card) => card.id === open);
+  const addTitle = useId();
+  const { dragAndDropHooks } = usePhoneReorder(editor);
 
   return (
     <main className="hb-phone" aria-label="Home">
@@ -126,30 +159,15 @@ export const PhoneEditor: FC<{ editor: Editor }> = ({ editor }) => {
           phone
         />
       </section>
-      <BottomSheet
-        title={opened ? editor.name(opened) : ''}
-        isOpen={opened !== undefined}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) setOpen(undefined);
+      <CardSettingsSheet
+        editor={editor}
+        card={opened}
+        onClose={() => setOpen(undefined)}
+        onRemove={(card) => {
+          setOpen(undefined);
+          toggle({ card, on: true });
         }}
-      >
-        {opened && (
-          <div className="hb-sheet">
-            <CardSettings
-              card={opened}
-              hidden={editor.hiddenBy(opened)}
-              systems={editor.sources.systems}
-              changes={{
-                ...editor.changesTo(opened),
-                remove: () => {
-                  setOpen(undefined);
-                  toggle({ card: opened, on: true });
-                },
-              }}
-            />
-          </div>
-        )}
-      </BottomSheet>
+      />
     </main>
   );
 };

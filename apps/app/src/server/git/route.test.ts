@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, it } from 'bun:test';
+import { afterEach, expect, it } from 'bun:test';
 import { dirname } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
@@ -13,13 +13,11 @@ import { createFixtureModels } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 
-import { commitIn, gitAt, IDENTITY, makeRepo, removeRepos } from './repo.fixture';
+import { commitIn, gitAt, makeRepo, removeRepos, setGitIdentity } from './repo.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
+setGitIdentity();
 
 afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
@@ -98,7 +96,7 @@ it("reads and changes a Code folder's checkout through the Git routes", async ()
   });
 
   const graph = await (
-    await request(`${GIT_ROUTES.graph.path}?${folder}&scope=all&ref=main&ref=feature`)
+    await request(`${GIT_ROUTES.graph.path}?${folder}&scope=all&focus=main&focus=feature`)
   ).json();
 
   expect(graph.rows.map((row: { subject: string }) => row.subject)).toEqual([

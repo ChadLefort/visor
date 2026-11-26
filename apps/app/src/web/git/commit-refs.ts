@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import {
+  COMMIT_RESOLVE_LIMIT,
   COMMIT_RESOLVE_PATH,
   type GitResolvedCommit,
   GitResolvedSchema,
@@ -8,7 +9,6 @@ import { post } from '@visor/ui/api';
 
 type Waiting = { resolve: (commit: GitResolvedCommit) => void; reject: (error: unknown) => void };
 
-const BATCH = 50;
 const WAIT_MS = 30;
 
 const asked = new Map<string, Map<string, Waiting[]>>();
@@ -38,8 +38,9 @@ const flush = async (conversation: string) => {
 
   const hashes = [...waiting.keys()];
 
-  const batches = Array.from({ length: Math.ceil(hashes.length / BATCH) }, (_, index) =>
-    hashes.slice(index * BATCH, (index + 1) * BATCH),
+  const batches = Array.from(
+    { length: Math.ceil(hashes.length / COMMIT_RESOLVE_LIMIT) },
+    (_, index) => hashes.slice(index * COMMIT_RESOLVE_LIMIT, (index + 1) * COMMIT_RESOLVE_LIMIT),
   );
 
   await Promise.all(batches.map((batch) => answer(conversation, batch, waiting)));

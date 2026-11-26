@@ -2,7 +2,6 @@ import SwiftUI
 import TerminalCore
 import VisorKit
 
-/// Every tab of every Rex session as a card showing its terminal, a page a session, to switch to.
 struct RexQuickSelect: View {
   @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
@@ -67,7 +66,6 @@ struct RexQuickSelect: View {
 }
 
 extension RexQuickSelect {
-  /// A row of the grid: one-pane tabs two to a row, and a tab of several panes on a row of its own.
   enum Row: Identifiable {
     case cards([(pane: RexSessions.Pane, title: String)])
     case tab(RexSessions.Window, number: Int)
@@ -108,7 +106,6 @@ extension RexQuickSelect {
   }
 }
 
-/// A tab's panes together under its name, each its own card.
 private struct RexTabGroup: View {
   let workspace: RexWorkspace
   let session: String
@@ -176,9 +173,7 @@ private struct RexCard: View {
   }
 }
 
-/// A pane's screen as it was when the grid opened, drawn small. It reads the end of the pane's output
-/// rather than streaming it, since a stream starts with the whole scrollback and the one on screen
-/// would lose the phone's size to a second stream.
+/// Reads a static screen snapshot rather than streaming so we don't steal the active pane's phone size.
 private struct RexCardScreen: View {
   @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
@@ -195,7 +190,6 @@ private struct RexCardScreen: View {
       if let terminal { TerminalThumbnail(terminal: terminal).padding(8) }
     }
     .task {
-      // The pane on screen already has its terminal here, so its card needn't wait for Visor.
       if block == workspace.block, let live = workspace.host?.session.terminal {
         terminal = live
 
@@ -217,7 +211,6 @@ private struct RexCardScreen: View {
   }
 }
 
-/// Draws the whole screen at the pane's own size, and never asks for another.
 private struct TerminalThumbnail: UIViewRepresentable {
   let terminal: Terminal
 

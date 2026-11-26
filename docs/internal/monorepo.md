@@ -10,6 +10,7 @@ Visor is a single Bun workspace with one lockfile and root-level checks. `apps/`
 - `apps/browser-extension` is the Chrome MV3 extension, importing only shared schemas and small UI controls.
 - `apps/frame` holds the `/frame/` wall-frame page for Chrome 106 WebView (budgets in `build/bundle.test.ts`) and its Kotlin app in `android/` ([README](../../apps/frame/README.md)).
 - `apps/home-assistant` holds the Home Assistant integration and Voice PE firmware with no workspace imports.
+- `apps/ios` is the native SwiftUI iPhone app (outside the Bun workspace). See [iOS app](ios-app.md).
 - `apps/site` is the Astro marketing site and Starlight docs. See [Marketing site](#marketing-site).
 - The root holds the lockfile, `bunfig.toml`, Fallow/React Doctor/Playwright configs, docs, and repo-wide `tooling/`. Per-app build tooling stays in the app (like `apps/app/src/build`).
 - Run tests from the repo root because Bun reads `bunfig.toml` from cwd (`apps/app/bunfig.toml` repeats `env = false` for app scripts).
@@ -17,17 +18,18 @@ Visor is a single Bun workspace with one lockfile and root-level checks. `apps/`
 
 ## Packages
 
-Packages export TypeScript source directly with no build step. Each has a README.
+Packages export TypeScript source directly with no build step.
 
-| Package                                                          | Contents                                                                             | May import                    |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------- |
-| [`@visor/shared`](../../packages/shared/README.md)               | Client/server types, schemas, and rules (no React)                                   | npm only                      |
-| [`@visor/brand`](../../packages/brand/README.md)                 | Sentinel, palette, wordmark, and brand asset renderers (no React)                    | shared                        |
-| [`@visor/ui`](../../packages/ui/README.md)                       | Controls, overlays, commands, keymap, Vim, themes, styles, API helpers ([UI](ui.md)) | shared, brand                 |
-| [`@visor/testing`](../../packages/testing/README.md)             | Shared test utilities (tests and test tooling only)                                  | shared, brand, ui             |
-| [`@visor/editor`](../../packages/editor/README.md)               | In-app editor and Code view                                                          | shared, brand, ui             |
-| [`@visor/design-system`](../../packages/design-system/README.md) | Tokens, brand book, guidelines, and logos (readable anywhere)                        | nothing (tooling: shared, ui) |
-| `@visor/app`                                                     | Everything else                                                                      | all of the above              |
+| Package                                                          | Contents                                                                             | May import                     |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------ |
+| [`@visor/shared`](../../packages/shared/README.md)               | Client/server types, schemas, and rules (no React)                                   | npm only                       |
+| [`@visor/antigravity`](antigravity.md)                           | Antigravity ACP agent relay, session runner, and turn tool (no React)                | shared                         |
+| [`@visor/brand`](../../packages/brand/README.md)                 | Sentinel, palette, wordmark, and brand asset renderers (no React)                    | shared, antigravity            |
+| [`@visor/ui`](../../packages/ui/README.md)                       | Controls, overlays, commands, keymap, Vim, themes, styles, API helpers ([UI](ui.md)) | shared, antigravity, brand     |
+| [`@visor/testing`](../../packages/testing/README.md)             | Shared test utilities (tests and test tooling only)                                  | shared, antigravity, brand, ui |
+| [`@visor/editor`](../../packages/editor/README.md)               | In-app editor and Code view                                                          | shared, antigravity, brand, ui |
+| [`@visor/design-system`](../../packages/design-system/README.md) | Tokens, brand book, guidelines, and logos (readable anywhere)                        | nothing (tooling: shared, ui)  |
+| `@visor/app`                                                     | Everything else                                                                      | all of the above               |
 
 - `tooling/package-boundaries.test.ts` enforces this table, blocks package imports into `apps/app/src/`, checks declared npm deps, and blocks shipping code from importing `@visor/testing`.
 - Export only cross-package entrypoints in `package.json`; use relative imports internally. `@visor/editor` exposes internal test helpers to app tests via one `testing/*` export.
@@ -59,10 +61,10 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 
 - **Activation and DSNs.** `status.ts` decides activation from local `errorReports`, blocked whenever `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` is truthy (not empty, `0`, or `false`). Release builds like `0.1.0 (abc123)` use `addresses.ts` DSNs; `VISOR_SENTRY_DSN_SERVER`, `_WEB`, and `_IOS` override them (and are the only DSNs used from source; dev/tests set none).
 - **Client status and lazy load.** `GET /api/error-reports` returns `unavailable`, `blocked` (with env var name), `off`, or `on` with that client's DSN. Page `connect-src` allows the web DSN origin when possible so toggling needs no reload.
-- **Dynamic imports only.** Load `@sentry/*` only via dynamic import inside `reporter.ts` and `web/error-reports/reporter.ts` once `on` (passing the loader to `apply` keeps Sentry out of the Mac window bundle). Never import `@sentry/*` elsewhere.
+- **Dynamic imports only.** Load `@sentry/*` only via dynamic import inside `apps/app/src/server/error-reports/runtime.ts` (passed into `reporter.ts`) and `web/error-reports/reporter.ts` once `on` (passing the loader to `apply` keeps Sentry out of the Mac window bundle). Never import `@sentry/*` elsewhere.
 - **Scrubbing.** Reporting sends errors (and backend run spans) with no profiling, sessions, breadcrumbs, default integrations, or web tracing. `beforeSend` runs `scrubReport`, dropping request/user/machine/transaction/breadcrumbs, scrubbing quoted text, links, paths, filenames, and secrets to 200 chars (`MESSAGE_RULES`), and keeping script paths only on web frames.
 - **Shared rules and singleton.** iOS shares `MESSAGE_RULES` via `contract.json` (`error-report-scrub.fixtures.json`). One reporter lives on `globalThis` across daemon and server bundles; `createErrorReports` reads env once at startup.
-- **No IP inference.** Clients send `infer_ip: never` so Sentry never geolocates IPs before scrubbing. JS clients pass `REPORT_DATA_COLLECTION`, backend `transport.ts` injects `infer_ip` (plus `infer_user_agent` on spans), and iOS sets `sendDefaultPii = false` (tested in `transport.test.ts` and `no-ip-inference.test.ts`).
+- **No IP inference.** Clients send `infer_ip: never` so Sentry never geolocates IPs before scrubbing. JS clients pass `REPORT_DATA_COLLECTION`, backend `transport.ts` injects `infer_ip` (plus `infer_user_agent` on spans), and iOS sets `sendDefaultPii = false` (tested in `transport.test.ts` and `apply.test.ts`).
 - **Backend run stats.** `run-stats.ts` (`createRunStatsExtension`, wired in `runtime/extensions.ts` with `ownToolNames`) emits Sentry spans directly. Visor tools report by name; MCP tools report as `mcp` so private names never leak.
 - **Span hooks and filtering.** Hooks record model/provider from `afterResponse` (reached by every provider), tools via `beforeTool`/`afterTool`, and run boundaries via `observeRunEnds` on `pi.live` (`aborted`/`reset` aren't failures; `runFailure` binds to its first input). `tracing.ts` samples only `gen_ai` ops and `scrubSpan` keeps only span name plus 5 `gen_ai` attributes (operation, agent, model, system, tool name), never prompts, replies, args, results, or tokens. `harness.ts` `onReport` tags logs with `model` and `provider`.
 - **Source maps and dSYMs.** Release builds upload via a signed-in local `sentry` CLI (`sentry auth status`), logging and continuing if unavailable (no tokens in repo/env; dev/test skip):

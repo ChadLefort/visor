@@ -100,7 +100,6 @@ struct RexTitle: View {
     .sensoryFeedback(.selection, trigger: workspace.block)
   }
 
-  /// The pane's own title, else its tab's.
   private var heading: String {
     guard let spot = workspace.current else { return "Rex" }
 
@@ -116,7 +115,6 @@ struct RexTiles: View {
     let title: String
     let symbol: String
     var destructive = false
-    /// A popup opens at once, so its tile doesn't show it working.
     var popup = false
 
     var id: String { action.keyName }
@@ -133,7 +131,11 @@ struct RexTiles: View {
 
   var body: some View {
     PanelGrid(items: tiles) { tile($0) }
-    NumberRow(label: { "Tab \($0)" }, press: { workspace.run(.goToTab($0)) })
+    if let spot = workspace.current, spot.session.windows.count > 1 {
+      RexTabRow(windows: Array(spot.session.windows.prefix(9)), current: spot.tabNumber) {
+        workspace.run(.goToTab($0))
+      }
+    }
   }
 
   private func tile(_ tile: Tile) -> some View {
@@ -165,11 +167,56 @@ struct RexTiles: View {
   }
 
   private static func popupSymbol(_ name: String) -> String {
-    switch name {
-    case "lazygit": "arrow.triangle.branch"
-    case "yazi": "folder"
-    case "usage": "chart.bar"
-    default: "macwindow"
+    if let symbol = RexProgramMark.symbol(for: name) { return symbol }
+
+    return name == "usage" ? "chart.bar" : "macwindow"
+  }
+}
+
+private struct RexTabRow: View {
+  let windows: [RexSessions.Window]
+  let current: Int?
+  let go: (Int) -> Void
+
+  private enum Detail { case named, marked, numbered }
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      row(.named)
+      row(.marked)
+      row(.numbered)
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func row(_ detail: Detail) -> some View {
+    HStack(spacing: 6) {
+      ForEach(Array(windows.enumerated()), id: \.element.id) { index, window in
+        let number = index + 1
+        let shown = window.panes.first { $0.id == window.shown }
+
+        Button {
+          go(number)
+        } label: {
+          HStack(spacing: 6) {
+            if detail != .numbered { RexProgramMark(program: shown?.program, size: 14) }
+
+            Text(detail == .named ? window.name(number) : "\(number)")
+              .font(detail == .named ? .subheadline.weight(.medium) : .mono(15, weight: .medium))
+              .lineLimit(1)
+              .fixedSize()
+          }
+          .foregroundStyle(number == current ? Palette.accent : Palette.text)
+          .padding(.horizontal, 12)
+          .frame(minWidth: 40, minHeight: 36)
+          .keyCap(.rect(cornerRadius: 9), on: number == current)
+          .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Tab \(number), \(window.name(number))")
+        .accessibilityAddTraits(number == current ? .isSelected : [])
+      }
+    }
+    .fixedSize(horizontal: true, vertical: false)
   }
 }

@@ -16,7 +16,7 @@ import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { type LiveTool, type Message, type PendingMessage, type Ticket } from '@visor/shared/types';
 import type { WorkflowOf } from '@visor/shared/workflow-config';
 
-import { readPending, turnTools } from '@/server/antigravity/messages';
+import { readTurnPending, turnTools } from '@/server/antigravity/messages';
 import { HandOffsDoc, visibleHandOffs } from '@/server/chats/hand-offs';
 import { SHELL_ENTRY, ShellCommandDoc } from '@/server/conversation-shell/documents';
 import { readTicket } from '@/server/conversations/tickets';
@@ -94,18 +94,16 @@ export const readTranscript = async (
   const running = live.tools?.filter((tool) => tool.status !== 'done') ?? [];
   // Antigravity's turn is the reply: its text streams in as one, and its steps are its tools.
   const turn = running.find((tool) => tool.name === TOOL_NAMES.antigravity);
-  const pending = readPending(running);
+  const pending = turn ? readTurnPending(turn.details) : undefined;
 
   return {
     ...latest,
     partial: turn ? (turn.output ?? '') : liveText(live),
-    tools: [
-      ...running.flatMap((tool) =>
-        tool === turn
-          ? turnTools(tool.details, tool.callId)
-          : [{ id: tool.callId, name: tool.name, arguments: '', output: tool.output ?? '' }],
-      ),
-    ],
+    tools: running.flatMap((tool) =>
+      tool === turn
+        ? turnTools(tool.details, tool.callId)
+        : [{ id: tool.callId, name: tool.name, arguments: '', output: tool.output ?? '' }],
+    ),
     ...(pending ? { permission: pending } : {}),
   };
 };

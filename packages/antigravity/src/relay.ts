@@ -41,11 +41,6 @@ const fingerprint = (texts: string[]) =>
 
 type SentTurn = { owner: string; reply?: string };
 
-/**
- * The messages that reached Antigravity's session, with what answered each: the calls to the turn
- * whose result says the prompt was sent. Visor's own context entries, turns another model
- * answered, and calls stopped before the prompt never reached it.
- */
 const sentTurns = (messages: readonly Message[]) =>
   messages.flatMap((message, index): SentTurn[] => {
     if (message.role !== 'assistant') return [];
@@ -147,11 +142,7 @@ const callTurn = (model: Model<'antigravity-acp'>, args: TurnArguments) => {
   return stream;
 };
 
-/**
- * Antigravity is the agent, so a request from Pi isn't a prompt to send. The owner's new message
- * becomes a call to the turn tool, whose run is what talks to Antigravity, and the call's result
- * comes back as the reply. Pi's system prompt, tools and earlier turns never reach Google.
- */
+// Antigravity acts as the agent itself, so relay the user's message through the turn tool rather than sending Pi's prompt.
 export const relayRequest =
   (modelId: (model: Model<'antigravity-acp'>, options?: SimpleStreamOptions) => string) =>
   (

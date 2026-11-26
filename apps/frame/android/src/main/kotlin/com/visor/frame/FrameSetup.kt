@@ -25,7 +25,7 @@ class FrameSetup private constructor(
   fun pairUrl(): String = pageUrl(origin) + "#pair=" + URLEncoder.encode(code, "UTF-8").replace("+", "%20")
 
   companion object {
-    const val PAGE_PATH = "/frame/"
+    const val PAGE_PATH = FrameWire.PAGE_PATH
     private const val MAX_CODE_CHARS = 4096
     private const val MAX_URL_CHARS = 200
     private val FIELDS = setOf("v", "url", "fingerprint", "code")

@@ -92,13 +92,7 @@ struct ListSwitch<Content: View>: View {
 }
 
 extension View {
-  /// A bar pinned to a scrolling screen's edge, on a screen with an inline title (a large-title list
-  /// uses `ListSwitch`), like a switch between what it lists or a row of
-  /// actions: what scrolls under it fades behind the system's scroll-edge blur, as under the
-  /// navigation bar, so nothing shows through its controls or runs into them.
-  /// A control like a segmented switch sits plainly on the bar, as the system draws it, inset from
-  /// the screen's edges, with no glass of its own to stack on the blur; a bar that lays itself out
-  /// passes `inset: false`.
+  /// For screens with an inline title (large-title lists use `ListSwitch` so the title doesn't collide).
   func pinnedBar<Bar: View>(_ edge: VerticalEdge, inset: Bool = true, @ViewBuilder _ bar: () -> Bar) -> some View {
     let content = bar()
 

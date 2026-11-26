@@ -2,7 +2,6 @@ import { type ErrorReportsStatus, REPORTING_OFF_VARIABLES } from '@visor/shared/
 
 import { sentryAddresses } from './addresses';
 
-// The convention for these variables: set to anything but empty, 0 or false.
 const isSet = (value: string | undefined) =>
   value !== undefined && !['', '0', 'false'].includes(value.trim().toLowerCase());
 
@@ -10,16 +9,10 @@ const blockedBy = (env: NodeJS.ProcessEnv) =>
   REPORTING_OFF_VARIABLES.find((name) => isSet(env[name]));
 
 type Build = {
-  /** What the backend runs, like `0.1.0 (abc123def)`. */
   name: string;
-  /** Whether it's a release build, which carries Visor's own Sentry addresses. */
   release: boolean;
 };
 
-/**
- * Whether reports are sent: the one place that decides, from the environment it's given. `status`
- * is what clients are told, and `server` is the address only this backend reports to.
- */
 export const errorReportsState = (
   enabled: boolean | undefined,
   build: Build,
@@ -47,10 +40,7 @@ export const errorReportsState = (
   };
 };
 
-/**
- * The one origin the web's reports go to, which a page's connect-src names whenever reports could
- * be turned on, so turning them on needs no page reload.
- */
+// Included in CSP connect-src whenever reports can be toggled on so enabling needs no reload.
 export const sentryOrigin = (release: boolean, env: NodeJS.ProcessEnv) => {
   const { web } = sentryAddresses(env, release);
 

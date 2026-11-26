@@ -136,9 +136,14 @@ for (const [name, width, height] of [
     await open(page, openFixture, DEFAULT_APPEARANCE.theme);
 
     await scrollKeys(page, 1200);
-    await page.waitForTimeout(100);
 
-    const { bar, headingBox } = await expectFlush(page);
+    let flushed!: Awaited<ReturnType<typeof expectFlush>>;
+
+    await expect(async () => {
+      flushed = await expectFlush(page);
+    }).toPass();
+
+    const { bar, headingBox } = flushed;
 
     // Scrolled past a row, Shift+Tab back to it lands it under the pinned heading, not behind it.
     const next = page.locator('.keybind-row').nth(31).locator('button').first();

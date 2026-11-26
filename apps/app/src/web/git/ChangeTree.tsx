@@ -75,12 +75,12 @@ type ChangeTreeProps = {
   status: Pick<GitStatus, 'staged' | 'unstaged'>;
   run?: (action: GitAction) => unknown;
   onOpen: (path: string, side: GitSide) => void;
-  compared?: string;
+  compared?: boolean;
 };
 
 // The tree keeps its own model, so ChangesTab remounts it by key when the files change.
-export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen, compared }) => {
-  const files = entries(status, Boolean(compared));
+export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen, compared = false }) => {
+  const files = entries(status, compared);
   const openMenu = useContextMenu();
 
   const { model } = useFileTree({
@@ -108,7 +108,7 @@ export const ChangeTree: FC<ChangeTreeProps> = ({ status, run, onOpen, compared 
               target: context.anchorElement,
               preventDefault: () => {},
             },
-            changeMenu(placeOf(item.path, files, Boolean(compared)), onOpen, run),
+            changeMenu(placeOf(item.path, files, compared), onOpen, run),
           );
         },
       },

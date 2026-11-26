@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 
 import { getLogger } from '@logtape/logtape';
 import {
+  activeDismissals,
   type NeedDismissal,
   type NeedDismissalInput,
   NeedDismissalInputSchema,
@@ -15,39 +16,26 @@ import { answerOffer, isNewerRecord, RECORD_BATCH, recordStamp } from '@/server/
 
 const logger = getLogger(['visor', 'notices', 'dismissals']);
 
-/** A dismissal restored or found to hide nothing, so an older copy elsewhere can't bring it back. */
 export type GoneDismissal = { at: string; until?: string };
 
-/** Needs you dismissals as an instance keeps them: those in force, and those taken back, by id. */
 export type DismissalState = { needs?: NeedDismissal[]; gone?: Record<string, GoneDismissal> };
 
-/** Where this instance keeps its dismissals. `update` changes them in one write. */
 export type DismissalStore = {
   read: () => Promise<DismissalState>;
   update: <T>(change: (state: DismissalState) => T) => Promise<T>;
 };
 
-/** The other linked instances, as dismissals reach them. */
 export type DismissalPeers = {
-  /** This instance's address while it's linked. */
   self: () => string | undefined;
-  /** The other linked instances' addresses, none while this one isn't linked. */
   members: () => string[];
-  /** Sends another linked instance a trade and gives its answer. */
   send: (url: string, trade: DismissalTrade) => Promise<unknown>;
-  /** Whether a call comes from a linked instance, by its link key. */
   linked: (headers: Headers) => boolean;
 };
 
-// Clients prune what's gone as they write; this bounds what they can't tell is gone, like a muted
-// event series. Past it the oldest are taken back, as Restore would, so every instance agrees.
 const MAX_DISMISSALS = 500;
-
-// How long a dismissal taken back is remembered. An instance away for longer could bring an older
-// copy back.
 const GONE_KEEP_MS = 90 * 24 * 60 * 60_000;
+const REFUSED_LIMIT = 1000;
 
-// The same on every instance, and short whatever the key.
 const dismissalId = (key: string) => createHash('sha256').update(key).digest('hex').slice(0, 32);
 
 const lapsed = (until: string | undefined, now: number) =>
@@ -69,18 +57,13 @@ const goneRecord = (id: string, { at, until }: GoneDismissal): SyncRecord => ({
   ...(until ? { value: { until } } : {}),
 });
 
-/**
- * What an instance trades: each dismissal in force and each taken back, without those that lapsed
- * or were taken back too long ago, which every instance drops alike.
- */
 const dismissalRecords = (state: DismissalState, now: number): SyncRecord[] => [
-  ...(state.needs ?? []).filter(({ until }) => !lapsed(until, now)).map(liveRecord),
+  ...activeDismissals(state.needs, now).map(liveRecord),
   ...Object.entries(state.gone ?? {})
     .filter(([, gone]) => !forgotten(gone, now))
     .map(([id, gone]) => goneRecord(id, gone)),
 ];
 
-/** What an instance holds, in one short string, so two can tell whether they differ. */
 const dismissalDigest = (records: SyncRecord[]) =>
   createHash('sha256')
     .update(
@@ -114,9 +97,6 @@ const readable = (
   return live && dismissalId(live.key) === record.id ? { live, until: live.until } : undefined;
 };
 
-/**
- * Keeps each record that's newer than this instance's copy, and gives those it can't read. A lapsed one, or one taken back too long ago, is never kept, as no instance trades it.
- */
 const mergeDismissals = (state: DismissalState, records: SyncRecord[], now: number) => {
   const refused: SyncRecord[] = [];
 
@@ -146,7 +126,7 @@ const mergeDismissals = (state: DismissalState, records: SyncRecord[], now: numb
   return refused;
 };
 
-// After the version it replaces, even when that one's clock ran ahead, so the change wins.
+// Advance past the replaced version even when a peer's clock ran ahead so local edits win.
 const changedAt = (state: DismissalState, id: string, now: number) =>
   Math.max(now, (current(state, id)?.at ?? -Infinity) + 1);
 
@@ -168,7 +148,7 @@ const takeBack = (state: DismissalState, key: string, now: number): SyncRecord[]
 };
 
 const tidy = (state: DismissalState, now: number) => {
-  state.needs = (state.needs ?? []).filter(({ until }) => !lapsed(until, now));
+  state.needs = activeDismissals(state.needs, now);
 
   state.gone = Object.fromEntries(
     Object.entries(state.gone ?? {}).filter(([, gone]) => !forgotten(gone, now)),
@@ -182,11 +162,6 @@ const tidy = (state: DismissalState, now: number) => {
   return evicted;
 };
 
-/**
- * The records a change makes: each added dismissal, made after any copy of it, and each restored or
- * pruned one taken back. `self` names the instance whose row an added dismissal hid when the
- * client didn't, so only it judges whether that row's item is gone.
- */
 const changeRecords = (
   state: DismissalState,
   { add = [], remove = [] }: NeedDismissalsRequest,
@@ -215,10 +190,6 @@ const RecordSchema = z.object({
 
 const ManifestSchema = z.record(z.string().max(100), z.string().max(100));
 
-/**
- * What one instance sends another: what it has, by each record's version, the versions it couldn't
- * read before, and the records it gives, whether asked for or just made.
- */
 const DismissalTradeSchema = z.object({
   offer: ManifestSchema.optional(),
   refused: ManifestSchema.optional(),
@@ -227,7 +198,6 @@ const DismissalTradeSchema = z.object({
 
 export type DismissalTrade = z.infer<typeof DismissalTradeSchema>;
 
-/** The answer: what the asking one lacks or holds older, and what it should give. */
 const DismissalAnswerSchema = z.object({
   records: z.array(RecordSchema).max(RECORD_BATCH),
   want: z.array(z.string().max(100)).max(RECORD_BATCH),
@@ -238,16 +208,12 @@ const NowFieldsSchema = z.object({ dismissals: z.string().max(64) });
 const manifest = (records: SyncRecord[]) =>
   Object.fromEntries(records.map((record) => [record.id, recordStamp(record)]));
 
-/** What trading reads and writes here. */
 type Local = {
   records: () => Promise<SyncRecord[]>;
-  /** Keeps what another instance sent, and gives the records keeping it made. */
   keep: (records: SyncRecord[]) => Promise<SyncRecord[]>;
-  /** Versions this instance couldn't read, so it doesn't ask for them again. */
   refused: Map<string, string>;
 };
 
-/** Sends changes to the other linked instances, and trades with one when they differ. */
 const createTrading = (peers: DismissalPeers, local: Local) => {
   const trading = new Set<string>();
 
@@ -282,7 +248,6 @@ const createTrading = (peers: DismissalPeers, local: Local) => {
 
   return {
     spread,
-    /** Trades with another linked instance when its answer to what it has on now shows they differ. */
     heard: async (url: string, answer: unknown) => {
       const digest = NowFieldsSchema.safeParse(answer).data?.dismissals;
 
@@ -301,11 +266,6 @@ const createTrading = (peers: DismissalPeers, local: Local) => {
   };
 };
 
-/**
- * This instance's dismissals and how they reach the other linked instances. A change goes to each
- * at once; one that's away catches up the next time either asks what the other has on now and
- * their digests differ.
- */
 export const createDismissalSync = (
   store: DismissalStore,
   peers: DismissalPeers,
@@ -313,8 +273,7 @@ export const createDismissalSync = (
 ) => {
   const refused = new Map<string, string>();
 
-  // Dismissals made before this instance was linked name no instance, so they take its address
-  // before another instance sees them.
+  // Stamp pre-link dismissals with this instance's address before sharing them with peers.
   const claim = async () => {
     const self = peers.self();
 
@@ -335,8 +294,16 @@ export const createDismissalSync = (
     store.update((state) => {
       const now = clock();
 
-      for (const record of mergeDismissals(state, given, now))
+      for (const record of mergeDismissals(state, given, now)) {
+        refused.delete(record.id);
         refused.set(record.id, recordStamp(record));
+      }
+
+      for (const id of refused.keys()) {
+        if (refused.size <= REFUSED_LIMIT) break;
+
+        refused.delete(id);
+      }
 
       return tidy(state, now);
     });
@@ -344,14 +311,12 @@ export const createDismissalSync = (
   const { spread, heard } = createTrading(peers, { records, keep, refused });
 
   const read = async () =>
-    ((await store.read()).needs ?? [])
-      .filter(({ until }) => !lapsed(until, clock()))
-      .toSorted((a, b) => b.at.localeCompare(a.at));
+    activeDismissals((await store.read()).needs, clock()).toSorted((a, b) =>
+      b.at.localeCompare(a.at),
+    );
 
   return {
-    /** The dismissals in force here, newest first. */
     read,
-    /** Adds and removes dismissals here and on every linked instance, and gives those in force here. */
     change: async (request: NeedDismissalsRequest) => {
       spread(
         await store.update((state) => {
@@ -366,10 +331,8 @@ export const createDismissalSync = (
 
       return read();
     },
-    /** What this instance's answer to what it has on now carries, for `heard` on another. */
     nowFields: async () => ({ dismissals: dismissalDigest(await records()) }),
     heard,
-    /** Another linked instance's trade, answered; undefined for an unknown caller. */
     receive: async (headers: Headers, input: unknown) => {
       if (!peers.linked(headers)) return undefined;
 

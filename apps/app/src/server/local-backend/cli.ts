@@ -176,33 +176,34 @@ const shareFromCli = async (
   }
 };
 
-export const runBackendCli = async (args: string[], dependencies: CliDependencies = {}) => {
-  const log = dependencies.log ?? console.log;
-  const parsed = parseBackendArguments(args);
-
-  if (parsed.help) {
-    log(backendHelp);
-
-    return;
+const handleMissingBackend = (
+  command: ParsedBackendCommand['command'],
+  log: (message: string) => void,
+) => {
+  if (command === 'share') {
+    throw new BackendCliError('Start the private backend before enabling sharing.');
   }
 
-  const root = parsed.root ?? sharedProfilePaths().root;
-  const resourcesPath = parsed.resourcesPath ?? defaultBackendResources();
-  const client = await openBackendClient(parsed, root, resourcesPath, dependencies);
+  if (['appearance', 'instances', 'usage'].includes(command))
+    throw new BackendCliError('Visor backend is not running.');
 
-  if (!client) {
-    if (parsed.command === 'share') {
-      throw new BackendCliError('Start the private backend before enabling sharing.');
-    }
+  log('Visor backend is not running.');
+};
 
-    if (['appearance', 'instances', 'usage'].includes(parsed.command))
-      throw new BackendCliError('Visor backend is not running.');
+const readInstancesReport = (client: BackendClient) =>
+  client.instances().catch((error: unknown) => {
+    throw new BackendCliError(
+      `The instances check failed. ${error instanceof Error ? error.message : ''} A backend started before this version doesn't have it: restart the backend.`,
+    );
+  });
 
-    log('Visor backend is not running.');
-
-    return;
-  }
-
+const executeBackendCommand = async (
+  client: BackendClient,
+  parsed: ParsedBackendCommand,
+  root: string,
+  dependencies: CliDependencies,
+  log: (message: string) => void,
+) => {
   // One line of JSON, which the visor CLI reads to wear the owner's theme.
   if (parsed.command === 'appearance') {
     log(
@@ -224,13 +225,7 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
   }
 
   if (parsed.command === 'instances') {
-    const report = await client.instances().catch((error: unknown) => {
-      throw new BackendCliError(
-        `The instances check failed. ${error instanceof Error ? error.message : ''} A backend started before this version doesn't have it: restart the backend.`,
-      );
-    });
-
-    log(formatInstancesReport(report));
+    log(formatInstancesReport(await readInstancesReport(client)));
 
     return;
   }
@@ -259,6 +254,29 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
   if (parsed.command === 'status') {
     log(sharingLine(await client.sharingStatus()));
   }
+};
+
+export const runBackendCli = async (args: string[], dependencies: CliDependencies = {}) => {
+  const log = dependencies.log ?? console.log;
+  const parsed = parseBackendArguments(args);
+
+  if (parsed.help) {
+    log(backendHelp);
+
+    return;
+  }
+
+  const root = parsed.root ?? sharedProfilePaths().root;
+  const resourcesPath = parsed.resourcesPath ?? defaultBackendResources();
+  const client = await openBackendClient(parsed, root, resourcesPath, dependencies);
+
+  if (!client) {
+    handleMissingBackend(parsed.command, log);
+
+    return;
+  }
+
+  await executeBackendCommand(client, parsed, root, dependencies, log);
 };
 
 /** Runs one backend command for a person and sets the exit code. */

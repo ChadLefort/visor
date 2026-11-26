@@ -65,6 +65,10 @@ import { buildToday, frameChat, frameNeeds, linkedChatOf, unlistedTodoLinks } fr
 
 const logger = getLogger(['visor', 'frame']);
 
+const logSettingsReadFailure = (error: unknown) => {
+  logger.warning('Initial frame settings could not be read: {error}', { error });
+};
+
 /** Home Assistant's pinned entities for the frame, kept live (home-assistant/frame/home.ts). */
 export type FrameHomeSource = {
   snapshot: () => FrameHome;
@@ -730,17 +734,9 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
   };
 };
 
-/**
- * The frame: its pairings, the owner's settings for it, its one shared stream and what it may do.
- * Home Assistant, Immich and Beszel come from their own features; without them the frame shows none.
- */
-export const createFrame = (dependencies: FrameDependencies) => {
-  const now = dependencies.now ?? Date.now;
+const createFrameParts = (dependencies: FrameDependencies, now: () => number): Parts => {
   const settings = createFrameSettings(dependencies.secrets('frame-settings'));
-  const pairings = createFramePairings(dependencies.secrets('frame'), now);
-
   const home = dependencies.home?.(settings.pinned, settings.areaIcons, settings.cameras);
-
   const voice = dependencies.voice?.();
   const forecast = dependencies.forecast?.();
   const history = dependencies.history?.(settings.pinned);
@@ -749,25 +745,30 @@ export const createFrame = (dependencies: FrameDependencies) => {
     cameraCards((await settings.read()).layout),
   );
 
-  const answers = createAnswerCache(dependencies.messages);
-  const photos = createPhotoReader(dependencies.photos, now);
+  // Preload settings so synchronous readers (pinned, areaIcons, cameras) have values ready.
+  void settings.read().catch(logSettingsReadFailure);
 
-  const parts: Parts = {
+  return {
     dependencies,
     settings,
-    photos,
+    photos: createPhotoReader(dependencies.photos, now),
     home,
     voice,
     forecast,
     history,
     cameraEvents,
-    answers,
+    answers: createAnswerCache(dependencies.messages),
     linked: createLinkedReader(dependencies.linked),
     now,
   };
+};
 
-  const hub = createFrameHub(createSources(parts), { now });
-
+const createDeviceServices = (
+  dependencies: FrameDependencies,
+  settings: FrameSettingsStore,
+  pairings: ReturnType<typeof createFramePairings>,
+  now: () => number,
+) => {
   const cameras = createFrameCameras({
     ...(dependencies.camera ? { source: dependencies.camera } : {}),
     allowed: (entity) => settings.cameras().includes(entity),
@@ -785,15 +786,31 @@ export const createFrame = (dependencies: FrameDependencies) => {
   pairings.onRevoke(presence.forget);
   pairings.onRevoke(appUpdates.updates.forget);
 
-  // `pinned`, `areaIcons` and `cameras` read the cached settings synchronously, so they're loaded
-  // before anything asks; until they are, no camera is on the frame.
-  void settings.read().catch(() => {});
+  return { cameras, presence, appUpdates };
+};
+
+/**
+ * The frame: its pairings, the owner's settings for it, its one shared stream and what it may do.
+ * Home Assistant, Immich and Beszel come from their own features; without them the frame shows none.
+ */
+export const createFrame = (dependencies: FrameDependencies) => {
+  const now = dependencies.now ?? Date.now;
+  const parts = createFrameParts(dependencies, now);
+  const pairings = createFramePairings(dependencies.secrets('frame'), now);
+  const hub = createFrameHub(createSources(parts), { now });
+
+  const { cameras, presence, appUpdates } = createDeviceServices(
+    dependencies,
+    parts.settings,
+    pairings,
+    now,
+  );
 
   const actions = createFrameActions({
     operations: dependencies.operations,
     dashboard: dependencies.dashboard,
     needs: (dashboard, offered) => frameNeeds(dashboard, clockOf(parts), offered),
-    answers,
+    answers: parts.answers,
     now,
     timeZone: dependencies.timeZone,
   });
@@ -806,29 +823,30 @@ export const createFrame = (dependencies: FrameDependencies) => {
     hub,
     cameras,
     /** Hears each doorbell press of a camera card that rings, from now on. */
-    rings: (listener: (ring: FrameRing) => void) => cameraEvents?.onRing(listener) ?? (() => {}),
-    ...cameraActions(settings, cameraEvents, dependencies, now),
+    rings: (listener: (ring: FrameRing) => void) =>
+      parts.cameraEvents?.onRing(listener) ?? (() => {}),
+    ...cameraActions(parts.settings, parts.cameraEvents, dependencies, now),
     todo: (id: string, done: boolean) => afterAction(actions.todo(id, done)),
     need: (id: string, action: string) => afterAction(actions.need(id, action)),
     /** A frame's quick controls set the brightness every frame follows, as Settings, Frame does. */
     brightness: async (brightness: FrameBrightness) => {
-      await settings.save({ brightness });
+      await parts.settings.save({ brightness });
     },
     ...chatActions(dependencies, now),
-    ...homeActions(home),
-    ...photoActions(dependencies.photos, settings, photos),
+    ...homeActions(parts.home),
+    ...photoActions(dependencies.photos, parts.settings, parts.photos),
     owner: ownerActions(parts, pairings, presence, appUpdates),
     appUpdates,
     /** The certificate authorities a frame fetches to trust beside its pinned certificate. */
     authorities: () => frameAuthorities(dependencies),
     close: () => {
       hub.close();
-      home?.close?.();
-      voice?.close?.();
-      forecast?.close?.();
-      history?.close?.();
+      parts.home?.close?.();
+      parts.voice?.close?.();
+      parts.forecast?.close?.();
+      parts.history?.close?.();
       cameras.closeAll();
-      cameraEvents?.close();
+      parts.cameraEvents?.close();
     },
   };
 };

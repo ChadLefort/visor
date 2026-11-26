@@ -9,27 +9,27 @@ import { EvidenceSkeleton } from '@/web/conversation/ConversationSkeleton';
 import { hasCheckout } from '@/web/git/checkout';
 import { EvidencePanel } from '@/web/views/preload';
 
-import { RUN_PANEL_TABS, RunPanelContext, runPanelTab } from './run-panel';
+import { RUN_PANEL_TABS, RunPanelContext } from './run-panel';
 import './assets/run-panel.css';
 
 const ChatGit = lazy(() =>
   import('@/web/git/ChatGit').then((module) => ({ default: module.ChatGit })),
 );
 
-const show = (tab: string | number) => {
-  const next = RUN_PANEL_TABS.find((each) => each === tab);
-
-  if (next) runPanelTab.setState({ tab: next });
-};
-
 type RunPanelProps = { ticket: Ticket; snapshot?: ConversationSnapshot; dashboard?: Dashboard };
 
 export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => {
-  const { tab } = use(RunPanelContext);
+  const { tab, show } = use(RunPanelContext);
   const coding = hasRepository(ticket);
 
+  const select = (next: string | number) => {
+    const matched = RUN_PANEL_TABS.find((each) => each === next);
+
+    if (matched) show(matched);
+  };
+
   return (
-    <Tabs className="run-panel" selectedKey={coding ? tab : 'details'} onSelectionChange={show}>
+    <Tabs className="run-panel" selectedKey={tab} onSelectionChange={select}>
       <TabList aria-label="Conversation panel" className="panel-tabs" {...{ [VIM.pane]: true }}>
         <Tab id="details">Details</Tab>
         {coding && <Tab id="changes">Changes</Tab>}

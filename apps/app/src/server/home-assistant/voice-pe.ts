@@ -346,6 +346,48 @@ const planTargets = async (
   return [...firmware, ...lights];
 };
 
+const syncTargets = async (
+  options: VoicePeSyncOptions,
+  ledger: ReturnType<typeof createLedger>,
+  watch: ReturnType<typeof createRingWatch>,
+) => {
+  const wanted = await readWanted(options);
+
+  if (!wanted) return false;
+
+  for (const target of await planTargets(options, ledger, watch, wanted)) {
+    if (!ledger.due(target.id)) continue;
+
+    if (await send(options.client, target.calls())) ledger.done(target.id, target.key);
+    else ledger.failed(target.id);
+  }
+
+  return true;
+};
+
+const shouldSyncAfterChange = (
+  { entities, registries }: LiveChange,
+  watch: ReturnType<typeof createRingWatch>,
+  ledger: ReturnType<typeof createLedger>,
+) => {
+  const moved = registries || entities.size === 0 ? [] : watch.moved(entities);
+
+  // A Voice PE that restarted may have lost its color.
+  for (const id of moved) ledger.forget(id);
+
+  return registries || entities.size === 0 || moved.length > 0;
+};
+
+const readRingEnabled = (options: VoicePeSyncOptions, fallback: boolean) =>
+  options.ring().then(
+    (ring) => ring.enabled,
+    (error: unknown) => {
+      logger.warning('Voice PE ring choices could not be read: {error}', { error });
+
+      return fallback;
+    },
+  );
+
 /**
  * Keeps every Voice PE ring in the theme's colors while the owner has it on: when Home Assistant
  * connects, a ring appears or comes back, the theme changes, or the owner changes the choices. A
@@ -360,16 +402,7 @@ export const createVoicePeSync = (options: VoicePeSyncOptions) => {
   let closed = false;
 
   const sync = async () => {
-    const wanted = await readWanted(options);
-
-    if (!wanted) return;
-
-    for (const target of await planTargets(options, ledger, watch, wanted)) {
-      if (!ledger.due(target.id)) continue;
-
-      if (await send(options.client, target.calls())) ledger.done(target.id, target.key);
-      else ledger.failed(target.id);
-    }
+    if (!(await syncTargets(options, ledger, watch))) return;
 
     cancelRetry();
 
@@ -379,17 +412,6 @@ export const createVoicePeSync = (options: VoicePeSyncOptions) => {
   };
 
   const runner = createRunner(sync, options, () => !closed && release !== undefined);
-
-  const changed = ({ entities, registries }: LiveChange) => {
-    if (!release) return;
-
-    const moved = registries || entities.size === 0 ? [] : watch.moved(entities);
-
-    // A Voice PE that restarted may have lost its color.
-    for (const id of moved) ledger.forget(id);
-
-    if (registries || entities.size === 0 || moved.length) runner.schedule();
-  };
 
   // Holds or lets go of Home Assistant's connection as the ring is switched, unless closed meanwhile.
   const apply = (enabled: boolean) => {
@@ -408,22 +430,15 @@ export const createVoicePeSync = (options: VoicePeSyncOptions) => {
     runner.schedule();
   };
 
-  const detach = options.live.onChange(changed);
+  const detach = options.live.onChange((change) => {
+    if (release && shouldSyncAfterChange(change, watch, ledger)) runner.schedule();
+  });
+
   const unwatch = options.watchTheme(runner.schedule);
 
   return {
     /** Reads the owner's choices again: holds Home Assistant's connection while it's on. */
-    refresh: async () =>
-      apply(
-        await options.ring().then(
-          (ring) => ring.enabled,
-          (error: unknown) => {
-            logger.warning('Voice PE ring choices could not be read: {error}', { error });
-
-            return release !== undefined;
-          },
-        ),
-      ),
+    refresh: async () => apply(await readRingEnabled(options, release !== undefined)),
     close: () => {
       closed = true;
       runner.stop();

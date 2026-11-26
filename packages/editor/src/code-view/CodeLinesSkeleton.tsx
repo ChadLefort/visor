@@ -7,8 +7,6 @@ import './assets/diff.css';
 // CodeMirror's line, in pixels.
 const CODE_LINE = 23;
 
-// Code by indent and length in characters, 0 for a blank line: imports, a type, and functions
-// with nested blocks, so the page reads as a source file.
 const CODE: readonly (readonly [number, number])[] = [
   [0, 38],
   [0, 44],
@@ -42,10 +40,6 @@ const CODE: readonly (readonly [number, number])[] = [
   [0, 0],
 ];
 
-/**
- * Lines of code with numbers in the code view's face: `lines` of them, or as many as fill the
- * window.
- */
 export const CodeLinesSkeleton: FC<{ lines?: number }> = ({ lines }) => (
   <div className="code-lines-skeleton" data-fill={lines === undefined || undefined}>
     {range(lines ?? rowsToFill(CODE_LINE)).map((line) => {

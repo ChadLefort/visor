@@ -43,7 +43,7 @@ Each day's Assist requests share one Home Assistant chat named for that day. Vis
 
 It also manages [todos and calendar](/docs/using/planning/#add-todos-and-events-from-a-chat) items like adding todos, completing tasks, or checking and scheduling events.
 
-Voice's **Model** setting picks model and thinking level, moving today's chat on save; clear to restore your default. **Fast mode** speeds up replies on models with a fast tier. The assistant reopens its mic only when Visor asks a question with options so speakers do not hear themselves.
+Voice's **Model** setting picks model and thinking level, moving today's chat on save; clear to restore your default. **Fast mode** speeds up replies on models with a fast tier. Home Assistant reopens the mic when Visor asks a question with options and whenever the spoken reply ends with `?`, staying closed otherwise so speakers do not hear themselves.
 
 ### Timeouts
 

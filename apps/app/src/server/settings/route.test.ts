@@ -84,26 +84,24 @@ it('clears existing optional overrides through empty strings in settings request
     .onError(failure)
     .route('/api', createSettingsRoutes({ auth: f.auth, actions: actionsOver(repository) }));
 
-  for (const key of ['instanceName'] as const) {
-    expect(saved.settings[key]).toBeTruthy();
+  expect(saved.settings.instanceName).toBe('Fixture Visor');
 
-    const response = await app.request('/api/settings', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        revision: saved.revision,
-        settings: { ...saved.settings, [key]: '' },
-      }),
-    });
+  const response = await app.request('/api/settings', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      revision: saved.revision,
+      settings: { ...saved.settings, instanceName: '' },
+    }),
+  });
 
-    expect(response.status).toBe(200);
-    expect((await response.json()).settings).not.toHaveProperty(key);
+  expect(response.status).toBe(200);
+  expect((await response.json()).settings).not.toHaveProperty('instanceName');
 
-    const reopened = await createSettingsRepository(f.store);
+  const reopened = await createSettingsRepository(f.store);
 
-    saved = await reopened.read();
-    expect(saved.settings[key]).toBeUndefined();
-  }
+  saved = await reopened.read();
+  expect(saved.settings.instanceName).toBeUndefined();
 });
 
 it('requires a password for a network binding and preserves metadata failures as service failures', async () => {

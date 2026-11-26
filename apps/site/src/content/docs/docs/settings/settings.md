@@ -10,13 +10,13 @@ Settings uses one page per section at `/settings/<section>`, grouped in the side
 | Group       | Sections                                                                                                                  |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
 | General     | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                  |
-| AI          | Models, Instructions, Memory, Image generation, Tools, skills and MCP                                                     |
+| AI          | Providers, Models, Instructions and subagents, Memory, Image generation, Tools, skills and MCP                            |
 | Work        | Workflow, Workflow stages, Projects, GitHub, Jira                                                                         |
 | Connections | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                     |
 | This Mac    | Mac app window, Background, macOS permissions, Simulators                                                                 |
 | Advanced    | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator and error reports) |
 
-`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. **This Mac** sections and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear only in the Mac app on its own backend.
+`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Window, Background, macOS permissions and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear only in the Mac app on its own backend, while **Simulators** under **This Mac** also appears outside the Mac app.
 
 Bot connectors live on the Bot's Connectors page, including [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), Vaultwarden, Homepage, [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
 

@@ -1,13 +1,10 @@
 import type { GitFileChange, GitFileDiff, GitHunk } from '@visor/shared/git';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
-import { filterOverrides } from '@/server/processes/git';
-
 import { pillsByCommit, readRefs } from './refs';
-import type { Git } from './run';
-import { parseNumstat } from './status';
+import { type Git, READ_TIMEOUT_MS, readFilterOverrides } from './run';
+import { CHANGE_KINDS, parseNumstat } from './status';
 
-// Never an external diff, a textconv or a colour, and always the same prefixes.
 const PATCH = [
   '--no-ext-diff',
   '--no-textconv',
@@ -56,27 +53,23 @@ const parseHunks = (path: string, patch: string): Parsed => {
 const isUntracked = async (git: Git, path: string) =>
   (await git.read(['ls-files', '--others', '--exclude-standard', '-z', '--', path])).length > 0;
 
-/** An untracked file reads as all added. */
 const readFilePatch = async (git: Git, path: string, side: 'staged' | 'unstaged') => {
-  const overrides = filterOverrides(await git.read(['config', '--null', '--name-only', '--list']));
+  const overrides = await readFilterOverrides(git);
 
   if (side === 'unstaged' && (await isUntracked(git, path))) {
     const result = await git.run(
       [...overrides, 'diff', ...PATCH, '--no-index', '--', '/dev/null', path],
-      {
-        timeout: 15_000,
-      },
+      { timeout: READ_TIMEOUT_MS },
     );
 
-    // --no-index answers 1 when the files differ, which a new file always does.
+    // --no-index exits 1 when the files differ, which a new file always does.
     if (result.code !== 1)
       throw new WorkflowControlError('unavailable', "Git couldn't read that file.");
 
     return result.stdout;
   }
 
-  // A file a merge or rebase stopped on has no plain diff against the index, only Git's combined
-  // one, so it reads against HEAD: the side checked out, then the conflict's markers as added.
+  // Unmerged files only have a combined diff against the index, so diff against HEAD instead.
   const conflicted =
     side === 'unstaged' && (await git.read(['ls-files', '--unmerged', '--', path])).length > 0;
 
@@ -113,16 +106,6 @@ export const hunkPatch = async (
   return hunk && `${head}\n${hunk.text}\n`;
 };
 
-const CHANGE: Record<string, GitFileChange['change']> = {
-  A: 'added',
-  M: 'modified',
-  D: 'deleted',
-  R: 'renamed',
-  C: 'copied',
-  T: 'typechange',
-};
-
-// `--name-status -z`: a status, then a path, or for a rename or copy the old path and the new one.
 const parseNameStatus = (output: string) => {
   const fields = output.split('\0');
   const files: GitFileChange[] = [];
@@ -133,7 +116,11 @@ const parseNameStatus = (output: string) => {
     const oldPath = moved ? fields[at++] : undefined;
     const path = fields[at++];
 
-    files.push({ path, ...(oldPath ? { oldPath } : {}), change: CHANGE[status[0]] ?? 'modified' });
+    files.push({
+      path,
+      ...(oldPath ? { oldPath } : {}),
+      change: CHANGE_KINDS[status[0]] ?? 'modified',
+    });
   }
 
   return files;
@@ -143,7 +130,7 @@ const FIELDS = ['%H', '%h', '%P', '%an', '%ae', '%aI', '%cn', '%ce', '%s', '%b']
 
 const readCommitFields = async (git: Git, id: string) => {
   const shown = await git.run(['show', '-s', `--format=${FIELDS}`, '--end-of-options', id], {
-    timeout: 15_000,
+    timeout: READ_TIMEOUT_MS,
   });
 
   if (!shown.ok) throw new RequestError('not-found', 'That commit is not in this repository.');
@@ -163,7 +150,6 @@ const readCommitFields = async (git: Git, id: string) => {
   };
 };
 
-// What a commit is compared with: its first parent, or for a root commit, the empty tree.
 const baseOf = async (git: Git, parents: string[]) =>
   parents[0] ?? (await git.read(['hash-object', '-t', 'tree', '--stdin'], { input: '' })).trim();
 

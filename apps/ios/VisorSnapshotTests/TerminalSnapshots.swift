@@ -6,13 +6,14 @@ import VisorKit
 
 extension Snapshots {
   fileprivate func terminal() throws -> (AppModel, TerminalHost) {
-    let app = AppModel()
+    let app = try FixtureVisor.idleApp()
 
     return (app, try TerminalHost(.sample, client: nil, rex: app.rex, theme: .oneDark))
   }
 
   @Test func keyBar() throws {
     let (app, host) = try terminal()
+    defer { host.stop() }
 
     try assertLook(
       TerminalBar(host: host, showsPad: .constant(false)).environment(app),
@@ -21,6 +22,7 @@ extension Snapshots {
 
   @Test func terminalComposer() throws {
     let (app, host) = try terminal()
+    defer { host.stop() }
 
     try assertLook(
       FocusedComposer(host: host).environment(app), named: "terminal-composer", screen: false)

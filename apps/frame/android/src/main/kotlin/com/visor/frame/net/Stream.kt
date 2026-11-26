@@ -2,7 +2,7 @@ package com.visor.frame.net
 
 import com.visor.frame.data.Connection
 import com.visor.frame.data.Section
-import com.visor.frame.update.UPDATE_EVENT
+import com.visor.frame.generated.FrameWire
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.min
 import kotlin.math.pow
@@ -26,9 +26,6 @@ fun retryDelay(attempt: Int, random: () -> Double = Math::random): Long {
   val base = min(LAST_RETRY_MS, FIRST_RETRY_MS * 2.0.pow(min(attempt, 10)))
   return (base * (0.75 + random() * 0.5)).roundToLong()
 }
-
-/** Visor's doorbell event, `FRAME_RING_EVENT`. */
-private const val RING = "ring"
 
 /** Visor pings by name every 30 s; once it has, this long without a word means the link is dead. */
 const val SILENCE_MS = 70_000L
@@ -131,12 +128,12 @@ class FrameStream<T>(
       heard()
       return
     }
-    if (type == RING) {
+    if (type == FrameWire.RING_EVENT) {
       heard()
       onRing(data)
       return
     }
-    if (type == UPDATE_EVENT) {
+    if (type == FrameWire.UPDATE_EVENT) {
       heard()
       onUpdate(data)
       return

@@ -1,6 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
-import { isChat, type Ticket } from '@visor/shared/types';
+import { hasRepository, isChat, type Ticket } from '@visor/shared/types';
 import { SHELL_COMMANDS } from '@visor/shared/web-shell';
 import { errorText } from '@visor/ui/api';
 import { type Command, useCommands } from '@visor/ui/commands/registry';
@@ -145,11 +145,17 @@ const useRunCommands = ({
   ]);
 };
 
-const useRunPanel = (zen: boolean, column: boolean, workspace: HTMLElement | null) => {
+const useRunPanel = (
+  zen: boolean,
+  column: boolean,
+  coding: boolean,
+  workspace: HTMLElement | null,
+) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hidden, toggleHidden] = useDetailsHidden();
   const [enteredZen, setEnteredZen] = useState(zen);
-  const { tab } = useStore(runPanelTab);
+  const stored = useStore(runPanelTab).tab;
+  const tab: RunPanelTab = coding ? stored : 'details';
 
   if (enteredZen !== zen) {
     setEnteredZen(zen);
@@ -167,15 +173,15 @@ const useRunPanel = (zen: boolean, column: boolean, workspace: HTMLElement | nul
   };
 
   const toggle = (pressed: RunPanelTab) => {
-    const next = tabFor(pressed, tab);
+    const next: RunPanelTab = coding ? tabFor(pressed, tab) : 'details';
 
-    runPanelTab.setState({ tab: next });
+    if (coding) runPanelTab.setState({ tab: next });
 
     if (!open || next === tab) flip();
   };
 
-  const show = (next: RunPanelTab) => {
-    runPanelTab.setState({ tab: next });
+  const show = (requested: RunPanelTab) => {
+    if (coding) runPanelTab.setState({ tab: requested });
 
     if (!open) flip();
   };
@@ -196,9 +202,17 @@ const useActiveRun = ({
   const snapshot = useLiveSnapshot(ticketKey, paused);
   const isMobile = useIsMobile();
   const listed = conversationsOf(dashboard).find((item) => item.key === ticketKey);
+  const ticket = snapshot.data?.ticket ?? listed;
   const panes = useSidePanes({ ticketKey, browser: listed?.browser, isMobile, workspace, width });
   const detailsColumn = !panes.shown && !isMobile && !narrow;
-  const details = useRunPanel(zen, detailsColumn, workspace);
+
+  const details = useRunPanel(
+    zen,
+    detailsColumn,
+    Boolean(ticket && hasRepository(ticket)),
+    workspace,
+  );
+
   const { offersBrowser, browserVisibility, deviceVisibility } = panes;
 
   useRunCommands({
@@ -215,7 +229,7 @@ const useActiveRun = ({
 
 type RunState = ReturnType<typeof useActiveRun>;
 
-type RunActionsProps = Pick<ActiveRunProps, 'ticketKey' | 'dashboard' | 'zen' | 'onZenChange'> & {
+type RunActionsProps = Pick<ActiveRunProps, 'dashboard' | 'zen' | 'onZenChange'> & {
   ticket: Ticket;
   snapshot: ConversationSnapshot;
   run: RunState;
@@ -328,7 +342,7 @@ const RunMenuActions = ({ zen, onZenChange, visible }: RunMenuActionsProps) => (
 );
 
 const RunControls = ({ ticket, snapshot, run, ...props }: RunControlsProps) => {
-  const { ticketKey, dashboard, zen, onZenChange, onLocalTaskDeleted } = props;
+  const { dashboard, zen, onZenChange, onLocalTaskDeleted } = props;
 
   return (
     <RunToolbar
@@ -338,7 +352,6 @@ const RunControls = ({ ticket, snapshot, run, ...props }: RunControlsProps) => {
       actions={<RunActions run={run} />}
       trailingActions={
         <RunLayoutActions
-          ticketKey={ticketKey}
           ticket={ticket}
           dashboard={dashboard}
           zen={zen}

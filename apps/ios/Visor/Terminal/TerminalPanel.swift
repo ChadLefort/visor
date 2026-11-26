@@ -81,14 +81,12 @@ struct TerminalSnippetsPanel: View {
 }
 
 struct NumberRow: View {
-  var label: (Int) -> String = { "\($0)" }
   let press: (Int) -> Void
 
   var body: some View {
     HStack(spacing: 6) {
       ForEach(1...9, id: \.self) { number in
         Button("\(number)") { press(number) }
-          .accessibilityLabel(label(number))
           .font(.mono(15, weight: .medium))
           .foregroundStyle(Palette.text)
           .frame(maxWidth: .infinity, minHeight: 34)
@@ -133,7 +131,7 @@ struct PanelTile: View {
   var tint = Palette.text
   var leading: AnyView?
 
-  static let height: CGFloat = 38
+  static let height: CGFloat = 50
 
   // The keys sit under the title, so a long shortcut never squeezes the name out.
   var body: some View {
@@ -161,6 +159,7 @@ struct PanelTile: View {
 extension View {
   /// A filled key without an outline, tinted while it's on, as the key bar's keys are.
   func keyCap(_ shape: some Shape, on: Bool = false) -> some View {
-    background(on ? Palette.accentSoft : Palette.panelLight, in: shape)
+    // A wash of the text's own colour, so it stands off the panel in a light theme as in a dark one.
+    background(on ? Palette.accentSoft : Palette.text.opacity(0.09), in: shape)
   }
 }

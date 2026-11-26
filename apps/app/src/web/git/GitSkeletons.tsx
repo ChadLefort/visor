@@ -58,12 +58,11 @@ const FooterBones: FC = () => (
   </div>
 );
 
-export const GraphRowBones: FC<{ variant: GraphVariant; rows?: number }> = ({
-  variant,
-  rows = 8,
-}) => (
+const GRAPH_BONE_ROWS = 8;
+
+export const GraphRowBones: FC<{ variant: GraphVariant }> = ({ variant }) => (
   <div className="git-graph-bones" {...skeleton('Reading the history')}>
-    {range(rows).map((index) => (
+    {range(GRAPH_BONE_ROWS).map((index) => (
       <div
         key={index}
         className="git-graph-row"

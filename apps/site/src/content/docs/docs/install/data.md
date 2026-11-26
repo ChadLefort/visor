@@ -63,12 +63,13 @@ Set `PI_CODING_AGENT_DIR` to move Pi's folder. Visor stores no GitHub or Jira cr
 
 ## Ports
 
-| Port               | Used by                                                               |
-| ------------------ | --------------------------------------------------------------------- |
-| 3141               | The backend, on 127.0.0.1, and over HTTPS when shared on your network |
-| 3142               | The demo, `bun run dev:demo`                                          |
-| 1455               | The image generation sign-in callback, while signing in               |
-| A range you choose | Dev servers in worktrees, under Settings, Advanced, **Ports**         |
+| Port               | Used by                                                                                |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| 3140               | Plain HTTP phone certificate setup page when LAN sharing is enabled (`BOOTSTRAP_PORT`) |
+| 3141               | The backend, on 127.0.0.1, and over HTTPS when shared on your network                  |
+| 3142               | The demo, `bun run dev:demo`                                                           |
+| 1455               | The image generation sign-in callback, while signing in                                |
+| A range you choose | Dev servers in worktrees, under Settings, Advanced, **Ports**                          |
 
 Change **Listen address**, **Port** and **Browser address** in Settings, Advanced (requires a restart).
 

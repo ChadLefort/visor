@@ -1,20 +1,18 @@
+import { getLogger } from '@logtape/logtape';
 import type {
   AntigravityAcpConnection,
   AntigravityConnectionOptions,
 } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
 
-/** Antigravity's server for one chat, kept running between its turns so a message doesn't wait for it to start. */
+const logger = getLogger(['visor', 'antigravity']);
+
 export type LiveSession = {
   connection: AntigravityAcpConnection;
   sessionId: string;
   cwd: string;
-  /** The model the session is set to, which costs a round trip to set again. */
   model?: string;
-  /** Which closing it was opened before: a session a sign-out or a removal passed while it ran isn't kept. */
   generation: string;
-  /** What Antigravity was sent up to the end of the last turn. */
   fingerprint: string;
-  /** Where the connection sends the running turn's updates and questions. */
   handlers: { current: ConnectionHandlers };
 };
 
@@ -42,7 +40,6 @@ export const createLiveSessions = (idleMs = IDLE_MS) => {
 
   return {
     generation,
-    /** Hands over a chat's server for its turn; nothing else can use it until it's kept again. */
     take: (chat: string) => {
       const kept = sessions.get(chat);
 
@@ -68,7 +65,11 @@ export const createLiveSessions = (idleMs = IDLE_MS) => {
         await old.live.connection.close();
       }
 
-      const timer = setTimeout(() => void close(chat), idleMs);
+      const timer = setTimeout(() => {
+        void close(chat).catch((error: unknown) => {
+          logger.warning('Idle Antigravity session could not close: {error}', { error });
+        });
+      }, idleMs);
 
       timer.unref();
       sessions.set(chat, { live, timer });

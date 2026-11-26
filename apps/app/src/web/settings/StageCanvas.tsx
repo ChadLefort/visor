@@ -1,6 +1,7 @@
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import {
   type AriaLabelConfig,
+  type EdgeChange,
   type FitViewOptions,
   type NodeChange,
   type OnConnectStart,
@@ -179,11 +180,18 @@ const useCanvasKeys = ({ stages, picked, edges, editable, setStages }: KeysOptio
   return { onKeyDown, onKeyDownCapture };
 };
 
-// The canvas itself. Nodes and lines come from the form's stages; only a node being dragged, and
-// the sizes React Flow measures, live here.
-const Flow: FC<FlowProps> = ({ stages, picked, onPick, setStages, onAdd, disabled, ...view }) => {
-  const { places, fitRequest, width, coarse } = view;
-  const { fitView } = useReactFlow<CanvasNode, CanvasEdge>();
+// Nodes and lines come from the form's stages; only a node being dragged, the chosen line, and
+// the sizes React Flow measures live here.
+const useFlowGraph = ({
+  stages,
+  picked,
+  onPick,
+  setStages,
+  onAdd,
+  disabled,
+  places,
+  coarse,
+}: FlowProps) => {
   const [dragged, setDragged] = useState<ReadonlyMap<string, XYPosition>>(new Map());
 
   const [measured, setMeasured] = useState<ReadonlyMap<string, { width: number; height: number }>>(
@@ -192,7 +200,6 @@ const Flow: FC<FlowProps> = ({ stages, picked, onPick, setStages, onAdd, disable
 
   const [chosenLine, setChosenLine] = useState<string>();
   const editable = !disabled;
-  const order = stages.map((stage) => stage.id).join(' ');
 
   const nodes = canvasNodes(stages, picked, { places, editable, onAdd }).map((node) => {
     const size = measured.get(node.id);
@@ -212,17 +219,10 @@ const Flow: FC<FlowProps> = ({ stages, picked, onPick, setStages, onAdd, disable
     new Map(nodes.map((node) => [node.id, node.position])),
   ).map((edge) => (edge.id === chosenLine ? { ...edge, selected: true } : edge));
 
-  // Fitted on load, when the stages or the width change, and after Tidy up; never after a drag.
-  useEffect(() => {
-    void fitView(FIT_FULL_SIZE);
-  }, [fitView, width, order, fitRequest]);
-
   // A drag that ends keeps the stage there, and every other stage where it's drawn, so the layout
   // the owner sees is the one that saves.
   const keep = (moved: ReadonlyMap<string, XYPosition>) => {
-    const all = new Map([...places, ...moved]);
-
-    setStages(placeStages(stages, all));
+    setStages(placeStages(stages, new Map([...places, ...moved])));
     setDragged(new Map());
   };
 
@@ -237,6 +237,25 @@ const Flow: FC<FlowProps> = ({ stages, picked, onPick, setStages, onAdd, disable
     else if (moving.size) setDragged(new Map([...dragged, ...moving]));
   };
 
+  const onEdgesChange = (changes: EdgeChange<CanvasEdge>[]) => {
+    for (const change of changes)
+      if (change.type === 'select') setChosenLine(change.selected ? change.id : undefined);
+  };
+
+  return { nodes, edges, editable, onNodesChange, onEdgesChange };
+};
+
+const Flow: FC<FlowProps> = (props) => {
+  const { stages, picked, onPick, setStages, fitRequest, width, coarse } = props;
+  const { fitView } = useReactFlow<CanvasNode, CanvasEdge>();
+  const { nodes, edges, editable, onNodesChange, onEdgesChange } = useFlowGraph(props);
+  const order = stages.map((stage) => stage.id).join(' ');
+
+  // Fitted on load, when the stages or the width change, and after Tidy up; never after a drag.
+  useEffect(() => {
+    void fitView(FIT_FULL_SIZE);
+  }, [fitView, width, order, fitRequest]);
+
   const onConnectStart: OnConnectStart = (_event, { nodeId }) => {
     if (nodeId) onPick(nodeId);
   };
@@ -250,10 +269,7 @@ const Flow: FC<FlowProps> = ({ stages, picked, onPick, setStages, onAdd, disable
       nodeTypes={NODE_TYPES}
       edgeTypes={EDGE_TYPES}
       onNodesChange={onNodesChange}
-      onEdgesChange={(changes) => {
-        for (const change of changes)
-          if (change.type === 'select') setChosenLine(change.selected ? change.id : undefined);
-      }}
+      onEdgesChange={onEdgesChange}
       onConnectStart={onConnectStart}
       onConnect={(connection) => {
         const connected = connectedStages(stages, connection);

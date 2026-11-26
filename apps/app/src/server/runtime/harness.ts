@@ -19,7 +19,8 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { getLogger } from '@logtape/logtape';
 
 import { profilePaths } from '@/server/database/profile-paths';
-import { observeRunEnds, runStats } from '@/server/error-reports/run-stats';
+import { errorReporter } from '@/server/error-reports/reporter';
+import { createRunStats, observeRunEnds, type RunStats } from '@/server/error-reports/run-stats';
 import { chatShell } from '@/server/processes/environment';
 import type { Config } from '@/server/runtime/config';
 import { folderOrHome } from '@/server/runtime/home';
@@ -39,10 +40,6 @@ export const openStorage = async (config: Config, storage?: Storage) => {
   return opened;
 };
 
-/**
- * What every profile has before anything reads it or resumes work, like notice tracking, which must
- * start before recovered runs finish. It runs as the profile is opened, so older profiles get it too.
- */
 export type ProfileSetup = (tx: Tx, root: ConversationId) => Promise<void>;
 
 export const openHarness = async (
@@ -50,7 +47,11 @@ export const openHarness = async (
   models: Models,
   registry: ReturnType<typeof createRegistry>,
   cacheRetention: () => CacheRetention,
-  { setUp, now }: { setUp: ProfileSetup; now?: (() => number) | undefined },
+  {
+    setUp,
+    now,
+    runStats = createRunStats(errorReporter),
+  }: { setUp: ProfileSetup; now?: (() => number) | undefined; runStats?: RunStats },
 ) => {
   const harness = await Harness.open(
     storage,
@@ -59,13 +60,12 @@ export const openHarness = async (
       registry,
       settings: {
         toolExecution: 'sequential',
-        // Read on every request, so the cache length Settings picks applies from the next turn.
+        // Read on every request so cache retention changes in Settings apply on the next turn.
         get stream() {
           return { cacheRetention: cacheRetention() };
         },
         retry: { maxRetries: 3 },
-        // Pi Durable stores this progress about once a second; conversation streams follow the
-        // live state meanwhile.
+        // Pi Durable flushes progress ~1/s; conversation streams follow live state meanwhile.
         progress: { partialIntervalMs: 80 },
         compaction: { enabled: true },
       },
@@ -74,7 +74,6 @@ export const openHarness = async (
       onReport: (report) => {
         const task = 'task' in report ? report.task : undefined;
         const logger = getLogger(['visor', 'durable']);
-        // Which model the failed work ran on, for the report's tags.
         const running = task && runStats.modelOf(task.conversationId);
 
         if (!task) {
@@ -95,7 +94,14 @@ export const openHarness = async (
     context,
   );
 
-  observeRunEnds(harness);
+  const observation = observeRunEnds(harness, runStats);
+  const close = harness.close.bind(harness);
+
+  harness.close = (closeContext) => {
+    observation.detach();
+
+    return close(closeContext);
+  };
 
   const root = await harness.root(context, {
     init: async (tx, id) => {
@@ -108,17 +114,12 @@ export const openHarness = async (
   return { harness, root };
 };
 
-// A task with nothing to tidy up on Stop just ends.
 export const abortTask = <I, S, R, H extends object>(
   _task: RunningTask<I, S, R>,
   runtime: TaskRuntime<I, S, R, H>,
   context: Context,
 ) => runtime.commit(() => ({ status: 'terminal', outcome: { status: 'aborted' } }), context);
 
-/**
- * Starts a task its conversation owns but whose Stop, idle waits and cascades leave it alone. The
- * scheduler picks it up once the commit lands, or when the application resumes it at open.
- */
 export const startBackgroundTask = <I, S extends { phase: string }, R, H extends object>(
   tx: Tx,
   task: Task<I, S, R, H>,
@@ -127,10 +128,6 @@ export const startBackgroundTask = <I, S extends { phase: string }, R, H extends
 ) =>
   tx.createTask(task, input, { ownership: { kind: 'conversation' }, background: true, ...options });
 
-/**
- * Starts a background task for the profile unless the stored one is still going, and returns the new
- * task's id to store.
- */
 export const ensureTask = async <I, S extends { phase: string }, R, H extends object>(
   tx: Tx,
   stored: string | undefined,

@@ -1,8 +1,9 @@
-import type { GitAction } from '@visor/shared/git';
-
-import { DELETED, KEPT_MS, tag, tagTime } from '../reflog';
+import { DELETED, deletedRef, KEPT_MS, parseDeletedRef, tag, tagTime } from '../reflog';
+import { checkedOutElsewhere } from '../refs';
+import { READ_TIMEOUT_MS } from '../run';
 import {
   commitLines,
+  type Kind,
   localBranch,
   outcome,
   plan,
@@ -11,12 +12,10 @@ import {
   refusal,
 } from './plan';
 
-type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
-
 export const branchCreate: Planner<Kind<'branch-create'>> = async (context, { name, at }) => {
   const { git } = context;
   const summary = `Create branch ${name} at ${at}`;
-  const valid = await git.run(['check-ref-format', '--branch', name], { timeout: 15_000 });
+  const valid = await git.run(['check-ref-format', '--branch', name], { timeout: READ_TIMEOUT_MS });
   const commit = await git.commitOf(at);
 
   if (!valid.ok || name.startsWith('-')) return refusal(summary, `${name} can't be a branch name.`);
@@ -34,9 +33,7 @@ export const branchCreate: Planner<Kind<'branch-create'>> = async (context, { na
 
       const made = await git.run(
         ['update-ref', '--create-reflog', '-m', tagged.message, `refs/heads/${name}`, commit, ''],
-        {
-          timeout: 15_000,
-        },
+        { timeout: READ_TIMEOUT_MS },
       );
 
       return outcome(context, made, `Created ${name}.`, tagged.id);
@@ -44,21 +41,19 @@ export const branchCreate: Planner<Kind<'branch-create'>> = async (context, { na
   });
 };
 
-// Deleted branches older than a month go for good, the next time one is deleted.
 const pruneDeleted = async ({ git }: PlanContext) => {
   const markers = (await git.read(['for-each-ref', '--format=%(refname)', DELETED]))
     .split('\n')
     .filter(Boolean);
 
-  for (const marker of markers)
-    if (Date.now() - tagTime(marker.split('/').at(-1) ?? '') > KEPT_MS)
-      await git.run(['update-ref', '-d', marker], { timeout: 15_000 });
+  for (const marker of markers) {
+    const parsed = parseDeletedRef(marker);
+
+    if (parsed && Date.now() - tagTime(parsed.id) > KEPT_MS)
+      await git.run(['update-ref', '-d', marker], { timeout: READ_TIMEOUT_MS });
+  }
 };
 
-/**
- * Deletes a branch, keeping its tip under refs/visor/deleted so its commits survive gc and undo can
- * bring it back. Commits no other branch, remote branch or tag has are what the preview says is lost.
- */
 export const branchDelete: Planner<Kind<'branch-delete'>> = async (context, { name }) => {
   const { git } = context;
   const branch = localBranch(context.refs, name);
@@ -68,7 +63,9 @@ export const branchDelete: Planner<Kind<'branch-delete'>> = async (context, { na
 
   if (branch.current) return refusal(summary, `${name} is checked out here.`);
 
-  if (branch.worktree) return refusal(summary, `It's checked out in ${branch.worktree}.`);
+  const elsewhere = checkedOutElsewhere(branch.worktree);
+
+  if (elsewhere) return refusal(summary, elsewhere);
 
   const lost = await commitLines(git, [
     branch.ref,
@@ -89,20 +86,19 @@ export const branchDelete: Planner<Kind<'branch-delete'>> = async (context, { na
       await pruneDeleted(context);
 
       const tagged = tag('branch-delete', summary);
-      const marker = `${DELETED}/${name}/${tagged.id}`;
+      // Keep the tip under refs/visor/deleted so commits survive gc while undoable.
+      const marker = deletedRef(name, tagged.id);
 
       const kept = await git.run(
         ['update-ref', '--create-reflog', '-m', tagged.message, marker, branch.target, ''],
-        {
-          timeout: 15_000,
-        },
+        { timeout: READ_TIMEOUT_MS },
       );
 
       if (!kept.ok) return outcome(context, kept, summary);
 
       return outcome(
         context,
-        await git.run(['branch', '--delete', '--force', name], { timeout: 15_000 }),
+        await git.run(['branch', '--delete', '--force', name], { timeout: READ_TIMEOUT_MS }),
         `Deleted ${name}.`,
         tagged.id,
       );

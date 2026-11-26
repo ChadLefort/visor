@@ -3,7 +3,7 @@ import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { NavigationSheet } from '@visor/ui/navigation-sheet';
 import { useIsMobile } from '@visor/ui/useIsMobile';
-import { type CSSProperties, Suspense, useEffect } from 'react';
+import { type CSSProperties, lazy, Suspense, useEffect } from 'react';
 
 import { useConversationRow } from '@/web/archive/archive';
 import { HostedCodeFinder } from '@/web/code/HostedCodeFinder';
@@ -16,7 +16,6 @@ import { ExpandedNavigationProvider } from '@/web/shell/ExpandedNavigation';
 import { Sidebar } from '@/web/shell/Sidebar';
 import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
 import { SideChat } from '@/web/side-chats/SideChat';
-import { TerminalPanel } from '@/web/terminal/TerminalPanel';
 import { preloadViews } from '@/web/views/preload';
 
 import { useSidebarWidthSync } from './resize/useSidebarWidthSync';
@@ -69,6 +68,10 @@ const WorkspaceMain = ({ workspace }: WorkspaceMainProps) => {
   );
 };
 
+const TerminalPanel = lazy(() =>
+  import('@/web/terminal/TerminalPanel').then((module) => ({ default: module.TerminalPanel })),
+);
+
 type WorkspaceTerminalProps = { workspace: WorkspaceState };
 
 const WorkspaceTerminal = ({ workspace }: WorkspaceTerminalProps) => {
@@ -79,13 +82,15 @@ const WorkspaceTerminal = ({ workspace }: WorkspaceTerminalProps) => {
   const terminalFolder = runningItem?.workspace ?? runningItem?.repository ?? '~';
 
   return (
-    <TerminalPanel
-      id={codeTerminal?.id ?? running ?? 'home'}
-      folder={codeTerminal?.folder ?? terminalFolder}
-      full={terminal === 'full'}
-      onFullChange={(full) => setTerminal(full ? 'full' : 'open')}
-      onClose={() => setTerminal(undefined)}
-    />
+    <Suspense fallback={null}>
+      <TerminalPanel
+        id={codeTerminal?.id ?? running ?? 'home'}
+        folder={codeTerminal?.folder ?? terminalFolder}
+        full={terminal === 'full'}
+        onFullChange={(full) => setTerminal(full ? 'full' : 'open')}
+        onClose={() => setTerminal(undefined)}
+      />
+    </Suspense>
   );
 };
 

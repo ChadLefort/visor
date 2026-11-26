@@ -6,7 +6,7 @@ import { lendPaneLabel } from '@/web/browser/this-computer';
 import { useOwnWindow } from '@/web/shared/desktop-bridge';
 import { HelpTip } from '@/web/shared/HelpTip';
 
-import { ABOUT, LINKED_PANE_ABOUT } from './browser-words';
+import { ABOUT, CHROME_ADDRESS_LABEL, LINKED_PANE_ABOUT } from './browser-words';
 import { optionalText, type SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
 
@@ -14,7 +14,7 @@ type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;
 
 const ChromeLabel: FC = () => (
   <div className="settings-control-help">
-    <Label>Chrome debugging address (optional)</Label>
+    <Label>{CHROME_ADDRESS_LABEL}</Label>
     <HelpTip label="About Chrome access">
       Loopback HTTP(S) CDP origin, without credentials, a path, query or fragment. Requires Chrome
       running with remote debugging. Saving never launches Chrome.

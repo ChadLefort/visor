@@ -241,6 +241,112 @@ const drawFrame = (
   canvas.getContext('2d')?.drawImage(frame, 0, 0, width, height);
 };
 
+// serve-sim's JPEG of the screen, drawn ahead of the video's first frame; it isn't live on its own.
+const drawSeed = (
+  canvas: HTMLCanvasElement,
+  jpeg: Uint8Array,
+  shouldDraw: () => boolean,
+  onSize: StreamEvents['onSize'],
+) =>
+  void createImageBitmap(new Blob([new Uint8Array(jpeg)], { type: 'image/jpeg' }))
+    .then((bitmap) => {
+      if (shouldDraw()) drawFrame(canvas, bitmap, bitmap.width, bitmap.height, onSize);
+
+      bitmap.close();
+    })
+    .catch(() => {});
+
+type StreamAttempt = {
+  id: string;
+  platform: DevicePlatform;
+  decoder: Decoder;
+  signal: AbortSignal;
+  onWaiting: () => void;
+  onSeed: (jpeg: Uint8Array) => void;
+};
+
+type StreamOutcome =
+  { kind: 'refused'; detail: string } | { kind: 'unsupported' | 'dropped' | 'empty' };
+
+const readStream = async ({
+  id,
+  platform,
+  decoder,
+  signal,
+  onWaiting,
+  onSeed,
+}: StreamAttempt): Promise<StreamOutcome> => {
+  let working = false;
+
+  try {
+    // The first request attaches the simulator's stream, which can take a while; frames are due
+    // once it answers.
+    const response = await fetch(videoUrl(id, 'h264'), { signal });
+
+    // Asking again would only be refused again, so it waits for the Try again button.
+    if (!response.ok || !response.body) return { kind: 'refused', detail: await refusal(response) };
+
+    onWaiting();
+
+    const decodable = await eachRecord(response.body, async (record) => {
+      const played = await playRecord(platform, decoder, record, onSeed);
+
+      working ||= played;
+
+      return played;
+    });
+
+    if (!decodable) return { kind: 'unsupported' };
+  } catch {
+    // A stream that played and then dropped or stalled is retried below.
+  }
+
+  return { kind: working ? 'dropped' : 'empty' };
+};
+
+// Draws decoded frames and JPEG seeds onto the canvas, timing out if the first live frame stalls.
+const createCanvasSink = (
+  canvas: HTMLCanvasElement,
+  onSize: StreamEvents['onSize'],
+  onLive: () => void,
+  onStall: () => void,
+) => {
+  let shown = false;
+  let firstFrame: ReturnType<typeof setTimeout> | undefined;
+
+  const clearWait = () => {
+    clearTimeout(firstFrame);
+    firstFrame = undefined;
+  };
+
+  const decoder = createDecoder((frame) => {
+    drawFrame(canvas, frame, frame.displayWidth, frame.displayHeight, onSize);
+
+    if (!shown) {
+      shown = true;
+      clearWait();
+      onLive();
+    }
+  }, onStall);
+
+  return {
+    decoder,
+    reset: () => {
+      shown = false;
+    },
+    expectFrame: () => {
+      clearWait();
+      firstFrame = setTimeout(onStall, FIRST_FRAME);
+    },
+    clearWait,
+    seed: (jpeg: Uint8Array) => drawSeed(canvas, jpeg, () => !shown, onSize),
+    close: () => {
+      clearWait();
+      decoder.close();
+    },
+  };
+};
+
 /**
  * Plays a device's screen into a canvas: H.264 through WebCodecs, or MJPEG in an image where the
  * WebView has no WebCodecs. It reconnects on its own until `stop`.
@@ -253,40 +359,22 @@ export const startStream = (
 ) => {
   let stopped = false;
   let controller: AbortController | undefined;
-  let shown = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
-  let firstFrame: ReturnType<typeof setTimeout> | undefined;
 
   const status = (next: StreamStatus, detail?: string) => {
     if (!stopped) events.onStatus(next, detail);
   };
 
   // Only a decoded frame is live: the decoder shows none before a keyframe.
-  const decoder = createDecoder(
-    (frame) => {
-      drawFrame(canvas, frame, frame.displayWidth, frame.displayHeight, events.onSize);
-
-      if (!shown) {
-        shown = true;
-        clearTimeout(firstFrame);
-        status('streaming');
-      }
-    },
+  const sink = createCanvasSink(
+    canvas,
+    events.onSize,
+    () => status('streaming'),
     () => controller?.abort(),
   );
 
-  // serve-sim's JPEG of the screen, drawn ahead of the video's first frame; it isn't live on its own.
-  const seed = (jpeg: Uint8Array) =>
-    void createImageBitmap(new Blob([new Uint8Array(jpeg)], { type: 'image/jpeg' }))
-      .then((bitmap) => {
-        if (!shown) drawFrame(canvas, bitmap, bitmap.width, bitmap.height, events.onSize);
-
-        bitmap.close();
-      })
-      .catch(() => {});
-
   const cantDecode = () => {
-    clearTimeout(firstFrame);
+    sink.clearWait();
 
     if (platform === 'ios') events.onMjpeg(videoUrl(id, 'mjpeg'));
     else status('error', "This browser can't show Android screens.");
@@ -294,45 +382,34 @@ export const startStream = (
 
   const read = async () => {
     controller = new AbortController();
-    shown = false;
+    sink.reset();
 
-    let working = false;
+    const outcome = await readStream({
+      id,
+      platform,
+      decoder: sink.decoder,
+      signal: controller.signal,
+      onWaiting: () => {
+        sink.expectFrame();
+        status('waiting');
+      },
+      onSeed: sink.seed,
+    });
 
-    try {
-      // The first request attaches the simulator's stream, which can take a while; frames are due
-      // once it answers.
-      const response = await fetch(videoUrl(id, 'h264'), { signal: controller.signal });
+    if (outcome.kind === 'refused') return status('error', outcome.detail);
 
-      // Asking again would only be refused again, so it waits for the Try again button.
-      if (!response.ok || !response.body) return status('error', await refusal(response));
+    if (outcome.kind === 'unsupported') {
+      controller.abort();
 
-      clearTimeout(firstFrame);
-      firstFrame = setTimeout(() => controller?.abort(), FIRST_FRAME);
-      status('waiting');
-
-      const decodable = await eachRecord(response.body, async (record) => {
-        const played = await playRecord(platform, decoder, record, seed);
-
-        working ||= played;
-
-        return played;
-      });
-
-      if (!decodable) {
-        controller.abort();
-
-        return cantDecode();
-      }
-    } catch {
-      // A stream that played and then dropped or stalled is retried below.
+      return cantDecode();
     }
 
-    decoder.close();
+    sink.decoder.close();
 
     if (stopped) return;
 
     // So does one that never played.
-    if (!working) return status('error', 'The device hub sent no picture.');
+    if (outcome.kind === 'empty') return status('error', 'The device hub sent no picture.');
 
     status('connecting');
     retry = setTimeout(() => void read(), RETRY);
@@ -346,8 +423,7 @@ export const startStream = (
   return () => {
     stopped = true;
     clearTimeout(retry);
-    clearTimeout(firstFrame);
     controller?.abort();
-    decoder.close();
+    sink.close();
   };
 };

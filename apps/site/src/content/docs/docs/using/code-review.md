@@ -13,7 +13,7 @@ Use `gs` with a motion, text object, or selection, such as `gsaf` or `gss` for a
 
 Hover a line number and click `+`, or drag across lines, to open a comment box. On touch screens, drag down the line numbers; dragging elsewhere scrolls. Vim users can run `gC` with a motion or selection, or `:comment`.
 
-For a whole-file comment sending path and note only, use the status-line button, `gCag`, or `:%comment`. `:comment why?` sends without opening the box.
+For a whole-file comment sending path and note only, use the status-line button, `gCag`, or `:%comment`. `:comment why?` queues a comment chip for your next message without opening the box, while `:ask why?` sends immediately.
 
 - **Add to next message.** Leaves a chip for the next message in this folder, surviving reloads and tracking edits to its lines.
 - **Send now.** Sends to the chosen chat. Worktrees target their ticket; the picker lists the last open chat first, finished chats last, then **New side chat**.

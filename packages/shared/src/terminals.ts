@@ -24,6 +24,7 @@ export const TerminalInputSchema = z.object({ data: z.string() });
 export const AGENT_CLIS = [
   { id: 'pi', name: 'Pi', command: 'pi', mark: 'pi' },
   { id: 'claude', name: 'Claude Code', command: 'claude', mark: 'claude-code' },
+  { id: 'antigravity', name: 'Antigravity', command: 'agy', mark: 'antigravity' },
   { id: 'codex', name: 'Codex', command: 'codex', mark: 'openai' },
   { id: 'gemini', name: 'Gemini CLI', command: 'gemini', mark: 'google' },
   { id: 'opencode', name: 'OpenCode', command: 'opencode', mark: 'opencode' },

@@ -1,5 +1,6 @@
 package com.visor.frame.data
 
+import com.visor.frame.generated.FrameLayoutContract
 import org.json.JSONObject
 
 /** Where the photos come from: one Immich album by its id, or the library's newest photos (`album` null). */
@@ -34,13 +35,13 @@ data class PhotoChoices(val connected: Boolean, val source: PhotoSource?, val or
         connected = j.boolean("connected"),
         source = j.objOrNull("source")?.let { PhotoSource.parse(it) ?: throw BadSection("unknown source") },
         order = order,
-        albums = j.list("albums") { Album(it.string("id"), it.string("name"), it.number("count").toInt()) }.take(com.visor.frame.generated.FrameLayoutContract.ALBUMS_MAX),
+        albums = j.list("albums") { Album(it.string("id"), it.string("name"), it.number("count").toInt()) }.take(FrameLayoutContract.ALBUMS_MAX),
       )
     } catch (e: BadSection) {
       null
     }
 
     /** `FramePhotoOrderSchema`: the album's own order, shuffled, or at random. */
-    val ORDERS = listOf("album", "shuffle", "random")
+    val ORDERS = FrameLayoutContract.PHOTO_ORDERS.map { it.first }
   }
 }

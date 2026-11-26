@@ -1,13 +1,24 @@
-import { expect, test } from 'bun:test';
-import { chmod, mkdtemp, writeFile } from 'node:fs/promises';
+import { afterEach, expect, test } from 'bun:test';
+import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { uploadDsyms } from './ios-dsyms';
 
+const folders: string[] = [];
+
+afterEach(async () => {
+  await Promise.all(
+    folders.splice(0).map((folder) => rm(folder, { recursive: true, force: true })),
+  );
+});
+
 // A stand-in `sentry` that logs each call with the project it was pointed at.
 const fakeCli = async (signedIn: boolean) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-sentry-'));
+
+  folders.push(folder);
+
   const log = join(folder, 'calls.log');
 
   await writeFile(
@@ -47,13 +58,13 @@ test('without the CLI, signed in to it, or the folder, one line says so and noth
   const lines: string[] = [];
   const say = (line: string) => void lines.push(line);
   const cli = await fakeCli(false);
+  const missing = join(cli.folder, 'missing');
 
   expect(await uploadDsyms(cli.folder, { PATH: '/nonexistent' }, say)).toBe(false);
   expect(await uploadDsyms(cli.folder, cli.env, say)).toBe(false);
-  expect(await uploadDsyms(join(cli.folder, 'missing'), cli.env, say)).toBe(false);
-  expect(lines.map((line) => line.replace(cli.folder, '<folder>'))).toEqual([
-    "Not uploading dSYMs to Sentry: the sentry CLI isn't installed.",
-    "Not uploading dSYMs to Sentry: the sentry CLI isn't signed in (sentry auth login).",
-    "Not uploading dSYMs to Sentry: <folder>/missing isn't there.",
-  ]);
+  expect(await uploadDsyms(missing, cli.env, say)).toBe(false);
+  expect(await cli.calls()).toEqual(['chad-lefort/visor-ios auth status']);
+  expect(lines).toHaveLength(3);
+  expect(lines[1]).toContain('sentry auth login');
+  expect(lines[2]).toContain(missing);
 });

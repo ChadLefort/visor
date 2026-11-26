@@ -52,26 +52,12 @@ struct ChangedFilesSheet<File: ChangedFile>: View {
       dismiss()
     } label: {
       FileTreeLabel(row: row, detail: file.from.map { "from \($0)" }) {
-        HStack(spacing: 6) {
-          if let counts = file.counts {
-            Text("+\(counts.added)").foregroundStyle(Palette.green)
-            Text("−\(counts.removed)").foregroundStyle(Palette.red)
-          }
-          Text(FileIcon.letter(file.change)).fontWeight(.bold).foregroundStyle(FileIcon.tint(file.change))
-          if showing { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
-        }
-        .font(.mono(12))
+        GitChangeCounts(file: file, selected: showing)
       }
     }
     .buttonStyle(.plain)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(
-      [
-        row.name, file.change, file.from.map { "from \($0)" }, file.counts.map { "\($0.added) added" },
-        file.counts.map { "\($0.removed) removed" },
-      ]
-      .compactMap { $0 }.joined(separator: ", ")
-    )
+    .accessibilityLabel(GitChangeCounts.spoken(row.name, file))
     .accessibilityAddTraits(showing ? [.isButton, .isSelected] : .isButton)
     .accessibilityIdentifier("file:\(row.path)")
   }

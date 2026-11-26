@@ -1,15 +1,13 @@
-import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 import type { GitAction } from '@visor/shared/git';
 
 import { installPushHook } from '@/server/workspaces/push-hook';
 
-import { commitIn, gitAt, gitPanel, IDENTITY, makeRepo, removeRepos } from '../repo.fixture';
+import { commitIn, gitAt, gitPanel, makeRepo, removeRepos, setGitIdentity } from '../repo.fixture';
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
+setGitIdentity();
 
 afterEach(removeRepos);
 

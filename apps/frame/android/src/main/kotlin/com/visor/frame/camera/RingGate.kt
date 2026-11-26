@@ -1,5 +1,6 @@
 package com.visor.frame.camera
 
+import com.visor.frame.generated.FrameWire
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -46,14 +47,14 @@ class RingGate(private val holdMs: Long = HOLD_MS) {
     const val HOLD_MS = 60_000L
 
     /** Visor's `ring` event name, `FRAME_RING_EVENT`. */
-    const val EVENT = "ring"
+    const val EVENT = FrameWire.RING_EVENT
 
-    private val CAMERA = Regex("^camera\\.[a-z0-9_]+$")
+    private val CAMERA = Regex(FrameWire.CAMERA_ENTITY_PATTERN)
 
     /** The camera a `ring` event names, `{ camera, at }`, or null when it isn't one. */
     fun parse(data: String): String? = try {
       val o = JSONTokener(data).nextValue() as? JSONObject
-      (o?.opt("camera") as? String)?.takeIf { it.length <= 200 && CAMERA.matches(it) }
+      (o?.opt("camera") as? String)?.takeIf { it.length <= FrameWire.CAMERA_ENTITY_MAX && CAMERA.matches(it) }
     } catch (e: JSONException) {
       null
     }

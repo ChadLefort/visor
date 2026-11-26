@@ -104,7 +104,7 @@ private struct CommitPickerRow: View {
         Text(row.short).font(.mono(11)).foregroundStyle(Palette.muted)
         Text(row.author.name).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
 
-        if row.pills.contains(where: { $0.kind == "head" }) {
+        if row.pills.contains(where: { $0.kind == .head }) {
           Label("Current", systemImage: "checkmark").font(.caption.bold()).foregroundStyle(Palette.accent)
         }
       }
@@ -114,7 +114,7 @@ private struct CommitPickerRow: View {
     .contentShape(.rect)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(
-      [row.subject, row.short, row.author.name, row.pills.contains { $0.kind == "head" } ? "current" : ""].filter {
+      [row.subject, row.short, row.author.name, row.pills.contains { $0.kind == .head } ? "current" : ""].filter {
         !$0.isEmpty
       }.joined(separator: ", ")
     )

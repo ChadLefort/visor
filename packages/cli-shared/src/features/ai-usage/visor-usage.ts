@@ -1,13 +1,15 @@
 import {
-  isOwnUsageFamily,
+  isAppUsageFamily,
   providerUsageFamily,
   type ProviderUsageSnapshot,
   ProviderUsageSnapshotSchema,
   usageAccountLabel,
 } from '@visor/shared/models/provider-usage';
+import * as z from 'zod/mini';
 
 import type { AiUsageConfig } from '../../types/common';
 import { readDurableCli } from '../../utils/durable-cli';
+import { switchedOff } from './providers';
 import type { ProviderResult } from './types';
 
 // The TUI lists Claude Code's login under Anthropic.
@@ -43,17 +45,13 @@ const resultOf = ({ providerId, account }: ProviderUsageSnapshot): ProviderResul
   ];
 };
 
+const SnapshotsSchema = z.array(ProviderUsageSnapshotSchema);
+
 const snapshotsOf = (stdout: string) => {
   try {
-    const value: unknown = JSON.parse(stdout);
+    const parsed = SnapshotsSchema.safeParse(JSON.parse(stdout));
 
-    if (!Array.isArray(value)) return undefined;
-
-    const snapshots = value.map((item) => ProviderUsageSnapshotSchema.safeParse(item));
-
-    return snapshots.every((item) => item.success)
-      ? snapshots.flatMap((item) => (item.success ? [item.data] : []))
-      : undefined;
+    return parsed.success ? parsed.data : undefined;
   } catch {
     // Anything but one line of JSON is not Visor's usage.
     return undefined;
@@ -75,6 +73,6 @@ export const readVisorUsage = async (
   }
 
   return snapshotsOf(stdout)
-    ?.filter(({ family }) => !(family && isOwnUsageFamily(family) && toggles[family] === false))
+    ?.filter(({ family }) => !(family && !isAppUsageFamily(family) && switchedOff(family, toggles)))
     .flatMap(resultOf);
 };

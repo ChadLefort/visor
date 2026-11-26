@@ -31,7 +31,6 @@ import { LoginPanel } from './ProviderLogin';
 import { ProviderMark } from './ProviderMark';
 import '@/web/shared/assets/setup-controls.css';
 
-/** The sign-ins setup offers first: a Claude plan, Codex's ChatGPT plan, Copilot and Antigravity. */
 const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'];
 
 // What each sign-in is, on its tile and, shorter, under a connected one's name.
@@ -325,7 +324,6 @@ const Sheet: FC<SheetProps> = ({ provider, login, onClose, onUseKey }) => {
 type ProviderPickerProps = {
   providers: readonly ModelProvider[];
   login?: ModelLoginState;
-  /** Setup's way: Claude Code, Codex, Copilot and Antigravity first, and the rest on request. */
   featured?: boolean;
   /** Which account each connected provider is, by its id, when known. */
   accounts?: ReadonlyMap<string, string>;

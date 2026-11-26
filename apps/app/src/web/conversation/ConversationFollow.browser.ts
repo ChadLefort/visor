@@ -192,8 +192,19 @@ for (const width of [390, 1280]) {
 
       // Six of them, each long enough after the last to be a gesture of its own.
       for (const _ of Array.from({ length: 6 })) {
+        const before = await page.evaluate(() => performance.now());
+
         await page.mouse.wheel(0, -2);
-        await page.waitForTimeout(400);
+        await page.waitForFunction((started) => {
+          const element = document.querySelector('#viewport');
+
+          if (!element) return false;
+
+          return (
+            element.scrollHeight - element.scrollTop - element.clientHeight < 2 &&
+            performance.now() - started >= 350
+          );
+        }, before);
       }
 
       await stream(page);

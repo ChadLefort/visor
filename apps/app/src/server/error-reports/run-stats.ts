@@ -10,24 +10,17 @@ import {
   ToolTask,
 } from '@earendil-works/pi-durable';
 import type { Harness } from '@earendil-works/pi-durable';
+import { isRecord } from '@visor/shared/json-shape';
 
-import { type ErrorReporter, errorReporter, type SpanHandle } from './reporter';
+import { type ErrorReporter, type SpanHandle } from './reporter';
 
 type Run = {
-  /** The run's first input, which tells one run from the next when Pi Durable hands over in one commit. */
   input: number;
   span: SpanHandle;
   model?: { id: string; provider: string };
   tools: Set<TaskId>;
 };
 
-/**
- * What a run of Pi Durable work says about itself, as spans: each run, and under it each tool call,
- * with the model, the provider, the tool's name, how long it took and whether it failed. No prompt,
- * reply, argument, result or token count is ever read here.
- *
- * Every method does nothing while reports are off, so the hooks cost a call and a lookup.
- */
 export const createRunStats = (reporter: Pick<ErrorReporter, 'startSpan' | 'running'>) => {
   const runs = new Map<ConversationId, Run>();
   const tools = new Map<TaskId, { span: SpanHandle; conversation: ConversationId }>();
@@ -39,7 +32,6 @@ export const createRunStats = (reporter: Pick<ErrorReporter, 'startSpan' | 'runn
 
     runs.delete(conversation);
 
-    // A tool call that never reported back ended with its run.
     for (const task of run.tools) {
       tools.get(task)?.span.end(true);
       tools.delete(task);
@@ -49,7 +41,6 @@ export const createRunStats = (reporter: Pick<ErrorReporter, 'startSpan' | 'runn
   };
 
   return {
-    /** A run begins: its model comes with its first response. */
     runStarted: (conversation: ConversationId, input: number) => {
       if (runs.has(conversation)) return;
 
@@ -61,7 +52,6 @@ export const createRunStats = (reporter: Pick<ErrorReporter, 'startSpan' | 'runn
 
       if (span) runs.set(conversation, { input, span, tools: new Set() });
     },
-    /** A response names the model and provider the run is on, the first of which stays. */
     responded: (conversation: ConversationId, model: { id: string; provider: string }) => {
       const run = runs.get(conversation);
 
@@ -70,9 +60,7 @@ export const createRunStats = (reporter: Pick<ErrorReporter, 'startSpan' | 'runn
       run.model = model;
       run.span.set({ 'gen_ai.request.model': model.id, 'gen_ai.system': model.provider });
     },
-    /** A conversation's run that began with `input`, ended by whatever means: answered, failed or stopped. */
     runEnded: endRun,
-    /** The first input of the conversation's run that's being traced, to tell it from the next. */
     inputOf: (conversation: ConversationId) => runs.get(conversation)?.input,
     toolStarted: (task: TaskId, conversation: ConversationId, name: string) => {
       const run = runs.get(conversation);
@@ -107,26 +95,18 @@ export const createRunStats = (reporter: Pick<ErrorReporter, 'startSpan' | 'runn
       runs.get(call.conversation)?.tools.delete(task);
       call.span.end(failed);
     },
-    /** Which model and provider a conversation's run is on, for tagging what fails in it. */
     modelOf: (conversation: ConversationId) => {
       const model = runs.get(conversation)?.model;
 
       return model && { model: model.id, provider: model.provider };
     },
-    /** Whether anything's worth looking for: reports are on, or a span is still open. */
     watching: () => reporter.running() || runs.size > 0,
   };
 };
 
 export type RunStats = ReturnType<typeof createRunStats>;
 
-export const runStats = createRunStats(errorReporter);
-
-/**
- * What a tool is called in a report, from where it comes from: the name of one that Visor or Pi
- * defines, which `extensions` hold, and `mcp` for any other, since an MCP server and its tools are
- * named by whoever runs it, and a name can say who that is.
- */
+// Report user-configured MCP tool names as 'mcp' so third-party server/tool names never leak.
 export const ownToolNames = (extensions: readonly Extension[]) => {
   let own: ReadonlySet<string> | undefined;
 
@@ -137,14 +117,12 @@ export const ownToolNames = (extensions: readonly Extension[]) => {
   };
 };
 
-/** Pi Durable's own hooks, which see each run's model and each tool call as they start and end. */
 export const createRunStatsExtension = (stats: RunStats, nameOf: (tool: string) => string) =>
   defineExtension({
     name: 'visor.run-stats',
     hooks: [
       hook(GenerationTask, {
-        // Every provider's response reaches this, which the request hooks don't: a provider that
-        // doesn't build a request body never calls `beforeProviderRequest`.
+        // Every provider reaches afterResponse; non-HTTP providers skip beforeProviderRequest.
         afterResponse: ({ model, provider }, api) => {
           stats.responded(api.conversationId, { id: model, provider });
         },
@@ -168,10 +146,6 @@ export const createRunStatsExtension = (stats: RunStats, nameOf: (tool: string) 
     ],
   });
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-/** The first input of the run a live state holds, which names it; none once the run answered or ended. */
 const firstInput = (live: JsonObject) => {
   const input =
     isRecord(live.run) && Array.isArray(live.run.inputs) ? live.run.inputs[0] : undefined;
@@ -179,10 +153,8 @@ const firstInput = (live: JsonObject) => {
   return typeof input === 'number' ? input : undefined;
 };
 
-// A run the owner stopped, or a reset ended, isn't a failure of the work.
 const STOPPED = ['aborted', 'reset'];
 
-/** Whether the live state records that the run that began with `input` ended in failure. */
 const failedRun = (live: JsonObject, input: number) => {
   const failure = live.runFailure;
 
@@ -194,20 +166,14 @@ const failedRun = (live: JsonObject, input: number) => {
   );
 };
 
-/** Whether this commit set `run` whole, as starting a run does, and not just a field of one going. */
+// Pi Durable starts a run by replacing the whole `run` key; mid-run updates patch nested fields.
 const setsRun = (ops: readonly (readonly unknown[])[]) =>
   ops.some(
     ({ 0: kind, 1: path }) =>
       kind === 's' && Array.isArray(path) && path.length === 1 && path[0] === 'run',
   );
 
-/**
- * Follows each conversation's `pi.live` document, where Pi Durable keeps run control: a run begins
- * when a commit sets `run`, and ends when its first input is no longer the run's, which is how every
- * run ends, answered, failed or stopped, and how one hands over to the next queued run in a single
- * commit. A run already going when reports are turned on has no span, and the next one does.
- */
-export const observeRunEnds = (harness: Harness, stats: RunStats = runStats) =>
+export const observeRunEnds = (harness: Harness, stats: RunStats) =>
   harness.observeCommits({
     advance: ({ changes }) => {
       if (!stats.watching()) return;

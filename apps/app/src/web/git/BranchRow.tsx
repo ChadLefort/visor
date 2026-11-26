@@ -4,6 +4,8 @@ import { ArrowDown, ArrowUp, ChevronDown, GitBranch, GitPullRequestArrow } from 
 import type { FC } from 'react';
 import { Dialog, DialogTrigger, Heading, Popover } from 'react-aria-components';
 
+import { branchRemote } from './remotes';
+
 type DistanceProps = { distance: GitDistance };
 
 const Distance: FC<DistanceProps> = ({ distance }) => (
@@ -31,8 +33,8 @@ type BranchActionsProps = { status: GitStatus; run: (action: GitAction) => unkno
 type BranchRowProps = BranchActionsProps;
 
 const BranchActions: FC<BranchActionsProps> = ({ status, run }) => {
-  const { branch, upstream, defaultBranch, remotes } = status;
-  const remote = upstream?.name.split('/')[0] ?? remotes[0];
+  const { branch, upstream, defaultBranch } = status;
+  const remote = branchRemote(status);
 
   return (
     <div className="git-branch-actions">

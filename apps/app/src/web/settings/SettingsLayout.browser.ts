@@ -49,44 +49,6 @@ test('Keyboard filtering keeps focus and phones keep page scrolling', async ({
   await expect(page.locator('.settings-nav')).toHaveCSS('display', 'none');
 });
 
-test('capture Settings layouts', async ({ page, openFixture }) => {
-  test.skip(!process.env.SETTINGS_SCREENSHOTS, 'Set SETTINGS_SCREENSHOTS to capture them.');
-
-  const phase = process.env.SETTINGS_SCREENSHOT_PHASE ?? 'after';
-
-  await openSettingsLayout(page, openFixture);
-
-  for (const section of ['keyboard', 'tools', 'projects']) {
-    await navigate(page, `/settings/${section}`);
-    await expect(
-      page.locator('.keybind-groups, .capability-tree, .repository-list').first(),
-    ).toBeAttached();
-
-    for (const width of [1280, 1920, 2560]) {
-      await page.setViewportSize({ width, height: 1400 });
-      await page.evaluate(() => {
-        window.scrollTo(0, 0);
-        document.querySelector('.settings-main')?.scrollTo(0, 0);
-      });
-      await settingsScreenshot(page, `${phase}-${section}-${width}`);
-
-      if (section !== 'tools') continue;
-
-      // Skills and MCP servers each have a tab of their own.
-      for (const part of ['skills', 'mcp']) {
-        await page.evaluate(`router.navigate({ href: '/settings/tools?part=${part}' })`);
-        await expect(
-          page.locator('.capability-tree, .settings-section-description').first(),
-        ).toBeAttached();
-        await settingsScreenshot(page, `${phase}-${part}-${width}`);
-      }
-
-      await navigate(page, '/settings/tools');
-      await expect(page.locator('.capability-tree').first()).toBeAttached();
-    }
-  }
-});
-
 test('long Settings content scrolls without moving the Mac nav or document', async ({
   page,
   openFixture,

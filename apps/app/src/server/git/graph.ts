@@ -9,10 +9,10 @@ import { WorkflowControlError } from '@visor/shared/responses';
 
 import { defaultBranch } from '@/server/workspaces/git-policy';
 
-import { startCommitGraph } from './commit-graph';
+import { type CommitGraph, createCommitGraph, defaultCommitGraph } from './commit-graph';
 import { emptyLanes, type LaneState, layOut } from './layout';
 import { pillsByCommit, readRefs, type RefMap } from './refs';
-import type { Git } from './run';
+import { type Git, READ_TIMEOUT_MS } from './run';
 
 const logger = getLogger(['visor', 'git', 'graph']);
 
@@ -25,23 +25,6 @@ const FIELDS = ['%H', '%h', '%P', '%an', '%ae', '%aI', '%s'].join('%x1f');
 type Settings = Omit<GitGraphQuery, 'cursor'>;
 
 type Cursor = { key: string; settings: Settings; offset: number; state: LaneState };
-
-// Lane state where each page ended. 2,000 refs' open lanes are too many for a URL, so they stay here.
-const cursors = new Map<string, Cursor>();
-
-const keep = (cursor: Cursor) => {
-  const id = crypto.randomUUID();
-
-  cursors.set(id, cursor);
-
-  for (const old of cursors.keys()) {
-    if (cursors.size <= KEPT_CURSORS) break;
-
-    cursors.delete(old);
-  }
-
-  return id;
-};
 
 const restart = () =>
   new WorkflowControlError('stale', 'The history moved since this page. Load the graph again.');
@@ -61,19 +44,6 @@ const listOf = (value: string | string[] | undefined) =>
 
 type Walk = { sets: string[]; names: string[] };
 
-// What the graph walks from: the focused branches alone when the rest is hidden, else the scope's
-// with them. Git's own ref sets go before --end-of-options, which takes everything after it for a
-// name.
-const tips = async (git: Git, refs: RefMap, settings: Settings): Promise<Walk> => {
-  const focus = named(refs, listOf(settings.focus));
-
-  if (focus.length && settings.others === 'hide') return { sets: [], names: focus };
-
-  const from = await scopeTips(git, refs, settings);
-
-  return { sets: from.sets, names: [...new Set([...from.names, ...focus])] };
-};
-
 const scopeTips = async (git: Git, refs: RefMap, { scope, remotes }: Settings) => {
   if (scope === 'all')
     return {
@@ -86,9 +56,7 @@ const scopeTips = async (git: Git, refs: RefMap, { scope, remotes }: Settings) =
 
   const upstream = await git.run(
     ['rev-parse', '--symbolic-full-name', '--verify', '--quiet', '@{upstream}'],
-    {
-      timeout: 15_000,
-    },
+    { timeout: READ_TIMEOUT_MS },
   );
 
   return {
@@ -102,6 +70,17 @@ const scopeTips = async (git: Git, refs: RefMap, { scope, remotes }: Settings) =
   };
 };
 
+// Ref-set flags go before --end-of-options because Git treats everything after it as a ref name.
+const tips = async (git: Git, refs: RefMap, settings: Settings): Promise<Walk> => {
+  const focus = named(refs, listOf(settings.focus));
+
+  if (focus.length && settings.others === 'hide') return { sets: [], names: focus };
+
+  const from = await scopeTips(git, refs, settings);
+
+  return { sets: from.sets, names: [...new Set([...from.names, ...focus])] };
+};
+
 const ownCommits = async (git: Git, refs: RefMap) => {
   const main = await defaultBranch(git.checkout);
   const current = refs.refs.find((ref) => ref.current);
@@ -110,20 +89,15 @@ const ownCommits = async (git: Git, refs: RefMap) => {
 
   const listed = await git.run(
     ['rev-list', `--max-count=${OWN_LIMIT}`, 'HEAD', '--not', main.ref],
-    {
-      timeout: 15_000,
-    },
+    { timeout: READ_TIMEOUT_MS },
   );
 
   return new Set(listed.ok ? listed.stdout.split('\n').filter(Boolean) : []);
 };
 
-// Hiding other authors leaves commits whose parents aren't drawn, so they list newest first, with
-// no lanes.
 const isFlat = (settings: Settings) =>
   settings.others === 'hide' && listOf(settings.author).length > 0;
 
-// An author matches by the exact email in its brackets, taken as a fixed string.
 const walkArgs = (from: Walk, settings: Settings) => [
   ...(isFlat(settings)
     ? ['--fixed-strings', ...listOf(settings.author).map((email) => `--author=<${email}>`)]
@@ -235,65 +209,91 @@ const dimmer = (settings: Settings) => {
     (focus && !focused) || (byAuthor && !authors.has(email.toLowerCase()));
 };
 
-/** One page of history, newest first. The first page needs no cursor; each `cursor` asks for the next. */
-export const readGraph = async (git: Git, query: GitGraphQuery) => {
-  const { cursor, ...asked } = query;
-  const refs = await readRefs(git);
-  const key = `${git.checkout}\0${refs.fingerprint}`;
-  const known = cursor === undefined ? undefined : cursors.get(cursor);
+const keepCursor = (cursors: Map<string, Cursor>, cursor: Cursor) => {
+  const id = crypto.randomUUID();
 
-  if (cursor !== undefined && known?.key !== key) throw restart();
+  cursors.set(id, cursor);
 
-  const settings: Settings = known?.settings ?? asked;
-  const offset = known?.offset ?? 0;
+  for (const old of cursors.keys()) {
+    if (cursors.size <= KEPT_CURSORS) break;
 
-  if (cursor === undefined)
-    void startCommitGraph(git).catch((error: unknown) => {
-      logger.debug('No commit-graph check: {error}', { error });
+    cursors.delete(old);
+  }
+
+  return id;
+};
+
+export const createGraphReader = (commitGraph: CommitGraph = createCommitGraph()) => {
+  // Open lane state across 2,000+ refs is too large for a URL cursor.
+  const cursors = new Map<string, Cursor>();
+
+  return async (git: Git, query: GitGraphQuery) => {
+    const { cursor, ...asked } = query;
+    const refs = await readRefs(git);
+    const key = `${git.checkout}\0${refs.fingerprint}`;
+    const known = cursor === undefined ? undefined : cursors.get(cursor);
+
+    if (cursor !== undefined && known?.key !== key) throw restart();
+
+    const settings: Settings = known?.settings ?? asked;
+    const offset = known?.offset ?? 0;
+
+    if (cursor === undefined)
+      void commitGraph.start(git).catch((error: unknown) => {
+        logger.debug('No commit-graph check: {error}', { error });
+      });
+
+    const state: LaneState = structuredClone(
+      known?.state ?? emptyLanes(focusedTips(refs, settings)),
+    );
+
+    const from = await tips(git, refs, settings);
+
+    const [commits, own, found] = await Promise.all([
+      readCommits(git, from, settings, offset),
+      ownCommits(git, refs),
+      cursor === undefined && settings.query ? search(git, from, settings, settings.query) : null,
+    ]);
+
+    const page = commits.slice(0, PAGE);
+    const pills = pillsByCommit(refs);
+    const dim = dimmer(settings);
+    const flat = isFlat(settings);
+
+    const rows = page.map((commit) => {
+      const { focused, ...laid } = flat
+        ? { lane: 0, color: GIT_LANE_COLORS[0], segments: [], hidden: 0, focused: false }
+        : layOut(state, commit, settings.lanes);
+
+      return {
+        ...commit,
+        pills: pills.get(commit.id) ?? [],
+        ...laid,
+        own: own.has(commit.id),
+        dim: !flat && dim(focused, commit.author.email),
+      };
     });
 
-  const state: LaneState = structuredClone(known?.state ?? emptyLanes(focusedTips(refs, settings)));
-  const from = await tips(git, refs, settings);
-
-  const [commits, own, found] = await Promise.all([
-    readCommits(git, from, settings, offset),
-    ownCommits(git, refs),
-    cursor === undefined && settings.query ? search(git, from, settings, settings.query) : null,
-  ]);
-
-  const page = commits.slice(0, PAGE);
-  const pills = pillsByCommit(refs);
-  const dim = dimmer(settings);
-  const flat = isFlat(settings);
-
-  const rows = page.map((commit) => {
-    const { focused, ...laid } = flat
-      ? { lane: 0, color: GIT_LANE_COLORS[0], segments: [], hidden: 0, focused: false }
-      : layOut(state, commit, settings.lanes);
+    const folded = rows.some((row) => row.hidden > 0);
 
     return {
-      ...commit,
-      pills: pills.get(commit.id) ?? [],
-      ...laid,
-      own: own.has(commit.id),
-      dim: !flat && dim(focused, commit.author.email),
+      rows,
+      search: found,
+      lanes: Math.max(
+        1,
+        ...rows.flatMap((row) => [
+          row.lane + 1,
+          ...row.segments.map((segment) => Math.max(segment.from, segment.to) + 1),
+        ]),
+      ),
+      overflow: folded ? settings.lanes - 1 : null,
+      hidden: Math.max(0, ...rows.map((row) => row.hidden)),
+      cursor:
+        commits.length > PAGE
+          ? keepCursor(cursors, { key, settings, offset: offset + PAGE, state })
+          : null,
     };
-  });
-
-  const folded = rows.some((row) => row.hidden > 0);
-
-  return {
-    rows,
-    search: found,
-    lanes: Math.max(
-      1,
-      ...rows.flatMap((row) => [
-        row.lane + 1,
-        ...row.segments.map((segment) => Math.max(segment.from, segment.to) + 1),
-      ]),
-    ),
-    overflow: folded ? settings.lanes - 1 : null,
-    hidden: Math.max(0, ...rows.map((row) => row.hidden)),
-    cursor: commits.length > PAGE ? keep({ key, settings, offset: offset + PAGE, state }) : null,
   };
 };
+
+export const readGraph = createGraphReader(defaultCommitGraph);

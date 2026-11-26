@@ -26,86 +26,101 @@ type MobileJobHeadingProps = {
   onBack: () => void;
 };
 
-export const MobileJobHeading: React.FC<MobileJobHeadingProps> = ({
+type RerunMenuSectionProps = {
+  disabled: boolean;
+  failed: boolean;
+  onChoose: (scope: 'job' | 'failed' | 'all') => void;
+};
+
+const RerunMenuSection: React.FC<RerunMenuSectionProps> = ({ disabled, failed, onChoose }) => (
+  <MenuSection aria-label="Re-run workflow">
+    <MenuItem
+      id="job"
+      textValue="Re-run this job"
+      isDisabled={disabled}
+      onAction={() => onChoose('job')}
+    >
+      <RotateCcw size={16} aria-hidden="true" />
+      <Text slot="label">Re-run this job</Text>
+    </MenuItem>
+    <MenuItem
+      id="failed"
+      textValue="Re-run failed jobs"
+      isDisabled={disabled || !failed}
+      onAction={() => onChoose('failed')}
+    >
+      <RotateCcw size={16} aria-hidden="true" />
+      <Text slot="label">Re-run failed jobs</Text>
+    </MenuItem>
+    <MenuItem
+      id="all"
+      textValue="Re-run all jobs"
+      isDisabled={disabled}
+      onAction={() => onChoose('all')}
+    >
+      <RotateCcw size={16} aria-hidden="true" />
+      <Text slot="label">Re-run all jobs</Text>
+    </MenuItem>
+  </MenuSection>
+);
+
+type JobActionsMenuProps = Omit<MobileJobHeadingProps, 'onBack'>;
+
+const JobActionsMenu: React.FC<JobActionsMenuProps> = ({
   identity,
   run,
   job,
   refreshing,
   onRefresh,
   onRerun,
-  onBack,
 }) => (
+  <RerunActions
+    repository={identity.repo}
+    runId={run.id}
+    runName={run.name || 'Workflow'}
+    running={!run.finished}
+    failed={run.state === 'failed' || job.state === 'failed'}
+    job={{ id: job.id, name: job.name }}
+    onRerun={onRerun}
+  >
+    {({ disabled, failed, onChoose }) => (
+      <MenuTrigger>
+        <Button className="icon-button" aria-label="Job actions">
+          <Ellipsis size={20} />
+        </Button>
+        <ResponsivePopover
+          title="Job actions"
+          className="run-actions-popover"
+          placement="bottom end"
+        >
+          <Menu className="run-actions-menu checks-job-menu" aria-label="Job actions">
+            <MenuItem
+              id="refresh"
+              textValue="Refresh log"
+              isDisabled={refreshing}
+              onAction={onRefresh}
+            >
+              <RefreshCw size={16} aria-hidden="true" />
+              <Text slot="label">Refresh log</Text>
+            </MenuItem>
+            <RerunMenuSection disabled={disabled} failed={failed} onChoose={onChoose} />
+            <JobMenuLinks repository={identity.repo} runId={run.id} link={job.link} />
+            <WrapOption />
+          </Menu>
+        </ResponsivePopover>
+      </MenuTrigger>
+    )}
+  </RerunActions>
+);
+
+export const MobileJobHeading: React.FC<MobileJobHeadingProps> = ({ onBack, ...props }) => (
   <header className="checks-mobile-heading">
     <Button className="icon-button" aria-label="Back to jobs" onPress={onBack} ref={focusBack}>
       <ArrowLeft size={20} />
     </Button>
-    <CiStatusIcon state={job.state} size={18} />
-    <h3 title={job.name}>{job.name}</h3>
-    <RerunActions
-      repository={identity.repo}
-      runId={run.id}
-      runName={run.name || 'Workflow'}
-      running={!run.finished}
-      failed={run.state === 'failed' || job.state === 'failed'}
-      job={{ id: job.id, name: job.name }}
-      onRerun={onRerun}
-    >
-      {({ disabled, ...options }) => (
-        <MenuTrigger>
-          <Button className="icon-button" aria-label="Job actions">
-            <Ellipsis size={20} />
-          </Button>
-          <ResponsivePopover
-            title="Job actions"
-            className="run-actions-popover"
-            placement="bottom end"
-          >
-            <Menu className="run-actions-menu checks-job-menu" aria-label="Job actions">
-              <MenuItem
-                id="refresh"
-                textValue="Refresh log"
-                isDisabled={refreshing}
-                onAction={onRefresh}
-              >
-                <RefreshCw size={16} aria-hidden="true" />
-                <Text slot="label">Refresh log</Text>
-              </MenuItem>
-              <MenuSection aria-label="Re-run workflow">
-                <MenuItem
-                  id="job"
-                  textValue="Re-run this job"
-                  isDisabled={disabled}
-                  onAction={() => options.onChoose('job')}
-                >
-                  <RotateCcw size={16} aria-hidden="true" />
-                  <Text slot="label">Re-run this job</Text>
-                </MenuItem>
-                <MenuItem
-                  id="failed"
-                  textValue="Re-run failed jobs"
-                  isDisabled={disabled || !options.failed}
-                  onAction={() => options.onChoose('failed')}
-                >
-                  <RotateCcw size={16} aria-hidden="true" />
-                  <Text slot="label">Re-run failed jobs</Text>
-                </MenuItem>
-                <MenuItem
-                  id="all"
-                  textValue="Re-run all jobs"
-                  isDisabled={disabled}
-                  onAction={() => options.onChoose('all')}
-                >
-                  <RotateCcw size={16} aria-hidden="true" />
-                  <Text slot="label">Re-run all jobs</Text>
-                </MenuItem>
-              </MenuSection>
-              <JobMenuLinks repository={identity.repo} runId={run.id} link={job.link} />
-              <WrapOption />
-            </Menu>
-          </ResponsivePopover>
-        </MenuTrigger>
-      )}
-    </RerunActions>
+    <CiStatusIcon state={props.job.state} size={18} />
+    <h3 title={props.job.name}>{props.job.name}</h3>
+    <JobActionsMenu {...props} />
   </header>
 );
 

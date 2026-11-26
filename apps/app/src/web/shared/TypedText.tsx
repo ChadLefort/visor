@@ -13,7 +13,6 @@ type TypedTextProps = {
   still?: boolean;
 };
 
-/** Types a letter at a time, like the launch video's outro. */
 export const TypedText: FC<TypedTextProps> = ({
   text,
   as: Tag = 'p',

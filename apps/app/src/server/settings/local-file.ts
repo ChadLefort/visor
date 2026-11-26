@@ -20,7 +20,6 @@ const settingsOf = (text: string) => {
   return value.settings;
 };
 
-/** This machine's own settings, which dotfiles leave alone. A problem names local.json. */
 export const readLocalFile = async (root: string, uid: number) => {
   const path = join(root, LOCAL_FILE);
 

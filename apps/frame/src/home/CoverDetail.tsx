@@ -108,6 +108,55 @@ const BigButton = ({
   </button>
 );
 
+const CoverMoveButtons = ({
+  entity,
+  disabled,
+  onCall,
+}: {
+  entity: FrameEntity;
+  disabled: boolean;
+  onCall: (service: FrameHomeCall['service']) => void;
+}) => {
+  const words = coverWords(entity);
+
+  return (
+    <div className="cover-bigs" role="group" aria-label="Move">
+      <BigButton
+        label={words.up}
+        glyph="arrowUp"
+        disabled={disabled}
+        onPress={() => onCall('open_cover')}
+      />
+      {entity.canStop && (
+        <BigButton
+          label="Stop"
+          glyph="stop"
+          disabled={disabled}
+          onPress={() => onCall('stop_cover')}
+        />
+      )}
+      <BigButton
+        label={words.down}
+        glyph="arrowDown"
+        disabled={disabled}
+        onPress={() => onCall('close_cover')}
+      />
+    </div>
+  );
+};
+
+const CoverTilt = ({ tilt, onTilt }: { tilt: number; onTilt: (position: number) => void }) => (
+  <Choices
+    id="cover-tilt"
+    title="Tilt"
+    width={SIDE_WIDTH}
+    options={TILTS.map(({ position: at }) => String(at))}
+    current={String(tiltAt(tilt))}
+    labelOf={(option) => TILTS.find(({ position: at }) => String(at) === option)?.label ?? option}
+    onPick={(option) => onTilt(Number(option))}
+  />
+);
+
 /**
  * A cover: up, stop when it can stop partway, and down; and when it reports them, the window as its
  * slider with the position's steps, and its tilt. A desk lift, which reports neither, is just its
@@ -118,7 +167,6 @@ export const CoverDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: (
   const { send } = useHomeCall(entity);
   const position = useHeld(entity.position);
   const area = useAreaName(entity.area);
-  const words = coverWords(entity);
   const off = entity.state === 'unavailable' || entity.state === 'unknown';
 
   const call = (service: FrameHomeCall['service']) => void send({ entity: entity.id, service });
@@ -141,28 +189,7 @@ export const CoverDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: (
           <CoverWindow position={Math.round(position.value)} onMove={move} />
         )}
         <div className="detail-side">
-          <div className="cover-bigs" role="group" aria-label="Move">
-            <BigButton
-              label={words.up}
-              glyph="arrowUp"
-              disabled={off}
-              onPress={() => call('open_cover')}
-            />
-            {entity.canStop && (
-              <BigButton
-                label="Stop"
-                glyph="stop"
-                disabled={off}
-                onPress={() => call('stop_cover')}
-              />
-            )}
-            <BigButton
-              label={words.down}
-              glyph="arrowDown"
-              disabled={off}
-              onPress={() => call('close_cover')}
-            />
-          </div>
+          <CoverMoveButtons entity={entity} disabled={off} onCall={call} />
           {position.value !== undefined && (
             <Choices
               id="cover-position"
@@ -175,20 +202,13 @@ export const CoverDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: (
             />
           )}
           {entity.tilt !== undefined && (
-            <Choices
-              id="cover-tilt"
-              title="Tilt"
-              width={SIDE_WIDTH}
-              options={TILTS.map(({ position: at }) => String(at))}
-              current={String(tiltAt(entity.tilt))}
-              labelOf={(option) =>
-                TILTS.find(({ position: at }) => String(at) === option)?.label ?? option
-              }
-              onPick={(option) =>
+            <CoverTilt
+              tilt={entity.tilt}
+              onTilt={(at) =>
                 void send({
                   entity: entity.id,
                   service: 'set_cover_tilt_position',
-                  data: { position: Number(option) },
+                  data: { position: at },
                 })
               }
             />

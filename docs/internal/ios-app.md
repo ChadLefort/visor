@@ -32,14 +32,14 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 - **Outside the Bun workspace.** Imports nothing from Bun and talks to the backend over HTTP only.
 - **Stack.** SwiftUI, Observation, Swift 6 strict concurrency. Avoid third-party packages unless they solve a major need.
-- **Targets.** Main app, `VisorWidgets` (widgets, controls, Live Activity), and `VisorShare` (share extension). `Shared` compiles into all three, excluding intents, activities, `Bars`, and `SentinelMark` from `VisorShare`. `VisorKit` holds the HTTP client, wire types, SSE streams, and models.
+- **Targets.** Main app, `VisorWidgets` (widgets, controls, Live Activity), and `VisorShare` (share extension). `Shared` compiles into all three, excluding intents, activities, `Bars`, `SentinelMark`, and `StatusLook.swift` from `VisorShare`. `VisorKit` holds the HTTP client, wire types, SSE streams, and models.
 - **Liquid Glass on controls only.** Use on bars, tab bar, composer, menus, and sheets. Keep content on flat design-system backgrounds; the web app still bans frosted glass.
 - **Target iOS 27.0, not 27.1.** The 27.1 simulator runtime supports only iPhone Duo.
 
 ## Staying in step with the web
 
 - **Hand-written wire types.** `VisorKit` decodes only fields it uses, makes new fields optional, and preserves unknown enum values. There is no OpenAPI spec.
-- **Fixture parity.** `bun run ios:fixtures <demo origin>` captures `VisorKit/Tests/VisorKitTests/Fixtures` from a `--port 0` demo (excluding `code-highlight.json` and `conversation.sse`). `check:generated` validates committed captures against server schemas.
+- **Fixture parity.** `bun run ios:fixtures <demo origin>` captures `VisorKit/Tests/VisorKitTests/Fixtures` from a `--port 0` demo (excluding `code-highlight.json`, `conversation.sse`, and `needs.sse`). `check:generated` validates committed captures against server schemas.
 - **Shared rules.** Logic duplicated in TypeScript and Swift keeps a `*.fixtures.json` file listed in `packages/shared/shared-fixtures.json`. Swift's `sharedFixture` loads only listed files, and edits trigger Swift tests.
 - **Generated contract.** `tooling/ios-contract.ts` exports the tool catalog, Sentinel mark, themes, provider marks, JetBrains Mono, and server limits into the app; `check:generated` verifies freshness.
 - **Client-side slash commands.** The Swift composer mirrors `commands.ts`.
@@ -52,12 +52,12 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - **Certificates.** Trusts phone-trusted certs and the CA from `visor://pair`. Linked instances use the group CA.
 - **SSE streams.** Uses `/api/events` and `/api/tickets/:key/events` with UTF-16 patch offsets; revision gaps drop state and reconnect (no resume). Reconnects match `apps/app/src/web/data/event-stream.ts` (30 s max backoff, 15 s silence timeout, reopen on foreground or network change).
 - **Server-owned Needs you.** Reads `GET /api/needs` directly; do not duplicate its rules in Swift.
-- **Backward compatibility.** When an older Visor lacks the editor phone host, `/api/rex`, or `/api/code/highlight`, the app falls back to the web editor toolbar, no Terminals, and plain diffs.
+- **Backward compatibility.** When an older Visor lacks the editor phone host or `/api/code/highlight`, the app falls back to the web editor toolbar and plain diffs. When `/api/rex` is missing, `TerminalsView` keeps the Visor `Home` shell and shows an error note inside the `Rex` section.
 
 ## Web pages inside the app
 
 - **Editor and diffs.** Loads web pages in a web view with `?phone=true` to hide web toolbars from first paint, dispatching commands via `apps/app/src/web/commands/phone-host.ts`. Pages report open files (`code/phone-tabs.ts`), comment threads (`code/phone-comments.ts`), and diff threads (`diff/phone-diff.ts`) for native menus and sheets; the page builds each message and the app posts it.
-- **Browser.** Fetches a fresh `address` on every open because mirrored site tickets expire in 1 minute. `Site.listed` in `VisorKit` classifies listed sites. Desktop mode forces a 1280 px viewport because iOS WebKit desktop mode only changes the user agent.
+- **Browser.** Fetches a fresh `address` on every open because mirrored site tickets expire in 1 minute. `Site.listed` in `VisorKit` classifies listed sites. Desktop mode forces a 1440 px viewport because iOS WebKit desktop mode only changes the user agent.
 
 ## Share extension
 
@@ -78,12 +78,12 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - **Execution.** Intents run in the app (`.main`) to access the session and fetch fresh state since Siri may launch before SSE connects. Live Activity and control intents in `Shared` keep `VisorIntents.handler`.
 - **Server authority.** "What needs me" calls `GET /api/needs`, and voice approvals act only on items Needs you offers.
 - **Phrases.** App Shortcut phrases accept only entities or enums (no free text), so Siri prompts for new chat topics.
-- **Spoken output and index.** `VisorKit/Models/Siri.swift` formats responses (tested in `SiriTests.swift`). `SpotlightIndex` (`Visor/Siri/Entities.swift`) tracks the phone's own Visor and clears on sign-out.
+- **Spoken output and index.** `VisorKit/Models/Siri.swift` formats responses (tested in `SiriTests.swift`). `SpotlightIndex` (`Visor/Siri/SpotlightIndex.swift`) tracks the phone's own Visor and clears on sign-out.
 - **Deferred.** On-screen awareness, Siri AI preview tool intents (which disable App Shortcuts), and `.system.searchInApp`.
 
 ## Error reports
 
-- **App target only.** Links Sentry Cocoa (the only external package) into the main app, never `VisorKit` or `VisorShare`.
+- **App target only.** Links Sentry Cocoa (the only external shipping package; `VisorSnapshotTests` also links `swift-snapshot-testing`) into the main app, never `VisorKit` or `VisorShare`.
 - **Server-controlled.** `GET /api/error-reports` returns `unavailable`, `blocked` (naming `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING`), `off`, or `on` with the iOS DSN. The app stores no DSN or env checks; toggling Settings > Error reports saves `errorReports` and re-queries.
 - **Launch persistence.** Remembers the last `on` target in `AppPreferences.errorReportsTarget` so `ErrorReporting.resume()` catches launch crashes. Re-checks on sign-in and foreground; any non-`on` answer or sign-out closes Sentry and clears the target, while offline failures preserve the last state.
 - **Scrubbing.** `ErrorReporting.start` disables sessions, performance tracing, app hangs, network/failed-request capture, MetricKit, swizzling, breadcrumbs, screenshots, and view hierarchies. `beforeSend` strips user ID and server name and scrubs messages/exceptions with `ErrorReportScrub` (from `contract.json` `MESSAGE_RULES`, verified by `error-report-scrub.fixtures.json`).
@@ -91,11 +91,11 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 ## Notifications and the Live Activity
 
-- **APNs over HTTP/2.** `apps/app/src/server/push/apns.ts` uses `node:http2` because Bun `fetch` fails with `Malformed_HTTP_Response`. Owner configures `.p8` key, Key ID, and Team ID in Settings > Notifications (`GET /api/push` exposes only `apns: true`). Tokens returning 410 or `BadDeviceToken` are removed.
+- **APNs over HTTP/2.** `apps/app/src/server/push/apns.ts` uses `node:http2` because Bun `fetch` fails with `Malformed_HTTP_Response`. Owner configures `.p8` key, Key ID, Team ID, and Bundle ID (`topic`) in Settings > Notifications (`GET /api/push` exposes only `apns: true`). Tokens returning 410 or `BadDeviceToken` are removed.
 - **Single Live Activity.** Shows up to 3 runs plus overflow counts (`activities.ts` and `RunsActivity.of` share selection/ordering) and tracks only the phone's own Visor even while viewing a linked instance.
 - **Chat visibility.** Shows active turns and unread replies (`reply` never leads), dropping once read. Excludes heartbeat, memory, split, archived, and snoozed chats.
 - **Push budget.** Sends updates only on content changes (start and end of a turn). Waiting runs send silent updates because their notification already alerts. Push-to-start launches an activity when none is active unless the owner is at the desktop, viewing the conversation, or on Discord; the app closes duplicates from races.
-- **Visuals.** Dynamic Island is always black, so `OnBlack` forces dark text on light themes. Widgets reload the theme on each draw, and Live Activities cannot run continuous animations.
+- **Visuals.** Dynamic Island is always black, so `SurfaceColors.onBlack` (`Shared/StatusLook.swift`) forces One Dark's light text and muted colors and lifts accent and status hues toward white on light themes so it stays legible. Widgets reload the theme on each draw, and Live Activities cannot run continuous animations.
 
 ## Only a phone can prove
 

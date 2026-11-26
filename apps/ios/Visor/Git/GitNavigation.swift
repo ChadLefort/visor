@@ -33,11 +33,13 @@ extension View {
   func gitDestinations(_ git: GitModel, client: VisorClient?) -> some View {
     navigationDestination(item: Binding(get: { git.opening }, set: { git.opening = $0 })) { opening in
       if let client {
-        switch opening {
-        case .file(let path, let staged):
-          GitFileScreen(git: git, client: client, path: path, staged: staged).gitPrompts(git, client: client)
-        case .commit(let row): GitCommitScreen(git: git, client: client, commit: row.ref)
+        Group {
+          switch opening {
+          case .file(let path, let staged): GitFileScreen(git: git, client: client, path: path, staged: staged)
+          case .commit(let row): GitCommitScreen(git: git, client: client, commit: row.ref)
+          }
         }
+        .gitPrompts(git, client: client)
       }
     }
   }

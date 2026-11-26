@@ -26,8 +26,8 @@ export type BudgetChunk = {
  * load later.
  */
 export const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
-  '/chat': { code: 2_116_000, icons: 64_000 },
-  '/development/$key': { code: 2_116_000, icons: 64_000 },
+  '/chat': { code: 2_060_000, icons: 64_000 },
+  '/development/$key': { code: 2_060_000, icons: 64_000 },
   '/calendar': { code: 2_301_500, icons: 71_000 },
   '/settings': { code: 1_538_000, icons: 19_000 },
   '/code': { code: 2_918_000, icons: 71_000 },

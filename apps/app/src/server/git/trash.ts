@@ -1,7 +1,5 @@
 import { capture } from '@/server/processes/capture';
 
-// The system's own Trash: Finder's on macOS, and the freedesktop trash through GLib's gio on Linux,
-// so a discarded file can be put back from there.
 const COMMANDS: Partial<Record<NodeJS.Platform, string[]>> = {
   darwin: ['/usr/bin/trash'],
   linux: ['/usr/bin/gio', 'trash', '--'],

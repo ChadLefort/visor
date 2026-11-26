@@ -165,24 +165,67 @@ const useSlashMenu = ({ commands, content, onChange, field }: SlashMenuOptions) 
   return { menuId, matches, active, runCommand, choose, onKeyDown, setHighlighted };
 };
 
+type SubmitContext = {
+  shell: ShellMode | undefined;
+  content: string;
+  commands: SlashCommand[];
+  uploading: boolean;
+  mentionsOpen: boolean;
+  runCommand: (command: SlashCommand, argument: string) => void;
+  onSubmit: FormEventHandler<HTMLFormElement>;
+  resetVim: () => void;
+};
+
+const submitComposer = (event: FormEvent<HTMLFormElement>, context: SubmitContext) => {
+  const { shell, content, commands, uploading, mentionsOpen, runCommand, onSubmit, resetVim } =
+    context;
+
+  if (shell?.mode) {
+    event.preventDefault();
+    shell.onRun(content, shell.mode === 'shared');
+    resetVim();
+
+    return;
+  }
+
+  if (uploading || mentionsOpen) {
+    event.preventDefault();
+
+    return;
+  }
+
+  const parsed = parseCommand(commands, content);
+
+  if (parsed) {
+    event.preventDefault();
+    runCommand(parsed.command, parsed.argument);
+
+    return;
+  }
+
+  onSubmit(event);
+  resetVim();
+};
+
+// Palette only: Vim mode's i runs it, and a plain key bound here would fire while typing.
+const useFocusComposerCommand = (run: () => void) =>
+  useCommands([
+    {
+      id: FOCUS_COMPOSER,
+      leader: 'leader.composer' as const,
+      label: 'Focus the message box',
+      icon: TextCursorInput,
+      run,
+    },
+  ]);
+
 const useComposerForm = (
-  {
-    content,
-    onChange,
-    onSubmit,
-    images,
-    files,
-    fileMentions,
-    mentionSources,
-    commands = [],
-    onScroll,
-    shell,
-    onStopShell,
-    onStash,
-  }: ComposerFormProps,
+  props: ComposerFormProps,
   form: RefObject<HTMLFormElement | null>,
   field: RefObject<ComposerField | null>,
 ) => {
+  const { content, onChange, onSubmit, images, files, fileMentions, mentionSources } = props;
+  const { commands = [], onScroll, shell, onStopShell, onStash } = props;
   const vimEnabled = useVimPreference();
   const attachment = useComposerAttachments(images, files);
   const menu = useSlashMenu({ commands: shell?.mode ? [] : commands, content, onChange, field });
@@ -205,44 +248,19 @@ const useComposerForm = (
     typing: !vim.mode || vim.mode === 'insert',
   });
 
-  // Palette only: Vim mode's i runs it, and a plain key bound here would fire while typing.
-  useCommands([
-    {
-      id: FOCUS_COMPOSER,
-      leader: 'leader.composer' as const,
-      label: 'Focus the message box',
-      icon: TextCursorInput,
-      run: vim.insert,
-    },
-  ]);
+  useFocusComposerCommand(vim.insert);
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    if (shell?.mode) {
-      event.preventDefault();
-      shell.onRun(content, shell.mode === 'shared');
-      vim.reset();
-
-      return;
-    }
-
-    if (attachment.uploading.length || mentions.open) {
-      event.preventDefault();
-
-      return;
-    }
-
-    const parsed = parseCommand(commands, content);
-
-    if (parsed) {
-      event.preventDefault();
-      menu.runCommand(parsed.command, parsed.argument);
-
-      return;
-    }
-
-    onSubmit(event);
-    vim.reset();
-  };
+  const submit = (event: FormEvent<HTMLFormElement>) =>
+    submitComposer(event, {
+      shell,
+      content,
+      commands,
+      uploading: attachment.uploading.length > 0,
+      mentionsOpen: mentions.open,
+      runCommand: menu.runCommand,
+      onSubmit,
+      resetVim: vim.reset,
+    });
 
   return {
     vimEnabled,

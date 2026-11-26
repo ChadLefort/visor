@@ -19,10 +19,19 @@ import { GitView } from './GitView';
 
 const picks = createStore<{ picked: Record<string, string> }>(() => ({ picked: {} }));
 
-const pick = (path: string, name: string) =>
-  picks.setState(({ picked }) =>
-    picked[path] === name ? {} : { picked: { ...picked, [path]: name } },
-  );
+const pickKey = (folder: string, path: string) => `${folder}\0${path}`;
+
+const pick = (folder: string, path: string, name: string) => {
+  const key = pickKey(folder, path);
+
+  picks.setState(({ picked }) => {
+    if (picked[key] !== name) return { picked: { ...picked, [key]: name } };
+
+    const { [key]: _removed, ...rest } = picked;
+
+    return { picked: rest };
+  });
+};
 
 type HeaderProps = { title: string; count?: number; onBack: () => void };
 
@@ -63,8 +72,8 @@ const CommitFiles: FC<{ folder: string; path: string; id: string; onBack: () => 
         <ChangeTree
           key={files.map((file) => file.path).join('\n')}
           status={{ staged: [], unstaged: files }}
-          compared={title}
-          onOpen={(name) => pick(path, name)}
+          compared
+          onOpen={(name) => pick(folder, path, name)}
         />
       )}
     </>
@@ -90,7 +99,11 @@ const ChangeFiles: FC<{ folder: string; onOpen: (path: string) => void; onBack: 
         <TreeBones rows={3} />
       ) : (
         <ChangeTree
-          key={[...changes.staged, '|', ...changes.unstaged].map(String).join('\n')}
+          key={[
+            ...changes.staged.map((file) => file.path),
+            '|',
+            ...changes.unstaged.map((file) => file.path),
+          ].join('\n')}
           status={changes}
           onOpen={(name, side) => onOpen(gitViewPath({ kind: 'change', side, path: name }))}
         />
@@ -110,11 +123,11 @@ export const CodeGitFiles: EditorGit['Files'] = ({ folder, path, onOpen, onBack 
 
 export const CodeGitView: EditorGit['View'] = ({ folder, path, onOpen }) => {
   const sidebar = use(CodeTreeContext);
-  const picked = useStore(picks, (state) => state.picked[path]);
+  const picked = useStore(picks, (state) => state.picked[pickKey(folder, path)]);
   const navigate = useNavigate();
 
   const outsideTree: OutsideTree | undefined = sidebar
-    ? { ...sidebar, picked, onPick: (name) => pick(path, name) }
+    ? { ...sidebar, picked, onPick: (name) => pick(folder, path, name) }
     : undefined;
 
   return (

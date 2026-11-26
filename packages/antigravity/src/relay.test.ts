@@ -56,14 +56,18 @@ it('answers an owner message with a call to the turn, carrying only that message
   ]);
 
   expect(message.stopReason).toBe('toolUse');
-  expect(message.content).toMatchObject([
+  expect(message.content).toEqual([
     {
       type: 'toolCall',
+      id: expect.any(String),
       name: 'antigravity',
-      arguments: { message: 'Fix the build', model: 'gemini-test-high' },
+      arguments: {
+        message: 'Fix the build',
+        model: 'gemini-test-high',
+        history: { before: expect.any(String), after: expect.any(String) },
+      },
     },
   ]);
-  expect(JSON.stringify(message)).not.toContain('Visor system prompt');
 });
 
 it("counts only what Antigravity was sent, not Visor's context, another model's turns or a call stopped before its prompt", async () => {

@@ -1,4 +1,6 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { expect, test } from 'bun:test';
+
+import { setGitIdentity } from '@/server/git/repo.fixture';
 
 import { captureGitFixtures, GIT_FIXTURES } from './git-fixtures';
 
@@ -11,13 +13,7 @@ const IDENTITY = {
   GIT_COMMITTER_DATE: '2026-11-22T16:00:00Z',
 };
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
-
-afterAll(() => {
-  for (const name of Object.keys(IDENTITY)) delete process.env[name];
-});
+setGitIdentity(IDENTITY);
 
 test("the shared Git fixtures are the Git panel's answers on the demo repository", async () => {
   expect(await captureGitFixtures()).toEqual(await Bun.file(GIT_FIXTURES).json());

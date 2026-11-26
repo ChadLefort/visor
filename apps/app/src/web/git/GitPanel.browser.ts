@@ -87,9 +87,8 @@ test('a pull whose branches diverged offers the rebase and merge the server sugg
 
   await expect(confirm.getByText(/have both moved on/)).toBeVisible();
   await expect(confirm.getByRole('button', { name: 'Pull', exact: true })).toHaveCount(0);
-  await expect(confirm.getByRole('button', { name: 'Rebase onto upstream' })).toHaveClass(
-    /button-primary/,
-  );
+  await expect(confirm.getByRole('button', { name: 'Rebase onto upstream' })).toBeVisible();
+  await expect(confirm.getByRole('button', { name: 'Merge upstream' })).toBeVisible();
 });
 
 test('j and k move through the history, and Enter opens a commit in its tab', async ({
@@ -111,21 +110,6 @@ test('j and k move through the history, and Enter opens a commit in its tab', as
     .poll(() => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1)))
     .toMatch(/^\/git\/commit\/6663ff8/);
   await expect(page.getByRole('region', { name: /^Commit 6663ff8/ })).toBeVisible();
-});
-
-test('in a Vim scope view, as in Code, j and k still move through the history', async ({
-  page,
-  openFixture,
-}) => {
-  await open(page, openFixture, '?vim&scope&tab=history');
-
-  const rows = panel(page).locator('.git-graph-row');
-
-  await rows.first().focus();
-  await page.keyboard.press('j');
-  await expect(rows.nth(1)).toBeFocused();
-  await page.keyboard.press('k');
-  await expect(rows.first()).toBeFocused();
 });
 
 test("the tree's row menu stages a file, and a folder's menu its whole folder", async ({

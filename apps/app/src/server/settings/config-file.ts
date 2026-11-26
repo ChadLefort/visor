@@ -18,15 +18,15 @@ import {
 
 import { writeFileAtomic } from '@/server/files/write-atomic';
 
+import { CONFIG_FILE } from './machine-settings';
 import { isLocalSetting } from './scope';
 
 const LIMIT = 256 * 1024;
-const VERSION = 2;
+export const CONFIG_VERSION = 2;
 const SECTIONS = new Set(['version', 'settings', 'appearance']);
 
-const EMPTY_CONFIG = `{\n  "version": ${VERSION}\n}\n`;
+const EMPTY_CONFIG = `{\n  "version": ${CONFIG_VERSION}\n}\n`;
 
-/** A problem with a settings file, at its line and column when it has one. Never holds the file's text. */
 export class ConfigFileError extends Error {
   constructor(
     message: string,
@@ -79,7 +79,6 @@ export type ConfigContents = {
   appearance?: unknown;
 };
 
-/** Reads config.json's JSONC. Empty text is a file that isn't there yet. */
 export const parseConfig = (text: string): ConfigContents => {
   if (!text.trim()) return { settings: {} };
 
@@ -93,8 +92,8 @@ export const parseConfig = (text: string): ConfigContents => {
 
   const { version, settings = {}, appearance } = value;
 
-  if (version !== undefined && version !== 1 && version !== VERSION)
-    throw problemAt(text, ['version'], `Use version ${VERSION}.`);
+  if (version !== undefined && version !== 1 && version !== CONFIG_VERSION)
+    throw problemAt(text, ['version'], `Use version ${CONFIG_VERSION}.`);
 
   if (!isRecord(settings)) throw problemAt(text, ['settings'], '"settings" must be an object.');
 
@@ -114,8 +113,7 @@ export const parseConfig = (text: string): ConfigContents => {
 
 const FORMATTING = { insertSpaces: true, tabSize: 2, eol: '\n' };
 
-// A new key goes first in its section: jsonc-parser puts one added last before the comment that
-// ends the line above. A new section goes last, after whatever the owner wrote.
+// jsonc-parser inserts a key added last before the trailing comment on the line above.
 const editsFor = (text: string, path: JSONPath, value: unknown) => {
   const tree = parseTree(text);
   const nested = tree !== undefined && findNodeAtLocation(tree, path.slice(0, -1)) !== undefined;
@@ -126,7 +124,6 @@ const editsFor = (text: string, path: JSONPath, value: unknown) => {
   });
 };
 
-/** Changes only the keys of `section` whose values differ, so the owner's comments, order and other keys stay. */
 export const patchConfig = (
   text: string,
   section: 'settings' | 'appearance',
@@ -147,10 +144,7 @@ const sameFile = (left: Stats, right: Stats) =>
   left.mtimeMs === right.mtimeMs &&
   left.ctimeMs === right.ctimeMs;
 
-/**
- * The file config.json is: itself, or the one regular file a single link points at, as GNU Stow
- * makes. Either must be the owner's and not writable by anyone else; a dotfiles repo's 0644 is fine.
- */
+// Allow a single symlink (e.g. GNU Stow) to an owner-only-writable file; 0644 in dotfiles is fine.
 const configTarget = async (path: string, uid: number) => {
   const entry = await lstat(path);
   const target = entry.isSymbolicLink() ? resolve(dirname(path), await readlink(path)) : path;
@@ -166,7 +160,7 @@ const configTarget = async (path: string, uid: number) => {
 
 export const readConfigFile = async (path: string, uid: number) => {
   const located = await configTarget(path, uid).catch(async (error: unknown) => {
-    // Only a missing config.json is none; a link to a file that's gone is a problem to show.
+    // Only a missing file is absent; a dangling symlink is a real problem.
     if (isMissing(error) && !(await lstat(path).catch(() => undefined))) return undefined;
 
     throw error;
@@ -190,10 +184,7 @@ export const readConfigFile = async (path: string, uid: number) => {
   }
 };
 
-/**
- * Writes beside the file config.json is and renames onto it, so a stow link stays a link and the
- * dotfiles repo shows the change. `expected` is the file a read saw; anything since is a conflict.
- */
+// Write to the symlink target so stow links stay intact.
 export const writeConfigFile = async (
   path: string,
   uid: number,
@@ -210,7 +201,7 @@ export const writeConfigFile = async (
   });
 
   if (expected && located && !sameFile(located.file, expected))
-    throw new RequestError('settings-conflict', 'config.json changed. Reload before saving.');
+    throw new RequestError('settings-conflict', `${CONFIG_FILE} changed. Reload before saving.`);
 
   await writeFileAtomic(located?.target ?? path, text, located ? located.file.mode & 0o777 : 0o600);
 };

@@ -21,12 +21,16 @@ final class CommitLinks {
   func resolve(_ texts: [String], _ client: VisorClient?) async {
     guard let client else { return }
 
-    let fresh = texts.flatMap(CommitMentions.candidates).filter { asked.insert($0).inserted }
+    var seen = asked
+    let fresh = texts.flatMap(CommitMentions.candidates).filter { seen.insert($0).inserted }
+    let limit = CommitMentions.resolveLimit
 
-    for start in stride(from: 0, to: fresh.count, by: 50) {
-      let batch = Array(fresh[start..<min(start + 50, fresh.count)])
+    for start in stride(from: 0, to: fresh.count, by: limit) {
+      let batch = Array(fresh[start..<min(start + limit, fresh.count)])
 
       guard let answer = try? await client.gitResolve(git.target, batch) else { continue }
+
+      asked.formUnion(batch)
 
       for (hash, named) in answer.commits {
         if let commit = named.commit {

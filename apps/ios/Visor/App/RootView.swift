@@ -213,7 +213,7 @@ private struct AppTabs: View {
   // The screens that hide the tab bar for bars of their own hide Sentinel's button with it.
   private var barHidden: Bool {
     switch app.path.last {
-    case .conversation, .linked, .terminal, .rexTerminal, .editor, .site: true
+    case .conversation, .linked, .terminal, .rexTerminal, .editor, .site, .newPage: true
     default: false
     }
   }

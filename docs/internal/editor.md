@@ -75,7 +75,7 @@ import { EditorHostContext } from '@visor/editor/host';
 
 Never render React Aria `Tabs`, `Select`, `ComboBox`, or `TagGroup` inside CodeMirror content. They mount children in a hidden `<template>` and patch `firstChild`, trapping React's focused contenteditable traversal and crashing outside error boundaries (`contenteditable="false"` doesn't help).
 
-Popovers are safe because they portal to `document.body`, so comments use `MarkdownEditor` in `compact` mode (plain buttons) and `ConversationPicker.tsx` uses `DialogTrigger`.
+Popovers are safe because they portal to `document.body`, so comments use `MarkdownEditor` in `compact` mode (plain buttons) and `apps/app/src/web/code/ConversationPicker.tsx` uses `DialogTrigger`.
 
 ### Vim operator names
 

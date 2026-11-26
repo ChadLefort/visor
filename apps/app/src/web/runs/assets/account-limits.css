@@ -121,7 +121,6 @@
   color: var(--muted);
   font: 13px var(--mono);
 }
-/* The provider's name stays whole; the account name beside it gives way. */
 .limits-provider {
   flex-shrink: 0;
   white-space: nowrap;

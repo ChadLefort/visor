@@ -28,10 +28,13 @@ export const FRAME_CAMERA_LIMITS = {
   iceServers: 8,
 } as const;
 
+export const FRAME_CAMERA_ENTITY_MAX = 200;
+export const FRAME_CAMERA_ENTITY_PATTERN = /^camera\.[a-z0-9_]+$/;
+
 /** A Home Assistant camera entity id, such as `camera.front_gate_doorbell`. */
 export const FrameCameraEntitySchema = z
   .string()
-  .check(z.maxLength(200), z.regex(/^camera\.[a-z0-9_]+$/));
+  .check(z.maxLength(FRAME_CAMERA_ENTITY_MAX), z.regex(FRAME_CAMERA_ENTITY_PATTERN));
 
 export const FrameCameraSessionIdSchema = z.uuid();
 

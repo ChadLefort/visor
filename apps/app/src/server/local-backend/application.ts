@@ -1,6 +1,7 @@
 import { isAbsolute, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
 import type { DesktopApplication } from '@/desktop/host';
@@ -13,6 +14,8 @@ import type { PreparedLocalProfile } from '@/server/auth/profiles/prepared-profi
 import type { isApiPath, rejectUntrustedRequest } from '@/server/auth/request-policy';
 import type { framePageResponse } from '@/server/frame/page';
 import { markStartup } from '@/server/runtime/startup-timing';
+
+const logger = getLogger(['visor', 'backend']);
 
 type DesktopStartOptions = { resourcesPath: string; profilePath: string };
 
@@ -213,10 +216,7 @@ const prepareProfile = (
     onCompromised: () => {
       rejectNewRequests();
       void entry.closeRuntime().catch((error: unknown) => {
-        console.error(
-          'Visor shutdown failed; ownership retained:',
-          error instanceof Error ? error.message : error,
-        );
+        logger.error('Visor shutdown failed; ownership retained: {error}', { error });
         process.exitCode = 1;
       });
     },

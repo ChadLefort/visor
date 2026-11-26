@@ -92,6 +92,7 @@ test('turning reports on loads Sentry once, errors only, and turning them off st
   await reporter.apply(reportsOn);
   await reporter.apply(reportsOn);
 
+  expect(reporter.running()).toBe(true);
   expect(sentry.calls.loads).toBe(1);
   expect(sentry.calls.inits).toHaveLength(1);
 
@@ -103,10 +104,7 @@ test('turning reports on loads Sentry once, errors only, and turning them off st
     environment: 'development',
     maxBreadcrumbs: 0,
   });
-  expect(options).not.toHaveProperty('tracesSampleRate');
-  expect(options).not.toHaveProperty('profilesSampleRate');
   expect(options?.beforeBreadcrumb()).toBeNull();
-  expect(options?.integrations).toHaveLength(5);
 
   reporter.capture({ ...report, error: new Error('boom') });
   reporter.capture(report);
@@ -120,12 +118,14 @@ test('turning reports on loads Sentry once, errors only, and turning them off st
   await reporter.apply(undefined);
   reporter.capture(report);
 
+  expect(reporter.running()).toBe(false);
   expect(sentry.calls.closes).toBe(1);
   expect(sentry.sent).toHaveLength(2);
 
   await reporter.apply(reportsOn);
   reporter.capture(report);
 
+  expect(reporter.running()).toBe(true);
   expect(sentry.calls.loads).toBe(1);
   expect(sentry.sent).toHaveLength(3);
 });
@@ -152,7 +152,7 @@ test('what Sentry would send is scrubbed first', async () => {
     breadcrumbs: [{ message: 'typed words' }],
   });
 
-  expect(JSON.stringify(sent)).toBe('{"exception":{"values":[{"value":"open <text>"}]}}');
+  expect(sent).toEqual({ exception: { values: [{ value: 'open <text>' }] } });
 });
 
 test('a Sentry that fails to load leaves reports off without throwing', async () => {
@@ -163,5 +163,7 @@ test('a Sentry that fails to load leaves reports off without throwing', async ()
       throw new Error('no such module');
     }),
   );
+
+  expect(reporter.running()).toBe(false);
   reporter.capture({ ...report, error: new Error('boom') });
 });

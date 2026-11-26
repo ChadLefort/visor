@@ -189,29 +189,32 @@ private struct PadButton<Label: View>: View {
   let repeats: Bool
   let action: () -> Void
   @ViewBuilder let label: (_ held: Bool) -> Label
-  @State private var held: Task<Void, Never>?
+  @State private var isHolding = false
+  @State private var repeating: Task<Void, Never>?
 
   var body: some View {
-    label(held != nil)
+    label(isHolding)
       .contentShape(.rect)
       .gesture(
         DragGesture(minimumDistance: 0)
           .onChanged { _ in
-            guard held == nil else { return }
+            guard !isHolding else { return }
+
+            isHolding = true
 
             if repeats {
-              held = KeyRepeat.start(action)
+              repeating = KeyRepeat.start(action)
             } else {
               action()
-              held = Task {}
             }
           }
           .onEnded { _ in
-            held?.cancel()
-            held = nil
+            repeating?.cancel()
+            repeating = nil
+            isHolding = false
           }
       )
-      .sensoryFeedback(.impact(weight: .light), trigger: held == nil)
+      .sensoryFeedback(.impact(weight: .light), trigger: isHolding)
       .accessibilityElement()
       .accessibilityLabel(title)
       .accessibilityAddTraits(.isButton)

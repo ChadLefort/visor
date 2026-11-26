@@ -196,29 +196,13 @@ const useMentionInsert = (
   };
 };
 
-type MentionMenuOptions = {
-  files?: ComposerMentions;
-  sources?: MentionSources;
-  content: string;
-  field: RefObject<ComposerField | null>;
-  onChange: (content: string) => void;
-  /** False in Vim's normal mode, where the cursor resting after an @ isn't typing a mention. */
-  typing: boolean;
-};
-
-export const useMentionMenu = ({
-  files: attachments,
-  sources = NO_SOURCES,
-  content,
-  field,
-  onChange,
-  typing,
-}: MentionMenuOptions) => {
-  const menuId = useId();
+const useMentionItems = (
+  content: string,
+  mention: MentionQuery | undefined,
+  sources: MentionSources,
+  attachments: ComposerMentions | undefined,
+) => {
   const folder = attachments?.folder;
-  const trigger = useMentionTrigger(content, typing);
-  const modelStep = useModelStep(content, typing, trigger.selection);
-  const mention = trigger.mention ?? modelStep.query;
   const offered = offeredAt(content, mention, sources);
   const { step } = offered;
   const open = Boolean(mention && (folder || offered.options.length));
@@ -233,6 +217,83 @@ export const useMentionMenu = ({
     ...files.map((file) => ({ kind: 'file' as const, path: file.path })),
   ];
 
+  return {
+    open,
+    items,
+    levelsOf: offered.levelsOf,
+    modelsFor: offered.modelsFor,
+    files: Boolean(folder) && !step,
+    loading: search.loading && !step,
+    error: search.error,
+    limitReached,
+  };
+};
+
+type PickMentionContext = {
+  content: string;
+  folder: string | undefined;
+  limitReached: boolean;
+  attachments: ComposerMentions | undefined;
+  insert: ReturnType<typeof useMentionInsert>;
+  modelStep: ReturnType<typeof useModelStep>;
+};
+
+const pickMentionItem = (item: MentionItem | undefined, context: PickMentionContext) => {
+  const { content, folder, limitReached, attachments, insert, modelStep } = context;
+
+  if (!item || unavailable(item, limitReached)) return;
+
+  modelStep.close();
+
+  if (item.kind !== 'file') {
+    const next = insert(item.insert);
+
+    if (next && (item.kind === 'definition' || item.kind === 'new-agent')) modelStep.open(next);
+
+    return;
+  }
+
+  if (!folder) return;
+
+  attachments?.onChange((current) => [
+    ...mentionedFiles(content, current).filter((file) => file.path !== item.path),
+    { folder, path: item.path },
+  ]);
+  insert(`@${item.path} `);
+};
+
+// Esc on a subagent's models keeps its own, as choosing it does, without a bare `@` left over;
+// on the start of a token already there it only closes.
+const escapeModelIndex = (
+  items: readonly MentionItem[],
+  content: string,
+  triggerMention: MentionQuery | undefined,
+  modelsFor: string | undefined,
+) => {
+  if (!modelsFor || (triggerMention && !bareMention(content, triggerMention))) return -1;
+
+  return items.findIndex((item) => item.kind === 'own-model');
+};
+
+type MentionMenuOptions = {
+  files?: ComposerMentions;
+  sources?: MentionSources;
+  content: string;
+  field: RefObject<ComposerField | null>;
+  onChange: (content: string) => void;
+  /** False in Vim's normal mode, where the cursor resting after an @ isn't typing a mention. */
+  typing: boolean;
+};
+
+export const useMentionMenu = (options: MentionMenuOptions) => {
+  const { files: attachments, sources = NO_SOURCES, content, field, onChange, typing } = options;
+  const menuId = useId();
+  const folder = attachments?.folder;
+  const trigger = useMentionTrigger(content, typing);
+  const modelStep = useModelStep(content, typing, trigger.selection);
+  const mention = trigger.mention ?? modelStep.query;
+  const listed = useMentionItems(content, mention, sources, attachments);
+  const { open, items, limitReached } = listed;
   const insert = useMentionInsert(content, mention, field, onChange);
 
   const dismiss = () => {
@@ -240,35 +301,18 @@ export const useMentionMenu = ({
     trigger.dismiss();
   };
 
-  const choose = (index: number) => {
-    const item = items[index];
+  const choose = (index: number) =>
+    pickMentionItem(items[index], {
+      content,
+      folder,
+      limitReached,
+      attachments,
+      insert,
+      modelStep,
+    });
 
-    if (!item || unavailable(item, limitReached)) return;
-
-    modelStep.close();
-
-    if (item.kind !== 'file') {
-      const next = insert(item.insert);
-
-      if (next && (item.kind === 'definition' || item.kind === 'new-agent')) modelStep.open(next);
-
-      return;
-    }
-
-    if (!folder) return;
-
-    attachments?.onChange((current) => [
-      ...mentionedFiles(content, current).filter((file) => file.path !== item.path),
-      { folder, path: item.path },
-    ]);
-    insert(`@${item.path} `);
-  };
-
-  // Esc on a subagent's models keeps its own, as choosing it does, without a bare `@` left over;
-  // on the start of a token already there it only closes.
-  const keepsOwn = !trigger.mention || bareMention(content, trigger.mention);
-  const own = items.findIndex((item) => item.kind === 'own-model');
-  const escape = () => (offered.modelsFor && keepsOwn && own >= 0 ? choose(own) : dismiss());
+  const own = escapeModelIndex(items, content, trigger.mention, listed.modelsFor);
+  const escape = () => (own >= 0 ? choose(own) : dismiss());
   const navigation = useMentionNavigation(open, items.length, choose, escape);
 
   const onSelectionChange = (start: number, end: number) => {
@@ -280,19 +324,12 @@ export const useMentionMenu = ({
 
   return {
     menuId,
-    open,
-    items,
-    levelsOf: offered.levelsOf,
-    modelsFor: offered.modelsFor,
-    files: Boolean(folder) && !step,
-    loading: search.loading && !step,
-    error: search.error,
+    ...listed,
     active,
     popup: open
       ? { id: menuId, active: active && `${menuId}-${navigation.activeIndex}` }
       : undefined,
     activeIndex: navigation.activeIndex,
-    limitReached,
     choose,
     dismiss,
     onKeyDown: navigation.onKeyDown,

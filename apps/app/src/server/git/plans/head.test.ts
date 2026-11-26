@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -8,15 +8,13 @@ import {
   commitIn,
   gitAt,
   gitPanel,
-  IDENTITY,
   makeRepo,
   removeRepos,
+  setGitIdentity,
   writeIn,
 } from '../repo.fixture';
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
+setGitIdentity();
 
 afterEach(removeRepos);
 

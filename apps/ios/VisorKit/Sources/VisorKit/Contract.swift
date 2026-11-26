@@ -26,6 +26,10 @@ struct Contract: Decodable, Sendable {
   let levels: Levels
   let visorService: String
   let visorTitle: String
+  let siteTicketParam: String
+  let eventStream: EventStreamRules
+  let sessionCookieSuffix: String
+  let loopbackHosts: [String]
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String
   let rail: RailContract
@@ -35,6 +39,7 @@ struct Contract: Decodable, Sendable {
   let greetingHours: GreetingHours
   let typing: TypingPace
   let look: SentinelLook
+  let intro: SentinelIntro
   let liveActivity: LiveActivityRules
   let badgeInk: BadgeInk
   let burdenTones: [String: String]
@@ -52,6 +57,7 @@ struct Contract: Decodable, Sendable {
   let notifications: NotificationButtons
   let savedImage: String
   let errorReportScrub: ReportScrubRules
+  let errorReportingOffVariables: [String]
   let git: GitContract
 
   // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
@@ -81,6 +87,13 @@ struct PermissionWords: Decodable, Sendable {
   let decline: String
 }
 
+/// Timings shared with the web app's SSE client (`packages/shared/src/transport.ts`).
+struct EventStreamRules: Decodable, Sendable {
+  let staleMs: Int
+  let backoffFirstMs: Int
+  let backoffMaxMs: Int
+}
+
 /// The stages Jira's common status names and its status categories stand for, as the web guesses them.
 struct JiraStages: Decodable, Sendable {
   let named: [String: String]
@@ -97,6 +110,13 @@ struct TerminalContract: Decodable, Sendable {
   let limits: [String: Limit]
   let rexActions: [String]
   let rexStatuses: [String]
+  /// Each agent CLI's command and the provider mark it shows, like `agy` and `antigravity`.
+  let agentMarks: [AgentMark]
+
+  struct AgentMark: Decodable, Sendable {
+    let command: String
+    let mark: String
+  }
   /// The palette color each terminal color takes in a theme without its own, like `panel` for
   /// `background`.
   let fromPalette: [String: String]
@@ -131,6 +151,24 @@ public struct SentinelLook: Decodable, Sendable {
   let reach: Int
 
   public static var reach: Int { Contract.shared.look.reach }
+}
+
+/// Sentinel's launch intro, as the installed web app and the desktop window play it: the moments its
+/// eye turns on or off or looks aside, then how long it holds before fading.
+public struct SentinelIntro: Decodable, Sendable {
+  public struct Step: Decodable, Sendable {
+    public let ms: Int
+    public let lit: Bool
+    public let eye: Int
+  }
+
+  let ms: Int
+  let fadeMs: Int
+  let steps: [Step]
+
+  public static var steps: [Step] { Contract.shared.intro.steps }
+  public static var length: Duration { .milliseconds(Contract.shared.intro.ms) }
+  public static var fade: Double { Double(Contract.shared.intro.fadeMs) / 1000 }
 }
 
 /// One tone of the Sentinel mark: its colour, or none for the eye, which glows in the accent,

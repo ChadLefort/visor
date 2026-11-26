@@ -92,11 +92,13 @@ export const useGitActions = (target: GitTarget) => {
   };
 
   const confirm = async () => {
-    if (asking?.kind === 'preview')
-      await act({ action: asking.action, confirm: asking.preview.confirm, override: false });
-    else if (asking?.kind === 'agent') await act({ ...asking.request, override: true });
+    const current = asking;
 
     setAsking(undefined);
+
+    if (current?.kind === 'preview')
+      await act({ action: current.action, confirm: current.preview.confirm, override: false });
+    else if (current?.kind === 'agent') await act({ ...current.request, override: true });
   };
 
   return {

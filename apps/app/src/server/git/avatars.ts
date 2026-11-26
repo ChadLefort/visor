@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { GIT_API_ROOT, type GitAuthorPerson } from '@visor/shared/git';
+import { GIT_AVATAR_PATH, type GitAuthorPerson } from '@visor/shared/git';
 
 import { memoPromise } from '@/server/cache/promises';
 import type { SecretRow } from '@/server/database/secret-rows';
@@ -20,10 +20,6 @@ export type AvatarDependencies = AvatarImageDependencies & {
 
 const COMMITS_TRIED = 3;
 
-/**
- * Authors' pictures. Git answers at once with what's known; an email GitHub hasn't been asked about
- * is looked up in the background. A noreply address needs no lookup.
- */
 export const createAvatars = ({ rows, github, secret, ...images }: AvatarDependencies) => {
   const lookups = createAvatarLookups({ rows, github });
 
@@ -58,7 +54,7 @@ export const createAvatars = ({ rows, github, secret, ...images }: AvatarDepende
         [...emails].flatMap(([hash, commits]) => {
           const row = known.get(hash);
 
-          // The oldest commits, which are likeliest to be pushed, tried first.
+          // Try the oldest commits first since they are likeliest to be pushed to GitHub.
           return !row || Date.now() - row.checkedAt.getTime() >= REFRESH_MS
             ? [{ hash, commits: commits.slice(-COMMITS_TRIED).toReversed() }]
             : [];
@@ -71,7 +67,7 @@ export const createAvatars = ({ rows, github, secret, ...images }: AvatarDepende
         return {
           name,
           email,
-          avatar: picture ? `${GIT_API_ROOT}/avatar/${picture}` : null,
+          avatar: picture ? `${GIT_AVATAR_PATH}/${picture}` : null,
           tone: toneOf(hashed(email)),
         };
       };

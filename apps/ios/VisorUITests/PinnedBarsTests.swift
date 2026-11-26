@@ -32,9 +32,8 @@ final class PinnedBarsTests: DemoTestCase {
 
     app.swipeUp(velocity: .slow)
     shot("title-blur-\(name)-scrolled")
-    // A short list springs back after the swipe, a fraction of a point either way.
     XCTAssertTrue(
-      !bar.exists || bar.frame.minY <= rest + 1, "\(name)'s switch moved down from \(rest) to \(bar.frame.minY)")
+      !bar.exists || bar.frame.minY < rest - 1, "\(name)'s switch stayed pinned at \(bar.frame.minY) (rest \(rest))")
   }
 
   /// Where an element sits once it stops moving, as after a tab's tap settles the screen.

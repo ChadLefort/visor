@@ -16,9 +16,6 @@ export type Sighting = { name: string; email: string; commit: string };
 
 export type Lookup = { hash: string; commits: string[] };
 
-// GitHub refusing a read, or being unreachable, is the same for every other email.
-class GithubUnavailable extends Error {}
-
 const githubRepository = async (checkout: string) => {
   const identity = await repositoryIdentity(checkout);
 
@@ -34,7 +31,30 @@ const githubRepository = async (checkout: string) => {
 
 type Job = Lookup & { repository: Promise<string | undefined> };
 
-/** Looks up who wrote commits in the background, once per email, a few reads at a time. */
+const accountOf = async (github: GithubFetch, repository: string, commit: string) => {
+  const response = await github(`repos/${repository}/commits?sha=${commit}&per_page=1`);
+
+  if (response.status === 403 || response.status === 429) {
+    await response.body?.cancel();
+
+    throw new Error(`GitHub answered ${response.status}.`);
+  }
+
+  if (!response.ok) {
+    await response.body?.cancel();
+
+    return undefined;
+  }
+
+  const [found] = list(await response.json());
+
+  if (!found) return undefined;
+
+  const author = found.author;
+
+  return isRecord(author) ? keyOfAccount(text(author.login), text(author.avatar_url)) : null;
+};
+
 export const createAvatarLookups = ({
   rows,
   github,
@@ -42,39 +62,12 @@ export const createAvatarLookups = ({
   rows: AvatarRows;
   github: GithubFetch;
 }) => {
-  // Emails not to look up before the time given: Infinity while one is queued or under way.
   const held = new Map<string, number>();
   const queue: Job[] = [];
   const running = new Set<Promise<void>>();
   let pausedUntil = 0;
 
   const hold = (hash: string) => held.set(hash, Date.now() + RETRY_MS);
-
-  // The account GitHub has for a commit's author: its picture's key, or null when it has none.
-  // Undefined means it couldn't say about this commit, like one that was never pushed.
-  const accountOf = async (repository: string, commit: string) => {
-    const response = await github(`repos/${repository}/commits?sha=${commit}&per_page=1`);
-
-    if (response.status === 403 || response.status === 429) {
-      await response.body?.cancel();
-
-      throw new GithubUnavailable(`GitHub answered ${response.status}.`);
-    }
-
-    if (!response.ok) {
-      await response.body?.cancel();
-
-      return undefined;
-    }
-
-    const [found] = list(await response.json());
-
-    if (!found) return undefined;
-
-    const author = found.author;
-
-    return isRecord(author) ? keyOfAccount(text(author.login), text(author.avatar_url)) : null;
-  };
 
   const lookUp = async ({ hash, commits, repository }: Job) => {
     const named = await repository;
@@ -86,7 +79,7 @@ export const createAvatarLookups = ({
     }
 
     for (const commit of commits) {
-      const key = await accountOf(named, commit);
+      const key = await accountOf(github, named, commit);
 
       if (key === undefined) continue;
 

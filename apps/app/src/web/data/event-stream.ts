@@ -4,7 +4,12 @@ import {
   SnapshotPatchSchema,
   StreamSnapshotSchema,
 } from '@visor/shared/snapshot-patch';
-import { SSE_EVENTS } from '@visor/shared/transport';
+import {
+  SSE_BACKOFF_FIRST_MS,
+  SSE_BACKOFF_MAX_MS,
+  SSE_EVENTS,
+  SSE_STALE_MS,
+} from '@visor/shared/transport';
 import { useEffect, useId, useState } from 'react';
 import * as z from 'zod/mini';
 
@@ -55,9 +60,6 @@ export const fallbackPolling = {
   refetchInterval: (query: { queryKey: readonly unknown[] }) => (streamed(query) ? false : 30_000),
   refetchOnWindowFocus: (query: { queryKey: readonly unknown[] }) => !streamed(query),
 };
-
-/** A stream that's heard nothing, not even a ping, for this long is dead even if it looks open. */
-const STALE_MS = 15_000;
 
 type Show = (value: unknown) => boolean;
 
@@ -236,7 +238,7 @@ const watchStream = (
   state: () => number,
   heardAt: () => number,
   reopen: () => void,
-  staleMs = STALE_MS,
+  staleMs = SSE_STALE_MS,
 ) => {
   const stale = () => state() === EventSource.OPEN && Date.now() - heardAt() > staleMs;
 
@@ -309,7 +311,7 @@ const backoff = () => {
   return {
     schedule: (run: () => void) => {
       clearTimeout(timer);
-      timer = setTimeout(run, Math.min(30_000, 1000 * 2 ** attempt++));
+      timer = setTimeout(run, Math.min(SSE_BACKOFF_MAX_MS, SSE_BACKOFF_FIRST_MS * 2 ** attempt++));
     },
     cancel: () => clearTimeout(timer),
     reset: () => {

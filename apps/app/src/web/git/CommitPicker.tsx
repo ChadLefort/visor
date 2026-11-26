@@ -17,13 +17,12 @@ import {
 
 import { AuthorAvatar } from './AuthorAvatar';
 import { graphQuery, statusQuery } from './git-api';
+import { isHead } from './graph-cell';
 
 const CommitOptionLines: FC<{ row: GitGraphRow }> = ({ row }) => (
   <>
     <Text slot="label">{row.subject}</Text>
-    {row.pills.some((pill) => pill.kind === 'head') && (
-      <span className="git-commit-head">HEAD</span>
-    )}
+    {isHead(row) && <span className="git-commit-head">HEAD</span>}
     <Text slot="description">
       <AuthorAvatar author={row.author} size={16} />
       <span className="git-commit-author">{row.author.name}</span>

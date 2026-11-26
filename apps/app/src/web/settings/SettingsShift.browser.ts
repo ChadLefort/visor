@@ -4,6 +4,7 @@ import { expect, test } from '@visor/testing/browser.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { frameBackend } from './frame/frame-settings-backend.fixture';
+import { INSTANCE_COUNT_KEYS } from './instances/count-keys';
 import {
   expectSectionStill,
   openHeldSection,
@@ -26,8 +27,15 @@ const logins = (image: boolean): ModelLoginStatus => ({
   models: [],
 });
 
-const answerLogins = (image: boolean) => (request: Request) =>
-  new URL(request.url).pathname === '/api/setup/models' ? Response.json(logins(image)) : undefined;
+const answerLogins = (image: boolean) => (request: Request) => {
+  const { pathname } = new URL(request.url);
+
+  if (pathname === '/api/setup/models') return Response.json(logins(image));
+
+  if (pathname === '/api/error-reports') return Response.json({ state: 'off' });
+
+  return undefined;
+};
 
 for (const width of [1440, 2576])
   test(`the list of sections is whole from the first paint, image generation and all, at ${width}px`, async ({
@@ -241,11 +249,11 @@ const SECTIONS: {
       '/api/sharing/nearby': [],
     },
     counts: {
-      nearby: 0,
-      'nearby:found': 0,
-      'link:members': 2,
-      'sharing:shared': 1,
-      'sharing:phones': 1,
+      [INSTANCE_COUNT_KEYS.nearby]: 0,
+      [INSTANCE_COUNT_KEYS.nearbyFound]: 0,
+      [INSTANCE_COUNT_KEYS.linkMembers]: 2,
+      [INSTANCE_COUNT_KEYS.sharingShared]: 1,
+      [INSTANCE_COUNT_KEYS.sharingPhones]: 1,
     },
     loaded: 'Sync the calendar',
     widths: [1440],

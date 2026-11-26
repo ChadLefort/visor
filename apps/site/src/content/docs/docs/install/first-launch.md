@@ -5,7 +5,7 @@ description: The eight setup steps, what each one asks and saves, and how to run
 
 A new profile opens on the eight-step setup flow. **Continue** saves each step before advancing, and every choice remains editable in Settings afterward.
 
-![Visor's setup on step 1, Welcome to Visor, with the ten stages, Add a photo, the Name field and the optional Sign in from your phone section](../../../../assets/screenshots/setup-welcome.webp)
+![Visor's setup on step 1, Welcome to Visor, with the eight stages, Add a photo, the Name field and the optional Sign in from your phone section](../../../../assets/screenshots/setup-welcome.webp)
 
 ## 1. You
 
@@ -19,7 +19,7 @@ Pick a theme (One Dark by default; custom themes live in Settings, Appearance). 
 
 ## 3. Models
 
-Connect at least one model provider. Claude Code, Codex and GitHub Copilot appear first, with **More providers** for the rest. Already signed-in providers (including existing Pi logins, without needing Pi installed) appear under **Connected**; others offer **Sign in** or **Add key**.
+Connect at least one model provider. Claude Code, Codex, GitHub Copilot and Antigravity appear first, with **More providers** for the rest. Already signed-in providers (including existing Pi logins, without needing Pi installed) appear under **Connected**; others offer **Sign in** or **Add key**.
 
 Once connected, pick your **Default model** and **Thinking** level (otherwise Visor defaults to the first connected provider). If Claude Code is installed and signed in, it appears under **Connected** automatically. **Anthropic bills at API rates, not against your Claude subscription**, while Claude Code uses your plan. See [model providers](/docs/connect/models/).
 
@@ -29,12 +29,13 @@ Once connected, pick your **Default model** and **Thinking** level (otherwise Vi
 
 Visor runs your local CLIs with their own logins and stores no GitHub or Jira credentials.
 
-| Tool       | Used for                                   | Needed                                              |
-| ---------- | ------------------------------------------ | --------------------------------------------------- |
-| Git        | Branches and worktrees                     | Yes                                                 |
-| GitHub CLI | Pull requests, checks and reviews          | Optional. Without it Visor hides the GitHub page    |
-| Jira CLI   | Reading tickets and moving them at Publish | Optional. Chats, projects and todos work without it |
-| visor      | Worktrees, dependencies and dev servers    | Yes. Bundled with the app                           |
+| Tool           | Used for                                   | Needed                                              |
+| -------------- | ------------------------------------------ | --------------------------------------------------- |
+| Git            | Branches and worktrees                     | Yes                                                 |
+| GitHub CLI     | Pull requests, checks and reviews          | Optional. Without it Visor hides the GitHub page    |
+| Jira CLI       | Reading tickets and moving them at Publish | Optional. Chats, projects and todos work without it |
+| visor          | Worktrees, dependencies and dev servers    | Yes. Bundled with the app                           |
+| GitHub Copilot | Inline code suggestions in the Code view   | Optional. Downloaded on demand for the desktop app  |
 
 Each tool reports **Ready**, **From the app**, **Signed out** or **Not installed**, with copyable fix commands (such as `brew install gh` and `gh auth login --web`) and **Check again**. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/). With `gh` signed in, Visor shows all visible repositories by default; narrow this in Settings, GitHub.
 

@@ -127,7 +127,8 @@ final class GitTests: DemoTestCase {
     changed.tap()
     XCTAssertTrue(
       app.staticTexts["editor-ready"].waitForExistence(timeout: 60), "The file's diff never said it's hosted")
-    sleep(2)
+    XCTAssertTrue(
+      app.webViews.staticTexts.firstMatch.waitForExistence(timeout: 15), "The file's diff rendered no content")
     XCTAssertFalse(app.webViews.radioGroups["Side"].exists, "The page still shows its own side switch")
     XCTAssertFalse(app.webViews.buttons["Stage file"].exists, "The page still shows its own Stage file")
     shot("git-ios-file")
@@ -248,7 +249,8 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(app.buttons["composer-field"].waitForExistence(timeout: 20), "The chat Visor started didn't open")
   }
 
-  func testChatGit() {
+  func testChatGit() throws {
+    try requireWritableDemo()
     app.launchArguments += ["-VisorOpen", "visor://chat/TEST-431"]
     app.launch()
 

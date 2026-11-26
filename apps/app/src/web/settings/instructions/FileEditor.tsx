@@ -82,23 +82,14 @@ const problemOf = (file: InstructionsFile) => {
   return undefined;
 };
 
-type FileEditorProps = {
-  file: InstructionsFile;
-  project?: Project;
-  /** Its unsaved text, kept above so it outlives a look at another file. */
-  draft: string | undefined;
-  onDraft: (text: string | undefined) => void;
-};
-
-/** One instructions file: the AGENTS.md every project gets, or a project's own. */
-export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft }) => {
+const useSaveInstructions = (
+  file: InstructionsFile,
+  project: Project | undefined,
+  text: string,
+  canEdit: boolean,
+  onSaved: () => void,
+): EditorSave => {
   const client = useQueryClient();
-  const title = useId();
-  const about = aboutInstructions(file.name, Boolean(project));
-  const problem = problemOf(file);
-  const text = draft ?? file.text;
-  // Saved text opens on Preview; a missing or empty file, or unsaved text, on Write.
-  const [preview] = useState(() => draft === undefined && Boolean(file.text.trim()));
 
   const save = useMutation({
     retry: false,
@@ -114,17 +105,39 @@ export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft 
       client.setQueryData(instructionsOptions(project?.path).queryKey, (files) =>
         files?.map((it) => (it.name === next.name ? next : it)),
       );
-      onDraft(undefined);
+      onSaved();
     },
     // The text stays in the editor, so Save is there for another go.
     onError: (error) => toast.error(`Couldn't save ${file.name}`, { error }),
   });
 
-  const saving: EditorSave = {
+  return {
     run: () => save.mutate(),
     pending: save.isPending,
-    canSave: draft !== undefined && !save.isPending && !problem,
+    canSave: canEdit && !save.isPending,
   };
+};
+
+type FileEditorProps = {
+  file: InstructionsFile;
+  project?: Project;
+  /** Its unsaved text, kept above so it outlives a look at another file. */
+  draft: string | undefined;
+  onDraft: (text: string | undefined) => void;
+};
+
+/** One instructions file: the AGENTS.md every project gets, or a project's own. */
+export const FileEditor: FC<FileEditorProps> = ({ file, project, draft, onDraft }) => {
+  const title = useId();
+  const about = aboutInstructions(file.name, Boolean(project));
+  const problem = problemOf(file);
+  const text = draft ?? file.text;
+  // Saved text opens on Preview; a missing or empty file, or unsaved text, on Write.
+  const [preview] = useState(() => draft === undefined && Boolean(file.text.trim()));
+
+  const saving = useSaveInstructions(file, project, text, draft !== undefined && !problem, () =>
+    onDraft(undefined),
+  );
 
   return (
     <section className="instructions-editor" aria-labelledby={title} {...{ [VIM.pane]: true }}>

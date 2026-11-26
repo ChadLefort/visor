@@ -1,5 +1,5 @@
 import { expect, it } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 const root = resolve(import.meta.dir, '..');
@@ -10,7 +10,10 @@ const tracked = (...patterns: string[]) => {
     { cwd: root },
   );
 
-  return listed.stdout.toString().split('\n').filter(Boolean);
+  return listed.stdout
+    .toString()
+    .split('\n')
+    .filter((file) => Boolean(file) && existsSync(resolve(root, file)));
 };
 
 const PLAYWRIGHT = Bun.resolveSync('@playwright/test', root);

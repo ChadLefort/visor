@@ -140,9 +140,7 @@ const HistoryBody: FC<PanelBodyProps> = ({
 
 const useGitStatus = (target: GitTarget) => useQuery(statusQuery(target));
 
-type GitTabProps = Omit<GitPanelProps, 'tab'> & { tab: GitPanelTab };
-
-export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, ...props }) => {
+export const GitTab: FC<GitPanelProps> = ({ tab, onTab, changesBar, ...props }) => {
   const status = useGitStatus(props.target);
   const actions = useGitActions(props.target);
   const [committing, setCommitting] = useState(false);

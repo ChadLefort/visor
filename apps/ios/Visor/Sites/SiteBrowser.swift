@@ -35,7 +35,6 @@ enum SiteLayout: String, CaseIterable, Hashable {
 
 @Observable
 final class SiteBrowser {
-  /// The site it opened on; none for a blank page New opened from the list, until one opens there.
   private(set) var site: Site?
   let start: URL?
   var layout: SiteLayout {
@@ -53,9 +52,7 @@ final class SiteBrowser {
   private(set) var progress = 0.0
   var problem: String?
   var trust: String?
-  /// Whether the problem may be iOS keeping Visor off the local network, which Settings can fix.
   var localNetwork = false
-  /// Whether the site's last page was its mirror turning away a device not signed in there.
   @ObservationIgnored var refused = false
   var starting = false
   var typing: String?
@@ -74,7 +71,6 @@ final class SiteBrowser {
     self.start = start
     self.layout = layout
     address = start
-    // A blank page starts as New does: the sites to open, and the address field up.
     starting = start == nil
     typing = start == nil ? "" : nil
   }

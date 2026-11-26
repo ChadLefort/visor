@@ -263,22 +263,29 @@ const clearSlides = (slides: readonly Slide[]) => {
  * it has faded, unless it's wanted again first. A layer about to take a new photo is hidden at
  * once, even mid-fade, so a photo never changes on screen.
  */
-const layerFades = (clock: ReturnType<typeof timerSet>) => {
+const layerFades = (slides: readonly [Slide, Slide], clock: ReturnType<typeof timerSet>) => {
   const letGo = new Map<Slide, ReturnType<typeof setTimeout>>();
+  let front = 1;
 
   return {
-    reuse: (layer: Slide) => {
+    prepare: () => {
+      const layer = front === 0 ? slides[1] : slides[0];
       const pending = letGo.get(layer);
 
       if (pending !== undefined) clock.cancel(pending);
 
       letGo.delete(layer);
       layer.classList.add('is-gone');
+
+      return layer;
     },
-    cross: (back: Slide, old: Slide) => {
+    cross: (back: Slide) => {
+      const old = slides[front];
+
       back.classList.remove('is-gone');
       back.classList.add('is-front');
       old.classList.remove('is-front');
+      front = front === 0 ? 1 : 0;
       letGo.set(
         old,
         clock.later(() => {
@@ -290,6 +297,78 @@ const layerFades = (clock: ReturnType<typeof timerSet>) => {
         }, FADE_MS + 100),
       );
     },
+  };
+};
+
+const loadSlide = async (
+  back: Slide,
+  index: number,
+  target: Shown | undefined,
+  sequence: Sequence,
+  urls: readonly string[],
+  preload: Preload,
+): Promise<Shown | undefined> => {
+  const [first, second] = back.photos;
+
+  if (!(await loads(first, urls[index], preload))) return undefined;
+
+  // Two portrait photos in a row share the screen, as one slide.
+  const paired =
+    urls.length > 2 && portrait(first)
+      ? await partner(second, index, target, sequence, urls, preload)
+      : undefined;
+
+  return paired === undefined ? { first: index } : { first: index, second: paired };
+};
+
+const slideTrack = (urls: readonly string[], order: PhotoOrder, random: () => number) => {
+  const remembered = remember(urls, order, random);
+  const past: Shown[] = [];
+  let shown: Shown | undefined;
+
+  return {
+    sequence: remembered.sequence,
+    initial: remembered.shown,
+    show: (next: Shown) => {
+      shown = next;
+      remembered.shown = next;
+    },
+    skip: (index: number) => {
+      shown = { first: index };
+    },
+    record: () => {
+      if (!shown) return;
+
+      past.push(shown);
+
+      if (past.length > HISTORY) past.shift();
+    },
+    previous: () => {
+      const before = past.pop();
+
+      // With nothing shown before, the album's own order still goes back a photo.
+      if (before) return before;
+
+      return order === 'album' && shown
+        ? { first: (shown.first - 1 + urls.length) % urls.length }
+        : undefined;
+    },
+  };
+};
+
+// A retry past a photo that failed runs paused too, or the screen would stay empty.
+const createAdvance = (
+  clock: ReturnType<typeof timerSet>,
+  multi: boolean,
+  paused: boolean,
+  onAdvance: () => void,
+) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  return (wait: number, retry = false) => {
+    if (timer !== undefined) clock.cancel(timer);
+
+    timer = multi && (retry || !paused) ? clock.later(onAdvance, wait) : undefined;
   };
 };
 
@@ -319,71 +398,38 @@ export type SlideshowOptions = {
  * back to the slide shown before, and both restart the timer; `stop` clears both layers. Paused, it
  * shows the slide it was on and moves only on a swipe, or past a photo that failed.
  */
-export const runSlideshow = ({
-  slides,
-  urls,
-  focus = [],
-  ms,
-  fit,
-  order = 'album',
-  paused = false,
-  box,
-  timers = browserTimers,
-  random = Math.random,
-  preload = browserPreload,
-}: SlideshowOptions) => {
+export const runSlideshow = (options: SlideshowOptions) => {
+  const { slides, urls, focus = [], ms, fit, order = 'album', paused = false, box } = options;
+  const preload = options.preload ?? browserPreload;
   const count = urls.length;
-  const remembered = remember(urls, order, random);
-  const { sequence } = remembered;
-  let front = 1;
+  const track = slideTrack(urls, order, options.random ?? Math.random);
+  const clock = timerSet(options.timers ?? browserTimers);
+  const layers = layerFades(slides, clock);
   let stopped = false;
   let turn = 0;
-  let shown: Shown | undefined;
-  let advanceTimer: ReturnType<typeof setTimeout> | undefined;
-  const history: Shown[] = [];
-  const clock = timerSet(timers);
-  const layers = layerFades(clock);
 
-  // A retry past a photo that failed runs paused too, or the screen would stay empty.
-  const schedule = (wait: number, retry = false) => {
-    if (advanceTimer !== undefined) clock.cancel(advanceTimer);
-
-    advanceTimer = count > 1 && (retry || !paused) ? clock.later(() => step(1), wait) : undefined;
-  };
+  const schedule = createAdvance(clock, count > 1, paused, () => step(1));
 
   /** Shows `target`, a slide shown before, or else the next in the order. */
   const show = async (target?: Shown) => {
     const mine = ++turn;
-    const back = front === 0 ? slides[1] : slides[0];
-    const old = slides[front];
-    const [first, second] = back.photos;
-    const index = target?.first ?? sequence.take();
+    const back = layers.prepare();
+    const index = target?.first ?? track.sequence.take();
+    const next = await loadSlide(back, index, target, track.sequence, urls, preload);
 
-    layers.reuse(back);
+    if (mine !== turn || stopped) return;
 
-    if (!(await loads(first, urls[index], preload))) {
+    if (!next) {
       // Passed over: the next step takes the one after it.
-      if (mine === turn && !stopped) {
-        shown = { first: index };
-        schedule(Math.min(ms, RETRY_MS), true);
-      }
+      track.skip(index);
+      schedule(Math.min(ms, RETRY_MS), true);
 
       return;
     }
 
-    // Two portrait photos in a row share the screen, as one slide.
-    const paired =
-      count > 2 && portrait(first)
-        ? await partner(second, index, target, sequence, urls, preload)
-        : undefined;
-
-    if (mine !== turn || stopped) return;
-
-    shown = paired === undefined ? { first: index } : { first: index, second: paired };
-    placeSlide(back, shown, box(), fit, focus);
-    layers.cross(back, old);
-    front = front === 0 ? 1 : 0;
-    remembered.shown = shown;
+    track.show(next);
+    placeSlide(back, next, box(), fit, focus);
+    layers.cross(back);
     schedule(ms);
   };
 
@@ -392,30 +438,23 @@ export const runSlideshow = ({
     if (stopped || count < 2) return;
 
     if (direction === 1) {
-      if (shown) history.push(shown);
+      track.record();
 
-      if (history.length > HISTORY) history.shift();
-
-      void show();
-
-      return;
+      return void show();
     }
 
-    const before = history.pop();
+    const before = track.previous();
 
-    // With nothing shown before, the album's own order still goes back a photo.
     if (before) void show(before);
-    else if (order === 'album' && shown) void show({ first: (shown.first - 1 + count) % count });
   };
 
-  if (count) void show(remembered.shown);
+  if (count) void show(track.initial);
 
   return {
     next: () => step(1),
     previous: () => step(-1),
     stop: () => {
       stopped = true;
-
       clock.clear();
       clearSlides(slides);
     },

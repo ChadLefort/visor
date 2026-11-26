@@ -1,5 +1,7 @@
 import type { GitAction, GitGraphRow, GitPill, GitStatus } from '@visor/shared/git';
 
+import { remoteOfRef } from './remotes';
+
 export const COMMIT_TYPE = 'application/x-visor-git-commit';
 export const BRANCH_TYPE = 'application/x-visor-git-branch';
 
@@ -56,7 +58,7 @@ export type Dragged =
 
 export const pillDrops = (pill: GitPill, dragged: Dragged, status: GitStatus): GraphOption[] => {
   if (pill.kind === 'remote' && dragged.type === 'branch') {
-    const remote = status.remotes.find((name) => pill.name.startsWith(`${name}/`));
+    const remote = remoteOfRef(status.remotes, pill.name);
 
     return remote
       ? [

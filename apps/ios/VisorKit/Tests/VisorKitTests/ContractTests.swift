@@ -7,6 +7,11 @@ import Testing
   #expect(!Contract.shared.tools.isEmpty)
   #expect(!Contract.shared.themes.isEmpty)
   #expect(Contract.shared.media["video"]?.contains("mp4") == true)
+  #expect(!Contract.shared.siteTicketParam.isEmpty)
+  #expect(!Contract.shared.sessionCookieSuffix.isEmpty)
+  #expect(Contract.shared.eventStream.staleMs > 0)
+  #expect(Contract.shared.eventStream.backoffFirstMs > 0)
+  #expect(Contract.shared.eventStream.backoffMaxMs >= Contract.shared.eventStream.backoffFirstMs)
 }
 
 @Test func everyStreamEventTheAppReadsIsOneTheServerSends() {

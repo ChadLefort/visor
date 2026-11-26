@@ -41,6 +41,54 @@ const readJson = (response: Response, limit: number) =>
       : error;
   });
 
+const readErrorMessage = async (
+  response: Response,
+  contract: (typeof EXTENSION_CLIENT_OPERATIONS)[ExtensionClientOperation],
+  token: string | undefined,
+) => {
+  const fallback = contract.errors[response.status] ?? contract.failure;
+
+  if (
+    !contract.deliveryErrors ||
+    !token ||
+    response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() !== 'application/json'
+  ) {
+    await response.body?.cancel().catch(() => {});
+
+    return fallback;
+  }
+
+  const value = await readJson(response, 4096).catch(() => null);
+
+  const parsed = contract.deliveryErrors.safeParse(
+    typeof value === 'object' && value !== null && Object.keys(value).length === 1
+      ? { ...value, status: response.status }
+      : null,
+  );
+
+  return parsed.success ? EXTENSION_DELIVERY_ERRORS[parsed.data.code] : fallback;
+};
+
+const toRequestError = (error: unknown, timedOut: boolean, aborted: boolean) => {
+  if (error instanceof BackendError) return error;
+
+  if (timedOut)
+    return new Error(
+      `Visor did not respond within ${EXTENSION_REQUEST_MS / 1000} seconds. Check the desktop draft before trying again.`,
+      { cause: error },
+    );
+
+  if (aborted)
+    return new Error('The connection changed. Check the desktop draft before trying again.', {
+      cause: error,
+    });
+
+  return new Error(
+    'Cannot reach Visor. Check that the paired backend is running and host access is allowed.',
+    { cause: error },
+  );
+};
+
 export const createBackend = (
   api: Pick<typeof chrome, 'storage' | 'permissions'>,
   authority: Authority,
@@ -154,26 +202,7 @@ export const createBackend = (
       });
 
       if (!response.ok) {
-        let message = contract.errors[response.status] ?? contract.failure;
-
-        if (
-          contract.deliveryErrors &&
-          token &&
-          response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() ===
-            'application/json'
-        ) {
-          const value = await readJson(response, 4096).catch(() => null);
-
-          const parsed = contract.deliveryErrors.safeParse(
-            typeof value === 'object' && value !== null && Object.keys(value).length === 1
-              ? { ...value, status: response.status }
-              : null,
-          );
-
-          if (parsed.success) message = EXTENSION_DELIVERY_ERRORS[parsed.data.code];
-        } else {
-          await response.body?.cancel().catch(() => {});
-        }
+        const message = await readErrorMessage(response, contract, token);
 
         if (
           (response.status === EXTENSION_CLIENT_STATUS.unpaired ||
@@ -193,23 +222,7 @@ export const createBackend = (
 
       return parsed.data as ExtensionClientResponse<O>;
     } catch (error) {
-      if (error instanceof BackendError) throw error;
-
-      if (timedOut)
-        throw new Error(
-          `Visor did not respond within ${EXTENSION_REQUEST_MS / 1000} seconds. Check the desktop draft before trying again.`,
-          { cause: error },
-        );
-
-      if (controller.signal.aborted)
-        throw new Error('The connection changed. Check the desktop draft before trying again.', {
-          cause: error,
-        });
-
-      throw new Error(
-        'Cannot reach Visor. Check that the paired backend is running and host access is allowed.',
-        { cause: error },
-      );
+      throw toRequestError(error, timedOut, controller.signal.aborted);
     } finally {
       clearTimeout(timer);
     }

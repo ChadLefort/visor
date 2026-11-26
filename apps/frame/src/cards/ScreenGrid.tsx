@@ -2,7 +2,7 @@ import { FRAME_GRID, type FrameCard } from '@visor/shared/frame';
 import { type CardSize, CHIPS_CELL } from '@visor/shared/frame-cards';
 import { centerOffset } from '@visor/shared/frame-layout';
 import { lightSteps } from '@visor/shared/frame-lights';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties } from 'react';
 
 import type { View } from '../active/view';
 import { fitted, gridArea } from '../data/layout';
@@ -62,6 +62,78 @@ const centered = (cards: readonly FrameCard[], chips: boolean): CSSProperties | 
   return { transform: `translate(${(x / FRAME_GRID.columns) * 100}%, ${(y / rows) * 100}%)` };
 };
 
+type WeatherModule = Awaited<ReturnType<typeof loadWeather>>;
+
+type ServersModule = Awaited<ReturnType<typeof loadServers>>;
+
+type Opens = { tab: string; onView: (view: View) => void };
+
+type WeatherCardProps = {
+  card: FrameCard;
+  size: CardSize;
+  opens: Opens;
+  weather: WeatherModule;
+};
+
+const WeatherCard = ({ card, size, opens, weather }: WeatherCardProps) => {
+  const label = { title: card.title, icon: card.icon };
+
+  if (card.kind === 'weather-now') return <weather.WeatherNow size={size} opens={opens} />;
+
+  if (card.kind === 'weather-hourly')
+    return <weather.WeatherHours size={size} {...label} opens={opens} />;
+
+  return <weather.WeatherDays {...label} opens={opens} />;
+};
+
+type ServersCardProps = {
+  card: FrameCard;
+  size: CardSize;
+  opens: Opens;
+  servers: ServersModule;
+};
+
+const ServersCard = ({ card, size, opens, servers }: ServersCardProps) =>
+  card.kind === 'server' ? (
+    <servers.ServerCard card={card} size={size} opens={opens} />
+  ) : (
+    <servers.BusyContainers title={card.title} icon={card.icon} size={size} />
+  );
+
+type ScreenCardProps = CardProps & {
+  weather?: WeatherModule;
+  servers?: ServersModule;
+};
+
+const ScreenCard = ({ card, size, tab, onView, weather, servers }: ScreenCardProps) => {
+  // Today's rows and the weather cards open their detail screens, which come back to this tab.
+  const opens = { tab, onView };
+  const label = { title: card.title, icon: card.icon };
+
+  if (WEATHER.has(card.kind))
+    return weather ? <WeatherCard card={card} size={size} opens={opens} weather={weather} /> : null;
+
+  if (SERVERS.has(card.kind))
+    return servers ? <ServersCard card={card} size={size} opens={opens} servers={servers} /> : null;
+
+  switch (card.kind) {
+    case 'needs':
+      return <NeedsSection {...label} opens={opens} />;
+    case 'events':
+      return <EventsSection {...label} opens={opens} size={size} />;
+    case 'working':
+      return <WorkingSection {...label} opens={opens} />;
+    case 'todos':
+      return <TodosSection {...label} opens={opens} />;
+    case 'clock':
+      return <ClockCard size={size} />;
+    case 'camera':
+      return <CameraSlot card={card} size={size} tab={tab} onView={onView} />;
+    default:
+      return <EntityCard card={card} size={size} onView={onView} tab={tab} />;
+  }
+};
+
 /**
  * One screen of the frame: a 16 by 10 grid of 80 px cells, the header in row 0 and each card at
  * its place and size, drawing what fits it. Under a row of area chips, rows 1 to 9 fit the space
@@ -93,40 +165,6 @@ export const ScreenGrid = ({
     cards.some(({ kind }) => SERVERS.has(kind)),
   );
 
-  // Today's rows and the weather cards open their detail screens, which come back to this tab.
-  const opens = { tab, onView };
-
-  const content = (card: FrameCard, size: CardSize): ReactNode => {
-    const label = { title: card.title, icon: card.icon };
-
-    switch (card.kind) {
-      case 'needs':
-        return <NeedsSection {...label} opens={opens} />;
-      case 'events':
-        return <EventsSection {...label} opens={opens} size={size} />;
-      case 'working':
-        return <WorkingSection {...label} opens={opens} />;
-      case 'todos':
-        return <TodosSection {...label} opens={opens} />;
-      case 'clock':
-        return <ClockCard size={size} />;
-      case 'weather-now':
-        return weather && <weather.WeatherNow size={size} opens={opens} />;
-      case 'weather-hourly':
-        return weather && <weather.WeatherHours size={size} {...label} opens={opens} />;
-      case 'weather-daily':
-        return weather && <weather.WeatherDays {...label} opens={opens} />;
-      case 'camera':
-        return <CameraSlot card={card} size={size} tab={tab} onView={onView} />;
-      case 'server':
-        return servers && <servers.ServerCard card={card} size={size} opens={opens} />;
-      case 'containers':
-        return servers && <servers.BusyContainers {...label} size={size} />;
-      default:
-        return <EntityCard card={card} size={size} onView={onView} tab={tab} />;
-    }
-  };
-
   return (
     <div
       className={chips ? 'frame-grid has-chips' : 'frame-grid'}
@@ -143,7 +181,14 @@ export const ScreenGrid = ({
 
         return (
           <div key={card.id} className="grid-cell" style={gridArea(cell)}>
-            {content(card, place)}
+            <ScreenCard
+              card={card}
+              size={place}
+              tab={tab}
+              onView={onView}
+              weather={weather}
+              servers={servers}
+            />
           </div>
         );
       })}

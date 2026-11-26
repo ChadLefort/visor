@@ -5,14 +5,9 @@ import type { ErrorReporter } from './reporter';
 const templateOf = ({ rawMessage }: LogRecord) =>
   typeof rawMessage === 'string' ? rawMessage : rawMessage.join('{}');
 
-// The only values of a record that become tags: which model and provider the work ran on.
 const TAGS = ['model', 'provider'] as const;
 
-/**
- * Sends errors the server logs to Sentry while reports are on. It reads the record's template, the
- * Error among its values and its model and provider, never the message with its values filled in,
- * since a value can hold anything.
- */
+// Sends only rawMessage template, Error, and model/provider tags so interpolated values never leak.
 export const errorReportSink =
   (reporter: Pick<ErrorReporter, 'capture'>): Sink =>
   (record) => {

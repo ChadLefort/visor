@@ -11,9 +11,9 @@ New chats outside a project open on Home. Above the cards, Home shows a greeting
 
 Home lays cards onto a 12-column grid up to 1200px wide with 46px rows, stacking vertically below 752px. Default cards are Needs you, Today, and Todos; use [Customize Home](#customize-home) to change them:
 
-- **Needs you.** First five sidebar Needs you rows, with inline approvals and **All** to view the rest.
-- **Today.** Up to five rows covering remaining today events and up to two crons finished today.
-- **Todos.** First five open todos with due dates, checkboxes, and an inline input to add new ones.
+- **Needs you.** Sidebar Needs you rows scaled to card height, with inline approvals and **All** to view the rest.
+- **Today.** Remaining today events and up to two crons finished today, scaled to card height.
+- **Todos.** Open todos scaled to card height with due dates, checkboxes, and an inline input to add new ones.
 - **Working.** Active local and linked-instance chats and tickets, followed by upcoming scheduled crons.
 - **Weather.** Current, hourly, or daily forecast from Home Assistant's first `weather.*` entity.
 - **Clock.** Current time and date.
@@ -40,8 +40,8 @@ Desktop shows a 60px icon rail beside a collapsible work list. Code, expanded di
 
 1. Upcoming event and due todo [reminders](/docs/using/planning/#reminders-in-needs-you).
 2. Agent rows waiting on you or finished.
-3. [Jira handoffs, your PRs and review requests](#handoffs-prs-and-reviews).
-4. [Beszel](/docs/connect/beszel/) alerts for down servers or disks over 90% full.
+3. Model fallbacks and [Beszel](/docs/connect/beszel/) server alerts for down servers or disks over 90% full.
+4. [Jira handoffs, your PRs and review requests](#handoffs-prs-and-reviews).
 
 Any non-agent row can be [dismissed](#dismiss-a-row). Below Needs you sit Working, Pinned, Recent chats, Projects or Tickets and Assigned, and Snoozed. Conversations appear in one list only, except project chats in Needs you or Working also remain visible under their project. Folded projects count running chats beside their name.
 

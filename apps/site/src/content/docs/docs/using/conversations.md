@@ -25,14 +25,15 @@ With Vim mode on, Space is the leader outside text boxes and in normal mode in t
 
 | Sequence                                     | Action                                                                         |
 | -------------------------------------------- | ------------------------------------------------------------------------------ |
-| Space Space or Space `f f`                   | Find files                                                                     |
+| Space Space or `f f`                         | Find files                                                                     |
 | Space `/`                                    | Search code                                                                    |
 | Space `:` or Space `o`                       | Open palette                                                                   |
 | Space `e`                                    | Toggle sidebar                                                                 |
 | Space `w` `n`, `s` or `t`                    | Go to the rail, sidebar, or top bar                                            |
 | Space `w` `l`, `a`, `c`, `i` or `d` on a run | Go to the run header, conversation toolbar, conversation, composer, or details |
 | Space `t`                                    | Toggle terminal                                                                |
-| Space `g`, `d`, `b`, `z` on a run            | Diff, details, browser, focus                                                  |
+| Space `g g` on a run                         | Toggle Git/Diff                                                                |
+| Space `d`, `b`, `z` on a run                 | Details, browser, focus                                                        |
 | Space `a` on a run                           | Archive or unarchive it                                                        |
 | Space `f`                                    | Filter a list                                                                  |
 | Space `?`                                    | Show all keys                                                                  |

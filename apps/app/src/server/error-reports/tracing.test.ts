@@ -4,9 +4,16 @@ import * as Sentry from '@sentry/bun';
 
 import { createErrorReporter, type Reporting } from './reporter';
 import { createRunStats } from './run-stats';
-import { sampleTrace, scrubSpan } from './tracing';
 
-type Sent = unknown[];
+type SentSpan = {
+  name: string;
+  status: string;
+  attributes: Record<string, { value: unknown }>;
+};
+
+type SpanItem = [{ type: string }, { items?: SentSpan[] }];
+
+type Sent = [unknown, SpanItem[]][];
 
 // The real SDK with the reporter's own options, its transport swapped for one that keeps what it's given.
 const running = async () => {
@@ -17,7 +24,7 @@ const running = async () => {
       ...Sentry,
       makeFetchTransport: () => ({
         send: async (envelope) => {
-          sent.push(envelope);
+          sent.push(envelope as Sent[number]);
 
           return {};
         },
@@ -39,7 +46,18 @@ const running = async () => {
   return { reporter, sent, stop: () => reporter.apply(undefined) };
 };
 
-const spansIn = (sent: Sent) => JSON.stringify(sent);
+const spansIn = (sent: Sent): SentSpan[] =>
+  sent
+    .flatMap(([, items]) => items)
+    .filter(([header]) => header.type === 'span')
+    .flatMap(([, payload]) => payload.items ?? []);
+
+const customAttributesOf = (span: SentSpan) =>
+  Object.fromEntries(
+    Object.entries(span.attributes)
+      .filter(([key]) => !key.startsWith('sentry.'))
+      .map(([key, entry]) => [key, entry.value]),
+  );
 
 test('a run and its tool call leave as spans with the model, provider and tool, and nothing else', async () => {
   const { reporter, sent, stop } = await running();
@@ -52,14 +70,25 @@ test('a run and its tool call leave as spans with the model, provider and tool, 
   stats.runEnded(1 as never, false);
   await stop();
 
-  const text = spansIn(sent);
+  const spans = spansIn(sent);
+  const run = spans.find((span) => span.attributes['sentry.op']?.value === 'gen_ai.invoke_agent');
+  const tool = spans.find((span) => span.attributes['sentry.op']?.value === 'gen_ai.execute_tool');
 
-  expect(text).toContain('gen_ai.invoke_agent');
-  expect(text).toContain('gen_ai.execute_tool');
-  expect(text).toContain('claude-x');
-  expect(text).toContain('anthropic');
-  expect(text).toContain('bash');
-  expect(text).not.toMatch(/token|messages|input|output/i);
+  expect(spans).toHaveLength(2);
+  expect(run).toBeDefined();
+  expect(tool).toBeDefined();
+  expect(customAttributesOf(run!)).toEqual({
+    'gen_ai.operation.name': 'invoke_agent',
+    'gen_ai.agent.name': 'Visor',
+    'gen_ai.request.model': 'claude-x',
+    'gen_ai.system': 'anthropic',
+  });
+  expect(customAttributesOf(tool!)).toEqual({
+    'gen_ai.operation.name': 'execute_tool',
+    'gen_ai.tool.name': 'bash',
+    'gen_ai.request.model': 'claude-x',
+    'gen_ai.system': 'anthropic',
+  });
 });
 
 test('a span that carries a prompt, a reply or a tool call leaves without them', async () => {
@@ -92,21 +121,13 @@ test('a span that carries a prompt, a reply or a tool call leaves without them',
   run?.end();
   await stop();
 
-  const text = spansIn(sent);
+  const tool = spansIn(sent).find(
+    (item) => item.attributes['sentry.op']?.value === 'gen_ai.execute_tool',
+  );
 
-  expect(text).toContain('claude-x');
-
-  for (const leak of [
-    'resignation',
-    'Dear boss',
-    'id_rsa',
-    'PRIVATE KEY',
-    '4000',
-    'visor-tower',
-    'person',
-    'secret.md',
-  ])
-    expect(text).not.toContain(leak);
+  expect(tool).toBeDefined();
+  expect(tool!.name).toBe('execute_tool <path>');
+  expect(customAttributesOf(tool!)).toEqual({ 'gen_ai.request.model': 'claude-x' });
 });
 
 test('a trace that is not Pi Durable work is never sampled or sent', async () => {
@@ -118,28 +139,4 @@ test('a trace that is not Pi Durable work is never sampled or sent', async () =>
   await stop();
 
   expect(sent).toEqual([]);
-});
-
-test('only gen_ai operations are sampled', () => {
-  expect(sampleTrace({ attributes: { 'sentry.op': 'gen_ai.invoke_agent' } })).toBe(1);
-  expect(sampleTrace({ attributes: { 'sentry.op': 'http.server' } })).toBe(0);
-  expect(sampleTrace({ attributes: {} })).toBe(0);
-  expect(sampleTrace({})).toBe(0);
-});
-
-test('a span keeps its own Sentry attributes and the five named, and loses the rest', () => {
-  const span = scrubSpan<{ name: string; attributes: Record<string, unknown> }>({
-    name: "open '/Users/person/x.md'",
-    attributes: {
-      'sentry.op': 'gen_ai.execute_tool',
-      'gen_ai.tool.name': 'read',
-      'gen_ai.request.messages': 'private',
-      'process.cwd': '/Users/person',
-    },
-  });
-
-  expect(span).toEqual({
-    name: 'open <text>',
-    attributes: { 'sentry.op': 'gen_ai.execute_tool', 'gen_ai.tool.name': 'read' },
-  });
 });

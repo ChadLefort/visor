@@ -14,20 +14,15 @@ import type { AgentMcp } from './agent-mcp';
 
 type Access = {
   origin: string;
-  /** Whether the request carries one of Visor's sign-ins. */
   signedIn: (request: Request) => Promise<boolean>;
 };
 
-/**
- * Visor's tools at one endpoint, open on this machine as the harnesses there reach it, and past it
- * only to a sign-in. A page of another site never reaches it.
- */
 export const createMcpRoute = (mcp: AgentMcp, { origin, signedIn }: Access) =>
   new Hono<PublicEnv>().all(`${AGENT_MCP_PATH}/*`, async (c) => {
     const { raw } = c.req;
     const here = isLoopbackAddress(c.env.address);
 
-    // A name that points at this machine only for a page's sake has none of these hosts.
+    // Block DNS rebinding on loopback and foreign browser origins everywhere.
     const rejected =
       requestPolicy.foreignOrigin(raw, origin) ??
       (here
@@ -38,7 +33,7 @@ export const createMcpRoute = (mcp: AgentMcp, { origin, signedIn }: Access) =>
 
     if (!here && !(await signedIn(raw))) return json(401, { error: 'Sign in to use Visor.' });
 
-    // Read here, so the request still has its body when a call looks in it for the client's name.
+    // Clone before parsing so the MCP handler can still read the raw body on malformed JSON.
     const parsedBody: unknown = await raw
       .clone()
       .json()

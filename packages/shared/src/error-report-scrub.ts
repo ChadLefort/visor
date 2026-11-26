@@ -1,10 +1,6 @@
 import { SECRET_PATTERNS } from './secret-text';
 
-/**
- * What Sentry's SDKs may collect: nothing about the person or the request. `userInfo` off is also
- * what makes the browser SDK tell Sentry never to infer an IP address, and the geography it gives,
- * from the connection a report arrives on.
- */
+// `userInfo: false` also makes Sentry's browser SDK disable IP/geo inference on ingest.
 export const REPORT_DATA_COLLECTION = {
   userInfo: false,
   cookies: false,
@@ -20,7 +16,6 @@ export const REPORT_DATA_COLLECTION = {
   frameContextLines: 0,
 };
 
-/** The longest error message a report keeps. */
 export const MAX_MESSAGE = 200;
 
 const FILE_TYPES =
@@ -28,12 +23,7 @@ const FILE_TYPES =
 
 const PATH_TAIL = '[^\\s<>)\\]]';
 
-/**
- * What an error's message loses before it leaves, in this order: anything quoted, links, every
- * absolute, `~/` and relative path, file names, and secrets. A message can quote a query string,
- * a tool's output or a file's contents, so only its shape stays. Replacements are templates with
- * `$1` for the first group, so the iPhone app runs the same rules from `contract.json`.
- */
+// Uses `$1` replacement templates so the iOS app can execute the same rules from contract.json.
 export const MESSAGE_RULES: readonly { pattern: RegExp; replacement: string }[] = [
   { pattern: /(^|\W)'(?:[^'\\\n]|\\.)*'/g, replacement: '$1<text>' },
   { pattern: /(^|\W)"(?:[^"\\\n]|\\.)*"/g, replacement: '$1<text>' },
@@ -54,16 +44,12 @@ export const MESSAGE_RULES: readonly { pattern: RegExp; replacement: string }[] 
   ...SECRET_PATTERNS,
 ];
 
-/** A message, or any other short text of Visor's own, with what it quotes taken out. */
 export const scrubMessage = (text: string) =>
   MESSAGE_RULES.reduce(
     (scrubbed, { pattern, replacement }) => scrubbed.replace(pattern, replacement),
     text,
   ).slice(0, MAX_MESSAGE);
 
-// A stack frame is Visor's own code. A page's script is named by its address, which holds the host
-// the owner reached Visor at, so only its path stays; a file on this computer keeps its name and
-// loses the folders it sits in.
 const HOME_PATH =
   /(?:\/Users|\/home)\/[^\s'"`:)]+|\/root\b[^\s'"`:)]*|[A-Za-z]:\\Users\\[^\s'"`:)]+/g;
 
@@ -72,7 +58,6 @@ const scrubFile = (file: string) =>
     ? (URL.parse(file)?.pathname ?? '<link>')
     : file.replace(HOME_PATH, (home) => `~/…/${home.split(/[\\/]/).at(-1)}`);
 
-/** The parts of a Sentry event the scrub reads, so the browser's and the server's events both fit. */
 export type ReportEvent = {
   message?: string | undefined;
   logentry?: { message?: string | undefined; params?: unknown } | undefined;
@@ -109,14 +94,8 @@ export type ReportEvent = {
   modules?: unknown;
 };
 
-// The only contexts a report carries: the system it ran on.
 const KEPT_CONTEXTS = ['os', 'runtime', 'browser', 'trace'];
 
-/**
- * What every report keeps, for the server's Sentry and the browser's: the error's message and
- * stack, with the message stripped to its shape, and the system it ran on. Nothing else about the
- * request, the person, the machine's name or what led up to it.
- */
 export const scrubReport = <Event extends ReportEvent>(event: Event): Event => {
   const { exception, logentry, contexts } = event;
 

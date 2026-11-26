@@ -75,6 +75,7 @@ $root/venv-mww/bin/python -I download.py $root prepare   # decode, resample to 1
 $root/venv-gen/bin/python -I generate.py $root positive near_miss positive_piper near_miss_piper test_piper test_say
 $root/venv-mww/bin/python -I features.py $root
 ./train.sh $root
+mkdir -p "$root/out"
 $root/venv-mww/bin/python -I evaluate.py $root \
   $root/trained_models/hey_visor/tflite_stream_state_internal_quant/stream_state_internal_quant.tflite \
   $root/out/evaluation.json

@@ -1,6 +1,5 @@
 import Foundation
 
-/// Which checkout a Git request means: a conversation's, by its key, or a Code folder's, by its path.
 public enum GitTarget: Sendable, Hashable {
   case conversation(String)
   case folder(String)
@@ -26,14 +25,12 @@ public struct GitFileChange: Decodable, Sendable, Hashable, ChangedFile {
   public var counts: (added: Int, removed: Int)? { added.flatMap { added in removed.map { (added, $0) } } }
 }
 
-/// How far a branch is from another: commits only it has, and commits only the other has.
 public struct GitDistance: Decodable, Sendable, Hashable {
   public let name: String
   public let ahead: Int
   public let behind: Int
 }
 
-/// A rebase, merge or cherry-pick that stopped, waiting on conflicts or Continue.
 public struct GitOperation: Decodable, Sendable, Hashable {
   /// rebase, merge, cherry-pick or revert.
   public let kind: String
@@ -44,12 +41,10 @@ public struct GitOperation: Decodable, Sendable, Hashable {
 }
 
 public struct GitStatus: Decodable, Sendable, Hashable {
-  /// Nil when HEAD is detached.
   public let branch: String?
   public let head: String?
   public let defaultBranch: String?
   public let upstream: GitDistance?
-  /// Against the default branch; nil on it.
   public let main: GitDistance?
   public let remotes: [String]
   public let operation: GitOperation?
@@ -67,9 +62,35 @@ public struct GitPerson: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { email }
 }
 
-/// A label on a commit: head, branch, remote or tag, `current` marking the checked-out branch.
 public struct GitPill: Decodable, Sendable, Hashable {
-  public let kind: String
+  public enum Kind: OpenEnum, Sendable, Hashable {
+    case head, branch, remote, tag
+    case unknown(String)
+
+    public init?(rawValue: String) {
+      switch rawValue {
+      case "head": self = .head
+      case "branch": self = .branch
+      case "remote": self = .remote
+      case "tag": self = .tag
+      default: return nil
+      }
+    }
+
+    public init(unknown: String) { self = .unknown(unknown) }
+
+    public var rawValue: String {
+      switch self {
+      case .head: "head"
+      case .branch: "branch"
+      case .remote: "remote"
+      case .tag: "tag"
+      case .unknown(let raw): raw
+      }
+    }
+  }
+
+  public let kind: Kind
   public let name: String
   public let current: Bool?
 }
@@ -84,7 +105,6 @@ public struct GitSegment: Decodable, Sendable, Hashable {
   public let from: Int
   public let to: Int
   public let half: Half
-  /// A theme palette colour's name, which stays with a line of history from row to row.
   public let color: String
 }
 
@@ -100,11 +120,9 @@ public struct GitGraphRow: Decodable, Sendable, Hashable, Identifiable {
   public let color: String
   public let segments: [GitSegment]
   public let hidden: Int
-  /// Outside the focused branches' history or by an author not picked, drawn faded.
   public let dim: Bool
 }
 
-/// The commits a search found, in graph order, each with its row counting from the first page's first.
 public struct GitGraphSearch: Decodable, Sendable, Hashable {
   public struct Match: Decodable, Sendable, Hashable {
     public let id: String
@@ -115,7 +133,6 @@ public struct GitGraphSearch: Decodable, Sendable, Hashable {
   public let matches: [Match]
 }
 
-/// One page of the graph, newest first, and the cursor for the next.
 public struct GitGraphPage: Decodable, Sendable, Hashable {
   public let rows: [GitGraphRow]
   public let search: GitGraphSearch?
@@ -139,7 +156,6 @@ public struct GitRefsPage: Decodable, Sendable, Hashable {
   public let cursor: String?
 }
 
-/// Everyone who authored commits on any branch, remote branch or tag, latest commit first.
 public struct GitAuthorsPage: Decodable, Sendable, Hashable {
   public let authors: [GitPerson]
   public let cursor: String?
@@ -164,40 +180,99 @@ public struct GitHistoryFilters: Sendable, Hashable {
 }
 
 public struct GitAction: Codable, Sendable, Hashable {
+  public enum Kind: OpenEnum, Sendable, Hashable {
+    case stage, unstage, discard, commit, pull, push, rebase, merge, fastForward, cherryPick, rewrite
+    case branchCreate, checkout, revert, reset, branchDelete, `continue`, abort
+    case unknown(String)
+
+    public init?(rawValue: String) {
+      switch rawValue {
+      case "stage": self = .stage
+      case "unstage": self = .unstage
+      case "discard": self = .discard
+      case "commit": self = .commit
+      case "pull": self = .pull
+      case "push": self = .push
+      case "rebase": self = .rebase
+      case "merge": self = .merge
+      case "fast-forward": self = .fastForward
+      case "cherry-pick": self = .cherryPick
+      case "rewrite": self = .rewrite
+      case "branch-create": self = .branchCreate
+      case "checkout": self = .checkout
+      case "revert": self = .revert
+      case "reset": self = .reset
+      case "branch-delete": self = .branchDelete
+      case "continue": self = .continue
+      case "abort": self = .abort
+      default: return nil
+      }
+    }
+
+    public init(unknown: String) { self = .unknown(unknown) }
+
+    public var rawValue: String {
+      switch self {
+      case .stage: "stage"
+      case .unstage: "unstage"
+      case .discard: "discard"
+      case .commit: "commit"
+      case .pull: "pull"
+      case .push: "push"
+      case .rebase: "rebase"
+      case .merge: "merge"
+      case .fastForward: "fast-forward"
+      case .cherryPick: "cherry-pick"
+      case .rewrite: "rewrite"
+      case .branchCreate: "branch-create"
+      case .checkout: "checkout"
+      case .revert: "revert"
+      case .reset: "reset"
+      case .branchDelete: "branch-delete"
+      case .continue: "continue"
+      case .abort: "abort"
+      case .unknown(let raw): raw
+      }
+    }
+  }
+
   public let json: JSONValue
 
   public init(from decoder: any Decoder) throws { json = try JSONValue(from: decoder) }
 
   public func encode(to encoder: any Encoder) throws { try json.encode(to: encoder) }
 
-  private init(_ kind: String, _ fields: [String: JSONValue] = [:]) {
-    json = .object(fields.merging(["kind": .string(kind)]) { _, kind in kind })
+  private init(_ kind: Kind, _ fields: [String: JSONValue] = [:]) {
+    json = .object(fields.merging(["kind": .string(kind.rawValue)]) { _, kind in kind })
   }
 
-  public var kind: String { json["kind"]?.string ?? "" }
+  public var kind: Kind {
+    let raw = json["kind"]?.string ?? ""
 
-  public static func stage(_ paths: [String]) -> Self { Self("stage", selection(paths)) }
-  public static func unstage(_ paths: [String]) -> Self { Self("unstage", selection(paths)) }
-  public static func discard(_ paths: [String]) -> Self { Self("discard", selection(paths)) }
-  public static func commit(_ message: String) -> Self { Self("commit", ["message": .string(message)]) }
-  public static let pull = Self("pull")
+    return Kind(rawValue: raw) ?? .unknown(raw)
+  }
+
+  public static func stage(_ paths: [String]) -> Self { Self(.stage, selection(paths)) }
+  public static func unstage(_ paths: [String]) -> Self { Self(.unstage, selection(paths)) }
+  public static func discard(_ paths: [String]) -> Self { Self(.discard, selection(paths)) }
+  public static func commit(_ message: String) -> Self { Self(.commit, ["message": .string(message)]) }
+  public static let pull = Self(.pull)
   public static func push(_ branch: String, to remote: String, force: Bool = false) -> Self {
-    Self("push", ["branch": .string(branch), "remote": .string(remote), "force": .bool(force)])
+    Self(.push, ["branch": .string(branch), "remote": .string(remote), "force": .bool(force)])
   }
-  public static func rebase(onto: String) -> Self { Self("rebase", ["onto": .string(onto)]) }
+  public static func rebase(onto: String) -> Self { Self(.rebase, ["onto": .string(onto)]) }
   public static func createBranch(_ name: String, at: String) -> Self {
-    Self("branch-create", ["name": .string(name), "at": .string(at)])
+    Self(.branchCreate, ["name": .string(name), "at": .string(at)])
   }
-  public static func deleteBranch(_ name: String) -> Self { Self("branch-delete", ["name": .string(name)]) }
-  public static let `continue` = Self("continue")
-  public static let abort = Self("abort")
+  public static func deleteBranch(_ name: String) -> Self { Self(.branchDelete, ["name": .string(name)]) }
+  public static let `continue` = Self(.continue)
+  public static let abort = Self(.abort)
 
   private static func selection(_ paths: [String]) -> [String: JSONValue] {
     ["selection": .object(["paths": .array(paths.map(JSONValue.string))])]
   }
 }
 
-/// What an action would do, said for the owner. One that loses anything runs only with `confirm`.
 public struct GitPreview: Decodable, Sendable, Hashable {
   public let summary: String
   public let refused: String?
@@ -227,12 +302,36 @@ public struct GitActionRequest: Encodable, Sendable {
 }
 
 public enum GitActionResult: Decodable, Sendable, Hashable {
-  /// `undo` names the entry it made, when it moved history.
+  public enum Refusal: OpenEnum, Sendable, Hashable {
+    case agentRunning, confirm, changed, notAllowed
+    case unknown(String)
+
+    public init?(rawValue: String) {
+      switch rawValue {
+      case "agent-running": self = .agentRunning
+      case "confirm": self = .confirm
+      case "changed": self = .changed
+      case "not-allowed": self = .notAllowed
+      default: return nil
+      }
+    }
+
+    public init(unknown: String) { self = .unknown(unknown) }
+
+    public var rawValue: String {
+      switch self {
+      case .agentRunning: "agent-running"
+      case .confirm: "confirm"
+      case .changed: "changed"
+      case .notAllowed: "not-allowed"
+      case .unknown(let raw): raw
+      }
+    }
+  }
+
   case done(message: String, undo: String?)
-  /// It changed nothing: agent-running, confirm, changed or not-allowed.
-  case refused(reason: String, message: String)
+  case refused(reason: Refusal, message: String)
   case stopped(message: String, operation: GitOperation)
-  /// Git's own words, like a hook's.
   case failed(message: String, output: String)
 
   private enum Keys: String, CodingKey { case outcome, message, undo, reason, operation, output }
@@ -243,7 +342,7 @@ public enum GitActionResult: Decodable, Sendable, Hashable {
 
     switch try container.decode(String.self, forKey: .outcome) {
     case "done": self = .done(message: message, undo: try container.decodeIfPresent(String.self, forKey: .undo))
-    case "refused": self = .refused(reason: try container.decode(String.self, forKey: .reason), message: message)
+    case "refused": self = .refused(reason: try container.decode(Refusal.self, forKey: .reason), message: message)
     case "stopped":
       self = .stopped(message: message, operation: try container.decode(GitOperation.self, forKey: .operation))
     default:
@@ -258,7 +357,6 @@ public enum GitActionResult: Decodable, Sendable, Hashable {
   }
 }
 
-/// The conversation asked to commit, resolve or explain: a chat's own, or one started in a Code folder.
 public struct GitAsked: Decodable, Sendable, Hashable {
   public let key: String
 }
@@ -279,7 +377,6 @@ extension GitGraphRow {
   public var ref: GitCommitRef { GitCommitRef(id: id, short: short, subject: subject) }
 }
 
-/// What a written commit id names in a checkout: one commit, none, or several it can't tell apart.
 public struct GitResolvedCommit: Decodable, Sendable, Hashable {
   public let state: String
   public let id: String?
@@ -297,8 +394,9 @@ public struct GitResolved: Decodable, Sendable {
   public let commits: [String: GitResolvedCommit]
 }
 
-/// The words a message may name commits by, once each and in order, found as the web finds them.
 public enum CommitMentions {
+  public static var resolveLimit: Int { Contract.shared.git.commitResolveLimit }
+
   private static let pattern = try? NSRegularExpression(pattern: Contract.shared.git.commitInText)
 
   public static func candidates(_ text: String) -> [String] {
@@ -309,7 +407,6 @@ public enum CommitMentions {
   }
 }
 
-/// The Git panel's routes, each with its method, from `GIT_ROUTES` in the contract.
 struct GitContract: Decodable, Sendable {
   struct Routes: Decodable, Sendable {
     let status, graph, refs, authors, preview, action, undo, ask, resolve: Route
@@ -321,8 +418,8 @@ struct GitContract: Decodable, Sendable {
   }
 
   let routes: Routes
-  /// Where a message may name a commit, as the web finds them.
   let commitInText: String
+  let commitResolveLimit: Int
 }
 
 extension VisorClient {
@@ -337,15 +434,14 @@ extension VisorClient {
     let pairs = [target.query] + query.map { (key: $0.0, value: $0.1) }
     let path = route.path + "?" + pairs.map { "\(Self.escape($0.key))=\(Self.escape($0.value))" }.joined(separator: "&")
     let (data, _) = try await data(
-      for: request(path, method: route.method, body: try body.map { try JSONEncoder().encode($0) }))
+      for: request(path, method: route.method, body: try body.map { try Self.encoder.encode($0) }))
 
-    return try JSONDecoder().decode(T.self, from: data)
+    return try Self.decoder.decode(T.self, from: data)
   }
 
   public func gitStatus(_ target: GitTarget) async throws -> GitStatus { try await git(\.status, target) }
 
-  /// A page of this branch's graph, or every branch's, after `cursor`, searched and narrowed by
-  /// `filters`. A 409 means start again.
+  /// A 409 means the cursor expired or refs moved; callers should start again.
   public func gitGraph(
     _ target: GitTarget, all: Bool = false, filters: GitHistoryFilters = .init(), cursor: String? = nil
   ) async throws -> GitGraphPage {
@@ -385,7 +481,6 @@ extension VisorClient {
     try await git(\.ask, target, body: GitAskBody(intent: intent, commit: commit))
   }
 
-  /// Up to 50 hashes at once.
   public func gitResolve(_ target: GitTarget, _ hashes: [String]) async throws -> GitResolved {
     nonisolated struct Body: Encodable { let hashes: [String] }
 

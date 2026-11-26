@@ -4,7 +4,7 @@ Each version's section becomes its GitHub release notes, so write it for the peo
 
 ## 0.1.0
 
-The first public release of Visor, a local development dashboard for macOS and Linux. It walks Jira tickets and Board tasks through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit, with one [Pi](https://pi.dev) agent per item. It uses your own `gh` and `jira` logins and the model providers you already pay for. It's an early version: expect rough edges, and please report what you find.
+The first public release of Visor, a local development dashboard for macOS and Linux. It walks Jira tickets and local tasks from Todos through Research, Branch, Reproduce, Implement, Validate, Review, Publish and Babysit, with one [Pi](https://pi.dev) agent per item. It uses your own `gh` and `jira` logins and the model providers you already pay for. It's an early version: expect rough edges, and please report what you find.
 
 Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/introduction/) and [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-visor-works/).
 
@@ -19,7 +19,7 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 
 ### Tickets and tasks
 
-- A Jira ticket or a Board task stays in one conversation from research to a green pull request. Manual pauses after each stage for your approval, and Auto continues until it's blocked.
+- A Jira ticket or a local task started from Todos stays in one conversation from research to a green pull request. Manual pauses after each stage for your approval, and Auto continues until it's blocked.
 - Each item works in its own worktree, on your computer or in a [dev container](https://visor.chadlefort.com/docs/using/dev-containers/), with its dependencies installed and its dev servers started.
 - Workflow agents never merge a pull request, push the default branch or deploy, and they only move a Jira ticket at the handoff. You can merge from the app yourself.
 - Needs you gathers every approval, question and blocker, and finished work archives itself.
@@ -36,7 +36,7 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 - A code editor with a file tree, tabs and split panes, language servers, Copilot suggestions, search and replace across files, and Vim keys.
 - Review changes against the working tree or the base branch, comment on code, and chat about a pull request.
 - Pull request pages with reviews, checks and their logs, re-runs and merging, and lists you filter across repositories.
-- The Jira board, with its columns mapped to Visor's stages, and a local Board for tasks that have no ticket.
+- The Jira board, with its columns mapped to Visor's stages, plus Todos for local tasks that have no ticket.
 
 ### Bot, planning and the home
 

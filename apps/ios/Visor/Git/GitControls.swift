@@ -56,7 +56,6 @@ struct GitDistanceBadge: View {
   var body: some View {
     HStack(spacing: 4) {
       Text(label).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
-      // As lazygit colours them: commits to push green, commits to pull yellow, none muted.
       Text("↑\(distance.ahead)").foregroundStyle(distance.ahead > 0 ? Palette.green : Palette.muted)
       Text("↓\(distance.behind)").foregroundStyle(distance.behind > 0 ? Palette.yellow : Palette.muted)
     }
@@ -87,7 +86,6 @@ struct GitBranchActions: View {
       }
     }
 
-    // A branch with everything on main has nothing to rebase onto it.
     if let main = status.main {
       Button("Rebase onto \(main.name)", systemImage: "arrow.triangle.pull") { ask(.rebase(onto: main.name)) }
         .disabled(main.behind == 0)
@@ -106,7 +104,6 @@ struct GitMenu: View {
   }
 }
 
-/// The ⋯ menu's Git actions, for a menu that holds others too.
 struct GitMenuItems: View {
   let git: GitModel
   let client: VisorClient?
@@ -145,7 +142,6 @@ struct GitOperationBanner: View {
       }
 
       HStack(spacing: 8) {
-        // Whichever comes next is the prominent one: resolving, then continuing once nothing conflicts.
         if operation.conflicts.isEmpty {
           Button("Continue") { Task { await git.ask(.continue, client) } }
             .buttonStyle(.glassProminent)

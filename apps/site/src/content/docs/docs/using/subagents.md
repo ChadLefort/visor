@@ -44,7 +44,7 @@ disallowed_tools: edit, write
 Review the assigned changes for defects and regression risk. Stay read-only and keep the report short.
 ```
 
-The filename sets the agent's name using letters, numbers, and hyphens with no spaces; front matter `name` is ignored. Everything after the YAML front matter is the subagent's prompt, followed by Visor's role and workspace instructions and your [global instructions](/docs/settings/settings/#global-instructions).
+The filename sets the agent's name using letters, numbers, hyphens, dots, and underscores (up to 80 characters, starting with a letter or number, with no spaces); front matter `name` is ignored. Everything after the YAML front matter is the subagent's prompt, followed by Visor's role and workspace instructions and your [global instructions](/docs/settings/settings/#global-instructions).
 
 ### Front matter
 
@@ -83,5 +83,5 @@ One invalid file blocks loading the entire folder for `list_agents`, `delegate`,
 - Empty `description` or one over 6,000 characters.
 - `model` without a provider prefix like `claude-opus-5-5`.
 - Invalid `thinking` level or non-boolean `enabled`.
-- Invalid tool names in `tools` or `disallowed_tools`.
+- Invalid list or string types, empty strings, or entries of 200 or more characters in `tools` or `disallowed_tools` (validation checks format and length, not tool catalog membership).
 - Files over 64 KB, more than 100 definitions in one folder, or a symlink pointing to a non-`.md` file.

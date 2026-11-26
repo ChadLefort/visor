@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 
 import type { GraphContextValue, Point } from './graph-context';
+import { branchRemote, defaultRemote } from './remotes';
 
 type Menu = { at: Point; graph: GraphContextValue };
 
@@ -160,7 +161,7 @@ export const pillMenu = (pill: GitPill, menu: Menu): ContextMenuSections => {
 
   if (pill.kind === 'head') return [];
 
-  const remote = status.remotes.includes('origin') ? 'origin' : status.remotes[0];
+  const remote = pill.current ? branchRemote(status) : defaultRemote(status.remotes);
   const branch = pill.kind === 'branch';
 
   return [

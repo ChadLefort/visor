@@ -8,13 +8,12 @@ import { ListBox, ListBoxItem, ListBoxLoadMoreItem, Text } from 'react-aria-comp
 import { AuthorAvatar } from './AuthorAvatar';
 import { authorsQuery } from './git-api';
 import { GraphPicker } from './GraphPicker';
-
-export type PickedAuthor = GitAuthorPerson;
+import { mergePicked } from './picker-selection';
 
 type AuthorPickerProps = {
   target: GitTarget;
-  selected: readonly PickedAuthor[];
-  onChange: (authors: PickedAuthor[]) => void;
+  selected: readonly GitAuthorPerson[];
+  onChange: (authors: GitAuthorPerson[]) => void;
 };
 
 export const AuthorPicker: FC<AuthorPickerProps> = ({ target, selected, onChange }) => {
@@ -40,18 +39,15 @@ export const AuthorPicker: FC<AuthorPickerProps> = ({ target, selected, onChange
         // Esc closes the picker; React Aria would clear every pick first.
         escapeKeyBehavior="none"
         selectedKeys={selected.map(({ email }) => email)}
-        onSelectionChange={(keys) => {
-          const picked = new Set(
-            keys === 'all' ? shown.map(({ email }) => email) : [...keys].map(String),
-          );
-
-          const listed = new Set(shown.map(({ email }) => email));
-
-          onChange([
-            ...selected.filter(({ email }) => !listed.has(email)),
-            ...shown.filter(({ email }) => picked.has(email)),
-          ]);
-        }}
+        onSelectionChange={(keys) =>
+          onChange(
+            mergePicked(keys, selected, shown, {
+              key: ({ email }) => email,
+              value: (author) => author,
+              same: ({ email }) => email,
+            }),
+          )
+        }
         renderEmptyState={() => (
           <p className="picker-note">
             {authors.isPending ? 'Reading authors…' : 'Nobody matches.'}

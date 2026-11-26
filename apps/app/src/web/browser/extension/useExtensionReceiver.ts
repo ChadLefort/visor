@@ -43,6 +43,47 @@ const useReceiverName = (enabled: boolean) => {
   );
 };
 
+type PollReceiverOptions = {
+  id: string;
+  title: string;
+  signal: AbortSignal;
+  active: () => boolean;
+  receive: ReturnType<typeof createExtensionDraftReceiver>;
+};
+
+const pollReceiver = async ({ id, title, signal, active, receive }: PollReceiverOptions) => {
+  if (!active()) return null;
+
+  ExtensionReceiverSchema.parse(
+    await call(api.receiver.register.$post({ json: { id, name: title } }, { init: { signal } })),
+  );
+
+  if (!active()) return null;
+
+  const inbox = ExtensionInboxSchema.parse(
+    await call(api.receiver.poll.$post({ json: { receiverId: id } }, { init: { signal } })),
+  );
+
+  await Promise.all(
+    inbox.captures.map(async (capture) => {
+      const error = await receive(capture, id, active);
+
+      if (!active()) return;
+
+      ExtensionAcknowledgedSchema.parse(
+        await call(
+          api.receiver.ack.$post(
+            { json: { receiverId: id, id: capture.id, ...(error ? { error } : {}) } },
+            { init: { signal } },
+          ),
+        ),
+      );
+    }),
+  );
+
+  return null;
+};
+
 export const useExtensionReceiver = () => {
   const session = useSession();
   const client = useQueryClient();
@@ -51,7 +92,6 @@ export const useExtensionReceiver = () => {
   const lifecycle = useRef<symbol | null>(null);
   const owner = session.data?.owner?.id;
   const authenticated = useAuthenticated();
-
   const desktop = inDesktopApp();
 
   // Every window would otherwise ask the backend every couple of seconds for nothing.
@@ -80,7 +120,7 @@ export const useExtensionReceiver = () => {
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: false,
     gcTime: 0,
-    queryFn: async ({ signal }) => {
+    queryFn: ({ signal }) => {
       const generation = lifecycle.current;
 
       const active = () => {
@@ -95,38 +135,7 @@ export const useExtensionReceiver = () => {
         );
       };
 
-      if (!active()) return null;
-
-      ExtensionReceiverSchema.parse(
-        await call(
-          api.receiver.register.$post({ json: { id, name: title } }, { init: { signal } }),
-        ),
-      );
-
-      if (!active()) return null;
-
-      const inbox = ExtensionInboxSchema.parse(
-        await call(api.receiver.poll.$post({ json: { receiverId: id } }, { init: { signal } })),
-      );
-
-      await Promise.all(
-        inbox.captures.map(async (capture) => {
-          const error = await receive(capture, id, active);
-
-          if (!active()) return;
-
-          ExtensionAcknowledgedSchema.parse(
-            await call(
-              api.receiver.ack.$post(
-                { json: { receiverId: id, id: capture.id, ...(error ? { error } : {}) } },
-                { init: { signal } },
-              ),
-            ),
-          );
-        }),
-      );
-
-      return null;
+      return pollReceiver({ id, title, signal, active, receive });
     },
   });
 };

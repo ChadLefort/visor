@@ -19,14 +19,21 @@ import { CommitHeaderBones } from './GitViewBones';
 import { Pill } from './Pill';
 import './assets/git.css';
 
-const drawable = (diff: GitFileDiff) => {
-  if (diff.binary) return [];
+const parseDiffs = (diffs: readonly GitFileDiff[]) => {
+  const files: ReturnType<typeof parsePatch> = [];
+  const unreadable: string[] = [];
 
-  try {
-    return parsePatch(diff.patch);
-  } catch {
-    return [];
+  for (const diff of diffs) {
+    if (diff.binary) continue;
+
+    try {
+      files.push(...parsePatch(diff.patch));
+    } catch {
+      unreadable.push(diff.path);
+    }
   }
+
+  return { files, unreadable };
 };
 
 const WHEN = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -99,6 +106,45 @@ const CommitHeader: FC<CommitHeaderProps> = ({ commit, hosted, onAsk }) => {
   );
 };
 
+type CommitNoticesProps = {
+  pending: boolean;
+  commitError: unknown;
+  patchError: unknown;
+  unreadable: readonly string[];
+  hosted: boolean;
+  showTree: boolean;
+  narrow: boolean;
+  onRetryCommit: () => void;
+  onRetryPatches: () => void;
+};
+
+const CommitNotices: FC<CommitNoticesProps> = ({
+  pending,
+  commitError,
+  patchError,
+  unreadable,
+  hosted,
+  showTree,
+  narrow,
+  onRetryCommit,
+  onRetryPatches,
+}) => (
+  <>
+    {pending && !commitError && !patchError && (
+      <DiffSkeleton
+        label="Reading the commit"
+        tree={showTree}
+        lead={<CommitHeaderBones open={!hosted && !narrow} hosted={hosted} />}
+      />
+    )}
+    {commitError ? <ErrorNotice retry={onRetryCommit}>{errorText(commitError)}</ErrorNotice> : null}
+    {patchError ? <ErrorNotice retry={onRetryPatches}>{errorText(patchError)}</ErrorNotice> : null}
+    {unreadable.length > 0 && (
+      <ErrorNotice>{`Couldn't read the diff for ${unreadable.join(', ')}.`}</ErrorNotice>
+    )}
+  </>
+);
+
 type CommitViewProps = {
   target: GitTarget;
   id: string;
@@ -125,9 +171,20 @@ export const CommitView: FC<CommitViewProps> = ({
     queries: (commit.data?.files ?? []).map((file) => commitFileQuery(target, id, file.path)),
   });
 
-  const ready = commit.isSuccess && patches.every((patch) => patch.isSuccess);
+  const patchError = patches.find((patch) => patch.error)?.error;
 
-  const files = ready ? patches.flatMap((patch) => (patch.data ? drawable(patch.data) : [])) : [];
+  const pending =
+    commit.isPending || (commit.isSuccess && patches.some((patch) => patch.isPending));
+
+  const ready = commit.isSuccess && !pending && !patchError;
+
+  const { files, unreadable } = ready
+    ? parseDiffs(patches.flatMap((patch) => (patch.data ? [patch.data] : [])))
+    : { files: [], unreadable: [] };
+
+  const retryPatches = () => {
+    for (const patch of patches) if (patch.error) void patch.refetch();
+  };
 
   return (
     <section className="git-commit-view" aria-label={`Commit ${id.slice(0, 7)}`}>
@@ -136,7 +193,7 @@ export const CommitView: FC<CommitViewProps> = ({
         fullScreen={fullScreen}
         scope="branch"
         review={review}
-        ready={ready}
+        ready={ready && (files.length > 0 || !unreadable.length)}
         surface={surface}
         outsideTree={outsideTree}
         lead={
@@ -149,20 +206,17 @@ export const CommitView: FC<CommitViewProps> = ({
           )
         }
         notices={
-          <>
-            {!ready && !commit.error && (
-              <DiffSkeleton
-                label="Reading the commit"
-                tree={!surface && !outsideTree}
-                lead={<CommitHeaderBones open={!surface && !narrow} hosted={Boolean(surface)} />}
-              />
-            )}
-            {commit.error && (
-              <ErrorNotice retry={() => void commit.refetch()}>
-                {errorText(commit.error)}
-              </ErrorNotice>
-            )}
-          </>
+          <CommitNotices
+            pending={pending}
+            commitError={commit.error}
+            patchError={patchError}
+            unreadable={unreadable}
+            hosted={Boolean(surface)}
+            showTree={!surface && !outsideTree}
+            narrow={narrow}
+            onRetryCommit={() => void commit.refetch()}
+            onRetryPatches={retryPatches}
+          />
         }
         empty={<p className="git-note">This commit changes no files.</p>}
       />

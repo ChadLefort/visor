@@ -5,6 +5,8 @@ import VisorKit
 /// sessions on Visor's machine. Its sections are cards in a scroll view rather than a List, because a
 /// List row's drop destination never hears a dragged pane on iOS.
 struct TerminalsView: View {
+  static let cardCorner: CGFloat = 22
+
   @Environment(AppModel.self) private var app
   @State private var drag = RexListDrag()
 
@@ -91,7 +93,7 @@ struct TerminalsView: View {
   private func load() async {
     guard let client = app.client else { return }
 
-    async let agents: Void = TerminalAgents.shared.load(app)
+    async let agents: Void = TerminalAgents.shared.load(app, force: true)
 
     await app.rex.load(client)
     await agents
@@ -191,8 +193,6 @@ struct TerminalsView: View {
   }
 }
 
-let cardCorner: CGFloat = 22
-
 private struct TerminalCard<Content: View>: View {
   let title: String?
   @ViewBuilder let content: Content
@@ -222,7 +222,7 @@ private struct TerminalCard<Content: View>: View {
         }
       }
       .background(Palette.panel)
-      .clipShape(.rect(cornerRadius: cardCorner))
+      .clipShape(.rect(cornerRadius: TerminalsView.cardCorner))
     }
     .padding(.top, title == nil ? 20 : 16)
   }
@@ -281,7 +281,7 @@ extension View {
       .frame(minHeight: 52)
       .background(pressed ? Palette.active : Palette.panel)
       .contentShape(.rect)
-      .contentShape(.contextMenuPreview, .rect(cornerRadius: cardCorner))
-      .contentShape(.dragPreview, .rect(cornerRadius: cardCorner))
+      .contentShape(.contextMenuPreview, .rect(cornerRadius: TerminalsView.cardCorner))
+      .contentShape(.dragPreview, .rect(cornerRadius: TerminalsView.cardCorner))
   }
 }

@@ -4,21 +4,21 @@ Brand assets under `packages/brand/` cover Sentinel, its colors and wordmark, an
 
 ## Where things are
 
-| Path                           | Contents                                                                                     |
-| ------------------------------ | -------------------------------------------------------------------------------------------- |
-| `src/sentinel-mark.ts`         | 64x64 pixel grid, per-tone run paths, and steel colors                                       |
-| `src/sentinel.ts`              | Sizes, movable parts (body, lens, pupil, glint), and grid sampling                           |
-| `src/intro.ts`                 | Launch intro and loader scan shared by the app and CLI                                       |
-| `src/palette.ts`               | Brand colors (launch background, banner ink); theme tokens stay in `ui`                      |
-| `src/wordmark.ts`              | Wordmark, terminal spelling, and tagline                                                     |
-| `src/svg.ts`                   | SVG paths, bare mark, and favicon tile                                                       |
-| `src/image.node.ts`            | PNG renderers for app, web, extension, Home Assistant icons, launch images, and iconset      |
-| `src/templates/`               | Banner, site share card, tour thumbnail, design system cover, DMG background, and tour frame |
-| `media/tour-thumbnail.jpg`     | Tour thumbnail used by README and site                                                       |
-| `media/intro-thumbnail.jpg`    | "Why I built Visor" thumbnail for README and site (static image, not generated)              |
-| `tooling/assets.ts`            | Manifest of every committed brand file and how it is built                                   |
-| `tooling/build.ts`, `check.ts` | Entrypoints for `bun run brand:build` and `bun run brand:check`                              |
-| `renders.json`                 | Input and output hashes for each rendered raster                                             |
+| Path                                          | Contents                                                                                     |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `src/sentinel-mark.ts`                        | 64x64 pixel grid, per-tone run paths, and steel colors                                       |
+| `src/sentinel.ts`                             | Sizes, movable parts (body, lens, pupil, glint), and grid sampling                           |
+| `src/intro.ts`                                | Launch intro and loader scan shared by the app and CLI                                       |
+| `src/palette.ts`                              | Brand colors (launch background, banner ink); theme tokens stay in `ui`                      |
+| `src/wordmark.ts`                             | Wordmark, terminal spelling, and tagline                                                     |
+| `src/svg.ts`                                  | SVG paths, bare mark, and favicon tile                                                       |
+| `src/image.node.ts`                           | PNG renderers for app, web, extension, Home Assistant icons, launch images, and iconset      |
+| `src/templates/`                              | Banner, site share card, tour thumbnail, design system cover, DMG background, and tour frame |
+| `media/tour-thumbnail.jpg`                    | Tour thumbnail used by README and site                                                       |
+| `media/intro-thumbnail.jpg`                   | "Why I built Visor" thumbnail for README and site (static image, not generated)              |
+| `packages/brand/tooling/assets.ts`            | Manifest of every committed brand file and how it is built                                   |
+| `packages/brand/tooling/build.ts`, `check.ts` | Entrypoints for `bun run brand:build` and `bun run brand:check`                              |
+| `renders.json`                                | Input and output hashes for each rendered raster                                             |
 
 `SentinelMark` lives in `@visor/ui` because it uses theme tokens, its accent glow lives in `ui`'s `components.css`, and loader CSS animates its pupil. The CLI draws Sentinel in half blocks in `packages/cli-shared/src/theme/logo.ts`. Both read pixels from this package.
 

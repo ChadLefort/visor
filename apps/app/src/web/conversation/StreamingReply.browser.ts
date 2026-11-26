@@ -1,9 +1,5 @@
-import { join } from 'node:path';
-
 import type { Page } from '@playwright/test';
-import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 import { expect, test } from '@visor/testing/browser.fixture';
-import { themeCss } from '@visor/ui/themes/css';
 
 const FIRST = 'The Enrichment Center reminds you';
 const REST = ` that the Weighted Companion Cube will never threaten to stab you. ${'It cannot speak, and if it does, disregard its advice. '.repeat(6)}`;
@@ -278,29 +274,4 @@ test.describe('the cursor', () => {
     await expect(page.locator('main .stream-cursor')).toHaveCount(0);
     await expect(lastReply(page)).toHaveText(WHOLE.trimEnd());
   });
-});
-
-test('looks the part mid-stream in dark and light themes', async ({ page }) => {
-  const directory = process.env.STREAM_SCREENSHOT_DIR;
-
-  test.skip(!directory, 'Set STREAM_SCREENSHOT_DIR to save the screenshots.');
-
-  for (const [scheme, id] of [
-    ['dark', 'one-dark'],
-    ['light', 'github-light'],
-  ] as const) {
-    const theme = BUILT_IN_THEMES.find((each) => each.id === id);
-
-    if (!theme) throw new Error(`No ${id} theme.`);
-
-    await page.addStyleTag({ content: themeCss(theme) });
-    await streams(page, '');
-    await streams(page, `${FIRST}${REST.slice(0, 120)}`);
-    await expect.poll(async () => (await partial(page).textContent())?.length).toBeGreaterThan(90);
-    await partial(page).scrollIntoViewIfNeeded();
-    await page.locator('main .message-partial').screenshot({
-      path: join(directory ?? '', `stream-cursor-${scheme}.png`),
-      animations: 'allow',
-    });
-  }
 });

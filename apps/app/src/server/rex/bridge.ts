@@ -2,19 +2,21 @@ import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import type {
-  RexAction,
-  RexActionResult,
-  RexScreen,
-  RexSessions,
-  RexStatus,
-} from '@visor/shared/rex';
+import type { RexActionResult, RexScreen, RexSessions, RexStatus } from '@visor/shared/rex';
 import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
 
+import { createSerial } from '@/server/runtime/serialize';
 import type { AgentLaunch } from '@/server/terminals/agents';
 
-import { createSession, runAction, typeInto } from './actions';
+import {
+  createSession,
+  newAgent,
+  ProcessSchema,
+  runAction,
+  type StandardRexAction,
+  typeInto,
+} from './actions';
 import {
   AnySchema,
   callTerminal,
@@ -26,7 +28,7 @@ import {
 import { openData } from './data';
 import { KeymapSchema, ownerKeys } from './keys';
 import { DATA, TERMINAL } from './protocol';
-import { reachableSocket } from './socket';
+import { reachableSocket, removeReachableSocket } from './socket';
 import { followStatuses, statusOf } from './status';
 import { type RexPart, rexStreamParser } from './stream';
 import { ViewSchema, windowsOf } from './view';
@@ -43,10 +45,6 @@ const TicketSchema = z.object({ ticket: z.string() });
 
 const TitleSchema = z.object({ title: z.optional(z.nullable(z.string())) });
 
-const ProcessSchema = z.object({
-  foreground: z.optional(z.nullable(z.object({ argv0: z.optional(z.string()) }))),
-});
-
 const SizeSchema = z.object({ columns: z.int(), rows: z.int() });
 
 const FormatSchema = z.object({
@@ -57,14 +55,9 @@ const FormatSchema = z.object({
 
 const BlobSchema = z.object({ data: z.string(), eof: z.boolean() });
 
-// Many screens' worth even of Claude Code's styled lines, and small beside a long scrollback.
 const SCREEN_TAIL_BYTES = 128 * 1024;
 
-/**
- * A pane's size and the end of its output, for a card that shows its screen. Rex can only format
- * the scrollback along with the screen, so it keeps the whole output for a moment and this reads
- * the end of it, from the first line that starts there.
- */
+// Rex only formats scrollback together with the visible screen, so read the trailing chunk from the first full line.
 const screenOf = async (
   control: RexControl,
   session: string,
@@ -110,21 +103,15 @@ const UNAVAILABLE: RexSessions = { available: false, sessions: [], keys: {}, pop
 
 export type RexListener = {
   part: (part: RexPart) => void;
-  /** The stream is over: the block closed, Rex went away, or it couldn't start. */
   ended: () => void;
 };
 
 export type RexStatusListener = {
   status: (block: string, status: RexStatus) => void;
-  /** Rex went away or couldn't be reached, so the phone should look again. */
   ended: () => void;
 };
 
-/**
- * What a pane shows as Rex's own tabs do: the title its program set, and the program in front, like
- * `claude` or `nvim`, for its icon. A login shell's argv0 starts with a dash. An older Rex without
- * these methods gives neither.
- */
+// Prefer script over argv0/name so node-run CLIs read as themselves; strip leading '-' from login shells.
 const detailsOf = async (control: RexControl, session: string, block: string) => {
   const [title, program, status] = await Promise.all([
     callTerminal(control, TERMINAL.title, { session, block }, {}, TitleSchema).then(
@@ -132,7 +119,11 @@ const detailsOf = async (control: RexControl, session: string, block: string) =>
       () => '',
     ),
     callTerminal(control, TERMINAL.process, { session, block }, {}, ProcessSchema).then(
-      ({ foreground }) => basename(foreground?.argv0 ?? '').replace(/^-/, ''),
+      ({ foreground }) =>
+        basename(foreground?.script ?? foreground?.argv0 ?? foreground?.name ?? '').replace(
+          /^-/,
+          '',
+        ),
       () => '',
     ),
     statusOf(control, session, block),
@@ -141,7 +132,6 @@ const detailsOf = async (control: RexControl, session: string, block: string) =>
   return { title, program, status };
 };
 
-/** Every session with its tabs and panes, and the owner's keys from their config. */
 const listSessions = async (control: RexControl) => {
   const { sessions } = await control.call('session.list', {}, SessionListSchema);
 
@@ -182,12 +172,9 @@ const listSessions = async (control: RexControl) => {
   return { sessions: read, ...ownerKeys(keymap) };
 };
 
-/**
- * Sizes a terminal to the phone through a stream's own connection: the first size takes it from the
- * Mac, as Rex lets the client in front of it do, and Rex gives it back at the Mac's size when that
- * connection closes. A later one only resizes, so a Mac that takes it back keeps it.
- */
+// First size takes ownership on the stream's control socket (Rex restores the Mac's size on disconnect).
 const phoneSize = (session: string, block: string) => {
+  const serial = createSerial();
   let control: RexControl | undefined;
   let wanted: TerminalSize | undefined;
   let taken = false;
@@ -195,26 +182,28 @@ const phoneSize = (session: string, block: string) => {
   const fit = async () => {
     if (!control || !wanted) return;
 
+    const size = wanted;
+
     if (!taken) {
-      taken = true;
       await control.call(
         'session.own_block',
         { session_id: session, block_ids: [block], mode: 'take' },
         AnySchema,
       );
+      taken = true;
     }
 
     await callTerminal(
       control,
       TERMINAL.resize,
       { session, block },
-      { columns: wanted.cols, rows: wanted.rows },
+      { columns: size.cols, rows: size.rows },
       AnySchema,
     );
   };
 
   const fitting = () =>
-    fit().catch((error: unknown) => {
+    serial(fit).catch((error: unknown) => {
       logger.warn("A Rex terminal couldn't take the phone's size: {code}", {
         code: rexFailure(error).code,
       });
@@ -232,7 +221,6 @@ const phoneSize = (session: string, block: string) => {
   };
 };
 
-/** Streams a terminal to the listener until it ends or `stop` does, sized by `fit`. */
 const followTerminal = (
   path: () => Promise<string>,
   session: string,
@@ -302,14 +290,39 @@ const followTerminal = (
   };
 };
 
-/**
- * The Rex server on Visor's own machine, for the phone: its sessions, a terminal's stream, and
- * typing into it. Each use opens its own connection to Rex and closes it after, so one viewer never
- * holds another's stream. With no socket, there's no Rex here.
- */
+const watchStatuses = (path: () => Promise<string>, listener: RexStatusListener) => {
+  let opened: RexControl | undefined;
+  let over = false;
+
+  const stop = () => {
+    over = true;
+    opened?.close();
+  };
+
+  const end = () => {
+    if (!over) listener.ended();
+
+    stop();
+  };
+
+  const start = async () => {
+    opened = await openControl(await path());
+
+    if (over) return stop();
+
+    await followStatuses(opened, listener.status, end);
+  };
+
+  start().catch((error: unknown) => {
+    logger.warn('Rex statuses could not be followed: {code}', { code: rexFailure(error).code });
+    end();
+  });
+
+  return stop;
+};
+
 export const createRexBridge = (socket: string | undefined) => {
   let reachable: Promise<string> | undefined;
-  // Each terminal's streams, newest last, for the phone's size to reach the one it's reading.
   const following = new Map<string, ReturnType<typeof followTerminal>[]>();
 
   const path = () => {
@@ -361,50 +374,38 @@ export const createRexBridge = (socket: string | undefined) => {
         else following.delete(key);
       };
     },
-    /** Tells the listener each pane's status as its program changes it, until the returned function runs. */
-    watch: (listener: RexStatusListener) => {
-      let opened: RexControl | undefined;
-      let over = false;
-
-      const stop = () => {
-        over = true;
-        opened?.close();
-      };
-
-      const end = () => {
-        if (!over) listener.ended();
-
-        stop();
-      };
-
-      const start = async () => {
-        opened = await openControl(await path());
-
-        if (over) return stop();
-
-        await followStatuses(opened, listener.status, end);
-      };
-
-      start().catch((error: unknown) => {
-        logger.warn('Rex statuses could not be followed: {code}', { code: rexFailure(error).code });
-        end();
-      });
-
-      return stop;
-    },
-    /** Sizes a terminal to the phone reading it, the newest stream of it. */
+    watch: (listener: RexStatusListener) => watchStatuses(path, listener),
     fit: (session: string, block: string, size: TerminalSize) =>
       following.get(`${session} ${block}`)?.at(-1)?.fit(size),
     create: (launch?: AgentLaunch): Promise<RexActionResult> =>
       withControl((control) => createSession(control, launch)),
-    /** Does what one of the owner's Rex keys does, and says which pane to show after. */
-    act: (session: string, action: RexAction, launch?: AgentLaunch): Promise<RexActionResult> =>
-      withControl((control) => runAction(control, session, action, launch), session),
-    /** Types into a terminal as if on its keyboard. */
+    newAgent: (
+      session: string,
+      block: string | undefined,
+      launch: AgentLaunch,
+    ): Promise<RexActionResult> =>
+      withControl((control) => newAgent(control, session, block, launch), session),
+    act: (session: string, action: StandardRexAction): Promise<RexActionResult> =>
+      withControl((control) => runAction(control, session, action), session),
     write: (session: string, block: string, data: string) =>
       withControl((control) => typeInto({ control, session }, block, data), session),
     screen: (session: string, block: string) =>
       withControl((control) => screenOf(control, session, block), session),
+    close: async () => {
+      for (const streams of following.values()) for (const stream of streams) stream.stop();
+
+      following.clear();
+
+      const pending = reachable;
+
+      reachable = undefined;
+
+      if (!socket || !pending) return;
+
+      const resolved = await pending.catch(() => undefined);
+
+      if (resolved) await removeReachableSocket(socket, resolved);
+    },
   };
 };
 

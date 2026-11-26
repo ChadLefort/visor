@@ -5,7 +5,6 @@ import { LINK_SCHEME } from '@/web/shared/markdown/syntax';
 import { splitStreaming } from './streaming-markdown';
 import { type Progress, type TypingUnit, typingUnits } from './typing-units';
 
-/** The options page's T2 at 20 measured about 88 characters a second, as its timers run late; 16 matches that. */
 export const BASE_PACE = 16;
 
 /** The fastest a reply types to catch up with a stream ahead of it, while it still reads as typing. */
@@ -185,7 +184,6 @@ const wordBefore = (text: string, end: number) => {
   return text.slice(start, end);
 };
 
-/** Plain letters only, and no web address, which becomes a link as it grows. */
 export const lengthensLine = (text: string, from: number, to: number) =>
   PLAIN.test(text.slice(from, to)) &&
   !LINK_SCHEME.test(wordBefore(text, from)) &&

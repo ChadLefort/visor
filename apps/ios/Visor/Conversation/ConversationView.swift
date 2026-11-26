@@ -21,11 +21,13 @@ struct ConversationView: View {
     _commitLinks = State(initialValue: CommitLinks(key: key))
   }
 
-  private var hasCheckout: Bool {
-    guard let ticket = model.ticket else { return false }
+  private var checkout: String? {
+    guard let ticket = model.ticket else { return nil }
 
-    return ticket.workspace != nil || (ticket.kind == .chat && ticket.repository != nil)
+    return ticket.workspace ?? (ticket.kind == .chat ? ticket.repository : nil)
   }
+
+  private var hasCheckout: Bool { checkout != nil }
 
   private func openPanel(_ tab: ConversationTab) {
     let current = ConversationTab(rawValue: panelTab) ?? .details
@@ -155,7 +157,7 @@ struct ConversationView: View {
         }
         .buttonStyle(.plain)
       }
-      if model.ticket?.workspace != nil || model.ticket?.repository != nil {
+      if hasCheckout {
         ToolbarItem(placement: .topBarTrailing) {
           Button("Git", systemImage: "arrow.triangle.branch") { openPanel(.changes) }
         }
@@ -175,7 +177,7 @@ struct ConversationView: View {
     .environment(
       \.openURL,
       OpenURLAction { url in
-        guard let commit = commitLinks.commit(url) else { return .systemAction }
+        guard let commit = commitLinks.commit(url) else { return app.openLink(url) }
 
         openedCommit = commit
 
@@ -191,6 +193,7 @@ struct ConversationView: View {
     .navigationDestination(item: $openedCommit) { commit in
       if let client = model.client {
         GitCommitScreen(git: commitLinks.git, client: client, commit: commit)
+          .gitPrompts(commitLinks.git, client: client)
       }
     }
     .onChange(of: commitLinks.git.asked) {
@@ -200,7 +203,7 @@ struct ConversationView: View {
       openedCommit = nil
     }
     .navigationDestination(isPresented: $showsPanel) {
-      ConversationPanelScreen(key: model.key, folder: model.ticket?.workspace ?? model.ticket?.repository)
+      ConversationPanelScreen(key: model.key, folder: checkout)
         .environment(model)
     }
     // The side chat said it was on screen while it was open, so this one says so again once it's gone.

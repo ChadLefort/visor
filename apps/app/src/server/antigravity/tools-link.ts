@@ -14,22 +14,21 @@ import {
 import * as z from 'zod';
 
 import { writeFileAtomic } from '@/server/files/write-atomic';
+import { createSerial } from '@/server/runtime/serialize';
 
 const EntrySchema = z.object({ serverUrl: z.optional(z.string()) });
 
 type Entry = z.infer<typeof EntrySchema>;
 
 type Options = {
-  /** Antigravity's own MCP config, shared by its app and the agy CLI. */
   configFile: string;
-  /** Visor's MCP endpoint, as this machine reaches it. */
   endpoint: () => string;
   signedIn: () => Promise<boolean>;
 };
 
 const FORMATTING = { insertSpaces: true, tabSize: 2, eol: '\n' };
 
-// agy can leave the file empty, which holds no entries rather than broken JSON.
+// agy can leave an empty file, which means no entries rather than invalid JSON.
 const read = async (file: string) => {
   try {
     const text = await readFile(file, 'utf8');
@@ -62,7 +61,7 @@ const entryOf = (text: string | undefined): Entry | undefined => {
   return entry.success ? entry.data : undefined;
 };
 
-// jsonc-parser formats the whole object it edits, so only the entry is laid out.
+// jsonc-parser reformats the whole object when given formattingOptions, so format only our entry.
 const withEntry = (text: string | undefined, value: Entry | undefined) => {
   const before = text ?? '{}';
   const changed = applyEdits(before, modify(before, ['mcpServers', AGENT_MCP_SERVER], value, {}));
@@ -81,31 +80,11 @@ const withEntry = (text: string | undefined, value: Entry | undefined) => {
     : changed;
 };
 
-// One change at a time, in the order they were asked for.
-const createQueue = () => {
-  let queue = Promise.resolve();
-
-  return <T>(work: () => Promise<T>): Promise<T> => {
-    const next = queue.then(work);
-
-    queue = next.then(
-      () => undefined,
-      () => undefined,
-    );
-
-    return next;
-  };
-};
-
-/**
- * One "visor" entry in Antigravity's own MCP config, so its app and the agy CLI reach Visor's tools
- * too. Every other entry and its formatting stay as they were.
- */
 export const createAntigravityTools = ({ configFile, endpoint, signedIn }: Options) => {
   let failure: string | undefined;
-  const serial = createQueue();
+  const serial = createSerial();
 
-  // Through a link, so a config kept elsewhere, like a stowed dotfile, stays a link.
+  // Resolve symlinks so a stowed dotfiles link stays intact.
   const write = async (text: string) => {
     await mkdir(dirname(configFile), { recursive: true });
     await writeFileAtomic(await realpath(configFile).catch(() => configFile), text);
@@ -124,7 +103,6 @@ export const createAntigravityTools = ({ configFile, endpoint, signedIn }: Optio
     try {
       return entryOf(await read(configFile))?.serverUrl === endpoint();
     } catch {
-      // A config that can't be read has no entry of ours.
       return false;
     }
   };
@@ -139,17 +117,17 @@ export const createAntigravityTools = ({ configFile, endpoint, signedIn }: Optio
   const take = async () => {
     const text = await read(configFile);
 
-    // Another Visor's entry, on its own address, is its to take out.
     if (text !== undefined && entryOf(text)?.serverUrl === endpoint())
       await write(withEntry(text, undefined));
   };
 
   return {
-    /** Once signed in, or at startup: the entry is there and points at this endpoint. */
     sync: () =>
-      serial(async () => {
-        if (await signedIn()) await attempt(add);
-      }),
+      serial(() =>
+        attempt(async () => {
+          if (await signedIn()) await add();
+        }),
+      ),
     remove: () => serial(() => attempt(take)),
     status: async () => ({ added: await isAdded(), ...(failure ? { failure } : {}) }),
   };
@@ -157,7 +135,6 @@ export const createAntigravityTools = ({ configFile, endpoint, signedIn }: Optio
 
 export type AntigravityTools = ReturnType<typeof createAntigravityTools>;
 
-/** The one plain line the sign-in's card shows. */
 export const antigravityNote = async (tools: Pick<AntigravityTools, 'status'>) => {
   const { added, failure } = await tools.status();
 

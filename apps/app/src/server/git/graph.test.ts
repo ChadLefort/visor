@@ -1,16 +1,14 @@
-import { afterEach, beforeAll, expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { commitGraphSettled } from './commit-graph';
 import { readGraph } from './graph';
 import { writeHistory } from './history.fixture';
-import { commitIn, gitAt, IDENTITY, makeRepo, removeRepos } from './repo.fixture';
+import { commitIn, gitAt, makeRepo, removeRepos, setGitIdentity } from './repo.fixture';
 import { gitIn } from './run';
 
-beforeAll(() => {
-  Object.assign(process.env, IDENTITY);
-});
+setGitIdentity();
 
 afterEach(commitGraphSettled);
 

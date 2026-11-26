@@ -17,18 +17,25 @@ private struct GitPrompts: ViewModifier {
   private func shown<Value>(_ value: Value?) -> Value? { isActive ? value : nil }
 
   private func showing(_ flag: ReferenceWritableKeyPath<GitModel, Bool>) -> Binding<Bool> {
-    Binding(get: { isActive && git[keyPath: flag] }, set: { git[keyPath: flag] = $0 })
+    Binding(
+      get: { isActive && git[keyPath: flag] },
+      set: { if isActive { git[keyPath: flag] = $0 } })
   }
 
   func body(content: Content) -> some View {
     content
-      .sheet(item: Binding(get: { shown(git.pending.flatMap(\.preview)) }, set: { if $0 == nil { git.pending = nil } }))
-    {
-      GitPreviewSheet(git: git, pending: $0, client: client)
-    }
+      .sheet(
+        item: Binding(
+          get: { shown(git.pending.flatMap(\.preview)) },
+          set: { if isActive, $0 == nil { git.pending = nil } })
+      ) {
+        GitPreviewSheet(git: git, pending: $0, client: client)
+      }
       .alert(
         "Visor is working here",
-        isPresented: Binding(get: { shown(git.pending)?.isAgents == true }, set: { if !$0 { git.pending = nil } }),
+        isPresented: Binding(
+          get: { shown(git.pending)?.isAgents == true },
+          set: { if isActive, !$0 { git.pending = nil } }),
         presenting: git.pending
       ) { pending in
         Button("Run anyway", role: .destructive) { Task { await git.confirm(pending, override: true, client) } }
@@ -38,7 +45,9 @@ private struct GitPrompts: ViewModifier {
       }
       .alert(
         "Git didn't do that",
-        isPresented: Binding(get: { shown(git.failure) != nil }, set: { if !$0 { git.failure = nil } })
+        isPresented: Binding(
+          get: { shown(git.failure) != nil },
+          set: { if isActive, !$0 { git.failure = nil } })
       ) {
         Button("OK", role: .cancel) {}
       } message: {
@@ -79,16 +88,16 @@ extension GitAction {
     let field = { (name: String) in json[name]?.string ?? "" }
 
     return switch kind {
-    case "pull": "Pull"
-    case "push": "Push to \(field("remote"))"
-    case "rebase": "Rebase onto \(field("onto"))"
-    case "merge": "Merge \(field("branch"))"
-    case "discard": "Discard changes"
-    case "branch-create": "New branch \(field("name"))"
-    case "branch-delete": "Delete \(field("name"))"
-    case "continue": "Continue"
-    case "abort": "Abort"
-    default: kind.capitalized
+    case .pull: "Pull"
+    case .push: "Push to \(field("remote"))"
+    case .rebase: "Rebase onto \(field("onto"))"
+    case .merge: "Merge \(field("branch"))"
+    case .discard: "Discard changes"
+    case .branchCreate: "New branch \(field("name"))"
+    case .branchDelete: "Delete \(field("name"))"
+    case .continue: "Continue"
+    case .abort: "Abort"
+    default: kind.rawValue.capitalized
     }
   }
 }

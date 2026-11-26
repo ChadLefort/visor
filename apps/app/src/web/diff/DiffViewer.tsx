@@ -1,15 +1,14 @@
 import type { FileDiffMetadata } from '@pierre/diffs';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
-import { DIFF_SCOPES, isNamedScope } from '@visor/shared/diff-scopes';
+import { isNamedScope } from '@visor/shared/diff-scopes';
 import { type DiffScope, type NamedDiffScope } from '@visor/shared/types';
-import { Button, Segment } from '@visor/ui/controls';
+import { Button } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { Bone } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { GitBranch, RefreshCw } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
-import { RadioGroup } from 'react-aria-components';
 
 import { sendToConversation } from '@/web/code/ask-agent';
 import { useSnapshot } from '@/web/data/snapshots';
@@ -20,7 +19,7 @@ import { useDiffComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';
 import type { PhoneDiff } from './phone-diff';
 import { ReviewFooter } from './ReviewFooter';
-import { DEFAULT_SCOPE, SCOPE_LABELS, scopeLabels } from './scopes';
+import { DEFAULT_SCOPE, scopeLabels } from './scopes';
 import { usePhoneReview, useSendReview } from './send-review';
 import { useDiffThreads } from './useDiffThreads';
 import { useWorkspaceDiff } from './useWorkspaceDiff';
@@ -39,24 +38,52 @@ type WorkspaceDiff = ReturnType<typeof useWorkspaceDiff>;
 
 type Snapshot = NonNullable<WorkspaceDiff['data']>['snapshot'];
 
-export const DiffViewer: FC<DiffViewerProps> = ({
-  ticketKey,
-  file,
-  fullScreen,
-  phone,
-  scopePicker,
-  ...picked
-}) => {
+type DiffReviewOptions = {
+  ticketKey: string;
+  folder?: string;
+  summary: string;
+  phone?: PhoneDiff;
+};
+
+const useDiffReview = ({ ticketKey, folder, summary, phone }: DiffReviewOptions) => {
+  const client = useQueryClient();
+  const review = useReviewDraft(ticketKey);
+  const sendReview = useSendReview({ ticketKey, folder, summary });
+
+  usePhoneReview(phone, review.draft.comments.length, () => {
+    if (review.draft.comments.length && !sendReview.isPending) sendReview.mutate(review.draft);
+  });
+
+  const sendNow = useMutation({
+    mutationFn: () => sendToConversation(client, folder, { key: ticketKey, summary }, ''),
+    // The comments wait for the next message. No Try again: what went would go twice.
+    onError: (error) => toast.error("Couldn't send the comments now", { error }),
+  });
+
+  const sendComment: typeof review.save = (comment) => {
+    review.save(comment);
+    sendNow.mutate();
+  };
+
+  return { review, sendComment };
+};
+
+const SendTarget: FC<{ summary: string }> = ({ summary }) => (
+  <>
+    <span>Send to</span>
+    <strong title={summary}>{summary}</strong>
+  </>
+);
+
+const useDiffWorkspace = ({ ticketKey, phone, scope: pickedScope, onScope }: DiffViewerProps) => {
   const [own, setOwn] = useState(DEFAULT_SCOPE);
-  const scope = picked.scope ?? own;
-  const setScope = picked.onScope ?? setOwn;
+  const scope = pickedScope ?? own;
+  const setScope = onScope ?? setOwn;
   const query = useWorkspaceDiff(ticketKey, scope);
   const data = query.data?.snapshot;
-  const review = useReviewDraft(ticketKey);
   const snapshot = useSnapshot(ticketKey);
   const folder = snapshot.data?.ticket.workspace ?? snapshot.data?.ticket.repository;
   const summary = snapshot.data?.ticket.summary ?? ticketKey;
-  const client = useQueryClient();
   const files = query.data?.files ?? NO_FILES;
   const comments = useDiffComments(folder, files, scope);
 
@@ -70,17 +97,13 @@ export const DiffViewer: FC<DiffViewerProps> = ({
     refetch: query.refetch,
   });
 
-  const sendReview = useSendReview({ ticketKey, folder, summary });
+  return { scope, query, data, folder, summary, files, threads };
+};
 
-  usePhoneReview(phone, review.draft.comments.length, () => {
-    if (review.draft.comments.length && !sendReview.isPending) sendReview.mutate(review.draft);
-  });
-
-  const sendNow = useMutation({
-    mutationFn: () => sendToConversation(client, folder, { key: ticketKey, summary }, ''),
-    // The comments wait for the next message. No Try again: what went would go twice.
-    onError: (error) => toast.error("Couldn't send the comments now", { error }),
-  });
+export const DiffViewer: FC<DiffViewerProps> = (props) => {
+  const { ticketKey, file, fullScreen, phone, scopePicker } = props;
+  const { scope, query, data, folder, summary, files, threads } = useDiffWorkspace(props);
+  const { review, sendComment } = useDiffReview({ ticketKey, folder, summary, phone });
 
   return (
     <>
@@ -94,22 +117,12 @@ export const DiffViewer: FC<DiffViewerProps> = ({
         threads={threads}
         surface={phone?.surface}
         sendNow={{
-          target: (
-            <>
-              <span>Send to</span>
-              <strong title={summary}>{summary}</strong>
-            </>
-          ),
+          target: <SendTarget summary={summary} />,
           saveLabel: 'Add to next message',
-          send: (comment) => {
-            review.save(comment);
-            sendNow.mutate();
-          },
+          send: sendComment,
         }}
         ready={data?.available === true}
-        toolbar={
-          <DiffScopeControls scope={scope} onScope={setScope} query={query} picker={scopePicker} />
-        }
+        toolbar={<DiffScopeControls query={query} picker={scopePicker} />}
         notices={<DiffNotices query={query} data={data} scope={scope} />}
         empty={
           data?.available && (
@@ -150,36 +163,13 @@ const noChanges = (scope: DiffScope, base: string) =>
     : `No tracked changes since ${scopeLabels(scope).short}.`;
 
 type DiffScopeControlsProps = {
-  scope: DiffScope;
-  onScope: (scope: DiffScope) => void;
   query: WorkspaceDiff;
   picker?: ReactNode;
 };
 
-const DiffScopeControls: FC<DiffScopeControlsProps> = ({ scope, onScope, query, picker }) => (
+const DiffScopeControls: FC<DiffScopeControlsProps> = ({ query, picker }) => (
   <>
-    {picker ?? (
-      <RadioGroup
-        className="diff-tabs"
-        aria-label="Compare changes"
-        value={scope}
-        onChange={(value) =>
-          onScope(DIFF_SCOPES.find((option) => option === value) ?? DEFAULT_SCOPE)
-        }
-      >
-        {DIFF_SCOPES.map((value) => (
-          <Segment
-            key={value}
-            className="diff-scope-option"
-            value={value}
-            aria-label={SCOPE_LABELS[value].full}
-          >
-            <span className="diff-label">{SCOPE_LABELS[value].full}</span>
-            <span className="diff-label-short">{SCOPE_LABELS[value].short}</span>
-          </Segment>
-        ))}
-      </RadioGroup>
-    )}
+    {picker}
     <Button
       className="button button-quiet diff-refresh"
       onPress={() => {
