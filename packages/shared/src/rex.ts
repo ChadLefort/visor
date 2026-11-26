@@ -121,3 +121,27 @@ export type RexStatusEvent = { block: string; status: RexStatus };
 export const RexScreenSchema = z.object({ columns: z.int(), rows: z.int(), vt: z.string() });
 
 export type RexScreen = z.infer<typeof RexScreenSchema>;
+
+/** An interactive response sent from a notification or quick action to a blocked Rex pane. */
+export const RexRespondSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('allow') }),
+  z.strictObject({ kind: z.literal('deny') }),
+  z.strictObject({ kind: z.literal('option'), index: z.int().check(z.gte(0), z.lte(9)) }),
+  z.strictObject({
+    kind: z.literal('reply'),
+    text: z.string().check(z.trim(), z.minLength(1), z.maxLength(4000)),
+  }),
+]);
+
+export type RexRespond = z.infer<typeof RexRespondSchema>;
+
+export const RexRespondResultSchema = z.strictObject({
+  ok: z.boolean(),
+  stale: z.optional(z.boolean()),
+});
+
+export type RexRespondResult = z.infer<typeof RexRespondResultSchema>;
+
+/** Canonical in-app path for a Rex pane notification and deep link. */
+export const rexNoticePath = (session: string, block: string) =>
+  `/rex/${encodeURIComponent(session)}/${encodeURIComponent(block)}`;

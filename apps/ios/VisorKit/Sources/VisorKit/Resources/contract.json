@@ -6372,7 +6372,13 @@
     "actions": {
       "approve": "VISOR_APPROVE",
       "reply": "VISOR_REPLY",
-      "stop": "VISOR_STOP"
+      "stop": "VISOR_STOP",
+      "rexAllow": "VISOR_REX_ALLOW",
+      "rexDeny": "VISOR_REX_DENY",
+      "rexOption1": "VISOR_REX_OPTION_1",
+      "rexOption2": "VISOR_REX_OPTION_2",
+      "rexOption3": "VISOR_REX_OPTION_3",
+      "rexReply": "VISOR_REX_REPLY"
     },
     "categories": {
       "VISOR_APPROVAL": [
@@ -6389,6 +6395,24 @@
       ],
       "VISOR_FINISHED": [
         "reply"
+      ],
+      "VISOR_REX_APPROVAL": [
+        "rexAllow",
+        "rexDeny"
+      ],
+      "VISOR_REX_QUESTION": [
+        "rexReply"
+      ],
+      "VISOR_REX_QUESTION_2": [
+        "rexOption1",
+        "rexOption2",
+        "rexReply"
+      ],
+      "VISOR_REX_QUESTION_3": [
+        "rexOption1",
+        "rexOption2",
+        "rexOption3",
+        "rexReply"
       ]
     }
   },

@@ -87,6 +87,33 @@ public struct RexScreen: Decodable, Sendable {
   public let vt: String
 }
 
+public enum RexRespondAction: Sendable, Equatable {
+  case allow
+  case deny
+  case option(Int)
+  case reply(String)
+
+  nonisolated struct Body: Encodable {
+    let kind: String
+    var index: Int?
+    var text: String?
+  }
+
+  var body: Body {
+    switch self {
+    case .allow: Body(kind: "allow")
+    case .deny: Body(kind: "deny")
+    case .option(let index): Body(kind: "option", index: index)
+    case .reply(let text): Body(kind: "reply", text: text)
+    }
+  }
+}
+
+public struct RexRespondResult: Decodable, Sendable, Equatable {
+  public let ok: Bool
+  public let stale: Bool?
+}
+
 public enum RexStatus: String, Decodable, Sendable, CaseIterable {
   case blocked, working, error, done, idle
 
@@ -336,6 +363,15 @@ public struct RexConnection: TerminalTransport {
 
   public static func screen(_ client: VisorClient, session: String, block: String) async throws -> RexScreen {
     try await client.get("/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/screen")
+  }
+
+  @discardableResult
+  public static func respond(
+    _ client: VisorClient, session: String, block: String, action: RexRespondAction
+  ) async throws -> RexRespondResult {
+    try await client.post(
+      "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/respond",
+      action.body)
   }
 
   private func path(_ action: String) -> String {

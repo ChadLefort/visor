@@ -29,6 +29,12 @@ import Testing
   #expect(Contract.shared.terminal.chatEvents.snapshot == "chat_snapshot")
   #expect(Contract.shared.terminal.chatEvents.delta == "chat_delta")
   #expect(Contract.shared.terminal.chatEvents.status == "chat_status")
+  #expect(NotificationButtons.server.actions.rexAllow == "VISOR_REX_ALLOW")
+  #expect(NotificationButtons.server.actions.rexDeny == "VISOR_REX_DENY")
+  #expect(NotificationButtons.server.actions.rexReply == "VISOR_REX_REPLY")
+  #expect(NotificationButtons.server.categories["VISOR_REX_APPROVAL"] == ["rexAllow", "rexDeny"])
+  #expect(
+    NotificationButtons.server.categories["VISOR_REX_QUESTION_2"] == ["rexOption1", "rexOption2", "rexReply"])
 }
 
 @Test func everyStreamEventTheAppReadsIsOneTheServerSends() {

@@ -41,7 +41,7 @@ const STATUS_EVENTS = new Set(['program_status_changed', 'program_status_removed
 /** Tells `report` each pane's status as it changes, once `control` is attached to every session. */
 export const followStatuses = async (
   control: RexControl,
-  report: (block: string, status: RexStatus) => void,
+  report: (block: string, status: RexStatus, session: string) => void,
   ended: () => void,
 ) => {
   const sent = new Map<string, RexStatus>();
@@ -68,7 +68,7 @@ export const followStatuses = async (
 
       if (sent.get(block) !== status) {
         sent.set(block, status);
-        report(block, status);
+        report(block, status, session);
       }
     }
 

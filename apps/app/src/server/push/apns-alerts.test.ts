@@ -86,4 +86,38 @@ it('sends a reminder with only its path, and a linked instance’s notice with n
       url: 'https://mac.example.com/calendar',
     },
   });
+
+  const rexNotice = {
+    title: 'Antigravity needs approval · visor',
+    body: '$ bun run test',
+    path: '/rex/session%3A1/block%3A2',
+    tag: 'rex:block:2',
+    category: 'VISOR_REX_APPROVAL' as const,
+  };
+
+  expect(alertMessage(rexNotice).payload).toEqual({
+    aps: {
+      alert: { title: rexNotice.title, body: rexNotice.body },
+      sound: 'default',
+      'thread-id': 'rex:block:2',
+      category: 'VISOR_REX_APPROVAL',
+    },
+    path: rexNotice.path,
+  });
+
+  expect(
+    relayedMessage(
+      { ...rexNotice, title: `MacBook · ${rexNotice.title}` },
+      `https://mac.example.com${rexNotice.path}`,
+      `https://mac.example.com ${rexNotice.tag}`,
+    ).payload,
+  ).toEqual({
+    aps: {
+      alert: { title: `MacBook · ${rexNotice.title}`, body: rexNotice.body },
+      sound: 'default',
+      'thread-id': `https://mac.example.com ${rexNotice.tag}`,
+      category: 'VISOR_REX_APPROVAL',
+    },
+    url: `https://mac.example.com${rexNotice.path}`,
+  });
 });

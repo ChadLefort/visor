@@ -142,6 +142,7 @@ import { ownerPlanning } from '@/server/planning/owner-tools';
 import { createPushService } from '@/server/push/service';
 import { projectWorktrees } from '@/server/repositories/worktrees';
 import { createRexBridge } from '@/server/rex/bridge';
+import { createRexBlockedNotifier } from '@/server/rex/notifications';
 import { rexSocket } from '@/server/rex/socket';
 import { createToolRegistry } from '@/server/runtime/extensions';
 import type { FeatureContext } from '@/server/runtime/feature-context';
@@ -1111,11 +1112,19 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
   const surfaces = createExternalSurfaces(core, opened, dashboard, instances);
   const developer = createDeveloperServices(core, projects, usage);
 
+  const rexNotifications = createRexBlockedNotifier({
+    rex: developer.rex,
+    terminalChat: developer.terminalChat,
+    announce: instances.push.announce,
+    isViewing: instances.push.viewing,
+  });
+
   return {
     usage,
     ticketCi,
     browser: core.browser,
     ...developer,
+    rexNotifications,
     projects,
     views,
     lifecycle,
@@ -1151,6 +1160,7 @@ const closeApplication = async (
   parts.instanceStatus.close();
   parts.terminals.closeAll();
   parts.lspSessions.closeAll();
+  parts.rexNotifications.close();
 
   const closed = await Promise.allSettled([
     discord.close(),
@@ -1539,6 +1549,7 @@ const startApplicationServices = async (
   void parts.push.start().catch((error) => {
     logger.warning('Push notifications could not start: {error}', { error });
   });
+  parts.rexNotifications.start();
 };
 
 export const openApplication = async (options: ApplicationOptions) => {

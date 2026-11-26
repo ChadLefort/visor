@@ -108,7 +108,7 @@ export type RexListener = {
 };
 
 export type RexStatusListener = {
-  status: (block: string, status: RexStatus) => void;
+  status: (block: string, status: RexStatus, session: string) => void;
   ended: () => void;
 };
 
@@ -375,6 +375,7 @@ export const createRexBridge = (socket: string | undefined) => {
   };
 
   return {
+    hasSocket: () => Boolean(socket && existsSync(socket)),
     sessions: async (): Promise<RexSessions> => {
       if (!socket || !existsSync(socket)) return UNAVAILABLE;
 

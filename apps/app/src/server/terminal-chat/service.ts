@@ -454,6 +454,20 @@ const startPaneFollower = (context: FollowerContext) => {
   };
 };
 
+export type PeekPaneTarget = {
+  paneKey: string;
+  program: string;
+  cwd?: string;
+  pid?: number;
+};
+
+export type TerminalChatPeek = {
+  harness: TerminalChatHarness;
+  name: string;
+  question?: ParsedTranscript['question'];
+  tools: ParsedTranscript['tools'];
+};
+
 export const createTerminalChatService = ({
   home = homeDirectory,
   openFiles,
@@ -500,7 +514,48 @@ export const createTerminalChatService = ({
     });
   };
 
-  return { followPane };
+  const peekPane = async (target: PeekPaneTarget): Promise<TerminalChatPeek | undefined> => {
+    const harness = chatHarnessForProgram(target.program);
+
+    if (!harness) return undefined;
+
+    const adapter = ADAPTERS[harness];
+    const currentHome = home();
+    const root = adapter.rootDir(currentHome);
+
+    const match = await matcher.resolve({
+      paneKey: target.paneKey,
+      adapter,
+      cwd: target.cwd,
+      home: currentHome,
+      pid: target.pid,
+    });
+
+    const info = chatHarnessInfo(harness);
+
+    if (!match.selected) return { harness, name: info.name, tools: [] };
+
+    const safe = await assertSafeTranscriptFile(root, match.selected.filePath).catch(
+      () => undefined,
+    );
+
+    if (!safe) return { harness, name: info.name, tools: [] };
+
+    const initial = await readBoundedTail(safe.path).catch(() => undefined);
+
+    if (!initial) return { harness, name: info.name, tools: [] };
+
+    const parsed = adapter.parse(initial.text, 40);
+
+    return {
+      harness,
+      name: info.name,
+      ...(parsed.question ? { question: parsed.question } : {}),
+      tools: parsed.tools,
+    };
+  };
+
+  return { followPane, peekPane };
 };
 
 export type TerminalChatService = ReturnType<typeof createTerminalChatService>;

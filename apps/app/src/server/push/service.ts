@@ -537,6 +537,8 @@ export const createPushService = (options: PushOptions) => {
     removeApnsKey: () => removeApnsKey(state),
     /** What one open page is showing, which keeps notices about it, or all of them, off the phone. */
     presence: (report: PushPresence) => state.presence.report(report),
+    /** Whether any open client currently has `target` in view. */
+    viewing: (target: string) => state.presence.viewing().has(target),
     /** A notice of Visor's own, like another instance asking to link. */
     announce: (notice: PushNotice) => void notify(state, notice),
     /** A notice from a linked instance, sent on with its name and a link back to it. */

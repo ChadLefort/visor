@@ -82,6 +82,12 @@ public struct NotificationButtons: Decodable, Sendable {
     public let approve: String
     public let reply: String
     public let stop: String
+    public let rexAllow: String
+    public let rexDeny: String
+    public let rexOption1: String
+    public let rexOption2: String
+    public let rexOption3: String
+    public let rexReply: String
   }
 
   public let actions: Actions

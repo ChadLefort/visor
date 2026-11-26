@@ -218,6 +218,20 @@ private struct TerminalContent: View {
     .onChange(of: app.wakes) {
       if session.status == .reconnecting { session.reconnect() }
     }
+    .task(id: currentPaneKey) {
+      guard let workspace, !currentPaneKey.isEmpty else { return }
+
+      let key = "rex:\(workspace.session):\(workspace.block)"
+      var every: Duration = .seconds(20)
+
+      while !Task.isCancelled {
+        every = await Presence.report(key, on: app.client) ?? every
+        try? await Task.sleep(for: every)
+      }
+    }
+    .onDisappear {
+      if workspace != nil { Presence.show(nil, on: app.client) }
+    }
     .onChange(of: phase) { _, phase in
       if phase == .background { host.background() }
     }

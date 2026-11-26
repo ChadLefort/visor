@@ -51,9 +51,15 @@ enum Notifications {
   static let approve = NotificationButtons.server.actions.approve
   static let reply = NotificationButtons.server.actions.reply
   static let stop = NotificationButtons.server.actions.stop
+  static let rexAllow = NotificationButtons.server.actions.rexAllow
+  static let rexDeny = NotificationButtons.server.actions.rexDeny
+  static let rexOption1 = NotificationButtons.server.actions.rexOption1
+  static let rexOption2 = NotificationButtons.server.actions.rexOption2
+  static let rexOption3 = NotificationButtons.server.actions.rexOption3
+  static let rexReply = NotificationButtons.server.actions.rexReply
 
-  /// The categories the server sends, each with its buttons. Approve and Stop unlock the phone first;
-  /// Reply takes text right on the notification.
+  /// The categories the server sends, each with its buttons. Approve, Stop and Rex actions unlock
+  /// the phone first; Reply takes text right on the notification.
   static var categories: Set<UNNotificationCategory> {
     let actions: [String: UNNotificationAction] = [
       "approve": UNNotificationAction(identifier: approve, title: "Approve", options: [.authenticationRequired]),
@@ -61,6 +67,15 @@ enum Notifications {
         identifier: reply, title: "Reply", options: [], textInputButtonTitle: "Send",
         textInputPlaceholder: "Reply to Visor"),
       "stop": UNNotificationAction(identifier: stop, title: "Stop", options: [.authenticationRequired, .destructive]),
+      "rexAllow": UNNotificationAction(identifier: rexAllow, title: "Allow", options: [.authenticationRequired]),
+      "rexDeny": UNNotificationAction(
+        identifier: rexDeny, title: "Deny", options: [.authenticationRequired, .destructive]),
+      "rexOption1": UNNotificationAction(identifier: rexOption1, title: "Option 1", options: [.authenticationRequired]),
+      "rexOption2": UNNotificationAction(identifier: rexOption2, title: "Option 2", options: [.authenticationRequired]),
+      "rexOption3": UNNotificationAction(identifier: rexOption3, title: "Option 3", options: [.authenticationRequired]),
+      "rexReply": UNTextInputNotificationAction(
+        identifier: rexReply, title: "Reply", options: [.authenticationRequired], textInputButtonTitle: "Send",
+        textInputPlaceholder: "Answer"),
     ]
 
     return Set(
@@ -113,6 +128,12 @@ enum Notifications {
     let info = response.notification.request.content.userInfo
     let key = info["key"] as? String
 
+    if let rexAction = rexAction(for: response) {
+      await respondRex(rexAction, info: info, app: app)
+
+      return
+    }
+
     switch response.actionIdentifier {
     case approve:
       if let key { await act("Couldn't approve", app) { try await app.approve(key, on: $0) } }
@@ -125,12 +146,61 @@ enum Notifications {
     default:
       if let key {
         app.openFound(.chat(key))
+      } else if let path = info["path"] as? String, let deepLink = DeepLink.fromPath(path) {
+        app.openFound(deepLink)
       } else if let link = (info["url"] as? String).flatMap(URL.init(string:)), link.scheme == "https" {
-        // A notice another linked instance relayed opens its conversation here when it's in the group,
+        // A notice another linked instance relayed opens its screen here when it's in the group,
         // and that instance's page in the browser otherwise.
-        if !app.openRelayed(link) { await UIApplication.shared.open(link) }
+        if !(await app.openRelayed(link)) { await UIApplication.shared.open(link) }
       }
     }
+  }
+
+  private static func rexAction(for response: UNNotificationResponse) -> RexRespondAction? {
+    switch response.actionIdentifier {
+    case rexAllow: return .allow
+    case rexDeny: return .deny
+    case rexOption1: return .option(0)
+    case rexOption2: return .option(1)
+    case rexOption3: return .option(2)
+    case rexReply:
+      guard
+        let text = (response as? UNTextInputNotificationResponse)?.userText
+          .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
+      else { return nil }
+
+      return .reply(text)
+    default: return nil
+    }
+  }
+
+  private static func respondRex(_ action: RexRespondAction, info: [AnyHashable: Any], app: AppModel) async {
+    do {
+      guard let target = try await rexTarget(from: info, app: app) else { return }
+
+      _ = try await RexConnection.respond(
+        target.client, session: target.session, block: target.block, action: action)
+    } catch {
+      app.failure = "Couldn't respond to terminal: \(error.localizedDescription)"
+    }
+  }
+
+  private static func rexTarget(
+    from info: [AnyHashable: Any], app: AppModel
+  ) async throws -> (client: VisorClient, session: String, block: String)? {
+    if let path = info["path"] as? String, case .rex(let session, let block) = DeepLink.fromPath(path) {
+      return (try app.ownClient(), session, block)
+    }
+
+    if let link = (info["url"] as? String).flatMap(URL.init(string:)), link.scheme == "https" {
+      let parts = link.pathComponents.filter { $0 != "/" }
+
+      if parts.count == 3, parts[0] == "rex", let instance = await app.relayedMember(for: link) {
+        return (try await app.linkedClient(instance), parts[1], parts[2])
+      }
+    }
+
+    return nil
   }
 
   // The notice came from this phone's own Visor, so its actions go there even while another is shown.

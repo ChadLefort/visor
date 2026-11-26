@@ -32,7 +32,7 @@ export const categoryOf = (ticket: Ticket): ApnsCategory | undefined => {
  * only the path.
  */
 export const alertMessage = (notice: PushNotice, conversation?: Ticket): ApnsMessage => {
-  const category = conversation && categoryOf(conversation);
+  const category = conversation ? categoryOf(conversation) : notice.category;
 
   return {
     type: 'alert',
@@ -51,8 +51,9 @@ export const alertMessage = (notice: PushNotice, conversation?: Ticket): ApnsMes
 };
 
 /**
- * A linked instance's notice, with its name and a link back to it. Its conversations live there, so
- * it has no actions or key that would reach this instance instead.
+ * A linked instance's notice, with its name and a link back to it. Conversation notices omit
+ * actions because their keys belong to that instance, while notices carrying an explicit category
+ * (such as blocked Rex panes) keep it so the phone can act directly on that linked instance.
  */
 export const relayedMessage = (notice: PushNotice, url: string, tag: string): ApnsMessage => ({
   type: 'alert',
@@ -62,6 +63,7 @@ export const relayedMessage = (notice: PushNotice, url: string, tag: string): Ap
       alert: { title: notice.title, body: notice.body },
       sound: 'default',
       'thread-id': tag,
+      ...(notice.category ? { category: notice.category } : {}),
     },
     url,
   },

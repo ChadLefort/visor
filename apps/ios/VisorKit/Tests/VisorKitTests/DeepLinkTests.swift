@@ -27,4 +27,9 @@ func aLinkReadsBackAsItself(_ link: DeepLink) {
   #expect(DeepLink(try #require(URL(string: "visor://auth?claim="))) == nil)
   #expect(DeepLink(try #require(URL(string: "visor://nowhere"))) == nil)
   #expect(DeepLink(try #require(URL(string: "https://visor.example/chat/x"))) == nil)
+  #expect(
+    DeepLink.fromPath("/rex/session%3A01a1/block%3A01a2")
+      == .rex(session: "session:01a1", block: "block:01a2"))
+  #expect(DeepLink.fromPath("/chat/TEST-436") == .chat("TEST-436"))
+  #expect(DeepLink.fromPath("//evil.example/chat/TEST-436") == nil)
 }

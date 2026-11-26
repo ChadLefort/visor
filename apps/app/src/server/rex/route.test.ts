@@ -163,6 +163,40 @@ test('starts a session and says which pane to show, or that Rex didn’t answer'
   expect((await startSession('/nonexistent/rex.sock')).status).toBe(502);
 });
 
+test('responds to a blocked pane and refuses stale or invalid responses', async () => {
+  await using rex = await rexFixture();
+  const app = routes(rex.socket);
+
+  // BESIDE starts blocked in the fixture; BLOCK starts working.
+  const allowed = await app.request(`/api/rex/blocks/${rex.session}/${rex.beside}/respond`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'allow' }),
+  });
+
+  expect(allowed.status).toBe(200);
+  expect(await allowed.json()).toEqual({ ok: true });
+  expect(rex.written).toEqual(['\r']);
+
+  const stale = await app.request(`/api/rex/blocks/${rex.session}/${rex.block}/respond`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'allow' }),
+  });
+
+  expect(stale.status).toBe(200);
+  expect(await stale.json()).toEqual({ ok: false, stale: true });
+  expect(rex.written).toEqual(['\r']);
+
+  const bad = await app.request(`/api/rex/blocks/${rex.session}/${rex.beside}/respond`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'explode' }),
+  });
+
+  expect(bad.status).toBe(400);
+});
+
 test('a new session can start an installed agent in one of the owner’s projects', async () => {
   await using rex = await rexFixture();
 

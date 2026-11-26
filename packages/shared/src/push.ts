@@ -21,6 +21,35 @@ export const PushSettingsViewSchema = z.object({
 
 export type PushSettingsView = z.infer<typeof PushSettingsViewSchema>;
 
+export const APNS_ACTIONS = {
+  approve: 'VISOR_APPROVE',
+  reply: 'VISOR_REPLY',
+  stop: 'VISOR_STOP',
+  rexAllow: 'VISOR_REX_ALLOW',
+  rexDeny: 'VISOR_REX_DENY',
+  rexOption1: 'VISOR_REX_OPTION_1',
+  rexOption2: 'VISOR_REX_OPTION_2',
+  rexOption3: 'VISOR_REX_OPTION_3',
+  rexReply: 'VISOR_REX_REPLY',
+} as const;
+
+export const APNS_CATEGORIES = {
+  VISOR_APPROVAL: ['approve', 'reply', 'stop'],
+  VISOR_QUESTION: ['reply'],
+  VISOR_BLOCKED: ['reply', 'stop'],
+  VISOR_FINISHED: ['reply'],
+  VISOR_REX_APPROVAL: ['rexAllow', 'rexDeny'],
+  VISOR_REX_QUESTION: ['rexReply'],
+  VISOR_REX_QUESTION_2: ['rexOption1', 'rexOption2', 'rexReply'],
+  VISOR_REX_QUESTION_3: ['rexOption1', 'rexOption2', 'rexOption3', 'rexReply'],
+} as const satisfies Record<string, readonly (keyof typeof APNS_ACTIONS)[]>;
+
+export type ApnsCategory = keyof typeof APNS_CATEGORIES;
+
+export const ApnsCategorySchema = z.enum(
+  Object.keys(APNS_CATEGORIES) as [ApnsCategory, ...ApnsCategory[]],
+);
+
 /** A notice as it travels: from the watcher to a phone, or from one instance to another. */
 export const PushNoticeSchema = z.strictObject({
   title: z.string().check(z.maxLength(200)),
@@ -31,6 +60,7 @@ export const PushNoticeSchema = z.strictObject({
     z.refine((path) => !path.startsWith('//')),
   ),
   tag: z.string().check(z.maxLength(200)),
+  category: z.optional(ApnsCategorySchema),
 });
 
 export type PushNotice = z.infer<typeof PushNoticeSchema>;
@@ -49,21 +79,6 @@ export const PushPresenceSchema = z.strictObject({
 });
 
 export type PushPresence = z.infer<typeof PushPresenceSchema>;
-
-export const APNS_ACTIONS = {
-  approve: 'VISOR_APPROVE',
-  reply: 'VISOR_REPLY',
-  stop: 'VISOR_STOP',
-} as const;
-
-export const APNS_CATEGORIES = {
-  VISOR_APPROVAL: ['approve', 'reply', 'stop'],
-  VISOR_QUESTION: ['reply'],
-  VISOR_BLOCKED: ['reply', 'stop'],
-  VISOR_FINISHED: ['reply'],
-} as const satisfies Record<string, readonly (keyof typeof APNS_ACTIONS)[]>;
-
-export type ApnsCategory = keyof typeof APNS_CATEGORIES;
 
 /** How often an open page says again what it shows, which the presence route tells the phone. */
 export const PRESENCE_EVERY_MS = 20_000;

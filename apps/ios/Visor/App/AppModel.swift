@@ -434,14 +434,30 @@ final class AppModel {
     }
   }
 
-  func openRelayed(_ link: URL) -> Bool {
+  func relayedMember(for link: URL) async -> LinkMember? {
+    if group.link == nil { await group.load() }
+
+    return group.link?.other(at: link)
+  }
+
+  func openRelayed(_ link: URL) async -> Bool {
+    guard let instance = await relayedMember(for: link) else { return false }
+
     let parts = link.pathComponents.filter { $0 != "/" }
 
-    guard parts.count == 2, parts[0] == "chat", let instance = group.link?.other(at: link) else { return false }
+    if parts.count == 2, parts[0] == "chat" {
+      path.append(.linked(parts[1], instance))
 
-    path.append(.linked(parts[1], instance))
+      return true
+    }
 
-    return true
+    if parts.count == 3, parts[0] == "rex" {
+      openThere([.terminals, .rexTerminal(session: parts[1], block: parts[2])], on: instance)
+
+      return true
+    }
+
+    return false
   }
 }
 

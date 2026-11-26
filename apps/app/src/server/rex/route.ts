@@ -5,6 +5,8 @@ import {
   RexBlockIdSchema,
   type RexNewSession,
   RexNewSessionSchema,
+  type RexRespond,
+  RexRespondSchema,
   RexSessionIdSchema,
   type RexStatus,
   type RexStatusEvent,
@@ -24,13 +26,13 @@ import type { AgentLaunch, AgentLauncher } from '@/server/terminals/agents';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
 import { rexFailure } from './control';
+import { respondToRexPane } from './respond';
 import type { RexPart } from './stream';
 
 // Rex terminal snapshots carry full scrollback (up to 64 MiB), much larger than Visor's own shells.
 const MAX_BACKLOG_BYTES = 32 * 1024 * 1024;
 const MAX_STATUS_BACKLOG_BYTES = 64 * 1024;
 const MAX_CHAT_BACKLOG_BYTES = 4 * 1024 * 1024;
-const BLOCK = '/blocks/:session/:block/*';
 
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
 
@@ -186,15 +188,42 @@ const handleRexChatEvents = async (
   }
 };
 
-export const createRexRoutes = (
+const handleRexRespond = async (
+  c: Context<ApiEnv>,
+  rex: RexBridge,
+  terminalChat: TerminalChatService,
+  target: { session: string; block: string },
+  action: RexRespond,
+) => {
+  try {
+    return c.json(await respondToRexPane(rex, terminalChat, target, action));
+  } catch (error) {
+    return rexFailed(c, error);
+  }
+};
+
+const handleRexInput = async (
+  c: Context<ApiEnv>,
+  rex: RexBridge,
+  target: { session: string; block: string },
+  data: string,
+) => {
+  try {
+    await rex.write(target.session, target.block, data);
+  } catch (error) {
+    return rexFailed(c, error);
+  }
+
+  return c.json({ ok: true });
+};
+
+const createBlockRoutes = (
   rex: RexBridge,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
-  agents: AgentLauncher,
-  terminalChat: TerminalChatService = createTerminalChatService(),
+  terminalChat: TerminalChatService,
 ) =>
   new Hono<ApiEnv>()
-    .basePath('/rex')
-    .use(BLOCK, async (c, next) => {
+    .use('/:session/:block/*', async (c, next) => {
       const valid =
         RexSessionIdSchema.safeParse(c.req.param('session')).success &&
         RexBlockIdSchema.safeParse(c.req.param('block')).success;
@@ -203,6 +232,71 @@ export const createRexRoutes = (
 
       await next();
     })
+    .get('/:session/:block/events', (c) =>
+      rexEvents(
+        rex,
+        c.req.raw,
+        { session: c.req.param('session'), block: c.req.param('block') },
+        hooks(c),
+      ),
+    )
+    .get('/:session/:block/chat/events', (c) =>
+      handleRexChatEvents(
+        c,
+        rex,
+        terminalChat,
+        { session: c.req.param('session'), block: c.req.param('block') },
+        hooks,
+      ),
+    )
+    .get('/:session/:block/screen', async (c) => {
+      try {
+        return c.json(await rex.screen(c.req.param('session'), c.req.param('block')));
+      } catch (error) {
+        return rexFailed(c, error);
+      }
+    })
+    .post(
+      '/:session/:block/input',
+      jsonBody(TerminalInputSchema, { message: 'Terminal input is text.' }),
+      (c) =>
+        handleRexInput(
+          c,
+          rex,
+          { session: c.req.param('session'), block: c.req.param('block') },
+          c.req.valid('json').data,
+        ),
+    )
+    .post(
+      '/:session/:block/respond',
+      jsonBody(RexRespondSchema, { message: "That isn't a Rex response." }),
+      (c) =>
+        handleRexRespond(
+          c,
+          rex,
+          terminalChat,
+          { session: c.req.param('session'), block: c.req.param('block') },
+          c.req.valid('json'),
+        ),
+    )
+    .post(
+      '/:session/:block/fit',
+      jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' }),
+      (c) => {
+        rex.fit(c.req.param('session'), c.req.param('block'), c.req.valid('json'));
+
+        return c.json({ ok: true });
+      },
+    );
+
+export const createRexRoutes = (
+  rex: RexBridge,
+  hooks: (c: Context<ApiEnv>) => StreamHooks,
+  agents: AgentLauncher,
+  terminalChat: TerminalChatService = createTerminalChatService(),
+) =>
+  new Hono<ApiEnv>()
+    .basePath('/rex')
     .use('/sessions/:session/*', async (c, next) => {
       if (!RexSessionIdSchema.safeParse(c.req.param('session')).success)
         return c.json({ error: 'Unknown Rex session.' }, 400);
@@ -221,49 +315,4 @@ export const createRexRoutes = (
       jsonBody(RexActionSchema, { message: "That isn't a Rex action." }),
       (c) => act(c, { rex, agents }, c.req.param('session'), c.req.valid('json')),
     )
-    .get('/blocks/:session/:block/events', (c) =>
-      rexEvents(
-        rex,
-        c.req.raw,
-        { session: c.req.param('session'), block: c.req.param('block') },
-        hooks(c),
-      ),
-    )
-    .get('/blocks/:session/:block/chat/events', (c) =>
-      handleRexChatEvents(
-        c,
-        rex,
-        terminalChat,
-        { session: c.req.param('session'), block: c.req.param('block') },
-        hooks,
-      ),
-    )
-    .get('/blocks/:session/:block/screen', async (c) => {
-      try {
-        return c.json(await rex.screen(c.req.param('session'), c.req.param('block')));
-      } catch (error) {
-        return rexFailed(c, error);
-      }
-    })
-    .post(
-      '/blocks/:session/:block/input',
-      jsonBody(TerminalInputSchema, { message: 'Terminal input is text.' }),
-      async (c) => {
-        try {
-          await rex.write(c.req.param('session'), c.req.param('block'), c.req.valid('json').data);
-        } catch (error) {
-          return rexFailed(c, error);
-        }
-
-        return c.json({ ok: true });
-      },
-    )
-    .post(
-      '/blocks/:session/:block/fit',
-      jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' }),
-      (c) => {
-        rex.fit(c.req.param('session'), c.req.param('block'), c.req.valid('json'));
-
-        return c.json({ ok: true });
-      },
-    );
+    .route('/blocks', createBlockRoutes(rex, hooks, terminalChat));

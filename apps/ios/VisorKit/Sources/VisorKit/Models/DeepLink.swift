@@ -27,6 +27,13 @@ public enum DeepLink: Codable, Sendable, Hashable {
     "sentinel": .sentinel, "new-chat": .newChat,
   ]
 
+  /// Reads a server-relative path like `/rex/<session>/<block>` or `/chat/<key>`.
+  public static func fromPath(_ path: String) -> DeepLink? {
+    guard path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }
+
+    return URL(string: "visor:/" + path).flatMap(DeepLink.init)
+  }
+
   public init?(_ url: URL) {
     guard url.scheme == "visor", let host = url.host() else { return nil }
 
