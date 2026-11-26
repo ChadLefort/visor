@@ -16,6 +16,26 @@ type DemoArgs = {
   initialName?: string;
 };
 
+type TaskFieldsProps = {
+  name: string;
+  notes: string;
+  onNameChange: (value: string) => void;
+  onNotesChange: (value: string) => void;
+};
+
+const TaskFields = ({ name, notes, onNameChange, onNotesChange }: TaskFieldsProps) => (
+  <div className="form-modal-main">
+    <TextField className="field" value={name} onChange={onNameChange} isRequired>
+      <Label>Name</Label>
+      <Input placeholder="Task name" />
+    </TextField>
+    <TextField className="field" value={notes} onChange={onNotesChange}>
+      <Label>Notes</Label>
+      <TextArea rows={3} />
+    </TextField>
+  </div>
+);
+
 const FormModalDemo = ({
   title,
   pending,
@@ -62,16 +82,7 @@ const FormModalDemo = ({
             ) : undefined
           }
         >
-          <div className="form-modal-main">
-            <TextField className="field" value={name} onChange={setName} isRequired>
-              <Label>Name</Label>
-              <Input placeholder="Task name" />
-            </TextField>
-            <TextField className="field" value={notes} onChange={setNotes}>
-              <Label>Notes</Label>
-              <TextArea rows={3} />
-            </TextField>
-          </div>
+          <TaskFields name={name} notes={notes} onNameChange={setName} onNotesChange={setNotes} />
         </FormModal>
       )}
     </>

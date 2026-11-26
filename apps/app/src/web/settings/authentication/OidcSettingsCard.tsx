@@ -293,6 +293,39 @@ const useOidcForm = (
 
 type OidcFormApi = ReturnType<typeof useOidcForm>;
 
+type OidcIssuerFieldProps = {
+  form: OidcFormApi;
+  placeholder: string;
+  hint: string;
+  disabled: boolean;
+};
+
+const OidcIssuerField: FC<OidcIssuerFieldProps> = ({ form, placeholder, hint, disabled }) => (
+  <form.Field name="issuerUrl">
+    {(field) => {
+      const invalidMicrosoft = isMicrosoftMultiTenantIssuer(field.state.value);
+
+      return (
+        <TextField
+          className="field"
+          value={field.state.value}
+          onChange={field.handleChange}
+          maxLength={512}
+          isRequired
+          isDisabled={disabled}
+          isInvalid={invalidMicrosoft}
+          data-setting-field
+        >
+          <Label>Issuer URL</Label>
+          <Input noPasswordManager placeholder={placeholder} />
+          <Text slot="description">{hint}</Text>
+          <FieldError>{invalidMicrosoft ? MICROSOFT_TENANT_ISSUER_ERROR : undefined}</FieldError>
+        </TextField>
+      );
+    }}
+  </form.Field>
+);
+
 type OidcProviderFieldsProps = {
   form: OidcFormApi;
   disabled: boolean;
@@ -336,31 +369,12 @@ const OidcProviderFields: FC<OidcProviderFieldsProps> = ({ form, disabled }) => 
           </TextField>
         )}
       </form.Field>
-      <form.Field name="issuerUrl">
-        {(field) => {
-          const invalidMicrosoft = isMicrosoftMultiTenantIssuer(field.state.value);
-
-          return (
-            <TextField
-              className="field"
-              value={field.state.value}
-              onChange={field.handleChange}
-              maxLength={512}
-              isRequired
-              isDisabled={disabled}
-              isInvalid={invalidMicrosoft}
-              data-setting-field
-            >
-              <Label>Issuer URL</Label>
-              <Input noPasswordManager placeholder={currentPreset.issuerPlaceholder} />
-              <Text slot="description">{currentPreset.issuerHint}</Text>
-              <FieldError>
-                {invalidMicrosoft ? MICROSOFT_TENANT_ISSUER_ERROR : undefined}
-              </FieldError>
-            </TextField>
-          );
-        }}
-      </form.Field>
+      <OidcIssuerField
+        form={form}
+        placeholder={currentPreset.issuerPlaceholder}
+        hint={currentPreset.issuerHint}
+        disabled={disabled}
+      />
     </>
   );
 };

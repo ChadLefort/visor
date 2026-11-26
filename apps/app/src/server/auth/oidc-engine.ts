@@ -101,6 +101,43 @@ const fetchGithubProfile = async (accessToken: string) => {
   };
 };
 
+const githubUserInfo =
+  (context: AsyncLocalStorage<OidcCallbackContext>) => async (tokens: { accessToken?: string }) => {
+    if (!tokens.accessToken) return null;
+
+    const state = context.getStore();
+    const profile = await fetchGithubProfile(tokens.accessToken);
+
+    if (!profile) return null;
+
+    if (state && profile.realEmail) state.capturedEmail = profile.realEmail;
+
+    return {
+      id: profile.id,
+      email: profile.email,
+      emailVerified: profile.emailVerified,
+      name: profile.name,
+      image: profile.image,
+    };
+  };
+
+const mapOidcProfile =
+  (context: AsyncLocalStorage<OidcCallbackContext>) => (profile: Record<string, unknown>) => {
+    const email = typeof profile.email === 'string' && profile.email.trim() ? profile.email : null;
+    const state = context.getStore();
+
+    if (state && email && !email.endsWith(SYNTHETIC_EMAIL_SUFFIX)) state.capturedEmail = email;
+
+    if (email) return {};
+
+    const subject = String(profile.sub ?? profile.id ?? 'owner');
+
+    return {
+      email: `${subject}${SYNTHETIC_EMAIL_SUFFIX}`,
+      name: typeof profile.name === 'string' && profile.name.trim() ? profile.name : 'Owner',
+    };
+  };
+
 const providerConfig = (
   config: StoredOidcConfig,
   origin: string,
@@ -127,24 +164,7 @@ const providerConfig = (
       authorizationUrl: 'https://github.com/login/oauth/authorize',
       tokenUrl: 'https://github.com/login/oauth/access_token',
       authorizationHeaders: { Accept: 'application/json' },
-      getUserInfo: async (tokens: { accessToken?: string }) => {
-        if (!tokens.accessToken) return null;
-
-        const state = context.getStore();
-        const profile = await fetchGithubProfile(tokens.accessToken);
-
-        if (!profile) return null;
-
-        if (state && profile.realEmail) state.capturedEmail = profile.realEmail;
-
-        return {
-          id: profile.id,
-          email: profile.email,
-          emailVerified: profile.emailVerified,
-          name: profile.name,
-          image: profile.image,
-        };
-      },
+      getUserInfo: githubUserInfo(context),
     };
   }
 
@@ -152,23 +172,7 @@ const providerConfig = (
     ...common,
     discoveryUrl: oidcDiscoveryUrl(config.issuerUrl),
     requireIdTokenVerification: true,
-    mapProfileToUser: (profile: Record<string, unknown>) => {
-      const email =
-        typeof profile.email === 'string' && profile.email.trim() ? profile.email : null;
-
-      const state = context.getStore();
-
-      if (state && email && !email.endsWith(SYNTHETIC_EMAIL_SUFFIX)) state.capturedEmail = email;
-
-      if (email) return {};
-
-      const subject = String(profile.sub ?? profile.id ?? 'owner');
-
-      return {
-        email: `${subject}${SYNTHETIC_EMAIL_SUFFIX}`,
-        name: typeof profile.name === 'string' && profile.name.trim() ? profile.name : 'Owner',
-      };
-    },
+    mapProfileToUser: mapOidcProfile(context),
   };
 };
 
@@ -196,6 +200,55 @@ const serializedDrizzleAdapter = (
     });
 };
 
+const beforeOidcAccountCreate =
+  (input: OidcEngineInput, context: AsyncLocalStorage<OidcCallbackContext>, runDb: RunDb) =>
+  async (account: { userId: string; providerId: string }) => {
+    if (
+      !context.getStore()?.isLink ||
+      account.userId !== input.ownerId ||
+      account.providerId !== OIDC_PROVIDER_ID
+    )
+      throw new APIError('FORBIDDEN');
+
+    // Single-owner invariant: replace any previous OIDC binding when re-linking.
+    await runDb(() => {
+      input.store.db
+        .delete(accountTable)
+        .where(
+          and(
+            eq(accountTable.userId, input.ownerId),
+            eq(accountTable.providerId, OIDC_PROVIDER_ID),
+          ),
+        )
+        .run();
+    });
+  };
+
+const beforeOidcSessionCreate =
+  (input: OidcEngineInput, context: AsyncLocalStorage<OidcCallbackContext>, runDb: RunDb) =>
+  async <T extends { userId: string }>(session: T) => {
+    const state = context.getStore();
+    const current = await runDb(() => input.oidcStore.status());
+
+    if (
+      !state ||
+      state.isLink ||
+      session.userId !== input.ownerId ||
+      !current.enabled ||
+      !current.linked
+    )
+      throw new APIError('UNAUTHORIZED');
+
+    if (!state.rememberMe && !state.mobileCodeChallenge) {
+      return {
+        data: {
+          ...session,
+          expiresAt: new Date(Date.now() + SHORT_SESSION_LIFETIME_SECONDS * 1000),
+        },
+      };
+    }
+  };
+
 const oidcDatabaseHooks = (
   input: OidcEngineInput,
   context: AsyncLocalStorage<OidcCallbackContext>,
@@ -209,54 +262,11 @@ const oidcDatabaseHooks = (
     },
   },
   account: {
-    create: {
-      before: async (account) => {
-        if (
-          !context.getStore()?.isLink ||
-          account.userId !== input.ownerId ||
-          account.providerId !== OIDC_PROVIDER_ID
-        )
-          throw new APIError('FORBIDDEN');
-
-        // Single-owner invariant: replace any previous OIDC binding when re-linking.
-        await runDb(() => {
-          input.store.db
-            .delete(accountTable)
-            .where(
-              and(
-                eq(accountTable.userId, input.ownerId),
-                eq(accountTable.providerId, OIDC_PROVIDER_ID),
-              ),
-            )
-            .run();
-        });
-      },
-    },
+    create: { before: beforeOidcAccountCreate(input, context, runDb) },
   },
   session: {
     create: {
-      before: async (session) => {
-        const state = context.getStore();
-        const current = await runDb(() => input.oidcStore.status());
-
-        if (
-          !state ||
-          state.isLink ||
-          session.userId !== input.ownerId ||
-          !current.enabled ||
-          !current.linked
-        )
-          throw new APIError('UNAUTHORIZED');
-
-        if (!state.rememberMe && !state.mobileCodeChallenge) {
-          return {
-            data: {
-              ...session,
-              expiresAt: new Date(Date.now() + SHORT_SESSION_LIFETIME_SECONDS * 1000),
-            },
-          };
-        }
-      },
+      before: beforeOidcSessionCreate(input, context, runDb),
       after: async (session) => {
         const state = context.getStore();
 
@@ -462,6 +472,43 @@ const runOidcCallback = async (
   return finalizeCallbackResponse(input, state, response, runDb);
 };
 
+type OidcSignInOptions = {
+  callbackURL: string;
+  errorCallbackURL: string;
+  rememberMe: boolean;
+  mobileCodeChallenge?: string;
+};
+
+const startOidcLink = (engine: BuiltOidcEngine, headers: Headers, publicOrigin: string) =>
+  engine.api.linkSocialAccount({
+    headers,
+    body: {
+      provider: OIDC_PROVIDER_ID,
+      callbackURL: `${publicOrigin}/settings/account?oidc=linked`,
+      errorCallbackURL: `${publicOrigin}/settings/account?oidc=error`,
+      disableRedirect: true,
+    },
+    asResponse: true,
+  });
+
+const startOidcSignIn = (engine: BuiltOidcEngine, headers: Headers, options: OidcSignInOptions) =>
+  engine.api.signInSocial({
+    headers,
+    body: {
+      provider: OIDC_PROVIDER_ID,
+      callbackURL: options.callbackURL,
+      errorCallbackURL: options.errorCallbackURL,
+      disableRedirect: true,
+      additionalData: {
+        rememberMe: options.rememberMe,
+        ...(options.mobileCodeChallenge
+          ? { mobileCodeChallenge: options.mobileCodeChallenge }
+          : {}),
+      },
+    },
+    asResponse: true,
+  });
+
 export const createOidcEngine = (input: OidcEngineInput) => {
   const context = new AsyncLocalStorage<OidcCallbackContext>();
   const inAccess = new AsyncLocalStorage<boolean>();
@@ -477,49 +524,16 @@ export const createOidcEngine = (input: OidcEngineInput) => {
     startLink: async (headers: Headers, publicOrigin = input.origin) => {
       const engine = await getEngine(publicOrigin);
 
-      return engine
-        ? engine.api.linkSocialAccount({
-            headers,
-            body: {
-              provider: OIDC_PROVIDER_ID,
-              callbackURL: `${publicOrigin}/settings/account?oidc=linked`,
-              errorCallbackURL: `${publicOrigin}/settings/account?oidc=error`,
-              disableRedirect: true,
-            },
-            asResponse: true,
-          })
-        : null;
+      return engine ? startOidcLink(engine, headers, publicOrigin) : null;
     },
     startSignIn: async (
       headers: Headers,
-      options: {
-        callbackURL: string;
-        errorCallbackURL: string;
-        rememberMe: boolean;
-        mobileCodeChallenge?: string;
-      },
+      options: OidcSignInOptions,
       publicOrigin = input.origin,
     ) => {
       const engine = await getEngine(publicOrigin);
 
-      return engine
-        ? engine.api.signInSocial({
-            headers,
-            body: {
-              provider: OIDC_PROVIDER_ID,
-              callbackURL: options.callbackURL,
-              errorCallbackURL: options.errorCallbackURL,
-              disableRedirect: true,
-              additionalData: {
-                rememberMe: options.rememberMe,
-                ...(options.mobileCodeChallenge
-                  ? { mobileCodeChallenge: options.mobileCodeChallenge }
-                  : {}),
-              },
-            },
-            asResponse: true,
-          })
-        : null;
+      return engine ? startOidcSignIn(engine, headers, options) : null;
     },
     handleCallback: async (request: Request, publicOrigin = input.origin) => {
       const engine = await getEngine(publicOrigin);

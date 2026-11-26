@@ -100,49 +100,71 @@ const useAlternativeSignIn = (rememberMe: boolean, onSession: (session: Session)
   return { passkeyLogin, oidcLogin };
 };
 
-const useLoginFlow = () => {
+const completeSignIn = (client: ReturnType<typeof useQueryClient>, session: Session) => {
+  replaceSession(client, session);
+
+  // Sent here from the frame's page: back to it, and only to it.
+  const back = frameReturnPath(window.location.search, window.location.origin);
+
+  if (back) window.location.assign(back);
+};
+
+const usePasswordLogin = (
+  rememberMe: boolean,
+  onChallenge: (challenge: TwoFactorChallenge) => void,
+  onSession: (session: Session) => void,
+  onBeforeSubmit: () => void,
+) => {
   const client = useQueryClient();
-  const [rememberMe, setRememberMe] = useState(true);
-  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
-  const [callbackError] = useState(oidcCallbackError);
-
-  const finishSignIn = (session: Session) => {
-    replaceSession(client, session);
-
-    // Sent here from the frame's page: back to it, and only to it.
-    const back = frameReturnPath(window.location.search, window.location.origin);
-
-    if (back) window.location.assign(back);
-  };
 
   const login = useMutation({
     mutationFn: ({ username, password }: Credentials) => signIn(username, password, rememberMe),
     onSuccess: (result) => {
       if (isTwoFactorChallenge(result)) {
-        setChallenge(result);
+        onChallenge(result);
 
         return;
       }
 
-      finishSignIn(result);
+      client.setQueryData(SESSION_KEY, result);
+      onSession(result);
     },
   });
-
-  const { passkeyLogin, oidcLogin } = useAlternativeSignIn(rememberMe, finishSignIn);
 
   const form = useForm({
     ...draftForm<Credentials>({ username: '', password: '' }, ({ username, password }) =>
       username.trim() && password ? undefined : 'Enter your username and password.',
     ),
     onSubmit: ({ value, formApi }) => {
-      passkeyLogin.reset();
-      oidcLogin.reset();
+      onBeforeSubmit();
 
       return login.mutateAsync(value).finally(() => formApi.setFieldValue('password', ''));
     },
   });
 
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
+
+  return { login, form, canSubmit };
+};
+
+const useLoginFlow = () => {
+  const client = useQueryClient();
+  const [rememberMe, setRememberMe] = useState(true);
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
+  const [callbackError] = useState(oidcCallbackError);
+
+  const finishSignIn = (session: Session) => completeSignIn(client, session);
+  const { passkeyLogin, oidcLogin } = useAlternativeSignIn(rememberMe, finishSignIn);
+
+  const { login, form, canSubmit } = usePasswordLogin(
+    rememberMe,
+    setChallenge,
+    finishSignIn,
+    () => {
+      passkeyLogin.reset();
+      oidcLogin.reset();
+    },
+  );
 
   const startPasskey = () => {
     login.reset();
@@ -250,6 +272,46 @@ const AlternativeMethods: FC<AlternativeMethodsProps> = ({
   );
 };
 
+type CredentialsFieldsProps = {
+  form: ReturnType<typeof useLoginFlow>['form'];
+};
+
+const CredentialsFields: FC<CredentialsFieldsProps> = ({ form }) => (
+  <>
+    <form.Field name="username">
+      {(field) => (
+        <TextField
+          className="field"
+          name="username"
+          autoComplete="username"
+          autoFocus
+          isRequired
+          minLength={3}
+          maxLength={30}
+          value={field.state.value}
+          onChange={field.handleChange}
+        >
+          <Label>Username</Label>
+          <Input />
+        </TextField>
+      )}
+    </form.Field>
+    <form.Field name="password">
+      {(field) => (
+        <PasswordField
+          label="Password"
+          name="password"
+          autoComplete="current-password"
+          isRequired
+          maxLength={PASSWORD_MAX_LENGTH}
+          value={field.state.value}
+          onChange={field.handleChange}
+        />
+      )}
+    </form.Field>
+  </>
+);
+
 type PasswordLoginCardProps = {
   methods: AuthMethods;
   flow: ReturnType<typeof useLoginFlow>;
@@ -264,37 +326,7 @@ const PasswordLoginCard: FC<PasswordLoginCardProps> = ({ methods, flow }) => {
         <KeyRound size={24} aria-hidden="true" />
         <h1>Sign in</h1>
       </header>
-      <form.Field name="username">
-        {(field) => (
-          <TextField
-            className="field"
-            name="username"
-            autoComplete="username"
-            autoFocus
-            isRequired
-            minLength={3}
-            maxLength={30}
-            value={field.state.value}
-            onChange={field.handleChange}
-          >
-            <Label>Username</Label>
-            <Input />
-          </TextField>
-        )}
-      </form.Field>
-      <form.Field name="password">
-        {(field) => (
-          <PasswordField
-            label="Password"
-            name="password"
-            autoComplete="current-password"
-            isRequired
-            maxLength={PASSWORD_MAX_LENGTH}
-            value={field.state.value}
-            onChange={field.handleChange}
-          />
-        )}
-      </form.Field>
+      <CredentialsFields form={form} />
       <Checkbox
         className="settings-checkbox"
         isSelected={flow.rememberMe}

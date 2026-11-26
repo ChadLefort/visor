@@ -145,30 +145,57 @@ const saveOidcConfig = (store: OwnedStore, ownerId: string, input: OidcConfigInp
   return readOidcStatus(store, ownerId);
 };
 
+const toPublicOidcMethod = (current: OidcStatus): OidcPublicMethod | null => {
+  if (!current.configured || !current.enabled || !current.linked) return null;
+
+  const preset = oidcPreset(current.preset);
+
+  return {
+    preset: current.preset,
+    displayName: current.displayName,
+    color: preset.color,
+    ink: preset.ink,
+  };
+};
+
+const recordOidcLinked = (store: OwnedStore, boundEmail?: string | null) => {
+  const existing = readStoredOidc(store);
+
+  if (!existing) return false;
+
+  writeStoredOidc(store, {
+    ...existing,
+    enabled: true,
+    boundEmail: boundEmail ?? existing.boundEmail ?? null,
+  });
+
+  return true;
+};
+
+const unlinkOidcAccount = (store: OwnedStore, ownerId: string) => {
+  deleteLinkedAccount(store, ownerId);
+  revokeSessionsBySource(store, ownerId, 'oidc');
+
+  const existing = readStoredOidc(store);
+
+  if (existing) writeStoredOidc(store, { ...existing, enabled: false, boundEmail: null });
+};
+
+const removeOidcConfig = (store: OwnedStore, ownerId: string) => {
+  deleteLinkedAccount(store, ownerId);
+  revokeSessionsBySource(store, ownerId, 'oidc');
+  store.db.delete(secrets).where(eq(secrets.name, OIDC_SECRET_KEY)).run();
+};
+
 export const createOidcStore = (store: OwnedStore, ownerId: string) => {
   let revision = 0;
   const status = () => readOidcStatus(store, ownerId);
-
-  const publicMethod = (): OidcPublicMethod | null => {
-    const current = status();
-
-    if (!current.configured || !current.enabled || !current.linked) return null;
-
-    const preset = oidcPreset(current.preset);
-
-    return {
-      preset: current.preset,
-      displayName: current.displayName,
-      color: preset.color,
-      ink: preset.ink,
-    };
-  };
 
   return {
     revision: () => revision,
     read: () => readStoredOidc(store),
     status,
-    publicMethod,
+    publicMethod: () => toPublicOidcMethod(status()),
     isLinked: () => Boolean(readLinkedAccount(store, ownerId)),
     save: (input: OidcConfigInput) => {
       const next = saveOidcConfig(store, ownerId, input);
@@ -178,35 +205,18 @@ export const createOidcStore = (store: OwnedStore, ownerId: string) => {
       return next;
     },
     recordLinked: (boundEmail?: string | null) => {
-      const existing = readStoredOidc(store);
-
-      if (!existing) return status();
-
-      writeStoredOidc(store, {
-        ...existing,
-        enabled: true,
-        boundEmail: boundEmail ?? existing.boundEmail ?? null,
-      });
-      revision += 1;
+      if (recordOidcLinked(store, boundEmail)) revision += 1;
 
       return status();
     },
     unlink: () => {
-      deleteLinkedAccount(store, ownerId);
-      revokeSessionsBySource(store, ownerId, 'oidc');
-
-      const existing = readStoredOidc(store);
-
-      if (existing) writeStoredOidc(store, { ...existing, enabled: false, boundEmail: null });
-
+      unlinkOidcAccount(store, ownerId);
       revision += 1;
 
       return status();
     },
     remove: () => {
-      deleteLinkedAccount(store, ownerId);
-      revokeSessionsBySource(store, ownerId, 'oidc');
-      store.db.delete(secrets).where(eq(secrets.name, OIDC_SECRET_KEY)).run();
+      removeOidcConfig(store, ownerId);
       revision += 1;
 
       return EMPTY_OIDC_STATUS;

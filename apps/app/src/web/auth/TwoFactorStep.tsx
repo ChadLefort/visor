@@ -100,6 +100,63 @@ const useTwoFactorForm = (onVerified: (session: Session) => void) => {
   return { mode, verify, form, canSubmit, toggleMode };
 };
 
+const CODE_FIELD: Record<
+  TwoFactorMode,
+  {
+    autoComplete: 'one-time-code' | 'off';
+    inputMode: 'numeric' | 'text';
+    maxLength: number;
+    label: string;
+    placeholder: string;
+    description: string;
+  }
+> = {
+  totp: {
+    autoComplete: 'one-time-code',
+    inputMode: 'numeric',
+    maxLength: TOTP_CODE_LENGTH,
+    label: 'Authenticator code',
+    placeholder: '000000',
+    description: `Enter the ${TOTP_CODE_LENGTH}-digit code from your authenticator app.`,
+  },
+  'backup-code': {
+    autoComplete: 'off',
+    inputMode: 'text',
+    maxLength: BACKUP_CODE_MAX_LENGTH,
+    label: 'Backup code',
+    placeholder: 'XXXX-XXXX',
+    description: 'Enter one of your saved recovery backup codes.',
+  },
+};
+
+type TwoFactorCodeFieldProps = {
+  mode: TwoFactorMode;
+  value: string;
+  onChange: (value: string) => void;
+};
+
+const TwoFactorCodeField: FC<TwoFactorCodeFieldProps> = ({ mode, value, onChange }) => {
+  const copy = CODE_FIELD[mode];
+
+  return (
+    <TextField
+      className="field field-mono"
+      name="code"
+      value={value}
+      onChange={onChange}
+      autoFocus
+      isRequired
+      autoComplete={copy.autoComplete}
+      inputMode={copy.inputMode}
+      maxLength={copy.maxLength}
+    >
+      <Label>{copy.label}</Label>
+      <Input placeholder={copy.placeholder} />
+      <Text slot="description">{copy.description}</Text>
+    </TextField>
+  );
+};
+
 export const TwoFactorStep: FC<TwoFactorStepProps> = ({ challenge, onVerified, onBack }) => {
   const canUseBackup = challenge.twoFactorMethods.includes('backup-code');
   const { mode, verify, form, canSubmit, toggleMode } = useTwoFactorForm(onVerified);
@@ -112,25 +169,7 @@ export const TwoFactorStep: FC<TwoFactorStepProps> = ({ challenge, onVerified, o
       </header>
       <form.Field name="code">
         {(field) => (
-          <TextField
-            className="field field-mono"
-            name="code"
-            value={field.state.value}
-            onChange={field.handleChange}
-            autoFocus
-            isRequired
-            autoComplete={mode === 'totp' ? 'one-time-code' : 'off'}
-            inputMode={mode === 'totp' ? 'numeric' : 'text'}
-            maxLength={mode === 'totp' ? TOTP_CODE_LENGTH : BACKUP_CODE_MAX_LENGTH}
-          >
-            <Label>{mode === 'totp' ? 'Authenticator code' : 'Backup code'}</Label>
-            <Input placeholder={mode === 'totp' ? '000000' : 'XXXX-XXXX'} />
-            <Text slot="description">
-              {mode === 'totp'
-                ? `Enter the ${TOTP_CODE_LENGTH}-digit code from your authenticator app.`
-                : 'Enter one of your saved recovery backup codes.'}
-            </Text>
-          </TextField>
+          <TwoFactorCodeField mode={mode} value={field.state.value} onChange={field.handleChange} />
         )}
       </form.Field>
       <form.Field name="trustDevice">

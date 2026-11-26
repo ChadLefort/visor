@@ -8,24 +8,43 @@ import { Button, Input } from './controls';
 import { ErrorNotice } from './ErrorNotice';
 import { PasswordField } from './PasswordField';
 
-const AccountForm = () => {
-  const [name, setName] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmed, setConfirmed] = useState(false);
+type AccountFields = {
+  name: string;
+  password: string;
+  confirmed: boolean;
+};
+
+const validateAccount = ({ name, password, confirmed }: AccountFields) => {
+  const next: Record<string, string> = {};
+
+  if (!name.trim()) next.name = 'Enter an owner name.';
+
+  if (password.length < 12) next.password = 'Use at least 12 characters.';
+
+  if (!confirmed) next.confirmed = 'Confirm that you stored the recovery key.';
+
+  return next;
+};
+
+const useAccountForm = () => {
+  const [values, setValues] = useState<AccountFields>({ name: '', password: '', confirmed: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
+  const update = <K extends keyof AccountFields>(field: K, value: AccountFields[K]) => {
+    setValues((current) => ({ ...current, [field]: value }));
+    setErrors((current) => {
+      if (!(field in current)) return current;
+
+      return Object.fromEntries(Object.entries(current).filter(([key]) => key !== field));
+    });
+  };
+
   const onSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const next: Record<string, string> = {};
-
-    if (!name.trim()) next.name = 'Enter an owner name.';
-
-    if (password.length < 12) next.password = 'Use at least 12 characters.';
-
-    if (!confirmed) next.confirmed = 'Confirm that you stored the recovery key.';
+    const next = validateAccount(values);
 
     if (Object.keys(next).length > 0) {
       setErrors(next);
@@ -40,12 +59,11 @@ const AccountForm = () => {
     setSubmitted(true);
   };
 
-  const clearError = (field: string) =>
-    setErrors((current) => {
-      if (!(field in current)) return current;
+  return { values, errors, formError, submitted, update, onSubmit };
+};
 
-      return Object.fromEntries(Object.entries(current).filter(([key]) => key !== field));
-    });
+const AccountForm = () => {
+  const { values, errors, formError, submitted, update, onSubmit } = useAccountForm();
 
   return (
     <Form
@@ -58,11 +76,8 @@ const AccountForm = () => {
       <TextField
         name="name"
         className="field"
-        value={name}
-        onChange={(next) => {
-          setName(next);
-          clearError('name');
-        }}
+        value={values.name}
+        onChange={(next) => update('name', next)}
         isInvalid={Boolean(errors.name)}
       >
         <Label>Owner name</Label>
@@ -74,13 +89,10 @@ const AccountForm = () => {
         label="New password"
         description="12 to 128 characters."
         autoComplete="new-password"
-        value={password}
-        onChange={(next) => {
-          setPassword(next);
-          clearError('password');
-        }}
+        value={values.password}
+        onChange={(next) => update('password', next)}
         showStrength
-        disallow={name ? [name] : []}
+        disallow={values.name ? [values.name] : []}
         isInvalid={Boolean(errors.password)}
         errorMessage={errors.password}
       />
@@ -88,11 +100,8 @@ const AccountForm = () => {
         <Checkbox
           name="confirmed"
           className="settings-checkbox"
-          isSelected={confirmed}
-          onChange={(next) => {
-            setConfirmed(next);
-            clearError('confirmed');
-          }}
+          isSelected={values.confirmed}
+          onChange={(next) => update('confirmed', next)}
           isInvalid={Boolean(errors.confirmed)}
         >
           <span className="settings-check-indicator" aria-hidden="true">
@@ -107,7 +116,7 @@ const AccountForm = () => {
           Save credentials
         </Button>
       </div>
-      {submitted && <p role="status">Credentials saved for {name}.</p>}
+      {submitted && <p role="status">Credentials saved for {values.name}.</p>}
     </Form>
   );
 };

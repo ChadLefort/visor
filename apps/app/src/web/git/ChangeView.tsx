@@ -10,7 +10,7 @@ import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Minus, Plus, Undo2 } from 'lucide-react';
 import { type FC, use, useState } from 'react';
-import { type Key, ToggleButtonGroup } from 'react-aria-components';
+import { Toolbar } from 'react-aria-components';
 
 import { ToolbarEnd } from '@/web/diff/toolbar-end';
 
@@ -75,27 +75,15 @@ type ChoiceProps<Id extends string> = {
 
 const Choice = <Id extends string>({ label, value, choices, onChange }: ChoiceProps<Id>) => {
   const ids = Object.keys(choices).filter((id): id is Id => id in choices);
-  const picked = (keys: Set<Key>) => ids.find((id) => keys.has(id));
 
   return (
-    <ToggleButtonGroup
-      className="diff-layout-buttons"
-      aria-label={label}
-      selectionMode="single"
-      disallowEmptySelection
-      selectedKeys={[value]}
-      onSelectionChange={(keys) => {
-        const next = picked(keys);
-
-        if (next) onChange(next);
-      }}
-    >
+    <div className="diff-layout-buttons" role="group" aria-label={label}>
       {ids.map((id) => (
-        <SegmentToggle key={id} id={id}>
+        <SegmentToggle key={id} isSelected={value === id} onChange={() => onChange(id)}>
           {choices[id]}
         </SegmentToggle>
       ))}
-    </ToggleButtonGroup>
+    </div>
   );
 };
 
@@ -122,7 +110,7 @@ const ChangeBar: FC<ChangeBarProps> = ({
   run,
   conflicted,
 }) => (
-  <header className="git-view-bar" role="toolbar" aria-label="Diff">
+  <Toolbar className="git-view-bar" aria-label="Diff">
     <span className="mono git-view-path" title={path}>
       {path}
     </span>
@@ -141,7 +129,7 @@ const ChangeBar: FC<ChangeBarProps> = ({
       {conflicted ? 'Mark resolved' : side === 'unstaged' ? 'Stage file' : 'Unstage file'}
     </Button>
     {use(ToolbarEnd)}
-  </header>
+  </Toolbar>
 );
 
 type ChangeViewProps = {

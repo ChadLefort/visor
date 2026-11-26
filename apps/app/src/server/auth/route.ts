@@ -262,9 +262,7 @@ const signOut = async (
   return authResponse(response);
 };
 
-const createAuthApp = (context: AuthRouteContext) => {
-  const { auth, authenticated, closeStreams, attempts } = context;
-
+const createProfileRoutes = (auth: ProfileAuthentication) => {
   const profileGate = createMiddleware<PublicEnv>(async (c, next) => {
     const signedIn = await auth.session(c.req.raw.headers, c.req.raw.signal);
 
@@ -272,6 +270,41 @@ const createAuthApp = (context: AuthRouteContext) => {
 
     await next();
   });
+
+  return new Hono<PublicEnv>()
+    .all('/api/profile', profileGate)
+    .all('/api/profile/photo', profileGate)
+    .post('/api/profile', async (c) => renameOwner(await readBody(c.req.raw), auth))
+    .get('/api/profile/photo', () => readPhoto(auth))
+    .put('/api/profile/photo', async (c) => savePhoto(await readBody(c.req.raw, 1_400_000), auth))
+    .delete('/api/profile/photo', async (c) => {
+      await auth.photo.remove();
+
+      return c.json({ ok: true });
+    });
+};
+
+const readAuthMetadata = async (
+  { auth, authenticated, publicOrigins }: AuthRouteContext,
+  request: Request,
+) => {
+  if (!(await authenticated(request)))
+    return json(401, { error: 'Sign in to view owner authentication.' });
+
+  const [meta, passkeyOrigins] = await Promise.all([
+    auth.metadata(request.headers),
+    resolvePasskeyOrigins(auth.origin, publicOrigins),
+  ]);
+
+  return json(200, {
+    ...meta,
+    passkeysAvailable: passkeyOrigins.length > 0,
+    passkeyOrigins,
+  });
+};
+
+const createAuthApp = (context: AuthRouteContext) => {
+  const { auth, closeStreams, attempts } = context;
 
   const manage = createMiddleware<PublicEnv>(async (c) => {
     return manageProfile(c.req.raw, c.req.path, auth, closeStreams, attempts, c.env.address);
@@ -286,38 +319,11 @@ const createAuthApp = (context: AuthRouteContext) => {
 
       return c.json(await auth.methods(passkeyOrigins.length > 0));
     })
-    .get('/api/auth/metadata', async (c) => {
-      if (!(await authenticated(c.req.raw)))
-        return json(401, { error: 'Sign in to view owner authentication.' });
-
-      const [meta, passkeyOrigins] = await Promise.all([
-        auth.metadata(c.req.raw.headers),
-        resolvePasskeyOrigins(auth.origin, context.publicOrigins),
-      ]);
-
-      return c.json({
-        ...meta,
-        passkeysAvailable: passkeyOrigins.length > 0,
-        passkeyOrigins,
-      });
-    })
+    .get('/api/auth/metadata', (c) => readAuthMetadata(context, c.req.raw))
     .post('/api/auth/password', manage)
     .post('/api/auth/password/change', manage)
     .post('/api/auth/local-trust/revoke', manage)
-    .all('/api/profile', profileGate)
-    .all('/api/profile/photo', profileGate)
-    .post('/api/profile', async (c) => {
-      return renameOwner(await readBody(c.req.raw), auth);
-    })
-    .get('/api/profile/photo', () => readPhoto(auth))
-    .put('/api/profile/photo', async (c) => {
-      return savePhoto(await readBody(c.req.raw, 1_400_000), auth);
-    })
-    .delete('/api/profile/photo', async (c) => {
-      await auth.photo.remove();
-
-      return c.json({ ok: true });
-    })
+    .route('/', createProfileRoutes(auth))
     .get('/api/session', async (c) => {
       const session = await auth.session(c.req.raw.headers, c.req.raw.signal);
 

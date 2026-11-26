@@ -17,6 +17,36 @@ type LocalTrustSettingsProps = {
   onRevokeLocalTrust: (confirmed: boolean) => Promise<void>;
 };
 
+const ACCESS_WARNING =
+  'No password is set. Set one first or keep the owner recovery command available, or you may lose access.';
+
+type LocalTrustNoticesProps = {
+  metadata: AuthenticationMetadata | null;
+  reading: boolean;
+  connected: boolean;
+};
+
+const LocalTrustNotices: FC<LocalTrustNoticesProps> = ({ metadata, reading, connected }) => (
+  <>
+    {metadata?.passwordConfigured === false && (
+      <div className="notice notice-warning" role="note">
+        <TriangleAlert size={17} aria-hidden="true" />
+        <div>{ACCESS_WARNING}</div>
+      </div>
+    )}
+    {reading && (
+      <div className="notice notice-warning">
+        <TriangleAlert size={17} aria-hidden="true" />
+        <div>
+          <TextBones text={ACCESS_WARNING} />
+        </div>
+      </div>
+    )}
+    {!metadata && !reading && <p>Sign-in details are unavailable. Refresh before changing them.</p>}
+    {!connected && <p>Device sign-in controls are unavailable.</p>}
+  </>
+);
+
 export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
   metadata,
   reading = false,
@@ -47,27 +77,7 @@ export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
         <p className="settings-section-description">
           Signs out this device&apos;s app. Password sessions and running tasks carry on.
         </p>
-        {metadata?.passwordConfigured === false && (
-          <div className="notice notice-warning" role="note">
-            <TriangleAlert size={17} aria-hidden="true" />
-            <div>
-              No password is set. Set one first or keep the owner recovery command available, or you
-              may lose access.
-            </div>
-          </div>
-        )}
-        {reading && (
-          <div className="notice notice-warning">
-            <TriangleAlert size={17} aria-hidden="true" />
-            <div>
-              <TextBones text="No password is set. Set one first or keep the owner recovery command available, or you may lose access." />
-            </div>
-          </div>
-        )}
-        {!metadata && !reading && (
-          <p>Sign-in details are unavailable. Refresh before changing them.</p>
-        )}
-        {!connected && <p>Device sign-in controls are unavailable.</p>}
+        <LocalTrustNotices metadata={metadata} reading={reading} connected={connected} />
         <div className="settings-action-row">
           <Checkbox
             className="settings-checkbox"

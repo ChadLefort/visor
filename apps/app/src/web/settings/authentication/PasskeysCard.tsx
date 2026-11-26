@@ -295,6 +295,105 @@ const usePasskeys = (connected: boolean, onChanged?: () => Promise<unknown> | vo
   };
 };
 
+type PasskeyListProps = {
+  loading: boolean;
+  passkeys: readonly PasskeySummary[];
+  canRegister: boolean;
+  disabled: boolean;
+  onRenamed: (updated: PasskeySummary) => void;
+  onRequestDelete: (passkey: PasskeySummary) => void;
+};
+
+const PasskeyList: FC<PasskeyListProps> = ({
+  loading,
+  passkeys,
+  canRegister,
+  disabled,
+  onRenamed,
+  onRequestDelete,
+}) => {
+  if (loading) return <p className="settings-section-description">Loading passkeys...</p>;
+
+  if (passkeys.length > 0) {
+    return (
+      <ul className="settings-links" aria-label="Registered passkeys">
+        {passkeys.map((passkey) => (
+          <PasskeyRow
+            key={passkey.id}
+            passkey={passkey}
+            disabled={disabled}
+            onRenamed={onRenamed}
+            onRequestDelete={onRequestDelete}
+          />
+        ))}
+      </ul>
+    );
+  }
+
+  return canRegister ? (
+    <p className="settings-section-description">No passkeys registered yet.</p>
+  ) : null;
+};
+
+type PasskeyUnavailableNoticeProps = {
+  availability: Extract<ReturnType<typeof passkeyAvailability>, { canRegister: false }>;
+};
+
+const PasskeyUnavailableNotice: FC<PasskeyUnavailableNoticeProps> = ({ availability }) => {
+  if (availability.reason === 'unconfigured') {
+    return (
+      <p className="settings-section-description" role="status">
+        To use passkeys at <code>{availability.origin}</code>, set it under{' '}
+        <strong>Settings → Instances</strong> (Use my own address instead) or{' '}
+        <code>PUBLIC_ORIGIN</code>.
+      </p>
+    );
+  }
+
+  return (
+    <p className="settings-section-description" role="status">
+      Passkeys require opening Visor on <code>localhost</code> or a hostname, not an IP address like{' '}
+      <code>127.0.0.1</code>.
+    </p>
+  );
+};
+
+type RemovePasskeyDialogProps = {
+  target: PasskeySummary | null;
+  pending: boolean;
+  error: unknown;
+  onClose: () => void;
+  onConfirm: (id: string) => void;
+};
+
+const RemovePasskeyDialog: FC<RemovePasskeyDialogProps> = ({
+  target,
+  pending,
+  error,
+  onClose,
+  onConfirm,
+}) => (
+  <ConfirmDialog
+    isOpen={target !== null}
+    onOpenChange={(open) => {
+      if (!open) onClose();
+    }}
+    title="Remove passkey"
+    confirmLabel="Remove passkey"
+    pendingLabel="Removing..."
+    pending={pending}
+    error={error}
+    onConfirm={() => {
+      if (target) onConfirm(target.id);
+    }}
+  >
+    <p>
+      Remove <strong>{target?.name || 'Unnamed passkey'}</strong>? You will no longer be able to
+      sign in with it.
+    </p>
+  </ConfirmDialog>
+);
+
 export const PasskeysCard: FC<PasskeysCardProps> = ({
   available = true,
   passkeyOrigins,
@@ -303,6 +402,7 @@ export const PasskeysCard: FC<PasskeysCardProps> = ({
 }) => {
   const state = usePasskeys(connected, onChanged);
   const availability = passkeyAvailability(available, passkeyOrigins);
+  const disabled = !connected || state.add.isPending;
 
   return (
     <fieldset className="settings-section authentication-group" data-setting-id="account.passkeys">
@@ -311,68 +411,36 @@ export const PasskeysCard: FC<PasskeysCardProps> = ({
         Sign in with Touch ID, Face ID, Windows Hello, or a hardware security key.
       </p>
       {Boolean(state.error) && <ErrorNotice>{errorText(state.error)}</ErrorNotice>}
-      {state.loading ? (
-        <p className="settings-section-description">Loading passkeys...</p>
-      ) : state.passkeys.length > 0 ? (
-        <ul className="settings-links" aria-label="Registered passkeys">
-          {state.passkeys.map((passkey) => (
-            <PasskeyRow
-              key={passkey.id}
-              passkey={passkey}
-              disabled={!connected || state.add.isPending}
-              onRenamed={state.updateRenamed}
-              onRequestDelete={(target) => {
-                state.remove.reset();
-                state.setRemoving(target);
-              }}
-            />
-          ))}
-        </ul>
-      ) : (
-        availability.canRegister && (
-          <p className="settings-section-description">No passkeys registered yet.</p>
-        )
-      )}
+      <PasskeyList
+        loading={state.loading}
+        passkeys={state.passkeys}
+        canRegister={availability.canRegister}
+        disabled={disabled}
+        onRenamed={state.updateRenamed}
+        onRequestDelete={(target) => {
+          state.remove.reset();
+          state.setRemoving(target);
+        }}
+      />
       {availability.canRegister ? (
         <PasskeyAddForm
-          disabled={!connected || state.add.isPending}
+          disabled={disabled}
           pending={state.add.isPending}
           onAdd={(name) => state.add.mutateAsync(name)}
         />
-      ) : availability.reason === 'unconfigured' ? (
-        <p className="settings-section-description" role="status">
-          To use passkeys at <code>{availability.origin}</code>, set it under{' '}
-          <strong>Settings → Instances</strong> (Use my own address instead) or{' '}
-          <code>PUBLIC_ORIGIN</code>.
-        </p>
       ) : (
-        <p className="settings-section-description" role="status">
-          Passkeys require opening Visor on <code>localhost</code> or a hostname, not an IP address
-          like <code>127.0.0.1</code>.
-        </p>
+        <PasskeyUnavailableNotice availability={availability} />
       )}
-      <ConfirmDialog
-        isOpen={state.removing !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            state.setRemoving(null);
-            state.remove.reset();
-          }
-        }}
-        title="Remove passkey"
-        confirmLabel="Remove passkey"
-        pendingLabel="Removing..."
+      <RemovePasskeyDialog
+        target={state.removing}
         pending={state.remove.isPending}
         error={state.remove.error}
-        onConfirm={() => {
-          if (state.removing) state.remove.mutate(state.removing.id);
+        onClose={() => {
+          state.setRemoving(null);
+          state.remove.reset();
         }}
-      >
-        <p>
-          Remove <strong>{state.removing?.name || 'Unnamed passkey'}</strong>? You will no longer be
-          able to sign in with it.
-        </p>
-      </ConfirmDialog>
+        onConfirm={(id) => state.remove.mutate(id)}
+      />
     </fieldset>
   );
 };

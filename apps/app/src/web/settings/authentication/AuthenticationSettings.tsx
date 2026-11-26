@@ -399,6 +399,56 @@ type LoadedSectionsProps = Pick<
     connected: boolean;
   };
 
+type PasswordSectionProps = Pick<
+  LoadedSectionsProps,
+  'details' | 'operation' | 'perform' | 'disallow' | 'onSetPassword' | 'onChangePassword'
+>;
+
+const PasswordSection: FC<PasswordSectionProps> = ({
+  details,
+  operation,
+  perform,
+  disallow,
+  onSetPassword,
+  onChangePassword,
+}) => {
+  const pending = operation !== null;
+
+  if (details?.passwordConfigured === true) {
+    return (
+      <PasswordChange
+        disallow={disallow}
+        disabled={pending || !onChangePassword || !canChangeOwnerPassword(details)}
+        pending={operation === 'change-password'}
+        connected={Boolean(onChangePassword)}
+        onChangePassword={(currentPassword, newPassword) =>
+          perform('change-password', () =>
+            changeOwnerPassword(details, currentPassword, newPassword, onChangePassword),
+          )
+        }
+      />
+    );
+  }
+
+  return (
+    <PasswordSetup
+      key={
+        details
+          ? `password:${details.passwordConfigured}:${details.localTrust}:${details.authSource}`
+          : 'password:unavailable'
+      }
+      metadata={details}
+      disallow={disallow}
+      disabled={pending || !onSetPassword || !canSetOwnerPassword(details)}
+      pending={operation === 'password'}
+      connected={Boolean(onSetPassword)}
+      onSetPassword={(password) =>
+        perform('password', () => configureOwnerPassword(details, password, onSetPassword))
+      }
+    />
+  );
+};
+
 // Setting or changing the password, and device sign-in when it's on, as the details allow.
 const LoadedSections: FC<LoadedSectionsProps> = ({
   details,
@@ -412,63 +462,37 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
   onSetPassword,
   onChangePassword,
   onRevokeLocalTrust,
-}) => {
-  const pending = operation !== null;
-
-  return (
-    <>
-      {details?.passwordConfigured !== true && (
-        <PasswordSetup
-          key={
-            details
-              ? `password:${details.passwordConfigured}:${details.localTrust}:${details.authSource}`
-              : 'password:unavailable'
-          }
-          metadata={details}
-          disallow={disallow}
-          disabled={pending || !onSetPassword || !canSetOwnerPassword(details)}
-          pending={operation === 'password'}
-          connected={Boolean(onSetPassword)}
-          onSetPassword={(password) =>
-            perform('password', () => configureOwnerPassword(details, password, onSetPassword))
-          }
-        />
-      )}
-      {details?.passwordConfigured === true && (
-        <PasswordChange
-          disallow={disallow}
-          disabled={pending || !onChangePassword || !canChangeOwnerPassword(details)}
-          pending={operation === 'change-password'}
-          connected={Boolean(onChangePassword)}
-          onChangePassword={(currentPassword, newPassword) =>
-            perform('change-password', () =>
-              changeOwnerPassword(details, currentPassword, newPassword, onChangePassword),
-            )
-          }
-        />
-      )}
-      <SecurityDisclosure
-        details={details}
-        connected={connected}
-        oidcReturn={oidcReturn}
-        onClearOidcReturn={onClearOidcReturn}
-        onChanged={refreshSilently}
+}) => (
+  <>
+    <PasswordSection
+      details={details}
+      operation={operation}
+      perform={perform}
+      disallow={disallow}
+      onSetPassword={onSetPassword}
+      onChangePassword={onChangePassword}
+    />
+    <SecurityDisclosure
+      details={details}
+      connected={connected}
+      oidcReturn={oidcReturn}
+      onClearOidcReturn={onClearOidcReturn}
+      onChanged={refreshSilently}
+    />
+    {details?.localTrust === 'enabled' && (
+      <LocalTrustSettings
+        key={`trust:${details.passwordConfigured}:${details.localTrust}:${details.authSource}`}
+        metadata={details}
+        disabled={operation !== null || !onRevokeLocalTrust || !canRevokeLocalTrust(details)}
+        pending={operation === 'revoke'}
+        connected={Boolean(onRevokeLocalTrust)}
+        onRevokeLocalTrust={(confirmed) =>
+          perform('revoke', () => revokeOwnerLocalTrust(details, confirmed, onRevokeLocalTrust))
+        }
       />
-      {details?.localTrust === 'enabled' && (
-        <LocalTrustSettings
-          key={`trust:${details.passwordConfigured}:${details.localTrust}:${details.authSource}`}
-          metadata={details}
-          disabled={pending || !onRevokeLocalTrust || !canRevokeLocalTrust(details)}
-          pending={operation === 'revoke'}
-          connected={Boolean(onRevokeLocalTrust)}
-          onRevokeLocalTrust={(confirmed) =>
-            perform('revoke', () => revokeOwnerLocalTrust(details, confirmed, onRevokeLocalTrust))
-          }
-        />
-      )}
-    </>
-  );
-};
+    )}
+  </>
+);
 
 export const AuthenticationSettings: FC<AuthenticationSettingsProps> = ({
   metadata,

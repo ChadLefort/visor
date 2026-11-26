@@ -137,6 +137,64 @@ const localOwnerPlugin = (
   },
 });
 
+const assertSessionAllowed = (
+  input: EngineInput,
+  userId: string,
+  provenance: Authentication | undefined,
+) => {
+  const { ownerId } = input;
+
+  if (!ownerId || userId !== ownerId || !provenance) throw new APIError('UNAUTHORIZED');
+
+  if (
+    (provenance.kind === 'password' || provenance.kind === 'linked-claim') &&
+    !readPasswordHash(input.store, ownerId)
+  )
+    throw new APIError('UNAUTHORIZED');
+
+  if (provenance.kind !== 'linked-claim') return;
+
+  const ownerRow = input.store.db
+    .select({ twoFactorEnabled: schema.user.twoFactorEnabled })
+    .from(schema.user)
+    .where(eq(schema.user.id, ownerId))
+    .get();
+
+  if (ownerRow?.twoFactorEnabled) throw new APIError('UNAUTHORIZED');
+};
+
+type SessionBeforeHook = NonNullable<
+  NonNullable<NonNullable<BetterAuthOptions['databaseHooks']>['session']>['create']
+>['before'];
+
+const beforeSessionCreate =
+  (input: EngineInput, authentication: AsyncLocalStorage<Authentication>): SessionBeforeHook =>
+  async (session, ctx) => {
+    assertSessionAllowed(input, session.userId, authentication.getStore());
+
+    const rememberMeBody =
+      ctx?.body && typeof ctx.body === 'object' && 'rememberMe' in ctx.body
+        ? (ctx.body as { rememberMe?: unknown }).rememberMe
+        : undefined;
+
+    // Better Auth's 2FA enable/disable rotation calls createSession(id, false), which resets
+    // DB expiry to 30d even when the signed dont_remember cookie is present; cap it to 24h.
+    if (
+      ctx &&
+      rememberMeBody !== true &&
+      (await ctx.getSignedCookie(
+        ctx.context.authCookies.dontRememberToken.name,
+        ctx.context.secret,
+      ))
+    ) {
+      const shortExpiry = new Date(Date.now() + SHORT_SESSION_LIFETIME_SECONDS * 1000);
+
+      if (session.expiresAt > shortExpiry) {
+        return { data: { ...session, expiresAt: shortExpiry } };
+      }
+    }
+  };
+
 const databaseHooks = (
   input: EngineInput,
   authentication: AsyncLocalStorage<Authentication>,
@@ -151,51 +209,7 @@ const databaseHooks = (
   },
   session: {
     create: {
-      before: async (session, ctx) => {
-        const provenance = authentication.getStore();
-        const { ownerId } = input;
-
-        if (!ownerId || session.userId !== ownerId || !provenance)
-          throw new APIError('UNAUTHORIZED');
-
-        if (
-          (provenance.kind === 'password' || provenance.kind === 'linked-claim') &&
-          !readPasswordHash(input.store, ownerId)
-        )
-          throw new APIError('UNAUTHORIZED');
-
-        if (provenance.kind === 'linked-claim') {
-          const ownerRow = input.store.db
-            .select({ twoFactorEnabled: schema.user.twoFactorEnabled })
-            .from(schema.user)
-            .where(eq(schema.user.id, ownerId))
-            .get();
-
-          if (ownerRow?.twoFactorEnabled) throw new APIError('UNAUTHORIZED');
-        }
-
-        const rememberMeBody =
-          ctx?.body && typeof ctx.body === 'object' && 'rememberMe' in ctx.body
-            ? (ctx.body as { rememberMe?: unknown }).rememberMe
-            : undefined;
-
-        // Better Auth's 2FA enable/disable rotation calls createSession(id, false), which resets
-        // DB expiry to 30d even when the signed dont_remember cookie is present; cap it to 24h.
-        if (
-          ctx &&
-          rememberMeBody !== true &&
-          (await ctx.getSignedCookie(
-            ctx.context.authCookies.dontRememberToken.name,
-            ctx.context.secret,
-          ))
-        ) {
-          const shortExpiry = new Date(Date.now() + SHORT_SESSION_LIFETIME_SECONDS * 1000);
-
-          if (session.expiresAt > shortExpiry) {
-            return { data: { ...session, expiresAt: shortExpiry } };
-          }
-        }
-      },
+      before: beforeSessionCreate(input, authentication),
       after: async (session) => {
         const provenance = authentication.getStore();
 

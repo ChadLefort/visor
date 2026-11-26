@@ -99,6 +99,25 @@ type FormModalProps = {
   children: ReactNode;
 };
 
+// Closing plays the dialog's way out first, then tells the page, which takes it away.
+const useAnimatedClose = (onClose: () => void) => {
+  const [closing, setClosing] = useState(false);
+  const overlay = useRef<HTMLDivElement>(null);
+
+  const close = () => {
+    setClosing(true);
+    requestAnimationFrame(() => {
+      const leaving = overlay.current?.getAnimations({ subtree: true }) ?? [];
+
+      void Promise.all(leaving.map((animation) => animation.finished.catch(() => undefined))).then(
+        onClose,
+      );
+    });
+  };
+
+  return { closing, overlay, close };
+};
+
 /**
  * A create or edit form over the page, full screen on phones. It can't be dismissed while saving,
  * the save shortcut works from any field, and the header and actions stay put as the body scrolls.
@@ -120,20 +139,7 @@ export const FormModal: FC<FormModalProps> = ({
   className,
   children,
 }) => {
-  const [closing, setClosing] = useState(false);
-  const overlay = useRef<HTMLDivElement>(null);
-
-  // Closing plays the dialog's way out first, then tells the page, which takes it away.
-  const close = () => {
-    setClosing(true);
-    requestAnimationFrame(() => {
-      const leaving = overlay.current?.getAnimations({ subtree: true }) ?? [];
-
-      void Promise.all(leaving.map((animation) => animation.finished.catch(() => undefined))).then(
-        onClose,
-      );
-    });
-  };
+  const { closing, overlay, close } = useAnimatedClose(onClose);
 
   return (
     <ModalOverlay

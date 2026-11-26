@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { isPasskeyOriginSupported, type PasskeySummary } from '@visor/shared/auth';
 import { RequestError } from '@visor/shared/responses';
 import { APIError } from 'better-auth/api';
-import { betterAuth } from 'better-auth/minimal';
+import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
 import { and, desc, eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
@@ -96,6 +96,45 @@ const deletePasskey = (
   return deleted;
 };
 
+const passkeyDatabaseHooks = (
+  input: PasskeyEngineInput,
+  context: AsyncLocalStorage<PasskeyAuthContext>,
+): BetterAuthOptions['databaseHooks'] => ({
+  user: {
+    create: {
+      before: async () => {
+        throw new APIError('FORBIDDEN');
+      },
+    },
+  },
+  session: {
+    create: {
+      before: async (session) => {
+        const state = context.getStore();
+
+        if (!state || session.userId !== input.ownerId) throw new APIError('UNAUTHORIZED');
+
+        if (!state.rememberMe) {
+          return {
+            data: {
+              ...session,
+              expiresAt: new Date(Date.now() + SHORT_SESSION_LIFETIME_SECONDS * 1000),
+            },
+          };
+        }
+      },
+      after: async (session) => {
+        if (!context.getStore()) throw new APIError('UNAUTHORIZED');
+
+        input.store.db
+          .insert(sessionContext)
+          .values({ sessionId: session.id, source: 'passkey', deviceId: null })
+          .run();
+      },
+    },
+  },
+});
+
 const buildPasskeyAuth = async (
   input: PasskeyEngineInput,
   webAuthnOrigin: string,
@@ -124,42 +163,49 @@ const buildPasskeyAuth = async (
     hooks: {
       after: applyRememberMeHook(() => context.getStore()?.rememberMe),
     },
-    databaseHooks: {
-      user: {
-        create: {
-          before: async () => {
-            throw new APIError('FORBIDDEN');
-          },
-        },
-      },
-      session: {
-        create: {
-          before: async (session) => {
-            const state = context.getStore();
-
-            if (!state || session.userId !== input.ownerId) throw new APIError('UNAUTHORIZED');
-
-            if (!state.rememberMe) {
-              return {
-                data: {
-                  ...session,
-                  expiresAt: new Date(Date.now() + SHORT_SESSION_LIFETIME_SECONDS * 1000),
-                },
-              };
-            }
-          },
-          after: async (session) => {
-            if (!context.getStore()) throw new APIError('UNAUTHORIZED');
-
-            input.store.db
-              .insert(sessionContext)
-              .values({ sessionId: session.id, source: 'passkey', deviceId: null })
-              .run();
-          },
-        },
-      },
-    },
+    databaseHooks: passkeyDatabaseHooks(input, context),
   });
+};
+
+type BuiltPasskeyEngine = Awaited<ReturnType<typeof buildPasskeyAuth>>;
+
+const verifyPasskeyRegistration = async (
+  engine: BuiltPasskeyEngine,
+  headers: Headers,
+  body: { response: unknown; name?: string },
+) => {
+  const response = await engine.api.verifyPasskeyRegistration({
+    headers,
+    body: { response: body.response, ...(body.name ? { name: body.name } : {}) },
+    asResponse: true,
+  });
+
+  if (!response.ok) return { response };
+
+  const created = (await response.json()) as Parameters<typeof toPasskeySummary>[0];
+
+  return { response, passkey: toPasskeySummary(created) };
+};
+
+const verifyPasskeyAuthentication = (
+  engine: BuiltPasskeyEngine,
+  context: AsyncLocalStorage<PasskeyAuthContext>,
+  headers: Headers,
+  body: { response: Record<string, unknown>; rememberMe?: boolean },
+) => {
+  const state: PasskeyAuthContext = { rememberMe: body.rememberMe ?? true };
+
+  type AuthVerifyBody = NonNullable<
+    Parameters<typeof engine.api.verifyPasskeyAuthentication>[0]
+  >['body'];
+
+  return context.run(state, () =>
+    engine.api.verifyPasskeyAuthentication({
+      headers,
+      body: { response: body.response as unknown as AuthVerifyBody['response'] },
+      asResponse: true,
+    }),
+  );
 };
 
 export const createPasskeyEngine = (input: PasskeyEngineInput) => {
@@ -192,21 +238,7 @@ export const createPasskeyEngine = (input: PasskeyEngineInput) => {
     verifyRegistration: async (
       headers: Headers,
       body: { response: unknown; name?: string; origin?: string },
-    ) => {
-      const response = await (
-        await getEngine(body.origin)
-      ).api.verifyPasskeyRegistration({
-        headers,
-        body: { response: body.response, ...(body.name ? { name: body.name } : {}) },
-        asResponse: true,
-      });
-
-      if (!response.ok) return { response };
-
-      const created = (await response.json()) as Parameters<typeof toPasskeySummary>[0];
-
-      return { response, passkey: toPasskeySummary(created) };
-    },
+    ) => verifyPasskeyRegistration(await getEngine(body.origin), headers, body),
     authenticateOptions: async (headers: Headers, origin?: string) =>
       (await getEngine(origin)).api.generatePasskeyAuthenticationOptions({
         headers,
@@ -215,22 +247,7 @@ export const createPasskeyEngine = (input: PasskeyEngineInput) => {
     verifyAuthentication: async (
       headers: Headers,
       body: { response: Record<string, unknown>; rememberMe?: boolean; origin?: string },
-    ) => {
-      const engine = await getEngine(body.origin);
-      const state: PasskeyAuthContext = { rememberMe: body.rememberMe ?? true };
-
-      type AuthVerifyBody = NonNullable<
-        Parameters<typeof engine.api.verifyPasskeyAuthentication>[0]
-      >['body'];
-
-      return context.run(state, () =>
-        engine.api.verifyPasskeyAuthentication({
-          headers,
-          body: { response: body.response as unknown as AuthVerifyBody['response'] },
-          asResponse: true,
-        }),
-      );
-    },
+    ) => verifyPasskeyAuthentication(await getEngine(body.origin), context, headers, body),
   };
 };
 
