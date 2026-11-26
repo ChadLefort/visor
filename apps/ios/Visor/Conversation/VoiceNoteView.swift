@@ -77,12 +77,14 @@ final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
 
 struct VoicePlayer: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.mediaClient) private var mediaClient
   let clip: String
   @State private var loaded: VoiceClip?
   @State private var failed: String?
   @State private var playback = ClipPlayback()
 
   private static let bars = 40
+  private var client: VisorClient? { mediaClient.client(or: app.client) }
 
   var body: some View {
     HStack(spacing: 12) {
@@ -117,8 +119,8 @@ struct VoicePlayer: View {
       if let failed { Text(failed).font(.caption).foregroundStyle(Palette.red).offset(y: 20) }
     }
     .onDisappear { playback.pause() }
-    .task(id: clip) {
-      guard loaded == nil, let client = app.client else { return }
+    .task(id: "\(client?.server.origin.absoluteString ?? ""):\(clip)") {
+      guard loaded == nil, let client else { return }
 
       do {
         loaded = try await client.voiceClip(clip)
@@ -156,7 +158,7 @@ struct VoicePlayer: View {
   }
 
   private func toggle() async {
-    guard let client = app.client else { return }
+    guard let client else { return }
 
     do {
       try await playback.toggle { try await client.voiceClipAudio(clip) }

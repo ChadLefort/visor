@@ -1,6 +1,33 @@
 import SwiftUI
 import VisorKit
 
+/// Which Visor instance owns media and files in this view subtree. Defaults to the home server;
+/// `ConversationView` overrides it with the conversation's own client so linked chats load audio,
+/// pictures, and uploads from the instance that hosts them.
+enum MediaClient: Equatable {
+  case home
+  case resolved(VisorClient?)
+
+  static func == (lhs: Self, rhs: Self) -> Bool {
+    switch (lhs, rhs) {
+    case (.home, .home): true
+    case (.resolved(let a), .resolved(let b)): a?.server == b?.server
+    default: false
+    }
+  }
+
+  func client(or fallback: VisorClient?) -> VisorClient? {
+    switch self {
+    case .home: fallback
+    case .resolved(let client): client
+    }
+  }
+}
+
+extension EnvironmentValues {
+  @Entry var mediaClient: MediaClient = .home
+}
+
 enum Picture: Hashable, Identifiable {
   case attached(ImageAttachment)
   case served(String)
@@ -18,24 +45,40 @@ final class MediaStore {
   static let shared = MediaStore()
   private let pictures = NSCache<NSString, UIImage>()
 
-  func cached(_ picture: Picture) -> UIImage? {
-    if let image = pictures.object(forKey: picture.id as NSString) { return image }
+  private func key(_ picture: Picture, _ client: VisorClient?) -> NSString {
+    switch picture {
+    case .attached: picture.id as NSString
+    case .served(let source): "\(client?.server.origin.absoluteString ?? "")|\(source)" as NSString
+    }
+  }
+
+  private static func serverSlug(_ server: Server) -> String {
+    let raw = server.origin.host() ?? server.origin.absoluteString
+    let safe = raw.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) ? Character($0) : "-" }
+
+    return String(safe)
+  }
+
+  func cached(_ picture: Picture, _ client: VisorClient? = nil) -> UIImage? {
+    let cacheKey = key(picture, client)
+
+    if let image = pictures.object(forKey: cacheKey) { return image }
 
     guard case .attached(let attachment) = picture, let data = attachment.bytes, let image = UIImage(data: data)
     else { return nil }
 
-    pictures.setObject(image, forKey: picture.id as NSString)
+    pictures.setObject(image, forKey: cacheKey)
 
     return image
   }
 
   func load(_ picture: Picture, _ client: VisorClient?) async throws -> UIImage {
-    if let image = cached(picture) { return image }
+    if let image = cached(picture, client) { return image }
 
     guard case .served(let source) = picture, let client else { throw CocoaError(.fileReadCorruptFile) }
     guard let image = UIImage(data: try await client.download(source)) else { throw CocoaError(.fileReadCorruptFile) }
 
-    pictures.setObject(image, forKey: picture.id as NSString)
+    pictures.setObject(image, forKey: key(picture, client))
 
     return image
   }
@@ -43,7 +86,7 @@ final class MediaStore {
   /// The file on the phone, fetched the first time and named as it was sent, so a preview knows its type.
   func file(_ file: UploadedFile.Listed, _ client: VisorClient) async throws -> URL {
     let folder = FileManager.default.temporaryDirectory.appending(
-      path: "uploads/\(file.id)", directoryHint: .isDirectory)
+      path: "uploads/\(Self.serverSlug(client.server))/\(file.id)", directoryHint: .isDirectory)
     let url = folder.appending(path: file.name)
 
     if FileManager.default.fileExists(atPath: url.path()) { return url }
@@ -57,10 +100,13 @@ final class MediaStore {
 
 struct PictureView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.mediaClient) private var mediaClient
   let picture: Picture
   var fill = false
   var radius: CGFloat = 14
   @State private var image = Resource<UIImage>()
+
+  private var client: VisorClient? { mediaClient.client(or: app.client) }
 
   var body: some View {
     Group {
@@ -77,19 +123,20 @@ struct PictureView: View {
         Palette.panelLight.aspectRatio(4 / 3, contentMode: .fit).ghost(label: "Loading the picture")
       }
     }
-    .task(id: picture) { await image.load(picture, app.client) }
+    .task(id: "\(client?.server.origin.absoluteString ?? ""):\(picture.id)") { await image.load(picture, client) }
   }
 }
 
 extension Resource where Value == UIImage {
   func load(_ picture: Picture, _ client: VisorClient?) async {
-    if let cached = MediaStore.shared.cached(picture) { return set(cached) }
+    if let cached = MediaStore.shared.cached(picture, client) { return set(cached) }
 
     await load(client) { try await MediaStore.shared.load(picture, $0) }
   }
 }
 
 struct Pictures: View {
+  @Environment(\.mediaClient) private var mediaClient
   let pictures: [Picture]
   @State private var opened: Opened?
 
@@ -126,7 +173,9 @@ struct Pictures: View {
         }
       }
     }
-    .fullScreenCover(item: $opened) { PictureViewer(pictures: pictures, selection: $0.index) }
+    .fullScreenCover(item: $opened) {
+      PictureViewer(pictures: pictures, selection: $0.index).environment(\.mediaClient, mediaClient)
+    }
   }
 }
 
@@ -169,9 +218,12 @@ struct PictureViewer: View {
 
 private struct ZoomablePicture: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.mediaClient) private var mediaClient
   let picture: Picture
   let loaded: (UIImage) -> Void
   @State private var image = Resource<UIImage>()
+
+  private var client: VisorClient? { mediaClient.client(or: app.client) }
 
   var body: some View {
     Group {
@@ -183,8 +235,8 @@ private struct ZoomablePicture: View {
         SentinelLoading()
       }
     }
-    .task(id: picture) {
-      await image.load(picture, app.client)
+    .task(id: "\(client?.server.origin.absoluteString ?? ""):\(picture.id)") {
+      await image.load(picture, client)
 
       if let loaded = image.value { self.loaded(loaded) }
     }
@@ -252,9 +304,12 @@ private struct ZoomingImage: UIViewRepresentable {
 
 struct AttachedFiles: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.mediaClient) private var mediaClient
   let files: [UploadedFile.Listed]
   @State private var opened: OpenedFile?
   @State private var opening: String?
+
+  private var client: VisorClient? { mediaClient.client(or: app.client) }
 
   var body: some View {
     let photos = files.filter { $0.kind == .image }
@@ -290,7 +345,9 @@ struct AttachedFiles: View {
         .accessibilityLabel("Open \(file.name)")
       }
     }
-    .fullScreenCover(item: $opened) { FileViewer(opened: $0) }
+    .fullScreenCover(item: $opened) {
+      FileViewer(opened: $0).environment(\.mediaClient, mediaClient)
+    }
   }
 
   private static func symbol(_ kind: MediaKind) -> String {
@@ -303,7 +360,7 @@ struct AttachedFiles: View {
   }
 
   private func open(_ file: UploadedFile.Listed) {
-    guard let client = app.client else { return }
+    guard let client else { return }
 
     opening = file.id
 

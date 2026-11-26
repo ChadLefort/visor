@@ -77,6 +77,7 @@ struct ConversationView: View {
           composing = true
         }
     }
+    .environment(\.mediaClient, .resolved(model.client))
     .toolbar(.hidden, for: .tabBar)
   }
 
