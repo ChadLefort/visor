@@ -30,24 +30,6 @@ struct TerminalChatStatusChips: View {
       }
       .accessibilityLabel("Switch model \(snapshot.shortModelName)")
 
-      if !snapshot.candidates.isEmpty {
-        let sessionLabel = snapshot.sessionChipLabel(selectedSessionId: selectedSessionId)
-
-        Button {
-          sheet = .session
-        } label: {
-          HStack(spacing: 5) {
-            Image(systemName: "clock.arrow.circlepath")
-              .font(.system(size: 11, weight: .medium))
-              .foregroundStyle(Palette.muted)
-            Text(sessionLabel).font(.mono(12)).foregroundStyle(Palette.muted).lineLimit(1)
-          }
-          .frame(maxWidth: 160)
-          .chip()
-        }
-        .accessibilityLabel("Session \(sessionLabel)")
-      }
-
       if snapshot.context != nil {
         Button {
           sheet = .context
@@ -66,6 +48,24 @@ struct TerminalChatStatusChips: View {
           RingChip(percent: percent, color: RingChip.usage(percent))
         }
         .accessibilityLabel(percent.map { "Usage \(Int($0))%" } ?? "Usage unavailable")
+      }
+
+      if !snapshot.candidates.isEmpty {
+        let sessionLabel = snapshot.sessionChipLabel(selectedSessionId: selectedSessionId)
+
+        Button {
+          sheet = .session
+        } label: {
+          HStack(spacing: 5) {
+            Image(systemName: "clock.arrow.circlepath")
+              .font(.system(size: 11, weight: .medium))
+              .foregroundStyle(Palette.muted)
+            Text(sessionLabel).font(.mono(12)).foregroundStyle(Palette.muted).lineLimit(1)
+          }
+          .frame(maxWidth: 160)
+          .chip()
+        }
+        .accessibilityLabel("Session \(sessionLabel)")
       }
     }
     .sheet(item: $sheet) { which in
