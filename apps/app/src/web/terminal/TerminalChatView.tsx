@@ -3,23 +3,24 @@ import type {
   TerminalChatContext,
   TerminalChatInterrupt,
   TerminalChatModel,
-  TerminalChatSession,
   TerminalChatSnapshot,
 } from '@visor/shared/terminal-chat';
+import type { ModelOption } from '@visor/shared/types';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { AlertTriangle, ArrowDown, Check, ChevronDown, Gauge, History } from 'lucide-react';
+import { AlertTriangle, ArrowDown, Gauge } from 'lucide-react';
 import { type FC, type FormEvent, type RefObject, useEffect, useRef, useState } from 'react';
-import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 
 import { ComposerForm } from '@/web/conversation/composer/ComposerForm';
 import { MessageItem } from '@/web/conversation/messages/MessageItem';
 import { TimelineItems } from '@/web/conversation/TimelineItems';
 import { WorkingMessage } from '@/web/conversation/WorkingMessage';
+import { ModelPicker } from '@/web/runs/model/ModelPicker';
 import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
 import { contextColor, contextPercent } from '@/web/runs/statusline/color';
 import { contextText } from '@/web/runs/statusline/format';
+import { ContextDetails, StatusDetails } from '@/web/runs/statusline/StatusDetails';
 import '@/web/runs/assets/statusline.css';
 
 import {
@@ -32,6 +33,7 @@ import {
   sendTerminalResumeSession,
 } from './api';
 import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
+import { TerminalSessionPicker } from './TerminalSessionPicker';
 import { terminalChatStatusKey, useTerminalChatStream } from './useTerminalChat';
 
 const INITIAL_LIMIT = 60;
@@ -39,11 +41,64 @@ const LIMIT_STEP = 60;
 const MAX_LIMIT = 1000;
 const BOTTOM_SLACK_PX = 24;
 const TOP_LOAD_THRESHOLD_PX = 160;
-const OPEN_TERMINAL_MODEL_ID = '__open_terminal_model__';
-const OPEN_TERMINAL_RESUME_ID = '__open_terminal_resume__';
 
-const sessionLabel = (session: TerminalChatSession) =>
-  session.title?.trim() || session.id.slice(0, 12);
+const toModelOption = (mark: string, entry: TerminalChatModel): ModelOption => {
+  const slash = entry.id.indexOf('/');
+  const provider = slash > 0 ? entry.id.slice(0, slash) : mark;
+  const id = slash > 0 ? entry.id.slice(slash + 1) : entry.id;
+
+  return {
+    provider,
+    id,
+    name: entry.label || id,
+    contextWindow: null,
+    thinkingLevels: ['off'],
+  };
+};
+
+const terminalModelPickerData = (
+  mark: string,
+  availableModels: readonly TerminalChatModel[],
+  activeModel?: string,
+) => {
+  const rawByKey = new Map<string, string>();
+  const models: ModelOption[] = [];
+
+  const pushEntry = (entry: TerminalChatModel) => {
+    const option = toModelOption(mark, entry);
+    const key = `${option.provider}\0${option.id}`;
+
+    if (rawByKey.has(key)) return option;
+
+    rawByKey.set(key, entry.id);
+    models.push(option);
+
+    return option;
+  };
+
+  let selected: ModelOption | undefined;
+
+  for (const entry of availableModels) {
+    const option = pushEntry(entry);
+
+    if (
+      activeModel &&
+      (entry.id === activeModel || entry.label === activeModel || option.id === activeModel)
+    ) {
+      selected = option;
+    }
+  }
+
+  if (activeModel && !selected) selected = pushEntry({ id: activeModel, label: activeModel });
+
+  return {
+    models,
+    selected,
+    resolveId: (option: ModelOption) =>
+      rawByKey.get(`${option.provider}\0${option.id}`) ??
+      (option.provider === mark ? option.id : `${option.provider}/${option.id}`),
+  };
+};
 
 type ChatScrollOptions = {
   revision: number;
@@ -116,146 +171,6 @@ const useChatScroll = ({
   return { viewport, atBottom, onScroll, jumpToBottom };
 };
 
-type SessionSwitcherProps = {
-  candidates: readonly TerminalChatSession[];
-  selectedId: string | null;
-  onSelect: (sessionId: string) => void;
-  onOpenTerminalResume: () => void;
-};
-
-const SessionSwitcher: FC<SessionSwitcherProps> = ({
-  candidates,
-  selectedId,
-  onSelect,
-  onOpenTerminalResume,
-}) => {
-  const items = [
-    ...candidates.map((session) => ({ id: session.id, label: sessionLabel(session) })),
-    { id: OPEN_TERMINAL_RESUME_ID, label: 'Open /resume in terminal' },
-  ];
-
-  return (
-    <div className="runtime-segment runtime-select">
-      <Select
-        className="runtime-picker"
-        aria-label="Session"
-        placeholder="Resume"
-        selectedKey={selectedId}
-        onSelectionChange={(key) => {
-          if (typeof key !== 'string') return;
-
-          if (key === OPEN_TERMINAL_RESUME_ID) {
-            onOpenTerminalResume();
-
-            return;
-          }
-
-          onSelect(key);
-        }}
-      >
-        <Button className="runtime-control">
-          <History size={15} aria-hidden="true" />
-          <SelectValue />
-          <ChevronDown size={14} aria-hidden="true" />
-        </Button>
-        <Popover className="popover" placement="top start">
-          <ListBox>
-            {items.map((item) => (
-              <ListBoxItem key={item.id} id={item.id} textValue={item.label}>
-                {({ isSelected }) => (
-                  <>
-                    <span className="option-label">{item.label}</span>
-                    {isSelected && item.id !== OPEN_TERMINAL_RESUME_ID && (
-                      <Check size={14} aria-hidden="true" />
-                    )}
-                  </>
-                )}
-              </ListBoxItem>
-            ))}
-          </ListBox>
-        </Popover>
-      </Select>
-    </div>
-  );
-};
-
-type ModelSwitcherProps = {
-  mark: string;
-  name: string;
-  model?: string;
-  availableModels: readonly TerminalChatModel[];
-  disabled: boolean;
-  onSelectModel: (modelId: string) => void;
-  onOpenTerminalModel: () => void;
-};
-
-const ModelSwitcher: FC<ModelSwitcherProps> = ({
-  mark,
-  name,
-  model,
-  availableModels,
-  disabled,
-  onSelectModel,
-  onOpenTerminalModel,
-}) => {
-  const matched = model
-    ? availableModels.find((entry) => entry.id === model || entry.label === model)
-    : undefined;
-
-  const selectedKey = matched?.id ?? (model || null);
-
-  const items: TerminalChatModel[] = [
-    ...(model && !matched ? [{ id: model, label: model }] : []),
-    ...availableModels,
-    { id: OPEN_TERMINAL_MODEL_ID, label: 'Open /model in terminal' },
-  ];
-
-  return (
-    <div className="runtime-segment runtime-select runtime-model">
-      <Select
-        className="runtime-picker"
-        aria-label="Model"
-        placeholder={name}
-        isDisabled={disabled}
-        selectedKey={selectedKey}
-        onSelectionChange={(key) => {
-          if (typeof key !== 'string') return;
-
-          if (key === OPEN_TERMINAL_MODEL_ID) {
-            onOpenTerminalModel();
-
-            return;
-          }
-
-          if (key !== selectedKey) onSelectModel(key);
-        }}
-      >
-        <Button className="runtime-control">
-          <ProviderIcon provider={mark} size={16} />
-          <SelectValue />
-          <ChevronDown size={14} aria-hidden="true" />
-        </Button>
-        <Popover className="popover" placement="top start">
-          <ListBox>
-            {items.map((entry) => (
-              <ListBoxItem key={entry.id} id={entry.id} textValue={entry.label}>
-                {({ isSelected }) => (
-                  <>
-                    <span className="option-label">{entry.label}</span>
-                    {isSelected && entry.id !== OPEN_TERMINAL_MODEL_ID && (
-                      <Check size={14} aria-hidden="true" />
-                    )}
-                  </>
-                )}
-              </ListBoxItem>
-            ))}
-          </ListBox>
-        </Popover>
-      </Select>
-    </div>
-  );
-};
-
 type ContextMeterProps = { context: TerminalChatContext };
 
 const ContextMeter: FC<ContextMeterProps> = ({ context }) => {
@@ -263,14 +178,15 @@ const ContextMeter: FC<ContextMeterProps> = ({ context }) => {
   const percent = contextPercent(context);
 
   return (
-    <span
-      className="runtime-segment runtime-context"
-      style={{ color: contextColor(percent) }}
-      title={`Context: ${label} used`}
+    <StatusDetails
+      className="runtime-context"
+      label={`Context: ${label} used`}
+      icon={<Gauge size={17} />}
+      text={label}
+      color={contextColor(percent)}
     >
-      <Gauge size={16} aria-hidden="true" />
-      <span>{label}</span>
-    </span>
+      <ContextDetails context={context} />
+    </StatusDetails>
   );
 };
 
@@ -298,25 +214,29 @@ const ChatStatusline: FC<ChatStatuslineProps> = ({
   onOpenTerminalResume,
 }) => {
   const candidates = snapshot?.candidates ?? [];
-  const showSessions = candidates.length > 0;
+  const picker = terminalModelPickerData(mark, snapshot?.availableModels ?? [], snapshot?.model);
 
   return (
     <div className="runtime-statusline-container">
       <div className="runtime-statusline" aria-label={`${name} session controls`}>
         <div className="runtime-group runtime-group-model">
-          <ModelSwitcher
-            mark={mark}
-            name={name}
-            model={snapshot?.model}
-            availableModels={snapshot?.availableModels ?? []}
-            disabled={modelSwitching}
-            onSelectModel={onSelectModel}
-            onOpenTerminalModel={onOpenTerminalModel}
+          <ModelPicker
+            models={picker.models}
+            selected={picker.selected}
+            placeholder={name}
+            offer={false}
+            isDisabled={modelSwitching}
+            footerAction={{ label: 'Open /model in terminal', onPress: onOpenTerminalModel }}
+            onChange={(model) => {
+              const nextId = picker.resolveId(model);
+
+              if (nextId !== snapshot?.model) onSelectModel(nextId);
+            }}
           />
           {snapshot?.context && <ContextMeter context={snapshot.context} />}
           {snapshot?.providerUsage && <AccountLimits usage={snapshot.providerUsage} />}
-          {showSessions && (
-            <SessionSwitcher
+          {candidates.length > 0 && (
+            <TerminalSessionPicker
               candidates={candidates}
               selectedId={sessionId}
               onSelect={onSelectSession}

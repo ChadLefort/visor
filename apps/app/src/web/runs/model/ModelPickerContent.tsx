@@ -106,6 +106,8 @@ type ModelPickerContentProps = {
   onSelect: (model: ModelOption) => void;
   onClear?: () => void;
   onDismiss?: () => void;
+  /** Replaces the Visor settings link in the footer, e.g. opening a terminal harness's `/model`. */
+  footerAction?: { label: string; onPress: () => void };
   showHeading?: boolean;
 };
 
@@ -488,7 +490,7 @@ const ModelRowText: React.FC<ModelRowTextProps> = ({
 
 type ModelPickerFooterProps = Pick<
   ModelPickerContentProps,
-  'models' | 'onClear' | 'clearLabel' | 'onDismiss'
+  'models' | 'onClear' | 'clearLabel' | 'onDismiss' | 'footerAction'
 > & { filters: ModelFilters };
 
 const ModelPickerFooter: React.FC<ModelPickerFooterProps> = ({
@@ -496,21 +498,34 @@ const ModelPickerFooter: React.FC<ModelPickerFooterProps> = ({
   clearLabel = 'Use default model',
   onClear,
   onDismiss,
+  footerAction,
   filters,
 }) => (
   <div className="model-picker-footer">
     <span className="model-picker-count" role="status">
       {filters.filtered.length} of {models.length} models
     </span>
-    <Link
-      className="model-picker-manage"
-      to="/settings/$section"
-      params={{ section: 'models' }}
-      search={{ setting: 'models.picker' }}
-      onClick={onDismiss}
-    >
-      Choose models
-    </Link>
+    {footerAction ? (
+      <Button
+        className="model-picker-reset"
+        onPress={() => {
+          onDismiss?.();
+          footerAction.onPress();
+        }}
+      >
+        {footerAction.label}
+      </Button>
+    ) : (
+      <Link
+        className="model-picker-manage"
+        to="/settings/$section"
+        params={{ section: 'models' }}
+        search={{ setting: 'models.picker' }}
+        onClick={onDismiss}
+      >
+        Choose models
+      </Link>
+    )}
     {onClear && (
       <Button className="model-picker-reset" onPress={onClear}>
         {clearLabel}

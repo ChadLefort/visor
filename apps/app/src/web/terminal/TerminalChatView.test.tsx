@@ -364,7 +364,7 @@ const openClaudeChat = async () => {
   return inputs;
 };
 
-test('lists available models in the header switcher and sends /model commands', async () => {
+test('lists available models in the shared ModelPicker and sends /model commands', async () => {
   const inputs = await openClaudeChat();
 
   act(() => {
@@ -385,21 +385,23 @@ test('lists available models in the header switcher and sends /model commands', 
   expect(trigger.textContent).toContain('Sonnet 4.6');
   fireEvent.click(trigger);
 
-  const opusOption = await screen.findByRole('option', { name: 'Opus 4.6' });
+  expect(await screen.findByRole('searchbox', { name: 'Search models' })).toBeTruthy();
 
-  expect(screen.getByRole('option', { name: 'Open /model in terminal' })).toBeTruthy();
-  fireEvent.click(opusOption);
+  const opusRow = await screen.findByRole('row', { name: /Opus 4\.6/ });
+
+  expect(screen.getByRole('button', { name: 'Open /model in terminal' })).toBeTruthy();
+  fireEvent.click(opusRow);
 
   await waitFor(() => expect(inputs).toEqual(['\x1b[200~/model claude-opus-4-6\x1b[201~', '\r']));
 
   fireEvent.click(screen.getByRole('button', { name: /Model/i }));
-  fireEvent.click(await screen.findByRole('option', { name: 'Open /model in terminal' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Open /model in terminal' }));
 
   await waitFor(() => expect(inputs.at(-1)).toBe('/model\r'));
   await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).toBeNull());
 });
 
-test('lists prior sessions in the toolbar switcher, resumes Claude sessions, and opens /resume in terminal', async () => {
+test('searches prior sessions in the toolbar picker, resumes Claude sessions, and opens /resume in terminal', async () => {
   const inputs = await openClaudeChat();
 
   act(() => {
@@ -410,6 +412,12 @@ test('lists prior sessions in the toolbar switcher, resumes Claude sessions, and
         messages: [],
         tools: [],
         candidates: [
+          {
+            id: 'sess-mail',
+            title: 'Fix email filters',
+            updatedAt: '2026-11-26T07:00:00Z',
+            active: false,
+          },
           {
             id: 'sess-prev',
             title: 'Make Claude dotfiles portable',
@@ -426,9 +434,15 @@ test('lists prior sessions in the toolbar switcher, resumes Claude sessions, and
 
   fireEvent.click(trigger);
 
-  const prevOption = await screen.findByRole('option', { name: 'Make Claude dotfiles portable' });
+  const search = await screen.findByRole('searchbox', { name: 'Search sessions' });
 
-  expect(screen.getByRole('option', { name: 'Open /resume in terminal' })).toBeTruthy();
+  fireEvent.change(search, { target: { value: 'dotfiles' } });
+
+  expect(screen.queryByRole('option', { name: /Fix email filters/ })).toBeNull();
+
+  const prevOption = await screen.findByRole('option', { name: /Make Claude dotfiles portable/ });
+
+  expect(screen.getByRole('button', { name: 'Open /resume in terminal' })).toBeTruthy();
   fireEvent.click(prevOption);
 
   await waitFor(() =>
@@ -437,7 +451,7 @@ test('lists prior sessions in the toolbar switcher, resumes Claude sessions, and
   await waitFor(() => expect(inputs).toEqual(['\x1b[200~/resume sess-prev\x1b[201~', '\r']));
 
   fireEvent.click(screen.getByRole('button', { name: /Session/i }));
-  fireEvent.click(await screen.findByRole('option', { name: 'Open /resume in terminal' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Open /resume in terminal' }));
 
   await waitFor(() => expect(inputs.at(-1)).toBe('/resume\r'));
   await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).toBeNull());

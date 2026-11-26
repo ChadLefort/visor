@@ -38,6 +38,8 @@ type ModelPickerProps = {
   marks?: readonly ModelMark[];
   /** Registers with the enclosing composer's `ModelPickerOpener`; set false for side panels. */
   offer?: boolean;
+  /** Replaces the Visor settings link in the footer, e.g. opening a terminal harness's `/model`. */
+  footerAction?: { label: string; onPress: () => void };
   isDisabled: boolean;
   onChange: (model: ModelOption) => void;
 };
@@ -56,6 +58,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   unavailable,
   marks,
   offer = true,
+  footerAction,
   isDisabled,
   onChange,
 }) => {
@@ -109,6 +112,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
           onFavoriteChange={favorites.star}
           onChange={onChange}
           onClear={onClear}
+          footerAction={footerAction}
           onClose={() => setOpen(false)}
         />
       </DialogTrigger>
@@ -172,6 +176,7 @@ type ModelPickerPopoverProps = Pick<
   | 'isDisabled'
   | 'onChange'
   | 'onClear'
+  | 'footerAction'
 > & {
   context: NonNullable<ModelPickerProps['context']>;
   onFavoriteChange: (model: ModelOption, favorite: boolean) => void;
@@ -193,6 +198,7 @@ const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
   onFavoriteChange,
   onChange,
   onClear,
+  footerAction,
   onClose,
 }) => {
   const isMobile = useIsMobile();
@@ -221,6 +227,7 @@ const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
         purpose={purpose}
         title={label}
         showHeading={!isMobile}
+        footerAction={footerAction}
         onDismiss={onClose}
         onClear={
           onClear
