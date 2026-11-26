@@ -125,6 +125,8 @@ it('transitions to two-factor verification, supports backup codes, and lets the 
 
   expect(totpInput.autocomplete).toBe('one-time-code');
   expect(totpInput.inputMode).toBe('numeric');
+  expect(totpInput.hasAttribute('data-1p-ignore')).toBe(false);
+  expect(totpInput.hasAttribute('data-bwignore')).toBe(false);
 
   await user.click(screen.getByRole('button', { name: 'Back to sign in' }));
   expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Sign in');

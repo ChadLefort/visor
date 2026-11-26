@@ -2,7 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import { SITE_TICKET_PARAM } from '@visor/shared/sites';
 import type { Server, ServerWebSocket } from 'bun';
 
-import { AUTH_COOKIE_PREFIX } from '@/server/auth/engine';
+import { AUTH_COOKIE_PREFIX } from '@/server/auth/engine-options';
 import { isThisComputer } from '@/server/browser/local-address';
 
 import { SITE_SESSION_MS, type SiteTickets } from './tickets';

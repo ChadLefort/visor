@@ -69,7 +69,7 @@ export const Revealed: Story = {
     const toggle = canvas.getByRole('button', { name: 'Show password' });
 
     await userEvent.click(toggle);
-    await expect(canvas.getByRole('button', { name: 'Hide password' })).toHaveAttribute(
+    await expect(canvas.getByRole('button', { name: 'Show password' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );

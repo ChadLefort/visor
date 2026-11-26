@@ -1,11 +1,14 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
+import { MOBILE_CALLBACK_SCHEME, PkceCodeChallengeSchema } from '@visor/shared/auth';
 import { oidcDiscoveryUrl, oidcPreset } from '@visor/shared/oidc';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
 import { and, eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
+import * as schema from '@/server/database/schema';
 import {
   account as accountTable,
   session as sessionTable,
@@ -13,16 +16,18 @@ import {
   verification,
 } from '@/server/database/schema';
 
-import { shortenSessionResponse } from './cookie-utils';
+import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';
 import { OIDC_PROVIDER_ID, type OidcStore, type StoredOidcConfig } from './oidc-store';
+import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 
-const MOBILE_CALLBACK_SCHEME = 'visor://auth';
+const GITHUB_FETCH_TIMEOUT_MS = 10_000;
+const SYNTHETIC_EMAIL_SUFFIX = '@oidc.visor.invalid';
 
 type OidcCallbackContext = {
   isLink: boolean;
   rememberMe: boolean;
-  mobile: boolean;
+  mobileCodeChallenge?: string;
   capturedEmail?: string | null;
   createdSessionId?: string;
 };
@@ -33,10 +38,10 @@ type OidcEngineInput = {
   secret: string;
   ownerId: string;
   oidcStore: OidcStore;
-  issueMobileClaim: () => string;
+  issueMobileClaim: (codeChallenge: string) => string;
 };
 
-const SYNTHETIC_EMAIL_SUFFIX = '@oidc.visor.invalid';
+type RunDb = <T>(work: () => T | Promise<T>) => Promise<T>;
 
 const fetchGithubProfile = async (accessToken: string) => {
   const headers = {
@@ -45,7 +50,10 @@ const fetchGithubProfile = async (accessToken: string) => {
     'User-Agent': 'Visor',
   };
 
-  const userResponse = await fetch('https://api.github.com/user', { headers });
+  const userResponse = await fetch('https://api.github.com/user', {
+    headers,
+    signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
+  });
 
   if (!userResponse.ok) return null;
 
@@ -62,9 +70,10 @@ const fetchGithubProfile = async (accessToken: string) => {
   let email = profile.email ?? null;
 
   if (!email) {
-    const emailResponse = await fetch('https://api.github.com/user/emails', { headers }).catch(
-      () => null,
-    );
+    const emailResponse = await fetch('https://api.github.com/user/emails', {
+      headers,
+      signal: AbortSignal.timeout(GITHUB_FETCH_TIMEOUT_MS),
+    }).catch(() => null);
 
     if (emailResponse?.ok) {
       const emails = (await emailResponse.json()) as {
@@ -121,11 +130,10 @@ const providerConfig = (
       getUserInfo: async (tokens: { accessToken?: string }) => {
         if (!tokens.accessToken) return null;
 
+        const state = context.getStore();
         const profile = await fetchGithubProfile(tokens.accessToken);
 
         if (!profile) return null;
-
-        const state = context.getStore();
 
         if (state && profile.realEmail) state.capturedEmail = profile.realEmail;
 
@@ -164,9 +172,34 @@ const providerConfig = (
   };
 };
 
+/**
+ * Better Auth's Drizzle adapter, with each query admitted through `store.access` so Durable's
+ * async transactions never interleave with it. Only the queries hold the lock: the IdP discovery,
+ * token and userinfo requests Better Auth makes between them run outside it. Every adapter method
+ * is async, so wrapping all of them keeps new adapter methods serialized too.
+ */
+const serializedDrizzleAdapter = (
+  store: OwnedStore,
+  runDb: RunDb,
+): BetterAuthOptions['database'] => {
+  const baseFactory = drizzleAdapter(store.db, { provider: 'sqlite', schema });
+
+  return (options) =>
+    new Proxy(baseFactory(options), {
+      get(target, prop, receiver) {
+        const value: unknown = Reflect.get(target, prop, receiver);
+
+        if (typeof value !== 'function') return value;
+
+        return (...args: unknown[]) => runDb(() => value.apply(target, args));
+      },
+    });
+};
+
 const oidcDatabaseHooks = (
   input: OidcEngineInput,
   context: AsyncLocalStorage<OidcCallbackContext>,
+  runDb: RunDb,
 ): BetterAuthOptions['databaseHooks'] => ({
   user: {
     create: {
@@ -186,15 +219,17 @@ const oidcDatabaseHooks = (
           throw new APIError('FORBIDDEN');
 
         // Single-owner invariant: replace any previous OIDC binding when re-linking.
-        input.store.db
-          .delete(accountTable)
-          .where(
-            and(
-              eq(accountTable.userId, input.ownerId),
-              eq(accountTable.providerId, OIDC_PROVIDER_ID),
-            ),
-          )
-          .run();
+        await runDb(() => {
+          input.store.db
+            .delete(accountTable)
+            .where(
+              and(
+                eq(accountTable.userId, input.ownerId),
+                eq(accountTable.providerId, OIDC_PROVIDER_ID),
+              ),
+            )
+            .run();
+        });
       },
     },
   },
@@ -202,7 +237,7 @@ const oidcDatabaseHooks = (
     create: {
       before: async (session) => {
         const state = context.getStore();
-        const current = input.oidcStore.status();
+        const current = await runDb(() => input.oidcStore.status());
 
         if (
           !state ||
@@ -212,6 +247,15 @@ const oidcDatabaseHooks = (
           !current.linked
         )
           throw new APIError('UNAUTHORIZED');
+
+        if (!state.rememberMe && !state.mobileCodeChallenge) {
+          return {
+            data: {
+              ...session,
+              expiresAt: new Date(Date.now() + SHORT_SESSION_LIFETIME_SECONDS * 1000),
+            },
+          };
+        }
       },
       after: async (session) => {
         const state = context.getStore();
@@ -219,10 +263,12 @@ const oidcDatabaseHooks = (
         if (!state) throw new APIError('UNAUTHORIZED');
 
         state.createdSessionId = session.id;
-        input.store.db
-          .insert(sessionContext)
-          .values({ sessionId: session.id, source: 'oidc', deviceId: null })
-          .run();
+        await runDb(() => {
+          input.store.db
+            .insert(sessionContext)
+            .values({ sessionId: session.id, source: 'oidc', deviceId: null })
+            .run();
+        });
       },
     },
   },
@@ -232,6 +278,7 @@ const buildOidcAuth = async (
   input: OidcEngineInput,
   config: StoredOidcConfig,
   context: AsyncLocalStorage<OidcCallbackContext>,
+  runDb: RunDb,
 ) => {
   // Dynamically loaded only when OIDC is configured and an /api/auth/oidc/* request arrives.
   const { genericOAuth } = await import('better-auth/plugins/generic-oauth');
@@ -243,6 +290,7 @@ const buildOidcAuth = async (
         oauth_state: { attributes: { sameSite: 'lax' } },
       },
     }),
+    database: serializedDrizzleAdapter(input.store, runDb),
     account: {
       accountLinking: {
         enabled: true,
@@ -252,12 +300,19 @@ const buildOidcAuth = async (
       },
     },
     plugins: [genericOAuth({ config: [providerConfig(config, input.origin, context)] })],
-    databaseHooks: oidcDatabaseHooks(input, context),
+    hooks: {
+      after: applyRememberMeHook(() => {
+        const state = context.getStore();
+
+        return state && !state.isLink && !state.mobileCodeChallenge ? state.rememberMe : undefined;
+      }),
+    },
+    databaseHooks: oidcDatabaseHooks(input, context, runDb),
   });
 };
 
 const peekStateMetadata = (store: OwnedStore, stateParam: string | null) => {
-  if (!stateParam) return { isLink: false, rememberMe: true, mobile: false };
+  if (!stateParam) return { isLink: false, rememberMe: true };
 
   const row = store.db
     .select({ value: verification.value })
@@ -265,22 +320,28 @@ const peekStateMetadata = (store: OwnedStore, stateParam: string | null) => {
     .where(eq(verification.identifier, `auth-state:${stateParam}`))
     .get();
 
-  if (!row) return { isLink: false, rememberMe: true, mobile: false };
+  if (!row) return { isLink: false, rememberMe: true };
 
   try {
     const parsed = JSON.parse(row.value) as {
       link?: unknown;
       rememberMe?: unknown;
-      mobile?: unknown;
+      mobileCodeChallenge?: unknown;
     };
+
+    const mobileCodeChallenge =
+      typeof parsed.mobileCodeChallenge === 'string' &&
+      PkceCodeChallengeSchema.safeParse(parsed.mobileCodeChallenge).success
+        ? parsed.mobileCodeChallenge
+        : undefined;
 
     return {
       isLink: Boolean(parsed.link),
       rememberMe: parsed.rememberMe !== false,
-      mobile: Boolean(parsed.mobile),
+      ...(mobileCodeChallenge ? { mobileCodeChallenge } : {}),
     };
   } catch {
-    return { isLink: false, rememberMe: true, mobile: false };
+    return { isLink: false, rememberMe: true };
   }
 };
 
@@ -294,16 +355,21 @@ const mobileRedirect = (query: string) =>
     },
   });
 
-const finalizeMobileCallback = (
+const finalizeMobileCallback = async (
   input: OidcEngineInput,
   state: OidcCallbackContext,
   response: Response,
+  runDb: RunDb,
 ) => {
-  if (state.createdSessionId) {
+  if (state.createdSessionId && state.mobileCodeChallenge) {
     // Discard the browser session created during callback; the phone mints its own via /mobile/redeem.
-    input.store.db.delete(sessionTable).where(eq(sessionTable.id, state.createdSessionId)).run();
+    await runDb(() => {
+      input.store.db.delete(sessionTable).where(eq(sessionTable.id, state.createdSessionId!)).run();
+    });
 
-    return mobileRedirect(`claim=${encodeURIComponent(input.issueMobileClaim())}`);
+    const claim = input.issueMobileClaim(state.mobileCodeChallenge);
+
+    return mobileRedirect(`claim=${encodeURIComponent(claim)}`);
   }
 
   const location = response.headers.get('location') ?? '';
@@ -314,48 +380,95 @@ const finalizeMobileCallback = (
   return mobileRedirect(`error=${encodeURIComponent(error || 'unauthorized')}`);
 };
 
-const finalizeCallbackResponse = (
+const finalizeCallbackResponse = async (
   input: OidcEngineInput,
   state: OidcCallbackContext,
   response: Response,
+  runDb: RunDb,
 ) => {
   if (state.isLink) {
     const location = response.headers.get('location') ?? '';
 
-    if (
-      response.status >= 300 &&
-      response.status < 400 &&
-      location.includes('oidc=linked') &&
-      input.oidcStore.isLinked()
-    )
-      input.oidcStore.recordLinked(state.capturedEmail ?? null);
+    if (response.status >= 300 && response.status < 400 && location.includes('oidc=linked')) {
+      await runDb(() => {
+        if (input.oidcStore.isLinked()) input.oidcStore.recordLinked(state.capturedEmail ?? null);
+      });
+    }
 
     return response;
   }
 
-  if (state.mobile) return finalizeMobileCallback(input, state, response);
+  if (state.mobileCodeChallenge) return finalizeMobileCallback(input, state, response, runDb);
 
-  if (state.rememberMe || !state.createdSessionId) return response;
+  return response;
+};
 
-  return shortenSessionResponse(input.store, state.createdSessionId, response);
+type BuiltOidcEngine = Awaited<ReturnType<typeof buildOidcAuth>>;
+
+// Better Auth fetches discovery when the engine initializes and retries it on the next request if
+// the IdP was unreachable, so one engine per saved config revision is enough.
+const createOidcEngineLoader = (
+  input: OidcEngineInput,
+  context: AsyncLocalStorage<OidcCallbackContext>,
+  runDb: RunDb,
+) => {
+  let cached: { revision: number; engine: Promise<BuiltOidcEngine> } | undefined;
+
+  return async () => {
+    const snapshot = await runDb(() => ({
+      config: input.oidcStore.read(),
+      revision: input.oidcStore.revision(),
+    }));
+
+    if (!snapshot.config) return null;
+
+    if (cached?.revision !== snapshot.revision)
+      cached = {
+        revision: snapshot.revision,
+        engine: buildOidcAuth(input, snapshot.config, context, runDb),
+      };
+
+    return cached.engine;
+  };
+};
+
+const runOidcCallback = async (
+  input: OidcEngineInput,
+  engine: BuiltOidcEngine,
+  request: Request,
+  context: AsyncLocalStorage<OidcCallbackContext>,
+  runDb: RunDb,
+) => {
+  const url = new URL(request.url);
+
+  const state: OidcCallbackContext = await runDb(() =>
+    peekStateMetadata(input.store, url.searchParams.get('state')),
+  );
+
+  // Route Better Auth's internal /api/auth/callback/oidc handler under Visor's callback path.
+  const internalUrl = new URL(`/api/auth/callback/${OIDC_PROVIDER_ID}${url.search}`, input.origin);
+
+  const rewritten = new Request(internalUrl.toString(), {
+    method: request.method,
+    headers: request.headers,
+    signal: request.signal,
+  });
+
+  const response = await context.run(state, () => engine.handler(rewritten));
+
+  return finalizeCallbackResponse(input, state, response, runDb);
 };
 
 export const createOidcEngine = (input: OidcEngineInput) => {
   const context = new AsyncLocalStorage<OidcCallbackContext>();
-  let cached: { revision: number; engine: ReturnType<typeof buildOidcAuth> } | undefined;
+  const inAccess = new AsyncLocalStorage<boolean>();
 
-  const getEngine = async () => {
-    const config = input.oidcStore.read();
+  const runDb: RunDb = (work) =>
+    inAccess.getStore()
+      ? Promise.resolve().then(work)
+      : input.store.access.run(() => inAccess.run(true, work));
 
-    if (!config) return null;
-
-    const revision = input.oidcStore.revision();
-
-    if (!cached || cached.revision !== revision)
-      cached = { revision, engine: buildOidcAuth(input, config, context) };
-
-    return cached.engine;
-  };
+  const getEngine = createOidcEngineLoader(input, context, runDb);
 
   return {
     startLink: async (headers: Headers) => {
@@ -380,7 +493,7 @@ export const createOidcEngine = (input: OidcEngineInput) => {
         callbackURL: string;
         errorCallbackURL: string;
         rememberMe: boolean;
-        mobile?: boolean;
+        mobileCodeChallenge?: string;
       },
     ) => {
       const engine = await getEngine();
@@ -395,7 +508,9 @@ export const createOidcEngine = (input: OidcEngineInput) => {
               disableRedirect: true,
               additionalData: {
                 rememberMe: options.rememberMe,
-                ...(options.mobile ? { mobile: true } : {}),
+                ...(options.mobileCodeChallenge
+                  ? { mobileCodeChallenge: options.mobileCodeChallenge }
+                  : {}),
               },
             },
             asResponse: true,
@@ -405,30 +520,7 @@ export const createOidcEngine = (input: OidcEngineInput) => {
     handleCallback: async (request: Request) => {
       const engine = await getEngine();
 
-      if (!engine) return null;
-
-      const url = new URL(request.url);
-
-      const state: OidcCallbackContext = peekStateMetadata(
-        input.store,
-        url.searchParams.get('state'),
-      );
-
-      // Route Better Auth's internal /api/auth/callback/oidc handler under Visor's callback path.
-      const internalUrl = new URL(
-        `/api/auth/callback/${OIDC_PROVIDER_ID}${url.search}`,
-        input.origin,
-      );
-
-      const rewritten = new Request(internalUrl.toString(), {
-        method: request.method,
-        headers: request.headers,
-        signal: request.signal,
-      });
-
-      const response = await context.run(state, () => engine.handler(rewritten));
-
-      return finalizeCallbackResponse(input, state, response);
+      return engine ? runOidcCallback(input, engine, request, context, runDb) : null;
     },
   };
 };

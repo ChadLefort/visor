@@ -1,8 +1,6 @@
 import { GREETINGS } from '@visor/shared/greeting';
 import { useState } from 'react';
 
-const SENTINEL_CHANCE = 1 - GREETINGS.thresholds.sentinel;
-
 // A different friendly prompt each time a composer appears, like a greeting.
 const NEW_CHAT = [
   'What are you working on today?',
@@ -100,7 +98,7 @@ const pick = (options: readonly string[]) =>
   options[Math.floor(Math.random() * options.length)] ?? '';
 
 const pickWithSentinel = (everyday: readonly string[], sentinel: readonly string[]) =>
-  Math.random() < SENTINEL_CHANCE ? pick(sentinel) : pick(everyday);
+  Math.random() >= GREETINGS.thresholds.sentinel ? pick(sentinel) : pick(everyday);
 
 export const useNewChatPlaceholder = (project?: string) => {
   const [placeholder] = useState(() => {

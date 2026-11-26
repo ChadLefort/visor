@@ -12,6 +12,7 @@ import { type FC, useEffect, useState } from 'react';
 import { Form } from 'react-aria-components';
 
 import { getAuthenticationMetadata, setOwnerPassword } from '@/web/auth/auth-client';
+import { useSession } from '@/web/auth/queries';
 import { ProfileFields } from '@/web/profile/ProfileFields';
 import {
   canSetOwnerPassword,
@@ -51,7 +52,10 @@ const useNewPasswordForm = (onSaved: () => Promise<unknown>) => {
   return { form, error: save.error, canSubmit, pending, mismatch };
 };
 
-const NewPassword: FC<{ onSaved: () => Promise<unknown> }> = ({ onSaved }) => {
+const NewPassword: FC<{ onSaved: () => Promise<unknown>; disallow?: readonly string[] }> = ({
+  onSaved,
+  disallow,
+}) => {
   const { form, error, canSubmit, pending, mismatch } = useNewPasswordForm(onSaved);
 
   return (
@@ -63,6 +67,7 @@ const NewPassword: FC<{ onSaved: () => Promise<unknown> }> = ({ onSaved }) => {
             description="12 to 128 characters."
             autoComplete="new-password"
             showStrength
+            disallow={disallow}
             value={field.state.value}
             onChange={field.handleChange}
             minLength={PASSWORD_MIN_LENGTH}
@@ -93,7 +98,9 @@ const NewPassword: FC<{ onSaved: () => Promise<unknown> }> = ({ onSaved }) => {
 // The Mac app signs in with its device key, so a password is only for phones and other devices.
 const PasswordFields: FC = () => {
   const client = useQueryClient();
+  const owner = useSession().data?.owner;
   const metadata = useQuery({ queryKey: AUTHENTICATION_KEY, queryFn: getAuthenticationMetadata });
+  const disallow = owner ? [owner.username, owner.name] : undefined;
 
   if (metadata.data?.passwordConfigured)
     return (
@@ -105,7 +112,12 @@ const PasswordFields: FC = () => {
   if (metadata.data && !canSetOwnerPassword(metadata.data))
     return <p className="setup-muted">Set a password from the desktop app in Settings, Account.</p>;
 
-  return <NewPassword onSaved={() => client.invalidateQueries({ queryKey: AUTHENTICATION_KEY })} />;
+  return (
+    <NewPassword
+      disallow={disallow}
+      onSaved={() => client.invalidateQueries({ queryKey: AUTHENTICATION_KEY })}
+    />
+  );
 };
 
 // The welcome shows the stages Visor ships with.

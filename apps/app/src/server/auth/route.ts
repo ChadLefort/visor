@@ -1,5 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import {
+  AUTH_ENDPOINTS,
   ChangePasswordSchema,
   NoInputSchema,
   PASSWORD_LENGTH,
@@ -263,7 +264,7 @@ const createAuthApp = (context: AuthRouteContext) => {
 
   return new Hono<PublicEnv>()
     .onError(failure)
-    .get('/api/auth/methods', async (c) => c.json(await auth.methods()))
+    .get(AUTH_ENDPOINTS.authMethods, async (c) => c.json(await auth.methods()))
     .get('/api/auth/metadata', async (c) => {
       if (!(await authenticated(c.req.raw)))
         return json(401, { error: 'Sign in to view owner authentication.' });
@@ -296,12 +297,12 @@ const createAuthApp = (context: AuthRouteContext) => {
         owner: session?.owner ?? null,
       });
     })
-    .post('/api/auth/sign-in', (c) => signIn(context, c.req.raw, c.env.address))
-    .post('/api/auth/sign-in/username', (c) => signIn(context, c.req.raw, c.env.address))
+    .post(AUTH_ENDPOINTS.signIn, (c) => signIn(context, c.req.raw, c.env.address))
+    .post(AUTH_ENDPOINTS.legacySignIn, (c) => signIn(context, c.req.raw, c.env.address))
     .post('/api/auth/sign-out', (c) => signOut(context, c.req.raw))
     .get(LINKED_SIGN_IN_PATH, (c) => handleLinkedSignIn(c.req.raw, auth))
     .route('/', createTwoFactorRoutes(auth, closeStreams))
-    .route('/', createPasskeyRoutes(auth))
+    .route('/', createPasskeyRoutes(auth, closeStreams))
     .route('/', createOidcRoutes(auth, closeStreams))
     .all('/api/auth/', endpointNotFound)
     .all('/api/auth/:rest{.+}', endpointNotFound);

@@ -1,4 +1,3 @@
-import AVFAudio
 import Observation
 import SwiftUI
 import VisorKit
@@ -25,10 +24,13 @@ final class Dictation {
   var active: Bool { phase != .idle }
 
   @ObservationIgnored private var engine: DictationEngine = .apple
-  @ObservationIgnored private var recorder: PCMRecorder?
   @ObservationIgnored private var session: VoiceSession?
   @ObservationIgnored private var task: Task<Void, Never>?
   @ObservationIgnored private var done: ((String) -> Void)?
+
+  isolated deinit {
+    cancel()
+  }
 
   func start(into text: Binding<String>) {
     let before = text.wrappedValue
@@ -58,45 +60,30 @@ final class Dictation {
     self.done = done
     phase = .recording
 
-    task = Task { await begin(using: chosen) }
+    task = Task { [weak self] in await self?.begin(using: chosen) }
   }
 
   private func begin(using chosen: DictationEngine) async {
+    let live = VoiceSession()
+
+    if chosen == .whisper { live.beginCapture() }
+
     do {
-      switch chosen {
-      case .whisper:
-        guard await AVAudioApplication.requestRecordPermission() else { throw VoiceSession.MicrophoneOff() }
+      try await live.start(withPlayback: false, appleSpeech: chosen == .apple) { [weak self] update in
+        guard let self, self.phase == .recording else { return }
 
-        guard !Task.isCancelled else { return }
-
-        let capture = PCMRecorder()
-
-        try capture.start { [weak self] level in
-          Task { @MainActor in
-            guard let self, self.phase == .recording else { return }
-
-            self.levels = VoiceLevels.pushing(level, onto: self.levels)
-          }
-        }
-        recorder = capture
-      case .apple:
-        let live = VoiceSession()
-
-        try await live.start(withPlayback: false, appleSpeech: true) { [weak self] update in
-          guard let self, self.phase == .recording else { return }
-
-          if update.level > 0 { self.levels = VoiceLevels.pushing(update.level, onto: self.levels) }
-        }
-
-        guard !Task.isCancelled else {
-          live.stop()
-
-          return
-        }
-
-        session = live
+        if update.level > 0 { self.levels = VoiceLevels.pushing(update.level, onto: self.levels) }
       }
+
+      guard !Task.isCancelled else {
+        live.stop()
+
+        return
+      }
+
+      session = live
     } catch {
+      live.stop()
       cleanup()
 
       if !Task.isCancelled { failure = error }
@@ -114,11 +101,17 @@ final class Dictation {
     phase = .transcribing(chosen.transcribingLabel)
     levels = VoiceLevels.thinking
 
-    task = Task {
-      await pendingStart?.value
+    task = Task { [weak self] in
+      if let pendingStart {
+        await withTaskCancellationHandler {
+          await pendingStart.value
+        } onCancel: {
+          pendingStart.cancel()
+        }
+      }
 
-      guard !Task.isCancelled else {
-        cleanup()
+      guard let self, !Task.isCancelled else {
+        self?.cleanup()
 
         return
       }
@@ -126,40 +119,41 @@ final class Dictation {
       do {
         let said: String
 
-        switch chosen {
-        case .whisper:
-          let samples = recorder?.finish() ?? []
+        if let live = self.session {
+          switch chosen {
+          case .whisper:
+            let samples = live.takeSamples()
 
-          recorder = nil
-          said = try await WhisperStore.shared.transcribe(samples: samples)
-        case .apple:
-          if let live = session {
+            live.stop()
+            self.session = nil
+            said = try await WhisperStore.shared.transcribe(samples: samples)
+          case .apple:
             let text = await live.finishSpeech()
             let engineError = live.failure
 
             live.stop()
-            session = nil
+            self.session = nil
 
             if text.isEmpty, let engineError { throw engineError }
 
             said = text
-          } else {
-            said = ""
           }
+        } else {
+          said = ""
         }
 
         guard !Task.isCancelled else {
-          cleanup()
+          self.cleanup()
 
           return
         }
 
-        cleanup()
+        self.cleanup()
         deliver?(said)
       } catch {
-        cleanup()
+        self.cleanup()
 
-        if !Task.isCancelled { failure = Problem(message: error.localizedDescription) }
+        if !Task.isCancelled { self.failure = Problem(message: error.localizedDescription) }
       }
     }
   }
@@ -172,8 +166,6 @@ final class Dictation {
   }
 
   private func cleanup() {
-    recorder?.cancel()
-    recorder = nil
     session?.stop()
     session = nil
     phase = .idle

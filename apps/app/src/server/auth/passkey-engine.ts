@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import type { PasskeySummary } from '@visor/shared/auth';
+import { isPasskeyOriginSupported, type PasskeySummary } from '@visor/shared/auth';
+import { RequestError } from '@visor/shared/responses';
 import { APIError } from 'better-auth/api';
 import { betterAuth } from 'better-auth/minimal';
 import { and, desc, eq } from 'drizzle-orm';
@@ -8,12 +9,16 @@ import { and, desc, eq } from 'drizzle-orm';
 import type { OwnedStore } from '@/server/database/owned-store';
 import { passkey as passkeyTable, sessionContext } from '@/server/database/schema';
 
-import { shortenSessionResponse } from './cookie-utils';
+import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';
+import { revokeSessionsBySource } from './local-sessions';
+import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
+
+export const PASSKEY_ORIGIN_UNSUPPORTED =
+  'Passkeys require localhost or a domain name, not an IP address.';
 
 type PasskeyAuthContext = {
   rememberMe: boolean;
-  createdSessionId?: string;
 };
 
 type PasskeyEngineInput = {
@@ -73,17 +78,32 @@ const renamePasskey = (
   return updated ? toPasskeySummary(updated) : null;
 };
 
-const deletePasskey = (store: OwnedStore, ownerId: string, id: string): boolean =>
-  store.db
-    .delete(passkeyTable)
-    .where(and(eq(passkeyTable.id, id), eq(passkeyTable.userId, ownerId)))
-    .returning({ id: passkeyTable.id })
-    .all().length > 0;
+const deletePasskey = (
+  store: OwnedStore,
+  ownerId: string,
+  id: string,
+  currentSessionId?: string,
+): boolean => {
+  const deleted =
+    store.db
+      .delete(passkeyTable)
+      .where(and(eq(passkeyTable.id, id), eq(passkeyTable.userId, ownerId)))
+      .returning({ id: passkeyTable.id })
+      .all().length > 0;
+
+  if (deleted) revokeSessionsBySource(store, ownerId, 'passkey', currentSessionId);
+
+  return deleted;
+};
 
 const buildPasskeyAuth = async (
   input: PasskeyEngineInput,
   context: AsyncLocalStorage<PasskeyAuthContext>,
 ) => {
+  if (!isPasskeyOriginSupported(input.origin)) {
+    throw new RequestError('invalid-request', PASSKEY_ORIGIN_UNSUPPORTED);
+  }
+
   // Dynamically loaded on first passkey request so startup RSS and cold boot stay untouched.
   const { passkey } = await import('@better-auth/passkey');
   const rpID = new URL(input.origin).hostname;
@@ -95,9 +115,13 @@ const buildPasskeyAuth = async (
         rpID,
         rpName: 'Visor',
         origin: input.origin,
+        authenticatorSelection: { userVerification: 'required' },
         advanced: { webAuthnChallengeCookie: 'passkey_challenge' },
       }),
     ],
+    hooks: {
+      after: applyRememberMeHook(() => context.getStore()?.rememberMe),
+    },
     databaseHooks: {
       user: {
         create: {
@@ -109,15 +133,22 @@ const buildPasskeyAuth = async (
       session: {
         create: {
           before: async (session) => {
-            if (!context.getStore() || session.userId !== input.ownerId)
-              throw new APIError('UNAUTHORIZED');
+            const state = context.getStore();
+
+            if (!state || session.userId !== input.ownerId) throw new APIError('UNAUTHORIZED');
+
+            if (!state.rememberMe) {
+              return {
+                data: {
+                  ...session,
+                  expiresAt: new Date(Date.now() + SHORT_SESSION_LIFETIME_SECONDS * 1000),
+                },
+              };
+            }
           },
           after: async (session) => {
-            const store = context.getStore();
+            if (!context.getStore()) throw new APIError('UNAUTHORIZED');
 
-            if (!store) throw new APIError('UNAUTHORIZED');
-
-            store.createdSessionId = session.id;
             input.store.db
               .insert(sessionContext)
               .values({ sessionId: session.id, source: 'passkey', deviceId: null })
@@ -138,7 +169,8 @@ export const createPasskeyEngine = (input: PasskeyEngineInput) => {
   return {
     list: () => listPasskeys(input.store, input.ownerId),
     rename: (id: string, name: string) => renamePasskey(input.store, input.ownerId, id, name),
-    remove: (id: string) => deletePasskey(input.store, input.ownerId, id),
+    remove: (id: string, currentSessionId?: string) =>
+      deletePasskey(input.store, input.ownerId, id, currentSessionId),
     registerOptions: async (headers: Headers, name?: string) =>
       (await getEngine()).api.generatePasskeyRegistrationOptions({
         headers,
@@ -167,24 +199,19 @@ export const createPasskeyEngine = (input: PasskeyEngineInput) => {
       body: { response: Record<string, unknown>; rememberMe?: boolean },
     ) => {
       const engine = await getEngine();
-      const rememberMe = body.rememberMe ?? true;
-      const state: PasskeyAuthContext = { rememberMe };
+      const state: PasskeyAuthContext = { rememberMe: body.rememberMe ?? true };
 
       type AuthVerifyBody = NonNullable<
         Parameters<typeof engine.api.verifyPasskeyAuthentication>[0]
       >['body'];
 
-      const response = await context.run(state, () =>
+      return context.run(state, () =>
         engine.api.verifyPasskeyAuthentication({
           headers,
           body: { response: body.response as unknown as AuthVerifyBody['response'] },
           asResponse: true,
         }),
       );
-
-      if (!response.ok || rememberMe || !state.createdSessionId) return response;
-
-      return shortenSessionResponse(input.store, state.createdSessionId, response);
     },
   };
 };

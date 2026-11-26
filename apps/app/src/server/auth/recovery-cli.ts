@@ -1,6 +1,7 @@
 import { isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
+import { PASSWORD_LENGTH, PasswordSchema } from '@visor/shared/auth';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 import { and, eq, like, or } from 'drizzle-orm';
 
@@ -310,6 +311,10 @@ const runResetPassword = async (database: string, dependencies: RecoveryCliDepen
   const confirmation = await prompt('Confirm password: ');
 
   if (password !== confirmation) throw new AuthRecoveryCliError('Passwords do not match.');
+
+  if (!PasswordSchema.safeParse(password).success) {
+    throw new AuthRecoveryCliError(`Password must be ${PASSWORD_LENGTH}.`);
+  }
 
   try {
     await resetOwnerPassword(database, password);

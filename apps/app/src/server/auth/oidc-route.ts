@@ -1,4 +1,11 @@
-import { MobileRedeemSchema, NoInputSchema, OidcStartSchema } from '@visor/shared/auth';
+import {
+  AUTH_ENDPOINTS,
+  MOBILE_CALLBACK_SCHEME,
+  MobileRedeemSchema,
+  NoInputSchema,
+  OidcStartSchema,
+  PkceCodeChallengeSchema,
+} from '@visor/shared/auth';
 import { isSafeNext } from '@visor/shared/link';
 import { OidcConfigInputSchema } from '@visor/shared/oidc';
 import { Hono } from 'hono';
@@ -8,8 +15,6 @@ import { json, readBody } from '@/lib/http/response.server';
 
 import { copySetCookies } from './cookie-utils';
 import type { ProfileAuthentication } from './service';
-
-const MOBILE_CALLBACK_SCHEME = 'visor://auth';
 
 const safeReturnPath = (path: string | undefined) =>
   path && isSafeNext(path) && !path.startsWith('/api/') ? path : '/';
@@ -52,7 +57,7 @@ const handleStartLink = async (request: Request, auth: ProfileAuthentication) =>
   if (!status.configured)
     return json(400, { error: 'Save your SSO provider settings before linking your account.' });
 
-  return redirectUrlJsonResponse(await auth.oidc.startLink(request.headers, request.signal));
+  return redirectUrlJsonResponse(await auth.oidc.startLink(request.headers));
 };
 
 const handleStartSignIn = async (request: Request, auth: ProfileAuthentication) => {
@@ -67,15 +72,11 @@ const handleStartSignIn = async (request: Request, auth: ProfileAuthentication) 
 
   const returnPath = safeReturnPath(parsed.data.returnPath);
 
-  const response = await auth.oidc.startSignIn(
-    request.headers,
-    {
-      callbackURL: `${auth.origin}${returnPath}`,
-      errorCallbackURL: `${auth.origin}/?oidc=error`,
-      rememberMe: parsed.data.rememberMe ?? true,
-    },
-    request.signal,
-  );
+  const response = await auth.oidc.startSignIn(request.headers, {
+    callbackURL: `${auth.origin}${returnPath}`,
+    errorCallbackURL: `${auth.origin}/?oidc=error`,
+    rememberMe: parsed.data.rememberMe ?? true,
+  });
 
   return redirectUrlJsonResponse(response);
 };
@@ -83,9 +84,13 @@ const handleStartSignIn = async (request: Request, auth: ProfileAuthentication) 
 const handleMobileRedeem = async (request: Request, auth: ProfileAuthentication) => {
   const parsed = MobileRedeemSchema.safeParse(await readBody(request));
 
-  if (!parsed.success) return json(400, { error: 'Provide a valid sign-in claim.' });
+  if (!parsed.success) return json(400, { error: 'Provide a valid sign-in claim and verifier.' });
 
-  const response = await auth.redeemMobileClaim(parsed.data.claim, request.signal);
+  const response = await auth.redeemMobileClaim(
+    parsed.data.claim,
+    parsed.data.codeVerifier,
+    request.signal,
+  );
 
   if (!response.ok) return json(401, { error: 'Invalid or expired sign-in claim.' });
 
@@ -104,7 +109,13 @@ export const createOidcRoutes = (auth: ProfileAuthentication, closeStreams: () =
 
       const parsed = OidcConfigInputSchema.safeParse(await readBody(c.req.raw));
 
-      if (!parsed.success) return json(400, { error: 'Provide valid SSO provider settings.' });
+      if (!parsed.success) {
+        const issuerError = parsed.error.issues.find((issue) => issue.path[0] === 'issuerUrl');
+
+        return json(400, {
+          error: issuerError?.message || 'Provide valid SSO provider settings.',
+        });
+      }
 
       const status = await auth.oidc.save(parsed.data, c.req.raw.signal);
 
@@ -138,7 +149,7 @@ export const createOidcRoutes = (auth: ProfileAuthentication, closeStreams: () =
       return c.json(status);
     })
     .post('/api/auth/oidc/start', (c) => handleStartSignIn(c.req.raw, auth))
-    .post('/api/auth/mobile/redeem', (c) => handleMobileRedeem(c.req.raw, auth));
+    .post(AUTH_ENDPOINTS.mobileRedeem, (c) => handleMobileRedeem(c.req.raw, auth));
 
 /**
  * Cross-site OIDC routes mounted before the foreign-origin check because IdP redirects arrive with
@@ -153,22 +164,29 @@ export const createOidcCrossSiteRoutes = (auth: ProfileAuthentication) =>
 
       return response;
     })
-    .get('/api/auth/oidc/mobile/start', async (c) => {
+    .get(AUTH_ENDPOINTS.oidcMobileStart, async (c) => {
+      const requestUrl = new URL(c.req.raw.url);
+      const codeChallenge = requestUrl.searchParams.get('code_challenge') ?? '';
+      const codeChallengeMethod = requestUrl.searchParams.get('code_challenge_method');
+
+      if (
+        codeChallengeMethod !== 'S256' ||
+        !PkceCodeChallengeSchema.safeParse(codeChallenge).success
+      ) {
+        return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=invalid_request`);
+      }
+
       const status = await auth.oidc.status(c.req.raw.signal);
 
       if (!status.configured || !status.enabled || !status.linked)
         return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=oidc_unavailable`);
 
-      const response = await auth.oidc.startSignIn(
-        c.req.raw.headers,
-        {
-          callbackURL: `${auth.origin}/`,
-          errorCallbackURL: `${auth.origin}/?oidc=error`,
-          rememberMe: true,
-          mobile: true,
-        },
-        c.req.raw.signal,
-      );
+      const response = await auth.oidc.startSignIn(c.req.raw.headers, {
+        callbackURL: `${auth.origin}/`,
+        errorCallbackURL: `${auth.origin}/?oidc=error`,
+        rememberMe: true,
+        mobileCodeChallenge: codeChallenge,
+      });
 
       if (!response || !response.ok)
         return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=provider_unavailable`);

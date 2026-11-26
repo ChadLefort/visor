@@ -1,5 +1,5 @@
 import Foundation
-import Security
+import OSLog
 import VisorKit
 
 /// A password sign-in waiting on a second factor before Visor issues a session cookie.
@@ -20,7 +20,7 @@ enum SavedSignIn: Sendable {
 }
 
 enum SavedSession {
-  private static let keychainService = "visor"
+  private static let log = Logger(subsystem: "visor", category: "auth")
   private static let passwordAccount = "password"
   private static let usernameAccount = "username"
   private static let trustDeviceAccount = "trust_device"
@@ -67,7 +67,7 @@ enum SavedSession {
 
       return .signedIn(cookie)
     case .twoFactorRequired(let pendingCookie, let methods):
-      deleteDeviceItem(trustDeviceAccount)
+      Keychain.delete(trustDeviceAccount)
 
       return .twoFactorRequired(
         PendingTwoFactor(
@@ -89,7 +89,7 @@ enum SavedSession {
     if let trustCookie {
       saveTrustDevice(trustCookie, for: pending.server)
     } else if !trustDevice {
-      deleteDeviceItem(trustDeviceAccount)
+      Keychain.delete(trustDeviceAccount)
     }
 
     try keep(pending.server, cookie: cookie)
@@ -97,10 +97,11 @@ enum SavedSession {
     return cookie
   }
 
-  /// Redeems an OIDC mobile claim for a session cookie and clears any old password credentials.
-  static func signInWithOidc(server: Server, claim: String) async throws -> SessionCookie {
+  /// Redeems an OIDC mobile claim with its PKCE verifier for a session cookie and clears any old
+  /// password credentials.
+  static func signInWithOidc(server: Server, claim: String, codeVerifier: String) async throws -> SessionCookie {
     let probe = VisorClient(server: server, cookie: nil)
-    let cookie = try await probe.redeemMobileClaim(claim)
+    let cookie = try await probe.redeemMobileAuth(claim: claim, codeVerifier: codeVerifier)
 
     clearCredentials()
     try keep(server, cookie: cookie)
@@ -115,7 +116,7 @@ enum SavedSession {
   }
 
   static func username() -> String? {
-    readDeviceItem(usernameAccount).map { String(decoding: $0, as: UTF8.self) }
+    Keychain.read(usernameAccount).map { String(decoding: $0, as: UTF8.self) }
   }
 
   static func password() -> String? {
@@ -124,7 +125,7 @@ enum SavedSession {
 
   static func trustDeviceCookie(for server: Server) -> SessionCookie? {
     guard
-      let data = readDeviceItem(trustDeviceAccount),
+      let data = Keychain.read(trustDeviceAccount),
       let stored = try? JSONDecoder().decode(StoredTrustDevice.self, from: data),
       stored.origin == server.origin
     else { return nil }
@@ -138,60 +139,35 @@ enum SavedSession {
   }
 
   private static func saveCredentials(username: String, password: String) {
-    writeDeviceItem(Data(username.utf8), for: usernameAccount)
+    do {
+      try Keychain.write(Data(username.utf8), for: usernameAccount, protection: .afterFirstUnlockThisDeviceOnly)
+    } catch {
+      log.error("Failed to save username in Keychain: \(error.localizedDescription, privacy: .public)")
+    }
+
     // Without a passcode the Keychain won't keep it behind Face ID; signing in still works, and
     // the owner signs in by hand when the session ends.
-    try? Keychain.write(Data(password.utf8), for: passwordAccount)
+    do {
+      try Keychain.write(Data(password.utf8), for: passwordAccount, protection: .biometry)
+    } catch {
+      log.warning("Failed to save password in Keychain: \(error.localizedDescription, privacy: .public)")
+    }
   }
 
   private static func clearCredentials() {
     Keychain.delete(passwordAccount)
-    deleteDeviceItem(usernameAccount)
-    deleteDeviceItem(trustDeviceAccount)
+    Keychain.delete(usernameAccount)
+    Keychain.delete(trustDeviceAccount)
   }
 
   private static func saveTrustDevice(_ cookie: SessionCookie, for server: Server) {
-    guard let data = try? JSONEncoder().encode(StoredTrustDevice(origin: server.origin, cookie: cookie)) else {
-      return
+    do {
+      let data = try JSONEncoder().encode(StoredTrustDevice(origin: server.origin, cookie: cookie))
+
+      try Keychain.write(data, for: trustDeviceAccount, protection: .afterFirstUnlockThisDeviceOnly)
+    } catch {
+      log.error("Failed to save trust_device cookie in Keychain: \(error.localizedDescription, privacy: .public)")
     }
-
-    writeDeviceItem(data, for: trustDeviceAccount)
-  }
-
-  // Device-only Keychain items without biometric prompts, so reading a trust_device cookie during
-  // sign-in or 30-day renewal never asks for a second Face ID confirmation.
-  private static func readDeviceItem(_ account: String) -> Data? {
-    var result: AnyObject?
-    let status = SecItemCopyMatching(
-      [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: keychainService,
-        kSecAttrAccount as String: account,
-        kSecReturnData as String: true,
-      ] as CFDictionary, &result)
-
-    return status == errSecSuccess ? result as? Data : nil
-  }
-
-  private static func writeDeviceItem(_ data: Data, for account: String) {
-    deleteDeviceItem(account)
-    SecItemAdd(
-      [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: keychainService,
-        kSecAttrAccount as String: account,
-        kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
-        kSecValueData as String: data,
-      ] as CFDictionary, nil)
-  }
-
-  private static func deleteDeviceItem(_ account: String) {
-    SecItemDelete(
-      [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: keychainService,
-        kSecAttrAccount as String: account,
-      ] as CFDictionary)
   }
 
   // Builds before the app group kept the sign-in kept the server in the app's defaults and the cookie

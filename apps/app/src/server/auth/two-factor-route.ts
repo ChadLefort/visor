@@ -1,4 +1,5 @@
 import {
+  AUTH_ENDPOINTS,
   TwoFactorPasswordSchema,
   TwoFactorVerifyBackupSchema,
   TwoFactorVerifyTotpSchema,
@@ -176,7 +177,7 @@ const handleRegenerateBackupCodes = async (request: Request, auth: ProfileAuthen
 export const createTwoFactorRoutes = (auth: ProfileAuthentication, closeStreams: () => void) =>
   new Hono<PublicEnv>()
     .post('/api/auth/two-factor/setup', (c) => handleSetup(c.req.raw, auth))
-    .post('/api/auth/two-factor/verify-totp', (c) => handleVerifyTotp(c.req.raw, auth))
-    .post('/api/auth/two-factor/verify-backup-code', (c) => handleVerifyBackupCode(c.req.raw, auth))
+    .post(AUTH_ENDPOINTS.twoFactorVerifyTotp, (c) => handleVerifyTotp(c.req.raw, auth))
+    .post(AUTH_ENDPOINTS.twoFactorVerifyBackup, (c) => handleVerifyBackupCode(c.req.raw, auth))
     .post('/api/auth/two-factor/disable', (c) => handleDisable(c.req.raw, auth, closeStreams))
     .post('/api/auth/two-factor/backup-codes', (c) => handleRegenerateBackupCodes(c.req.raw, auth));

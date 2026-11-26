@@ -1,4 +1,6 @@
+import CryptoKit
 import Foundation
+import Security
 
 /// Auth API paths shared between server and iOS via `contract.json`.
 struct AuthEndpoints: Decodable, Sendable {
@@ -9,20 +11,6 @@ struct AuthEndpoints: Decodable, Sendable {
   let twoFactorVerifyBackup: String
   let oidcMobileStart: String
   let mobileRedeem: String
-}
-
-/// Visual metadata for one built-in OIDC provider preset, from `packages/shared/src/oidc.ts`.
-public struct OidcPreset: Decodable, Sendable, Hashable, Identifiable {
-  public let id: String
-  public let name: String
-  public let color: String
-  public let ink: String
-
-  public static var all: [OidcPreset] { Contract.shared.oidcPresets }
-
-  public static func named(_ id: String) -> OidcPreset? {
-    all.first { $0.id == id }
-  }
 }
 
 /// Public SSO button details returned by `GET /api/auth/methods`.
@@ -59,6 +47,9 @@ public struct AuthMethods: Decodable, Sendable, Hashable {
 public enum TwoFactorMethod: String, Codable, Sendable, Hashable, CaseIterable {
   case totp
   case backupCode = "backup-code"
+
+  public static var totpCodeLength: Int { Contract.shared.totpCodeLength }
+  public static var backupCodeMinLength: Int { Contract.shared.backupCodeMinLength }
 }
 
 /// Outcome of a username/password sign-in attempt.
@@ -67,10 +58,90 @@ public enum SignInResult: Sendable, Hashable {
   case twoFactorRequired(pendingCookie: SessionCookie, methods: [TwoFactorMethod])
 }
 
+/// A single-use PKCE S256 verifier and challenge pair binding a mobile OIDC start to its redemption.
+public struct PkceChallenge: Sendable, Hashable {
+  public let verifier: String
+  public let challenge: String
+
+  /// Generates a fresh 32-byte random verifier (43 base64url chars) and its S256 challenge.
+  public init() throws {
+    var bytes = [UInt8](repeating: 0, count: 32)
+    let status = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+
+    guard status == errSecSuccess else {
+      throw VisorError(status: 0, message: "Couldn't generate a sign-in challenge.")
+    }
+
+    self.init(verifier: Self.base64URL(Data(bytes)))
+  }
+
+  /// Builds a pair from an existing verifier using RFC 7636 S256.
+  public init(verifier: String) {
+    self.verifier = verifier
+    challenge = Self.base64URL(Data(SHA256.hash(data: Data(verifier.utf8))))
+  }
+
+  private static func base64URL(_ data: Data) -> String {
+    data.base64EncodedString()
+      .replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_")
+      .replacingOccurrences(of: "=", with: "")
+  }
+}
+
+/// Callback returned to `ASWebAuthenticationSession` (`visor://auth?claim=…` or `visor://auth?error=…`).
+/// Parsed only inside an active sign-in session, never as an external deep link.
+public enum MobileAuthCallback: Sendable, Hashable {
+  case claim(String)
+  case error(String)
+
+  /// The custom URL scheme `ASWebAuthenticationSession` listens for, from `contract.json`.
+  public static var urlScheme: String { Contract.shared.mobileCallbackUrlScheme }
+
+  public init?(_ url: URL) {
+    guard
+      let expected = URL(string: Contract.shared.mobileCallbackScheme),
+      url.scheme?.lowercased() == expected.scheme?.lowercased(),
+      url.host()?.lowercased() == expected.host()?.lowercased(),
+      let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
+    else { return nil }
+
+    if let claim = items.first(where: { $0.name == "claim" })?.value, !claim.isEmpty {
+      self = .claim(claim)
+    } else if let error = items.first(where: { $0.name == "error" })?.value, !error.isEmpty {
+      self = .error(error)
+    } else {
+      return nil
+    }
+  }
+
+  /// Human-readable message for a mobile OIDC error code returned by Visor or the identity provider.
+  public static func errorMessage(for code: String) -> String {
+    switch code {
+    case "oidc_unavailable":
+      "Single sign-on isn't enabled on this Visor."
+    case "provider_unavailable":
+      "Visor couldn't reach your identity provider. Try again."
+    case "invalid_request":
+      "This sign-in request wasn't valid. Try again."
+    case "unauthorized":
+      "Your identity provider account isn't authorized for this Visor."
+    case "access_denied":
+      "Sign-in was denied by your identity provider."
+    default:
+      "Single sign-on failed (\(code)). Try again."
+    }
+  }
+}
+
 extension VisorClient {
-  /// Browser entry point for OIDC mobile sign-in (`ASWebAuthenticationSession`).
-  public var oidcMobileStartURL: URL? {
-    URL(string: Contract.shared.authEndpoints.oidcMobileStart, relativeTo: server.origin)?.absoluteURL
+  /// Browser entry point for OIDC mobile sign-in (`ASWebAuthenticationSession`), bound to a PKCE S256 challenge.
+  public func oidcMobileStartURL(codeChallenge: String) -> URL? {
+    let path = VisorClient.path(
+      Contract.shared.authEndpoints.oidcMobileStart,
+      ["code_challenge": codeChallenge, "code_challenge_method": "S256"])
+
+    return URL(string: path, relativeTo: server.origin)?.absoluteURL
   }
 
   /// Probes `GET /api/auth/methods`. Older servers without the route fall back to password-only.
@@ -155,13 +226,14 @@ extension VisorClient {
     )
   }
 
-  /// Redeems a one-time OIDC mobile sign-in claim from `visor://auth?claim=…` for a session cookie.
-  public func redeemMobileClaim(_ claim: String) async throws -> SessionCookie {
+  /// Redeems a one-time OIDC mobile sign-in claim and its PKCE verifier for a session cookie.
+  public func redeemMobileAuth(claim: String, codeVerifier: String) async throws -> SessionCookie {
     struct RedeemBody: Encodable {
       let claim: String
+      let codeVerifier: String
     }
 
-    let body = try Self.encoder.encode(RedeemBody(claim: claim))
+    let body = try Self.encoder.encode(RedeemBody(claim: claim, codeVerifier: codeVerifier))
     let (_, response) = try await data(
       for: request(Contract.shared.authEndpoints.mobileRedeem, method: "POST", body: body))
 

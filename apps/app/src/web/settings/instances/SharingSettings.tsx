@@ -180,15 +180,13 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
     );
 
   return (
-    <Disclosure
-      isExpanded={open}
-      onExpandedChange={setOpen}
-      className="settings-share-disclosure settings-share-divided"
-    >
-      <Button slot="trigger" className="button button-quiet">
-        <ChevronRight size={16} aria-hidden="true" data-open={open || undefined} />
-        Use my own address instead
-      </Button>
+    <Disclosure isExpanded={open} onExpandedChange={setOpen} style={{ display: 'contents' }}>
+      <div className="settings-share-disclosure settings-share-divided">
+        <Button slot="trigger" className="button button-quiet">
+          <ChevronRight size={16} aria-hidden="true" data-open={open || undefined} />
+          Use my own address instead
+        </Button>
+      </div>
       <DisclosurePanel>
         {open && (
           <div className="settings-share-own">

@@ -1,8 +1,16 @@
-import type { TwoFactorSetupResponse } from '@visor/shared/auth';
+import { useForm, useSelector } from '@tanstack/react-form';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  CurrentPasswordSchema,
+  TOTP_CODE_LENGTH,
+  type TwoFactorSetupResponse,
+  TwoFactorVerifyTotpSchema,
+} from '@visor/shared/auth';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { draftForm, onDraftSubmit, resetDraft, submitDraft } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { useCopy } from '@visor/ui/useCopy';
 import { Check, Copy, ShieldCheck, TriangleAlert } from 'lucide-react';
@@ -16,6 +24,8 @@ import {
   verifyTwoFactorTotp,
 } from '@/web/auth/auth-client';
 import { CopyCode } from '@/web/shared/CopyCode';
+
+const AUTHENTICATION_KEY = ['authentication'] as const;
 
 type TwoFactorCardProps = {
   passwordConfigured: boolean;
@@ -35,6 +45,9 @@ const secretFromUri = (uri: string) => {
 };
 
 const qrDataUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+const checkCurrentPassword = ({ password }: { password: string }) =>
+  CurrentPasswordSchema.safeParse(password).success ? undefined : 'Enter your current password.';
 
 type BackupCodesPanelProps = {
   codes: readonly string[];
@@ -80,35 +93,28 @@ type SetupVerificationProps = {
 };
 
 const SetupVerification: FC<SetupVerificationProps> = ({ setup, onCancel, onVerified }) => {
-  const [code, setCode] = useState('');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(null);
   const manualSecret = secretFromUri(setup.totpURI);
-  const canVerify = /^\d{6}$/.test(code.trim()) && !pending;
 
-  const verify = async () => {
-    setPending(true);
-    setError(null);
+  const verify = useMutation({
+    mutationFn: (code: string) => verifyTwoFactorTotp(code.trim()),
+    onSuccess: () => onVerified(setup.backupCodes),
+  });
 
-    try {
-      await verifyTwoFactorTotp(code.trim());
-      onVerified(setup.backupCodes);
-    } catch (cause) {
-      setError(cause);
-    }
+  const form = useForm({
+    ...draftForm({ code: '' }, ({ code }) =>
+      TwoFactorVerifyTotpSchema.safeParse({ code }).success
+        ? undefined
+        : `Enter the ${TOTP_CODE_LENGTH}-digit code from your authenticator app.`,
+    ),
+    onSubmit: async ({ value }) => {
+      await verify.mutateAsync(value.code);
+    },
+  });
 
-    setPending(false);
-  };
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
   return (
-    <Form
-      className="two-factor-flow"
-      onSubmit={(event) => {
-        event.preventDefault();
-
-        if (canVerify) void verify();
-      }}
-    >
+    <Form className="two-factor-flow" onSubmit={onDraftSubmit(form)}>
       <div className="two-factor-qr-row">
         <img
           src={qrDataUrl(setup.qrSvg)}
@@ -128,26 +134,36 @@ const SetupVerification: FC<SetupVerificationProps> = ({ setup, onCancel, onVeri
           />
         </div>
       </div>
-      <TextField
-        className="field field-mono"
-        value={code}
-        onChange={setCode}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={6}
-        isRequired
-        data-setting-field
-      >
-        <Label>Confirmation code</Label>
-        <Input noPasswordManager placeholder="000000" />
-        <Text slot="description">Enter the 6-digit code shown in your authenticator app.</Text>
-      </TextField>
-      {Boolean(error) && <ErrorNotice>{errorText(error)}</ErrorNotice>}
+      <form.Field name="code">
+        {(field) => (
+          <TextField
+            className="field field-mono"
+            value={field.state.value}
+            onChange={field.handleChange}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={TOTP_CODE_LENGTH}
+            isRequired
+            data-setting-field
+          >
+            <Label>Confirmation code</Label>
+            <Input placeholder="000000" />
+            <Text slot="description">
+              Enter the {TOTP_CODE_LENGTH}-digit code shown in your authenticator app.
+            </Text>
+          </TextField>
+        )}
+      </form.Field>
+      {Boolean(verify.error) && <ErrorNotice>{errorText(verify.error)}</ErrorNotice>}
       <div className="settings-actions">
-        <Button className="button button-primary" type="submit" isDisabled={!canVerify}>
-          {pending ? 'Verifying...' : 'Verify and enable'}
+        <Button
+          className="button button-primary"
+          type="submit"
+          isDisabled={!canSubmit || verify.isPending}
+        >
+          {verify.isPending ? 'Verifying...' : 'Verify and enable'}
         </Button>
-        <Button className="button button-quiet" onPress={onCancel} isDisabled={pending}>
+        <Button className="button button-quiet" onPress={onCancel} isDisabled={verify.isPending}>
           Cancel
         </Button>
       </div>
@@ -168,48 +184,47 @@ const PasswordConfirmForm: FC<PasswordConfirmFormProps> = ({
   onSubmitPassword,
   onCancel,
 }) => {
-  const [password, setPassword] = useState('');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  const client = useQueryClient();
 
-  const submit = async () => {
-    if (!password || pending) return;
+  const confirm = useMutation({
+    mutationFn: onSubmitPassword,
+    onSuccess: () => client.invalidateQueries({ queryKey: AUTHENTICATION_KEY }),
+  });
 
-    setPending(true);
-    setError(null);
+  const form = useForm({
+    ...draftForm({ password: '' }, checkCurrentPassword),
+    onSubmit: async ({ value }) => {
+      await confirm.mutateAsync(value.password);
+    },
+  });
 
-    try {
-      await onSubmitPassword(password);
-    } catch (cause) {
-      setError(cause);
-    }
-
-    setPending(false);
-  };
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
   return (
-    <Form
-      className="two-factor-flow"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void submit();
-      }}
-    >
-      <PasswordField
-        label="Current password"
-        autoComplete="current-password"
-        value={password}
-        onChange={setPassword}
-        isDisabled={pending}
-        isRequired
-        data-setting-field
-      />
-      {Boolean(error) && <ErrorNotice>{errorText(error)}</ErrorNotice>}
+    <Form className="two-factor-flow" onSubmit={onDraftSubmit(form)}>
+      <form.Field name="password">
+        {(field) => (
+          <PasswordField
+            label="Current password"
+            autoComplete="current-password"
+            value={field.state.value}
+            onChange={field.handleChange}
+            isDisabled={confirm.isPending}
+            isRequired
+            data-setting-field
+          />
+        )}
+      </form.Field>
+      {Boolean(confirm.error) && <ErrorNotice>{errorText(confirm.error)}</ErrorNotice>}
       <div className="settings-actions">
-        <Button className="button button-primary" type="submit" isDisabled={!password || pending}>
-          {pending ? pendingLabel : submitLabel}
+        <Button
+          className="button button-primary"
+          type="submit"
+          isDisabled={!canSubmit || confirm.isPending}
+        >
+          {confirm.isPending ? pendingLabel : submitLabel}
         </Button>
-        <Button className="button button-quiet" onPress={onCancel} isDisabled={pending}>
+        <Button className="button button-quiet" onPress={onCancel} isDisabled={confirm.isPending}>
           Cancel
         </Button>
       </div>
@@ -228,58 +243,57 @@ const DisableTwoFactorDialog: FC<DisableTwoFactorDialogProps> = ({
   onClose,
   onDisabled,
 }) => {
-  const [password, setPassword] = useState('');
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<unknown>(null);
+  const client = useQueryClient();
 
-  const reset = () => {
-    setPassword('');
-    setError(null);
-    onClose();
-  };
+  const disable = useMutation({
+    mutationFn: disableTwoFactor,
+    onSuccess: () => client.invalidateQueries({ queryKey: AUTHENTICATION_KEY }),
+  });
 
-  const confirm = async () => {
-    if (!password || pending) return;
-
-    setPending(true);
-    setError(null);
-
-    try {
-      await disableTwoFactor(password);
-      setPassword('');
+  const form = useForm({
+    ...draftForm({ password: '' }, checkCurrentPassword),
+    onSubmit: async ({ value, formApi }) => {
+      await disable.mutateAsync(value.password);
+      resetDraft(formApi);
       onDisabled();
-    } catch (cause) {
-      setError(cause);
-    }
+    },
+  });
 
-    setPending(false);
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
+
+  const close = () => {
+    resetDraft(form);
+    disable.reset();
+    onClose();
   };
 
   return (
     <ConfirmDialog
       isOpen={isOpen}
       onOpenChange={(open) => {
-        if (!open) reset();
+        if (!open) close();
       }}
       title="Disable two-factor authentication"
       confirmLabel="Disable 2FA"
       pendingLabel="Disabling..."
-      pending={pending}
-      error={error}
-      confirmDisabled={!password}
-      onConfirm={() => {
-        void confirm();
-      }}
+      pending={disable.isPending}
+      error={disable.error}
+      confirmDisabled={!canSubmit}
+      onConfirm={() => submitDraft(form)}
     >
       <p>Enter your current password to turn off two-factor authentication.</p>
-      <PasswordField
-        label="Current password"
-        autoComplete="current-password"
-        value={password}
-        onChange={setPassword}
-        isDisabled={pending}
-        isRequired
-      />
+      <form.Field name="password">
+        {(field) => (
+          <PasswordField
+            label="Current password"
+            autoComplete="current-password"
+            value={field.state.value}
+            onChange={field.handleChange}
+            isDisabled={disable.isPending}
+            isRequired
+          />
+        )}
+      </form.Field>
     </ConfirmDialog>
   );
 };
@@ -327,6 +341,7 @@ const TwoFactorBody: FC<TwoFactorBodyProps> = ({
 
     return (
       <PasswordConfirmForm
+        key={step}
         submitLabel={isSetup ? 'Continue' : 'Regenerate codes'}
         pendingLabel={isSetup ? 'Starting setup...' : 'Regenerating...'}
         onCancel={() => onStep('idle')}
@@ -413,7 +428,7 @@ export const TwoFactorCard: FC<TwoFactorCardProps> = ({
         </span>
       </legend>
       <p className="settings-section-description">
-        Require a 6-digit authenticator app code after entering your password.
+        Require a {TOTP_CODE_LENGTH}-digit authenticator app code after entering your password.
       </p>
       <TwoFactorBody
         passwordConfigured={passwordConfigured}

@@ -4,6 +4,7 @@ import {
   type AuthenticationMetadata,
   type AuthenticationSource,
   type AuthMethods,
+  isPasskeyOriginSupported,
 } from '@visor/shared/auth';
 import { isLoopbackHost } from '@visor/shared/network';
 import type { OidcConfigInput } from '@visor/shared/oidc';
@@ -16,6 +17,7 @@ import type { OwnedStore } from '@/server/database/owned-store';
 import { deviceBinding, passkey, secrets, sessionContext, user } from '@/server/database/schema';
 import { createSqliteFacade } from '@/server/database/sqlite-facade';
 
+import { createClaimStore, verifyPkceS256 } from './claim-store';
 import { type Authentication, createAuthEngine } from './engine';
 import { createLaunchClaims } from './launch/launch-claims';
 import {
@@ -24,7 +26,6 @@ import {
   verifyLocalDevice,
 } from './local-device';
 import { disableLocalTrust, revokePasswordSessions } from './local-sessions';
-import { createMobileClaims } from './mobile-claims';
 import { createOidcEngine, type OidcEngine } from './oidc-engine';
 import { createOidcStore, type OidcStore } from './oidc-store';
 import { createOwnerPhoto } from './owner-photo';
@@ -33,7 +34,7 @@ import { createPasskeyEngine, type PasskeyEngine } from './passkey-engine';
 import { readPasswordHash } from './passwords/password-hash';
 import { validateLocalOwnerName } from './policy';
 import type { OwnerPrincipal, OwnerSession } from './principal';
-import { createLinkedClaims, linkedProfileFields } from './profiles/linked-profile';
+import { linkedProfileFields } from './profiles/linked-profile';
 
 type VerifiedOwnerSession = OwnerSession & {
   authSource: AuthenticationSource;
@@ -64,7 +65,7 @@ type AuthContext = {
   principal: OwnerPrincipal;
   origin: string;
   claims: ReturnType<typeof createLaunchClaims>;
-  mobileClaims: ReturnType<typeof createMobileClaims>;
+  mobileClaims: ReturnType<typeof createClaimStore<string>>;
   engine: ReturnType<typeof createAuthEngine>;
   passkeyEngine: PasskeyEngine;
   oidcStore: OidcStore;
@@ -256,6 +257,7 @@ const authMetadata = (
       authSource: authenticated?.authSource ?? null,
       twoFactorEnabled: Boolean(ownerRow?.twoFactorEnabled),
       passkeyCount,
+      passkeysAvailable: isPasskeyOriginSupported(context.origin),
       oidc: context.oidcStore.status(),
     };
   });
@@ -273,7 +275,7 @@ const authMethods = (context: AuthContext): Promise<AuthMethods> =>
 
     return {
       password: context.passwordConfigured(),
-      passkey: hasPasskey,
+      passkey: isPasskeyOriginSupported(context.origin) && hasPasskey,
       oidc: context.oidcStore.publicMethod(),
     };
   });
@@ -338,8 +340,12 @@ const passkeyAuth = (context: AuthContext) => ({
     context.store.access.run(() => context.passkeyEngine.list(), signal),
   rename: (id: string, name: string, signal?: AbortSignal) =>
     context.store.access.run(() => context.passkeyEngine.rename(id, name), signal),
-  remove: (id: string, signal?: AbortSignal) =>
-    context.store.access.run(() => context.passkeyEngine.remove(id), signal),
+  remove: (id: string, headers?: Headers, signal?: AbortSignal) =>
+    context.store.access.run(async () => {
+      const current = headers ? await readOwnerSession(context, headers) : null;
+
+      return context.passkeyEngine.remove(id, current?.sessionId);
+    }, signal),
   registerOptions: (headers: Headers, name?: string, signal?: AbortSignal) =>
     context.store.access.run(() => context.passkeyEngine.registerOptions(headers, name), signal),
   verifyRegistration: (
@@ -370,20 +376,19 @@ const oidcAuth = (context: AuthContext) => ({
     context.store.access.run(() => context.oidcStore.unlink(), signal),
   remove: (signal?: AbortSignal) =>
     context.store.access.run(() => context.oidcStore.remove(), signal),
-  startLink: (headers: Headers, signal?: AbortSignal) =>
-    context.store.access.run(() => context.oidcEngine.startLink(headers), signal),
+  // Not under store.access: the OIDC engine admits each of its queries itself, so the IdP requests
+  // Better Auth makes in between never hold the database.
+  startLink: (headers: Headers) => context.oidcEngine.startLink(headers),
   startSignIn: (
     headers: Headers,
     options: {
       callbackURL: string;
       errorCallbackURL: string;
       rememberMe: boolean;
-      mobile?: boolean;
+      mobileCodeChallenge?: string;
     },
-    signal?: AbortSignal,
-  ) => context.store.access.run(() => context.oidcEngine.startSignIn(headers, options), signal),
-  handleCallback: (request: Request) =>
-    context.store.access.run(() => context.oidcEngine.handleCallback(request), request.signal),
+  ) => context.oidcEngine.startSignIn(headers, options),
+  handleCallback: (request: Request) => context.oidcEngine.handleCallback(request),
 });
 
 const redeemPrivateClaim = async (context: AuthContext, claim: string, signal?: AbortSignal) => {
@@ -535,7 +540,7 @@ const privileged = (context: AuthContext): AuthContext => ({
 
 const buildProfileAuth = (
   context: AuthContext,
-  linkedClaims: ReturnType<typeof createLinkedClaims>,
+  linkedClaims: ReturnType<typeof createClaimStore<undefined>>,
   photo: ReturnType<typeof createOwnerPhoto>,
 ) => ({
   ...ownerAuth(context),
@@ -561,8 +566,12 @@ const buildProfileAuth = (
   issueLinkedClaim: () => linkedClaims.issue(),
   redeemLinkedClaim: (claim: string, signal?: AbortSignal) =>
     inResponseTransaction(context.facade, () => context.engine.redeemLinkedClaim(claim), signal),
-  redeemMobileClaim: (claim: string, signal?: AbortSignal) =>
-    inResponseTransaction(context.facade, () => context.engine.redeemMobileClaim(claim), signal),
+  redeemMobileClaim: (claim: string, codeVerifier: string, signal?: AbortSignal) =>
+    inResponseTransaction(
+      context.facade,
+      () => context.engine.redeemMobileClaim(claim, codeVerifier),
+      signal,
+    ),
   linkedFields: () =>
     linkedProfileFields({
       store: context.store,
@@ -572,6 +581,7 @@ const buildProfileAuth = (
     }),
   close: () => {
     context.claims.close();
+    linkedClaims.close();
     context.mobileClaims.close();
   },
 });
@@ -586,8 +596,8 @@ export const openProfileAuthentication = async (
   const facade = createSqliteFacade(store.connection, store.access);
   const principal = await readPrincipal(store);
   const claims = createLaunchClaims(origin, options.now);
-  const linkedClaims = createLinkedClaims(options.now);
-  const mobileClaims = createMobileClaims(options.now);
+  const linkedClaims = createClaimStore({ ttlMs: 60_000, now: options.now });
+  const mobileClaims = createClaimStore<string>({ ttlMs: 30_000, now: options.now });
   const photo = createOwnerPhoto(store.path);
   const passwordConfigured = () => Boolean(readPasswordHash(store, principal.id));
   const { verify, verifyNow } = deviceVerifier(store, principal.id, options.device);
@@ -601,7 +611,7 @@ export const openProfileAuthentication = async (
     secret,
     ownerId: principal.id,
     oidcStore,
-    issueMobileClaim: () => mobileClaims.issue(),
+    issueMobileClaim: (codeChallenge) => mobileClaims.issue(codeChallenge),
   });
 
   const engine = await store.access.run(async () => {
@@ -616,7 +626,8 @@ export const openProfileAuthentication = async (
         return deviceId && (await verifyNow()) === deviceId ? deviceId : null;
       },
       redeemLinked: (claim) => linkedClaims.take(claim),
-      redeemMobile: (claim) => mobileClaims.take(claim),
+      redeemMobile: (claim, codeVerifier) =>
+        mobileClaims.take(claim, (challenge) => verifyPkceS256(codeVerifier, challenge)),
     });
 
     await initialized.session(new Headers());

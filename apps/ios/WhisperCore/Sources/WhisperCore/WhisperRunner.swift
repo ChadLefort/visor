@@ -54,20 +54,14 @@ public actor WhisperRunner {
     params.single_segment = false
     params.translate = false
 
-    let status: Int32 =
-      if let language {
-        language.withCString { lang in
-          params.language = lang
+    let resolved = Self.resolvedLanguage(language)
+    let status: Int32 = resolved.withCString { lang in
+      params.language = lang
 
-          return samples.withUnsafeBufferPointer { buffer in
-            whisper_full(ctx, params, buffer.baseAddress, Int32(buffer.count))
-          }
-        }
-      } else {
-        samples.withUnsafeBufferPointer { buffer in
-          whisper_full(ctx, params, buffer.baseAddress, Int32(buffer.count))
-        }
+      return samples.withUnsafeBufferPointer { buffer in
+        whisper_full(ctx, params, buffer.baseAddress, Int32(buffer.count))
       }
+    }
 
     guard status == 0 else { throw Failure.transcribeFailed(status) }
 
@@ -104,6 +98,13 @@ public actor WhisperRunner {
     loadedPath = path
 
     return created
+  }
+
+  /// Resolves the whisper.cpp language code, using `"auto"` for multilingual auto-detection when `nil`.
+  public static func resolvedLanguage(_ language: String?) -> String {
+    guard let language, !language.isEmpty else { return "auto" }
+
+    return language
   }
 
   /// Strips Whisper's non-speech markers like `[BLANK_AUDIO]` or `(silence)` and normalizes spacing.

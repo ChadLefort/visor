@@ -9,65 +9,216 @@ export type PasswordStrength = {
 };
 
 const WEAK_WORDS = new Set([
-  'password',
-  'passphrase',
-  'visor',
-  'qwerty',
+  'access',
+  'account',
   'admin',
+  'administrator',
+  'baseball',
+  'changeme',
+  'charlie',
+  'computer',
+  'default',
+  'dragon',
+  'example',
+  'football',
+  'freedom',
+  'guest',
+  'hello',
+  'hunter',
+  'iloveyou',
+  'internet',
   'letmein',
+  'login',
+  'master',
+  'michael',
+  'monkey',
+  'open',
+  'passphrase',
+  'password',
+  'princess',
+  'qwerty',
+  'qwertyuiop',
+  'root',
+  'sample',
+  'secret',
+  'security',
+  'service',
+  'shadow',
+  'start',
+  'sunshine',
+  'superman',
+  'system',
+  'test',
+  'testing',
+  'trustno',
+  'visor',
   'welcome',
+  'whatever',
+  'world',
 ]);
 
+const KEYBOARD_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+
+const LEET_MAP_I: Record<string, string> = {
+  '0': 'o',
+  '1': 'i',
+  '3': 'e',
+  '4': 'a',
+  '5': 's',
+  '7': 't',
+  '@': 'a',
+  $: 's',
+  '!': 'i',
+};
+
+const LEET_MAP_L: Record<string, string> = { ...LEET_MAP_I, '1': 'l' };
+
+const decodeLeet = (value: string, map: Record<string, string>) =>
+  value.replace(/[013457@$!]/g, (char) => map[char] ?? char);
+
+const collapseRepeatedUnit = (value: string) => {
+  const match = /^(.{2,})\1+$/.exec(value);
+
+  return match?.[1] ?? value;
+};
+
 const hasRepeatedRun = (value: string) => /(.)\1{3,}/.test(value);
+
+const hasRepeatedPattern = (value: string) => /^(.{1,})\1+$/.test(value.toLowerCase());
+
+const hasSequentialRun = (lower: string) => {
+  for (let index = 0; index <= lower.length - 4; index += 1) {
+    const a = lower.charCodeAt(index);
+    const b = lower.charCodeAt(index + 1);
+    const c = lower.charCodeAt(index + 2);
+    const d = lower.charCodeAt(index + 3);
+    const isDigit = a >= 48 && a <= 57 && d >= 48 && d <= 57;
+    const isAlpha = a >= 97 && a <= 122 && d >= 97 && d <= 122;
+
+    if (!isDigit && !isAlpha) continue;
+
+    if (b === a + 1 && c === b + 1 && d === c + 1) return true;
+
+    if (b === a - 1 && c === b - 1 && d === c - 1) return true;
+  }
+
+  return false;
+};
+
+const hasKeyboardWalk = (lower: string) =>
+  KEYBOARD_ROWS.some((row) => {
+    const reversed = [...row].reverse().join('');
+
+    for (let index = 0; index <= row.length - 4; index += 1) {
+      if (lower.includes(row.slice(index, index + 4))) return true;
+
+      if (lower.includes(reversed.slice(index, index + 4))) return true;
+    }
+
+    return false;
+  });
 
 const hasSimpleSequence = (value: string) => {
   const lower = value.toLowerCase();
 
-  return [
-    '0123',
-    '1234',
-    '2345',
-    '3456',
-    '4567',
-    '5678',
-    '6789',
-    'abcd',
-    'qwer',
-    'asdf',
-    'zxcv',
-  ].some((run) => lower.includes(run));
+  return hasSequentialRun(lower) || hasKeyboardWalk(lower);
 };
 
-const characterClasses = (value: string) => {
-  let classes = 0;
+const weakCandidates = (value: string) => {
+  const lower = value.trim().toLowerCase();
+  const strippedBoth = lower.replace(/^[\d\W_]+|[\d\W_]+$/g, '');
+  const strippedEnd = lower.replace(/[\d\W_]+$/g, '');
+  const bases = new Set([lower, strippedBoth, strippedEnd]);
+  const candidates = new Set<string>();
 
-  if (/[a-z]/.test(value)) classes += 1;
+  for (const base of bases) {
+    if (!base) continue;
 
-  if (/[A-Z]/.test(value)) classes += 1;
+    for (const variant of [base, decodeLeet(base, LEET_MAP_I), decodeLeet(base, LEET_MAP_L)]) {
+      const cleaned = variant.replace(/[^a-z]/g, '');
 
-  if (/\d/.test(value)) classes += 1;
+      if (!cleaned) continue;
 
-  if (/[^a-zA-Z0-9]/.test(value)) classes += 1;
+      candidates.add(cleaned);
+      candidates.add(collapseRepeatedUnit(cleaned));
+    }
+  }
 
-  return classes;
+  return candidates;
 };
 
-const containsDisallowed = (lower: string, disallow: readonly string[]) =>
-  disallow.some((term) => {
-    const normalized = term.trim().toLowerCase();
+const isWeakWordPattern = (value: string) => {
+  for (const candidate of weakCandidates(value)) {
+    if (WEAK_WORDS.has(candidate)) return true;
+  }
 
-    return normalized.length >= 3 && lower.includes(normalized);
-  });
-
-const wordCount = (value: string) =>
-  value
+  const tokens = value
     .trim()
-    .split(/[\s\-_.]+/)
-    .filter((part) => part.length >= 2).length;
+    .toLowerCase()
+    .split(/[\s\-_.,!@#$%^&*+=0-9]+/)
+    .filter((token) => token.length >= 2);
+
+  if (!tokens.length) return false;
+
+  const uniqueTokens = new Set(tokens);
+
+  if (uniqueTokens.size === 1 && tokens.length >= 2) return true;
+
+  return [...uniqueTokens].every(
+    (token) =>
+      WEAK_WORDS.has(token) ||
+      WEAK_WORDS.has(decodeLeet(token, LEET_MAP_I)) ||
+      WEAK_WORDS.has(decodeLeet(token, LEET_MAP_L)),
+  );
+};
+
+const disallowTokens = (disallow: readonly string[]) => {
+  const tokens: string[] = [];
+
+  for (const raw of disallow) {
+    const trimmed = raw.trim().toLowerCase();
+
+    if (trimmed.length < 3) continue;
+
+    const localPart = trimmed.includes('@') ? (trimmed.split('@')[0] ?? trimmed) : trimmed;
+
+    if (localPart.length >= 3) tokens.push(localPart);
+
+    for (const part of localPart.split(/[\s._+-]+/)) {
+      if (part.length >= 3) tokens.push(part);
+    }
+  }
+
+  return tokens;
+};
+
+const containsDisallowed = (password: string, disallow: readonly string[]) => {
+  const tokens = disallowTokens(disallow);
+
+  if (!tokens.length) return false;
+
+  const lower = password.toLowerCase();
+  const decodedI = decodeLeet(lower, LEET_MAP_I);
+  const decodedL = decodeLeet(lower, LEET_MAP_L);
+
+  return tokens.some(
+    (token) => lower.includes(token) || decodedI.includes(token) || decodedL.includes(token),
+  );
+};
+
+const distinctWordCount = (value: string) =>
+  new Set(
+    value
+      .trim()
+      .toLowerCase()
+      .split(/[\s\-_./]+/)
+      .filter((part) => part.length >= 2),
+  ).size;
 
 /**
- * Advisory NIST SP 800-63B password strength scorer (0–4). Never blocks submission with symbol
- * checklists; rewards length and passphrase entropy while flagging common patterns and owner names.
+ * Advisory NIST SP 800-63B password strength scorer (0-4). Scores length, uniqueness, and
+ * multi-word passphrases without rewarding character-class checklists, while flagging common
+ * breached words, trivial suffixes, repetitions, sequences, and owner identity terms.
  */
 export const scorePassword = (
   password: string,
@@ -85,33 +236,35 @@ export const scorePassword = (
     };
   }
 
-  const lower = password.toLowerCase();
-  const classes = characterClasses(password);
-  const words = wordCount(password);
-
-  if (containsDisallowed(lower, disallow)) {
+  if (containsDisallowed(password, disallow)) {
     return { level: 1, label: 'Weak', hint: 'Avoid using your name or username.' };
   }
 
-  if (WEAK_WORDS.has(lower) || hasRepeatedRun(password) || hasSimpleSequence(password)) {
+  if (isWeakWordPattern(password)) {
+    return { level: 1, label: 'Weak', hint: 'Avoid common words and simple variations.' };
+  }
+
+  const uniqueChars = new Set(password).size;
+
+  if (
+    hasRepeatedRun(password) ||
+    hasRepeatedPattern(password) ||
+    hasSimpleSequence(password) ||
+    uniqueChars < 6 ||
+    /^\d+$/.test(password)
+  ) {
     return { level: 1, label: 'Weak', hint: 'Avoid repeated characters or common sequences.' };
   }
 
-  if (classes === 1 && words < 3 && password.length < 16) {
-    return { level: 1, label: 'Weak', hint: 'Use a longer passphrase or mix character types.' };
-  }
+  const words = distinctWordCount(password);
 
-  if (
-    (password.length >= 20 && (classes >= 2 || words >= 4)) ||
-    (password.length >= 16 && classes >= 3) ||
-    (words >= 4 && password.length >= 16)
-  ) {
+  if ((words >= 4 && password.length >= 16) || (password.length >= 20 && uniqueChars >= 10)) {
     return { level: 4, label: 'Very strong' };
   }
 
-  if (password.length >= 16 || classes >= 3 || words >= 3) {
+  if ((words >= 3 && password.length >= 16) || (password.length >= 16 && uniqueChars >= 8)) {
     return { level: 3, label: 'Strong' };
   }
 
-  return { level: 2, label: 'Fair', hint: 'A few more characters makes it stronger.' };
+  return { level: 2, label: 'Fair', hint: 'A longer passphrase makes it stronger.' };
 };

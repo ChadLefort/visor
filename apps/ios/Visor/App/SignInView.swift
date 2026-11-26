@@ -234,10 +234,6 @@ struct SignInView: View {
   }
 
   private func signInWithOidc(server: Server) async {
-    let client = VisorClient(server: server, cookie: nil)
-
-    guard let startURL = client.oidcMobileStartURL else { return }
-
     guard let anchor = OidcWebSession.keyWindow() else {
       error = "Couldn't open the sign-in browser window."
 
@@ -247,17 +243,26 @@ struct SignInView: View {
     oidcWorking = true
     error = nil
     oidcNote = nil
-    app.rememberOidcServer(server)
 
     do {
+      let pkce = try PkceChallenge()
+      let client = VisorClient(server: server, cookie: nil)
+
+      guard let startURL = client.oidcMobileStartURL(codeChallenge: pkce.challenge) else {
+        throw VisorError(status: 0, message: "Couldn't build the sign-in address.")
+      }
+
       let webSession = OidcWebSession(anchor: anchor)
       let callbackURL = try await webSession.authenticate(url: startURL)
 
-      guard case .auth(let claim) = DeepLink(callbackURL) else {
+      switch MobileAuthCallback(callbackURL) {
+      case .claim(let claim):
+        try await app.signInWithOidc(server: server, claim: claim, codeVerifier: pkce.verifier)
+      case .error(let code):
+        throw VisorError(status: 0, message: MobileAuthCallback.errorMessage(for: code))
+      case nil:
         throw VisorError(status: 0, message: "Visor didn't return a sign-in claim. Try again.")
       }
-
-      try await app.signInWithOidc(server: server, claim: claim)
     } catch let authError as ASWebAuthenticationSessionError where authError.code == .canceledLogin {
       if server.authority != nil {
         oidcNote =
@@ -313,7 +318,9 @@ private struct TwoFactorStepView: View {
   }
 
   private var canVerify: Bool {
-    usingBackupCode ? cleanedCode.count >= 6 : cleanedCode.count == 6
+    usingBackupCode
+      ? cleanedCode.count >= TwoFactorMethod.backupCodeMinLength
+      : cleanedCode.count == TwoFactorMethod.totpCodeLength
   }
 
   var body: some View {
@@ -426,7 +433,9 @@ private final class OidcWebSession: NSObject, ASWebAuthenticationPresentationCon
     defer { session = nil }
 
     return try await withCheckedThrowingContinuation { continuation in
-      let authSession = ASWebAuthenticationSession(url: url, callback: .customScheme("visor")) { callbackURL, error in
+      let authSession = ASWebAuthenticationSession(
+        url: url, callback: .customScheme(MobileAuthCallback.urlScheme)
+      ) { callbackURL, error in
         if let callbackURL {
           continuation.resume(returning: callbackURL)
         } else {

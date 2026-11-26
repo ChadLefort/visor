@@ -12,6 +12,7 @@ export const AuthenticationMetadataSchema = z.strictObject({
   authSource: z.nullable(AuthenticationSourceSchema),
   twoFactorEnabled: z.optional(z.boolean()),
   passkeyCount: z.optional(z.number()),
+  passkeysAvailable: z.optional(z.boolean()),
   oidc: z.optional(OidcStatusSchema),
 });
 
@@ -48,9 +49,46 @@ export type SignInResponse = z.infer<typeof SignInResponseSchema>;
 
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 128;
+export const TOTP_CODE_LENGTH = 6;
+export const BACKUP_CODE_MIN_LENGTH = 6;
+export const BACKUP_CODE_MAX_LENGTH = 64;
+export const PKCE_CHALLENGE_MIN_LENGTH = 43;
+export const PKCE_CHALLENGE_MAX_LENGTH = 128;
+export const PKCE_VERIFIER_MIN_LENGTH = 43;
+export const PKCE_VERIFIER_MAX_LENGTH = 128;
 export const SESSION_COOKIE_SUFFIX = 'session_token';
 export const TRUST_DEVICE_COOKIE_SUFFIX = 'trust_device';
 export const TWO_FACTOR_COOKIE_SUFFIX = 'two_factor';
+export const MOBILE_CALLBACK_URL_SCHEME = 'visor';
+export const MOBILE_CALLBACK_SCHEME = `${MOBILE_CALLBACK_URL_SCHEME}://auth`;
+
+export const AUTH_ENDPOINTS = {
+  authMethods: '/api/auth/methods',
+  signIn: '/api/auth/sign-in',
+  legacySignIn: '/api/auth/sign-in/username',
+  twoFactorVerifyTotp: '/api/auth/two-factor/verify-totp',
+  twoFactorVerifyBackup: '/api/auth/two-factor/verify-backup-code',
+  oidcMobileStart: '/api/auth/oidc/mobile/start',
+  mobileRedeem: '/api/auth/mobile/redeem',
+} as const;
+
+const IPV4_LITERAL = /^\d{1,3}(?:\.\d{1,3}){3}$/;
+
+/** WebAuthn rejects IP address RP IDs; passkeys require `localhost` or a DNS hostname. */
+export const isPasskeyOriginSupported = (origin: string): boolean => {
+  try {
+    const { hostname } = new URL(origin);
+
+    if (!hostname) return false;
+
+    // WHATWG URL wraps IPv6 literals in brackets and normalizes IPv4 literals to dotted quads.
+    if (hostname.startsWith('[') || hostname.includes(':')) return false;
+
+    return !IPV4_LITERAL.test(hostname);
+  } catch {
+    return false;
+  }
+};
 
 /** How every password message states the rule. */
 export const PASSWORD_LENGTH = `${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`;
@@ -102,12 +140,14 @@ export const TwoFactorSetupResponseSchema = z.strictObject({
 export type TwoFactorSetupResponse = z.infer<typeof TwoFactorSetupResponseSchema>;
 
 export const TwoFactorVerifyTotpSchema = z.strictObject({
-  code: z.string().check(z.trim(), z.regex(/^\d{6}$/)),
+  code: z.string().check(z.trim(), z.regex(new RegExp(`^\\d{${TOTP_CODE_LENGTH}}$`))),
   trustDevice: z.optional(z.boolean()),
 });
 
 export const TwoFactorVerifyBackupSchema = z.strictObject({
-  code: z.string().check(z.trim(), z.minLength(6), z.maxLength(64)),
+  code: z
+    .string()
+    .check(z.trim(), z.minLength(BACKUP_CODE_MIN_LENGTH), z.maxLength(BACKUP_CODE_MAX_LENGTH)),
   trustDevice: z.optional(z.boolean()),
 });
 
@@ -146,8 +186,25 @@ export const OidcRedirectResponseSchema = z.strictObject({
   url: z.string(),
 });
 
+export const PkceCodeChallengeSchema = z
+  .string()
+  .check(
+    z.regex(
+      new RegExp(`^[A-Za-z0-9_-]{${PKCE_CHALLENGE_MIN_LENGTH},${PKCE_CHALLENGE_MAX_LENGTH}}$`),
+    ),
+  );
+
+export const PkceCodeVerifierSchema = z
+  .string()
+  .check(
+    z.regex(
+      new RegExp(`^[A-Za-z0-9._~-]{${PKCE_VERIFIER_MIN_LENGTH},${PKCE_VERIFIER_MAX_LENGTH}}$`),
+    ),
+  );
+
 export const MobileRedeemSchema = z.strictObject({
   claim: z.string().check(z.minLength(16), z.maxLength(256)),
+  codeVerifier: PkceCodeVerifierSchema,
 });
 
 export const NoInputSchema = z.strictObject({});

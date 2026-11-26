@@ -19,8 +19,6 @@ public enum DeepLink: Codable, Sendable, Hashable {
   case run(repository: String, id: Int)
   /// A file in the web app's editor.
   case editor(folder: String, file: String)
-  /// A one-time OIDC mobile sign-in claim handed back from the browser (`visor://auth?claim=…`).
-  case auth(claim: String)
 
   private static let plain: [String: DeepLink] = [
     "home": .home, "needs": .needs, "chats": .chats, "terminals": .terminals, "settings": .settings,
@@ -67,10 +65,6 @@ public enum DeepLink: Codable, Sendable, Hashable {
       else { return nil }
 
       self = .editor(folder: folder, file: file)
-    case "auth":
-      guard let claim = query.first(where: { $0.name == "claim" })?.value, !claim.isEmpty else { return nil }
-
-      self = .auth(claim: claim)
     default:
       guard let link = Self.plain[host] else { return nil }
 
@@ -89,7 +83,6 @@ public enum DeepLink: Codable, Sendable, Hashable {
       case .pull(let repository, let number): "visor://github/\(repository)/pull/\(number)"
       case .run(let repository, let id): "visor://github/\(repository)/runs/\(id)"
       case .editor(let folder, let file): "visor://" + VisorClient.path("editor", ["folder": folder, "file": file])
-      case .auth(let claim): "visor://" + VisorClient.path("auth", ["claim": claim])
       default: "visor://" + (Self.plain.first { $0.value == self }?.key ?? "home")
       }
 

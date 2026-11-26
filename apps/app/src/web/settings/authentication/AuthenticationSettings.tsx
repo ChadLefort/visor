@@ -6,11 +6,12 @@ import {
 import { Button } from '@visor/ui/controls';
 import { Bone } from '@visor/ui/Skeleton';
 import { ChevronRight } from 'lucide-react';
-import { type FC, lazy, Suspense, useRef, useState, useSyncExternalStore } from 'react';
+import { type FC, lazy, Suspense, useRef, useState } from 'react';
 import { Disclosure, DisclosurePanel } from 'react-aria-components';
 import * as z from 'zod/mini';
 
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
+import type { OidcReturnState } from '../routes';
 import {
   type AuthenticationActionResult,
   canChangeOwnerPassword,
@@ -34,6 +35,9 @@ type AuthenticationSettingsProps = {
   metadata?: AuthenticationMetadata | null;
   /** While the sign-in details are read, when what they say is bones. */
   reading?: boolean;
+  disallow?: readonly string[];
+  oidcReturn?: OidcReturnState;
+  onClearOidcReturn?: () => void;
   onRefreshMetadata?: () => Promise<AuthenticationMetadata>;
   onSetPassword?: SetOwnerPassword;
   onChangePassword?: ChangeOwnerPassword;
@@ -280,22 +284,27 @@ type SecurityDisclosureProps = {
   details: AuthenticationMetadata | null;
   connected: boolean;
   reading?: boolean;
+  oidcReturn?: OidcReturnState;
+  onClearOidcReturn?: () => void;
   onChanged?: () => Promise<unknown> | void;
 };
-
-const subscribeNoop = () => () => {};
-
-const hasOidcReturn = () => new URLSearchParams(window.location.search).has('oidc');
 
 const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
   details,
   connected,
   reading = false,
+  oidcReturn,
+  onClearOidcReturn,
   onChanged,
 }) => {
-  const oidcReturn = useSyncExternalStore(subscribeNoop, hasOidcReturn, () => false);
-  const [toggled, setToggled] = useState<boolean | null>(null);
-  const open = toggled ?? oidcReturn;
+  const [open, setOpen] = useState(() => Boolean(oidcReturn));
+  const [seenOidcReturn, setSeenOidcReturn] = useState(oidcReturn);
+
+  if (oidcReturn !== seenOidcReturn) {
+    setSeenOidcReturn(oidcReturn);
+
+    if (oidcReturn) setOpen(true);
+  }
 
   return (
     <fieldset className="settings-section authentication-group" data-setting-id="account.security">
@@ -303,7 +312,7 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
       <p className="settings-section-description">
         Two-factor authentication, passkeys and single sign-on (Authentik, Google, GitHub and more).
       </p>
-      <Disclosure isExpanded={open} onExpandedChange={setToggled}>
+      <Disclosure isExpanded={open} onExpandedChange={setOpen}>
         <Button slot="trigger" className="button button-quiet" isDisabled={reading || !details}>
           <ChevronRight size={16} aria-hidden="true" data-open={open || undefined} />
           {open ? 'Hide sign-in methods' : 'Manage 2FA, passkeys and SSO'}
@@ -317,8 +326,18 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
                 connected={connected}
                 onChanged={onChanged}
               />
-              <PasskeysCard connected={connected} onChanged={onChanged} />
-              <OidcSettingsCard oidc={details.oidc} connected={connected} onChanged={onChanged} />
+              <PasskeysCard
+                available={details.passkeysAvailable}
+                connected={connected}
+                onChanged={onChanged}
+              />
+              <OidcSettingsCard
+                oidc={details.oidc}
+                oidcReturn={oidcReturn}
+                onClearOidcReturn={onClearOidcReturn}
+                connected={connected}
+                onChanged={onChanged}
+              />
             </Suspense>
           )}
         </DisclosurePanel>
@@ -365,7 +384,12 @@ const ReadingSections: FC = () => {
 
 type LoadedSectionsProps = Pick<
   AuthenticationSettingsProps,
-  'onSetPassword' | 'onChangePassword' | 'onRevokeLocalTrust'
+  | 'disallow'
+  | 'oidcReturn'
+  | 'onClearOidcReturn'
+  | 'onSetPassword'
+  | 'onChangePassword'
+  | 'onRevokeLocalTrust'
 > &
   Pick<
     ReturnType<typeof useAuthenticationActions>,
@@ -381,6 +405,9 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
   perform,
   refreshSilently,
   connected,
+  disallow,
+  oidcReturn,
+  onClearOidcReturn,
   onSetPassword,
   onChangePassword,
   onRevokeLocalTrust,
@@ -397,6 +424,7 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
               : 'password:unavailable'
           }
           metadata={details}
+          disallow={disallow}
           disabled={pending || !onSetPassword || !canSetOwnerPassword(details)}
           pending={operation === 'password'}
           connected={Boolean(onSetPassword)}
@@ -407,6 +435,7 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
       )}
       {details?.passwordConfigured === true && (
         <PasswordChange
+          disallow={disallow}
           disabled={pending || !onChangePassword || !canChangeOwnerPassword(details)}
           pending={operation === 'change-password'}
           connected={Boolean(onChangePassword)}
@@ -429,7 +458,13 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
           }
         />
       )}
-      <SecurityDisclosure details={details} connected={connected} onChanged={refreshSilently} />
+      <SecurityDisclosure
+        details={details}
+        connected={connected}
+        oidcReturn={oidcReturn}
+        onClearOidcReturn={onClearOidcReturn}
+        onChanged={refreshSilently}
+      />
     </>
   );
 };

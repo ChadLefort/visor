@@ -10,7 +10,6 @@ import Testing
   .rex(session: "session:01a1", block: "block:01a2"), .jira(nil), .jira("TEST-428"), .github,
   .pull(repository: "aperture/test-chambers", number: 12), .run(repository: "aperture/test-chambers", id: 99),
   .editor(folder: "/work/R&D chambers", file: "src/a b.ts"),
-  .auth(claim: "claim-token-123"),
 ])
 func aLinkReadsBackAsItself(_ link: DeepLink) {
   #expect(DeepLink(link.url) == link)
@@ -21,7 +20,9 @@ func aLinkReadsBackAsItself(_ link: DeepLink) {
   #expect(
     DeepLink(try #require(URL(string: "visor://github/aperture/test-chambers/runs/7")))
       == .run(repository: "aperture/test-chambers", id: 7))
-  #expect(DeepLink(try #require(URL(string: "visor://auth?claim=one-time-claim"))) == .auth(claim: "one-time-claim"))
+  // Auth callbacks are handled only inside ASWebAuthenticationSession, never as external deep links.
+  #expect(DeepLink(try #require(URL(string: "visor://auth?claim=one-time-claim"))) == nil)
+  #expect(DeepLink(try #require(URL(string: "visor://auth?error=unauthorized"))) == nil)
   #expect(DeepLink(try #require(URL(string: "visor://auth"))) == nil)
   #expect(DeepLink(try #require(URL(string: "visor://auth?claim="))) == nil)
   #expect(DeepLink(try #require(URL(string: "visor://nowhere"))) == nil)

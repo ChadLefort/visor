@@ -56,7 +56,13 @@ it('guides through password confirmation, safe QR display, TOTP verification, an
   expect(qr.src).toStartWith('data:image/svg+xml;charset=utf-8,');
   expect(screen.getByLabelText<HTMLInputElement>('Setup key').value).toBe('JBSWY3DPEHPK3PXP');
 
-  await user.type(screen.getByLabelText('Confirmation code'), '123456');
+  const codeInput = screen.getByLabelText<HTMLInputElement>('Confirmation code');
+
+  expect(codeInput.autocomplete).toBe('one-time-code');
+  expect(codeInput.hasAttribute('data-1p-ignore')).toBe(false);
+  expect(codeInput.hasAttribute('data-bwignore')).toBe(false);
+
+  await user.type(codeInput, '123456');
   await user.click(screen.getByRole('button', { name: 'Verify and enable' }));
 
   expect(await screen.findByText('CODE-1111')).toBeTruthy();

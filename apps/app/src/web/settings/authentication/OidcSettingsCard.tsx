@@ -1,6 +1,11 @@
+import { useForm, useSelector } from '@tanstack/react-form';
+import { useMutation } from '@tanstack/react-query';
 import {
   EMPTY_OIDC_STATUS,
+  isMicrosoftMultiTenantIssuer,
+  MICROSOFT_TENANT_ISSUER_ERROR,
   OIDC_PRESETS,
+  OidcConfigInputSchema,
   oidcPreset,
   type OidcPresetId,
   type OidcStatus,
@@ -9,6 +14,7 @@ import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { draftForm, onDraftSubmit } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { Check, ChevronDown, ExternalLink, Link2Off, Trash2 } from 'lucide-react';
 import {
@@ -22,6 +28,7 @@ import {
 } from 'react';
 import {
   Checkbox,
+  FieldError,
   Form,
   Label,
   ListBox,
@@ -41,6 +48,8 @@ import {
   unlinkOidc,
 } from '@/web/auth/auth-client';
 import { CopyCode } from '@/web/shared/CopyCode';
+
+import type { OidcReturnState } from '../routes';
 import '../assets/checkbox.css';
 
 const OidcPresetIcon = lazy(() =>
@@ -49,6 +58,8 @@ const OidcPresetIcon = lazy(() =>
 
 type OidcSettingsCardProps = {
   oidc?: OidcStatus;
+  oidcReturn?: OidcReturnState;
+  onClearOidcReturn?: () => void;
   connected?: boolean;
   onChanged?: () => Promise<unknown> | void;
 };
@@ -66,8 +77,6 @@ type OidcDraft = {
 
 type OidcNotice = { error: boolean; text: string };
 
-type OidcBusy = 'save' | 'link' | 'unlink' | 'delete' | null;
-
 const draftFromStatus = (status: OidcStatus): OidcDraft => ({
   preset: status.preset,
   displayName: status.displayName,
@@ -79,17 +88,26 @@ const draftFromStatus = (status: OidcStatus): OidcDraft => ({
   enabled: status.enabled,
 });
 
+const statusKey = (status: OidcStatus) =>
+  [
+    status.configured,
+    status.enabled,
+    status.linked,
+    status.preset,
+    status.displayName,
+    status.issuerUrl,
+    status.clientId,
+    status.hasClientSecret,
+    status.scopes.join(' '),
+  ].join('|');
+
 const parseScopes = (value: string) =>
   value
     .split(/[\s,]+/)
     .map((scope) => scope.trim())
     .filter(Boolean);
 
-const readReturnNotice = (): OidcNotice | null => {
-  if (typeof window === 'undefined') return null;
-
-  const state = new URLSearchParams(window.location.search).get('oidc');
-
+const noticeForOidcReturn = (state: OidcReturnState | undefined): OidcNotice | null => {
   if (state === 'linked') return { error: false, text: 'Single sign-on account linked.' };
 
   if (state === 'error') {
@@ -100,17 +118,6 @@ const readReturnNotice = (): OidcNotice | null => {
   }
 
   return null;
-};
-
-const clearOidcQueryParam = () => {
-  if (typeof window === 'undefined') return;
-
-  const url = new URL(window.location.href);
-
-  if (!url.searchParams.has('oidc')) return;
-
-  url.searchParams.delete('oidc');
-  window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
 };
 
 const subscribeNoop = () => () => {};
@@ -129,7 +136,7 @@ const nextDraftForPreset = (current: OidcDraft, nextId: OidcPresetId): OidcDraft
   const keepIssuer =
     Boolean(current.issuerUrl) &&
     current.issuerUrl !== previous.defaultIssuerUrl &&
-    !next.defaultIssuerUrl;
+    next.defaultIssuerUrl === undefined;
 
   return {
     ...current,
@@ -150,6 +157,12 @@ const toConfigPayload = (draft: OidcDraft, linked: boolean) => ({
   scopes: parseScopes(draft.scopes),
   enabled: linked ? draft.enabled : false,
 });
+
+const checkOidcDraft = (draft: OidcDraft, linked: boolean) => {
+  const parsed = OidcConfigInputSchema.safeParse(toConfigPayload(draft, linked));
+
+  return parsed.success ? undefined : (parsed.error.issues[0]?.message ?? 'Check provider fields.');
+};
 
 type PresetPickerProps = {
   preset: OidcPresetId;
@@ -212,227 +225,250 @@ const PresetPicker: FC<PresetPickerProps> = ({ preset, disabled, onSelect }) => 
   );
 };
 
-const useOidcActions = (
+const useOidcMutations = (
   status: OidcStatus,
-  draft: OidcDraft,
-  connected: boolean,
   onStatus: (next: OidcStatus, text: string) => void,
   onNotice: (notice: OidcNotice | null) => void,
   onChanged?: () => Promise<unknown> | void,
 ) => {
-  const [busy, setBusy] = useState<OidcBusy>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
-  const [removeError, setRemoveError] = useState<unknown>(null);
 
-  const canSave =
-    connected &&
-    busy === null &&
-    Boolean(draft.displayName.trim()) &&
-    Boolean(draft.issuerUrl.trim()) &&
-    Boolean(draft.clientId.trim());
-
-  const save = async () => {
-    if (!canSave) return;
-
-    setBusy('save');
-    onNotice(null);
-
-    try {
-      const saved = await saveOidcConfig(toConfigPayload(draft, status.linked));
-
+  const save = useMutation({
+    mutationFn: (draft: OidcDraft) => saveOidcConfig(toConfigPayload(draft, status.linked)),
+    onMutate: () => onNotice(null),
+    onSuccess: async (saved) => {
       onStatus(saved, 'Single sign-on settings saved.');
       await onChanged?.();
-    } catch (cause) {
-      onNotice({ error: true, text: errorText(cause) });
-    }
+    },
+    onError: (cause) => onNotice({ error: true, text: errorText(cause) }),
+  });
 
-    setBusy(null);
-  };
-
-  const linkAccount = async () => {
-    if (!connected || busy !== null || !status.configured) return;
-
-    setBusy('link');
-    onNotice(null);
-
-    try {
+  const link = useMutation({
+    mutationFn: async () => {
       const { url } = await startOidcLink();
 
       window.location.assign(url);
-    } catch (cause) {
-      onNotice({ error: true, text: errorText(cause) });
-      setBusy(null);
-    }
-  };
+    },
+    onMutate: () => onNotice(null),
+    onError: (cause) => onNotice({ error: true, text: errorText(cause) }),
+  });
 
-  const unlinkAccount = async () => {
-    if (!connected || busy !== null || !status.linked) return;
-
-    setBusy('unlink');
-    onNotice(null);
-
-    try {
-      onStatus(await unlinkOidc(), 'Single sign-on account unlinked.');
+  const unlink = useMutation({
+    mutationFn: unlinkOidc,
+    onMutate: () => onNotice(null),
+    onSuccess: async (next) => {
+      onStatus(next, 'Single sign-on account unlinked.');
       await onChanged?.();
-    } catch (cause) {
-      onNotice({ error: true, text: errorText(cause) });
-    }
+    },
+    onError: (cause) => onNotice({ error: true, text: errorText(cause) }),
+  });
 
-    setBusy(null);
-  };
-
-  const removeProvider = async () => {
-    if (!connected || busy !== null) return;
-
-    setBusy('delete');
-    setRemoveError(null);
-
-    try {
-      onStatus(await deleteOidcConfig(), 'Single sign-on provider removed.');
+  const remove = useMutation({
+    mutationFn: deleteOidcConfig,
+    onSuccess: async (next) => {
+      onStatus(next, 'Single sign-on provider removed.');
       setRemoveOpen(false);
       await onChanged?.();
-    } catch (cause) {
-      setRemoveError(cause);
-    }
+    },
+  });
 
-    setBusy(null);
-  };
+  const busy = save.isPending || link.isPending || unlink.isPending || remove.isPending;
 
-  return {
-    busy,
-    canSave,
-    removeOpen,
-    setRemoveOpen,
-    removeError,
-    setRemoveError,
-    save,
-    linkAccount,
-    unlinkAccount,
-    removeProvider,
-  };
+  return { save, link, unlink, remove, busy, removeOpen, setRemoveOpen };
 };
 
-type OidcFieldsProps = {
-  status: OidcStatus;
-  draft: OidcDraft;
+const useOidcForm = (
+  status: OidcStatus,
+  disabled: boolean,
+  onSave: (draft: OidcDraft) => Promise<unknown>,
+) =>
+  useForm({
+    ...draftForm(draftFromStatus(status), (draft) => checkOidcDraft(draft, status.linked)),
+    onSubmit: async ({ value }) => {
+      if (disabled) return;
+
+      await onSave(value);
+    },
+  });
+
+type OidcFormApi = ReturnType<typeof useOidcForm>;
+
+type OidcProviderFieldsProps = {
+  form: OidcFormApi;
   disabled: boolean;
-  onChange: (updater: (current: OidcDraft) => OidcDraft) => void;
 };
 
-const OidcProviderFields: FC<OidcFieldsProps> = ({ draft, disabled, onChange }) => {
-  const currentPreset = oidcPreset(draft.preset);
+const OidcProviderFields: FC<OidcProviderFieldsProps> = ({ form, disabled }) => {
+  const preset = useSelector(form.store, (state) => state.values.preset);
+  const currentPreset = oidcPreset(preset);
   const redirectUri = useRedirectUri();
+
+  const selectPreset = (nextId: OidcPresetId) => {
+    const updated = nextDraftForPreset(form.state.values, nextId);
+
+    form.setFieldValue('preset', updated.preset);
+    form.setFieldValue('displayName', updated.displayName);
+    form.setFieldValue('issuerUrl', updated.issuerUrl);
+    form.setFieldValue('scopes', updated.scopes);
+  };
 
   return (
     <>
-      <PresetPicker
-        preset={draft.preset}
-        disabled={disabled}
-        onSelect={(next) => onChange((current) => nextDraftForPreset(current, next))}
-      />
+      <PresetPicker preset={preset} disabled={disabled} onSelect={selectPreset} />
       <CopyCode
         label="Redirect URI"
         code={redirectUri}
         description="Register this callback URL with your identity provider."
       />
-      <TextField
-        className="field"
-        value={draft.displayName}
-        onChange={(displayName) => onChange((current) => ({ ...current, displayName }))}
-        maxLength={64}
-        isRequired
-        isDisabled={disabled}
-        data-setting-field
-      >
-        <Label>Display name</Label>
-        <Input noPasswordManager />
-      </TextField>
-      <TextField
-        className="field"
-        value={draft.issuerUrl}
-        onChange={(issuerUrl) => onChange((current) => ({ ...current, issuerUrl }))}
-        maxLength={512}
-        isRequired
-        isDisabled={disabled}
-        data-setting-field
-      >
-        <Label>Issuer URL</Label>
-        <Input noPasswordManager placeholder={currentPreset.issuerPlaceholder} />
-        <Text slot="description">{currentPreset.issuerHint}</Text>
-      </TextField>
+      <form.Field name="displayName">
+        {(field) => (
+          <TextField
+            className="field"
+            value={field.state.value}
+            onChange={field.handleChange}
+            maxLength={64}
+            isRequired
+            isDisabled={disabled}
+            data-setting-field
+          >
+            <Label>Display name</Label>
+            <Input noPasswordManager />
+          </TextField>
+        )}
+      </form.Field>
+      <form.Field name="issuerUrl">
+        {(field) => {
+          const invalidMicrosoft = isMicrosoftMultiTenantIssuer(field.state.value);
+
+          return (
+            <TextField
+              className="field"
+              value={field.state.value}
+              onChange={field.handleChange}
+              maxLength={512}
+              isRequired
+              isDisabled={disabled}
+              isInvalid={invalidMicrosoft}
+              data-setting-field
+            >
+              <Label>Issuer URL</Label>
+              <Input noPasswordManager placeholder={currentPreset.issuerPlaceholder} />
+              <Text slot="description">{currentPreset.issuerHint}</Text>
+              <FieldError>
+                {invalidMicrosoft ? MICROSOFT_TENANT_ISSUER_ERROR : undefined}
+              </FieldError>
+            </TextField>
+          );
+        }}
+      </form.Field>
     </>
   );
 };
 
-const OidcCredentialFields: FC<OidcFieldsProps> = ({ status, draft, disabled, onChange }) => (
+type OidcCredentialFieldsProps = {
+  status: OidcStatus;
+  form: OidcFormApi;
+  disabled: boolean;
+};
+
+const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, disabled }) => {
+  const clearClientSecret = useSelector(form.store, (state) => state.values.clearClientSecret);
+
+  return (
+    <>
+      <form.Field name="clientSecret">
+        {(field) => (
+          <PasswordField
+            label="Client secret (optional)"
+            description={
+              status.hasClientSecret
+                ? 'Saved. Leave blank to keep the current secret, or enter a new one.'
+                : 'Optional for public PKCE clients.'
+            }
+            autoComplete="off"
+            maxLength={512}
+            value={field.state.value}
+            onChange={(value) => {
+              field.handleChange(value);
+              form.setFieldValue('clearClientSecret', false);
+            }}
+            isDisabled={disabled || clearClientSecret}
+            data-setting-field
+          />
+        )}
+      </form.Field>
+      {status.hasClientSecret && (
+        <form.Field name="clearClientSecret">
+          {(field) => (
+            <Checkbox
+              className="settings-checkbox"
+              isSelected={field.state.value}
+              onChange={(checked) => {
+                field.handleChange(checked);
+
+                if (checked) form.setFieldValue('clientSecret', '');
+              }}
+              isDisabled={disabled}
+            >
+              <span className="settings-check-indicator" aria-hidden="true">
+                <Check size={14} aria-hidden="true" />
+              </span>
+              Remove saved client secret
+            </Checkbox>
+          )}
+        </form.Field>
+      )}
+    </>
+  );
+};
+
+const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({ status, form, disabled }) => (
   <>
-    <TextField
-      className="field field-mono"
-      value={draft.clientId}
-      onChange={(clientId) => onChange((current) => ({ ...current, clientId }))}
-      maxLength={256}
-      isRequired
-      isDisabled={disabled}
-      data-setting-field
-    >
-      <Label>Client ID</Label>
-      <Input noPasswordManager />
-    </TextField>
-    <PasswordField
-      label="Client secret (optional)"
-      description={
-        status.hasClientSecret
-          ? 'Saved. Leave blank to keep the current secret, or enter a new one.'
-          : 'Optional for public PKCE clients.'
-      }
-      autoComplete="off"
-      maxLength={512}
-      value={draft.clientSecret}
-      onChange={(clientSecret) =>
-        onChange((current) => ({ ...current, clientSecret, clearClientSecret: false }))
-      }
-      isDisabled={disabled || draft.clearClientSecret}
-      data-setting-field
-    />
-    {status.hasClientSecret && (
-      <Checkbox
-        className="settings-checkbox"
-        isSelected={draft.clearClientSecret}
-        onChange={(clearClientSecret) =>
-          onChange((current) => ({
-            ...current,
-            clearClientSecret,
-            clientSecret: clearClientSecret ? '' : current.clientSecret,
-          }))
-        }
-        isDisabled={disabled}
-      >
-        <span className="settings-check-indicator" aria-hidden="true">
-          <Check size={14} aria-hidden="true" />
-        </span>
-        Remove saved client secret
-      </Checkbox>
-    )}
-    <TextField
-      className="field field-mono"
-      value={draft.scopes}
-      onChange={(scopes) => onChange((current) => ({ ...current, scopes }))}
-      isDisabled={disabled}
-      data-setting-field
-    >
-      <Label>Scopes</Label>
-      <Input noPasswordManager />
-      <Text slot="description">Space-separated scopes requested during sign-in.</Text>
-    </TextField>
-    <Switch
-      className="switch"
-      isSelected={status.linked && draft.enabled}
-      isDisabled={disabled || !status.linked}
-      onChange={(enabled) => onChange((current) => ({ ...current, enabled }))}
-    >
-      <span>Show on sign-in screen</span>
-      <span className="switch-track" aria-hidden="true" />
-    </Switch>
+    <form.Field name="clientId">
+      {(field) => (
+        <TextField
+          className="field field-mono"
+          value={field.state.value}
+          onChange={field.handleChange}
+          maxLength={256}
+          isRequired
+          isDisabled={disabled}
+          data-setting-field
+        >
+          <Label>Client ID</Label>
+          <Input noPasswordManager />
+        </TextField>
+      )}
+    </form.Field>
+    <OidcSecretFields status={status} form={form} disabled={disabled} />
+    <form.Field name="scopes">
+      {(field) => (
+        <TextField
+          className="field field-mono"
+          value={field.state.value}
+          onChange={field.handleChange}
+          isDisabled={disabled}
+          data-setting-field
+        >
+          <Label>Scopes</Label>
+          <Input noPasswordManager />
+          <Text slot="description">Space-separated scopes requested during sign-in.</Text>
+        </TextField>
+      )}
+    </form.Field>
+    <form.Field name="enabled">
+      {(field) => (
+        <Switch
+          className="switch"
+          isSelected={status.linked && field.state.value}
+          isDisabled={disabled || !status.linked}
+          onChange={field.handleChange}
+        >
+          <span>Show on sign-in screen</span>
+          <span className="switch-track" aria-hidden="true" />
+        </Switch>
+      )}
+    </form.Field>
     {!status.linked && (
       <p className="settings-section-description">
         Save your provider settings and link your account to enable single sign-on.
@@ -443,7 +479,9 @@ const OidcCredentialFields: FC<OidcFieldsProps> = ({ status, draft, disabled, on
 
 type OidcActionsRowProps = {
   status: OidcStatus;
-  busy: OidcBusy;
+  saving: boolean;
+  linking: boolean;
+  unlinking: boolean;
   canSave: boolean;
   disabled: boolean;
   onLink: () => void;
@@ -453,7 +491,9 @@ type OidcActionsRowProps = {
 
 const OidcActionsRow: FC<OidcActionsRowProps> = ({
   status,
-  busy,
+  saving,
+  linking,
+  unlinking,
   canSave,
   disabled,
   onLink,
@@ -462,18 +502,18 @@ const OidcActionsRow: FC<OidcActionsRowProps> = ({
 }) => (
   <div className="settings-actions">
     <Button className="button button-primary" type="submit" isDisabled={!canSave}>
-      {busy === 'save' ? 'Saving...' : 'Save settings'}
+      {saving ? 'Saving...' : 'Save settings'}
     </Button>
     {status.configured && !status.linked && (
       <Button className="button" isDisabled={disabled} onPress={onLink}>
         <ExternalLink size={15} aria-hidden="true" />
-        {busy === 'link' ? 'Redirecting...' : 'Connect & link account'}
+        {linking ? 'Redirecting...' : 'Connect & link account'}
       </Button>
     )}
     {status.linked && (
       <Button className="button" isDisabled={disabled} onPress={onUnlink}>
         <Link2Off size={15} aria-hidden="true" />
-        {busy === 'unlink' ? 'Unlinking...' : 'Unlink account'}
+        {unlinking ? 'Unlinking...' : 'Unlink account'}
       </Button>
     )}
     {status.configured && (
@@ -522,72 +562,62 @@ const OidcCardHeader: FC<OidcCardHeaderProps> = ({ status, notice }) => {
   );
 };
 
-export const OidcSettingsCard: FC<OidcSettingsCardProps> = ({
-  oidc,
-  connected = true,
+type OidcConfigFormProps = {
+  status: OidcStatus;
+  notice: OidcNotice | null;
+  connected: boolean;
+  onStatus: (next: OidcStatus, text: string) => void;
+  onNotice: (notice: OidcNotice | null) => void;
+  onChanged?: () => Promise<unknown> | void;
+};
+
+const OidcConfigForm: FC<OidcConfigFormProps> = ({
+  status,
+  notice,
+  connected,
+  onStatus,
+  onNotice,
   onChanged,
 }) => {
-  const initial = oidc ?? EMPTY_OIDC_STATUS;
-  const [status, setStatus] = useState<OidcStatus>(initial);
-  const [draft, setDraft] = useState<OidcDraft>(() => draftFromStatus(initial));
-  const [notice, setNotice] = useState<OidcNotice | null>(readReturnNotice);
-
-  useEffect(() => {
-    clearOidcQueryParam();
-  }, []);
-
-  const applyStatus = (next: OidcStatus, text: string) => {
-    setStatus(next);
-    setDraft(draftFromStatus(next));
-    setNotice({ error: false, text });
-  };
-
-  const actions = useOidcActions(status, draft, connected, applyStatus, setNotice, onChanged);
-  const disabled = !connected || actions.busy !== null;
+  const mutations = useOidcMutations(status, onStatus, onNotice, onChanged);
+  const disabled = !connected || mutations.busy;
+  const form = useOidcForm(status, disabled, (draft) => mutations.save.mutateAsync(draft));
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
   return (
-    <Form
-      method="post"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void actions.save();
-      }}
-    >
+    <Form method="post" onSubmit={onDraftSubmit(form)}>
       <fieldset className="settings-section authentication-group" data-setting-id="account.oidc">
         <OidcCardHeader status={status} notice={notice} />
-        <OidcProviderFields status={status} draft={draft} disabled={disabled} onChange={setDraft} />
-        <OidcCredentialFields
-          status={status}
-          draft={draft}
-          disabled={disabled}
-          onChange={setDraft}
-        />
+        <OidcProviderFields form={form} disabled={disabled} />
+        <OidcCredentialFields status={status} form={form} disabled={disabled} />
         <OidcActionsRow
           status={status}
-          busy={actions.busy}
-          canSave={actions.canSave}
+          saving={mutations.save.isPending}
+          linking={mutations.link.isPending}
+          unlinking={mutations.unlink.isPending}
+          canSave={!disabled && canSubmit}
           disabled={disabled}
-          onLink={() => void actions.linkAccount()}
-          onUnlink={() => void actions.unlinkAccount()}
+          onLink={() => mutations.link.mutate()}
+          onUnlink={() => mutations.unlink.mutate()}
           onRequestRemove={() => {
-            actions.setRemoveError(null);
-            actions.setRemoveOpen(true);
+            mutations.remove.reset();
+            mutations.setRemoveOpen(true);
           }}
         />
       </fieldset>
       <ConfirmDialog
-        isOpen={actions.removeOpen}
+        isOpen={mutations.removeOpen}
         onOpenChange={(open) => {
-          actions.setRemoveOpen(open);
+          mutations.setRemoveOpen(open);
 
-          if (!open) actions.setRemoveError(null);
+          if (!open) mutations.remove.reset();
         }}
         title="Remove single sign-on provider"
         confirmLabel="Remove provider"
         pendingLabel="Removing..."
-        pending={actions.busy === 'delete'}
-        error={actions.removeError}
-        onConfirm={() => void actions.removeProvider()}
+        pending={mutations.remove.isPending}
+        error={mutations.remove.error}
+        onConfirm={() => mutations.remove.mutate()}
       >
         <p>
           Remove <strong>{status.displayName}</strong>? You will still be able to sign in with your
@@ -595,5 +625,47 @@ export const OidcSettingsCard: FC<OidcSettingsCardProps> = ({
         </p>
       </ConfirmDialog>
     </Form>
+  );
+};
+
+export const OidcSettingsCard: FC<OidcSettingsCardProps> = ({
+  oidc,
+  oidcReturn,
+  onClearOidcReturn,
+  connected = true,
+  onChanged,
+}) => {
+  const [override, setOverride] = useState<{ source?: OidcStatus; value: OidcStatus } | null>(null);
+  const [notice, setNotice] = useState<OidcNotice | null>(() => noticeForOidcReturn(oidcReturn));
+  const [seenReturn, setSeenReturn] = useState(oidcReturn);
+
+  if (oidcReturn !== seenReturn) {
+    setSeenReturn(oidcReturn);
+
+    const nextNotice = noticeForOidcReturn(oidcReturn);
+
+    if (nextNotice) setNotice(nextNotice);
+  }
+
+  useEffect(() => {
+    if (oidcReturn) onClearOidcReturn?.();
+  }, [oidcReturn, onClearOidcReturn]);
+
+  const status =
+    override && override.source === oidc ? override.value : (oidc ?? EMPTY_OIDC_STATUS);
+
+  return (
+    <OidcConfigForm
+      key={statusKey(status)}
+      status={status}
+      notice={notice}
+      connected={connected}
+      onStatus={(next, text) => {
+        setOverride({ source: oidc, value: next });
+        setNotice({ error: false, text });
+      }}
+      onNotice={setNotice}
+      onChanged={onChanged}
+    />
   );
 };

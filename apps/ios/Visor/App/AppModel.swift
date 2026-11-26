@@ -471,26 +471,10 @@ extension AppModel {
     signedOutReason = nil
   }
 
-  func signInWithOidc(server: Server, claim: String) async throws {
-    let cookie = try await SavedSession.signInWithOidc(server: server, claim: claim)
+  func signInWithOidc(server: Server, claim: String, codeVerifier: String) async throws {
+    let cookie = try await SavedSession.signInWithOidc(server: server, claim: claim, codeVerifier: codeVerifier)
 
     completeSignIn(server: server, cookie: cookie)
-  }
-
-  func rememberOidcServer(_ server: Server) {
-    signInServer = server
-  }
-
-  func redeemMobileAuth(claim: String) {
-    guard let target = signInServer ?? pairing ?? server else { return }
-
-    Task {
-      do {
-        try await signInWithOidc(server: target, claim: claim)
-      } catch {
-        signedOutReason = error.localizedDescription
-      }
-    }
   }
 
   private func completeSignIn(server: Server, cookie: SessionCookie?) {

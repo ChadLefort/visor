@@ -1,12 +1,14 @@
 import { afterEach, expect, it } from 'bun:test';
 import { createHash, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
 
+import { isPasskeyOriginSupported } from '@visor/shared/auth';
 import { eq } from 'drizzle-orm';
 
-import { session } from '@/server/database/schema';
+import { passkey, session } from '@/server/database/schema';
 
 import { createLocalFixture } from './local.fixture';
 import { createAuthRoutes } from './route';
+import { totpCode } from './totp.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -120,11 +122,11 @@ const createSoftwareAuthenticator = (origin: string, rpId: string) => {
         clientExtensionResults: {},
       };
     },
-    authenticate: (challenge: string) => {
+    authenticate: (challenge: string, { userVerified = true }: { userVerified?: boolean } = {}) => {
       signCount += 1;
 
       const rpIdHash = sha256(rpId);
-      const flags = Buffer.from([0x05]); // UP | UV
+      const flags = Buffer.from([userVerified ? 0x05 : 0x01]); // UP|UV vs UP only
       const counter = Buffer.alloc(4);
 
       counter.writeUInt32BE(signCount, 0);
@@ -171,17 +173,24 @@ const combineCookies = (base: string, response: Response) => {
   }
 
   for (const raw of response.headers.getSetCookie()) {
-    const pair = raw.split(';')[0] ?? '';
+    const [pair = '', ...attrs] = raw.split(';');
     const index = pair.indexOf('=');
 
-    if (index > 0) cookies.set(pair.slice(0, index).trim(), pair.slice(index + 1).trim());
+    if (index <= 0) continue;
+
+    const name = pair.slice(0, index).trim();
+    const value = pair.slice(index + 1).trim();
+
+    if (attrs.some((attr) => /^max-age=0$/i.test(attr.trim())) || value === '')
+      cookies.delete(name);
+    else cookies.set(name, value);
   }
 
   return [...cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
 };
 
-const setupPasskeyFixture = async () => {
-  const f = await createLocalFixture();
+const setupPasskeyFixture = async (origin = 'http://localhost:4310') => {
+  const f = await createLocalFixture({ origin });
 
   cleanups.push(f.close);
 
@@ -208,11 +217,13 @@ const setupPasskeyFixture = async () => {
   return { ...f, send };
 };
 
-it('registers, lists, renames, authenticates (rememberMe true & false), and deletes passkeys', async () => {
+it('registers, lists, renames, authenticates (rememberMe true & false), and revokes passkey sessions on delete', async () => {
   const f = await setupPasskeyFixture();
   const local = await f.login();
   const ownerCookie = local.headers.get('cookie') ?? '';
   const authenticator = createSoftwareAuthenticator(f.origin, new URL(f.origin).hostname);
+
+  expect((await f.auth.metadata(local.headers)).passkeysAvailable).toBe(true);
 
   // Unauthenticated list is rejected
   expect((await f.send('/api/auth/passkey/list', { method: 'GET' })).status).toBe(401);
@@ -223,7 +234,7 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and dele
   expect(emptyList.status).toBe(200);
   expect(await emptyList.json()).toEqual({ passkeys: [] });
 
-  // Registration options include Visor RP info and challenge cookie
+  // Registration options include Visor RP info, userVerification: required, and challenge cookie
   const regOptionsRes = await f.send('/api/auth/passkey/register/options', {
     cookie: ownerCookie,
     body: { name: 'MacBook Touch ID' },
@@ -234,9 +245,11 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and dele
   const regOptions = (await regOptionsRes.json()) as {
     challenge: string;
     rp: { id: string; name: string };
+    authenticatorSelection?: { userVerification?: string };
   };
 
-  expect(regOptions.rp).toEqual({ id: '127.0.0.1', name: 'Visor' });
+  expect(regOptions.rp).toEqual({ id: 'localhost', name: 'Visor' });
+  expect(regOptions.authenticatorSelection?.userVerification).toBe('required');
   expect(regOptionsRes.headers.getSetCookie().some((c) => c.includes('passkey_challenge='))).toBe(
     true,
   );
@@ -290,11 +303,16 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and dele
 
   expect(authOpts1.status).toBe(200);
 
-  const { challenge: challenge1 } = (await authOpts1.json()) as { challenge: string };
+  const authOpts1Body = (await authOpts1.json()) as {
+    challenge: string;
+    userVerification?: string;
+  };
+
+  expect(authOpts1Body.userVerification).toBe('required');
 
   const authVerify1 = await f.send('/api/auth/passkey/authenticate/verify', {
     cookie: combineCookies('', authOpts1),
-    body: { response: authenticator.authenticate(challenge1) },
+    body: { response: authenticator.authenticate(authOpts1Body.challenge) },
   });
 
   expect(authVerify1.status).toBe(200);
@@ -310,11 +328,12 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and dele
 
   expect(longCookie).toContain('Max-Age=2592000');
 
-  const longSession = await f.auth.session(new Headers({ cookie: longCookie!.split(';')[0]! }));
+  const longHeaders = new Headers({ cookie: longCookie!.split(';')[0]! });
+  const longSession = await f.auth.session(longHeaders);
 
   expect(longSession?.authSource).toBe('passkey');
 
-  // Authenticate with rememberMe: false -> 24h session with no Max-Age
+  // Authenticate with rememberMe: false -> 24h session with no Max-Age and signed dont_remember cookie
   const authOpts2 = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
   const { challenge: challenge2 } = (await authOpts2.json()) as { challenge: string };
 
@@ -325,15 +344,16 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and dele
 
   expect(authVerify2.status).toBe(200);
 
-  const shortCookie = authVerify2.headers
-    .getSetCookie()
-    .find((value) => value.includes('session_token='));
+  const shortSetCookies = authVerify2.headers.getSetCookie();
+  const shortSessionCookies = shortSetCookies.filter((value) => value.includes('session_token='));
 
-  expect(shortCookie).toBeDefined();
-  expect(shortCookie).not.toMatch(/max-age=/i);
-  expect(shortCookie).not.toMatch(/expires=/i);
+  expect(shortSessionCookies).toHaveLength(1);
+  expect(shortSessionCookies[0]).not.toMatch(/max-age=/i);
+  expect(shortSessionCookies[0]).not.toMatch(/expires=/i);
+  expect(shortSetCookies.some((value) => value.includes('dont_remember='))).toBe(true);
 
-  const shortSession = await f.auth.session(new Headers({ cookie: shortCookie!.split(';')[0]! }));
+  const shortHeaders = new Headers({ cookie: shortSessionCookies[0]!.split(';')[0]! });
+  const shortSession = await f.auth.session(shortHeaders);
 
   expect(shortSession?.authSource).toBe('passkey');
 
@@ -348,7 +368,21 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and dele
   expect(shortLifetimeMs).toBeGreaterThanOrEqual(86_400_000 - 2000);
   expect(shortLifetimeMs).toBeLessThanOrEqual(86_400_000 + 2000);
 
-  // Delete passkey and verify 404 on repeat
+  // Presence-only (UV=0) assertion is rejected because userVerification is required
+  const authOptsUv = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
+  const { challenge: challengeUv } = (await authOptsUv.json()) as { challenge: string };
+
+  const uvRejected = await f.send('/api/auth/passkey/authenticate/verify', {
+    cookie: combineCookies('', authOptsUv),
+    body: { response: authenticator.authenticate(challengeUv, { userVerified: false }) },
+  });
+
+  expect(uvRejected.status).toBeGreaterThanOrEqual(400);
+  expect(uvRejected.headers.getSetCookie().some((value) => value.includes('session_token='))).toBe(
+    false,
+  );
+
+  // Delete passkey revokes existing passkey sessions while preserving the current non-passkey session
   const delRes = await f.send(`/api/auth/passkey/${created.id}`, {
     method: 'DELETE',
     cookie: ownerCookie,
@@ -356,6 +390,9 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and dele
 
   expect(delRes.status).toBe(200);
   expect(await delRes.json()).toEqual({ deleted: true });
+  expect(await f.auth.session(longHeaders)).toBeNull();
+  expect(await f.auth.session(shortHeaders)).toBeNull();
+  expect((await f.auth.session(local.headers))?.authSource).toBe('trusted-local');
   expect(
     (await f.send(`/api/auth/passkey/${created.id}`, { method: 'DELETE', cookie: ownerCookie }))
       .status,
@@ -365,5 +402,158 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and dele
     password: false,
     passkey: false,
     oidc: null,
+  });
+});
+
+it('preserves rememberMe=false 24h session and session-only cookie across 2FA enable and disable rotations', async () => {
+  const f = await setupPasskeyFixture();
+  const password = 'fixture-passkey-2fa-password';
+  const local = await f.login();
+  const ownerCookie = local.headers.get('cookie') ?? '';
+  const authenticator = createSoftwareAuthenticator(f.origin, new URL(f.origin).hostname);
+
+  await f.auth.setPassword(local.headers, password);
+
+  const regOpts = await f.send('/api/auth/passkey/register/options', {
+    cookie: ownerCookie,
+    body: { name: 'Touch ID' },
+  });
+
+  const { challenge: regChallenge } = (await regOpts.json()) as { challenge: string };
+
+  expect(
+    (
+      await f.send('/api/auth/passkey/register/verify', {
+        cookie: combineCookies(ownerCookie, regOpts),
+        body: { name: 'Touch ID', response: authenticator.register(regChallenge) },
+      })
+    ).status,
+  ).toBe(200);
+
+  const authOpts = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
+  const { challenge } = (await authOpts.json()) as { challenge: string };
+
+  const loginRes = await f.send('/api/auth/passkey/authenticate/verify', {
+    cookie: combineCookies('', authOpts),
+    body: { response: authenticator.authenticate(challenge), rememberMe: false },
+  });
+
+  expect(loginRes.status).toBe(200);
+
+  let jar = combineCookies('', loginRes);
+
+  // Enable 2FA from the short passkey session -> rotated session must stay 24h & session-only
+  const setupRes = await f.send('/api/auth/two-factor/setup', { cookie: jar, body: { password } });
+  const { totpURI } = (await setupRes.json()) as { totpURI: string };
+
+  const enableRes = await f.send('/api/auth/two-factor/verify-totp', {
+    cookie: jar,
+    body: { code: await totpCode(totpURI) },
+  });
+
+  expect(enableRes.status).toBe(200);
+
+  const enabledCookie = enableRes.headers
+    .getSetCookie()
+    .find((value) => value.includes('session_token='));
+
+  expect(enabledCookie).toBeDefined();
+  expect(enabledCookie).not.toMatch(/max-age=/i);
+  expect(enabledCookie).not.toMatch(/expires=/i);
+
+  jar = combineCookies(jar, enableRes);
+
+  const enabledSession = await f.auth.session(new Headers({ cookie: jar }));
+
+  const enabledRow = f.store.db
+    .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })
+    .from(session)
+    .where(eq(session.id, enabledSession!.sessionId))
+    .get();
+
+  expect(enabledRow!.expiresAt.getTime() - enabledRow!.createdAt.getTime()).toBeLessThanOrEqual(
+    86_400_000 + 2000,
+  );
+
+  // Disable 2FA -> rotated session must STILL stay 24h & session-only
+  const disableRes = await f.send('/api/auth/two-factor/disable', {
+    cookie: jar,
+    body: { password },
+  });
+
+  expect(disableRes.status).toBe(200);
+
+  const disabledCookie = disableRes.headers
+    .getSetCookie()
+    .find((value) => value.includes('session_token='));
+
+  expect(disabledCookie).toBeDefined();
+  expect(disabledCookie).not.toMatch(/max-age=/i);
+  expect(disabledCookie).not.toMatch(/expires=/i);
+
+  jar = combineCookies(jar, disableRes);
+
+  const disabledSession = await f.auth.session(new Headers({ cookie: jar }));
+
+  const disabledRow = f.store.db
+    .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })
+    .from(session)
+    .where(eq(session.id, disabledSession!.sessionId))
+    .get();
+
+  expect(disabledRow!.expiresAt.getTime() - disabledRow!.createdAt.getTime()).toBeLessThanOrEqual(
+    86_400_000 + 2000,
+  );
+});
+
+it('reports passkeys unavailable and refuses registration/auth on IP literal origins', async () => {
+  expect(isPasskeyOriginSupported('http://127.0.0.1:4310')).toBe(false);
+  expect(isPasskeyOriginSupported('http://[::1]:4310')).toBe(false);
+  expect(isPasskeyOriginSupported('https://10.0.0.5:4310')).toBe(false);
+  expect(isPasskeyOriginSupported('http://localhost:4310')).toBe(true);
+  expect(isPasskeyOriginSupported('https://visor.example.com')).toBe(true);
+
+  const f = await setupPasskeyFixture('http://127.0.0.1:4310');
+  const local = await f.login();
+  const ownerCookie = local.headers.get('cookie') ?? '';
+
+  // Seed a passkey row directly to confirm /api/auth/methods still reports passkey: false on IP hosts
+  f.store.db
+    .insert(passkey)
+    .values({
+      id: 'pk-ip-test',
+      name: 'Existing Passkey',
+      publicKey: 'cHVibGlj',
+      userId: f.owner.id,
+      credentialID: 'cred-ip-test',
+      counter: 0,
+      deviceType: 'multiDevice',
+      backedUp: true,
+      createdAt: new Date(),
+    })
+    .run();
+
+  expect((await f.auth.metadata(local.headers)).passkeysAvailable).toBe(false);
+  expect(await (await f.send('/api/auth/methods', { method: 'GET' })).json()).toEqual({
+    password: false,
+    passkey: false,
+    oidc: null,
+  });
+
+  const regRes = await f.send('/api/auth/passkey/register/options', {
+    cookie: ownerCookie,
+    body: { name: 'Touch ID' },
+  });
+
+  expect(regRes.status).toBe(400);
+  expect(await regRes.json()).toMatchObject({
+    error: expect.stringContaining('localhost'),
+  });
+
+  const authRes = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
+
+  expect(authRes.status).toBe(400);
+  expect(await authRes.json()).toMatchObject({
+    error: expect.stringContaining('IP address'),
   });
 });

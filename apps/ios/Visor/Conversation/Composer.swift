@@ -69,6 +69,7 @@ struct Composer: View {
       }
     }
     .sheet(isPresented: $linking) { ChatLinkPicker().environment(model) }
+    .onDisappear { dictation.cancel() }
     .task(id: MentionSearch.query(in: text)) {
       if let query = MentionSearch.query(in: text) {
         await mentions.search(query, app: app, client: model.client, ticket: model.ticket)

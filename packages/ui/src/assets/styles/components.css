@@ -551,6 +551,12 @@ details[open] > .disclosure-summary::before {
   color: var(--text);
 }
 
+/* Collapsed React Aria disclosures leave layout instead of keeping content-visibility: hidden,
+   which still claims a flex or grid gap. */
+:is(.react-aria-DisclosurePanel, [style*='--disclosure-panel-height'])[hidden] {
+  display: none;
+}
+
 /* Toggle switch (React Aria Switch with a .switch-track child). */
 .switch {
   display: flex;

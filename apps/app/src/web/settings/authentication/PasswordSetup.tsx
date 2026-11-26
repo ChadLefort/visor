@@ -14,6 +14,7 @@ type PasswordSetupProps = {
   metadata: AuthenticationMetadata | null;
   /** While the sign-in details are read, when whether it can be set yet is a bone. */
   reading?: boolean;
+  disallow?: readonly string[];
   disabled: boolean;
   pending: boolean;
   connected: boolean;
@@ -41,6 +42,7 @@ type PasswordSetupForm = ReturnType<typeof usePasswordSetupForm>;
 export const PasswordSetup: FC<PasswordSetupProps> = ({
   metadata,
   reading = false,
+  disallow,
   disabled,
   pending,
   connected,
@@ -59,6 +61,7 @@ export const PasswordSetup: FC<PasswordSetupProps> = ({
           <NewPasswordFields
             metadata={metadata}
             reading={reading}
+            disallow={disallow}
             disabled={disabled}
             pending={pending}
             connected={connected}
@@ -77,6 +80,7 @@ type NewPasswordFieldsProps = Omit<PasswordSetupProps, 'onSetPassword'> & {
 const NewPasswordFields: FC<NewPasswordFieldsProps> = ({
   metadata,
   reading = false,
+  disallow,
   disabled,
   pending,
   connected,
@@ -104,6 +108,7 @@ const NewPasswordFields: FC<NewPasswordFieldsProps> = ({
             description="12 to 128 characters."
             autoComplete="new-password"
             showStrength
+            disallow={disallow}
             value={field.state.value}
             onChange={field.handleChange}
             isDisabled={disabled}

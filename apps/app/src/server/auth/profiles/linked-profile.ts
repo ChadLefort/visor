@@ -1,41 +1,10 @@
-import { randomBytes } from 'node:crypto';
-
 import { WorkflowControlError } from '@visor/shared/responses';
 
 import type { OwnedStore } from '@/server/database/owned-store';
 
-import { hashKey } from '../key-hash';
 import type { createOwnerPhoto } from '../owner-photo';
 import { readPasswordHash, storePasswordHash } from '../passwords/password-hash';
 import type { OwnerPrincipal } from '../principal';
-
-const CLAIM_MS = 60_000;
-
-/** One-time sign-ins another linked instance asks for, each good for a minute. */
-export const createLinkedClaims = (now: () => number = Date.now) => {
-  const open = new Map<string, number>();
-
-  const prune = () => {
-    for (const [claim, until] of open) if (until <= now()) open.delete(claim);
-  };
-
-  return {
-    issue: () => {
-      prune();
-
-      const claim = randomBytes(32).toString('base64url');
-
-      open.set(hashKey(claim), now() + CLAIM_MS);
-
-      return claim;
-    },
-    take: (claim: string) => {
-      prune();
-
-      return open.delete(hashKey(claim));
-    },
-  };
-};
 
 type LinkedProfileInput = {
   store: OwnedStore;

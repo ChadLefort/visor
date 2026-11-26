@@ -32,11 +32,16 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   private var fed = CMTime.zero
   private var transcribing: Error?
   private var sounded = false
+  private var tapped = false
   private var capturing = false
   private var preRollSamples: Int?
   private var currentLevel: Float = 0
   private var samples: [Float] = []
   private let lock = NSLock()
+
+  deinit {
+    stop()
+  }
 
   var heard: String { lock.withLock { (finished + volatile).trimmingCharacters(in: .whitespacesAndNewlines) } }
 
@@ -53,58 +58,70 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   ) async throws {
     let use: AudioSession.Use = withPlayback ? .voiceChat : .dictation
 
-    audioUse = use
     try AudioSession.start(use)
+    lock.withLock { audioUse = use }
 
-    let format: AVAudioFormat
-    let stream: AsyncStream<AnalyzerInput>?
+    do {
+      let format: AVAudioFormat
+      let stream: AsyncStream<AnalyzerInput>?
 
-    if appleSpeech {
-      let prepared = try await prepareSpeech(update: update)
+      if appleSpeech {
+        let prepared = try await prepareSpeech(update: update)
 
-      format = prepared.format
-      stream = prepared.stream
-    } else {
-      guard
-        let whisperFormat = AVAudioFormat(
-          commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)
-      else { throw AudioUnavailable() }
-
-      format = whisperFormat
-      stream = nil
-    }
-
-    // The echo canceller, which hears what this engine plays and takes it out of the mic, so the
-    // owner can talk over Visor. Dictation never plays audio back, so it skips voice processing.
-    // On a phone, voice processing can leave the mic silent with no error, so without sound soon
-    // it resets and listens without it. The simulator has none to give.
-    #if targetEnvironment(simulator)
-      try listen(
-        cancellingEcho: false, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
-    #else
-      if withPlayback {
-        try listen(cancellingEcho: true, withPlayback: true, appleSpeech: appleSpeech, into: format, update: update)
-
-        if await !soundArrives(within: .seconds(1)) {
-          engine.inputNode.removeTap(onBus: 0)
-          engine.stop()
-          engine.reset()
-          try listen(cancellingEcho: false, withPlayback: true, appleSpeech: appleSpeech, into: format, update: update)
-        }
+        format = prepared.format
+        stream = prepared.stream
       } else {
-        try listen(cancellingEcho: false, withPlayback: false, appleSpeech: appleSpeech, into: format, update: update)
-      }
-    #endif
+        guard
+          let whisperFormat = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)
+        else { throw AudioUnavailable() }
 
-    if let analyzer, let stream {
-      analyzing = Task { [weak self] in
-        do {
-          _ = try await analyzer.analyzeSequence(stream)
-        } catch is CancellationError {
-        } catch {
-          self?.lock.withLock { self?.transcribing = error }
-        }
+        format = whisperFormat
+        stream = nil
       }
+
+      try Task.checkCancellation()
+
+      // The echo canceller, which hears what this engine plays and takes it out of the mic, so the
+      // owner can talk over Visor. Dictation never plays audio back, so it skips voice processing.
+      // On a phone, voice processing can leave the mic silent with no error, so without sound soon
+      // it resets and listens without it. The simulator has none to give.
+      #if targetEnvironment(simulator)
+        try listen(
+          cancellingEcho: false, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
+      #else
+        if withPlayback {
+          try listen(cancellingEcho: true, withPlayback: true, appleSpeech: appleSpeech, into: format, update: update)
+
+          if await !soundArrives(within: .seconds(1)) {
+            try Task.checkCancellation()
+            stopInput()
+            engine.reset()
+            try listen(
+              cancellingEcho: false, withPlayback: true, appleSpeech: appleSpeech, into: format, update: update)
+          }
+        } else {
+          try listen(cancellingEcho: false, withPlayback: false, appleSpeech: appleSpeech, into: format, update: update)
+        }
+      #endif
+
+      try Task.checkCancellation()
+
+      if let analyzer, let stream {
+        let task = Task { [weak self] in
+          do {
+            _ = try await analyzer.analyzeSequence(stream)
+          } catch is CancellationError {
+          } catch {
+            self?.lock.withLock { self?.transcribing = error }
+          }
+        }
+
+        lock.withLock { analyzing = task }
+      }
+    } catch {
+      stop()
+      throw error
     }
   }
 
@@ -125,48 +142,53 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
 
     self.analyzer = analyzer
-    input = continuation
+    lock.withLock { input = continuation }
     try await analyzer.prepareToAnalyze(in: format)
 
-    reading = Task { [weak self] in
-      guard let self else { return }
-
+    let task = Task { [weak self] in
       do {
         for try await result in transcriber.results {
-          let text = String(result.text.characters)
+          guard let self else { break }
 
-          lock.withLock {
+          let text = String(result.text.characters)
+          let current = self.lock.withLock { () -> String in
             // A result for audio already taken, like the final version of words already sent,
             // would hand them back as the next turn.
-            guard CMTimeCompare(result.range.end, taken) > 0 else { return }
-
-            let before = finished + volatile
-
-            if result.isFinal {
-              finished += text
-              volatile = ""
-            } else {
-              volatile = text
+            guard CMTimeCompare(result.range.end, self.taken) > 0 else {
+              return (self.finished + self.volatile).trimmingCharacters(in: .whitespacesAndNewlines)
             }
 
-            reached = CMTimeMaximum(reached, result.range.end)
+            let before = self.finished + self.volatile
+
+            if result.isFinal {
+              self.finished += text
+              self.volatile = ""
+            } else {
+              self.volatile = text
+            }
+
+            self.reached = CMTimeMaximum(self.reached, result.range.end)
 
             // Only new words count as talking: the transcriber keeps revising and finalizing for a
             // while after the owner stops, which would otherwise hold their pause open.
-            let after = finished + volatile
+            let after = self.finished + self.volatile
 
             if after.trimmingCharacters(in: .whitespaces) != before.trimmingCharacters(in: .whitespaces) {
-              lastWords = Date()
+              self.lastWords = Date()
             }
+
+            return after.trimmingCharacters(in: .whitespacesAndNewlines)
           }
 
-          update(Heard(text: heard, level: 0))
+          update(Heard(text: current, level: 0))
         }
       } catch is CancellationError {
       } catch {
-        lock.withLock { transcribing = error }
+        self?.lock.withLock { self?.transcribing = error }
       }
     }
+
+    lock.withLock { reading = task }
 
     return (format, stream)
   }
@@ -214,11 +236,14 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       guard let converted = Self.convert(buffer, with: converter, to: format) else { return }
 
       if appleSpeech {
-        lock.withLock {
+        let continuation = lock.withLock { () -> AsyncStream<AnalyzerInput>.Continuation? in
           fed = CMTimeAdd(
             fed, CMTime(value: CMTimeValue(converted.frameLength), timescale: CMTimeScale(format.sampleRate)))
+
+          return input
         }
-        input?.yield(AnalyzerInput(buffer: converted))
+
+        continuation?.yield(AnalyzerInput(buffer: converted))
       } else if let data = converted.floatChannelData?[0] {
         let chunk = UnsafeBufferPointer(start: data, count: Int(converted.frameLength))
 
@@ -234,6 +259,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       }
     }
 
+    lock.withLock { tapped = true }
     engine.prepare()
     try engine.start()
   }
@@ -279,18 +305,37 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
   /// Stops mic capture, finishes the SpeechAnalyzer input stream, and returns the final transcript.
   func finishSpeech() async -> String {
-    if engine.isRunning {
-      engine.inputNode.removeTap(onBus: 0)
-      engine.stop()
+    stopInput()
+
+    let continuation = lock.withLock { () -> AsyncStream<AnalyzerInput>.Continuation? in
+      let current = input
+
+      input = nil
+
+      return current
     }
 
-    input?.finish()
-    input = nil
+    continuation?.finish()
 
-    if let analyzer { try? await analyzer.finalizeAndFinishThroughEndOfInput() }
+    let reader = lock.withLock { reading }
 
-    // Give the results consumer a brief moment to fold the last finalized segment.
-    try? await Task.sleep(for: .milliseconds(150))
+    if let analyzer {
+      do {
+        try await analyzer.finalizeAndFinishThroughEndOfInput()
+      } catch {
+        reader?.cancel()
+      }
+    }
+
+    if let reader {
+      await withTaskCancellationHandler {
+        await reader.value
+      } onCancel: {
+        reader.cancel()
+      }
+
+      lock.withLock { reading = nil }
+    }
 
     return take()
   }
@@ -370,26 +415,43 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   func stop() {
     if voice.engine != nil { voice.stop() }
 
-    if engine.isRunning {
-      engine.inputNode.removeTap(onBus: 0)
-      engine.stop()
-    }
+    stopInput()
 
-    lock.withLock {
+    let (continuation, reader, runner, use) = lock.withLock {
       capturing = false
       preRollSamples = nil
       currentLevel = 0
       samples = []
-    }
-    input?.finish()
-    input = nil
-    reading?.cancel()
-    analyzing?.cancel()
+      let state = (input, reading, analyzing, audioUse)
 
-    if let audioUse {
-      AudioSession.end(audioUse)
-      self.audioUse = nil
+      input = nil
+      reading = nil
+      analyzing = nil
+      audioUse = nil
+
+      return state
     }
+
+    analyzer = nil
+    continuation?.finish()
+    reader?.cancel()
+    runner?.cancel()
+
+    if let use { AudioSession.end(use) }
+  }
+
+  private func stopInput() {
+    let hadTap = lock.withLock {
+      let current = tapped
+
+      tapped = false
+
+      return current
+    }
+
+    if hadTap { engine.inputNode.removeTap(onBus: 0) }
+
+    if engine.isRunning { engine.stop() }
   }
 
   private static func level(_ buffer: AVAudioPCMBuffer) -> Float {

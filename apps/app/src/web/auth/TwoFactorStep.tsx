@@ -1,13 +1,26 @@
+import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
-import type { Session, TwoFactorChallenge } from '@visor/shared/auth';
+import {
+  BACKUP_CODE_MAX_LENGTH,
+  type Session,
+  TOTP_CODE_LENGTH,
+  type TwoFactorChallenge,
+  TwoFactorVerifyBackupSchema,
+  TwoFactorVerifyTotpSchema,
+} from '@visor/shared/auth';
 import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
 import { ArrowLeft, ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Checkbox, Form, Label, Text, TextField } from 'react-aria-components';
 
 import { verifyTwoFactorBackupCode, verifyTwoFactorTotp } from './auth-client';
+
+type TwoFactorMode = 'totp' | 'backup-code';
+
+type TwoFactorDraft = { code: string; trustDevice: boolean };
 
 type TwoFactorStepProps = {
   challenge: TwoFactorChallenge;
@@ -15,8 +28,18 @@ type TwoFactorStepProps = {
   onBack: () => void;
 };
 
+const codeProblem = (mode: TwoFactorMode, { code, trustDevice }: TwoFactorDraft) => {
+  const schema = mode === 'totp' ? TwoFactorVerifyTotpSchema : TwoFactorVerifyBackupSchema;
+
+  if (schema.safeParse({ code, trustDevice }).success) return undefined;
+
+  return mode === 'totp'
+    ? `Enter the ${TOTP_CODE_LENGTH}-digit authenticator code.`
+    : 'Enter one of your saved backup codes.';
+};
+
 type TwoFactorActionsProps = {
-  mode: 'totp' | 'backup-code';
+  mode: TwoFactorMode;
   canUseBackup: boolean;
   pending: boolean;
   onToggleMode: () => void;
@@ -43,65 +66,93 @@ const TwoFactorActions: FC<TwoFactorActionsProps> = ({
   </div>
 );
 
-export const TwoFactorStep: FC<TwoFactorStepProps> = ({ challenge, onVerified, onBack }) => {
-  const [mode, setMode] = useState<'totp' | 'backup-code'>('totp');
-  const [code, setCode] = useState('');
-  const [trustDevice, setTrustDevice] = useState(true);
-  const canUseBackup = challenge.twoFactorMethods.includes('backup-code');
+const useTwoFactorForm = (onVerified: (session: Session) => void) => {
+  const [mode, setMode] = useState<TwoFactorMode>('totp');
 
   const verify = useMutation({
-    mutationFn: () =>
+    mutationFn: ({ code, trustDevice }: TwoFactorDraft) =>
       mode === 'totp'
         ? verifyTwoFactorTotp(code.trim(), trustDevice)
         : verifyTwoFactorBackupCode(code.trim(), trustDevice),
     onSuccess: onVerified,
   });
 
-  const normalized = code.trim();
+  const form = useForm({
+    ...draftForm<TwoFactorDraft>({ code: '', trustDevice: true }, (draft) =>
+      codeProblem(mode, draft),
+    ),
+    onSubmit: async ({ value }) => {
+      await verify.mutateAsync(value);
+    },
+  });
 
-  const canSubmit =
-    !verify.isPending && (mode === 'totp' ? /^\d{6}$/.test(normalized) : normalized.length >= 6);
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
+
+  const toggleMode = () => {
+    const next: TwoFactorMode = mode === 'totp' ? 'backup-code' : 'totp';
+    const trustDevice = form.state.values.trustDevice;
+
+    setMode(next);
+    verify.reset();
+    resetDraft(form, { code: '', trustDevice });
+  };
+
+  return { mode, verify, form, canSubmit, toggleMode };
+};
+
+export const TwoFactorStep: FC<TwoFactorStepProps> = ({ challenge, onVerified, onBack }) => {
+  const canUseBackup = challenge.twoFactorMethods.includes('backup-code');
+  const { mode, verify, form, canSubmit, toggleMode } = useTwoFactorForm(onVerified);
 
   return (
-    <Form
-      className="login-card"
-      onSubmit={(event) => {
-        event.preventDefault();
-
-        if (canSubmit) verify.mutate();
-      }}
-    >
+    <Form className="login-card" onSubmit={onDraftSubmit(form)}>
       <header className="login-header">
         <ShieldCheck size={24} aria-hidden="true" />
         <h1>Two-factor verification</h1>
       </header>
-      <TextField
-        className="field field-mono"
-        name="code"
-        value={code}
-        onChange={setCode}
-        autoFocus
-        isRequired
-        autoComplete={mode === 'totp' ? 'one-time-code' : 'off'}
-        inputMode={mode === 'totp' ? 'numeric' : 'text'}
-        maxLength={mode === 'totp' ? 6 : 64}
-      >
-        <Label>{mode === 'totp' ? 'Authenticator code' : 'Backup code'}</Label>
-        <Input noPasswordManager placeholder={mode === 'totp' ? '000000' : 'XXXX-XXXX'} />
-        <Text slot="description">
-          {mode === 'totp'
-            ? 'Enter the 6-digit code from your authenticator app.'
-            : 'Enter one of your saved recovery backup codes.'}
-        </Text>
-      </TextField>
-      <Checkbox className="settings-checkbox" isSelected={trustDevice} onChange={setTrustDevice}>
-        <span className="settings-check-indicator" aria-hidden="true">
-          <Check size={14} aria-hidden="true" />
-        </span>
-        Trust this browser for 30 days
-      </Checkbox>
+      <form.Field name="code">
+        {(field) => (
+          <TextField
+            className="field field-mono"
+            name="code"
+            value={field.state.value}
+            onChange={field.handleChange}
+            autoFocus
+            isRequired
+            autoComplete={mode === 'totp' ? 'one-time-code' : 'off'}
+            inputMode={mode === 'totp' ? 'numeric' : 'text'}
+            maxLength={mode === 'totp' ? TOTP_CODE_LENGTH : BACKUP_CODE_MAX_LENGTH}
+          >
+            <Label>{mode === 'totp' ? 'Authenticator code' : 'Backup code'}</Label>
+            <Input placeholder={mode === 'totp' ? '000000' : 'XXXX-XXXX'} />
+            <Text slot="description">
+              {mode === 'totp'
+                ? `Enter the ${TOTP_CODE_LENGTH}-digit code from your authenticator app.`
+                : 'Enter one of your saved recovery backup codes.'}
+            </Text>
+          </TextField>
+        )}
+      </form.Field>
+      <form.Field name="trustDevice">
+        {(field) => (
+          <Checkbox
+            className="settings-checkbox"
+            isSelected={field.state.value}
+            onChange={field.handleChange}
+          >
+            <span className="settings-check-indicator" aria-hidden="true">
+              <Check size={14} aria-hidden="true" />
+            </span>
+            Trust this browser for 30 days
+          </Checkbox>
+        )}
+      </form.Field>
       {verify.error && <ErrorNotice>{errorText(verify.error)}</ErrorNotice>}
-      <Button type="submit" className="button button-primary" isDisabled={!canSubmit}>
+      <Button
+        type="submit"
+        className="button button-primary"
+        isDisabled={!canSubmit || verify.isPending}
+      >
         {verify.isPending ? 'Verifying...' : 'Verify'}
         <ArrowRight size={19} aria-hidden="true" />
       </Button>
@@ -109,11 +160,7 @@ export const TwoFactorStep: FC<TwoFactorStepProps> = ({ challenge, onVerified, o
         mode={mode}
         canUseBackup={canUseBackup}
         pending={verify.isPending}
-        onToggleMode={() => {
-          setMode((current) => (current === 'totp' ? 'backup-code' : 'totp'));
-          setCode('');
-          verify.reset();
-        }}
+        onToggleMode={toggleMode}
         onBack={onBack}
       />
     </Form>

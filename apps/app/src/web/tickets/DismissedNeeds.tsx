@@ -3,7 +3,6 @@ import { isTimely } from '@visor/shared/needs-you-calendar';
 import { dismissKey, muteKey, type NeedDismissal } from '@visor/shared/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from '@visor/ui/controls';
-import { toggleSection } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Undo2 } from 'lucide-react';
 import { type FC, useEffect, useId, useRef, useState } from 'react';
@@ -139,7 +138,6 @@ type DismissedNeedsProps = {
 export const DismissedNeeds: FC<DismissedNeedsProps> = ({ dismissed, handoffs, grid }) => {
   const [open, setOpen] = useState(false);
   const write = useWriteDismissals();
-  const listId = useId();
   const restoreHint = useId();
   const { list, restoring } = useKeepFocus(dismissed, handoffs, grid);
 
@@ -159,11 +157,7 @@ export const DismissedNeeds: FC<DismissedNeedsProps> = ({ dismissed, handoffs, g
   };
 
   return (
-    <Disclosure
-      isExpanded={open}
-      onExpandedChange={() => toggleSection(() => document.getElementById(listId), open, setOpen)}
-      style={{ display: 'contents' }}
-    >
+    <Disclosure isExpanded={open} onExpandedChange={setOpen} style={{ display: 'contents' }}>
       <Button
         slot="trigger"
         className="button button-quiet priority-more"
@@ -172,31 +166,26 @@ export const DismissedNeeds: FC<DismissedNeedsProps> = ({ dismissed, handoffs, g
         {open ? 'Hide dismissed' : `Show dismissed (${dismissed.length})`}
       </Button>
       <DisclosurePanel>
-        {open && (
-          <>
-            <span id={restoreHint} hidden>
-              Press Enter to restore it to Needs you.
-            </span>
-            <GridList
-              ref={list}
-              id={listId}
-              className="ticket-list priority-list dismissed-needs"
-              aria-label="Dismissed"
-              onAction={(key) => restore(String(key))}
-              // Letters are keys elsewhere, Vim's motions among them, as in Needs you's own list.
-              disallowTypeAhead
-            >
-              {dismissed.map((dismissal) => (
-                <DismissedNeed
-                  key={dismissal.key}
-                  dismissal={dismissal}
-                  restoreHint={restoreHint}
-                  onRestore={() => restore(dismissal.key)}
-                />
-              ))}
-            </GridList>
-          </>
-        )}
+        <span id={restoreHint} hidden>
+          Press Enter to restore it to Needs you.
+        </span>
+        <GridList
+          ref={list}
+          className="ticket-list priority-list dismissed-needs"
+          aria-label="Dismissed"
+          onAction={(key) => restore(String(key))}
+          // Letters are keys elsewhere, Vim's motions among them, as in Needs you's own list.
+          disallowTypeAhead
+        >
+          {dismissed.map((dismissal) => (
+            <DismissedNeed
+              key={dismissal.key}
+              dismissal={dismissal}
+              restoreHint={restoreHint}
+              onRestore={() => restore(dismissal.key)}
+            />
+          ))}
+        </GridList>
       </DisclosurePanel>
     </Disclosure>
   );

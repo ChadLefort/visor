@@ -13,6 +13,7 @@ import { Form } from 'react-aria-components';
 import { isNewOwnerPassword } from './authentication';
 
 type PasswordChangeProps = {
+  disallow?: readonly string[];
   disabled: boolean;
   pending: boolean;
   connected: boolean;
@@ -57,6 +58,7 @@ type PasswordChangeFieldProps = {
   disabled: boolean;
   current?: boolean;
   showStrength?: boolean;
+  disallow?: readonly string[];
   description?: string;
 };
 
@@ -67,6 +69,7 @@ const PasswordChangeField: FC<PasswordChangeFieldProps> = ({
   disabled,
   current,
   showStrength = false,
+  disallow,
   description,
 }) => (
   <PasswordField
@@ -74,6 +77,7 @@ const PasswordChangeField: FC<PasswordChangeFieldProps> = ({
     description={description}
     autoComplete={current ? 'current-password' : 'new-password'}
     showStrength={showStrength}
+    disallow={disallow}
     value={value}
     onChange={onChange}
     isDisabled={disabled}
@@ -85,7 +89,7 @@ const PasswordChangeField: FC<PasswordChangeFieldProps> = ({
 );
 
 export const PasswordChange: FC<PasswordChangeProps> = (props) => {
-  const { disabled, pending, connected } = props;
+  const { disallow, disabled, pending, connected } = props;
   const { form, valid, mismatch } = usePasswordForm(props);
 
   return (
@@ -116,6 +120,7 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
               onChange={field.handleChange}
               disabled={disabled}
               showStrength
+              disallow={disallow}
               description="12 to 128 characters."
             />
           )}
@@ -135,8 +140,9 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
           {pending ? 'Changing password...' : 'Change password'}
         </Button>
         <p className="settings-section-description">
-          Forgot it? Run <code>visor auth recover</code> (or stop the backend and run{' '}
-          <code>bun run owner:reset-password</code>) on its machine.
+          Forgot it? Stop the backend with <code>visor durable stop</code> and run{' '}
+          <code>visor auth reset-password</code> (or <code>bun run owner:reset-password</code>) on
+          its machine.
         </p>
       </fieldset>
     </Form>

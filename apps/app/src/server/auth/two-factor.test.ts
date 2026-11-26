@@ -1,5 +1,4 @@
 import { afterEach, expect, it } from 'bun:test';
-import { createHmac } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
 
@@ -7,61 +6,13 @@ import { session, twoFactor } from '@/server/database/schema';
 
 import { createLocalFixture } from './local.fixture';
 import { createAuthRoutes } from './route';
+import { totpCode } from './totp.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
-
-const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-
-const decodeBase32 = (encoded: string) => {
-  const clean = encoded.replace(/=+$/g, '').toUpperCase();
-  const bytes: number[] = [];
-  let bits = 0;
-  let value = 0;
-
-  for (const char of clean) {
-    const index = BASE32_ALPHABET.indexOf(char);
-
-    if (index === -1) throw new Error(`Invalid base32 character: ${char}`);
-
-    value = (value << 5) | index;
-    bits += 5;
-
-    if (bits >= 8) {
-      bytes.push((value >>> (bits - 8)) & 0xff);
-      bits -= 8;
-    }
-  }
-
-  return Buffer.from(bytes);
-};
-
-const computeTotp = (totpURI: string, timestampMs = Date.now()) => {
-  const secret = new URL(totpURI).searchParams.get('secret');
-
-  if (!secret) throw new Error('Missing secret in totpURI.');
-
-  const key = decodeBase32(secret);
-  const counter = BigInt(Math.floor(timestampMs / 30_000));
-  const message = Buffer.alloc(8);
-
-  message.writeBigUInt64BE(counter, 0);
-
-  const digest = createHmac('sha1', key).update(message).digest();
-  const offset = digest[digest.length - 1]! & 0x0f;
-
-  const code =
-    (((digest[offset]! & 0x7f) << 24) |
-      ((digest[offset + 1]! & 0xff) << 16) |
-      ((digest[offset + 2]! & 0xff) << 8) |
-      (digest[offset + 3]! & 0xff)) %
-    1_000_000;
-
-  return String(code).padStart(6, '0');
-};
 
 const mergeCookies = (current: string, response: Response) => {
   const jar = new Map<string, string>();
@@ -184,7 +135,7 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
   // Verify TOTP completes setup and rotates session while keeping trusted-local provenance
   const verified = await f.send('/api/auth/two-factor/verify-totp', {
     cookie: localCookie,
-    body: { code: computeTotp(setupBody.totpURI) },
+    body: { code: await totpCode(setupBody.totpURI) },
   });
 
   expect(verified.status).toBe(200);
@@ -238,7 +189,7 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
   // Valid TOTP with trustDevice: true completes login, honors rememberMe: false (no Max-Age), sets trust_device
   const completedLogin = await f.send('/api/auth/two-factor/verify-totp', {
     cookie: pendingCookie,
-    body: { code: computeTotp(setupBody.totpURI), trustDevice: true },
+    body: { code: await totpCode(setupBody.totpURI), trustDevice: true },
   });
 
   expect(completedLogin.status).toBe(200);
@@ -346,6 +297,46 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
     'trusted-local',
   );
   expect((await f.auth.metadata(new Headers({ cookie: localCookie }))).twoFactorEnabled).toBe(
+    false,
+  );
+});
+
+it('allows linked sign-in when 2FA is off and refuses it with 401 when 2FA is enabled', async () => {
+  const f = await setupFixture();
+  const password = 'fixture-linked-2fa-password';
+  const local = await f.login();
+  const localCookie = local.headers.get('cookie') ?? '';
+
+  await f.auth.setPassword(local.headers, password);
+
+  // Linked claim succeeds while 2FA is off.
+  const claimBefore = f.auth.issueLinkedClaim();
+  const linkedBefore = await f.auth.redeemLinkedClaim(claimBefore);
+
+  expect(linkedBefore.status).toBe(200);
+  expect(linkedBefore.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(true);
+
+  // Enable and verify 2FA.
+  const setup = await f.send('/api/auth/two-factor/setup', {
+    cookie: localCookie,
+    body: { password },
+  });
+
+  const { totpURI } = (await setup.json()) as { totpURI: string };
+
+  const verified = await f.send('/api/auth/two-factor/verify-totp', {
+    cookie: localCookie,
+    body: { code: await totpCode(totpURI) },
+  });
+
+  expect(verified.status).toBe(200);
+
+  // Linked claim must be refused with 401 once 2FA is enabled so password + TOTP is required.
+  const claimWith2fa = f.auth.issueLinkedClaim();
+  const linkedWith2fa = await f.auth.redeemLinkedClaim(claimWith2fa);
+
+  expect(linkedWith2fa.status).toBe(401);
+  expect(linkedWith2fa.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(
     false,
   );
 });

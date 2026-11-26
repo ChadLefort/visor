@@ -53,7 +53,7 @@ extension DeepLink {
     case .github: [.github]
     case .pull(let repository, let number): [.github, .pull(repository, number)]
     case .run(let repository, let id): [.github, .run(repository, id)]
-    case .editor, .search, .sentinel, .newChat, .auth: nil
+    case .editor, .search, .sentinel, .newChat: nil
     }
   }
 }
@@ -100,8 +100,6 @@ extension AppModel {
       openSentinel()
     case .editor(let folder, let file):
       path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
-    case .auth(let claim):
-      redeemMobileAuth(claim: claim)
     case .reply(let key):
       replying = ReplyRequest(key: key)
 

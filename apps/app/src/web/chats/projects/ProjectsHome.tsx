@@ -1,11 +1,10 @@
 import type { Project, Ticket } from '@visor/shared/types';
 import { Button } from '@visor/ui/controls';
-import { toggleSection } from '@visor/ui/disclosure-motion';
 import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { hasFields, persistedStore } from '@visor/ui/state/persisted';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ChevronRight, Plus } from 'lucide-react';
-import { type FC, type ReactNode, useEffect, useId } from 'react';
+import { type FC, type ReactNode, useEffect } from 'react';
 import { Disclosure, DisclosurePanel } from 'react-aria-components';
 import { useStore } from 'zustand';
 
@@ -97,7 +96,6 @@ const ProjectRow: FC<ProjectRowProps> = ({ project, count, onStart }) => (
 const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
   const startNew = useStartNewChat();
   const open = useStore(layout, (state) => state.openProjects[project.path] === true);
-  const chatsId = useId();
   const colored = Boolean(project.color && project.color !== 'default') || undefined;
 
   if (!chats.length)
@@ -115,13 +113,7 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
     <li className="project-card" style={projectStyle(project)} data-colored={colored}>
       <Disclosure
         isExpanded={open}
-        onExpandedChange={() =>
-          toggleSection(
-            () => document.getElementById(chatsId),
-            open,
-            (next) => setProjectOpen(project.path, next),
-          )
-        }
+        onExpandedChange={(next) => setProjectOpen(project.path, next)}
         style={{ display: 'contents' }}
       >
         <ProjectRow
@@ -135,18 +127,15 @@ const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
           onStart={() => startNew(project.path)}
         />
         <DisclosurePanel>
-          {open && (
-            <ConversationList
-              id={chatsId}
-              className="project-card-chats"
-              aria-label={`${project.name} chats`}
-              selected=""
-            >
-              {chats.map((chat) => (
-                <ChatItem key={chat.key} chat={chat} selected={false} onSelect={onSelect} />
-              ))}
-            </ConversationList>
-          )}
+          <ConversationList
+            className="project-card-chats"
+            aria-label={`${project.name} chats`}
+            selected=""
+          >
+            {chats.map((chat) => (
+              <ChatItem key={chat.key} chat={chat} selected={false} onSelect={onSelect} />
+            ))}
+          </ConversationList>
         </DisclosurePanel>
       </Disclosure>
     </li>

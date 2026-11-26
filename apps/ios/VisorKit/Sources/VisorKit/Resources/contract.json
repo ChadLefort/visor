@@ -5117,6 +5117,10 @@
   "sessionCookieSuffix": "session_token",
   "trustDeviceCookieSuffix": "trust_device",
   "twoFactorCookieSuffix": "two_factor",
+  "mobileCallbackScheme": "visor://auth",
+  "mobileCallbackUrlScheme": "visor",
+  "totpCodeLength": 6,
+  "backupCodeMinLength": 6,
   "authEndpoints": {
     "authMethods": "/api/auth/methods",
     "signIn": "/api/auth/sign-in",
@@ -5126,68 +5130,6 @@
     "oidcMobileStart": "/api/auth/oidc/mobile/start",
     "mobileRedeem": "/api/auth/mobile/redeem"
   },
-  "oidcPresets": [
-    {
-      "id": "authentik",
-      "name": "Authentik",
-      "color": "#fd4b2d",
-      "ink": "#ffffff"
-    },
-    {
-      "id": "authelia",
-      "name": "Authelia",
-      "color": "#2563eb",
-      "ink": "#ffffff"
-    },
-    {
-      "id": "pocket-id",
-      "name": "Pocket ID",
-      "color": "#18181b",
-      "ink": "#ffffff"
-    },
-    {
-      "id": "keycloak",
-      "name": "Keycloak",
-      "color": "#008aaa",
-      "ink": "#ffffff"
-    },
-    {
-      "id": "zitadel",
-      "name": "Zitadel",
-      "color": "#ff206e",
-      "ink": "#ffffff"
-    },
-    {
-      "id": "okta",
-      "name": "Okta",
-      "color": "#007dc1",
-      "ink": "#ffffff"
-    },
-    {
-      "id": "google",
-      "name": "Google",
-      "color": "#1a73e8",
-      "ink": "#ffffff"
-    },
-    {
-      "id": "github",
-      "name": "GitHub",
-      "color": "#24292f",
-      "ink": "#ffffff"
-    },
-    {
-      "id": "microsoft",
-      "name": "Microsoft",
-      "color": "#0078d4",
-      "ink": "#ffffff"
-    },
-    {
-      "id": "custom",
-      "name": "SSO",
-      "color": "#4f46e5",
-      "ink": "#ffffff"
-    }
-  ],
   "loopbackHosts": [
     "localhost",
     "127.0.0.1",

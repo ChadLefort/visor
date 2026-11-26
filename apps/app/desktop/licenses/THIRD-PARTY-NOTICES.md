@@ -6,7 +6,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 493 |
+| MIT | 494 |
 | Apache-2.0 | 74 |
 | ISC | 34 |
 | BSD-3-Clause | 21 |
@@ -216,6 +216,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | @shikijs/vscode-textmate | 10.1.0 | MIT | Copyright (c) Microsoft Corporation |
 | @silvia-odwyer/photon (copied whole) | 0.3.3 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
 | @silvia-odwyer/photon-node (copied whole) | 0.3.4 | Apache-2.0 | Copyright 2023, Silvia O'Dwyer |
+| @simplewebauthn/browser | 13.3.0 | MIT | Copyright (c) 2020 Matthew Miller |
 | @simplewebauthn/server | 13.3.3 | MIT | Copyright (c) 2020 Matthew Miller |
 | @sindresorhus/merge-streams | 4.0.0 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | @smithy/core (copied whole) | 3.40.0 | Apache-2.0 | Copyright 2019 Amazon.com, Inc. or its affiliates. All Rights Reserved. |
@@ -7349,7 +7350,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @simplewebauthn/server 13.3.3
+### @simplewebauthn/browser 13.3.0, @simplewebauthn/server 13.3.3
 
 LICENSE.md:
 

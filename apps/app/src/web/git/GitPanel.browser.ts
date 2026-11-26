@@ -31,7 +31,7 @@ test('a file staged from the list moves to Staged without a preview', async ({
 }) => {
   const backend = await open(page, openFixture);
 
-  await panel(page).getByRole('radio', { name: 'As a list' }).click();
+  await panel(page).getByRole('button', { name: 'As a list' }).click();
 
   const unstaged = page.getByRole('grid', { name: 'Unstaged files' });
 
@@ -56,7 +56,7 @@ test("discarding asks first, saying what it loses, and sends the preview's token
 }) => {
   const backend = await open(page, openFixture);
 
-  await panel(page).getByRole('radio', { name: 'As a list' }).click();
+  await panel(page).getByRole('button', { name: 'As a list' }).click();
   await page.getByRole('row', { name: 'index.html' }).hover();
   await page.getByRole('button', { name: 'Discard changes to index.html' }).click();
 
@@ -470,4 +470,35 @@ test("Against a commit finds one pages back by the server's search, reading hist
   await expect(picker.getByRole('option')).toHaveCount(1);
   await expect(picker.getByRole('option')).toContainText(deep.id.slice(0, 7));
   expect(backend.graphPages.some((search) => search.includes(`query=${deep.id}`))).toBe(true);
+});
+
+test('arrow keys and Vim h/l walk the changes toolbar across compare and layout toggles', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, '?vim&panel=chat');
+
+  const bar = panel(page).getByRole('toolbar', { name: 'Changes view' });
+  const compare = bar.getByRole('button', { name: /Working tree/ });
+  const tree = bar.getByRole('button', { name: 'As a tree' });
+  const list = bar.getByRole('button', { name: 'As a list' });
+
+  await compare.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(tree).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(list).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(tree).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(compare).toBeFocused();
+
+  await page.keyboard.press('l');
+  await expect(tree).toBeFocused();
+  await page.keyboard.press('l');
+  await expect(list).toBeFocused();
+  await page.keyboard.press('h');
+  await expect(tree).toBeFocused();
+  await page.keyboard.press('h');
+  await expect(compare).toBeFocused();
 });

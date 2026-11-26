@@ -19,7 +19,6 @@ type PasswordInputProps = Omit<InputProps, 'type'> & {
   isDisabled?: boolean;
   isInvalid?: boolean;
   showLabel?: string;
-  hideLabel?: string;
 };
 
 /**
@@ -31,7 +30,6 @@ export const PasswordInput: FC<PasswordInputProps> = ({
   isDisabled,
   isInvalid,
   showLabel = 'Show password',
-  hideLabel = 'Hide password',
   ...props
 }) => {
   const [visible, setVisible] = useState(false);
@@ -41,7 +39,7 @@ export const PasswordInput: FC<PasswordInputProps> = ({
       <Input ref={ref} {...props} type={visible ? 'text' : 'password'} />
       <ToggleIconButton
         className="password-toggle"
-        label={visible ? hideLabel : showLabel}
+        label={showLabel}
         isSelected={visible}
         isDisabled={isDisabled}
         onChange={setVisible}
@@ -63,29 +61,30 @@ export const PasswordStrengthMeter: FC<PasswordStrengthMeterProps> = ({ password
   const { level, label, hint } = scorePassword(password, disallow);
 
   return (
-    <Meter
-      className="password-strength"
-      aria-label="Password strength"
-      value={level}
-      minValue={0}
-      maxValue={4}
-      valueLabel={label}
-      data-level={level}
-    >
-      <div className="password-strength-bars" aria-hidden="true">
+    <div className="password-strength" data-level={level}>
+      <Meter
+        className="password-strength-bars"
+        aria-label="Password strength"
+        value={level}
+        minValue={0}
+        maxValue={4}
+        valueLabel={label}
+      >
         {SEGMENTS.map((segment) => (
           <span
             key={segment}
             className="password-strength-bar"
+            aria-hidden="true"
             data-filled={level >= segment || undefined}
           />
         ))}
-      </div>
+      </Meter>
+      {/* Keep the advisory hint outside role="meter", whose children are presentational in ARIA. */}
       <div className="password-strength-meta">
         <span className="password-strength-label">{label}</span>
-        {hint && <span>{hint}</span>}
+        {hint && <span role="status">{hint}</span>}
       </div>
-    </Meter>
+    </div>
   );
 };
 
@@ -98,7 +97,6 @@ type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'children'> & {
   showStrength?: boolean;
   disallow?: readonly string[];
   showLabel?: string;
-  hideLabel?: string;
   'data-setting-field'?: boolean;
 };
 
@@ -111,7 +109,6 @@ export const PasswordField: FC<PasswordFieldProps> = ({
   showStrength = false,
   disallow,
   showLabel,
-  hideLabel,
   className,
   value,
   isDisabled,
@@ -132,7 +129,6 @@ export const PasswordField: FC<PasswordFieldProps> = ({
       isDisabled={isDisabled}
       isInvalid={isInvalid}
       showLabel={showLabel}
-      hideLabel={hideLabel}
     />
     {showStrength && Boolean(value) && (
       <PasswordStrengthMeter password={value ?? ''} disallow={disallow} />

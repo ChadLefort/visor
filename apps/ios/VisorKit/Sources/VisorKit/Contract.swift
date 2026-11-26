@@ -31,8 +31,11 @@ struct Contract: Decodable, Sendable {
   let sessionCookieSuffix: String
   let trustDeviceCookieSuffix: String
   let twoFactorCookieSuffix: String
+  let mobileCallbackScheme: String
+  let mobileCallbackUrlScheme: String
+  let totpCodeLength: Int
+  let backupCodeMinLength: Int
   let authEndpoints: AuthEndpoints
-  let oidcPresets: [OidcPreset]
   let loopbackHosts: [String]
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String

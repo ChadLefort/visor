@@ -2,7 +2,7 @@ import { Button, IconButton, Input } from '@visor/ui/controls';
 import { PropertyChip } from '@visor/ui/PropertyChip';
 import { Link2, X } from 'lucide-react';
 import { type FC, type ReactNode, useContext, useState } from 'react';
-import { Form, OverlayTriggerStateContext, TextField } from 'react-aria-components';
+import { Form, FormContext, OverlayTriggerStateContext, TextField } from 'react-aria-components';
 
 import './assets/planning.css';
 
@@ -148,26 +148,28 @@ const WebLinkForm: FC<{ onAdd: (url: string) => void }> = ({ onAdd }) => {
   const valid = URL.canParse(url.trim());
 
   return (
-    <Form
-      className="web-link-form"
-      validationBehavior="aria"
-      onSubmit={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
+    <FormContext.Provider value={null}>
+      <Form
+        className="web-link-form"
+        validationBehavior="aria"
+        onSubmit={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
 
-        if (!valid) return;
+          if (!valid) return;
 
-        onAdd(url.trim());
-        setUrl('');
-        popover?.close();
-      }}
-    >
-      <TextField className="field" value={url} onChange={setUrl} aria-label="Web link">
-        <Input placeholder="https://" />
-      </TextField>
-      <Button className="button" type="submit" isDisabled={!valid}>
-        Add link
-      </Button>
-    </Form>
+          onAdd(url.trim());
+          setUrl('');
+          popover?.close();
+        }}
+      >
+        <TextField className="field" value={url} onChange={setUrl} aria-label="Web link">
+          <Input placeholder="https://" />
+        </TextField>
+        <Button className="button" type="submit" isDisabled={!valid}>
+          Add link
+        </Button>
+      </Form>
+    </FormContext.Provider>
   );
 };

@@ -3,7 +3,7 @@ import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
 import type { OidcStatus } from '@visor/shared/oidc';
-import { renderComponent, restoreAfterTest } from '@visor/testing/render.fixture';
+import { renderComponent } from '@visor/testing/render.fixture';
 
 import { OidcSettingsCard } from './OidcSettingsCard';
 
@@ -78,18 +78,35 @@ it('auto-fills preset defaults, shows the copyable Redirect URI and password fal
   expect(onChanged).toHaveBeenCalledTimes(1);
 });
 
-it('surfaces ?oidc=linked feedback, unlinks, and removes the provider with confirmation', async () => {
-  const originalHref = window.location.href;
+it('requires a tenant issuer URL for the Microsoft preset instead of prefilling /common/v2.0', async () => {
+  const { user } = renderComponent(<OidcSettingsCard />);
 
-  window.history.replaceState(null, '', '/settings?section=account&oidc=linked');
-  restoreAfterTest(() => {
-    window.history.replaceState(null, '', originalHref);
-  });
+  await user.click(screen.getByRole('button', { name: /identity provider/i }));
+  await user.click(await screen.findByRole('option', { name: 'Microsoft' }));
 
+  const issuer = screen.getByLabelText<HTMLInputElement>('Issuer URL');
+
+  expect(issuer.value).toBe('');
+  expect(issuer.placeholder).toBe('https://login.microsoftonline.com/<tenant-id>/v2.0');
+
+  await user.type(issuer, 'https://login.microsoftonline.com/common/v2.0');
+  await user.type(screen.getByLabelText('Client ID'), 'ms-client-id');
+
+  expect(screen.getByRole('button', { name: 'Save settings' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.getByText(/Microsoft Entra requires a concrete tenant GUID/i)).toBeTruthy();
+});
+
+it('surfaces oidcReturn feedback, clears it via router callback, unlinks, and removes the provider with confirmation', async () => {
   const onChanged = mock(async () => {});
+  const onClearOidcReturn = mock(() => {});
 
-  const { user } = renderComponent(
-    <OidcSettingsCard oidc={LINKED_STATUS} onChanged={onChanged} />,
+  const { user, rerender } = renderComponent(
+    <OidcSettingsCard
+      oidc={LINKED_STATUS}
+      oidcReturn="linked"
+      onClearOidcReturn={onClearOidcReturn}
+      onChanged={onChanged}
+    />,
     {
       handleRequest: async (request) => {
         const path = new URL(request.url).pathname;
@@ -120,7 +137,20 @@ it('surfaces ?oidc=linked feedback, unlinks, and removes the provider with confi
 
   expect(screen.getByText('Single sign-on account linked.')).toBeTruthy();
   expect(screen.getByText('owner@example.com')).toBeTruthy();
-  expect(window.location.search).not.toContain('oidc=');
+  await waitFor(() => {
+    expect(onClearOidcReturn).toHaveBeenCalledTimes(1);
+  });
+
+  // Clearing the search param prop must keep the notice visible.
+  rerender(
+    <OidcSettingsCard
+      oidc={LINKED_STATUS}
+      oidcReturn={undefined}
+      onClearOidcReturn={onClearOidcReturn}
+      onChanged={onChanged}
+    />,
+  );
+  expect(screen.getByText('Single sign-on account linked.')).toBeTruthy();
 
   await user.click(screen.getByRole('button', { name: 'Unlink account' }));
   expect(await screen.findByText('Single sign-on account unlinked.')).toBeTruthy();

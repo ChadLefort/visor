@@ -33,6 +33,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - **Outside the Bun workspace.** Imports nothing from Bun and talks to the backend over HTTP only.
 - **Stack.** SwiftUI, Observation, Swift 6 strict concurrency. Avoid third-party packages unless they solve a major need.
 - **Targets.** Main app, `VisorWidgets` (interactive widgets, controls, Live Activities), and `VisorShare` (share extension). `Shared` compiles into all three, excluding intents, activities, `Bars`, `SentinelMark`, `StatusLook.swift`, and `WidgetViews.swift` from `VisorShare`. `VisorKit` holds the HTTP client, wire types, SSE streams, `WidgetSnapshot`, and models.
+- **Packages.** The main app target links local packages `VisorKit`, `GhosttyVT` (`ghostty-vt.xcframework`), and `WhisperCore` (`whisper.xcframework`), plus Sentry Cocoa as the external error-reporting package (`VisorSnapshotTests` also links `swift-snapshot-testing`). `WhisperCore` and Sentry are app-target only (never `VisorKit`, `VisorWidgets`, or `VisorShare`).
 - **Liquid Glass on controls only.** Use on bars, tab bar, composer, menus, and sheets. Keep content on flat design-system backgrounds; the web app still bans frosted glass.
 - **Target iOS 27.0, not 27.1.** The 27.1 simulator runtime supports only iPhone Duo.
 
@@ -47,7 +48,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 ## Talking to the backend
 
-- **Session auth.** `SignInView` probes `GET /api/auth/methods` (falling back to password-only on older servers). Password sign-in (`POST /api/auth/sign-in`, fallback `/api/auth/sign-in/username`) handles 2FA challenges inline (`/api/auth/two-factor/verify-totp` or `/verify-backup-code`) and stores `visor.session_token` plus any `trust_device` cookie in Keychain so Face ID 30-day session renewal stays seamless. When OIDC is enabled, `SignInView` shows a branded SSO button synced from `contract.json` (`oidcPresets`) using `ASWebAuthenticationSession` (`/api/auth/oidc/mobile/start` -> `visor://auth?claim=<token>` -> `POST /api/auth/mobile/redeem`, never putting session cookies in URLs).
+- **Session auth.** `SignInView` probes `GET /api/auth/methods` (falling back to password-only on older servers). Password sign-in (`POST /api/auth/sign-in`, fallback `/api/auth/sign-in/username`) handles 2FA challenges inline (`/api/auth/two-factor/verify-totp` or `/verify-backup-code`) and stores `visor.session_token` plus any `trust_device` cookie in Keychain so Face ID 30-day session renewal stays seamless. When OIDC is enabled, `SignInView` reads the configured provider's button metadata (`displayName`, `color`, `ink`, `preset`) from `GET /api/auth/methods`, launches `ASWebAuthenticationSession` with a fresh PKCE S256 challenge (`GET /api/auth/oidc/mobile/start?code_challenge=<challenge>&code_challenge_method=S256`), handles the `visor://auth` callback directly inside `SignInView` (ignored as an external deep link), and redeems `{ claim, codeVerifier }` via `POST /api/auth/mobile/redeem` (never putting session cookies in URLs).
 - **Origin header.** Every non-GET request sends `Origin`; `request-policy.ts` and the LAN proxy reject POSTs without it.
 - **Certificates.** Trusts phone-trusted certs and the CA from `visor://pair`. Linked instances use the group CA.
 - **SSE streams.** Uses `/api/events` and `/api/tickets/:key/events` with UTF-16 patch offsets; revision gaps drop state and reconnect (no resume). Reconnects match `apps/app/src/web/data/event-stream.ts` (30 s max backoff, 15 s silence timeout, reopen on foreground or network change).
@@ -67,7 +68,8 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 ## Voice and Sentinel
 
-- **Single audio engine.** One voice-processing engine handles both mic and playback so echo cancellation prevents feedback. On phones that get no mic audio with processing enabled, it falls back after 1 s of silence, mutes capture while speaking, and in hands-free mode drops echoes of its reply or the owner's last utterance.
+- **Single audio engine.** One engine (`VoiceEngine`, wrapped by `VoiceSession`) handles both voice-chat mic+playback (falling back from echo cancellation after 1 s of silence, muting capture while speaking, and in hands-free mode dropping echoes of its reply or the owner's last utterance) and non-playback dictation (`AudioSession.Use.dictation`) for Apple's on-device `SpeechAnalyzer` and 16 kHz mono Float32 PCM capture for local Whisper. Hands-off turns use `SpeechActivity` adaptive noise-floor VAD in `VisorKit`.
+- **Local Whisper.** Runs via the local `WhisperCore` package (`apps/ios/WhisperCore`, wrapping `whisper.xcframework` / `whisper.cpp`, passing `"auto"` for multilingual models). `WhisperStore` downloads models from `ggerganov/whisper.cpp` at pinned commit `5359861c739e955e79d9a303bcbc70fb988958b1` and stream-verifies SHA-256 with `CryptoKit`.
 - **Sentinel button.** Drawn over the iOS 27 `.prominent` tab (`Sentinel/SentinelButton.swift`) because system tabs don't report long presses; the underlying tab reserves space and is hidden from VoiceOver.
 - **Action button.** Fires only on press-and-hold, so Ask Visor (`QuickAsk.swift`, answers inline) and Talk to Visor (opens Sentinel) are separate controls.
 - **Backend path.** Uses Home Assistant's `voice.ask` route so turns land in the daily voice chat, speaking via `/api/speech/speak` with local TTS fallback.
@@ -84,7 +86,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 ## Error reports
 
-- **App target only.** Links Sentry Cocoa (the only external shipping package; `VisorSnapshotTests` also links `swift-snapshot-testing`) into the main app, never `VisorKit` or `VisorShare`.
+- **App target only.** Links Sentry Cocoa (the only external error-reporting package; local packages `GhosttyVT` and `WhisperCore` are also app-target only, and `VisorSnapshotTests` links `swift-snapshot-testing`) into the main app, never `VisorKit`, `VisorWidgets`, or `VisorShare`.
 - **Server-controlled.** `GET /api/error-reports` returns `unavailable`, `blocked` (naming `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING`), `off`, or `on` with the iOS DSN. The app stores no DSN or env checks; toggling Settings > Error reports saves `errorReports` and re-queries.
 - **Launch persistence.** Remembers the last `on` target in `AppPreferences.errorReportsTarget` so `ErrorReporting.resume()` catches launch crashes. Re-checks on sign-in and foreground; any non-`on` answer or sign-out closes Sentry and clears the target, while offline failures preserve the last state.
 - **Scrubbing.** `ErrorReporting.start` disables sessions, performance tracing, app hangs, network/failed-request capture, MetricKit, swizzling, breadcrumbs, screenshots, and view hierarchies. `beforeSend` strips user ID and server name and scrubs messages/exceptions with `ErrorReportScrub` (from `contract.json` `MESSAGE_RULES`, verified by `error-report-scrub.fixtures.json`).

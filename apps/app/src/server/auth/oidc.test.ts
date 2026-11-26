@@ -1,17 +1,26 @@
 import { afterEach, expect, it } from 'bun:test';
-import { createSign, generateKeyPairSync, type KeyObject } from 'node:crypto';
+import {
+  createHash,
+  createSign,
+  generateKeyPairSync,
+  type KeyObject,
+  randomBytes,
+} from 'node:crypto';
 
+import { MemoryStorage } from '@earendil-works/pi-durable';
 import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
 import { eq } from 'drizzle-orm';
-import { Hono } from 'hono';
 
-import { type PublicEnv } from '@/lib/http/middleware.server';
+import { createApiHandler } from '@/server/api';
 import { account, secrets, session, user } from '@/server/database/schema';
+import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { openApplication } from '@/server/runtime/application';
+import { loadConfig } from '@/server/runtime/config.fixture';
+import { createMemorySettings } from '@/server/settings/settings.fixture';
 
 import { createLocalFixture } from './local.fixture';
 import { OIDC_PROVIDER_ID, OIDC_SECRET_KEY } from './oidc-store';
-import { requestPolicy } from './request-policy';
-import { createAuthRoutes } from './route';
+import { totpCode } from './totp.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -22,6 +31,13 @@ afterEach(async () => {
 const ISSUER = 'https://idp.example.invalid';
 const CLIENT_ID = 'visor-test-client';
 const CLIENT_SECRET = 'super-secret-client-secret';
+
+const createPkcePair = () => {
+  const verifier = randomBytes(32).toString('base64url');
+  const challenge = createHash('sha256').update(verifier, 'ascii').digest('base64url');
+
+  return { verifier, challenge };
+};
 
 const signRs256Jwt = (claims: Record<string, unknown>, privateKey: KeyObject) => {
   const header = Buffer.from(
@@ -52,6 +68,7 @@ const createMockIdp = async () => {
   const originalFetch = globalThis.fetch;
 
   let nextIdentity = { sub: 'sub-owner-1', email: 'owner@idp.example', name: 'IdP Owner' };
+  let tokenHook: (() => Promise<void>) | undefined;
 
   const pendingCodes = new Map<
     string,
@@ -88,6 +105,8 @@ const createMockIdp = async () => {
     if (parsed.pathname === '/jwks') return Response.json({ keys: [publicJwk] });
 
     if (parsed.pathname === '/token') {
+      if (tokenHook) await tokenHook();
+
       const bodyText = typeof init?.body === 'string' ? init.body : '';
       const params = new URLSearchParams(bodyText);
       const code = params.get('code') ?? '';
@@ -142,6 +161,9 @@ const createMockIdp = async () => {
     setIdentity: (identity: typeof nextIdentity) => {
       nextIdentity = identity;
     },
+    setTokenHook: (hook: typeof tokenHook) => {
+      tokenHook = hook;
+    },
     issueCode,
   };
 };
@@ -151,37 +173,21 @@ const setupOidcApi = async () => {
 
   cleanups.push(f.close);
 
-  const routes = createAuthRoutes(
-    f.auth,
-    async (request) => Boolean(await f.auth.session(request.headers, request.signal)),
-    () => {},
-  );
+  const config = loadConfig({});
 
-  // Mirror api.ts middleware order: host -> crossSiteApp -> foreignOrigin -> crossOrigin -> app
-  const api = new Hono<PublicEnv>()
-    .use(async (c, next) => {
-      const rejected = requestPolicy.host(c.req.raw, f.origin);
+  const app = await openApplication({
+    config,
+    settings: createMemorySettings(config),
+    secrets: createMemorySecretRows(),
+    storage: new MemoryStorage(),
+  });
 
-      if (rejected) return rejected;
+  const api = createApiHandler(app, config, f.auth);
 
-      await next();
-    })
-    .route('/', routes.crossSiteApp)
-    .use(async (c, next) => {
-      const rejected = requestPolicy.foreignOrigin(c.req.raw, f.origin);
-
-      if (rejected) return rejected;
-
-      await next();
-    })
-    .use(async (c, next) => {
-      const rejected = requestPolicy.crossOrigin(c.req.raw, f.origin);
-
-      if (rejected) return rejected;
-
-      await next();
-    })
-    .route('/', routes.app);
+  cleanups.push(async () => {
+    await api.close();
+    await app.close();
+  });
 
   const host = new URL(f.origin).host;
 
@@ -206,7 +212,7 @@ const setupOidcApi = async () => {
         },
         ...(options.body ? { body: JSON.stringify(options.body) } : {}),
       }),
-      { address: '127.0.0.1' },
+      '127.0.0.1',
     );
 
   return { ...f, send };
@@ -238,11 +244,14 @@ const mergeCookies = (current: string, response: Response) => {
   return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
 };
 
-it('links a single owner OIDC identity, enforces strict binding, supports cross-site callbacks, rememberMe, mobile redeem, and auto-unlinks on issuer/clientId change', async () => {
+it('links a single owner OIDC identity through createApiHandler, enforces strict sub binding, PKCE mobile redeem, and rememberMe across 2FA rotation', async () => {
   const idp = await createMockIdp();
   const f = await setupOidcApi();
+  const password = 'fixture-oidc-2fa-password';
   const local = await f.login();
   const ownerCookie = local.headers.get('cookie') ?? '';
+
+  await f.auth.setPassword(local.headers, password);
 
   // Save OIDC config in durable_secret['auth.oidc']
   const savedRes = await f.send('/api/auth/oidc', {
@@ -303,7 +312,7 @@ it('links a single owner OIDC identity, enforces strict binding, supports cross-
   const linkCode = idp.issueCode(parsedLinkUrl);
   const linkState = parsedLinkUrl.searchParams.get('state')!;
 
-  // Cross-site IdP redirect arrives with sec-fetch-site: cross-site and must pass!
+  // Cross-site IdP redirect arrives with sec-fetch-site: cross-site through real createApiHandler
   const linkCallback = await f.send(
     `/api/auth/oidc/callback?code=${encodeURIComponent(linkCode)}&state=${encodeURIComponent(linkState)}`,
     {
@@ -357,16 +366,17 @@ it('links a single owner OIDC identity, enforces strict binding, supports cross-
   expect(signInCallback.status).toBe(302);
   expect(signInCallback.headers.get('location')).toBe(`${f.origin}/todos`);
 
-  const oidcSessionCookie = signInCallback.headers
-    .getSetCookie()
-    .find((c) => c.includes('session_token='));
+  const shortSetCookies = signInCallback.headers.getSetCookie();
+  const oidcSessionCookies = shortSetCookies.filter((c) => c.includes('session_token='));
 
-  expect(oidcSessionCookie).toContain('SameSite=Strict');
-  expect(oidcSessionCookie).not.toMatch(/max-age=/i);
+  expect(oidcSessionCookies).toHaveLength(1);
+  expect(oidcSessionCookies[0]).toContain('SameSite=Strict');
+  expect(oidcSessionCookies[0]).not.toMatch(/max-age=/i);
+  expect(oidcSessionCookies[0]).not.toMatch(/expires=/i);
+  expect(shortSetCookies.some((c) => c.includes('dont_remember='))).toBe(true);
 
-  const oidcSession = await f.auth.session(
-    new Headers({ cookie: oidcSessionCookie!.split(';')[0]! }),
-  );
+  let shortJar = mergeCookies('', signInCallback);
+  const oidcSession = await f.auth.session(new Headers({ cookie: shortJar }));
 
   expect(oidcSession?.authSource).toBe('oidc');
 
@@ -380,68 +390,193 @@ it('links a single owner OIDC identity, enforces strict binding, supports cross-
     86_400_000 + 2000,
   );
 
-  // Different IdP user at the same provider is strictly rejected without creating a second user
-  idp.setIdentity({ sub: 'sub-attacker-2', email: 'attacker@idp.example', name: 'Attacker' });
+  // Enabling then disabling 2FA from the short OIDC session preserves 24h lifetime & session-only cookie
+  const setup2fa = await f.send('/api/auth/two-factor/setup', {
+    cookie: shortJar,
+    body: { password },
+  });
 
-  const attackerStart = await f.send('/api/auth/oidc/start', { body: {} });
-  const attackerAuthUrl = new URL(((await attackerStart.json()) as { url: string }).url);
-  const attackerCode = idp.issueCode(attackerAuthUrl);
+  const { totpURI } = (await setup2fa.json()) as { totpURI: string };
 
-  const attackerCallback = await f.send(
-    `/api/auth/oidc/callback?code=${encodeURIComponent(attackerCode)}&state=${encodeURIComponent(attackerAuthUrl.searchParams.get('state')!)}`,
-    {
-      method: 'GET',
-      cookie: mergeCookies('', attackerStart),
-      headers: { 'sec-fetch-site': 'cross-site' },
-    },
-  );
+  const enable2fa = await f.send('/api/auth/two-factor/verify-totp', {
+    cookie: shortJar,
+    body: { code: await totpCode(totpURI) },
+  });
 
-  expect(attackerCallback.status).toBe(302);
-  expect(attackerCallback.headers.get('location')).toContain('error=');
-  expect(attackerCallback.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(
-    false,
-  );
-  expect(f.store.db.select().from(user).all()).toHaveLength(1);
+  expect(enable2fa.status).toBe(200);
 
-  // Mobile OIDC handoff -> callback directly mints 30s single-use claim without leaving an orphan session
-  idp.setIdentity({ sub: 'sub-owner-1', email: 'owner@idp.example', name: 'IdP Owner' });
+  const rotatedEnableCookie = enable2fa.headers
+    .getSetCookie()
+    .find((c) => c.includes('session_token='));
 
-  const sessionsBeforeMobile = f.store.db.select().from(session).all().length;
+  expect(rotatedEnableCookie).toBeDefined();
+  expect(rotatedEnableCookie).not.toMatch(/max-age=/i);
+  expect(rotatedEnableCookie).not.toMatch(/expires=/i);
+  shortJar = mergeCookies(shortJar, enable2fa);
 
-  const mobileStart = await f.send('/api/auth/oidc/mobile/start', {
+  const rotatedEnableSession = await f.auth.session(new Headers({ cookie: shortJar }));
+
+  const rotatedEnableRow = f.store.db
+    .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })
+    .from(session)
+    .where(eq(session.id, rotatedEnableSession!.sessionId))
+    .get();
+
+  expect(
+    rotatedEnableRow!.expiresAt.getTime() - rotatedEnableRow!.createdAt.getTime(),
+  ).toBeLessThanOrEqual(86_400_000 + 2000);
+
+  const disable2fa = await f.send('/api/auth/two-factor/disable', {
+    cookie: shortJar,
+    body: { password },
+  });
+
+  expect(disable2fa.status).toBe(200);
+
+  const rotatedDisableCookie = disable2fa.headers
+    .getSetCookie()
+    .find((c) => c.includes('session_token='));
+
+  expect(rotatedDisableCookie).toBeDefined();
+  expect(rotatedDisableCookie).not.toMatch(/max-age=/i);
+  expect(rotatedDisableCookie).not.toMatch(/expires=/i);
+  shortJar = mergeCookies(shortJar, disable2fa);
+
+  const rotatedDisableSession = await f.auth.session(new Headers({ cookie: shortJar }));
+
+  const rotatedDisableRow = f.store.db
+    .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })
+    .from(session)
+    .where(eq(session.id, rotatedDisableSession!.sessionId))
+    .get();
+
+  expect(
+    rotatedDisableRow!.expiresAt.getTime() - rotatedDisableRow!.createdAt.getTime(),
+  ).toBeLessThanOrEqual(86_400_000 + 2000);
+
+  // Different IdP sub with attacker email OR with owner's email (IdP email and local DB email) must be rejected
+  const ownerDbEmail = f.store.db
+    .select({ email: user.email })
+    .from(user)
+    .where(eq(user.id, f.owner.id))
+    .get()!.email;
+
+  for (const attacker of [
+    { sub: 'sub-attacker-2', email: 'attacker@idp.example', name: 'Attacker' },
+    { sub: 'sub-attacker-same-idp-email', email: 'owner@idp.example', name: 'Spoofed IdP Email' },
+    { sub: 'sub-attacker-same-local-email', email: ownerDbEmail, name: 'Spoofed Local Email' },
+  ]) {
+    idp.setIdentity(attacker);
+
+    const attackerStart = await f.send('/api/auth/oidc/start', { body: {} });
+    const attackerAuthUrl = new URL(((await attackerStart.json()) as { url: string }).url);
+    const attackerCode = idp.issueCode(attackerAuthUrl);
+
+    const attackerCallback = await f.send(
+      `/api/auth/oidc/callback?code=${encodeURIComponent(attackerCode)}&state=${encodeURIComponent(attackerAuthUrl.searchParams.get('state')!)}`,
+      {
+        method: 'GET',
+        cookie: mergeCookies('', attackerStart),
+        headers: { 'sec-fetch-site': 'cross-site' },
+      },
+    );
+
+    expect(attackerCallback.status).toBe(302);
+    expect(attackerCallback.headers.get('location')).toContain('error=');
+    expect(attackerCallback.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(
+      false,
+    );
+    expect(f.store.db.select().from(user).all()).toHaveLength(1);
+    expect(
+      f.store.db.select().from(account).where(eq(account.providerId, OIDC_PROVIDER_ID)).get()
+        ?.accountId,
+    ).toBe('sub-owner-1');
+  }
+
+  // Mobile OIDC requires PKCE S256 challenge on start and matching verifier on redeem
+  const missingPkce = await f.send('/api/auth/oidc/mobile/start', {
     method: 'GET',
     headers: { 'sec-fetch-site': 'none' },
   });
 
-  expect(mobileStart.status).toBe(302);
+  expect(missingPkce.status).toBe(303);
+  expect(missingPkce.headers.get('location')).toBe('visor://auth?error=invalid_request');
 
-  const mobileAuthUrl = new URL(mobileStart.headers.get('location')!);
-  const mobileCode = idp.issueCode(mobileAuthUrl);
-
-  const mobileCallback = await f.send(
-    `/api/auth/oidc/callback?code=${encodeURIComponent(mobileCode)}&state=${encodeURIComponent(mobileAuthUrl.searchParams.get('state')!)}`,
-    {
-      method: 'GET',
-      cookie: mergeCookies('', mobileStart),
-      headers: { 'sec-fetch-site': 'cross-site' },
-    },
+  const wrongMethod = await f.send(
+    `/api/auth/oidc/mobile/start?code_challenge=${'a'.repeat(43)}&code_challenge_method=plain`,
+    { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
   );
 
-  expect(mobileCallback.status).toBe(303);
-  expect(mobileCallback.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(
-    false,
-  );
-  expect(f.store.db.select().from(session).all()).toHaveLength(sessionsBeforeMobile);
+  expect(wrongMethod.status).toBe(303);
+  expect(wrongMethod.headers.get('location')).toBe('visor://auth?error=invalid_request');
 
-  const deepLink = new URL(mobileCallback.headers.get('location')!);
+  idp.setIdentity({ sub: 'sub-owner-1', email: 'owner@idp.example', name: 'IdP Owner' });
 
-  expect(deepLink.protocol).toBe('visor:');
+  const pkce = createPkcePair();
+  const sessionsBeforeMobile = f.store.db.select().from(session).all().length;
 
-  const claim = deepLink.searchParams.get('claim')!;
+  const mobileClaim = async () => {
+    const mobileStart = await f.send(
+      `/api/auth/oidc/mobile/start?code_challenge=${encodeURIComponent(pkce.challenge)}&code_challenge_method=S256`,
+      {
+        method: 'GET',
+        headers: { 'sec-fetch-site': 'none' },
+      },
+    );
+
+    expect(mobileStart.status).toBe(302);
+
+    const mobileAuthUrl = new URL(mobileStart.headers.get('location')!);
+    const mobileCode = idp.issueCode(mobileAuthUrl);
+
+    const mobileCallback = await f.send(
+      `/api/auth/oidc/callback?code=${encodeURIComponent(mobileCode)}&state=${encodeURIComponent(mobileAuthUrl.searchParams.get('state')!)}`,
+      {
+        method: 'GET',
+        cookie: mergeCookies('', mobileStart),
+        headers: { 'sec-fetch-site': 'cross-site' },
+      },
+    );
+
+    expect(mobileCallback.status).toBe(303);
+    expect(mobileCallback.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(
+      false,
+    );
+    expect(f.store.db.select().from(session).all()).toHaveLength(sessionsBeforeMobile);
+
+    const deepLink = new URL(mobileCallback.headers.get('location')!);
+
+    expect(deepLink.protocol).toBe('visor:');
+
+    return deepLink.searchParams.get('claim')!;
+  };
+
+  // A wrong verifier is refused and spends the claim, so an interceptor can't keep guessing.
+  const intercepted = await mobileClaim();
+
+  expect(
+    (
+      await f.send('/api/auth/mobile/redeem', {
+        body: { claim: intercepted, codeVerifier: createPkcePair().verifier },
+      })
+    ).status,
+  ).toBe(401);
+  expect(
+    (
+      await f.send('/api/auth/mobile/redeem', {
+        body: { claim: intercepted, codeVerifier: pkce.verifier },
+      })
+    ).status,
+  ).toBe(401);
+
+  const claim = await mobileClaim();
 
   expect(claim.length).toBeGreaterThanOrEqual(32);
+  expect((await f.send('/api/auth/mobile/redeem', { body: { claim } })).status).toBe(400);
 
-  const redeemed = await f.send('/api/auth/mobile/redeem', { body: { claim } });
+  const redeemed = await f.send('/api/auth/mobile/redeem', {
+    body: { claim, codeVerifier: pkce.verifier },
+  });
 
   expect(redeemed.status).toBe(200);
   expect(await redeemed.json()).toEqual({
@@ -461,7 +596,10 @@ it('links a single owner OIDC identity, enforces strict binding, supports cross-
   ).toBe('oidc');
 
   // Claim cannot be replayed
-  expect((await f.send('/api/auth/mobile/redeem', { body: { claim } })).status).toBe(401);
+  expect(
+    (await f.send('/api/auth/mobile/redeem', { body: { claim, codeVerifier: pkce.verifier } }))
+      .status,
+  ).toBe(401);
 
   // Changing clientId auto-deletes linked OIDC account, revokes oidc sessions, and forces enabled=false
   const changed = await f.send('/api/auth/oidc', {
@@ -496,4 +634,54 @@ it('links a single owner OIDC identity, enforces strict binding, supports cross-
 
   expect(deleted.status).toBe(200);
   expect(await deleted.json()).toEqual(EMPTY_OIDC_STATUS);
+});
+
+it('keeps the database free while the IdP token request is in flight', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+  const local = await f.login();
+  const ownerCookie = local.headers.get('cookie') ?? '';
+
+  await f.send('/api/auth/oidc', {
+    method: 'PUT',
+    cookie: ownerCookie,
+    body: {
+      preset: 'authentik',
+      displayName: 'Home Authentik',
+      issuerUrl: ISSUER,
+      clientId: CLIENT_ID,
+      clientSecret: CLIENT_SECRET,
+      enabled: true,
+    },
+  });
+
+  const linkStart = await f.send('/api/auth/oidc/link/start', { cookie: ownerCookie, body: {} });
+  const linkUrl = new URL(((await linkStart.json()) as { url: string }).url);
+  const linkCode = idp.issueCode(linkUrl);
+
+  const tokenEntered = Promise.withResolvers<void>();
+  const releaseToken = Promise.withResolvers<void>();
+
+  idp.setTokenHook(async () => {
+    tokenEntered.resolve();
+    await releaseToken.promise;
+  });
+
+  const callback = f.send(
+    `/api/auth/oidc/callback?code=${encodeURIComponent(linkCode)}&state=${encodeURIComponent(linkUrl.searchParams.get('state')!)}`,
+    {
+      method: 'GET',
+      cookie: mergeCookies(ownerCookie, linkStart),
+      headers: { 'sec-fetch-site': 'cross-site' },
+    },
+  );
+
+  await tokenEntered.promise;
+
+  // Other database work is admitted while the token exchange waits on the IdP.
+  expect(await f.store.access.run(() => f.store.db.select().from(user).all().length)).toBe(1);
+
+  releaseToken.resolve();
+
+  expect((await callback).headers.get('location')).toContain('oidc=linked');
 });

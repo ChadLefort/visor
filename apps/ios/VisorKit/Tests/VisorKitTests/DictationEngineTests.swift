@@ -18,3 +18,23 @@ import VisorKit
     #expect(model.downloadURL != nil)
   }
 }
+
+@Test func whisperModelsPinCommitRevisionAndSha256() {
+  let hex = Set("0123456789abcdef")
+
+  #expect(WhisperModel.revision.count == 40)
+  #expect(WhisperModel.revision.allSatisfy(hex.contains))
+
+  var seen: Set<String> = []
+
+  for model in WhisperModel.all {
+    #expect(model.sha256.count == 64)
+    #expect(model.sha256.allSatisfy(hex.contains))
+    #expect(seen.insert(model.sha256).inserted)
+
+    let url = model.downloadURL?.absoluteString ?? ""
+
+    #expect(!url.contains("/resolve/main/"))
+    #expect(url.hasSuffix("/resolve/\(WhisperModel.revision)/\(model.filename)"))
+  }
+}

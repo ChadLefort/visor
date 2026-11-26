@@ -1,10 +1,5 @@
-import { SESSION_COOKIE_SUFFIX } from '@visor/shared/auth';
-import { eq } from 'drizzle-orm';
-
-import type { OwnedStore } from '@/server/database/owned-store';
-import { session } from '@/server/database/schema';
-
-import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { setSessionCookie } from 'better-auth/cookies';
 
 /** Copies every Set-Cookie header from a Better Auth response onto a fresh Headers instance. */
 export const copySetCookies = (response: Response, target = new Headers()) => {
@@ -13,62 +8,42 @@ export const copySetCookies = (response: Response, target = new Headers()) => {
   return target;
 };
 
+const scrubCookies = (headers: Headers | undefined, names: readonly string[]) => {
+  if (!headers) return;
+
+  const kept = headers
+    .getSetCookie()
+    .filter((entry) => !names.some((name) => entry.startsWith(`${name}=`)));
+
+  headers.delete('set-cookie');
+
+  for (const entry of kept) headers.append('set-cookie', entry);
+};
+
 /**
- * Strips persistence attributes from the session_token Set-Cookie header so the browser drops it
- * when closed, matching Better Auth's password rememberMe: false behavior.
+ * Better Auth after-hook for endpoints that call `setSessionCookie(ctx, data)` without a
+ * `dontRememberMe` flag (passkey verification and OAuth callback). Re-emits the session cookie and
+ * Better Auth's signed `dont_remember` cookie through `setSessionCookie` so subsequent session
+ * rotations (e.g. 2FA enable/disable) preserve the short-session choice.
  */
-const stripSessionCookieMaxAge = (headers: Headers) => {
-  const cookies = headers.getSetCookie();
+export const applyRememberMeHook = (shouldRemember: () => boolean | undefined) =>
+  createAuthMiddleware(async (ctx) => {
+    const rememberMe = shouldRemember();
+    const created = ctx.context.newSession;
 
-  if (!cookies.length) return headers;
+    if (rememberMe === undefined || !created) return;
 
-  headers.delete('Set-Cookie');
+    const { sessionToken, dontRememberToken } = ctx.context.authCookies;
+    const names = [sessionToken.name, dontRememberToken.name];
 
-  for (const cookie of cookies) {
-    const name = cookie.split('=', 1)[0] ?? '';
+    scrubCookies(ctx.context.responseHeaders, names);
 
-    if (!name.endsWith(SESSION_COOKIE_SUFFIX)) {
-      headers.append('Set-Cookie', cookie);
-      continue;
+    if (
+      ctx.context.returned instanceof APIError &&
+      ctx.context.returned.headers instanceof Headers
+    ) {
+      scrubCookies(ctx.context.returned.headers, names);
     }
 
-    const parts = cookie
-      .split(';')
-      .map((part) => part.trim())
-      .filter((part) => !/^max-age=/i.test(part) && !/^expires=/i.test(part));
-
-    headers.append('Set-Cookie', parts.join('; '));
-  }
-
-  return headers;
-};
-
-/** Shortens a freshly created session row to the 24-hour non-remembered lifetime. */
-const applyShortSessionLifetime = (
-  store: Pick<OwnedStore, 'db'>,
-  sessionId: string,
-  now = Date.now(),
-) => {
-  store.db
-    .update(session)
-    .set({ expiresAt: new Date(now + SHORT_SESSION_LIFETIME_SECONDS * 1000) })
-    .where(eq(session.id, sessionId))
-    .run();
-};
-
-/** Shortens a newly created session to 24h and strips Max-Age/Expires from its Set-Cookie header. */
-export const shortenSessionResponse = (
-  store: Pick<OwnedStore, 'db'>,
-  sessionId: string,
-  response: Response,
-) => {
-  applyShortSessionLifetime(store, sessionId);
-
-  const headers = stripSessionCookieMaxAge(copySetCookies(response));
-
-  for (const [key, value] of response.headers.entries()) {
-    if (key.toLowerCase() !== 'set-cookie') headers.set(key, value);
-  }
-
-  return new Response(response.body, { status: response.status, headers });
-};
+    await setSessionCookie(ctx, created, !rememberMe);
+  });

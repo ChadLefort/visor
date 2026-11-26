@@ -39,12 +39,12 @@ describe('PasswordField', () => {
 
     await user.click(toggle);
     expect(input.type).toBe('text');
-    expect(screen.getByRole('button', { name: 'Hide password' }).getAttribute('aria-pressed')).toBe(
+    expect(screen.getByRole('button', { name: 'Show password' }).getAttribute('aria-pressed')).toBe(
       'true',
     );
   });
 
-  test('renders advisory strength meter as the user types', async () => {
+  test('renders advisory strength meter and keeps the hint outside role=meter', async () => {
     const { user } = renderComponent(<ControlledField showStrength disallow={['chad']} />);
 
     expect(screen.queryByRole('meter')).toBeNull();
@@ -52,9 +52,13 @@ describe('PasswordField', () => {
     const input = screen.getByLabelText('Password');
 
     await user.type(input, 'short');
-    expect(
-      screen.getByRole('meter', { name: 'Password strength' }).getAttribute('aria-valuenow'),
-    ).toBe('0');
+
+    const meter = screen.getByRole('meter', { name: 'Password strength' });
+    const status = screen.getByRole('status');
+
+    expect(meter.getAttribute('aria-valuenow')).toBe('0');
+    expect(meter.contains(status)).toBe(false);
+    expect(status.textContent).toBeTruthy();
 
     await user.clear(input);
     await user.type(input, 'correct horse battery staple');

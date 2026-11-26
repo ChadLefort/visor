@@ -1,204 +1,186 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
+import { createAuthFixture } from '@/server/auth/auth.fixture';
+import { createAuthRoutes } from '@/server/auth/route';
+
 import {
   deleteOidcConfig,
-  deletePasskey,
-  disableTwoFactor,
+  getAuthenticationMetadata,
   getAuthMethods,
   isTwoFactorChallenge,
   listPasskeys,
   regenerateBackupCodes,
-  renamePasskey,
   saveOidcConfig,
   signIn,
   signOut,
-  startOidcLink,
-  startOidcSignIn,
-  startPasskeyAuthentication,
   startPasskeyRegistration,
   startTwoFactorSetup,
-  unlinkOidc,
-  verifyPasskeyAuthentication,
-  verifyPasskeyRegistration,
-  verifyTwoFactorBackupCode,
   verifyTwoFactorTotp,
 } from './auth-client';
 
-afterEach(() => {
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
   mock.restore();
+
+  for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-const SESSION = {
-  authenticated: true,
-  requiresAuth: true,
-  owner: { id: 'fixture-owner', username: 'fixture.owner', name: 'Fixture Owner' },
-};
+const mountAuthClient = async (origin = 'http://localhost:4310') => {
+  const fixture = await createAuthFixture(origin);
 
-const OIDC_STATUS = {
-  configured: true,
-  enabled: false,
-  linked: false,
-  preset: 'authentik' as const,
-  displayName: 'Authentik',
-  issuerUrl: 'https://auth.example.com/application/o/visor/',
-  clientId: 'visor-client',
-  hasClientSecret: true,
-  scopes: ['openid', 'profile', 'email'],
-  boundEmail: null,
-  boundSubject: null,
-  boundAt: null,
-};
+  cleanups.push(fixture.close);
 
-it('signs in through /api/auth/sign-in with rememberMe and handles both sessions and 2FA challenges', async () => {
-  const fetch = spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(Response.json(SESSION))
-    .mockResolvedValueOnce(
-      Response.json({ twoFactorRedirect: true, twoFactorMethods: ['totp', 'backup-code'] }),
-    );
-
-  const signedIn = await signIn('fixture.owner', 'fixture-only-password', true);
-
-  expect(isTwoFactorChallenge(signedIn)).toBe(false);
-  expect(signedIn).toMatchObject({ owner: { id: 'fixture-owner' } });
-  expect(fetch).toHaveBeenNthCalledWith(
-    1,
-    '/api/auth/sign-in',
-    expect.objectContaining({
-      method: 'POST',
-      credentials: 'same-origin',
-      body: JSON.stringify({
-        username: 'fixture.owner',
-        password: 'fixture-only-password',
-        rememberMe: true,
-      }),
-    }),
+  const routes = createAuthRoutes(
+    fixture.auth,
+    async () => true,
+    () => {},
   );
 
-  const challenge = await signIn('fixture.owner', 'fixture-only-password', false);
+  const cookies = new Map<string, string>();
 
-  expect(isTwoFactorChallenge(challenge)).toBe(true);
-  expect(challenge).toEqual({
-    twoFactorRedirect: true,
-    twoFactorMethods: ['totp', 'backup-code'],
-  });
-});
+  const cookieHeader = () =>
+    [...cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
 
-it('surfaces a generic login failure and uses only the normalized sign-out endpoint', async () => {
-  const fetch = spyOn(globalThis, 'fetch').mockResolvedValue(
-    Response.json({ error: 'Invalid username or password.' }, { status: 401 }),
-  );
+  const storeCookies = (response: Response) => {
+    for (const raw of response.headers.getSetCookie()) {
+      const [pair] = raw.split(';');
 
-  await expect(signIn('fixture.owner', 'fixture-only-wrong-password')).rejects.toThrow(
-    'Invalid username or password',
-  );
-  fetch.mockResolvedValue(Response.json({ ok: true }));
-  await signOut();
-  expect(fetch).toHaveBeenCalledWith(
-    '/api/auth/sign-out',
-    expect.objectContaining({ method: 'POST', credentials: 'same-origin' }),
-  );
-});
+      if (!pair) continue;
 
-it('reads auth methods and validates two-factor endpoints', async () => {
-  const fetch = spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(
-      Response.json({
-        password: true,
-        passkey: true,
-        oidc: { preset: 'authentik', displayName: 'Authentik', color: '#fd4b2d', ink: '#ffffff' },
-      }),
-    )
-    .mockResolvedValueOnce(
-      Response.json({
-        totpURI: 'otpauth://totp/Visor:owner?secret=JBSWY3DPEHPK3PXP',
-        qrSvg: '<svg></svg>',
-        backupCodes: ['AAAA-BBBB', 'CCCC-DDDD'],
-      }),
-    )
-    .mockResolvedValueOnce(Response.json(SESSION))
-    .mockResolvedValueOnce(Response.json(SESSION))
-    .mockResolvedValueOnce(Response.json({ backupCodes: ['EEEE-FFFF'] }))
-    .mockResolvedValueOnce(Response.json({ disabled: true }));
+      const separator = pair.indexOf('=');
 
-  expect(await getAuthMethods()).toMatchObject({ passkey: true, oidc: { preset: 'authentik' } });
-  expect(await startTwoFactorSetup('current-secret')).toMatchObject({
-    backupCodes: ['AAAA-BBBB', 'CCCC-DDDD'],
-  });
-  expect(await verifyTwoFactorTotp('123456', true)).toMatchObject({ authenticated: true });
-  expect(await verifyTwoFactorBackupCode('AAAA-BBBB', false)).toMatchObject({
-    authenticated: true,
-  });
-  expect(await regenerateBackupCodes('current-secret')).toEqual({ backupCodes: ['EEEE-FFFF'] });
-  expect(await disableTwoFactor('current-secret')).toEqual({ disabled: true });
+      if (separator <= 0) continue;
 
-  expect(fetch).toHaveBeenNthCalledWith(
-    3,
-    '/api/auth/two-factor/verify-totp',
-    expect.objectContaining({ body: JSON.stringify({ code: '123456', trustDevice: true }) }),
-  );
-});
+      const name = pair.slice(0, separator).trim();
+      const value = pair.slice(separator + 1).trim();
 
-it('calls passkey and OIDC endpoints with validated payloads', async () => {
-  const passkey = {
-    id: 'pk-1',
-    name: 'MacBook Touch ID',
-    deviceType: 'multiDevice',
-    backedUp: true,
-    createdAt: 1_700_000_000_000,
+      if (!value || /max-age=0/i.test(raw)) cookies.delete(name);
+      else cookies.set(name, value);
+    }
   };
 
-  const fetch = spyOn(globalThis, 'fetch')
-    .mockResolvedValueOnce(Response.json({ passkeys: [passkey] }))
-    .mockResolvedValueOnce(Response.json({ challenge: 'abc' }))
-    .mockResolvedValueOnce(Response.json({ passkey }))
-    .mockResolvedValueOnce(Response.json({ passkey: { ...passkey, name: 'Work Mac' } }))
-    .mockResolvedValueOnce(Response.json({ deleted: true }))
-    .mockResolvedValueOnce(Response.json({ challenge: 'def' }))
-    .mockResolvedValueOnce(Response.json(SESSION))
-    .mockResolvedValueOnce(Response.json(OIDC_STATUS))
-    .mockResolvedValueOnce(Response.json({ url: 'https://auth.example.com/authorize?state=1' }))
-    .mockResolvedValueOnce(Response.json(OIDC_STATUS))
-    .mockResolvedValueOnce(Response.json(OIDC_STATUS))
-    .mockResolvedValueOnce(Response.json({ url: 'https://auth.example.com/authorize?state=2' }));
+  spyOn(globalThis, 'fetch').mockImplementation((async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ) => {
+    const rawUrl =
+      typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
 
-  expect(await listPasskeys()).toEqual({ passkeys: [passkey] });
-  expect(await startPasskeyRegistration('MacBook Touch ID')).toEqual({ challenge: 'abc' });
-  expect(await verifyPasskeyRegistration({ id: 'pk-1' }, 'MacBook Touch ID')).toEqual({ passkey });
-  expect(await renamePasskey('pk-1', 'Work Mac')).toMatchObject({ passkey: { name: 'Work Mac' } });
-  expect(await deletePasskey('pk-1')).toEqual({ deleted: true });
-  expect(await startPasskeyAuthentication()).toEqual({ challenge: 'def' });
-  expect(await verifyPasskeyAuthentication({ id: 'pk-1' }, true)).toMatchObject({
+    const url = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl}`;
+    const headers = new Headers(init?.headers);
+    const cookie = cookieHeader();
+
+    if (cookie) headers.set('cookie', cookie);
+
+    const request = new Request(url, { ...init, headers });
+    const response = await routes.app.fetch(request, { address: '127.0.0.1' });
+
+    storeCookies(response);
+
+    return response;
+  }) as unknown as typeof fetch);
+
+  return fixture;
+};
+
+it('signs in, reads metadata, rejects wrong credentials, and signs out against the real auth routes', async () => {
+  const f = await mountAuthClient();
+
+  expect(await getAuthMethods()).toEqual({ password: true, passkey: false, oidc: null });
+
+  await expect(signIn(f.credentials.username, 'wrong-fixture-password')).rejects.toThrow(
+    'Invalid username or password',
+  );
+
+  const session = await signIn(f.credentials.username, f.credentials.password, true);
+
+  expect(isTwoFactorChallenge(session)).toBe(false);
+  expect(session).toMatchObject({
     authenticated: true,
+    owner: { id: f.owner.id, username: f.credentials.username },
   });
 
-  expect(
-    await saveOidcConfig({
-      preset: 'authentik',
-      displayName: 'Authentik',
-      issuerUrl: 'https://auth.example.com/application/o/visor/',
-      clientId: 'visor-client',
+  const metadata = await getAuthenticationMetadata();
+
+  expect(metadata).toMatchObject({
+    passwordConfigured: true,
+    authSource: 'password',
+    twoFactorEnabled: false,
+    passkeyCount: 0,
+    passkeysAvailable: true,
+  });
+
+  await signOut();
+  expect((await getAuthenticationMetadata()).authSource).toBeNull();
+});
+
+it('exercises two-factor setup, passkey options, and OIDC config round-trips through real routes', async () => {
+  const f = await mountAuthClient();
+
+  await signIn(f.credentials.username, f.credentials.password, true);
+
+  const setup = await startTwoFactorSetup(f.credentials.password);
+
+  expect(setup.totpURI).toStartWith('otpauth://totp/');
+  expect(setup.qrSvg).toContain('<svg');
+  expect(setup.backupCodes.length).toBeGreaterThan(0);
+
+  await expect(verifyTwoFactorTotp('000000', true)).rejects.toThrow();
+  await expect(regenerateBackupCodes(f.credentials.password)).rejects.toThrow(
+    'Two-factor authentication is not enabled.',
+  );
+
+  expect(await listPasskeys()).toEqual({ passkeys: [] });
+
+  const options = await startPasskeyRegistration('Work Mac');
+
+  expect(options).toMatchObject({
+    challenge: expect.any(String),
+    rp: expect.objectContaining({ id: 'localhost' }),
+  });
+
+  await expect(
+    saveOidcConfig({
+      preset: 'microsoft',
+      displayName: 'Microsoft',
+      issuerUrl: 'https://login.microsoftonline.com/common/v2.0',
+      clientId: 'ms-client',
     }),
-  ).toEqual(OIDC_STATUS);
-  expect(await startOidcLink()).toEqual({ url: 'https://auth.example.com/authorize?state=1' });
-  expect(await unlinkOidc()).toEqual(OIDC_STATUS);
-  expect(await deleteOidcConfig()).toEqual(OIDC_STATUS);
-  expect(await startOidcSignIn({ rememberMe: true, returnPath: '/frame' })).toEqual({
-    url: 'https://auth.example.com/authorize?state=2',
+  ).rejects.toThrow(/tenant GUID/i);
+
+  const savedOidc = await saveOidcConfig({
+    preset: 'google',
+    displayName: 'Google',
+    issuerUrl: 'https://accounts.google.com',
+    clientId: 'google-client-id',
   });
 
-  expect(fetch).toHaveBeenNthCalledWith(
-    4,
-    '/api/auth/passkey/pk-1',
-    expect.objectContaining({ method: 'PATCH', body: JSON.stringify({ name: 'Work Mac' }) }),
+  expect(savedOidc).toMatchObject({
+    configured: true,
+    enabled: false,
+    linked: false,
+    preset: 'google',
+    issuerUrl: 'https://accounts.google.com',
+  });
+
+  const clearedOidc = await deleteOidcConfig();
+
+  expect(clearedOidc.configured).toBe(false);
+});
+
+it('identifies two-factor challenges and rejects malformed responses that violate the wire schema', async () => {
+  const challenge = {
+    twoFactorRedirect: true as const,
+    twoFactorMethods: ['totp' as const, 'backup-code' as const],
+  };
+
+  expect(isTwoFactorChallenge(challenge)).toBe(true);
+  expect(isTwoFactorChallenge({ authenticated: true, requiresAuth: true, owner: null })).toBe(
+    false,
   );
-  expect(fetch).toHaveBeenNthCalledWith(
-    5,
-    '/api/auth/passkey/pk-1',
-    expect.objectContaining({ method: 'DELETE' }),
-  );
-  expect(fetch).toHaveBeenNthCalledWith(
-    8,
-    '/api/auth/oidc',
-    expect.objectContaining({ method: 'PUT' }),
-  );
+
+  spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ unexpected: true }));
+
+  await expect(getAuthMethods()).rejects.toThrow();
 });

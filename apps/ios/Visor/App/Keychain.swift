@@ -1,11 +1,21 @@
 import Foundation
 import LocalAuthentication
+import OSLog
 import Security
 import VisorKit
 
-/// The app's own Keychain items: behind Face ID, the password that signs in again when a session expires.
+/// The app's own Keychain items: the Face ID-protected owner password and device-only items
+/// (username and 2FA trusted-device cookie) used for seamless session renewal.
 enum Keychain {
+  enum Protection {
+    /// Requires Face ID / passcode presence on this device.
+    case biometry
+    /// Device-only without biometric prompts, so reading during sign-in or renewal never asks twice.
+    case afterFirstUnlockThisDeviceOnly
+  }
+
   private static let service = "visor"
+  private static let log = Logger(subsystem: "visor", category: "keychain")
 
   static func read(_ account: String, prompt: String? = nil) -> Data? {
     var query: [String: Any] = [
@@ -23,13 +33,16 @@ enum Keychain {
     }
 
     var result: AnyObject?
+    let status = SecItemCopyMatching(query as CFDictionary, &result)
 
-    guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return nil }
+    if status != errSecSuccess && status != errSecItemNotFound {
+      log.error("Keychain read failed for \(account, privacy: .public): \(status)")
+    }
 
-    return result as? Data
+    return status == errSecSuccess ? result as? Data : nil
   }
 
-  static func write(_ data: Data, for account: String) throws {
+  static func write(_ data: Data, for account: String, protection: Protection = .biometry) throws {
     delete(account)
 
     var item: [String: Any] = [
@@ -39,25 +52,37 @@ enum Keychain {
       kSecValueData as String: data,
     ]
 
-    if let access = SecAccessControlCreateWithFlags(
-      nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .userPresence, nil)
-    {
-      item[kSecAttrAccessControl as String] = access
-    } else {
-      item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+    switch protection {
+    case .biometry:
+      if let access = SecAccessControlCreateWithFlags(
+        nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .userPresence, nil)
+      {
+        item[kSecAttrAccessControl as String] = access
+      } else {
+        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+      }
+    case .afterFirstUnlockThisDeviceOnly:
+      item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
     }
 
     let status = SecItemAdd(item as CFDictionary, nil)
 
-    guard status == errSecSuccess else { throw KeychainRefused(status: status) }
+    guard status == errSecSuccess else {
+      log.error("Keychain write failed for \(account, privacy: .public): \(status)")
+      throw KeychainRefused(status: status)
+    }
   }
 
   static func delete(_ account: String) {
-    SecItemDelete(
+    let status = SecItemDelete(
       [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: service,
         kSecAttrAccount as String: account,
       ] as CFDictionary)
+
+    if status != errSecSuccess && status != errSecItemNotFound {
+      log.error("Keychain delete failed for \(account, privacy: .public): \(status)")
+    }
   }
 }

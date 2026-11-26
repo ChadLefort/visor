@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Observation
 import VisorKit
@@ -72,7 +73,7 @@ final class WhisperStore {
     progress[model.id] = 0
 
     let transfer = ModelDownload(
-      source: source, destination: destination,
+      source: source, destination: destination, expectedSHA256: model.sha256,
       onProgress: { [weak self] value in
         Task { @MainActor in self?.progress[model.id] = value }
       },
@@ -136,10 +137,16 @@ final class WhisperStore {
   }
 }
 
-/// Streams a Whisper ggml model directly to disk without holding it in memory.
+/// Streams a Whisper ggml model directly to disk without holding it in memory, verifying its SHA-256
+/// digest before installing it into Application Support.
 private final class ModelDownload: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+  private struct IntegrityFailure: LocalizedError {
+    var errorDescription: String? { "The downloaded file didn't match the expected checksum." }
+  }
+
   private let source: URL
   private let destination: URL
+  private let expectedSHA256: String
   private let onProgress: @Sendable (Double) -> Void
   private let onDone: @Sendable (Error?) -> Void
   private let lock = NSLock()
@@ -148,11 +155,12 @@ private final class ModelDownload: NSObject, URLSessionDownloadDelegate, @unchec
   private var finished = false
 
   init(
-    source: URL, destination: URL, onProgress: @escaping @Sendable (Double) -> Void,
+    source: URL, destination: URL, expectedSHA256: String, onProgress: @escaping @Sendable (Double) -> Void,
     onDone: @escaping @Sendable (Error?) -> Void
   ) {
     self.source = source
     self.destination = destination
+    self.expectedSHA256 = expectedSHA256.lowercased()
     self.onProgress = onProgress
     self.onDone = onDone
   }
@@ -192,6 +200,15 @@ private final class ModelDownload: NSObject, URLSessionDownloadDelegate, @unchec
     }
 
     do {
+      let actual = try Self.sha256Hex(of: location)
+
+      guard actual == expectedSHA256 else {
+        try? FileManager.default.removeItem(at: location)
+        finish(IntegrityFailure())
+
+        return
+      }
+
       let folder = destination.deletingLastPathComponent()
 
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -210,8 +227,27 @@ private final class ModelDownload: NSObject, URLSessionDownloadDelegate, @unchec
       try? target.setResourceValues(values)
       finish(nil)
     } catch {
+      try? FileManager.default.removeItem(at: location)
       finish(error)
     }
+  }
+
+  private static func sha256Hex(of url: URL) throws -> String {
+    let handle = try FileHandle(forReadingFrom: url)
+
+    defer { try? handle.close() }
+
+    var hasher = SHA256()
+
+    while true {
+      let chunk: Data? = try autoreleasepool { try handle.read(upToCount: 1_048_576) }
+
+      guard let chunk, !chunk.isEmpty else { break }
+
+      hasher.update(data: chunk)
+    }
+
+    return hasher.finalize().map { String(format: "%02x", $0) }.joined()
   }
 
   func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {

@@ -293,7 +293,7 @@ private func seenJSON() throws -> [String: JSONValue] {
     #expect(backup.trustDevice == nil)
   }
 
-  @Test func redeemsMobileOidcClaimAndBuildsStartURL() async throws {
+  @Test func redeemsMobileOidcClaimWithPkceAndBuildsStartURL() async throws {
     StubProtocol.handler = nil
     StubProtocol.answer = (
       200,
@@ -302,15 +302,61 @@ private func seenJSON() throws -> [String: JSONValue] {
     )
 
     let client = try stubbed("https://visor.example.com")
+    // RFC 7636 Appendix B test vector.
+    let pkce = PkceChallenge(verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
 
-    #expect(client.oidcMobileStartURL?.absoluteString == "https://visor.example.com/api/auth/oidc/mobile/start")
+    #expect(pkce.challenge == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")
 
-    let cookie = try await client.redeemMobileClaim("one-time-mobile-claim-token")
+    let startURL = try #require(client.oidcMobileStartURL(codeChallenge: pkce.challenge))
+    let components = try #require(URLComponents(url: startURL, resolvingAgainstBaseURL: false))
+    let queryItems = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
+
+    #expect(components.path == "/api/auth/oidc/mobile/start")
+    #expect(queryItems["code_challenge"] == pkce.challenge)
+    #expect(queryItems["code_challenge_method"] == "S256")
+
+    let cookie = try await client.redeemMobileAuth(claim: "one-time-mobile-claim-token", codeVerifier: pkce.verifier)
 
     #expect(StubProtocol.seen?.url?.path == "/api/auth/mobile/redeem")
     #expect(StubProtocol.seen?.value(forHTTPHeaderField: "Origin") == "https://visor.example.com")
     #expect(try seenJSON()["claim"] == .string("one-time-mobile-claim-token"))
+    #expect(try seenJSON()["codeVerifier"] == .string(pkce.verifier))
     #expect(cookie == SessionCookie(name: "__Secure-visor.session_token", value: "oidc.sess"))
+  }
+
+  @Test func generatesRandomPkceS256Challenges() throws {
+    let first = try PkceChallenge()
+    let second = try PkceChallenge()
+    let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
+
+    #expect(first.verifier.count == 43)
+    #expect(first.challenge.count == 43)
+    #expect(first.verifier.unicodeScalars.allSatisfy(allowed.contains))
+    #expect(first.challenge.unicodeScalars.allSatisfy(allowed.contains))
+    #expect(first.verifier != second.verifier)
+    #expect(PkceChallenge(verifier: first.verifier).challenge == first.challenge)
+  }
+
+  @Test func parsesMobileAuthCallbackClaimsAndErrors() throws {
+    #expect(
+      MobileAuthCallback(try #require(URL(string: "visor://auth?claim=one-time-claim"))) == .claim("one-time-claim"))
+    #expect(
+      MobileAuthCallback(try #require(URL(string: "visor://auth?error=oidc_unavailable")))
+        == .error("oidc_unavailable"))
+    #expect(
+      MobileAuthCallback(try #require(URL(string: "visor://auth?error=unauthorized"))) == .error("unauthorized"))
+    #expect(MobileAuthCallback(try #require(URL(string: "visor://auth"))) == nil)
+    #expect(MobileAuthCallback(try #require(URL(string: "visor://auth?claim="))) == nil)
+    #expect(MobileAuthCallback(try #require(URL(string: "visor://auth?error="))) == nil)
+    #expect(MobileAuthCallback(try #require(URL(string: "visor://other?claim=abc"))) == nil)
+    #expect(MobileAuthCallback(try #require(URL(string: "https://auth?claim=abc"))) == nil)
+
+    #expect(MobileAuthCallback.errorMessage(for: "oidc_unavailable").contains("enabled"))
+    #expect(MobileAuthCallback.errorMessage(for: "provider_unavailable").contains("identity provider"))
+    #expect(MobileAuthCallback.errorMessage(for: "invalid_request").contains("valid"))
+    #expect(MobileAuthCallback.errorMessage(for: "unauthorized").contains("authorized"))
+    #expect(MobileAuthCallback.errorMessage(for: "access_denied").contains("denied"))
+    #expect(MobileAuthCallback.errorMessage(for: "custom_code").contains("custom_code"))
   }
 
   @Test func reportsTheServersError() async throws {

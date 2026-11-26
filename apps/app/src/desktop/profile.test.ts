@@ -3,6 +3,8 @@ import { chmod, copyFile, mkdtemp, rename, rm, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
+
 import { hashKey } from '@/server/auth/key-hash';
 
 import { prepareDesktopProfile } from './profile';
@@ -63,6 +65,10 @@ test('fresh native preparation defaults off and preserves the exact owner and pe
     passwordConfigured: false,
     localTrust: 'enabled',
     authSource: null,
+    twoFactorEnabled: false,
+    passkeyCount: 0,
+    passkeysAvailable: false,
+    oidc: EMPTY_OIDC_STATUS,
   });
 });
 

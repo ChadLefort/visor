@@ -26,19 +26,19 @@ Check **Keep me signed in for 30 days** on the sign-in form for a persistent 30-
 | Authentication is temporarily unavailable. Try again shortly. | The backend couldn't check the password. Try again, then check logs.        |
 | Connection failed                                             | The browser can't reach the backend. Check that it's running.               |
 
-Changing your password signs out other password sessions while keeping device sign-in. See [password recovery](/docs/settings/machines/#change-or-recover-the-password) if you forget it.
+Changing your password signs out other password sessions while keeping device sign-in. If you forget it, stop the backend with `visor durable stop` and run `visor auth reset-password` (or `bun run owner:reset-password`) on its machine. See [password recovery](/docs/settings/machines/#change-or-recover-the-password) for details.
 
 ## Two-factor authentication, passkeys and SSO
 
 Configure extra sign-in methods in Settings, Account:
 
 - **Two-factor authentication (2FA).** Requires a password first. Scan the QR code in an authenticator app, confirm with a 6-digit code, and save your backup codes. Checking **Trust this browser for 30 days** (or **Trust this iPhone for 30 days** on iOS) skips the 2FA prompt on that device for 30 days.
-- **Passkeys.** Register hardware keys or platform authenticators (Touch ID, Windows Hello) in Settings, Account, then use **Sign in with passkey** on the login page.
-- **Single sign-on (OIDC).** Pick a preset (Authentik, Authelia, Pocket ID, Keycloak, Zitadel, Okta, Google, GitHub, Microsoft or Custom), copy the redirect URI into your identity provider, save your issuer and client details, and click **Connect and link account**. Visor binds SSO strictly to your single owner account (never creating extra users or matching unverified emails), shows the provider's icon and brand colors on the sign-in button, and always keeps your local password available as a fallback.
+- **Passkeys.** Register hardware keys or platform authenticators (Touch ID, Windows Hello) in Settings, Account, then use **Sign in with passkey** on the login page. Passkeys require device user verification (biometrics or a PIN) and a hostname (`localhost` or a domain name, not an IP address like `127.0.0.1`). A passkey is already two factors (the device and your biometrics or PIN), so signing in with one doesn't ask for your 2FA code.
+- **Single sign-on (OIDC).** Pick a preset (Authentik, Authelia, Pocket ID, Keycloak, Zitadel, Okta, Google, GitHub, Microsoft or Custom), copy the redirect URI into your identity provider, save your issuer and client details, and click **Connect and link account**. Microsoft Entra requires a concrete tenant GUID issuer URL rather than `/common/`. Visor binds SSO strictly to your single owner account (never creating extra users or matching unverified emails), shows the provider's icon and brand colors on the sign-in button, and always keeps your local password available as a fallback. Signing in with SSO doesn't ask for your Visor 2FA code either, so require MFA at your identity provider.
 
 ## Settings, Account
 
-**Sign-in** shows password status, device sign-in status, 2FA, passkeys, OIDC linking and your active session type. Don't click **Turn off device sign-in** unless a password is set, or you'll need `bun run auth recover` (or `visor auth recover`) on the machine to recover access.
+**Sign-in** shows password status, device sign-in status, 2FA, passkeys, OIDC linking and your active session type. Don't click **Turn off device sign-in** unless a password is set. To reset a forgotten password, stop the backend with `visor durable stop` and run `visor auth reset-password` (or `bun run owner:reset-password`). To clear 2FA, passkeys and OIDC or restore local access after a lockout, stop the backend and run `visor auth recover` (or `bun run auth recover`) on the machine.
 
 ## Signing out
 

@@ -1,8 +1,14 @@
 import { expect, test } from 'bun:test';
 
-import { OIDC_PRESETS, OidcConfigInputSchema, oidcDiscoveryUrl, oidcPreset } from './oidc';
+import {
+  MICROSOFT_TENANT_ISSUER_ERROR,
+  OIDC_PRESETS,
+  OidcConfigInputSchema,
+  oidcDiscoveryUrl,
+  oidcPreset,
+} from './oidc';
 
-test('resolves OIDC presets including Authentik and custom fallback', () => {
+test('resolves OIDC presets including Authentik, Microsoft tenant requirement, and custom fallback', () => {
   expect(oidcPreset('authentik')).toMatchObject({
     id: 'authentik',
     name: 'Authentik',
@@ -10,6 +16,11 @@ test('resolves OIDC presets including Authentik and custom fallback', () => {
     protocol: 'oidc',
   });
   expect(oidcPreset('github').protocol).toBe('oauth2-github');
+  expect(oidcPreset('microsoft')).toMatchObject({
+    id: 'microsoft',
+    defaultIssuerUrl: '',
+    issuerPlaceholder: 'https://login.microsoftonline.com/<tenant-id>/v2.0',
+  });
   expect(OIDC_PRESETS.length).toBeGreaterThanOrEqual(10);
 });
 
@@ -22,7 +33,7 @@ test('derives well-known discovery URLs without duplicating the suffix', () => {
   );
 });
 
-test('validates OIDC configuration inputs', () => {
+test('validates OIDC configuration inputs and rejects Microsoft multi-tenant issuers', () => {
   const valid = OidcConfigInputSchema.safeParse({
     preset: 'authentik',
     displayName: 'Authentik',
@@ -40,4 +51,30 @@ test('validates OIDC configuration inputs', () => {
   });
 
   expect(invalid.success).toBe(false);
+
+  for (const segment of ['common', 'organizations', 'consumers']) {
+    const multiTenant = OidcConfigInputSchema.safeParse({
+      preset: 'microsoft',
+      displayName: 'Microsoft',
+      issuerUrl: `https://login.microsoftonline.com/${segment}/v2.0`,
+      clientId: 'visor-client',
+    });
+
+    expect(multiTenant.success).toBe(false);
+
+    if (!multiTenant.success) {
+      expect(
+        multiTenant.error.issues.some((i) => i.message === MICROSOFT_TENANT_ISSUER_ERROR),
+      ).toBe(true);
+    }
+  }
+
+  const validMicrosoft = OidcConfigInputSchema.safeParse({
+    preset: 'microsoft',
+    displayName: 'Microsoft',
+    issuerUrl: 'https://login.microsoftonline.com/11111111-2222-3333-4444-555555555555/v2.0',
+    clientId: 'visor-client',
+  });
+
+  expect(validMicrosoft.success).toBe(true);
 });

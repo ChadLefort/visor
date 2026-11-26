@@ -10,16 +10,15 @@ import { setSessionCookie } from 'better-auth/cookies';
 import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
 import { twoFactor } from 'better-auth/plugins/two-factor';
 import { username } from 'better-auth/plugins/username';
+import { eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
 import * as schema from '@/server/database/schema';
 import { sessionContext } from '@/server/database/schema';
 
-import { AUTH_COOKIE_PREFIX, baseAuthOptions } from './engine-options';
+import { baseAuthOptions } from './engine-options';
 import { readPasswordHash } from './passwords/password-hash';
-import { type LocalOwnerName } from './policy';
-
-export { AUTH_COOKIE_PREFIX };
+import { type LocalOwnerName, SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 
 export type Authentication =
   | { kind: 'password' }
@@ -36,7 +35,7 @@ type EngineInput = {
   bootstrap?: LocalOwnerName & { email?: string };
   redeem?: (claim: string) => Promise<string | null>;
   redeemLinked?: (claim: string) => boolean;
-  redeemMobile?: (claim: string) => boolean;
+  redeemMobile?: (claim: string, codeVerifier: string) => boolean;
 };
 
 const sessionSource = (provenance: Authentication): AuthenticationSource => {
@@ -76,11 +75,10 @@ const claimedSessionEndpoint = (
   input: EngineInput,
   authentication: AsyncLocalStorage<Authentication>,
   path: string,
-  header: string,
-  redeem: (claim: string) => Promise<Authentication | undefined>,
+  redeem: (headers: Headers | undefined) => Promise<Authentication | undefined>,
 ) =>
   createAuthEndpoint(path, { method: 'POST' }, async (ctx) => {
-    const claimed = await redeem(ctx.headers?.get(header) ?? '');
+    const claimed = await redeem(ctx.headers);
 
     if (!claimed || !input.ownerId) throw new APIError('UNAUTHORIZED');
 
@@ -110,9 +108,8 @@ const localOwnerPlugin = (
       input,
       authentication,
       '/durable-local-session',
-      'x-durable-private-claim',
-      async (claim) => {
-        const deviceId = await input.redeem?.(claim);
+      async (headers) => {
+        const deviceId = await input.redeem?.(headers?.get('x-durable-private-claim') ?? '');
 
         return deviceId ? { kind: 'trusted-device', deviceId } : undefined;
       },
@@ -121,15 +118,21 @@ const localOwnerPlugin = (
       input,
       authentication,
       '/durable-linked-session',
-      'x-durable-linked-claim',
-      async (claim) => (input.redeemLinked?.(claim) ? { kind: 'linked-claim' } : undefined),
+      async (headers) =>
+        input.redeemLinked?.(headers?.get('x-durable-linked-claim') ?? '')
+          ? { kind: 'linked-claim' }
+          : undefined,
     ),
     mobileOwnerClaim: claimedSessionEndpoint(
       input,
       authentication,
       '/durable-mobile-session',
-      'x-durable-mobile-claim',
-      async (claim) => (input.redeemMobile?.(claim) ? { kind: 'oidc' } : undefined),
+      async (headers) => {
+        const claim = headers?.get('x-durable-mobile-claim') ?? '';
+        const verifier = headers?.get('x-durable-mobile-verifier') ?? '';
+
+        return input.redeemMobile?.(claim, verifier) ? { kind: 'oidc' } : undefined;
+      },
     ),
   },
 });
@@ -148,7 +151,7 @@ const databaseHooks = (
   },
   session: {
     create: {
-      before: async (session) => {
+      before: async (session, ctx) => {
         const provenance = authentication.getStore();
         const { ownerId } = input;
 
@@ -160,6 +163,38 @@ const databaseHooks = (
           !readPasswordHash(input.store, ownerId)
         )
           throw new APIError('UNAUTHORIZED');
+
+        if (provenance.kind === 'linked-claim') {
+          const ownerRow = input.store.db
+            .select({ twoFactorEnabled: schema.user.twoFactorEnabled })
+            .from(schema.user)
+            .where(eq(schema.user.id, ownerId))
+            .get();
+
+          if (ownerRow?.twoFactorEnabled) throw new APIError('UNAUTHORIZED');
+        }
+
+        const rememberMeBody =
+          ctx?.body && typeof ctx.body === 'object' && 'rememberMe' in ctx.body
+            ? (ctx.body as { rememberMe?: unknown }).rememberMe
+            : undefined;
+
+        // Better Auth's 2FA enable/disable rotation calls createSession(id, false), which resets
+        // DB expiry to 30d even when the signed dont_remember cookie is present; cap it to 24h.
+        if (
+          ctx &&
+          rememberMeBody !== true &&
+          (await ctx.getSignedCookie(
+            ctx.context.authCookies.dontRememberToken.name,
+            ctx.context.secret,
+          ))
+        ) {
+          const shortExpiry = new Date(Date.now() + SHORT_SESSION_LIFETIME_SECONDS * 1000);
+
+          if (session.expiresAt > shortExpiry) {
+            return { data: { ...session, expiresAt: shortExpiry } };
+          }
+        }
       },
       after: async (session) => {
         const provenance = authentication.getStore();
@@ -271,9 +306,12 @@ export const createAuthEngine = (input: EngineInput) => {
         headers: new Headers({ 'x-durable-linked-claim': claim }),
         asResponse: true,
       }),
-    redeemMobileClaim: (claim: string) =>
+    redeemMobileClaim: (claim: string, codeVerifier: string) =>
       engine.api.mobileOwnerClaim({
-        headers: new Headers({ 'x-durable-mobile-claim': claim }),
+        headers: new Headers({
+          'x-durable-mobile-claim': claim,
+          'x-durable-mobile-verifier': codeVerifier,
+        }),
         asResponse: true,
       }),
     setPassword: (headers: Headers, password: string) =>

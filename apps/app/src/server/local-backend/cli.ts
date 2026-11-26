@@ -3,7 +3,6 @@ import { join } from 'node:path';
 
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
-import { AuthRecoveryCliError, runAuthRecoveryCli } from '@/server/auth/recovery-cli';
 import { sharedProfilePaths } from '@/server/database/profile-paths';
 import { formatInstancesReport } from '@/server/instances/check-report';
 import { reportCommandFailure } from '@/server/logging/logging';
@@ -262,7 +261,16 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
   const log = dependencies.log ?? console.log;
 
   if (args[0] === 'auth') {
-    await runAuthRecoveryCli(args.slice(1), { log });
+    // Loaded on demand so the recovery CLI's store and settings code stays out of the window bundle.
+    const { AuthRecoveryCliError, runAuthRecoveryCli } = await import('@/server/auth/recovery-cli');
+
+    try {
+      await runAuthRecoveryCli(args.slice(1), { log });
+    } catch (error) {
+      if (error instanceof AuthRecoveryCliError) throw new BackendCliError(error.message);
+
+      throw error;
+    }
 
     return;
   }
@@ -293,7 +301,7 @@ export const backendCliMain = async (args: string[]) => {
   try {
     await runBackendCli(args);
   } catch (error) {
-    if (error instanceof BackendCliError || error instanceof AuthRecoveryCliError) {
+    if (error instanceof BackendCliError) {
       console.error(error.message);
       process.exitCode = 1;
 

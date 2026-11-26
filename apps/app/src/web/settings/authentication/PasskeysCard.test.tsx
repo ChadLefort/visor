@@ -2,11 +2,12 @@
 import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
+import type { PasskeySummary } from '@visor/shared/auth';
 import { renderComponent, restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { PasskeysCard } from './PasskeysCard';
 
-const INITIAL_PASSKEY = {
+const INITIAL_PASSKEY: PasskeySummary = {
   id: 'pk-1',
   name: 'MacBook Touch ID',
   deviceType: 'multiDevice',
@@ -15,7 +16,13 @@ const INITIAL_PASSKEY = {
 };
 
 it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes with confirmation', async () => {
+  const originalPublicKey = globalThis.PublicKeyCredential;
   const originalCredentials = navigator.credentials;
+
+  Object.defineProperty(globalThis, 'PublicKeyCredential', {
+    configurable: true,
+    value: class FakePublicKeyCredential {},
+  });
 
   const createCredential = mock(async () => ({
     id: 'pk-2',
@@ -36,6 +43,11 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
   });
 
   restoreAfterTest(() => {
+    Object.defineProperty(globalThis, 'PublicKeyCredential', {
+      configurable: true,
+      value: originalPublicKey,
+    });
+
     Object.defineProperty(navigator, 'credentials', {
       configurable: true,
       value: originalCredentials,
@@ -43,19 +55,23 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
   });
 
   const onChanged = mock(async () => {});
+  let stored: PasskeySummary[] = [INITIAL_PASSKEY];
 
   const { user } = renderComponent(<PasskeysCard onChanged={onChanged} />, {
     handleRequest: async (request) => {
       const path = new URL(request.url).pathname;
 
       if (path === '/api/auth/passkey/list') {
-        return Response.json({ passkeys: [INITIAL_PASSKEY] });
+        return Response.json({ passkeys: stored });
       }
 
       if (path === '/api/auth/passkey/pk-1' && request.method === 'PATCH') {
         const body = (await request.json()) as { name: string };
+        const updated = { ...INITIAL_PASSKEY, name: body.name };
 
-        return Response.json({ passkey: { ...INITIAL_PASSKEY, name: body.name } });
+        stored = stored.map((item) => (item.id === 'pk-1' ? updated : item));
+
+        return Response.json({ passkey: updated });
       }
 
       if (path === '/api/auth/passkey/register/options') {
@@ -70,18 +86,22 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
       if (path === '/api/auth/passkey/register/verify') {
         const body = (await request.json()) as { name?: string };
 
-        return Response.json({
-          passkey: {
-            id: 'pk-2',
-            name: body.name ?? null,
-            deviceType: 'singleDevice',
-            backedUp: false,
-            createdAt: 1_710_000_000_000,
-          },
-        });
+        const created: PasskeySummary = {
+          id: 'pk-2',
+          name: body.name ?? null,
+          deviceType: 'singleDevice',
+          backedUp: false,
+          createdAt: 1_710_000_000_000,
+        };
+
+        stored = [created, ...stored];
+
+        return Response.json({ passkey: created });
       }
 
       if (path === '/api/auth/passkey/pk-1' && request.method === 'DELETE') {
+        stored = stored.filter((item) => item.id !== 'pk-1');
+
         return Response.json({ deleted: true });
       }
     },
@@ -118,4 +138,20 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
     expect(screen.queryByText('Studio Mac')).toBeNull();
   });
   expect(onChanged).toHaveBeenCalledTimes(2);
+});
+
+it('hides passkey registration and explains hostname requirement when unavailable on an IP host', async () => {
+  renderComponent(<PasskeysCard available={false} />, {
+    handleRequest: async (request) => {
+      if (new URL(request.url).pathname === '/api/auth/passkey/list') {
+        return Response.json({ passkeys: [] });
+      }
+    },
+  });
+
+  const status = await screen.findByRole('status');
+
+  expect(status.textContent).toContain('localhost');
+  expect(status.textContent).toContain('127.0.0.1');
+  expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
 });

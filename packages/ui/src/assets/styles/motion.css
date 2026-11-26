@@ -218,6 +218,13 @@
   transition: height var(--motion) var(--ease-out);
 }
 
+/* Start height transitions from 0 when a collapsed panel leaves display: none. */
+@starting-style {
+  [style*='--disclosure-panel-height']:not([style*='--disclosure-panel-height: auto']) {
+    height: 0;
+  }
+}
+
 /* Clipped only while it moves, so an open panel never cuts off a focus ring. */
 [style*='--disclosure-panel-height']:not([style*='--disclosure-panel-height: auto']) {
   overflow: clip;

@@ -14,11 +14,16 @@ test('shows and hides a password without losing it or submitting the form', asyn
 
   await password.click();
   await page.keyboard.type('fixture password');
-  await page.getByRole('button', { name: 'Show password' }).first().click();
+
+  const toggle = page.getByRole('button', { name: 'Show password' }).first();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await expect(password).toHaveAttribute('type', 'text');
   await expect(password).toHaveValue('fixture password');
   await expect(page.locator('body')).not.toHaveAttribute('data-submitted');
-  await page.getByRole('button', { name: 'Hide password' }).click();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   await expect(password).toHaveAttribute('type', 'password');
   await expect(password).toHaveValue('fixture password');
 });

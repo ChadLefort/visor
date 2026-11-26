@@ -907,7 +907,7 @@
 .todo-start-fold[data-expanded] .todo-start-summary-chevron {
   transform: rotate(90deg);
 }
-.todo-start-fold-panel {
+.todo-start-fold-panel:not([hidden]) {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);

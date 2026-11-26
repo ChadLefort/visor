@@ -8,7 +8,7 @@ import { openOwnedStore } from '@/server/database/owned-store';
 import { bootstrapLocalProfile } from './profiles/local-profile';
 import { openProfileAuthentication } from './service';
 
-export const createLocalFixture = async () => {
+export const createLocalFixture = async (options: { origin?: string } = {}) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-private-launch-'));
   const uid = process.getuid?.() ?? 0;
 
@@ -26,7 +26,7 @@ export const createLocalFixture = async () => {
   });
 
   const store = await openOwnedStore({ database });
-  const origin = 'http://127.0.0.1:4310';
+  const origin = options.origin ?? 'http://127.0.0.1:4310';
   const auth = await openProfileAuthentication(store, origin, { device });
 
   const cookieHeaders = (response: Response) =>

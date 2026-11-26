@@ -344,7 +344,7 @@
 .priority-list {
   margin-bottom: var(--space-3);
 }
-.sidebar-priority .priority-list:has(+ .priority-more) {
+.sidebar-priority .priority-list:has(+ .priority-more, + .react-aria-Disclosure > .priority-more) {
   margin-bottom: 0;
 }
 .priority-more {

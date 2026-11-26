@@ -1,4 +1,9 @@
-import { NoInputSchema, PasskeyRenameSchema, PasskeyStartRegisterSchema } from '@visor/shared/auth';
+import {
+  isPasskeyOriginSupported,
+  NoInputSchema,
+  PasskeyRenameSchema,
+  PasskeyStartRegisterSchema,
+} from '@visor/shared/auth';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
@@ -6,6 +11,7 @@ import type { PublicEnv } from '@/lib/http/middleware.server';
 import { json, readBody } from '@/lib/http/response.server';
 
 import { copySetCookies } from './cookie-utils';
+import { PASSKEY_ORIGIN_UNSUPPORTED } from './passkey-engine';
 import type { ProfileAuthentication } from './service';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -34,6 +40,9 @@ const handleRegisterOptions = async (request: Request, auth: ProfileAuthenticati
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to register a passkey.' });
 
+  if (!isPasskeyOriginSupported(auth.origin))
+    return json(400, { error: PASSKEY_ORIGIN_UNSUPPORTED });
+
   const parsed = PasskeyStartRegisterSchema.safeParse(await readBody(request));
 
   if (!parsed.success) return json(400, { error: 'Provide a valid passkey name.' });
@@ -53,6 +62,9 @@ const handleRegisterVerify = async (request: Request, auth: ProfileAuthenticatio
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to register a passkey.' });
 
+  if (!isPasskeyOriginSupported(auth.origin))
+    return json(400, { error: PASSKEY_ORIGIN_UNSUPPORTED });
+
   const parsed = RegisterVerifySchema.safeParse(await readBody(request, 65_536));
 
   if (!parsed.success || !isRecord(parsed.data.response))
@@ -71,6 +83,9 @@ const handleRegisterVerify = async (request: Request, auth: ProfileAuthenticatio
 };
 
 const handleAuthenticateOptions = async (request: Request, auth: ProfileAuthentication) => {
+  if (!isPasskeyOriginSupported(auth.origin))
+    return json(400, { error: PASSKEY_ORIGIN_UNSUPPORTED });
+
   const parsed = NoInputSchema.safeParse(await readBody(request));
 
   if (!parsed.success) return json(400, { error: 'Passkey challenge takes no input.' });
@@ -84,6 +99,9 @@ const handleAuthenticateOptions = async (request: Request, auth: ProfileAuthenti
 };
 
 const handleAuthenticateVerify = async (request: Request, auth: ProfileAuthentication) => {
+  if (!isPasskeyOriginSupported(auth.origin))
+    return json(400, { error: PASSKEY_ORIGIN_UNSUPPORTED });
+
   const parsed = AuthenticateVerifySchema.safeParse(await readBody(request, 65_536));
 
   if (!parsed.success || !isRecord(parsed.data.response))
@@ -104,7 +122,7 @@ const handleAuthenticateVerify = async (request: Request, auth: ProfileAuthentic
   );
 };
 
-export const createPasskeyRoutes = (auth: ProfileAuthentication) =>
+export const createPasskeyRoutes = (auth: ProfileAuthentication, closeStreams: () => void) =>
   new Hono<PublicEnv>()
     .get('/api/auth/passkey/list', async (c) => {
       if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
@@ -136,9 +154,15 @@ export const createPasskeyRoutes = (auth: ProfileAuthentication) =>
       if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
         return json(401, { error: 'Sign in to delete a passkey.' });
 
-      const deleted = await auth.passkey.remove(c.req.param('id'), c.req.raw.signal);
+      const deleted = await auth.passkey.remove(
+        c.req.param('id'),
+        c.req.raw.headers,
+        c.req.raw.signal,
+      );
 
       if (!deleted) return json(404, { error: 'Passkey not found.' });
+
+      closeStreams();
 
       return c.json({ deleted: true });
     })

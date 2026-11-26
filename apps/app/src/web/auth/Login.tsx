@@ -1,3 +1,4 @@
+import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -42,9 +43,6 @@ const OidcButton = lazy(() =>
   import('./oidc-presets').then((module) => ({ default: module.OidcButton })),
 );
 
-const supportsPasskeys = () =>
-  typeof PublicKeyCredential !== 'undefined' && typeof navigator !== 'undefined';
-
 const oidcCallbackError = () => {
   if (typeof window === 'undefined') return null;
 
@@ -65,12 +63,12 @@ const useAuthMethods = () => {
 };
 
 const runPasskeySignIn = async (rememberMe: boolean) => {
-  const [{ authenticatePasskey }, options] = await Promise.all([
-    import('./webauthn'),
+  const [{ startAuthentication }, options] = await Promise.all([
+    import('@simplewebauthn/browser'),
     startPasskeyAuthentication(),
   ]);
 
-  const response = await authenticatePasskey(options);
+  const response = await startAuthentication({ optionsJSON: options });
 
   return verifyPasskeyAuthentication(response, rememberMe);
 };
@@ -205,7 +203,7 @@ const AlternativeMethods: FC<AlternativeMethodsProps> = ({
   onPasskey,
   onOidc,
 }) => {
-  const showPasskey = methods.passkey && supportsPasskeys();
+  const showPasskey = methods.passkey && browserSupportsWebAuthn();
   const showOidc = methods.oidc !== null;
 
   if (!showPasskey && !showOidc) return null;

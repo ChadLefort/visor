@@ -1,3 +1,7 @@
+import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from '@simplewebauthn/browser';
 import {
   AuthenticationMetadataSchema,
   AuthMethodsSchema,
@@ -19,7 +23,17 @@ import * as z from 'zod/mini';
 const TwoFactorDisabledSchema = z.strictObject({ disabled: z.literal(true) });
 const PasskeyResultSchema = z.strictObject({ passkey: PasskeySummarySchema });
 const PasskeyDeletedSchema = z.strictObject({ deleted: z.literal(true) });
-const WebAuthnOptionsSchema = z.record(z.string(), z.unknown());
+
+const WebAuthnRegistrationOptionsSchema = z.looseObject({
+  challenge: z.string(),
+  rp: z.looseObject({ name: z.string() }),
+  user: z.looseObject({ id: z.string(), name: z.string(), displayName: z.string() }),
+  pubKeyCredParams: z.array(z.looseObject({ type: z.literal('public-key'), alg: z.number() })),
+});
+
+const WebAuthnAuthenticationOptionsSchema = z.looseObject({
+  challenge: z.string(),
+});
 
 export const isTwoFactorChallenge = (value: SignInResponse): value is TwoFactorChallenge =>
   'twoFactorRedirect' in value && value.twoFactorRedirect === true;
@@ -69,8 +83,14 @@ export const regenerateBackupCodes = (password: string) =>
 
 export const listPasskeys = () => request('/api/auth/passkey/list', PasskeyListResponseSchema);
 
-export const startPasskeyRegistration = (name?: string) =>
-  post('/api/auth/passkey/register/options', WebAuthnOptionsSchema, name ? { name } : {});
+export const startPasskeyRegistration = async (
+  name?: string,
+): Promise<PublicKeyCredentialCreationOptionsJSON> =>
+  (await post(
+    '/api/auth/passkey/register/options',
+    WebAuthnRegistrationOptionsSchema,
+    name ? { name } : {},
+  )) as PublicKeyCredentialCreationOptionsJSON;
 
 export const verifyPasskeyRegistration = (response: unknown, name?: string) =>
   post('/api/auth/passkey/register/verify', PasskeyResultSchema, {
@@ -89,8 +109,13 @@ export const deletePasskey = (id: string) =>
     method: 'DELETE',
   });
 
-export const startPasskeyAuthentication = () =>
-  post('/api/auth/passkey/authenticate/options', WebAuthnOptionsSchema, {});
+export const startPasskeyAuthentication =
+  async (): Promise<PublicKeyCredentialRequestOptionsJSON> =>
+    (await post(
+      '/api/auth/passkey/authenticate/options',
+      WebAuthnAuthenticationOptionsSchema,
+      {},
+    )) as PublicKeyCredentialRequestOptionsJSON;
 
 export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: boolean) =>
   post('/api/auth/passkey/authenticate/verify', SessionSchema, {

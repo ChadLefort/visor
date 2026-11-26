@@ -118,11 +118,12 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
     name: 'Microsoft',
     color: '#0078d4',
     ink: '#ffffff',
-    issuerPlaceholder: 'https://login.microsoftonline.com/common/v2.0',
-    defaultIssuerUrl: 'https://login.microsoftonline.com/common/v2.0',
+    issuerPlaceholder: 'https://login.microsoftonline.com/<tenant-id>/v2.0',
+    defaultIssuerUrl: '',
     defaultScopes: ['openid', 'profile', 'email'],
     protocol: 'oidc',
-    issuerHint: 'Replace /common/ with your tenant ID to restrict to one directory.',
+    issuerHint:
+      'Enter your Microsoft Entra tenant GUID (not /common/, /organizations/, or /consumers/).',
   },
   {
     id: 'custom',
@@ -157,9 +158,32 @@ const validHttpUrl = (value: string) => {
   }
 };
 
-export const OidcIssuerUrlSchema = z
-  .string()
-  .check(z.trim(), z.minLength(1), z.maxLength(512), z.refine(validHttpUrl));
+const MICROSOFT_MULTI_TENANT_SEGMENTS = new Set(['common', 'organizations', 'consumers']);
+
+export const MICROSOFT_TENANT_ISSUER_ERROR =
+  'Microsoft Entra requires a concrete tenant GUID issuer URL (not /common/, /organizations/, or /consumers/).';
+
+export const isMicrosoftMultiTenantIssuer = (value: string): boolean => {
+  try {
+    const parsed = new URL(value.trim());
+
+    if (parsed.hostname.toLowerCase() !== 'login.microsoftonline.com') return false;
+
+    const [segment] = parsed.pathname.split('/').filter(Boolean);
+
+    return segment !== undefined && MICROSOFT_MULTI_TENANT_SEGMENTS.has(segment.toLowerCase());
+  } catch {
+    return false;
+  }
+};
+
+export const OidcIssuerUrlSchema = z.string().check(
+  z.trim(),
+  z.minLength(1),
+  z.maxLength(512),
+  z.refine(validHttpUrl, 'Enter a valid http(s) issuer URL.'),
+  z.refine((value) => !isMicrosoftMultiTenantIssuer(value), MICROSOFT_TENANT_ISSUER_ERROR),
+);
 
 export const OidcDisplayNameSchema = z.string().check(z.trim(), z.minLength(1), z.maxLength(64));
 

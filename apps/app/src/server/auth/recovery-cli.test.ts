@@ -287,6 +287,14 @@ it('supports unlock, clear-passkeys, disable-oidc [--unlink], reset-2fa, and res
   expect(remainingSources).toEqual(['trusted-local']);
   await store.close();
 
+  // reset-password validates password length before touching the store
+  await expect(
+    runAuthRecoveryCli(['reset-password', '--root', f.root], {
+      ...deps,
+      promptPassword: async () => 'short',
+    }),
+  ).rejects.toThrow('Password must be 12 to 128 characters.');
+
   // reset-password updates password via prompt
   await runAuthRecoveryCli(['reset-password', '--root', f.root], {
     ...deps,

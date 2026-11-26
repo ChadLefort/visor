@@ -22,7 +22,12 @@ import {
   terminalPalette,
 } from '@visor/shared/appearance/themes';
 import {
+  AUTH_ENDPOINTS,
+  BACKUP_CODE_MIN_LENGTH,
+  MOBILE_CALLBACK_SCHEME,
+  MOBILE_CALLBACK_URL_SCHEME,
   SESSION_COOKIE_SUFFIX,
+  TOTP_CODE_LENGTH,
   TRUST_DEVICE_COOKIE_SUFFIX,
   TWO_FACTOR_COOKIE_SUFFIX,
 } from '@visor/shared/auth';
@@ -70,7 +75,6 @@ import {
 } from '@visor/shared/needs-you-rows';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
-import { OIDC_PRESETS } from '@visor/shared/oidc';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
 import {
   APNS_ACTIONS,
@@ -233,19 +237,6 @@ const terminalContract = () => ({
   fromPalette: terminalFromPalette(),
 });
 
-const authEndpoints = () => ({
-  authMethods: '/api/auth/methods',
-  signIn: '/api/auth/sign-in',
-  legacySignIn: '/api/auth/sign-in/username',
-  twoFactorVerifyTotp: '/api/auth/two-factor/verify-totp',
-  twoFactorVerifyBackup: '/api/auth/two-factor/verify-backup-code',
-  oidcMobileStart: '/api/auth/oidc/mobile/start',
-  mobileRedeem: '/api/auth/mobile/redeem',
-});
-
-const oidcPresets = () =>
-  OIDC_PRESETS.map(({ id, name, color, ink }) => ({ id, name, color, ink }));
-
 const themesContract = () =>
   BUILT_IN_THEMES.map((theme) => ({
     id: theme.id,
@@ -259,8 +250,11 @@ const authContract = () => ({
   sessionCookieSuffix: SESSION_COOKIE_SUFFIX,
   trustDeviceCookieSuffix: TRUST_DEVICE_COOKIE_SUFFIX,
   twoFactorCookieSuffix: TWO_FACTOR_COOKIE_SUFFIX,
-  authEndpoints: authEndpoints(),
-  oidcPresets: oidcPresets(),
+  mobileCallbackScheme: MOBILE_CALLBACK_SCHEME,
+  mobileCallbackUrlScheme: MOBILE_CALLBACK_URL_SCHEME,
+  totpCodeLength: TOTP_CODE_LENGTH,
+  backupCodeMinLength: BACKUP_CODE_MIN_LENGTH,
+  authEndpoints: AUTH_ENDPOINTS,
 });
 
 export const iosContract = () =>

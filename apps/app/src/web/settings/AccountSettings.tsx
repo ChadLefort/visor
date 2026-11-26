@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth';
 import { Button } from '@visor/ui/controls';
 import { LogOut } from 'lucide-react';
-import type { FC } from 'react';
+import { type FC, useSyncExternalStore } from 'react';
 
 import {
   getAuthenticationMetadata,
@@ -17,6 +18,7 @@ import { ProfileFields } from '@/web/profile/ProfileFields';
 import { RerunSetup } from '@/web/settings/RerunSetup';
 
 import { AuthenticationSettings } from './authentication/AuthenticationSettings';
+import type { OidcReturnState } from './routes';
 import type { SectionProps } from './sections';
 
 const useAuthenticationMetadata = (session: Session) => {
@@ -90,9 +92,38 @@ const Owner: FC<OwnerProps> = ({ session, saving }) => {
   );
 };
 
+const useOidcReturnSearch = () => {
+  // Optional router lookup keeps direct unit probes of AccountSettings outside RouterProvider safe.
+  const router = useRouter({ warn: false });
+
+  const read = () =>
+    (router?.state.location.search as { oidc?: OidcReturnState } | undefined)?.oidc;
+
+  const oidcReturn = useSyncExternalStore(
+    (listener) => (router ? router.subscribe('onResolved', listener) : () => {}),
+    read,
+    read,
+  );
+
+  const clearOidcReturn = router
+    ? () => {
+        void router.navigate({
+          to: '.',
+          search: (previous) => ({ ...previous, oidc: undefined }),
+          replace: true,
+        });
+      }
+    : undefined;
+
+  return { oidcReturn, clearOidcReturn };
+};
+
 export const AccountSettings: FC<SectionProps> = ({ session, snapshot, unsaved, disabled }) => {
   const { metadata, reading, refreshMetadata, updateAuthentication } =
     useAuthenticationMetadata(session);
+
+  const { oidcReturn, clearOidcReturn } = useOidcReturnSearch();
+  const disallow = session.owner ? [session.owner.username, session.owner.name] : undefined;
 
   return (
     <>
@@ -106,6 +137,9 @@ export const AccountSettings: FC<SectionProps> = ({ session, snapshot, unsaved, 
         key={session.owner?.id}
         metadata={metadata}
         reading={reading}
+        disallow={disallow}
+        oidcReturn={oidcReturn}
+        onClearOidcReturn={clearOidcReturn}
         onRefreshMetadata={refreshMetadata}
         onSetPassword={(password) => updateAuthentication(() => setOwnerPassword(password))}
         onChangePassword={(current, password) =>

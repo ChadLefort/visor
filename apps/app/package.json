@@ -72,6 +72,7 @@
     "@pierre/trees": "1.0.0",
     "@sentry/browser": "11.17.0",
     "@sentry/bun": "11.17.0",
+    "@simplewebauthn/browser": "13.3.0",
     "@tanstack/charts": "1.5.0",
     "@tanstack/markdown": "1.2.0",
     "@tanstack/pacer": "0.23.1",
@@ -128,6 +129,7 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
+    "@better-auth/utils": "0.5.1",
     "@codemirror/lint": "6.9.8",
     "@codemirror/lsp-client": "6.3.0",
     "@libsql/client": "0.18.0",

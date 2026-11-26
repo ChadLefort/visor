@@ -78,6 +78,7 @@ struct NewChatComposer: View {
       .failureAlert()
     }
     .onChange(of: app.compose, initial: true) { _, request in take(request) }
+    .onDisappear { dictation.cancel() }
   }
 
   private var chips: some View {
@@ -153,7 +154,11 @@ struct NewChatComposer: View {
   }
 
   private func take(_ request: NewChatRequest?) {
-    guard let request else { return }
+    guard let request else {
+      if dictation.active { dictation.cancel() }
+
+      return
+    }
 
     if let project = request.folder { folder = project }
 

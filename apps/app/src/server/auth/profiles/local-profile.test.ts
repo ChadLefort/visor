@@ -101,6 +101,7 @@ it('creates a genuinely fresh named owner without an account, configured passwor
     authSource: null,
     twoFactorEnabled: false,
     passkeyCount: 0,
+    passkeysAvailable: false,
     oidc: EMPTY_OIDC_STATUS,
   });
   await expect(

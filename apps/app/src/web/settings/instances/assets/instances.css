@@ -212,17 +212,17 @@
 }
 
 /* Its text lines up with the rows above, and its hover still has room around it. */
-.settings-share-disclosure .button {
+.settings-share-disclosure > .button {
   margin-inline-start: calc(-1 * var(--space-2));
   padding-inline: var(--space-2);
 }
 
-.settings-share-disclosure svg {
+.settings-share-disclosure > .button svg {
   color: var(--muted);
   transition: transform 120ms;
 }
 
-.settings-share-disclosure svg[data-open] {
+.settings-share-disclosure > .button svg[data-open] {
   transform: rotate(90deg);
 }
 
