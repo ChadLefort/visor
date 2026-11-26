@@ -6,7 +6,7 @@ import VisorKit
 @MainActor
 @Observable
 final class TerminalChatModel {
-  private static let defaultLimit = 60
+  private static let defaultLimit = 80
   private static let maxLimit = 1000
 
   private(set) var snapshot: TerminalChatSnapshot?
@@ -16,9 +16,11 @@ final class TerminalChatModel {
   private(set) var status: StreamStatus = .connecting
   private(set) var limit = defaultLimit
   private(set) var loadingEarlier = false
+  private(set) var switchingSession = false
   private(set) var earlierAnchor: String?
+  private(set) var earlierRevision = 0
 
-  @ObservationIgnored private var pendingEarlierAnchor: String?
+  @ObservationIgnored private var pendingAnchorCandidates: [String] = []
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var target: (client: VisorClient, session: String, block: String)?
 
@@ -35,8 +37,9 @@ final class TerminalChatModel {
       error = nil
       limit = Self.defaultLimit
       loadingEarlier = false
+      switchingSession = false
       earlierAnchor = nil
-      pendingEarlierAnchor = nil
+      pendingAnchorCandidates = []
     } else if stream != nil {
       return
     }
@@ -49,6 +52,7 @@ final class TerminalChatModel {
     stream?.stop()
     stream = nil
     loadingEarlier = false
+    switchingSession = false
   }
 
   func reconnect() {
@@ -62,25 +66,25 @@ final class TerminalChatModel {
   }
 
   func selectSession(_ id: String) {
-    guard id != selectedSessionId else { return }
+    guard id != selectedSessionId, id != snapshot?.sessionId else { return }
 
     selectedSessionId = id
-    snapshot = nil
-    items = []
     error = nil
     limit = Self.defaultLimit
     loadingEarlier = false
+    switchingSession = true
     earlierAnchor = nil
-    connect()
+    pendingAnchorCandidates = []
+    connect(keepStatus: true)
   }
 
   func loadEarlier() {
-    guard !loadingEarlier, canLoadEarlier else { return }
+    guard !loadingEarlier, !switchingSession, canLoadEarlier else { return }
 
-    pendingEarlierAnchor = items.first?.id
+    pendingAnchorCandidates = Self.anchorCandidates(from: items)
     limit = min(limit + Self.defaultLimit, Self.maxLimit)
     loadingEarlier = true
-    connect()
+    connect(keepStatus: true)
   }
 
   func consumeEarlierAnchor() {
@@ -95,21 +99,28 @@ final class TerminalChatModel {
     host.session.send([0x1B])
   }
 
-  private func connect() {
+  private func connect(keepStatus: Bool = false) {
     stream?.stop()
     stream = nil
 
     guard let target else { return }
 
     error = nil
-    status = .connecting
+    if !keepStatus { status = .connecting }
 
     let next = RexConnection.chatStream(
       target.client, session: target.session, block: target.block, sessionId: selectedSessionId, limit: limit)
 
     next.start(
       status: { [weak self] status in
-        await MainActor.run { self?.status = status }
+        await MainActor.run {
+          guard let self else { return }
+
+          // Avoid flashing the connection banner while silently re-opening SSE for pagination.
+          if (self.loadingEarlier || self.switchingSession) && status == .connecting { return }
+
+          self.status = status
+        }
       },
       refused: { [weak self] problem in
         await MainActor.run { self?.refused(problem) }
@@ -129,12 +140,39 @@ final class TerminalChatModel {
 
   private func apply(_ next: TerminalChatSnapshot) {
     let wasLoadingEarlier = loadingEarlier
+    let nextItems = Timeline.items(next.messages, tools: next.tools)
 
     snapshot = next
-    items = Timeline.items(next.messages, tools: next.tools)
+    items = nextItems
     error = nil
     loadingEarlier = false
-    earlierAnchor = wasLoadingEarlier ? pendingEarlierAnchor : nil
-    pendingEarlierAnchor = nil
+    switchingSession = false
+
+    if wasLoadingEarlier {
+      let existingIds = Set(nextItems.map(\.id))
+
+      earlierAnchor = pendingAnchorCandidates.first(where: { existingIds.contains($0) })
+      earlierRevision += 1
+    } else {
+      earlierAnchor = nil
+    }
+
+    pendingAnchorCandidates = []
+  }
+
+  /// Picks stable item IDs near the top of the current page. Plain messages never merge across page
+  /// boundaries, whereas a leading tool batch can merge into an earlier batch when prepending.
+  private static func anchorCandidates(from items: [TimelineItem]) -> [String] {
+    var candidates: [String] = []
+
+    for item in items.prefix(6) {
+      if case .message = item { candidates.append(item.id) }
+    }
+
+    for item in items.prefix(4) where !candidates.contains(item.id) {
+      candidates.append(item.id)
+    }
+
+    return candidates
   }
 }

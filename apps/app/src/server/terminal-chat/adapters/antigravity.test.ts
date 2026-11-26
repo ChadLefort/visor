@@ -1,3 +1,4 @@
+import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -216,6 +217,63 @@ describe('antigravityAdapter.discover', () => {
       const fallback = await antigravityAdapter.discover('/work/unseen', home);
 
       expect(fallback.map((c) => c.id).sort()).toEqual(['conv-a', 'conv-b']);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
+  test('uses conversation_summaries.db titles/workspaces and filters out subagent transcripts', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-agy-db-'));
+
+    try {
+      const agyDir = join(home, '.gemini', 'antigravity-cli');
+      const mainLogs = join(agyDir, 'brain', 'main-conv', '.system_generated', 'logs');
+      const subLogs = join(agyDir, 'brain', 'sub-conv', '.system_generated', 'logs');
+      const orphanSubLogs = join(agyDir, 'brain', 'orphan-sub', '.system_generated', 'logs');
+
+      await mkdir(mainLogs, { recursive: true });
+      await mkdir(subLogs, { recursive: true });
+      await mkdir(orphanSubLogs, { recursive: true });
+
+      await writeFile(
+        join(mainLogs, 'transcript.jsonl'),
+        jsonl({ type: 'USER_INPUT', content: '<USER_REQUEST>\nRaw long prompt\n</USER_REQUEST>' }),
+      );
+      await writeFile(
+        join(subLogs, 'transcript.jsonl'),
+        jsonl({ type: 'USER_INPUT', content: 'Delegated subagent prompt' }),
+      );
+      await writeFile(
+        join(orphanSubLogs, 'transcript.jsonl'),
+        jsonl({ type: 'SYSTEM_MESSAGE', source: 'SYSTEM', content: 'Subagent task' }),
+      );
+
+      const db = new Database(join(agyDir, 'conversation_summaries.db'));
+
+      db.run(
+        'CREATE TABLE conversation_summaries (conversation_id text, title text, workspace_uris text, parent_conversation_id text, nesting_depth integer)',
+      );
+      db.run('INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?)', [
+        'main-conv',
+        'Clean Summary Title',
+        '["file:///work/visor"]',
+        '',
+        0,
+      ]);
+      db.run('INSERT INTO conversation_summaries VALUES (?, ?, ?, ?, ?)', [
+        'sub-conv',
+        'Subagent Summary',
+        '["file:///work/visor"]',
+        'main-conv',
+        1,
+      ]);
+      db.close();
+
+      const found = await antigravityAdapter.discover('/work/visor', home);
+
+      expect(found.map((c) => ({ id: c.id, title: c.title, cwd: c.cwd }))).toEqual([
+        { id: 'main-conv', title: 'Clean Summary Title', cwd: '/work/visor' },
+      ]);
     } finally {
       await rm(home, { recursive: true, force: true });
     }

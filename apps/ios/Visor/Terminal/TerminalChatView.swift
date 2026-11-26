@@ -17,30 +17,41 @@ struct TerminalChatView: View {
   @State private var sending = false
   @State private var answeringQuestion: String?
   @State private var showing = false
-  @State private var atLatest = true
+  @State private var scrollPosition = ScrollPosition(edge: .bottom)
+  @State private var scrollMetrics = TerminalChatScrollMetrics.initial
+  @State private var stickingToBottom = true
+  @State private var userScrolling = false
+  @State private var hasScrolledAway = false
+  @State private var jumpTask: Task<Void, Never>?
   @State private var dictation = Dictation()
   @FocusState private var composerFocused: Bool
 
   private let latest = "terminal-chat-latest"
 
+  private var atLatest: Bool { scrollMetrics.atBottom }
+
   var body: some View {
     ScrollViewReader { proxy in
-      transcript
-        .onChange(of: model.earlierAnchor) { _, anchor in
-          if let anchor {
-            proxy.scrollTo(anchor, anchor: .top)
-            model.consumeEarlierAnchor()
-          }
+      transcript(proxy: proxy)
+        .onChange(of: model.earlierRevision) { _, _ in
+          handleEarlierLoaded(proxy: proxy)
         }
         .onChange(of: model.snapshot?.revision) { _, _ in
-          if atLatest && !model.loadingEarlier && model.earlierAnchor == nil {
-            proxy.scrollTo(latest, anchor: .bottom)
+          if (atLatest || stickingToBottom) && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil {
+            scrollToBottomImmediately(proxy: proxy)
           }
+        }
+        .onChange(of: model.snapshot?.sessionId) { oldId, newId in
+          guard oldId != nil, oldId != newId else { return }
+
+          hasScrolledAway = false
+          stickingToBottom = true
+          scrollToBottomImmediately(proxy: proxy)
         }
         .overlay(alignment: .bottomTrailing) {
           if !atLatest {
             Button {
-              withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) }
+              scrollToLatest(proxy: proxy)
             } label: {
               Image(systemName: "arrow.down")
                 .font(.system(size: 17, weight: .medium))
@@ -66,11 +77,15 @@ struct TerminalChatView: View {
     .task(id: "\(workspace.session):\(workspace.block)") {
       guard let client = app.client else { return }
 
+      hasScrolledAway = false
+      stickingToBottom = true
       model.start(client: client, session: workspace.session, block: workspace.block)
     }
     .onAppear { showing = true }
     .onDisappear {
       showing = false
+      jumpTask?.cancel()
+      jumpTask = nil
       model.stop()
       dictation.cancel()
 
@@ -79,65 +94,49 @@ struct TerminalChatView: View {
     .onChange(of: app.wakes) { model.reconnect() }
   }
 
-  private var transcript: some View {
+  private func transcript(proxy: ScrollViewProxy) -> some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 18) {
-        if model.connecting {
-          TranscriptGhost()
-        } else if let error = model.error, model.snapshot == nil {
-          ContentUnavailableView {
-            Label("Chat view unavailable", systemImage: "exclamationmark.triangle")
-          } description: {
-            Text(error)
-          } actions: {
-            Button("Try again") { model.reconnect() }.buttonStyle(.glassProminent)
-          }
-          .padding(.top, 40)
-        } else if let snapshot = model.snapshot {
-          if model.loadingEarlier {
-            SentinelDashes(color: Palette.muted)
-              .frame(maxWidth: .infinity, minHeight: 20)
-          }
+        transcriptContent
 
-          if model.items.isEmpty {
-            TerminalChatEmpty(
-              snapshot: snapshot, program: pane.program, onOpenTerminal: onOpenTerminal)
-          } else {
-            ForEach(model.items) { item in
-              TerminalChatRow(
-                item: item, snapshot: snapshot, program: pane.program, lastBatch: isLastBatch(item),
-                onAsk: askAboutTool
-              )
-              .id(item.id)
-            }
-          }
-
-          if snapshot.status == .working && !hasRunningTool {
-            ThinkingRow(assistantName: agentName(snapshot), detail: snapshot.thinking) {
-              RexProgramMark(program: pane.program, size: 18)
-            }
-          }
-        }
+        Color.clear.frame(height: 1).id(latest)
       }
       .padding(.horizontal, 16)
       .padding(.vertical, 12)
-
-      Color.clear.frame(height: 1).id(latest)
     }
     .id(model.snapshot == nil)
+    .scrollPosition($scrollPosition)
     .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.immediately)
     .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
-    .onScrollGeometryChange(for: Bool.self) { geometry in
-      geometry.contentSize.height <= geometry.visibleRect.height + 20
-        || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
-    } action: { _, isNear in
-      atLatest = isNear
+    .onScrollPhaseChange { _, phase in
+      if phase == .interacting {
+        userScrolling = true
+        stickingToBottom = false
+        jumpTask?.cancel()
+        jumpTask = nil
+      } else if phase == .idle {
+        userScrolling = false
+      }
     }
-    .onScrollGeometryChange(for: Bool.self) { geometry in
-      geometry.contentSize.height > geometry.visibleRect.height + 40 && geometry.visibleRect.minY <= 160
-    } action: { _, nearTop in
-      if nearTop && !atLatest { model.loadEarlier() }
+    .onScrollGeometryChange(for: TerminalChatScrollMetrics.self) { geometry in
+      TerminalChatScrollMetrics(geometry)
+    } action: { previous, next in
+      scrollMetrics = next
+
+      if !next.atBottom {
+        hasScrolledAway = true
+      }
+
+      // LazyVStack materializes offscreen tall rows while jumping down; keep following through to
+      // the true bottom until we land or the user takes over scrolling.
+      if stickingToBottom && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil
+        && next.contentHeight != previous.contentHeight && !next.atExactBottom
+      {
+        scrollToBottomImmediately(proxy: proxy)
+      }
+
+      maybeLoadEarlier(metrics: next)
     }
     .pinnedBar(.top, inset: false) {
       VStack(spacing: 6) {
@@ -146,10 +145,125 @@ struct TerminalChatView: View {
         if let snapshot = model.snapshot, needsHeader(snapshot) {
           TerminalChatHeader(
             snapshot: snapshot,
+            switchingSession: model.switchingSession,
             onSelectModel: switchModel,
             onOpenModelPicker: openModelPicker,
             onSelectSession: { model.selectSession($0) })
         }
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var transcriptContent: some View {
+    if model.connecting {
+      TranscriptGhost()
+    } else if let error = model.error, model.snapshot == nil {
+      ContentUnavailableView {
+        Label("Chat view unavailable", systemImage: "exclamationmark.triangle")
+      } description: {
+        Text(error)
+      } actions: {
+        Button("Try again") { model.reconnect() }.buttonStyle(.glassProminent)
+      }
+      .padding(.top, 40)
+    } else if let snapshot = model.snapshot {
+      if model.canLoadEarlier || model.loadingEarlier {
+        topLoadTrigger
+      }
+
+      if model.items.isEmpty {
+        TerminalChatEmpty(
+          snapshot: snapshot, program: pane.program, onOpenTerminal: onOpenTerminal)
+      } else {
+        ForEach(model.items) { item in
+          TerminalChatRow(
+            item: item, snapshot: snapshot, program: pane.program, lastBatch: isLastBatch(item),
+            onAsk: askAboutTool
+          )
+          .id(item.id)
+        }
+      }
+
+      if snapshot.status == .working && !hasRunningTool {
+        ThinkingRow(assistantName: agentName(snapshot), detail: snapshot.thinking) {
+          RexProgramMark(program: pane.program, size: 18)
+        }
+      }
+    }
+  }
+
+  private var topLoadTrigger: some View {
+    Group {
+      if model.loadingEarlier {
+        SentinelDashes(color: Palette.muted)
+      } else {
+        Color.clear
+      }
+    }
+    .frame(maxWidth: .infinity, minHeight: model.loadingEarlier ? 22 : 1)
+    .onAppear {
+      if hasScrolledAway || !scrollMetrics.scrollable {
+        stickingToBottom = false
+        model.loadEarlier()
+      }
+    }
+  }
+
+  private func maybeLoadEarlier(metrics: TerminalChatScrollMetrics) {
+    guard model.canLoadEarlier, !model.loadingEarlier, !model.switchingSession else { return }
+
+    let pulledPastTop = metrics.distanceFromTop < -12
+    let shortTranscript = !metrics.scrollable && metrics.contentHeight > 0
+    let scrolledNearTop = hasScrolledAway && metrics.nearTop
+
+    guard pulledPastTop || shortTranscript || scrolledNearTop else { return }
+
+    stickingToBottom = false
+    model.loadEarlier()
+  }
+
+  private func handleEarlierLoaded(proxy: ScrollViewProxy) {
+    let anchor = model.earlierAnchor
+
+    model.consumeEarlierAnchor()
+
+    Task { @MainActor in
+      // Let LazyVStack register the newly prepended rows before restoring the anchor.
+      await Task.yield()
+
+      if let anchor {
+        proxy.scrollTo(anchor, anchor: .top)
+      }
+
+      try? await Task.sleep(for: .milliseconds(80))
+      maybeLoadEarlier(metrics: scrollMetrics)
+    }
+  }
+
+  private func scrollToBottomImmediately(proxy: ScrollViewProxy) {
+    scrollPosition.scrollTo(edge: .bottom)
+    proxy.scrollTo(latest, anchor: .bottom)
+  }
+
+  private func scrollToLatest(proxy: ScrollViewProxy) {
+    jumpTask?.cancel()
+    stickingToBottom = true
+
+    withAnimation(.snappy) {
+      scrollPosition.scrollTo(edge: .bottom)
+    }
+
+    // Re-settle at the true bottom as LazyVStack instantiates previously offscreen tall rows.
+    jumpTask = Task { @MainActor in
+      for _ in 0..<8 {
+        try? await Task.sleep(for: .milliseconds(70))
+
+        guard !Task.isCancelled, stickingToBottom, !userScrolling else { return }
+
+        if scrollMetrics.atExactBottom { return }
+
+        scrollToBottomImmediately(proxy: proxy)
       }
     }
   }
@@ -288,8 +402,39 @@ struct TerminalChatView: View {
   }
 }
 
+private struct TerminalChatScrollMetrics: Equatable {
+  let distanceFromTop: CGFloat
+  let distanceFromBottom: CGFloat
+  let contentHeight: CGFloat
+  let scrollable: Bool
+
+  static let initial = Self(distanceFromTop: 0, distanceFromBottom: 0, contentHeight: 0, scrollable: false)
+
+  init(distanceFromTop: CGFloat, distanceFromBottom: CGFloat, contentHeight: CGFloat, scrollable: Bool) {
+    self.distanceFromTop = distanceFromTop
+    self.distanceFromBottom = distanceFromBottom
+    self.contentHeight = contentHeight
+    self.scrollable = scrollable
+  }
+
+  init(_ geometry: ScrollGeometry) {
+    let visibleHeight = geometry.visibleRect.height
+    let contentHeight = geometry.contentSize.height
+
+    self.contentHeight = contentHeight
+    self.scrollable = contentHeight > visibleHeight + 24
+    self.distanceFromTop = geometry.visibleRect.minY
+    self.distanceFromBottom = max(0, contentHeight - geometry.visibleRect.maxY)
+  }
+
+  var atBottom: Bool { !scrollable || distanceFromBottom <= 80 }
+  var atExactBottom: Bool { !scrollable || distanceFromBottom <= 10 }
+  var nearTop: Bool { distanceFromTop <= 180 }
+}
+
 private struct TerminalChatHeader: View {
   let snapshot: TerminalChatSnapshot
+  let switchingSession: Bool
   let onSelectModel: (String) -> Void
   let onOpenModelPicker: () -> Void
   let onSelectSession: (String) -> Void
@@ -329,35 +474,45 @@ private struct TerminalChatHeader: View {
         .accessibilityLabel("Switch model")
       }
 
-      Spacer(minLength: 0)
+      Spacer(minLength: 4)
 
       if snapshot.candidates.count > 1 || snapshot.state == .ambiguous {
         Menu {
-          ForEach(snapshot.candidates) { candidate in
-            Button {
-              onSelectSession(candidate.id)
-            } label: {
-              if candidate.active {
-                Label(Self.sessionTitle(candidate), systemImage: "checkmark")
-              } else {
-                Text(Self.sessionTitle(candidate))
+          Section("Transcripts") {
+            ForEach(snapshot.candidates) { candidate in
+              Button {
+                onSelectSession(candidate.id)
+              } label: {
+                if candidate.active {
+                  Label(Self.sessionTitle(candidate), systemImage: "checkmark")
+                } else {
+                  Text(Self.sessionTitle(candidate))
+                }
+
+                if let updated = Self.relativeTime(candidate.updatedAt) {
+                  Text(updated)
+                }
               }
             }
           }
         } label: {
           HStack(spacing: 5) {
+            if switchingSession {
+              ProgressView().controlSize(.mini)
+            }
             Text(activeTitle)
               .font(.caption.weight(.medium))
               .lineLimit(1)
+              .truncationMode(.tail)
             Image(systemName: "chevron.up.chevron.down")
               .font(.caption2.weight(.semibold))
           }
           .foregroundStyle(Palette.text)
           .padding(.horizontal, 10)
-          .frame(minHeight: 28)
+          .frame(maxWidth: 185, minHeight: 28)
           .glassEffect(Palette.glass.interactive(), in: .capsule)
         }
-        .accessibilityLabel("Switch session")
+        .accessibilityLabel("Switch transcript")
       }
     }
     .padding(.horizontal, 16)
@@ -385,13 +540,23 @@ private struct TerminalChatHeader: View {
   private var activeTitle: String {
     if let active = snapshot.candidates.first(where: \.active) { return Self.sessionTitle(active) }
 
-    return "Choose session"
+    return "Transcripts"
   }
 
   private static func sessionTitle(_ session: TerminalChatSession) -> String {
     if let title = session.title, !title.isEmpty { return title }
 
     return String(session.id.prefix(12))
+  }
+
+  private static func relativeTime(_ iso: String) -> String? {
+    let parser = ISO8601DateFormatter()
+
+    parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+
+    guard let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
+
+    return date.formatted(.relative(presentation: .named))
   }
 }
 

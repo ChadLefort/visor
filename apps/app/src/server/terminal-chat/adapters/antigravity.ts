@@ -1,5 +1,7 @@
+import { Database } from 'bun:sqlite';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
 
@@ -21,8 +23,81 @@ import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from '.
 
 const MAX_CONVERSATIONS = 40;
 const MAX_CANDIDATES = 25;
+const HEAD_SCAN_BYTES = 65_536;
 
-const antigravityRoot = (home: string) => join(home, '.gemini', 'antigravity-cli', 'brain');
+const antigravityDir = (home: string) => join(home, '.gemini', 'antigravity-cli');
+const antigravityRoot = (home: string) => join(antigravityDir(home), 'brain');
+
+type SummaryRow = {
+  conversation_id: string;
+  title: string;
+  workspace_uris: string;
+  parent_conversation_id: string;
+  nesting_depth: number;
+};
+
+type ConversationSummary = {
+  title?: string;
+  cwd?: string;
+  isSubagent: boolean;
+};
+
+const parseWorkspaceUri = (raw: string): string | undefined => {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+
+    if (!Array.isArray(parsed)) return undefined;
+
+    for (const item of parsed) {
+      if (typeof item !== 'string' || !item.trim()) continue;
+
+      const trimmed = item.trim();
+
+      if (trimmed.startsWith('file://')) return normalizeCwd(fileURLToPath(trimmed));
+
+      if (trimmed.startsWith('/')) return normalizeCwd(trimmed);
+    }
+  } catch {
+    return undefined;
+  }
+
+  return undefined;
+};
+
+const readConversationSummaries = (home: string): Map<string, ConversationSummary> => {
+  const summaries = new Map<string, ConversationSummary>();
+  const dbPath = join(antigravityDir(home), 'conversation_summaries.db');
+  let db: Database | undefined;
+
+  try {
+    // Open with immutable=1 so WAL-mode Antigravity databases can be read without creating -shm files.
+    db = new Database(`file:${encodeURI(dbPath)}?mode=ro&immutable=1`, { readonly: true });
+
+    const rows = db
+      .query<SummaryRow, []>(
+        'SELECT conversation_id, title, workspace_uris, parent_conversation_id, nesting_depth FROM conversation_summaries',
+      )
+      .all();
+
+    for (const row of rows) {
+      const id = sanitizeSessionId(row.conversation_id);
+
+      if (!id) continue;
+
+      summaries.set(id, {
+        title: trimTitle(row.title),
+        cwd: parseWorkspaceUri(row.workspace_uris),
+        isSubagent: row.parent_conversation_id.trim().length > 0 || row.nesting_depth > 0,
+      });
+    }
+  } catch {
+    return summaries;
+  } finally {
+    db?.close();
+  }
+
+  return summaries;
+};
 
 const entryKind = (entry: Raw) => text(entry.type) || text(entry.step_type);
 
@@ -69,17 +144,22 @@ const extractEntryCwd = (entry: Raw): string | undefined => {
 };
 
 const antigravityMeta = async (filePath: string) => {
-  const head = await readHeadLines(filePath);
+  const head = await readHeadLines(filePath, HEAD_SCAN_BYTES);
   let cwd: string | undefined;
   let title: string | undefined;
+  let hasUserInput = false;
 
   for (const entry of head) {
     if (!cwd) cwd = extractEntryCwd(entry);
 
-    if (!title && entryKind(entry) === 'USER_INPUT') title = trimTitle(extractUserInputText(entry));
+    if (entryKind(entry) === 'USER_INPUT') {
+      hasUserInput = true;
+
+      if (!title) title = trimTitle(extractUserInputText(entry));
+    }
   }
 
-  return { cwd, title };
+  return { cwd, title, hasUserInput };
 };
 
 const discoverAntigravity = async (
@@ -87,45 +167,59 @@ const discoverAntigravity = async (
   home: string,
 ): Promise<TranscriptCandidate[]> => {
   const root = antigravityRoot(home);
+  const summaries = readConversationSummaries(home);
 
-  const dirs = (await readdir(root, { withFileTypes: true }).catch(() => []))
-    .filter((entry) => entry.isDirectory())
-    .slice(0, MAX_CONVERSATIONS);
+  const dirs = (await readdir(root, { withFileTypes: true }).catch(() => [])).filter((entry) =>
+    entry.isDirectory(),
+  );
 
-  const all: TranscriptCandidate[] = [];
+  const files: { id: string; filePath: string; mtimeMs: number; summary?: ConversationSummary }[] =
+    [];
 
   for (const dir of dirs) {
     const id = sanitizeSessionId(dir.name);
 
     if (!id) continue;
 
+    const summary = summaries.get(id);
+
+    if (summary?.isSubagent) continue;
+
     const filePath = join(root, dir.name, '.system_generated', 'logs', 'transcript.jsonl');
     const safe = await assertSafeTranscriptFile(root, filePath).catch(() => undefined);
 
     if (!safe) continue;
 
-    const meta = await antigravityMeta(safe.path).catch(() => ({
+    files.push({ id, filePath: safe.path, mtimeMs: safe.mtimeMs, summary });
+  }
+
+  const recent = files.toSorted((a, b) => b.mtimeMs - a.mtimeMs).slice(0, MAX_CONVERSATIONS);
+  const all: TranscriptCandidate[] = [];
+
+  for (const item of recent) {
+    const meta = await antigravityMeta(item.filePath).catch(() => ({
       cwd: undefined,
       title: undefined,
+      hasUserInput: false,
     }));
 
+    if (!meta.hasUserInput && !item.summary?.title) continue;
+
     all.push({
-      id,
-      filePath: safe.path,
-      cwd: meta.cwd,
-      title: meta.title,
-      updatedAt: safe.mtimeMs,
+      id: item.id,
+      filePath: item.filePath,
+      cwd: item.summary?.cwd ?? meta.cwd,
+      title: item.summary?.title ?? meta.title,
+      updatedAt: item.mtimeMs,
     });
   }
 
-  const sorted = all.toSorted((a, b) => b.updatedAt - a.updatedAt);
-
-  if (!cwd) return sorted.slice(0, MAX_CANDIDATES);
+  if (!cwd) return all.slice(0, MAX_CANDIDATES);
 
   const expectedCwd = normalizeCwd(cwd);
-  const matched = sorted.filter((candidate) => candidate.cwd === expectedCwd);
+  const matched = all.filter((candidate) => candidate.cwd === expectedCwd);
 
-  return (matched.length > 0 ? matched : sorted).slice(0, MAX_CANDIDATES);
+  return (matched.length > 0 ? matched : all).slice(0, MAX_CANDIDATES);
 };
 
 const ARG_ALIASES: Record<string, string> = {
