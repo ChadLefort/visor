@@ -173,50 +173,100 @@ struct RexTiles: View {
   }
 }
 
+/// The session's tabs, sharing the row: each shows its program's mark and its name, then just the mark
+/// and number, then the number, as more tabs open.
 private struct RexTabRow: View {
   let windows: [RexSessions.Window]
   let current: Int?
   let go: (Int) -> Void
+  @State private var width: CGFloat = 0
 
-  private enum Detail { case named, marked, numbered }
+  private static let gap: CGFloat = 6
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      row(.named)
-      row(.marked)
-      row(.numbered)
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
+    let count = CGFloat(max(windows.count, 1))
+    let share = (width - Self.gap * (count - 1)) / count
 
-  private func row(_ detail: Detail) -> some View {
-    HStack(spacing: 6) {
+    SharedRow(spacing: Self.gap) {
       ForEach(Array(windows.enumerated()), id: \.element.id) { index, window in
-        let number = index + 1
-        let shown = window.panes.first { $0.id == window.shown }
-
-        Button {
-          go(number)
-        } label: {
-          HStack(spacing: 6) {
-            if detail != .numbered { RexProgramMark(program: shown?.program, size: 14) }
-
-            Text(detail == .named ? window.name(number) : "\(number)")
-              .font(detail == .named ? .subheadline.weight(.medium) : .mono(15, weight: .medium))
-              .lineLimit(1)
-              .fixedSize()
-          }
-          .foregroundStyle(number == current ? Palette.accent : Palette.text)
-          .padding(.horizontal, 12)
-          .frame(minWidth: 40, minHeight: 36)
-          .keyCap(.rect(cornerRadius: 9), on: number == current)
-          .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Tab \(number), \(window.name(number))")
-        .accessibilityAddTraits(number == current ? .isSelected : [])
+        tab(window, number: index + 1, share: share)
       }
     }
-    .fixedSize(horizontal: true, vertical: false)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
+  }
+
+  private func tab(_ window: RexSessions.Window, number: Int, share: CGFloat) -> some View {
+    let named = share >= 84
+    let marked = share >= 56
+    let shown = window.panes.first { $0.id == window.shown }
+
+    return Button {
+      go(number)
+    } label: {
+      HStack(spacing: 6) {
+        if marked { RexProgramMark(program: shown?.program, size: 14) }
+
+        Text(named ? window.name(number) : "\(number)")
+          .font(named ? .subheadline.weight(.medium) : .mono(15, weight: .medium))
+          .lineLimit(1)
+      }
+      .foregroundStyle(number == current ? Palette.accent : Palette.text)
+      .padding(.horizontal, marked ? 12 : 0)
+      .frame(minWidth: 0, idealWidth: marked ? nil : 40, maxWidth: marked ? nil : 40, minHeight: 36)
+      .keyCap(.rect(cornerRadius: 9), on: number == current)
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Tab \(number), \(window.name(number))")
+    .accessibilityAddTraits(number == current ? .isSelected : [])
+  }
+}
+
+/// A row that gives each view its natural width while they all fit, and otherwise caps the widest at
+/// an even share of what the narrower ones leave, so only long names are cut short.
+private struct SharedRow: Layout {
+  var spacing: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    let natural = sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(subviews.count - 1, 0))
+
+    return CGSize(width: min(proposal.width ?? natural, natural), height: sizes.map(\.height).max() ?? 0)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    let widths = subviews.map { $0.sizeThatFits(.unspecified).width }
+    let cap = Self.cap(widths, room: bounds.width - spacing * CGFloat(max(subviews.count - 1, 0)))
+    var x = bounds.minX
+
+    for (subview, width) in zip(subviews, widths) {
+      let placed = min(width, cap)
+
+      subview.place(
+        at: CGPoint(x: x, y: bounds.midY), anchor: .leading,
+        proposal: ProposedViewSize(width: placed, height: bounds.height))
+      x += placed + spacing
+    }
+  }
+
+  /// The widest any view may be so all fit in `room`: the narrow ones keep their width, and the rest
+  /// split what's left evenly.
+  static func cap(_ widths: [CGFloat], room: CGFloat) -> CGFloat {
+    var left = room
+
+    for (index, width) in widths.sorted().enumerated() {
+      let share = left / CGFloat(widths.count - index)
+
+      if width > share { return share }
+
+      left -= width
+    }
+
+    return .infinity
   }
 }

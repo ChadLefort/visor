@@ -6,7 +6,6 @@ struct RexQuickSelect: View {
   @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
   @State private var page: String?
-  @State private var shown = false
 
   var body: some View {
     let sessions = workspace.rex?.sessions ?? []
@@ -35,13 +34,10 @@ struct RexQuickSelect: View {
           .padding(.top, 12)
           .padding(.bottom, 100)
         }
-        // The bar's edge band would flash in as the grid comes up over the terminal.
-        .scrollEdgeEffectHidden(true, for: .top)
         .tag(Optional(session.id))
       }
     }
     .tabViewStyle(.page(indexDisplayMode: sessions.count > 1 ? .always : .never))
-    .scaleEffect(shown ? 1 : 1.06)
     .overlay(alignment: .bottom) {
       if let name = sessions.first(where: { $0.id == page })?.name {
         Text(name)
@@ -54,10 +50,7 @@ struct RexQuickSelect: View {
       }
     }
     .background { Palette.bg.ignoresSafeArea() }
-    .onAppear {
-      page = workspace.session
-      withAnimation(.snappy(duration: 0.25)) { shown = true }
-    }
+    .onAppear { page = workspace.session }
     .task {
       if let client = app.client { app.rex.follow(client) }
     }

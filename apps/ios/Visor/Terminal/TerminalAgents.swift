@@ -81,20 +81,26 @@ struct AgentPlaces: View {
   }
 }
 
-struct AgentTiles: View {
+struct AgentKeys: View {
   let here: String?
   let start: (AgentCLI, AgentPlace) -> Void
   @State private var agents = TerminalAgents.shared
 
   var body: some View {
-    if !agents.installed.isEmpty { PanelGrid(items: agents.installed) { tile($0) } }
+    HStack(spacing: 6) {
+      ForEach(agents.installed) { key($0) }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  private func tile(_ agent: AgentCLI) -> some View {
+  private func key(_ agent: AgentCLI) -> some View {
     Menu {
       AgentPlaces(here: here) { place in start(agent, place) }
     } label: {
-      PanelTile(title: "New \(agent.name)", leading: AnyView(AgentMark(agent: agent)))
+      AgentMark(agent: agent, size: 20)
+        .frame(width: 52, height: 40)
+        .keyCap(.rect(cornerRadius: 10))
+        .contentShape(.rect)
     }
     .buttonStyle(.plain)
     .accessibilityLabel("New \(agent.name)")

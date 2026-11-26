@@ -45,18 +45,17 @@ struct TerminalSnippetsPanel: View {
       .buttonStyle(.plain)
       .padding(.horizontal, 2)
 
+      if let group = shown.group {
+        PanelGrid(items: snippets.members(of: group)) { tile($0) }
+      } else if case .rex(let workspace) = host.place {
+        RexTiles(workspace: workspace)
+      }
+
       if shown == .agents {
-        AgentTiles(here: host.agentHere) { agent, place in
+        AgentKeys(here: host.agentHere) { agent, place in
           host.keyboard.panelOpen = false
           host.startAgent(agent, in: place, app)
         }
-      }
-
-      if let group = shown.group {
-        PanelGrid(items: snippets.members(of: group)) { tile($0) }
-        NumberRow { host.session.send(Array("\($0)".utf8)) }
-      } else if case .rex(let workspace) = host.place {
-        RexTiles(workspace: workspace)
       }
     }
     .padding(14)
@@ -77,24 +76,6 @@ struct TerminalSnippetsPanel: View {
     .buttonStyle(.plain)
     .accessibilityLabel(snippet.name)
     .accessibilityHint(snippet.shown)
-  }
-}
-
-struct NumberRow: View {
-  let press: (Int) -> Void
-
-  var body: some View {
-    HStack(spacing: 6) {
-      ForEach(1...9, id: \.self) { number in
-        Button("\(number)") { press(number) }
-          .font(.mono(15, weight: .medium))
-          .foregroundStyle(Palette.text)
-          .frame(maxWidth: .infinity, minHeight: 34)
-          .keyCap(.rect(cornerRadius: 9))
-          .contentShape(.rect)
-          .buttonStyle(.plain)
-      }
-    }
   }
 }
 
