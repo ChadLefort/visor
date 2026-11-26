@@ -5,9 +5,48 @@ import type { TerminalChatState } from '@visor/shared/terminal-chat';
 
 import type { TranscriptAdapter, TranscriptCandidate } from './adapters/types';
 
-const LSOF_TIMEOUT_MS = 250;
+const SUBPROCESS_TIMEOUT_MS = 250;
+// Allow brief clock/startup skew between a CLI spawning and creating its first transcript file.
+const PROCESS_START_GRACE_MS = 5_000;
+const RESUME_FLAG_PATTERN = /(?:^|\s)(?:-r|--resume|-c|--continue)(?:\s|=|$)/;
 
 export type OpenFilesReader = (pid: number, rootDir: string) => Promise<string[]>;
+
+export type ProcessLaunchInfo = {
+  startedAtMs: number;
+  resumed: boolean;
+};
+
+export type ProcessLaunchReader = (pid: number) => Promise<ProcessLaunchInfo | undefined>;
+
+const runBoundedCommand = async (argv: string[]): Promise<string | undefined> => {
+  let proc: ReturnType<typeof Bun.spawn> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    proc = Bun.spawn(argv, { stdout: 'pipe', stderr: 'ignore' });
+
+    const stdout = proc.stdout;
+
+    if (!stdout || typeof stdout === 'number') return undefined;
+
+    const read = new Response(stdout).text();
+
+    return await Promise.race([
+      read,
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => {
+          proc?.kill();
+          resolve(undefined);
+        }, SUBPROCESS_TIMEOUT_MS);
+      }),
+    ]);
+  } catch {
+    return undefined;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
 
 export const parseLsofPaths = (output: string, canonicalRoot: string): string[] => {
   const matched: string[] = [];
@@ -32,37 +71,40 @@ const lsofOpenFiles: OpenFilesReader = async (pid, rootDir) => {
 
   if (!canonicalRoot) return [];
 
-  let proc: ReturnType<typeof Bun.spawn> | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const output = await runBoundedCommand(['lsof', '-Fn', '-p', String(pid)]);
 
-  try {
-    proc = Bun.spawn(['lsof', '-Fn', '-p', String(pid)], {
-      stdout: 'pipe',
-      stderr: 'ignore',
-    });
+  return output ? parseLsofPaths(output, canonicalRoot) : [];
+};
 
-    const stdout = proc.stdout;
+/** Parses `ps -o lstart=,args= -p <pid>` into a start timestamp and whether a resume flag was passed. */
+export const parsePsLaunchOutput = (output: string): ProcessLaunchInfo | undefined => {
+  const line = output
+    .split('\n')
+    .map((part) => part.trim())
+    .find(Boolean);
 
-    if (!stdout || typeof stdout === 'number') return [];
+  if (!line) return undefined;
 
-    const read = new Response(stdout).text();
+  // `lstart` emits 5 whitespace-delimited fields: `Thu Nov 26 11:40:00 2026 <args...>`.
+  const match = /^(\S+\s+\S+\s+\d+\s+\d+:\d+:\d+\s+\d{4})(?:\s+(.*))?$/.exec(line);
 
-    const output = await Promise.race([
-      read,
-      new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => {
-          proc?.kill();
-          resolve(undefined);
-        }, LSOF_TIMEOUT_MS);
-      }),
-    ]);
+  if (!match) return undefined;
 
-    return output ? parseLsofPaths(output, canonicalRoot) : [];
-  } catch {
-    return [];
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
+  const startedAtMs = Date.parse(match[1]!);
+
+  if (!Number.isFinite(startedAtMs)) return undefined;
+
+  const args = match[2] ?? '';
+
+  return { startedAtMs, resumed: RESUME_FLAG_PATTERN.test(args) };
+};
+
+const psProcessLaunch: ProcessLaunchReader = async (pid) => {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
+
+  const output = await runBoundedCommand(['ps', '-o', 'lstart=,args=', '-p', String(pid)]);
+
+  return output ? parsePsLaunchOutput(output) : undefined;
 };
 
 export type MatchRequest = {
@@ -107,11 +149,38 @@ const matchOpenFile = async (
   return candidates.find((candidate) => pathSet.has(candidate.filePath));
 };
 
+const createdAfterLaunch = (candidate: TranscriptCandidate, startedAtMs: number): boolean => {
+  const cutoff = startedAtMs - PROCESS_START_GRACE_MS;
+
+  if (candidate.updatedAt < cutoff) return false;
+
+  if (candidate.createdAt !== undefined && candidate.createdAt > 0)
+    return candidate.createdAt >= cutoff;
+
+  return true;
+};
+
 /** Layered transcript matcher with sticky per-pane bindings and cross-pane collision avoidance. */
 export const createSessionMatcher = ({
   openFiles = lsofOpenFiles,
-}: { openFiles?: OpenFilesReader } = {}) => {
+  processLaunch = psProcessLaunch,
+}: { openFiles?: OpenFilesReader; processLaunch?: ProcessLaunchReader } = {}) => {
   const bindings = new Map<string, string>();
+  const launchCache = new Map<number, ProcessLaunchInfo | null>();
+
+  const readLaunch = async (pid: number | undefined): Promise<ProcessLaunchInfo | undefined> => {
+    if (!pid) return undefined;
+
+    if (launchCache.has(pid)) return launchCache.get(pid) ?? undefined;
+
+    const info = await processLaunch(pid).catch(() => undefined);
+
+    if (launchCache.size > 128) launchCache.clear();
+
+    launchCache.set(pid, info ?? null);
+
+    return info;
+  };
 
   const bind = (
     paneKey: string,
@@ -159,9 +228,20 @@ export const createSessionMatcher = ({
 
       if (sticky) return bind(paneKey, sticky, candidates);
 
+      const launch = await readLaunch(pid);
+
+      // A newly launched agent without a resume flag shouldn't hijack an older transcript from the
+      // same directory; wait in an empty chat view until it writes its own session file.
+      const eligible =
+        launch && !launch.resumed
+          ? candidates.filter((candidate) => createdAfterLaunch(candidate, launch.startedAtMs))
+          : candidates;
+
+      if (eligible.length === 0) return { state: 'waiting', candidates };
+
       const claimed = claimedByOthers(bindings, paneKey);
-      const unclaimed = candidates.filter((candidate) => !claimed.has(candidate.id));
-      const pool = unclaimed.length > 0 ? unclaimed : candidates;
+      const unclaimed = eligible.filter((candidate) => !claimed.has(candidate.id));
+      const pool = unclaimed.length > 0 ? unclaimed : eligible;
       const newest = pool[0]!;
 
       return bind(paneKey, newest, candidates, unclaimed.length > 1 ? 'ambiguous' : 'ready');

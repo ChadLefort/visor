@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import type { TranscriptAdapter, TranscriptCandidate } from './adapters/types';
-import { createSessionMatcher, parseLsofPaths } from './match';
+import { createSessionMatcher, parseLsofPaths, parsePsLaunchOutput } from './match';
 
 const makeAdapter = (candidates: () => TranscriptCandidate[]): TranscriptAdapter => ({
   harness: 'claude',
@@ -112,5 +112,78 @@ describe('createSessionMatcher', () => {
     expect(parseLsofPaths(out, '/tmp/home/.claude/projects')).toEqual([
       '/tmp/home/.claude/projects/p/a.jsonl',
     ]);
+  });
+
+  test('waits in an empty state for a newly launched agent until it creates its own transcript', async () => {
+    const startedAtMs = 1_700_000_100_000;
+
+    const oldSession: TranscriptCandidate = {
+      id: 'sess-previous',
+      filePath: '/tmp/home/.claude/projects/p/sess-previous.jsonl',
+      createdAt: startedAtMs - 600_000,
+      updatedAt: startedAtMs + 2_000,
+    };
+
+    const newSession: TranscriptCandidate = {
+      id: 'sess-fresh',
+      filePath: '/tmp/home/.claude/projects/p/sess-fresh.jsonl',
+      createdAt: startedAtMs + 4_000,
+      updatedAt: startedAtMs + 4_000,
+    };
+
+    let files: TranscriptCandidate[] = [oldSession];
+
+    const matcher = createSessionMatcher({
+      openFiles: async () => [],
+      processLaunch: async (pid) =>
+        pid === 99
+          ? { startedAtMs, resumed: false }
+          : pid === 100
+            ? { startedAtMs, resumed: true }
+            : undefined,
+    });
+
+    const adapter = makeAdapter(() => files);
+
+    const waiting = await matcher.resolve({
+      paneKey: 'pane-new',
+      adapter,
+      home: '/tmp/home',
+      pid: 99,
+    });
+
+    expect(waiting.state).toBe('waiting');
+    expect(waiting.selected).toBeUndefined();
+
+    files = [newSession, oldSession];
+
+    const attached = await matcher.resolve({
+      paneKey: 'pane-new',
+      adapter,
+      home: '/tmp/home',
+      pid: 99,
+    });
+
+    expect(attached.state).toBe('ready');
+    expect(attached.selected?.id).toBe('sess-fresh');
+
+    const resumed = await matcher.resolve({
+      paneKey: 'pane-resumed',
+      adapter,
+      home: '/tmp/home',
+      pid: 100,
+    });
+
+    expect(resumed.state).toBe('ready');
+    expect(resumed.selected?.id).toBe('sess-previous');
+  });
+
+  test('parsePsLaunchOutput parses start time and detects resume flags', () => {
+    const fresh = parsePsLaunchOutput('Thu Nov 26 11:40:00 2026 /opt/bin/agy');
+    const resumed = parsePsLaunchOutput('Thu Nov 26 11:40:00 2026 claude --resume abc');
+
+    expect(fresh?.startedAtMs).toBe(Date.parse('Thu Nov 26 11:40:00 2026'));
+    expect(fresh?.resumed).toBe(false);
+    expect(resumed?.resumed).toBe(true);
   });
 });

@@ -8,6 +8,7 @@ export type TranscriptCandidate = {
   filePath: string;
   cwd?: string;
   title?: string;
+  createdAt?: number;
   updatedAt: number;
 };
 

@@ -332,6 +332,13 @@ const refreshPane = async ({
   };
 
   if (!match.selected) {
+    const usageProvider = usageProviderForHarness(context.harness);
+
+    const providerUsage =
+      usageProvider && context.providerUsage
+        ? context.providerUsage({ provider: usageProvider })
+        : undefined;
+
     resetTail(tail);
     rebindWatcher(root);
     emitter.emit({
@@ -345,6 +352,7 @@ const refreshPane = async ({
         undefined,
         onModelsLoaded,
       ),
+      providerUsage,
       candidates: [],
       state: 'waiting',
     });

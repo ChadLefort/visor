@@ -7,7 +7,7 @@ import VisorKit
 @Observable
 final class TerminalChatModel {
   private static let defaultLimit = 100
-  private static let maxLimit = 1000
+  private static let maxLimit = 600
 
   private(set) var snapshot: TerminalChatSnapshot?
   private(set) var items: [TimelineItem] = []
@@ -75,6 +75,10 @@ final class TerminalChatModel {
 
   func interrupt(host: TerminalHost) {
     host.session.send((snapshot?.interrupt ?? .escape).bytes)
+  }
+
+  func approve(host: TerminalHost) {
+    host.session.send([0x0D])
   }
 
   func cancel(host: TerminalHost) {

@@ -89,6 +89,13 @@ export const watchTranscript = ({
 
     attachWatchers();
 
+    // While waiting for a new transcript, poll every tick because adapters write inside nested subdirs.
+    if (!filePath) {
+      trigger();
+
+      return;
+    }
+
     const [file, folder] = await Promise.all([fileStamp(filePath), dirStamp(dir)]);
 
     if (file !== lastFileStamp || folder !== lastDirStamp) {

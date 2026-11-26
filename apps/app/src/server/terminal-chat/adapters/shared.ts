@@ -206,6 +206,7 @@ const scanProjectFolder = async (
       filePath: safe.path,
       cwd: meta.cwd,
       title: meta.title,
+      ...(safe.birthtimeMs > 0 ? { createdAt: safe.birthtimeMs } : {}),
       updatedAt: safe.mtimeMs,
     });
   }

@@ -252,9 +252,10 @@ struct TerminalChatEmpty: View {
 
       switch snapshot.state {
       case .waiting:
-        Text("Waiting for \(name)...")
+        Text("New \(name) session — send a message below to start.")
           .font(.subheadline)
           .foregroundStyle(Palette.muted)
+          .multilineTextAlignment(.center)
       case .unsupported:
         Text("Chat view isn't available for \(name).")
           .font(.subheadline)
@@ -279,44 +280,112 @@ struct TerminalChatEmpty: View {
 }
 
 struct TerminalChatBlockedBar: View {
-  let toolName: String?
+  let tool: LiveTool?
+  let onAllow: () -> Void
   let onCancel: () -> Void
   let onOpenTerminal: () -> Void
+  @State private var acted = false
 
   var body: some View {
+    let shown = presentation
+
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
         Image(systemName: "hand.raised.fill")
           .foregroundStyle(Palette.yellow)
 
-        Text(message)
-          .font(.subheadline.weight(.medium))
+        Text(title(shown))
+          .font(.subheadline.weight(.semibold))
           .foregroundStyle(Palette.text)
           .frame(maxWidth: .infinity, alignment: .leading)
+
+        Button(action: onOpenTerminal) {
+          Image(systemName: "apple.terminal")
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Palette.muted)
+            .frame(width: 30, height: 30)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .accessibilityLabel("Open terminal")
+      }
+
+      if let shown {
+        preview(shown)
       }
 
       HStack(spacing: 8) {
-        Button("Cancel", action: onCancel)
-          .font(.subheadline.weight(.medium))
-          .buttonStyle(.glass)
+        Button("Deny") {
+          guard !acted else { return }
+
+          acted = true
+          onCancel()
+        }
+        .font(.subheadline.weight(.medium))
+        .buttonStyle(.glass)
+        .disabled(acted)
 
         Spacer(minLength: 0)
 
-        Button("Open Terminal", action: onOpenTerminal)
-          .font(.subheadline.weight(.semibold))
-          .buttonStyle(.glassProminent)
-          .foregroundStyle(Palette.onAccent)
+        Button("Allow") {
+          guard !acted else { return }
+
+          acted = true
+          onAllow()
+        }
+        .font(.subheadline.weight(.semibold))
+        .buttonStyle(.glassProminent)
+        .foregroundStyle(Palette.onAccent)
+        .disabled(acted)
       }
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
+    .padding(.horizontal, 14)
+    .padding(.vertical, 12)
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
     .padding(.horizontal, 12)
+    .onChange(of: tool?.id) { _, _ in acted = false }
   }
 
-  private var message: String {
-    if let toolName, !toolName.isEmpty { return "\(toolName) waiting for approval" }
+  private var presentation: ToolPresentation? {
+    guard let tool else { return nil }
 
-    return "Waiting for input in terminal"
+    let message = Message(
+      id: tool.id, role: .tool, text: "", toolName: tool.name, toolCallId: tool.id, toolPhase: "call",
+      toolArguments: tool.arguments)
+
+    return ToolPresentation(ToolCall(message: message, live: tool, result: nil))
+  }
+
+  private func title(_ shown: ToolPresentation?) -> String {
+    if let shown { return "\(shown.label) needs approval" }
+
+    return "Waiting for approval"
+  }
+
+  @ViewBuilder
+  private func preview(_ shown: ToolPresentation) -> some View {
+    if let command = shown.command, !command.isEmpty {
+      ScrollView {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+          Text("$ ").font(.mono(13, weight: .semibold)).foregroundStyle(Palette.dim)
+          ShikiCodeText(text: command, language: "bash", fontSize: 13)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+      }
+      .frame(maxHeight: 96)
+      .background(Palette.panelDark, in: .rect(cornerRadius: 12))
+    } else if !shown.diff.isEmpty {
+      DiffLines(lines: Array(shown.diff.prefix(4)), path: shown.path)
+    } else if !shown.subject.isEmpty {
+      Text(shown.subject)
+        .font(.mono(13))
+        .foregroundStyle(shown.path == nil ? Palette.text : Palette.cyan)
+        .lineLimit(3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(Palette.panelDark, in: .rect(cornerRadius: 12))
+    }
   }
 }

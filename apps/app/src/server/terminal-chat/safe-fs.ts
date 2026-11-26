@@ -8,6 +8,7 @@ export type SafeTranscriptFile = {
   path: string;
   size: number;
   mtimeMs: number;
+  birthtimeMs: number;
 };
 
 /**
@@ -30,7 +31,12 @@ export const assertSafeTranscriptFile = async (
   if (!contains(canonicalRoot, canonicalFile) || canonicalFile === canonicalRoot)
     throw new Error('Transcript file escapes adapter root.');
 
-  return { path: canonicalFile, size: info.size, mtimeMs: info.mtimeMs };
+  return {
+    path: canonicalFile,
+    size: info.size,
+    mtimeMs: info.mtimeMs,
+    birthtimeMs: info.birthtimeMs,
+  };
 };
 
 /** Reads up to the last `maxBytes` of a JSONL file, aligning to a line boundary when truncated. */

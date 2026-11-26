@@ -20,11 +20,6 @@ struct TerminalChatView: View {
   @State private var showing = false
   @State private var scrollMetrics = TerminalChatScrollMetrics.initial
   @State private var userScrolling = false
-  @State private var hasScrolledAway = false
-  /// One-shot gate: disarms on each load and only re-arms once the viewport leaves the top zone,
-  /// preventing a single scroll-up from cascading 3-4 consecutive chunk loads.
-  @State private var armedForEarlier = false
-  @State private var jumpTask: Task<Void, Never>?
   @State private var dictation = Dictation()
   @FocusState private var composerFocused: Bool
 
@@ -58,7 +53,7 @@ struct TerminalChatView: View {
         .overlay(alignment: .bottomTrailing) {
           if !atLatest {
             Button {
-              scrollToLatest(proxy: proxy)
+              withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) }
             } label: {
               Image(systemName: "arrow.down")
                 .font(.system(size: 17, weight: .medium))
@@ -86,8 +81,6 @@ struct TerminalChatView: View {
 
       guard let client = app.client else { return }
 
-      hasScrolledAway = false
-      armedForEarlier = false
       model.start(client: client, session: workspace.session, block: workspace.block)
     }
     .onChange(of: draft) { _, next in
@@ -101,8 +94,6 @@ struct TerminalChatView: View {
     }
     .onDisappear {
       showing = false
-      jumpTask?.cancel()
-      jumpTask = nil
       model.stop()
       dictation.cancel()
 
@@ -122,7 +113,9 @@ struct TerminalChatView: View {
 
   private var transcript: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: 18) {
+      // Eager VStack avoids SwiftUI's LazyVStack blank-viewport bug when images, keyboards, or
+      // attachment trays resize the safe area while new messages arrive, and keeps scrollTo exact.
+      VStack(alignment: .leading, spacing: 18) {
         transcriptContent
 
         Color.clear.frame(height: 1).id(latest)
@@ -137,8 +130,6 @@ struct TerminalChatView: View {
     .onScrollPhaseChange { _, phase in
       if phase == .interacting {
         userScrolling = true
-        jumpTask?.cancel()
-        jumpTask = nil
       } else if phase == .idle {
         userScrolling = false
       }
@@ -147,16 +138,6 @@ struct TerminalChatView: View {
       TerminalChatScrollMetrics(geometry)
     } action: { _, next in
       scrollMetrics = next
-
-      if !next.atBottom {
-        hasScrolledAway = true
-      }
-
-      if next.awayFromTop {
-        armedForEarlier = true
-      }
-
-      maybeLoadEarlier(metrics: next)
     }
     .pinnedBar(.top, inset: false) {
       ConnectionBanner(trouble: model.status.trouble) { model.reconnect() }
@@ -178,7 +159,17 @@ struct TerminalChatView: View {
       .padding(.top, 40)
     } else if let snapshot = model.snapshot {
       if model.canLoadEarlier || model.loadingEarlier {
-        topLoadIndicator
+        Button {
+          model.loadEarlier()
+        } label: {
+          Group {
+            if model.loadingEarlier { SentinelDashes(color: Palette.muted) } else { Text("Show earlier") }
+          }
+          .font(.subheadline.weight(.medium))
+          .frame(maxWidth: .infinity, minHeight: 20)
+        }
+        .buttonStyle(.glass)
+        .disabled(model.loadingEarlier)
       }
 
       if model.items.isEmpty {
@@ -202,27 +193,6 @@ struct TerminalChatView: View {
     }
   }
 
-  // Constant height prevents a layout shift when the loading indicator fades in and out.
-  private var topLoadIndicator: some View {
-    SentinelDashes(color: Palette.muted)
-      .opacity(model.loadingEarlier ? 1 : 0)
-      .frame(maxWidth: .infinity, minHeight: 28)
-      .animation(.easeInOut(duration: 0.2), value: model.loadingEarlier)
-  }
-
-  private func maybeLoadEarlier(metrics: TerminalChatScrollMetrics) {
-    guard model.canLoadEarlier, !model.loadingEarlier else { return }
-
-    let pulledPastTop = userScrolling && metrics.distanceFromTop < -20
-    let shortTranscript = !metrics.scrollable && metrics.contentHeight > 0 && !armedForEarlier
-    let reachedTop = armedForEarlier && hasScrolledAway && metrics.nearTop
-
-    guard pulledPastTop || shortTranscript || reachedTop else { return }
-
-    armedForEarlier = false
-    model.loadEarlier()
-  }
-
   private func restoreEarlierAnchor(proxy: ScrollViewProxy) {
     let anchor = model.earlierAnchor
 
@@ -243,27 +213,6 @@ struct TerminalChatView: View {
     }
   }
 
-  private func scrollToLatest(proxy: ScrollViewProxy) {
-    jumpTask?.cancel()
-
-    withAnimation(.snappy) {
-      proxy.scrollTo(latest, anchor: .bottom)
-    }
-
-    // After the initial scroll animates, settle once more if LazyVStack expanded offscreen tall rows.
-    jumpTask = Task { @MainActor in
-      for _ in 0..<3 {
-        try? await Task.sleep(for: .milliseconds(220))
-
-        guard !Task.isCancelled, !userScrolling else { return }
-
-        if scrollMetrics.atExactBottom { return }
-
-        proxy.scrollTo(latest, anchor: .bottom)
-      }
-    }
-  }
-
   private var footer: some View {
     let canSend = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
     let working = model.snapshot?.status == .working
@@ -278,7 +227,8 @@ struct TerminalChatView: View {
       } else {
         if let snapshot = model.snapshot, snapshot.status == .blocked {
           TerminalChatBlockedBar(
-            toolName: snapshot.tools.last?.name,
+            tool: snapshot.tools.last,
+            onAllow: { model.approve(host: host) },
             onCancel: { model.cancel(host: host) },
             onOpenTerminal: onOpenTerminal
           )
@@ -415,17 +365,13 @@ struct TerminalChatView: View {
 }
 
 private struct TerminalChatScrollMetrics: Equatable {
-  let distanceFromTop: CGFloat
   let distanceFromBottom: CGFloat
-  let contentHeight: CGFloat
   let scrollable: Bool
 
-  static let initial = Self(distanceFromTop: 0, distanceFromBottom: 0, contentHeight: 0, scrollable: false)
+  static let initial = Self(distanceFromBottom: 0, scrollable: false)
 
-  init(distanceFromTop: CGFloat, distanceFromBottom: CGFloat, contentHeight: CGFloat, scrollable: Bool) {
-    self.distanceFromTop = distanceFromTop
+  init(distanceFromBottom: CGFloat, scrollable: Bool) {
     self.distanceFromBottom = distanceFromBottom
-    self.contentHeight = contentHeight
     self.scrollable = scrollable
   }
 
@@ -433,16 +379,11 @@ private struct TerminalChatScrollMetrics: Equatable {
     let visibleHeight = geometry.visibleRect.height
     let contentHeight = geometry.contentSize.height
 
-    self.contentHeight = contentHeight
     self.scrollable = contentHeight > visibleHeight + 24
-    self.distanceFromTop = geometry.visibleRect.minY
     self.distanceFromBottom = max(0, contentHeight - geometry.visibleRect.maxY)
   }
 
   var atBottom: Bool { !scrollable || distanceFromBottom <= 80 }
-  var atExactBottom: Bool { !scrollable || distanceFromBottom <= 10 }
-  var nearTop: Bool { distanceFromTop <= 100 }
-  var awayFromTop: Bool { distanceFromTop >= 260 }
 }
 
 private struct TerminalChatRow: View {

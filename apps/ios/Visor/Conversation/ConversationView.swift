@@ -13,8 +13,6 @@ struct ConversationView: View {
   @State private var composerOpen = false
   @State private var draftImages: [ImageAttachment] = []
   @State private var atLatest = true
-  @State private var hasScrolledAway = false
-  @State private var armedForEarlier = false
   @State private var commitLinks: CommitLinks
   @State private var openedCommit: GitCommitRef?
 
@@ -119,10 +117,17 @@ struct ConversationView: View {
         if model.snapshot == nil {
           TranscriptGhost()
         } else if model.hasEarlier || model.loadingEarlier {
-          SentinelDashes(color: Palette.muted)
-            .opacity(model.loadingEarlier ? 1 : 0)
-            .frame(maxWidth: .infinity, minHeight: 28)
-            .animation(.easeInOut(duration: 0.2), value: model.loadingEarlier)
+          Button {
+            model.loadEarlier()
+          } label: {
+            Group {
+              if model.loadingEarlier { SentinelDashes(color: Palette.muted) } else { Text("Show earlier") }
+            }
+            .font(.subheadline.weight(.medium))
+            .frame(maxWidth: .infinity, minHeight: 20)
+          }
+          .buttonStyle(.glass)
+          .disabled(model.loadingEarlier)
         }
 
         ForEach(model.items) { item in
@@ -173,17 +178,6 @@ struct ConversationView: View {
         || geometry.visibleRect.maxY >= geometry.contentSize.height - 120
     } action: { _, isNear in
       atLatest = isNear
-      if !isNear { hasScrolledAway = true }
-    }
-    .onScrollGeometryChange(for: CGFloat.self) { geometry in
-      geometry.visibleRect.minY
-    } action: { _, topDistance in
-      if topDistance >= 260 {
-        armedForEarlier = true
-      } else if topDistance <= 100 && armedForEarlier && hasScrolledAway && model.hasEarlier && !model.loadingEarlier {
-        armedForEarlier = false
-        model.loadEarlier()
-      }
     }
     .navigationBarTitleDisplayMode(.inline)
     .paletteButton()

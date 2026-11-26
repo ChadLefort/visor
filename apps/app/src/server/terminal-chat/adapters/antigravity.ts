@@ -178,8 +178,13 @@ const discoverAntigravity = async (
     entry.isDirectory(),
   );
 
-  const files: { id: string; filePath: string; mtimeMs: number; summary?: ConversationSummary }[] =
-    [];
+  const files: {
+    id: string;
+    filePath: string;
+    mtimeMs: number;
+    birthtimeMs: number;
+    summary?: ConversationSummary;
+  }[] = [];
 
   for (const dir of dirs) {
     const id = sanitizeSessionId(dir.name);
@@ -195,7 +200,13 @@ const discoverAntigravity = async (
 
     if (!safe) continue;
 
-    files.push({ id, filePath: safe.path, mtimeMs: safe.mtimeMs, summary });
+    files.push({
+      id,
+      filePath: safe.path,
+      mtimeMs: safe.mtimeMs,
+      birthtimeMs: safe.birthtimeMs,
+      summary,
+    });
   }
 
   const recent = files.toSorted((a, b) => b.mtimeMs - a.mtimeMs).slice(0, MAX_CONVERSATIONS);
@@ -215,6 +226,7 @@ const discoverAntigravity = async (
       filePath: item.filePath,
       cwd: item.summary?.cwd ?? meta.cwd,
       title: item.summary?.title ?? meta.title,
+      ...(item.birthtimeMs > 0 ? { createdAt: item.birthtimeMs } : {}),
       updatedAt: item.mtimeMs,
     });
   }
