@@ -18,9 +18,7 @@ struct TerminalChatView: View {
   @State private var sending = false
   @State private var answeringQuestion: String?
   @State private var showing = false
-  @State private var scrollPosition = ScrollPosition(edge: .bottom)
   @State private var scrollMetrics = TerminalChatScrollMetrics.initial
-  @State private var stickingToBottom = true
   @State private var userScrolling = false
   @State private var hasScrolledAway = false
   /// One-shot gate: disarms on each load and only re-arms once the viewport leaves the top zone,
@@ -34,6 +32,13 @@ struct TerminalChatView: View {
 
   private var atLatest: Bool { scrollMetrics.atBottom }
 
+  private var tailSignature: String {
+    let lastId = model.items.last?.id ?? ""
+    let working = model.snapshot?.status == .working && !hasRunningTool
+
+    return "\(model.items.count):\(lastId):\(working)"
+  }
+
   private var draftKey: String {
     DraftStore.terminalKey(
       server: app.client?.server.origin.absoluteString, session: workspace.session, block: workspace.block)
@@ -41,13 +46,13 @@ struct TerminalChatView: View {
 
   var body: some View {
     ScrollViewReader { proxy in
-      transcript(proxy: proxy)
+      transcript
         .onChange(of: model.earlierRevision) { _, _ in
           restoreEarlierAnchor(proxy: proxy)
         }
-        .onChange(of: model.snapshot?.revision) { _, _ in
-          if (atLatest || stickingToBottom) && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil {
-            scrollToBottomImmediately(proxy: proxy)
+        .onChange(of: tailSignature) { _, _ in
+          if atLatest && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil {
+            proxy.scrollTo(latest, anchor: .bottom)
           }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -83,7 +88,6 @@ struct TerminalChatView: View {
 
       hasScrolledAway = false
       armedForEarlier = false
-      stickingToBottom = true
       model.start(client: client, session: workspace.session, block: workspace.block)
     }
     .onChange(of: draft) { _, next in
@@ -116,7 +120,7 @@ struct TerminalChatView: View {
     draft = DraftStore.shared.draft(for: key)
   }
 
-  private func transcript(proxy: ScrollViewProxy) -> some View {
+  private var transcript: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 18) {
         transcriptContent
@@ -127,14 +131,12 @@ struct TerminalChatView: View {
       .padding(.vertical, 12)
     }
     .id(model.snapshot == nil)
-    .scrollPosition($scrollPosition)
     .defaultScrollAnchor(.bottom)
     .scrollDismissesKeyboard(.immediately)
     .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
     .onScrollPhaseChange { _, phase in
       if phase == .interacting {
         userScrolling = true
-        stickingToBottom = false
         jumpTask?.cancel()
         jumpTask = nil
       } else if phase == .idle {
@@ -143,7 +145,7 @@ struct TerminalChatView: View {
     }
     .onScrollGeometryChange(for: TerminalChatScrollMetrics.self) { geometry in
       TerminalChatScrollMetrics(geometry)
-    } action: { previous, next in
+    } action: { _, next in
       scrollMetrics = next
 
       if !next.atBottom {
@@ -152,14 +154,6 @@ struct TerminalChatView: View {
 
       if next.awayFromTop {
         armedForEarlier = true
-      }
-
-      // LazyVStack materializes offscreen tall rows while jumping down; keep following through to
-      // the true bottom until we land or the user takes over scrolling.
-      if stickingToBottom && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil
-        && next.contentHeight != previous.contentHeight && !next.atExactBottom
-      {
-        scrollToBottomImmediately(proxy: proxy)
       }
 
       maybeLoadEarlier(metrics: next)
@@ -226,7 +220,6 @@ struct TerminalChatView: View {
     guard pulledPastTop || shortTranscript || reachedTop else { return }
 
     armedForEarlier = false
-    stickingToBottom = false
     model.loadEarlier()
   }
 
@@ -250,29 +243,23 @@ struct TerminalChatView: View {
     }
   }
 
-  private func scrollToBottomImmediately(proxy: ScrollViewProxy) {
-    scrollPosition.scrollTo(edge: .bottom)
-    proxy.scrollTo(latest, anchor: .bottom)
-  }
-
   private func scrollToLatest(proxy: ScrollViewProxy) {
     jumpTask?.cancel()
-    stickingToBottom = true
 
     withAnimation(.snappy) {
-      scrollPosition.scrollTo(edge: .bottom)
+      proxy.scrollTo(latest, anchor: .bottom)
     }
 
-    // Re-settle at the true bottom as LazyVStack instantiates previously offscreen tall rows.
+    // After the initial scroll animates, settle once more if LazyVStack expanded offscreen tall rows.
     jumpTask = Task { @MainActor in
-      for _ in 0..<8 {
-        try? await Task.sleep(for: .milliseconds(70))
+      for _ in 0..<3 {
+        try? await Task.sleep(for: .milliseconds(220))
 
-        guard !Task.isCancelled, stickingToBottom, !userScrolling else { return }
+        guard !Task.isCancelled, !userScrolling else { return }
 
         if scrollMetrics.atExactBottom { return }
 
-        scrollToBottomImmediately(proxy: proxy)
+        proxy.scrollTo(latest, anchor: .bottom)
       }
     }
   }

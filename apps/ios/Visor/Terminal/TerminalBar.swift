@@ -257,7 +257,7 @@ private struct ArrowKey: View {
 
             if hypot(drag.translation.width, drag.translation.height) > 12 { steer() }
 
-            if steering { lean(Self.arrow(drag.translation)) }
+            if steering { lean(Self.arrow(drag.translation, current: leaning)) }
           }
           .onEnded { _ in
             if !steered { showsPad.toggle() }
@@ -291,11 +291,20 @@ private struct ArrowKey: View {
 
     repeating?.cancel()
     leaning = arrow
-    repeating = arrow.map { arrow in KeyRepeat.start { host.press(arrow) } }
+    // Settle briefly before the first press and wait longer before repeating so holding on the
+    // thumbstick steps cleanly without spraying extra arrow presses.
+    repeating = arrow.map { arrow in
+      KeyRepeat.start(initialDelay: 550, startInterval: 220, minInterval: 120, step: 15, settleDelay: 65) {
+        host.press(arrow)
+      }
+    }
   }
 
-  private static func arrow(_ lean: CGSize) -> TerminalKey? {
-    guard hypot(lean.width, lean.height) > 14 else { return nil }
+  private static func arrow(_ lean: CGSize, current: TerminalKey?) -> TerminalKey? {
+    let distance = hypot(lean.width, lean.height)
+    let threshold: CGFloat = current == nil ? 16 : 10
+
+    guard distance > threshold else { return nil }
 
     if abs(lean.width) > abs(lean.height) { return lean.width > 0 ? .right : .left }
 

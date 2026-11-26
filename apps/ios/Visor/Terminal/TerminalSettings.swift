@@ -10,4 +10,5 @@ enum TerminalSettings {
   static let keyBar = "terminalKeyBar"
   static let panelTab = "terminalSnippetGroup"
   static let snippets = "terminalSnippets"
+  static let openAgentsInChat = "terminalOpenAgentsInChat"
 }

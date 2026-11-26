@@ -46,9 +46,7 @@ struct FileViewer: View {
         PDFFileView(url: opened.url)
       } else if let text = Self.text(opened.url) {
         ScrollView([.vertical, .horizontal]) {
-          Text(text)
-            .font(.mono(14))
-            .foregroundStyle(Palette.text)
+          ShikiCodeText(text: text, path: opened.file.name, fontSize: 14)
             .textSelection(.enabled)
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)

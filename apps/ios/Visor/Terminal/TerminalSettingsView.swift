@@ -4,6 +4,7 @@ import VisorKit
 struct TerminalSettingsView: View {
   @Environment(AppModel.self) private var app
   @AppStorage(TerminalSettings.keyBar) private var order = ""
+  @AppStorage(TerminalSettings.openAgentsInChat) private var openAgentsInChat = false
   @State private var uploads: TerminalUploads?
   @State private var clearing = false
 
@@ -33,6 +34,17 @@ struct TerminalSettingsView: View {
     let layout = KeyBarLayout(saved: order)
 
     List {
+      Section {
+        Toggle("Open in Chat View", isOn: $openAgentsInChat)
+          .deleteDisabled(true)
+          .moveDisabled(true)
+      } header: {
+        Text("Agent sessions")
+      } footer: {
+        Text("Opens Claude, Codex, Pi, and Antigravity terminals directly in Chat View.")
+      }
+      .listRowBackground(Palette.panel)
+
       ForEach(Part.allCases) { part in
         let keys = Self.keys(part, in: layout)
 

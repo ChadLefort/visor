@@ -167,18 +167,29 @@ private struct PadKey: View {
 /// Presses a held key again and again, slowly at first and then faster, as a hardware key repeats.
 @MainActor
 enum KeyRepeat {
-  static func start(_ press: @escaping () -> Void) -> Task<Void, Never> {
-    press()
+  static func start(
+    initialDelay: Int = 380, startInterval: Int = 110, minInterval: Int = 35, step: Int = 8,
+    settleDelay: Int = 0, _ press: @escaping () -> Void
+  ) -> Task<Void, Never> {
+    if settleDelay == 0 { press() }
 
     return Task {
-      try? await Task.sleep(for: .milliseconds(380))
+      if settleDelay > 0 {
+        try? await Task.sleep(for: .milliseconds(settleDelay))
 
-      var delay = 110
+        guard !Task.isCancelled else { return }
+
+        press()
+      }
+
+      try? await Task.sleep(for: .milliseconds(initialDelay))
+
+      var delay = startInterval
 
       while !Task.isCancelled {
         press()
         try? await Task.sleep(for: .milliseconds(delay))
-        delay = max(35, delay - 8)
+        delay = max(minInterval, delay - step)
       }
     }
   }

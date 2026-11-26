@@ -318,7 +318,7 @@ struct ToolCallRow: View {
       }
 
       if !shown.diff.isEmpty {
-        DiffLines(lines: Array(shown.diff.prefix(8)))
+        DiffLines(lines: Array(shown.diff.prefix(8)), path: shown.path)
       }
 
       if !shown.note.isEmpty {
@@ -332,23 +332,49 @@ struct ToolCallRow: View {
 }
 
 struct DiffLines: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.mediaClient) private var mediaClient
   let lines: [ToolPresentation.DiffLine]
+  var path: String?
+  @State private var highlight: CodeHighlight?
 
   var body: some View {
+    let source = lines.map(\.text).joined(separator: "\n")
+    let targetClient = mediaClient.client(or: app.client)
+
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-        Text((line.kind == .added ? "+ " : line.kind == .removed ? "- " : "  ") + line.text)
-          .font(.mono(13))
-          .foregroundStyle(line.kind == .added ? Palette.green : line.kind == .removed ? Palette.red : Palette.muted)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.horizontal, 8)
-          .padding(.vertical, 2)
-          .background(
-            line.kind == .added ? Palette.green.opacity(0.1) : line.kind == .removed ? Palette.red.opacity(0.1) : .clear
-          )
+      ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+        let marker = line.kind == .added ? "+ " : line.kind == .removed ? "- " : "  "
+        let tone = line.kind == .added ? Palette.green : line.kind == .removed ? Palette.red : Palette.muted
+
+        HStack(alignment: .top, spacing: 0) {
+          Text(marker).foregroundStyle(tone)
+
+          if let colored = highlight?.attributed(line: index, text: line.text, fontSize: 13) {
+            Text(colored)
+          } else {
+            Text(line.text).foregroundStyle(tone)
+          }
+        }
+        .font(.mono(13))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 2)
+        .background(
+          line.kind == .added ? Palette.green.opacity(0.1) : line.kind == .removed ? Palette.red.opacity(0.1) : .clear
+        )
       }
     }
     .clipShape(.rect(cornerRadius: 8))
+    .task(id: "\(path ?? ""):\(ThemeStore.shared.theme.id):\(source.hashValue)") {
+      guard let path, !source.isEmpty else {
+        highlight = nil
+
+        return
+      }
+
+      highlight = await Highlighter.highlight(.init(text: source, path: path), client: targetClient)
+    }
   }
 }
 
@@ -389,24 +415,34 @@ struct ToolSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: 14) {
           if let command = shown.command {
-            Text("$ " + command).font(.mono(17, weight: .semibold)).foregroundStyle(Palette.text).textSelection(
-              .enabled)
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+              Text("$ ").font(.mono(17, weight: .semibold)).foregroundStyle(Palette.dim)
+              ShikiCodeText(text: command, language: "bash", fontSize: 17, weight: .semibold)
+            }
+            .textSelection(.enabled)
           } else {
             Text(shown.subject).font(.mono(15, weight: .medium)).foregroundStyle(Palette.cyan).textSelection(.enabled)
           }
 
-          if !shown.diff.isEmpty { DiffLines(lines: shown.diff) }
+          if !shown.diff.isEmpty { DiffLines(lines: shown.diff, path: shown.path) }
 
           if let images = call.result?.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
 
           if !shown.output.isEmpty {
-            Text(shown.output)
-              .font(.mono(13))
-              .foregroundStyle(Palette.text)
+            let outputLanguage = Self.outputLanguage(shown)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+              ShikiCodeText(
+                text: shown.output,
+                path: outputLanguage == nil ? shown.path : nil,
+                language: outputLanguage,
+                fontSize: 13
+              )
               .textSelection(.enabled)
               .padding(14)
               .frame(maxWidth: .infinity, alignment: .leading)
-              .background(Palette.panelDark, in: .rect(cornerRadius: 14))
+            }
+            .background(Palette.panelDark, in: .rect(cornerRadius: 14))
           }
         }
         .padding(20)
@@ -436,6 +472,18 @@ struct ToolSheet: View {
       }
     }
     .presentationDetents([.medium, .large])
+  }
+
+  private static func outputLanguage(_ shown: ToolPresentation) -> String? {
+    guard shown.path == nil else { return nil }
+
+    let trimmed = shown.output.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    if (trimmed.hasPrefix("{") && trimmed.hasSuffix("}")) || (trimmed.hasPrefix("[") && trimmed.hasSuffix("]")) {
+      return "json"
+    }
+
+    return nil
   }
 }
 

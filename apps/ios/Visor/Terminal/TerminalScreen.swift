@@ -51,6 +51,7 @@ private struct TerminalContent: View {
   let host: TerminalHost
   @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
   @AppStorage(TerminalSettings.pad) private var showsPad = false
+  @AppStorage(TerminalSettings.openAgentsInChat) private var openAgentsInChat = false
   @State private var barHeight: CGFloat = 0
   @State private var showingChat = false
   @FocusState private var composerFocused: Bool
@@ -60,6 +61,7 @@ private struct TerminalContent: View {
     let session = host.session
     let choosing = workspace?.switching ?? false
     let currentPane = workspace?.current?.pane
+    let currentPaneKey = workspace.map { "\($0.session):\($0.block)" } ?? ""
     let chatAvailable = currentPane?.chatHarness != nil
     let chatOpen = showingChat && chatAvailable && !choosing
     let footShown = !chatOpen && (keyboard.keyboardShown || composerFocused || keyboard.panelOpen || keyboard.listening)
@@ -126,11 +128,13 @@ private struct TerminalContent: View {
     .animation(.snappy, value: choosing)
     .animation(.snappy, value: chatOpen)
     .onChange(of: choosing) { _, now in
-      guard now else { return }
-
-      showingChat = false
-      composerFocused = false
-      host.hideKeyboard()
+      if now {
+        showingChat = false
+        composerFocused = false
+        host.hideKeyboard()
+      } else if openAgentsInChat && chatAvailable {
+        showingChat = true
+      }
     }
     .onChange(of: showingChat) { _, open in
       guard open else { return }
@@ -138,8 +142,18 @@ private struct TerminalContent: View {
       composerFocused = false
       host.hideKeyboard()
     }
+    .onAppear {
+      if openAgentsInChat && chatAvailable && !choosing { showingChat = true }
+    }
+    .onChange(of: currentPaneKey) { _, _ in
+      if openAgentsInChat && chatAvailable && !choosing { showingChat = true }
+    }
     .onChange(of: chatAvailable) { _, available in
-      if !available { showingChat = false }
+      if !available {
+        showingChat = false
+      } else if openAgentsInChat && !choosing {
+        showingChat = true
+      }
     }
     .animation(.snappy, value: keyboard.panelOpen)
     .animation(.snappy, value: keyboard.composing)

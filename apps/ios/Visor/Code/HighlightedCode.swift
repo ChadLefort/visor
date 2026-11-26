@@ -40,7 +40,7 @@ enum Highlighter {
 }
 
 extension CodeHighlight {
-  func attributed(line index: Int, text: String) -> AttributedString? {
+  func attributed(line index: Int, text: String, fontSize: CGFloat = 13) -> AttributedString? {
     tokens(line: index, text: text)?.reduce(into: AttributedString()) { shown, token in
       var run = AttributedString(token.text)
 
@@ -48,12 +48,67 @@ extension CodeHighlight {
       if let color = Color(hexString: String(token.color.dropFirst().prefix(6))) { run.foregroundColor = color }
 
       if token.italic || token.bold {
-        run.font = .mono(13, weight: token.bold ? .bold : .regular).italic(token.italic)
+        run.font = .mono(fontSize, weight: token.bold ? .bold : .regular).italic(token.italic)
       }
 
       if token.underline { run.underlineStyle = .single }
 
       shown += run
+    }
+  }
+
+  func attributedDocument(_ text: String, fontSize: CGFloat = 13) -> AttributedString {
+    let lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    var out = AttributedString()
+
+    for (index, line) in lines.enumerated() {
+      if index > 0 { out += AttributedString("\n") }
+
+      out += attributed(line: index, text: line, fontSize: fontSize) ?? AttributedString(line)
+    }
+
+    return out
+  }
+}
+
+/// Monospace code block highlighted asynchronously via the server's Shiki endpoint.
+struct ShikiCodeText: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.mediaClient) private var mediaClient
+  let text: String
+  var path: String?
+  var language: String?
+  var fontSize: CGFloat = 13
+  var weight: Font.Weight = .regular
+  @State private var colored: AttributedString?
+
+  var body: some View {
+    let targetClient = mediaClient.client(or: app.client)
+    let taskKey = "\(path ?? ""):\(language ?? ""):\(ThemeStore.shared.theme.id):\(text.hashValue)"
+
+    Group {
+      if let colored {
+        Text(colored)
+      } else {
+        Text(text)
+      }
+    }
+    .font(.mono(fontSize, weight: weight))
+    .foregroundStyle(Palette.text)
+    .task(id: taskKey) {
+      guard path != nil || language != nil else {
+        colored = nil
+
+        return
+      }
+
+      if let highlight = await Highlighter.highlight(
+        .init(text: text, path: path, language: language), client: targetClient)
+      {
+        colored = highlight.attributedDocument(text, fontSize: fontSize)
+      } else {
+        colored = nil
+      }
     }
   }
 }

@@ -125,7 +125,7 @@ final class TerminalChatModel {
     let nextItems = Timeline.items(next.messages, tools: next.tools)
 
     snapshot = next
-    items = nextItems
+    if nextItems != items { items = nextItems }
     error = nil
     loadingEarlier = false
 
