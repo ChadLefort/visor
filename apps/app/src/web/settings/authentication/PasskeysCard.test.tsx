@@ -155,3 +155,19 @@ it('hides passkey registration and explains hostname requirement when unavailabl
   expect(status.textContent).toContain('127.0.0.1');
   expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
 });
+
+it('explains how to configure the reverse-proxy hostname when the browser origin is not in passkeyOrigins', async () => {
+  renderComponent(<PasskeysCard available passkeyOrigins={['https://visor-cake.local:3141']} />, {
+    handleRequest: async (request) => {
+      if (new URL(request.url).pathname === '/api/auth/passkey/list') {
+        return Response.json({ passkeys: [] });
+      }
+    },
+  });
+
+  const status = await screen.findByRole('status');
+
+  expect(status.textContent).toContain('Settings → Instances');
+  expect(status.textContent).toContain('PUBLIC_ORIGIN');
+  expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
+});

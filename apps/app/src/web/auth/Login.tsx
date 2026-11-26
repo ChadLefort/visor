@@ -303,7 +303,7 @@ const PasswordLoginCard: FC<PasswordLoginCardProps> = ({ methods, flow }) => {
         <span className="settings-check-indicator" aria-hidden="true">
           <Check size={14} aria-hidden="true" />
         </span>
-        Keep me signed in for 30 days
+        Keep me signed in
       </Checkbox>
       {flow.error ? (
         <ErrorNotice>{errorText(flow.error)}</ErrorNotice>

@@ -98,9 +98,7 @@ test('renders Remember me, branded OIDC, passkey, and transitions cleanly into t
 
   await openSignIn(page, openFixture, 1280);
 
-  await expect(
-    page.getByRole('checkbox', { name: /keep me signed in for 30 days/i }),
-  ).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: /^keep me signed in$/i })).toBeChecked();
   await expect(page.getByRole('button', { name: 'Sign in with Authentik' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in with passkey' })).toBeVisible();
 

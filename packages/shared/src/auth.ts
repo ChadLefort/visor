@@ -13,6 +13,7 @@ export const AuthenticationMetadataSchema = z.strictObject({
   twoFactorEnabled: z.optional(z.boolean()),
   passkeyCount: z.optional(z.number()),
   passkeysAvailable: z.optional(z.boolean()),
+  passkeyOrigins: z.optional(z.array(z.string())),
   oidc: z.optional(OidcStatusSchema),
 });
 
@@ -61,6 +62,8 @@ export const TRUST_DEVICE_COOKIE_SUFFIX = 'trust_device';
 export const TWO_FACTOR_COOKIE_SUFFIX = 'two_factor';
 export const MOBILE_CALLBACK_URL_SCHEME = 'visor';
 export const MOBILE_CALLBACK_SCHEME = `${MOBILE_CALLBACK_URL_SCHEME}://auth`;
+
+export const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
 
 export const AUTH_ENDPOINTS = {
   authMethods: '/api/auth/methods',
@@ -175,6 +178,11 @@ export const PasskeyRenameSchema = z.strictObject({
 
 export const PasskeyStartRegisterSchema = z.strictObject({
   name: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(80))),
+  origin: z.optional(z.string().check(z.maxLength(256))),
+});
+
+export const PasskeyStartAuthenticateSchema = z.strictObject({
+  origin: z.optional(z.string().check(z.maxLength(256))),
 });
 
 export const OidcStartSchema = z.strictObject({

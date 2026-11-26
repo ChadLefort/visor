@@ -506,6 +506,7 @@ export const createApiHandler = (
       (request) => authenticated(context, request),
       closeAll,
       forgetEnvironmentOnSignOut,
+      () => app.sharing.trustedOrigins(),
     ),
     closed: false,
     ...(heartbeat ? { heartbeat } : {}),

@@ -277,6 +277,7 @@ const oidcDatabaseHooks = (
 const buildOidcAuth = async (
   input: OidcEngineInput,
   config: StoredOidcConfig,
+  publicOrigin: string,
   context: AsyncLocalStorage<OidcCallbackContext>,
   runDb: RunDb,
 ) => {
@@ -290,6 +291,7 @@ const buildOidcAuth = async (
         oauth_state: { attributes: { sameSite: 'lax' } },
       },
     }),
+    trustedOrigins: [...new Set([input.origin, publicOrigin])],
     database: serializedDrizzleAdapter(input.store, runDb),
     account: {
       accountLinking: {
@@ -299,7 +301,7 @@ const buildOidcAuth = async (
         trustedProviders: [OIDC_PROVIDER_ID],
       },
     },
-    plugins: [genericOAuth({ config: [providerConfig(config, input.origin, context)] })],
+    plugins: [genericOAuth({ config: [providerConfig(config, publicOrigin, context)] })],
     hooks: {
       after: applyRememberMeHook(() => {
         const state = context.getStore();
@@ -412,9 +414,9 @@ const createOidcEngineLoader = (
   context: AsyncLocalStorage<OidcCallbackContext>,
   runDb: RunDb,
 ) => {
-  let cached: { revision: number; engine: Promise<BuiltOidcEngine> } | undefined;
+  let cached: { revision: number; origin: string; engine: Promise<BuiltOidcEngine> } | undefined;
 
-  return async () => {
+  return async (publicOrigin = input.origin) => {
     const snapshot = await runDb(() => ({
       config: input.oidcStore.read(),
       revision: input.oidcStore.revision(),
@@ -422,10 +424,11 @@ const createOidcEngineLoader = (
 
     if (!snapshot.config) return null;
 
-    if (cached?.revision !== snapshot.revision)
+    if (cached?.revision !== snapshot.revision || cached.origin !== publicOrigin)
       cached = {
         revision: snapshot.revision,
-        engine: buildOidcAuth(input, snapshot.config, context, runDb),
+        origin: publicOrigin,
+        engine: buildOidcAuth(input, snapshot.config, publicOrigin, context, runDb),
       };
 
     return cached.engine;
@@ -471,16 +474,16 @@ export const createOidcEngine = (input: OidcEngineInput) => {
   const getEngine = createOidcEngineLoader(input, context, runDb);
 
   return {
-    startLink: async (headers: Headers) => {
-      const engine = await getEngine();
+    startLink: async (headers: Headers, publicOrigin = input.origin) => {
+      const engine = await getEngine(publicOrigin);
 
       return engine
         ? engine.api.linkSocialAccount({
             headers,
             body: {
               provider: OIDC_PROVIDER_ID,
-              callbackURL: `${input.origin}/settings/account?oidc=linked`,
-              errorCallbackURL: `${input.origin}/settings/account?oidc=error`,
+              callbackURL: `${publicOrigin}/settings/account?oidc=linked`,
+              errorCallbackURL: `${publicOrigin}/settings/account?oidc=error`,
               disableRedirect: true,
             },
             asResponse: true,
@@ -495,8 +498,9 @@ export const createOidcEngine = (input: OidcEngineInput) => {
         rememberMe: boolean;
         mobileCodeChallenge?: string;
       },
+      publicOrigin = input.origin,
     ) => {
-      const engine = await getEngine();
+      const engine = await getEngine(publicOrigin);
 
       return engine
         ? engine.api.signInSocial({
@@ -517,8 +521,8 @@ export const createOidcEngine = (input: OidcEngineInput) => {
           })
         : null;
     },
-    handleCallback: async (request: Request) => {
-      const engine = await getEngine();
+    handleCallback: async (request: Request, publicOrigin = input.origin) => {
+      const engine = await getEngine(publicOrigin);
 
       return engine ? runOidcCallback(input, engine, request, context, runDb) : null;
     },

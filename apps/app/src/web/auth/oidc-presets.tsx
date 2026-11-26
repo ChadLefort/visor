@@ -10,12 +10,16 @@ type OidcPresetIconProps = {
 const PRESET_MARKUP: Record<OidcPresetId, ReactNode> = {
   authentik: (
     <path
+      fillRule="evenodd"
+      clipRule="evenodd"
       d="M12 2.5 3.5 7.4v9.2L12 21.5l8.5-4.9V7.4L12 2.5Zm0 4.1 4.6 8.4h-2.5l-1-2h-2.2l-1 2H7.4L12 6.6Zm0 3.7-.7 1.4h1.4l-.7-1.4Z"
       fill="currentColor"
     />
   ),
   authelia: (
     <path
+      fillRule="evenodd"
+      clipRule="evenodd"
       d="M12 2.5 4.5 5.8v5.5c0 4.9 3.2 8.7 7.5 10.2 4.3-1.5 7.5-5.3 7.5-10.2V5.8L12 2.5Zm0 4.6 3.8 8.4h-2.1l-.8-1.9h-1.8l-.8 1.9H8.2L12 7.1Zm0 3.2-.6 1.5h1.2l-.6-1.5Z"
       fill="currentColor"
     />
@@ -29,6 +33,8 @@ const PRESET_MARKUP: Record<OidcPresetId, ReactNode> = {
   ),
   keycloak: (
     <path
+      fillRule="evenodd"
+      clipRule="evenodd"
       d="M12 2.5 4 7v10l8 4.5 8-4.5V7l-8-4.5Zm-1.2 5.4a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6Zm4.2 1.8h2.2v2h-1.1v1.4h-1.1V9.7Z"
       fill="currentColor"
     />
@@ -80,6 +86,8 @@ const PRESET_MARKUP: Record<OidcPresetId, ReactNode> = {
   ),
   custom: (
     <path
+      fillRule="evenodd"
+      clipRule="evenodd"
       d="M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9Zm0 3a3 3 0 0 1 2.83 4H12v2h3v2h-2v2h-2v-4.17A3 3 0 0 1 12 6Z"
       fill="currentColor"
     />

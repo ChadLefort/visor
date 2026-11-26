@@ -2,6 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import {
   AUTH_ENDPOINTS,
   ChangePasswordSchema,
+  isPasskeyOriginSupported,
   NoInputSchema,
   PASSWORD_LENGTH,
   PHOTO_URL,
@@ -197,14 +198,30 @@ const manageProfile = async (
   return json(200, { ok: true });
 };
 
+type PublicOrigins = () => Promise<string[]>;
+
 type AuthRouteContext = {
   auth: ProfileAuthentication;
   authenticated: (request: Request) => Promise<boolean>;
   closeStreams: () => void;
   /** After a session signed out, for what Visor keeps beside the profile. */
   signedOut?: () => void;
+  /** Trusted public origins (custom reverse-proxy address and active LAN sharing URL). */
+  publicOrigins?: PublicOrigins;
   attempts: Attempts;
 };
+
+const resolveTrustedOrigins = async (authOrigin: string, publicOrigins?: PublicOrigins) => {
+  const extras = (await publicOrigins?.()) ?? [];
+
+  return [...new Set([...extras, authOrigin])];
+};
+
+const resolvePasskeyOrigins = async (authOrigin: string, publicOrigins?: PublicOrigins) =>
+  (await resolveTrustedOrigins(authOrigin, publicOrigins)).filter(isPasskeyOriginSupported);
+
+const resolvePrimaryOrigin = async (authOrigin: string, publicOrigins?: PublicOrigins) =>
+  (await resolveTrustedOrigins(authOrigin, publicOrigins))[0] ?? authOrigin;
 
 const signIn = async ({ auth, attempts }: AuthRouteContext, request: Request, address: string) => {
   const key = `sign-in:${address}`;
@@ -264,12 +281,25 @@ const createAuthApp = (context: AuthRouteContext) => {
 
   return new Hono<PublicEnv>()
     .onError(failure)
-    .get(AUTH_ENDPOINTS.authMethods, async (c) => c.json(await auth.methods()))
+    .get(AUTH_ENDPOINTS.authMethods, async (c) => {
+      const passkeyOrigins = await resolvePasskeyOrigins(auth.origin, context.publicOrigins);
+
+      return c.json(await auth.methods(passkeyOrigins.length > 0));
+    })
     .get('/api/auth/metadata', async (c) => {
       if (!(await authenticated(c.req.raw)))
         return json(401, { error: 'Sign in to view owner authentication.' });
 
-      return c.json(await auth.metadata(c.req.raw.headers));
+      const [meta, passkeyOrigins] = await Promise.all([
+        auth.metadata(c.req.raw.headers),
+        resolvePasskeyOrigins(auth.origin, context.publicOrigins),
+      ]);
+
+      return c.json({
+        ...meta,
+        passkeysAvailable: passkeyOrigins.length > 0,
+        passkeyOrigins,
+      });
     })
     .post('/api/auth/password', manage)
     .post('/api/auth/password/change', manage)
@@ -302,8 +332,18 @@ const createAuthApp = (context: AuthRouteContext) => {
     .post('/api/auth/sign-out', (c) => signOut(context, c.req.raw))
     .get(LINKED_SIGN_IN_PATH, (c) => handleLinkedSignIn(c.req.raw, auth))
     .route('/', createTwoFactorRoutes(auth, closeStreams))
-    .route('/', createPasskeyRoutes(auth, closeStreams))
-    .route('/', createOidcRoutes(auth, closeStreams))
+    .route(
+      '/',
+      createPasskeyRoutes(auth, closeStreams, () =>
+        resolvePasskeyOrigins(auth.origin, context.publicOrigins),
+      ),
+    )
+    .route(
+      '/',
+      createOidcRoutes(auth, closeStreams, () =>
+        resolvePrimaryOrigin(auth.origin, context.publicOrigins),
+      ),
+    )
     .all('/api/auth/', endpointNotFound)
     .all('/api/auth/:rest{.+}', endpointNotFound);
 };
@@ -313,17 +353,22 @@ export const createAuthRoutes = (
   authenticated: (request: Request) => Promise<boolean>,
   closeStreams: () => void,
   signedOut?: () => void,
+  publicOrigins?: PublicOrigins,
 ) => {
   const context: AuthRouteContext = {
     auth,
     authenticated,
     closeStreams,
     ...(signedOut ? { signedOut } : {}),
+    ...(publicOrigins ? { publicOrigins } : {}),
     attempts: new Map(),
   };
 
   const app = createAuthApp(context);
-  const crossSiteApp = createOidcCrossSiteRoutes(auth);
+
+  const crossSiteApp = createOidcCrossSiteRoutes(auth, () =>
+    resolvePrimaryOrigin(auth.origin, publicOrigins),
+  );
 
   return {
     app,

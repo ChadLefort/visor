@@ -138,6 +138,24 @@ const reachedAt = <Url extends string | undefined>(
   url: Url,
 ): string | Url => saved.ownAddress ?? parts.linkedAddress() ?? url;
 
+const trustedOriginsOf = async (parts: Parts): Promise<string[]> => {
+  const saved = await parts.prefs.read();
+  const candidates = [saved.ownAddress, parts.linkedAddress(), parts.listener.status().url];
+  const seen = new Set<string>();
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+
+    try {
+      seen.add(new URL(candidate).origin);
+    } catch {
+      // Malformed persisted addresses are ignored; writes are validated before saving.
+    }
+  }
+
+  return [...seen];
+};
+
 /**
  * The authority browsers and phones trust this instance by: the one behind the certificate it
  * holds, the group's once it has one, or its own before it shares.
@@ -500,6 +518,7 @@ export const createSharingService = (options: SharingServiceOptions) => {
   return {
     available: parts.available,
     view: () => viewOf(parts),
+    trustedOrigins: () => trustedOriginsOf(parts),
     authority: async (): Promise<SharingAuthority> => {
       const held = await trustedAuthority(parts);
 

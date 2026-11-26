@@ -50,9 +50,13 @@ it('auto-fills preset defaults, shows the copyable Redirect URI and password fal
     '/api/auth/oidc/callback',
   );
 
-  // Switch preset from Authentik to Google.
-  await user.click(screen.getByRole('button', { name: /identity provider/i }));
+  // Switch preset from Authentik to Google, verifying only one swatch renders in the trigger.
+  const trigger = screen.getByRole('button', { name: /identity provider/i });
+
+  expect(trigger.querySelectorAll('.oidc-preset-swatch')).toHaveLength(1);
+  await user.click(trigger);
   await user.click(await screen.findByRole('option', { name: 'Google' }));
+  expect(trigger.querySelectorAll('.oidc-preset-swatch')).toHaveLength(1);
 
   expect(screen.getByLabelText<HTMLInputElement>('Display name').value).toBe('Google');
   expect(screen.getByLabelText<HTMLInputElement>('Issuer URL').value).toBe(

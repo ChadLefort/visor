@@ -3,6 +3,7 @@ import {
   MOBILE_CALLBACK_SCHEME,
   MobileRedeemSchema,
   NoInputSchema,
+  OIDC_CALLBACK_PATH,
   OidcStartSchema,
   PkceCodeChallengeSchema,
 } from '@visor/shared/auth';
@@ -48,7 +49,13 @@ const redirectUrlJsonResponse = async (response: Response | null) => {
   return json(200, { url }, copySetCookies(response));
 };
 
-const handleStartLink = async (request: Request, auth: ProfileAuthentication) => {
+type ResolveOidcOrigin = () => Promise<string>;
+
+const handleStartLink = async (
+  request: Request,
+  auth: ProfileAuthentication,
+  origin: ResolveOidcOrigin,
+) => {
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to link single sign-on.' });
 
@@ -57,10 +64,14 @@ const handleStartLink = async (request: Request, auth: ProfileAuthentication) =>
   if (!status.configured)
     return json(400, { error: 'Save your SSO provider settings before linking your account.' });
 
-  return redirectUrlJsonResponse(await auth.oidc.startLink(request.headers));
+  return redirectUrlJsonResponse(await auth.oidc.startLink(request.headers, await origin()));
 };
 
-const handleStartSignIn = async (request: Request, auth: ProfileAuthentication) => {
+const handleStartSignIn = async (
+  request: Request,
+  auth: ProfileAuthentication,
+  origin: ResolveOidcOrigin,
+) => {
   const parsed = OidcStartSchema.safeParse(await readBody(request));
 
   if (!parsed.success) return json(400, { error: 'Invalid single sign-on request.' });
@@ -71,12 +82,17 @@ const handleStartSignIn = async (request: Request, auth: ProfileAuthentication) 
     return json(400, { error: 'Single sign-on is not enabled.' });
 
   const returnPath = safeReturnPath(parsed.data.returnPath);
+  const publicOrigin = await origin();
 
-  const response = await auth.oidc.startSignIn(request.headers, {
-    callbackURL: `${auth.origin}${returnPath}`,
-    errorCallbackURL: `${auth.origin}/?oidc=error`,
-    rememberMe: parsed.data.rememberMe ?? true,
-  });
+  const response = await auth.oidc.startSignIn(
+    request.headers,
+    {
+      callbackURL: `${publicOrigin}${returnPath}`,
+      errorCallbackURL: `${publicOrigin}/?oidc=error`,
+      rememberMe: parsed.data.rememberMe ?? true,
+    },
+    publicOrigin,
+  );
 
   return redirectUrlJsonResponse(response);
 };
@@ -101,7 +117,11 @@ const handleMobileRedeem = async (request: Request, auth: ProfileAuthentication)
   );
 };
 
-export const createOidcRoutes = (auth: ProfileAuthentication, closeStreams: () => void) =>
+export const createOidcRoutes = (
+  auth: ProfileAuthentication,
+  closeStreams: () => void,
+  origin: ResolveOidcOrigin = async () => auth.origin,
+) =>
   new Hono<PublicEnv>()
     .put('/api/auth/oidc', async (c) => {
       if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
@@ -133,7 +153,7 @@ export const createOidcRoutes = (auth: ProfileAuthentication, closeStreams: () =
 
       return c.json(status);
     })
-    .post('/api/auth/oidc/link/start', (c) => handleStartLink(c.req.raw, auth))
+    .post('/api/auth/oidc/link/start', (c) => handleStartLink(c.req.raw, auth, origin))
     .post('/api/auth/oidc/unlink', async (c) => {
       if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
         return json(401, { error: 'Sign in to unlink single sign-on.' });
@@ -148,19 +168,23 @@ export const createOidcRoutes = (auth: ProfileAuthentication, closeStreams: () =
 
       return c.json(status);
     })
-    .post('/api/auth/oidc/start', (c) => handleStartSignIn(c.req.raw, auth))
+    .post('/api/auth/oidc/start', (c) => handleStartSignIn(c.req.raw, auth, origin))
     .post(AUTH_ENDPOINTS.mobileRedeem, (c) => handleMobileRedeem(c.req.raw, auth));
 
 /**
  * Cross-site OIDC routes mounted before the foreign-origin check because IdP redirects arrive with
  * `sec-fetch-site: cross-site`.
  */
-export const createOidcCrossSiteRoutes = (auth: ProfileAuthentication) =>
+export const createOidcCrossSiteRoutes = (
+  auth: ProfileAuthentication,
+  origin: ResolveOidcOrigin = async () => auth.origin,
+) =>
   new Hono<PublicEnv>()
-    .get('/api/auth/oidc/callback', async (c) => {
-      const response = await auth.oidc.handleCallback(c.req.raw);
+    .get(OIDC_CALLBACK_PATH, async (c) => {
+      const publicOrigin = await origin();
+      const response = await auth.oidc.handleCallback(c.req.raw, publicOrigin);
 
-      if (!response) return redirectResponse(`${auth.origin}/?oidc=error`);
+      if (!response) return redirectResponse(`${publicOrigin}/?oidc=error`);
 
       return response;
     })
@@ -181,12 +205,18 @@ export const createOidcCrossSiteRoutes = (auth: ProfileAuthentication) =>
       if (!status.configured || !status.enabled || !status.linked)
         return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=oidc_unavailable`);
 
-      const response = await auth.oidc.startSignIn(c.req.raw.headers, {
-        callbackURL: `${auth.origin}/`,
-        errorCallbackURL: `${auth.origin}/?oidc=error`,
-        rememberMe: true,
-        mobileCodeChallenge: codeChallenge,
-      });
+      const publicOrigin = await origin();
+
+      const response = await auth.oidc.startSignIn(
+        c.req.raw.headers,
+        {
+          callbackURL: `${publicOrigin}/`,
+          errorCallbackURL: `${publicOrigin}/?oidc=error`,
+          rememberMe: true,
+          mobileCodeChallenge: codeChallenge,
+        },
+        publicOrigin,
+      );
 
       if (!response || !response.ok)
         return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=provider_unavailable`);

@@ -170,6 +170,18 @@ type PresetPickerProps = {
   onSelect: (next: OidcPresetId) => void;
 };
 
+const PresetSwatch: FC<{ item: ReturnType<typeof oidcPreset> }> = ({ item }) => (
+  <span
+    className="oidc-preset-swatch"
+    style={{ '--oidc-bg': item.color, '--oidc-ink': item.ink } as CSSProperties}
+    aria-hidden="true"
+  >
+    <Suspense fallback={null}>
+      <OidcPresetIcon preset={item.id} size={14} />
+    </Suspense>
+  </span>
+);
+
 const PresetPicker: FC<PresetPickerProps> = ({ preset, disabled, onSelect }) => {
   const current = oidcPreset(preset);
 
@@ -184,18 +196,14 @@ const PresetPicker: FC<PresetPickerProps> = ({ preset, disabled, onSelect }) => 
     >
       <Label>Identity provider</Label>
       <Button className="select-trigger">
-        <span className="oidc-preset-option">
-          <span
-            className="oidc-preset-swatch"
-            style={{ '--oidc-bg': current.color, '--oidc-ink': current.ink } as CSSProperties}
-            aria-hidden="true"
-          >
-            <Suspense fallback={null}>
-              <OidcPresetIcon preset={current.id} size={14} />
-            </Suspense>
-          </span>
-          <SelectValue />
-        </span>
+        <SelectValue>
+          {() => (
+            <span className="oidc-preset-option">
+              <PresetSwatch item={current} />
+              <span className="option-label">{current.name}</span>
+            </span>
+          )}
+        </SelectValue>
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
       <Popover className="popover">
@@ -204,15 +212,7 @@ const PresetPicker: FC<PresetPickerProps> = ({ preset, disabled, onSelect }) => 
             <ListBoxItem key={item.id} id={item.id} textValue={item.name}>
               {({ isSelected }) => (
                 <>
-                  <span
-                    className="oidc-preset-swatch"
-                    style={{ '--oidc-bg': item.color, '--oidc-ink': item.ink } as CSSProperties}
-                    aria-hidden="true"
-                  >
-                    <Suspense fallback={null}>
-                      <OidcPresetIcon preset={item.id} size={14} />
-                    </Suspense>
-                  </span>
+                  <PresetSwatch item={item} />
                   <span className="option-label">{item.name}</span>
                   {isSelected && <Check size={16} aria-hidden="true" />}
                 </>

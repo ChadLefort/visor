@@ -262,7 +262,7 @@ const authMetadata = (
     };
   });
 
-const authMethods = (context: AuthContext): Promise<AuthMethods> =>
+const authMethods = (context: AuthContext, passkeySupported?: boolean): Promise<AuthMethods> =>
   context.store.access.run(() => {
     const hasPasskey = Boolean(
       context.store.db
@@ -275,7 +275,7 @@ const authMethods = (context: AuthContext): Promise<AuthMethods> =>
 
     return {
       password: context.passwordConfigured(),
-      passkey: isPasskeyOriginSupported(context.origin) && hasPasskey,
+      passkey: (passkeySupported ?? isPasskeyOriginSupported(context.origin)) && hasPasskey,
       oidc: context.oidcStore.publicMethod(),
     };
   });
@@ -346,19 +346,25 @@ const passkeyAuth = (context: AuthContext) => ({
 
       return context.passkeyEngine.remove(id, current?.sessionId);
     }, signal),
-  registerOptions: (headers: Headers, name?: string, signal?: AbortSignal) =>
-    context.store.access.run(() => context.passkeyEngine.registerOptions(headers, name), signal),
+  registerOptions: (headers: Headers, name?: string, signal?: AbortSignal, origin?: string) =>
+    context.store.access.run(
+      () => context.passkeyEngine.registerOptions(headers, name, origin),
+      signal,
+    ),
   verifyRegistration: (
     headers: Headers,
-    body: { response: unknown; name?: string },
+    body: { response: unknown; name?: string; origin?: string },
     signal?: AbortSignal,
   ) =>
     context.store.access.run(() => context.passkeyEngine.verifyRegistration(headers, body), signal),
-  authenticateOptions: (headers: Headers, signal?: AbortSignal) =>
-    context.store.access.run(() => context.passkeyEngine.authenticateOptions(headers), signal),
+  authenticateOptions: (headers: Headers, signal?: AbortSignal, origin?: string) =>
+    context.store.access.run(
+      () => context.passkeyEngine.authenticateOptions(headers, origin),
+      signal,
+    ),
   verifyAuthentication: (
     headers: Headers,
-    body: { response: Record<string, unknown>; rememberMe?: boolean },
+    body: { response: Record<string, unknown>; rememberMe?: boolean; origin?: string },
     signal?: AbortSignal,
   ) =>
     context.store.access.run(
@@ -378,7 +384,7 @@ const oidcAuth = (context: AuthContext) => ({
     context.store.access.run(() => context.oidcStore.remove(), signal),
   // Not under store.access: the OIDC engine admits each of its queries itself, so the IdP requests
   // Better Auth makes in between never hold the database.
-  startLink: (headers: Headers) => context.oidcEngine.startLink(headers),
+  startLink: (headers: Headers, origin?: string) => context.oidcEngine.startLink(headers, origin),
   startSignIn: (
     headers: Headers,
     options: {
@@ -387,8 +393,10 @@ const oidcAuth = (context: AuthContext) => ({
       rememberMe: boolean;
       mobileCodeChallenge?: string;
     },
-  ) => context.oidcEngine.startSignIn(headers, options),
-  handleCallback: (request: Request) => context.oidcEngine.handleCallback(request),
+    origin?: string,
+  ) => context.oidcEngine.startSignIn(headers, options, origin),
+  handleCallback: (request: Request, origin?: string) =>
+    context.oidcEngine.handleCallback(request, origin),
 });
 
 const redeemPrivateClaim = async (context: AuthContext, claim: string, signal?: AbortSignal) => {
@@ -550,7 +558,7 @@ const buildProfileAuth = (
   origin: context.origin,
   owner: context.principal,
   metadata: (headers?: Headers) => authMetadata(context, headers),
-  methods: () => authMethods(context),
+  methods: (passkeySupported?: boolean) => authMethods(context, passkeySupported),
   issuePrivateClaim: () => issuePrivateClaim(context),
   cancelPrivateClaim: (claim: string) => {
     context.claims.consume(claim);

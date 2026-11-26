@@ -686,7 +686,11 @@ const ownerIdentityTests = () => {
     const response = await request('/api/auth/metadata', { headers: { Cookie: cookie } });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual(value);
+    expect(await response.json()).toEqual({
+      ...value,
+      passkeysAvailable: false,
+      passkeyOrigins: [],
+    });
   });
 
   it('returns only the named owner, never a token, hash, password, email, or auth secret', async () => {

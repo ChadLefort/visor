@@ -328,6 +328,7 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
               />
               <PasskeysCard
                 available={details.passkeysAvailable}
+                passkeyOrigins={details.passkeyOrigins}
                 connected={connected}
                 onChanged={onChanged}
               />
@@ -367,6 +368,7 @@ const ReadingSections: FC = () => {
           onSetPassword={nothing}
         />
       )}
+      <SecurityDisclosure details={null} connected reading />
       {trusted && (
         <LocalTrustSettings
           reading
@@ -377,7 +379,6 @@ const ReadingSections: FC = () => {
           onRevokeLocalTrust={nothing}
         />
       )}
-      <SecurityDisclosure details={null} connected reading />
     </>
   );
 };
@@ -446,6 +447,13 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
           }
         />
       )}
+      <SecurityDisclosure
+        details={details}
+        connected={connected}
+        oidcReturn={oidcReturn}
+        onClearOidcReturn={onClearOidcReturn}
+        onChanged={refreshSilently}
+      />
       {details?.localTrust === 'enabled' && (
         <LocalTrustSettings
           key={`trust:${details.passwordConfigured}:${details.localTrust}:${details.authSource}`}
@@ -458,13 +466,6 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
           }
         />
       )}
-      <SecurityDisclosure
-        details={details}
-        connected={connected}
-        oidcReturn={oidcReturn}
-        onClearOidcReturn={onClearOidcReturn}
-        onChanged={refreshSilently}
-      />
     </>
   );
 };

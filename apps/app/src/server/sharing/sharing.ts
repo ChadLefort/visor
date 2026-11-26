@@ -3,6 +3,7 @@ import { networkInterfaces } from 'node:os';
 import { isAbsolute } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { AUTH_ENDPOINTS, OIDC_CALLBACK_PATH } from '@visor/shared/auth';
 import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
@@ -201,8 +202,12 @@ const isNavigation = (request: Request, url: URL, safe: boolean) => {
   const dest = request.headers.get('sec-fetch-dest');
   const site = request.headers.get('sec-fetch-site');
 
-  // A linked sign-in is opened like a page, then sends the owner on to one.
-  const page = !isApiPath(url.pathname) || url.pathname === LINKED_SIGN_IN_PATH;
+  // Linked sign-ins and cross-site OIDC redirects arrive as browser navigations on API paths.
+  const page =
+    !isApiPath(url.pathname) ||
+    url.pathname === LINKED_SIGN_IN_PATH ||
+    url.pathname === OIDC_CALLBACK_PATH ||
+    url.pathname === AUTH_ENDPOINTS.oidcMobileStart;
 
   return (
     safe &&

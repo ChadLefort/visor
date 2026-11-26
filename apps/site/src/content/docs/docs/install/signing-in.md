@@ -17,7 +17,7 @@ Copied profiles don't carry another machine's device key. Running `bun run setup
 
 Browsers and phones sign in with a username and a 12 to 128 character password, set during step 1 of setup (**Sign in from your phone**) or later in Settings, Account (**Change password**). Password setup and change fields show an advisory strength meter; Visor still only enforces length.
 
-Check **Keep me signed in for 30 days** on the sign-in form for a persistent 30-day session cookie. Leave it unchecked for a short-lived browser session cookie that expires after 24 hours or when the browser closes. Local desktop device sign-in is separate and stays automatic on trusted computers.
+Check **Keep me signed in** on the sign-in form for a persistent 30-day session cookie. Leave it unchecked for a short-lived browser session cookie that expires after 24 hours or when the browser closes. Local desktop device sign-in is separate and stays automatic on trusted computers.
 
 | Message                                                       | What it means                                                               |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------- |

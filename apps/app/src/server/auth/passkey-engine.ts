@@ -98,23 +98,25 @@ const deletePasskey = (
 
 const buildPasskeyAuth = async (
   input: PasskeyEngineInput,
+  webAuthnOrigin: string,
   context: AsyncLocalStorage<PasskeyAuthContext>,
 ) => {
-  if (!isPasskeyOriginSupported(input.origin)) {
+  if (!isPasskeyOriginSupported(webAuthnOrigin)) {
     throw new RequestError('invalid-request', PASSKEY_ORIGIN_UNSUPPORTED);
   }
 
   // Dynamically loaded on first passkey request so startup RSS and cold boot stay untouched.
   const { passkey } = await import('@better-auth/passkey');
-  const rpID = new URL(input.origin).hostname;
+  const rpID = new URL(webAuthnOrigin).hostname;
 
   return betterAuth({
     ...baseAuthOptions(input, { freshAge: 0 }),
+    trustedOrigins: [...new Set([input.origin, webAuthnOrigin])],
     plugins: [
       passkey({
         rpID,
         rpName: 'Visor',
-        origin: input.origin,
+        origin: webAuthnOrigin,
         authenticatorSelection: { userVerification: 'required' },
         advanced: { webAuthnChallengeCookie: 'passkey_challenge' },
       }),
@@ -162,24 +164,37 @@ const buildPasskeyAuth = async (
 
 export const createPasskeyEngine = (input: PasskeyEngineInput) => {
   const context = new AsyncLocalStorage<PasskeyAuthContext>();
-  let enginePromise: ReturnType<typeof buildPasskeyAuth> | undefined;
+  const engines = new Map<string, ReturnType<typeof buildPasskeyAuth>>();
 
-  const getEngine = () => (enginePromise ??= buildPasskeyAuth(input, context));
+  const getEngine = (webAuthnOrigin = input.origin) => {
+    const existing = engines.get(webAuthnOrigin);
+
+    if (existing) return existing;
+
+    const created = buildPasskeyAuth(input, webAuthnOrigin, context);
+
+    engines.set(webAuthnOrigin, created);
+
+    return created;
+  };
 
   return {
     list: () => listPasskeys(input.store, input.ownerId),
     rename: (id: string, name: string) => renamePasskey(input.store, input.ownerId, id, name),
     remove: (id: string, currentSessionId?: string) =>
       deletePasskey(input.store, input.ownerId, id, currentSessionId),
-    registerOptions: async (headers: Headers, name?: string) =>
-      (await getEngine()).api.generatePasskeyRegistrationOptions({
+    registerOptions: async (headers: Headers, name?: string, origin?: string) =>
+      (await getEngine(origin)).api.generatePasskeyRegistrationOptions({
         headers,
         query: name ? { name } : undefined,
         asResponse: true,
       }),
-    verifyRegistration: async (headers: Headers, body: { response: unknown; name?: string }) => {
+    verifyRegistration: async (
+      headers: Headers,
+      body: { response: unknown; name?: string; origin?: string },
+    ) => {
       const response = await (
-        await getEngine()
+        await getEngine(body.origin)
       ).api.verifyPasskeyRegistration({
         headers,
         body: { response: body.response, ...(body.name ? { name: body.name } : {}) },
@@ -192,13 +207,16 @@ export const createPasskeyEngine = (input: PasskeyEngineInput) => {
 
       return { response, passkey: toPasskeySummary(created) };
     },
-    authenticateOptions: async (headers: Headers) =>
-      (await getEngine()).api.generatePasskeyAuthenticationOptions({ headers, asResponse: true }),
+    authenticateOptions: async (headers: Headers, origin?: string) =>
+      (await getEngine(origin)).api.generatePasskeyAuthenticationOptions({
+        headers,
+        asResponse: true,
+      }),
     verifyAuthentication: async (
       headers: Headers,
-      body: { response: Record<string, unknown>; rememberMe?: boolean },
+      body: { response: Record<string, unknown>; rememberMe?: boolean; origin?: string },
     ) => {
-      const engine = await getEngine();
+      const engine = await getEngine(body.origin);
       const state: PasskeyAuthContext = { rememberMe: body.rememberMe ?? true };
 
       type AuthVerifyBody = NonNullable<

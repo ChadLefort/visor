@@ -81,22 +81,33 @@ export const disableTwoFactor = (password: string) =>
 export const regenerateBackupCodes = (password: string) =>
   post('/api/auth/two-factor/backup-codes', TwoFactorBackupCodesResponseSchema, { password });
 
+const browserOrigin = () =>
+  typeof window === 'undefined' || !window.location?.origin || window.location.origin === 'null'
+    ? undefined
+    : window.location.origin;
+
 export const listPasskeys = () => request('/api/auth/passkey/list', PasskeyListResponseSchema);
 
 export const startPasskeyRegistration = async (
   name?: string,
-): Promise<PublicKeyCredentialCreationOptionsJSON> =>
-  (await post(
-    '/api/auth/passkey/register/options',
-    WebAuthnRegistrationOptionsSchema,
-    name ? { name } : {},
-  )) as PublicKeyCredentialCreationOptionsJSON;
+): Promise<PublicKeyCredentialCreationOptionsJSON> => {
+  const origin = browserOrigin();
 
-export const verifyPasskeyRegistration = (response: unknown, name?: string) =>
-  post('/api/auth/passkey/register/verify', PasskeyResultSchema, {
+  return (await post('/api/auth/passkey/register/options', WebAuthnRegistrationOptionsSchema, {
     ...(name ? { name } : {}),
+    ...(origin ? { origin } : {}),
+  })) as PublicKeyCredentialCreationOptionsJSON;
+};
+
+export const verifyPasskeyRegistration = (response: unknown, name?: string) => {
+  const origin = browserOrigin();
+
+  return post('/api/auth/passkey/register/verify', PasskeyResultSchema, {
+    ...(name ? { name } : {}),
+    ...(origin ? { origin } : {}),
     response,
   });
+};
 
 export const renamePasskey = (id: string, name: string) =>
   request(`/api/auth/passkey/${encodeURIComponent(id)}`, PasskeyResultSchema, {
@@ -110,18 +121,25 @@ export const deletePasskey = (id: string) =>
   });
 
 export const startPasskeyAuthentication =
-  async (): Promise<PublicKeyCredentialRequestOptionsJSON> =>
-    (await post(
+  async (): Promise<PublicKeyCredentialRequestOptionsJSON> => {
+    const origin = browserOrigin();
+
+    return (await post(
       '/api/auth/passkey/authenticate/options',
       WebAuthnAuthenticationOptionsSchema,
-      {},
+      origin ? { origin } : {},
     )) as PublicKeyCredentialRequestOptionsJSON;
+  };
 
-export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: boolean) =>
-  post('/api/auth/passkey/authenticate/verify', SessionSchema, {
+export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: boolean) => {
+  const origin = browserOrigin();
+
+  return post('/api/auth/passkey/authenticate/verify', SessionSchema, {
     response,
+    ...(origin ? { origin } : {}),
     ...(rememberMe === undefined ? {} : { rememberMe }),
   });
+};
 
 export const saveOidcConfig = (config: OidcConfigInput) =>
   request('/api/auth/oidc', OidcStatusSchema, {

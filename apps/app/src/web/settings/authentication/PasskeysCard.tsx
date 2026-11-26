@@ -1,6 +1,10 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { PasskeyRenameSchema, type PasskeySummary } from '@visor/shared/auth';
+import {
+  isPasskeyOriginSupported,
+  PasskeyRenameSchema,
+  type PasskeySummary,
+} from '@visor/shared/auth';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
@@ -22,8 +26,34 @@ const PASSKEYS_KEY = ['authentication', 'passkeys'] as const;
 
 type PasskeysCardProps = {
   available?: boolean;
+  passkeyOrigins?: string[];
   connected?: boolean;
   onChanged?: () => Promise<unknown> | void;
+};
+
+const currentOrigin = () =>
+  typeof window === 'undefined' || !window.location?.origin || window.location.origin === 'null'
+    ? undefined
+    : window.location.origin;
+
+const passkeyAvailability = (available: boolean, passkeyOrigins?: string[]) => {
+  const origin = currentOrigin();
+
+  if (passkeyOrigins !== undefined) {
+    if (origin && !isPasskeyOriginSupported(origin))
+      return { canRegister: false, reason: 'ip' } as const;
+
+    if (origin && !passkeyOrigins.includes(origin))
+      return { canRegister: false, reason: 'unconfigured', origin } as const;
+
+    if (passkeyOrigins.length === 0) return { canRegister: false, reason: 'ip' } as const;
+
+    return { canRegister: true } as const;
+  }
+
+  return available
+    ? ({ canRegister: true } as const)
+    : ({ canRegister: false, reason: 'ip' } as const);
 };
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -267,10 +297,12 @@ const usePasskeys = (connected: boolean, onChanged?: () => Promise<unknown> | vo
 
 export const PasskeysCard: FC<PasskeysCardProps> = ({
   available = true,
+  passkeyOrigins,
   connected = true,
   onChanged,
 }) => {
   const state = usePasskeys(connected, onChanged);
+  const availability = passkeyAvailability(available, passkeyOrigins);
 
   return (
     <fieldset className="settings-section authentication-group" data-setting-id="account.passkeys">
@@ -297,14 +329,22 @@ export const PasskeysCard: FC<PasskeysCardProps> = ({
           ))}
         </ul>
       ) : (
-        available && <p className="settings-section-description">No passkeys registered yet.</p>
+        availability.canRegister && (
+          <p className="settings-section-description">No passkeys registered yet.</p>
+        )
       )}
-      {available ? (
+      {availability.canRegister ? (
         <PasskeyAddForm
           disabled={!connected || state.add.isPending}
           pending={state.add.isPending}
           onAdd={(name) => state.add.mutateAsync(name)}
         />
+      ) : availability.reason === 'unconfigured' ? (
+        <p className="settings-section-description" role="status">
+          To use passkeys at <code>{availability.origin}</code>, set it under{' '}
+          <strong>Settings → Instances</strong> (Use my own address instead) or{' '}
+          <code>PUBLIC_ORIGIN</code>.
+        </p>
       ) : (
         <p className="settings-section-description" role="status">
           Passkeys require opening Visor on <code>localhost</code> or a hostname, not an IP address

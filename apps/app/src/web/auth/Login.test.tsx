@@ -46,7 +46,7 @@ it('labels the credential fields for password managers, defaults Remember me on,
   const password = screen.getByLabelText<HTMLInputElement>('Password');
 
   const remember = screen.getByRole<HTMLInputElement>('checkbox', {
-    name: /keep me signed in for 30 days/i,
+    name: /^keep me signed in$/i,
   });
 
   const submit = screen.getByRole('button', { name: 'Sign in' });

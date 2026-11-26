@@ -189,7 +189,10 @@ const combineCookies = (base: string, response: Response) => {
   return [...cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
 };
 
-const setupPasskeyFixture = async (origin = 'http://localhost:4310') => {
+const setupPasskeyFixture = async (
+  origin = 'http://localhost:4310',
+  publicOrigins?: () => Promise<string[]>,
+) => {
   const f = await createLocalFixture({ origin });
 
   cleanups.push(f.close);
@@ -198,6 +201,8 @@ const setupPasskeyFixture = async (origin = 'http://localhost:4310') => {
     f.auth,
     async (request) => Boolean(await f.auth.session(request.headers, request.signal)),
     () => {},
+    undefined,
+    publicOrigins,
   );
 
   const send = (path: string, options: { method?: string; body?: object; cookie?: string } = {}) =>
@@ -556,4 +561,79 @@ it('reports passkeys unavailable and refuses registration/auth on IP literal ori
   expect(await authRes.json()).toMatchObject({
     error: expect.stringContaining('IP address'),
   });
+});
+
+it('supports passkeys over a configured reverse-proxy origin while refusing untrusted origins', async () => {
+  const proxyOrigin = 'https://visor-cake.example.com';
+  const f = await setupPasskeyFixture('http://127.0.0.1:4310', async () => [proxyOrigin]);
+  const local = await f.login();
+  const ownerCookie = local.headers.get('cookie') ?? '';
+  const authenticator = createSoftwareAuthenticator(proxyOrigin, 'visor-cake.example.com');
+
+  const metaRes = await f.send('/api/auth/metadata', { method: 'GET', cookie: ownerCookie });
+
+  expect(metaRes.status).toBe(200);
+  expect(await metaRes.json()).toMatchObject({
+    passkeysAvailable: true,
+    passkeyOrigins: [proxyOrigin],
+  });
+
+  // Spoofed origins outside the server's trusted list are rejected.
+  const spoofedRes = await f.send('/api/auth/passkey/register/options', {
+    cookie: ownerCookie,
+    body: { name: 'Spoofed', origin: 'https://evil.example.com' },
+  });
+
+  expect(spoofedRes.status).toBe(400);
+  expect(await spoofedRes.json()).toMatchObject({
+    error: expect.stringContaining('Settings -> Instances'),
+  });
+
+  // Registration and sign-in succeed using the configured reverse-proxy origin and RP ID.
+  const regOptRes = await f.send('/api/auth/passkey/register/options', {
+    cookie: ownerCookie,
+    body: { name: 'iPhone Face ID', origin: proxyOrigin },
+  });
+
+  expect(regOptRes.status).toBe(200);
+
+  const regOptions = (await regOptRes.json()) as { challenge: string; rp: { id: string } };
+
+  expect(regOptions.rp.id).toBe('visor-cake.example.com');
+
+  const regCookie = combineCookies(ownerCookie, regOptRes);
+
+  const regVerifyRes = await f.send('/api/auth/passkey/register/verify', {
+    cookie: regCookie,
+    body: {
+      name: 'iPhone Face ID',
+      origin: proxyOrigin,
+      response: authenticator.register(regOptions.challenge),
+    },
+  });
+
+  expect(regVerifyRes.status).toBe(200);
+  expect(await (await f.send('/api/auth/methods', { method: 'GET' })).json()).toMatchObject({
+    passkey: true,
+  });
+
+  const authOptRes = await f.send('/api/auth/passkey/authenticate/options', {
+    body: { origin: proxyOrigin },
+  });
+
+  expect(authOptRes.status).toBe(200);
+
+  const authOptions = (await authOptRes.json()) as { challenge: string; rpId: string };
+
+  expect(authOptions.rpId).toBe('visor-cake.example.com');
+
+  const authVerifyRes = await f.send('/api/auth/passkey/authenticate/verify', {
+    cookie: combineCookies('', authOptRes),
+    body: {
+      origin: proxyOrigin,
+      response: authenticator.authenticate(authOptions.challenge),
+    },
+  });
+
+  expect(authVerifyRes.status).toBe(200);
 });

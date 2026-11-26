@@ -100,11 +100,17 @@
   flex: 1 1 220px;
 }
 
+.select-trigger .react-aria-SelectValue:has(> .oidc-preset-option) {
+  display: flex;
+  align-items: center;
+}
+
 .oidc-preset-option {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  max-width: 100%;
 }
 
 .oidc-preset-swatch {
@@ -115,6 +121,12 @@
   height: 22px;
   border-radius: var(--radius-xs);
   background: var(--oidc-bg, var(--accent));
+  color: var(--oidc-ink, #ffffff);
+}
+
+/* Keep the preset mark crisp white inside select triggers where .select-trigger svg sets --dim. */
+.select-trigger .oidc-preset-swatch svg,
+.oidc-preset-swatch svg {
   color: var(--oidc-ink, #ffffff);
 }
 
