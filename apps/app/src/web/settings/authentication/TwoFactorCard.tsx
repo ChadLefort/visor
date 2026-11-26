@@ -463,8 +463,11 @@ export const TwoFactorCard: FC<TwoFactorCardProps> = ({
   const flow = useTwoFactorFlow(enabled, onChanged);
 
   return (
-    <fieldset className="settings-section authentication-group" data-setting-id="account.twoFactor">
-      <legend>
+    <section
+      className="settings-subsection auth-security-subsection"
+      data-setting-id="account.twoFactor"
+    >
+      <h3>
         <span className="auth-legend-row">
           <span>Two-factor authentication</span>
           {flow.active && (
@@ -474,7 +477,7 @@ export const TwoFactorCard: FC<TwoFactorCardProps> = ({
             </span>
           )}
         </span>
-      </legend>
+      </h3>
       <p className="settings-section-description">
         Require a {TOTP_CODE_LENGTH}-digit authenticator app code after entering your password.
       </p>
@@ -484,6 +487,6 @@ export const TwoFactorCard: FC<TwoFactorCardProps> = ({
         onClose={() => flow.setDisableOpen(false)}
         onDisabled={flow.completeDisable}
       />
-    </fieldset>
+    </section>
   );
 };

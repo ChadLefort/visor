@@ -549,12 +549,12 @@ const OidcCardHeader: FC<OidcCardHeaderProps> = ({ status, notice }) => {
 
   return (
     <>
-      <legend>
+      <h3>
         <span className="auth-legend-row">
           <span>Single sign-on (OIDC)</span>
           {status.linked && <span className="badge badge-accent">Linked</span>}
         </span>
-      </legend>
+      </h3>
       <p className="settings-section-description">
         Connect an OpenID Connect identity provider. Your local password always remains available as
         a fallback.
@@ -599,9 +599,12 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
   return (
-    <Form method="post" onSubmit={onDraftSubmit(form)}>
-      <fieldset className="settings-section authentication-group" data-setting-id="account.oidc">
-        <OidcCardHeader status={status} notice={notice} />
+    <section
+      className="settings-subsection auth-security-subsection"
+      data-setting-id="account.oidc"
+    >
+      <OidcCardHeader status={status} notice={notice} />
+      <Form className="auth-oidc-form" method="post" onSubmit={onDraftSubmit(form)}>
         <OidcProviderFields form={form} disabled={disabled} />
         <OidcCredentialFields status={status} form={form} disabled={disabled} />
         <OidcActionsRow
@@ -618,7 +621,7 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
             mutations.setRemoveOpen(true);
           }}
         />
-      </fieldset>
+      </Form>
       <ConfirmDialog
         isOpen={mutations.removeOpen}
         onOpenChange={(open) => {
@@ -638,7 +641,7 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
           local password or passkeys.
         </p>
       </ConfirmDialog>
-    </Form>
+    </section>
   );
 };
 

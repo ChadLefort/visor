@@ -312,12 +312,12 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
       <p className="settings-section-description">
         Two-factor authentication, passkeys and single sign-on (Authentik, Google, GitHub and more).
       </p>
-      <Disclosure isExpanded={open} onExpandedChange={setOpen}>
+      <Disclosure className="auth-security-disclosure" isExpanded={open} onExpandedChange={setOpen}>
         <Button slot="trigger" className="button button-quiet" isDisabled={reading || !details}>
           <ChevronRight size={16} aria-hidden="true" data-open={open || undefined} />
           {open ? 'Hide sign-in methods' : 'Manage 2FA, passkeys and SSO'}
         </Button>
-        <DisclosurePanel>
+        <DisclosurePanel className="auth-security-panel">
           {open && details && (
             <Suspense fallback={null}>
               <TwoFactorCard

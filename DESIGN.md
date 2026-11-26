@@ -76,7 +76,7 @@ All toasts sit on a plain `panel` surface with an icon (`green`, `teal`, `info`,
 ## Avoid
 
 - **Accent rails.** Do not draw colored stripes along the edge of cards, rows, messages or notices. Use a tint, icon, dot or text instead. Markdown block quotes are the only exception.
-- **Cards in cards.** Do not nest bordered or filled boxes inside a card or dialog. Group with spacing, labels or hairline dividers, and lay out stats as rows or a plain grid. Controls, code blocks and media keep their own backgrounds.
+- **Cards in cards.** Do not nest bordered or filled boxes inside a card, disclosure or dialog. Group with spacing, labels or hairline dividers, and lay out stats as rows or a plain grid. Controls, code blocks and media keep their own backgrounds.
 - **Gradients.** Keep surfaces flat token colors. No background washes, radial glows, gradient buttons or gradient text.
 - **Glows and heavy shadows.** Sentinel's halo is the only glow. Popovers, menus and tooltips may use light neutral shadows; dialogs and the command palette have none.
 - **Frosted glass.** Use `--overlay-blur` behind overlays, not drawers. The Mac window's optional transparency is the only exception, where page surfaces follow opacity and floating layers stay solid.

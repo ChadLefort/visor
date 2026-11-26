@@ -37,6 +37,41 @@
   gap: var(--space-2);
 }
 
+.auth-security-disclosure > .button svg {
+  transition: transform 0.15s ease;
+}
+
+.auth-security-disclosure > .button svg[data-open] {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-security-disclosure > .button svg {
+    transition: none;
+  }
+}
+
+.auth-security-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-5);
+}
+
+.auth-security-subsection {
+  gap: var(--space-4);
+}
+
+.auth-security-subsection > p {
+  margin: 0;
+}
+
+.auth-oidc-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
 .two-factor-flow,
 .two-factor-backup-panel,
 .passkey-rename-form {

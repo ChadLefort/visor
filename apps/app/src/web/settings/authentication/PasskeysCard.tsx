@@ -405,8 +405,11 @@ export const PasskeysCard: FC<PasskeysCardProps> = ({
   const disabled = !connected || state.add.isPending;
 
   return (
-    <fieldset className="settings-section authentication-group" data-setting-id="account.passkeys">
-      <legend>Passkeys</legend>
+    <section
+      className="settings-subsection auth-security-subsection"
+      data-setting-id="account.passkeys"
+    >
+      <h3>Passkeys</h3>
       <p className="settings-section-description">
         Sign in with Touch ID, Face ID, Windows Hello, or a hardware security key.
       </p>
@@ -441,6 +444,6 @@ export const PasskeysCard: FC<PasskeysCardProps> = ({
         }}
         onConfirm={(id) => state.remove.mutate(id)}
       />
-    </fieldset>
+    </section>
   );
 };
