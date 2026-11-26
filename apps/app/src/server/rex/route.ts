@@ -150,6 +150,11 @@ const rexChatEvents = (
           cwd: info.cwd,
           pid: info.pid,
           status: () => currentStatus,
+          readScreen: () =>
+            rex
+              .screen(session, block)
+              .then((screen) => screen.vt)
+              .catch(() => undefined),
           subscribeStatus: (cb) =>
             rex.watch({
               status: (changedBlock, nextStatus) => {

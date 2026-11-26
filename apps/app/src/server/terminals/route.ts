@@ -94,6 +94,7 @@ type ProcessDetector = (
 
 const terminalChatEvents = (
   terminalChat: TerminalChatService,
+  terminals: Terminals,
   request: Request,
   id: string,
   {
@@ -113,6 +114,7 @@ const terminalChatEvents = (
         cwd,
         pid,
         status: () => 'idle',
+        readScreen: () => terminals.replay?.(id),
         sessionId,
         limit,
       },
@@ -182,6 +184,7 @@ export const createTerminalRoutes = (
 
       return terminalChatEvents(
         terminalChat,
+        terminals,
         c.req.raw,
         id,
         {

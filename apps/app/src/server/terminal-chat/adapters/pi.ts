@@ -31,11 +31,15 @@ const encodePiFolder = (cwd: string) =>
     .replace(/^\/+/, '')
     .replace(/[/. \t]/g, '-')}--`;
 
+// Pi writes its full system prompt (~50-80 KB) before the first user turn and `session_info` title.
+const PI_HEAD_BYTES = 262_144;
+
 const piCandidateMeta = async (filePath: string) => {
-  const head = await readHeadLines(filePath);
+  const head = await readHeadLines(filePath, PI_HEAD_BYTES);
   let id: string | undefined;
   let cwd: string | undefined;
-  let title: string | undefined;
+  let sessionName: string | undefined;
+  let firstUser: string | undefined;
 
   for (const entry of head) {
     if (entry.type === 'session') {
@@ -44,14 +48,20 @@ const piCandidateMeta = async (filePath: string) => {
       if (typeof entry.cwd === 'string' && entry.cwd) cwd = normalizeCwd(entry.cwd);
     }
 
-    if (!title && entry.type === 'message') {
+    if (entry.type === 'session_info' && typeof entry.name === 'string') {
+      const cleaned = trimTitle(entry.name);
+
+      if (cleaned) sessionName = cleaned;
+    }
+
+    if (!firstUser && entry.type === 'message') {
       const msg = record(entry.message);
 
-      if (msg.role === 'user') title = trimTitle(cleanUserText(extractTextBlocks(msg.content)));
+      if (msg.role === 'user') firstUser = trimTitle(cleanUserText(extractTextBlocks(msg.content)));
     }
   }
 
-  return { id, cwd, title };
+  return { id, cwd, title: sessionName ?? firstUser };
 };
 
 const discoverPi = (cwd: string | undefined, home: string) =>

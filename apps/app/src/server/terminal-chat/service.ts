@@ -23,7 +23,7 @@ import { codexAdapter } from './adapters/codex';
 import { piAdapter } from './adapters/pi';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './adapters/types';
 import { createLocalImageLoader, type LocalImageLoader } from './images';
-import { createSessionMatcher, type OpenFilesReader } from './match';
+import { createSessionMatcher, type OpenFilesReader, type ScreenTextReader } from './match';
 import {
   createTerminalModelCatalog,
   type TerminalModelCatalog,
@@ -47,6 +47,7 @@ export type FollowPaneTarget = {
   pid?: number;
   status: () => RexStatus;
   subscribeStatus?: (cb: (status: RexStatus) => void) => () => void;
+  readScreen?: ScreenTextReader;
   sessionId?: string;
   limit?: number;
 };
@@ -323,6 +324,7 @@ const refreshPane = async ({
     home: currentHome,
     pid: context.target.pid,
     requestedSessionId: context.target.sessionId,
+    readScreen: context.target.readScreen,
   });
 
   if (isClosed()) return;

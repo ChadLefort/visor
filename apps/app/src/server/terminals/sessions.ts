@@ -277,6 +277,8 @@ export const createTerminals = ({
     folder: (id: string) => sessions.get(id)?.cwd,
     /** The process id of a running shell, if open. */
     pid: (id: string) => sessions.get(id)?.process.pid,
+    /** Recent terminal output retained in memory for replay and session matching. */
+    replay: (id: string) => sessions.get(id)?.replay.join('') ?? '',
     write: (id: string, data: string) => sessions.get(id)?.terminal.write(data),
     resize: (id: string, size: TerminalSize) =>
       sessions.get(id)?.terminal.resize(size.cols, size.rows),

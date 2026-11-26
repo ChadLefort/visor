@@ -4,15 +4,30 @@ import { contains } from '@visor/shared/paths.node';
 import type { TerminalChatState } from '@visor/shared/terminal-chat';
 
 import type { TranscriptAdapter, TranscriptCandidate } from './adapters/types';
+import { readBoundedTail } from './safe-fs';
 
 const SUBPROCESS_TIMEOUT_MS = 250;
 // Allow brief clock/startup skew between a CLI spawning and creating its first transcript file.
 const PROCESS_START_GRACE_MS = 5_000;
+const MAX_SCREEN_SCAN_CANDIDATES = 10;
+const SCREEN_TAIL_BYTES = 32_768;
+const CANDIDATE_TAIL_BYTES = 16_384;
+const MIN_SNIPPET_LENGTH = 24;
+const MAX_SNIPPET_LENGTH = 48;
 
 const RESUME_FLAG_PATTERN =
   /(?:^|\s)(?:-r|--resume|-c|--continue|--session|--session-id|--fork)(?:\s|=|$)/;
 
+const ESC = String.fromCharCode(0x1b);
+const BEL = String.fromCharCode(0x07);
+const SGR_ESCAPE = new RegExp(`${ESC}\\[[0-9;]*m`, 'g');
+const OSC_ESCAPE = new RegExp(`${ESC}\\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\\\)`, 'g');
+const CSI_ESCAPE = new RegExp(`${ESC}\\[[0-9;?]*[ -/]*[@-~]`, 'g');
+const OTHER_ESCAPE = new RegExp(`${ESC}[@-Z\\\\-_]`, 'g');
+
 export type OpenFilesReader = (pid: number, rootDir: string) => Promise<string[]>;
+
+export type ScreenTextReader = () => Promise<string | undefined> | string | undefined;
 
 export type ProcessLaunchInfo = {
   startedAtMs: number;
@@ -116,6 +131,7 @@ export type MatchRequest = {
   home: string;
   pid?: number;
   requestedSessionId?: string;
+  readScreen?: ScreenTextReader;
 };
 
 export type MatchResult = {
@@ -160,6 +176,96 @@ const createdAfterLaunch = (candidate: TranscriptCandidate, startedAtMs: number)
     return candidate.createdAt >= cutoff;
 
   return true;
+};
+
+/** Strips ANSI escape codes and normalizes whitespace for terminal-to-transcript matching. */
+export const stripAnsiForMatch = (raw: string): string => {
+  const tail = raw.length > SCREEN_TAIL_BYTES ? raw.slice(-SCREEN_TAIL_BYTES) : raw;
+
+  return tail
+    .replace(SGR_ESCAPE, '')
+    .replace(OSC_ESCAPE, ' ')
+    .replace(CSI_ESCAPE, ' ')
+    .replace(OTHER_ESCAPE, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+};
+
+/** Extracts distinctive plain-text snippets from a transcript message for screen matching. */
+export const extractScreenSnippets = (text: string): string[] => {
+  const snippets: string[] = [];
+
+  for (const rawLine of text.split('\n')) {
+    const plain = rawLine
+      .replace(/^\s*(?:#{1,6}\s+|[-*+]\s+|>\s+)/, '')
+      .replace(/[`*_~]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (plain.length < MIN_SNIPPET_LENGTH) continue;
+
+    snippets.push(plain.slice(0, MAX_SNIPPET_LENGTH));
+  }
+
+  return snippets;
+};
+
+const candidateSnippets = async (
+  adapter: TranscriptAdapter,
+  candidate: TranscriptCandidate,
+): Promise<string[]> => {
+  const tail = await readBoundedTail(candidate.filePath, CANDIDATE_TAIL_BYTES).catch(
+    () => undefined,
+  );
+
+  if (!tail?.text) return [];
+
+  const parsed = adapter.parse(tail.text, 6);
+  const snippets: string[] = [];
+
+  for (const message of parsed.messages.slice(-4).reverse()) {
+    if (message.role !== 'assistant' && message.role !== 'user') continue;
+
+    for (const snippet of extractScreenSnippets(message.text)) {
+      snippets.push(snippet);
+
+      if (snippets.length >= 6) return snippets;
+    }
+  }
+
+  return snippets;
+};
+
+const matchScreenContent = async (
+  adapter: TranscriptAdapter,
+  candidates: readonly TranscriptCandidate[],
+  claimed: ReadonlySet<string>,
+  readScreen: ScreenTextReader | undefined,
+): Promise<TranscriptCandidate | undefined> => {
+  if (!readScreen) return undefined;
+
+  const raw = await Promise.resolve(readScreen()).catch(() => undefined);
+
+  if (!raw) return undefined;
+
+  const screen = stripAnsiForMatch(raw);
+
+  if (screen.length < MIN_SNIPPET_LENGTH) return undefined;
+
+  const pool = candidates
+    .filter((candidate) => !claimed.has(candidate.id))
+    .slice(0, MAX_SCREEN_SCAN_CANDIDATES);
+
+  let best: { candidate: TranscriptCandidate; hits: number } | undefined;
+
+  for (const candidate of pool) {
+    const snippets = await candidateSnippets(adapter, candidate);
+    const hits = snippets.filter((snippet) => screen.includes(snippet)).length;
+
+    if (hits > 0 && (!best || hits > best.hits)) best = { candidate, hits };
+  }
+
+  return best?.candidate;
 };
 
 const matchResumedActivity = (
@@ -239,6 +345,7 @@ export const createSessionMatcher = ({
       home,
       pid,
       requestedSessionId,
+      readScreen,
     }: MatchRequest): Promise<MatchResult> => {
       const candidates = await adapter.discover(cwd, home);
 
@@ -271,14 +378,17 @@ export const createSessionMatcher = ({
       const launch = await readLaunch(pid);
 
       // A newly launched agent without a resume flag shouldn't hijack an older transcript from the
-      // same directory; wait until it writes a new file or updates an interactively resumed one.
+      // same directory; wait until it writes a new file, updates an interactively resumed one, or
+      // displays a prior transcript on screen.
       const eligible =
         launch && !launch.resumed
           ? candidates.filter((candidate) => createdAfterLaunch(candidate, launch.startedAtMs))
           : candidates;
 
       if (eligible.length === 0) {
-        const resumedInTui = matchResumedActivity(waitingSeen, paneKey, candidates, claimed);
+        const resumedInTui =
+          matchResumedActivity(waitingSeen, paneKey, candidates, claimed) ??
+          (await matchScreenContent(adapter, candidates, claimed, readScreen));
 
         if (resumedInTui) return bind(paneKey, resumedInTui, candidates);
 

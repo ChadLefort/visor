@@ -1,7 +1,17 @@
 import { describe, expect, test } from 'bun:test';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
+import { piAdapter } from './adapters/pi';
 import type { TranscriptAdapter, TranscriptCandidate } from './adapters/types';
-import { createSessionMatcher, parseLsofPaths, parsePsLaunchOutput } from './match';
+import {
+  createSessionMatcher,
+  extractScreenSnippets,
+  parseLsofPaths,
+  parsePsLaunchOutput,
+  stripAnsiForMatch,
+} from './match';
 
 const makeAdapter = (candidates: () => TranscriptCandidate[]): TranscriptAdapter => ({
   harness: 'claude',
@@ -218,6 +228,103 @@ describe('createSessionMatcher', () => {
 
     expect(attached.state).toBe('ready');
     expect(attached.selected?.id).toBe('sess-existing');
+  });
+
+  test('matches an interactively resumed session from rendered terminal screen content', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'visor-match-screen-'));
+
+    try {
+      const startedAtMs = 1_700_000_100_000;
+      const otherPath = join(dir, 'other.jsonl');
+      const resumedPath = join(dir, 'resumed.jsonl');
+
+      await writeFile(
+        otherPath,
+        `${JSON.stringify({ type: 'session', id: 'sess-other', cwd: '/Users/clefort/homelab' })}\n${JSON.stringify(
+          {
+            type: 'message',
+            id: 'm1',
+            message: {
+              role: 'assistant',
+              content: [{ type: 'text', text: 'Updated your email filters in Gmail cleanly.' }],
+            },
+          },
+        )}\n`,
+      );
+
+      await writeFile(
+        resumedPath,
+        `${JSON.stringify({ type: 'session', id: 'sess-resumed', cwd: '/Users/clefort/homelab' })}\n${JSON.stringify(
+          {
+            type: 'message',
+            id: 'm2',
+            message: {
+              role: 'assistant',
+              content: [
+                {
+                  type: 'text',
+                  text: 'Committed and pushed to `origin/master`.\n\n**`adfced3d`**: Make Claude dotfiles portable and easy to restore',
+                },
+              ],
+            },
+          },
+        )}\n`,
+      );
+
+      const candidates: TranscriptCandidate[] = [
+        {
+          id: 'sess-other',
+          filePath: otherPath,
+          createdAt: startedAtMs - 100_000,
+          updatedAt: startedAtMs - 50_000,
+        },
+        {
+          id: 'sess-resumed',
+          filePath: resumedPath,
+          createdAt: startedAtMs - 200_000,
+          updatedAt: startedAtMs - 100_000,
+        },
+      ];
+
+      const adapter: TranscriptAdapter = {
+        ...piAdapter,
+        discover: async () => candidates,
+      };
+
+      const matcher = createSessionMatcher({
+        openFiles: async () => [],
+        processLaunch: async () => ({ startedAtMs, resumed: false }),
+      });
+
+      const blank = await matcher.resolve({
+        paneKey: 'pane-blank',
+        adapter,
+        home: dir,
+        pid: 300,
+        readScreen: () => '\x1b[2J\x1b[HWelcome to Pi\r\n> ',
+      });
+
+      expect(blank.state).toBe('waiting');
+      expect(blank.selected).toBeUndefined();
+
+      const matched = await matcher.resolve({
+        paneKey: 'pane-resumed',
+        adapter,
+        home: dir,
+        pid: 301,
+        readScreen: () =>
+          '\x1b[32mCommitted and pushed to \x1b[34morigin/master\x1b[0m.\r\n\x1b[1madfced3d\x1b[0m: Make Claude dotfiles portable and easy to restore\r\n',
+      });
+
+      expect(matched.state).toBe('ready');
+      expect(matched.selected?.id).toBe('sess-resumed');
+      expect(stripAnsiForMatch('\x1b[32mHello\x1b[0m\x1b[1;1Hworld')).toBe('Hello world');
+      expect(extractScreenSnippets('**`adfced3d`**: Make Claude dotfiles portable')).toEqual([
+        'adfced3d: Make Claude dotfiles portable',
+      ]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   test('parsePsLaunchOutput parses start time and detects resume flags', () => {

@@ -195,4 +195,43 @@ describe('piAdapter.discover', () => {
       await rm(home, { recursive: true, force: true });
     }
   });
+
+  test('reads session_info titles past large Pi system prompts (>16 KB)', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-pi-big-'));
+
+    try {
+      const folder = join(home, '.pi', 'agent', 'sessions', '--Users-clefort-homelab--');
+
+      await mkdir(folder, { recursive: true });
+      await writeFile(
+        join(folder, '2026-11-10_named.jsonl'),
+        jsonl(
+          { type: 'session', id: 'pi-named-1', cwd: '/Users/clefort/homelab' },
+          {
+            type: 'message',
+            id: 'sys',
+            message: { role: 'system', content: 'x'.repeat(60_000) },
+          },
+          {
+            type: 'message',
+            id: 'u1',
+            message: { role: 'user', content: 'Sync my Claude dotfiles across hosts' },
+          },
+          {
+            type: 'session_info',
+            id: 'info',
+            name: '[Main] Make Claude dotfiles portable',
+          },
+        ),
+      );
+
+      const found = await piAdapter.discover('/Users/clefort/homelab', home);
+
+      expect(found).toHaveLength(1);
+      expect(found[0]?.id).toBe('pi-named-1');
+      expect(found[0]?.title).toBe('[Main] Make Claude dotfiles portable');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
 });
