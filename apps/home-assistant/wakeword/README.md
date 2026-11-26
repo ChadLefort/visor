@@ -3,7 +3,8 @@
 On-device [microWakeWord](https://github.com/kahrendt/microWakeWord) model for "Hey Visor" running on the Home Assistant Voice Preview Edition (ESP32-S3), plus its training recipe.
 
 - `hey_visor.tflite` and `hey_visor.json` are the quantized streaming model and ESPHome manifest.
-- `train_hey_visor_colab.ipynb` and `training_parameters_colab.yaml` run the upgraded GPU recipe on Google Colab.
+- `targets.py` defines the three wake word targets (`hey_visor`, `ok_visor`, and bare `visor`), each with tailored positive phrasings, hard negatives, and held-out near-miss benchmarks.
+- `train_hey_visor_colab.ipynb` and `training_parameters_colab.yaml` run the upgraded GPU recipe on Google Colab for one or all three targets.
 - `setup.sh`, `download.py`, `generate.py`, `features.py`, `training_parameters.yaml`, `train.sh`, and `evaluate.py` run the training pipeline in order; `arena.py` measures tensor arena size.
 - `requirements-*.in` resolve to the pinned `requirements-*.txt` files.
 
@@ -68,11 +69,12 @@ Negative spectrograms and L2-ARCTIC bind the model to CC BY-NC 4.0, matching mic
 
 ### Train on Google Colab (GPU)
 
-The fastest way to retrain `Hey Visor` with the expanded dataset and 50,000-step GPU schedule is [`train_hey_visor_colab.ipynb`](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb):
+The fastest way to train `hey_visor` ("Hey Visor"), `ok_visor` ("OK Visor"), and bare `visor` ("Visor") with the expanded dataset and 50,000-step GPU schedule is [`train_hey_visor_colab.ipynb`](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb):
 
 1. Open [the Colab notebook](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb) (or upload `train_hey_visor_colab.ipynb` in Colab) and select **Runtime → Change runtime type → T4 GPU** (or L4 / A100). If cloning while the repository is private, add a read-only `GITHUB_TOKEN` Colab Secret (or copy `apps/home-assistant/wakeword/` to `MyDrive/visor-wakeword/scripts/`).
-2. Run the cells in order. Spectrogram mmaps stay on Colab's fast local `/content` SSD (~70–110 GB peak); the reusable 13 GB dataset download cache (optional), model checkpoints, and exported artifacts sync to Google Drive under `MyDrive/visor-wakeword/`. Expect ~30–60 minutes on a T4 or L4 GPU.
-3. The final cell measures `tensor_arena_size` with TFLite Micro, prints a comparison against the previous baseline, writes an updated `hey_visor.json`, and downloads `hey_visor.tflite`, `hey_visor.json`, and `evaluation.json`. Copy `hey_visor.tflite` and `hey_visor.json` back into `apps/home-assistant/wakeword/`.
+2. In Cell 1, set `TARGETS` (default `"hey_visor,ok_visor,visor"` to train all three sequentially, or a single target like `"visor"`).
+3. Run Cells 1–6 in order. The shared 13 GB datasets download once and cache on Google Drive under `MyDrive/visor-wakeword/cache/`. Each target builds its spectrogram mmaps (~60–70 GB) on Colab's fast local `/content` SSD, syncs checkpoints and final exports (`<target>.tflite`, `<target>.json`, `<target>_evaluation.json`) to `MyDrive/visor-wakeword/export/`, and cleans up its temporary SSD files before moving to the next target. Expect ~30–60 minutes per wake word on a T4 or L4 GPU (`SKIP_EXPORTED = True` resumes cleanly if Colab disconnects between targets).
+4. Cell 6 prints a side-by-side sensitivity/recall/arena comparison, prints the ESPHome `micro_wake_word` YAML snippet for loading all trained models together, and downloads all exported files. Copy the `.tflite` and `.json` files back into `apps/home-assistant/wakeword/`.
 
 The `colab` profile (`WAKEWORD_PROFILE=colab` / `--profile colab` + `training_parameters_colab.yaml`) improves on the original local recipe in four ways:
 

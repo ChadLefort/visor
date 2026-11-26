@@ -6,9 +6,10 @@ Mmaps. The augmentation settings and splits are the notebook's; the background a
 responses are only the training 90% (download.py holds the rest out for evaluate.py), and the
 generated near misses become negative feature sets beside the downloaded ones.
 
-Usage: python -I features.py <root>
+Usage: python -I features.py [--generated-dir DIR] [--features-dir DIR] <root>
 """
 
+import argparse
 import os
 import sys
 from pathlib import Path
@@ -77,13 +78,19 @@ def save_features(clips_dir: Path, out_dir: Path, data: Path) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) != 2:
-        sys.exit(__doc__)
-    root = Path(sys.argv[1]).resolve()
+    parser = argparse.ArgumentParser(description="Build augmented spectrogram mmaps for a wake word target.")
+    parser.add_argument("root", type=Path, help="Training root directory")
+    parser.add_argument("--generated-dir", type=Path, default=None, help="Directory containing generated WAV folders")
+    parser.add_argument("--features-dir", type=Path, default=None, help="Output directory for spectrogram features")
+    args = parser.parse_args(sys.argv[1:])
+
+    root = args.root.resolve()
     data = root / "data"
+    generated = args.generated_dir.resolve() if args.generated_dir else data / "generated"
+    features_out = args.features_dir.resolve() if args.features_dir else root / "features"
     os.chdir(root)
     for name in ("positive", "near_miss", "positive_piper", "near_miss_piper"):
-        save_features(data / "generated" / name, root / "features" / name, data)
+        save_features(generated / name, features_out / name, data)
 
 
 if __name__ == "__main__":

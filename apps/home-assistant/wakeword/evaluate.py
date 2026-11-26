@@ -11,9 +11,10 @@ ESPHome's micro_wake_word does. Measured:
 - false accepts per hour on LibriSpeech dev and test (about 21 hours of read speech), each
   chapter streamed as one recording with the recipe's 0.75 s cooldown after an accept.
 
-Usage: python -I evaluate.py <root> <model.tflite> <out.json> [sliding_window_size]
+Usage: python -I evaluate.py [--generated-dir DIR] <root> <model.tflite> <out.json> [sliding_window_size]
 """
 
+import argparse
 import json
 import sys
 from collections import defaultdict
@@ -96,12 +97,18 @@ def librispeech_faph(model_path: Path, data: Path, window: int) -> tuple[float, 
 
 
 def main() -> None:
-    if len(sys.argv) not in (4, 5):
-        sys.exit(__doc__)
-    root, model_path, out = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve(), Path(sys.argv[3])
-    window = int(sys.argv[4]) if len(sys.argv) == 5 else 5
+    parser = argparse.ArgumentParser(description="Evaluate a trained wake word TFLite model.")
+    parser.add_argument("root", type=Path, help="Training root directory")
+    parser.add_argument("model_path", type=Path, help="Quantized streaming .tflite model")
+    parser.add_argument("out", type=Path, help="Output JSON report path")
+    parser.add_argument("window", type=int, nargs="?", default=5, help="Sliding window size (default: 5)")
+    parser.add_argument("--generated-dir", type=Path, default=None, help="Directory containing test WAV folders")
+    args = parser.parse_args(sys.argv[1:])
+
+    root, model_path, out = args.root.resolve(), args.model_path.resolve(), args.out
+    window = args.window
     data = root / "data"
-    generated = data / "generated"
+    generated = args.generated_dir.resolve() if args.generated_dir else data / "generated"
     np.random.seed(20261112)
     results: dict = {"model": str(model_path), "sliding_window_size": window, "recall": {}}
 

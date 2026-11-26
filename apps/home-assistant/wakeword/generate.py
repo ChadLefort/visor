@@ -12,9 +12,9 @@ speakers across US, Scottish, Canadian, and Indian accents).
 Held-out test clips come from voices nothing trained on: the other English Piper voices not built
 from LibriTTS (download.py fetches them) and, on macOS, the system's `say` voices.
 
-Usage: python -I generate.py [--profile local|colab] <root> <step>...
+Usage: python -I generate.py [--profile local|colab] [--target hey_visor|ok_visor|visor] [--out-dir DIR] <root> <step>...
 Steps: positive, near_miss, positive_piper, near_miss_piper, test_piper, test_say
-Environment: WAKEWORD_PROFILE (local|colab, default local), BATCH_SIZE (overrides profile default)
+Environment: WAKEWORD_PROFILE (local|colab, default local), WAKEWORD_TARGET (default hey_visor), BATCH_SIZE
 """
 
 import argparse
@@ -28,41 +28,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-TARGET = [
-    "hey visor",
-    "hey visor.",
-    "hey visor!",
-    "hey visor?",
-    "hey, visor",
-    "hey, visor.",
-    "hey, visor!",
-    "hey... visor",
-]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from targets import DEFAULT_TARGET, TARGETS, resolve_target
 
-# Spoken near the wake word but never it. microWakeWord's own models add adversarial phrases the
-# same way; these are picked by sound for "hey visor" and Home Assistant's other wake words.
-NEAR_MISS_TRAIN = [
-    "hey visa", "hey vista", "hey vizier", "hey visit", "visit her", "advisor", "an advisor",
-    "hey advisor", "the visor", "a visor", "sun visor", "visor", "hey jarvis", "hey siri",
-    "hey wiser", "hey sir", "hey there", "hey vice", "hey bizarre", "hey geyser", "hey miser",
-    "hey kaiser", "hey riser", "hey sizer", "hey razor", "hey laser", "supervisor", "divisor",
-    "revisor", "provisor", "hey visual", "they visited", "okay visor", "hey vicar", "hey viper",
-    "hey fisher", "hey glados", "hey google", "okay nabu", "hey mycroft", "alexa", "hey",
-    "hey buddy", "hey you", "her visa", "the advisor said", "hey liza", "hey visage", "hi ivy",
-    "hey eliza", "advise her", "the device", "hey victor", "a visitor", "hey visitor",
-    # Hard negatives targeting the strongest false triggers on held-out evaluation.
-    "hey ivan", "hey diver", "hey driver", "hey fiver", "hey buyer", "hey cider", "hey spider",
-    "hey glider", "hey rider", "hey tiger", "hey fiber", "hey viber", "hey vito", "advisors",
-    "hey advisory", "revised", "revise her", "devised", "devise her", "televisor", "improviser",
-    "eyeliner", "hi visor", "hey my sir", "hey isaac", "hey ivy", "hey cyber", "my visor",
-]
-# The held-out near misses: the original 18 benchmark phrases plus 6 truly unseen confusers.
-NEAR_MISS_TEST = [
-    "hey visa", "advisor", "visit her", "hey jarvis", "hey Lisa", "hey vito", "hey diver",
-    "visors", "hey driver", "hey wizard", "pay visa", "advisors",
-    "a sun visor", "hey Bitsy", "the supervisor", "hey Ivan", "hey fiver", "hey buyer",
-    "hey piper", "hey diner", "hey wider", "hey irene", "hey slicer", "say visor",
-]
+TARGET = list(TARGETS[DEFAULT_TARGET].phrases)
+NEAR_MISS_TRAIN = list(TARGETS[DEFAULT_TARGET].near_miss_train)
+NEAR_MISS_TEST = list(TARGETS[DEFAULT_TARGET].near_miss_test)
 
 TRAIN_PIPER_VOICES = [
     "en_GB-vctk-medium",
@@ -260,7 +231,8 @@ def say_clips(folder: Path, texts: list[str]) -> None:
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     default_profile = os.environ.get("WAKEWORD_PROFILE", "local")
-    parser = argparse.ArgumentParser(description="Synthesize Hey Visor clips with piper-sample-generator.")
+    default_target = os.environ.get("WAKEWORD_TARGET", DEFAULT_TARGET)
+    parser = argparse.ArgumentParser(description="Synthesize Visor wake word clips with piper-sample-generator.")
     parser.add_argument("root", type=Path, help="Training root directory")
     parser.add_argument(
         "steps",
@@ -274,41 +246,62 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default=default_profile,
         help="Dataset size and batch profile (default: WAKEWORD_PROFILE or 'local')",
     )
+    parser.add_argument(
+        "--target",
+        default=default_target,
+        help=f"Wake word target: {', '.join(TARGETS)} (default: WAKEWORD_TARGET or '{DEFAULT_TARGET}')",
+    )
+    parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help="Output directory for generated WAV folders (default: <root>/data/generated)",
+    )
     return parser.parse_args(argv)
 
 
 def main() -> None:
     args = parse_args(sys.argv[1:])
     root = args.root.resolve()
+    target = resolve_target(args.target)
     profile = PROFILES[args.profile]
     batch_size = resolve_batch_size(profile["batch_size"])
     use_cuda, device_label = cuda_device_info()
-    print(f"generate profile={args.profile} batch_size={batch_size} device={device_label}", flush=True)
+    print(
+        f"generate target={target.id} ({target.wake_word}) profile={args.profile} "
+        f"batch_size={batch_size} device={device_label}",
+        flush=True,
+    )
 
     sys.path.insert(0, str(root / "src" / "piper-sample-generator"))
     import generate_samples as piper_samples
 
-    out = root / "data" / "generated"
+    phrases = list(target.phrases)
+    near_miss_train = list(target.near_miss_train)
+    near_miss_test = list(target.near_miss_test)
+    say_phrases = list(target.say_phrases)
+
+    out = args.out_dir.resolve() if args.out_dir else root / "data" / "generated"
     steps = {
         "positive": lambda: generator_clips(
-            piper_samples, root, out / "positive", TARGET, profile["positive"], 1, batch_size, use_cuda,
+            piper_samples, root, out / "positive", phrases, profile["positive"], 1, batch_size, use_cuda,
         ),
         "near_miss": lambda: generator_clips(
-            piper_samples, root, out / "near_miss", NEAR_MISS_TRAIN, profile["near_miss"], 2, batch_size, use_cuda,
+            piper_samples, root, out / "near_miss", near_miss_train, profile["near_miss"], 2, batch_size, use_cuda,
         ),
         "positive_piper": lambda: piper_clips(
-            piper_samples, root, out / "positive_piper", TARGET, True, use_cuda, profile["positive_piper"],
+            piper_samples, root, out / "positive_piper", phrases, True, use_cuda, profile["positive_piper"],
         ),
         "near_miss_piper": lambda: piper_clips(
-            piper_samples, root, out / "near_miss_piper", NEAR_MISS_TRAIN, True, use_cuda, profile["near_miss_piper"],
+            piper_samples, root, out / "near_miss_piper", near_miss_train, True, use_cuda, profile["near_miss_piper"],
         ),
         "test_piper": lambda: (
-            piper_clips(piper_samples, root, out / "test_positive_piper", TARGET, False, use_cuda),
-            piper_clips(piper_samples, root, out / "test_near_miss_piper", NEAR_MISS_TEST, False, use_cuda),
+            piper_clips(piper_samples, root, out / "test_positive_piper", phrases, False, use_cuda),
+            piper_clips(piper_samples, root, out / "test_near_miss_piper", near_miss_test, False, use_cuda),
         ),
         "test_say": lambda: (
-            say_clips(out / "test_positive_say", ["hey visor", "hey, visor"]),
-            say_clips(out / "test_near_miss_say", NEAR_MISS_TEST),
+            say_clips(out / "test_positive_say", say_phrases),
+            say_clips(out / "test_near_miss_say", near_miss_test),
         ),
     }
     for step in args.steps:
