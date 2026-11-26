@@ -167,6 +167,14 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
   await waitFor(() => expect(latestStream()?.url).toBe('/api/terminals/home/chat/events'));
   expect(screen.getByText('Waiting for Claude Code...')).toBeTruthy();
 
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({ state: 'waiting', sessionId: null, messages: [], tools: [], revision: 0 }),
+    );
+  });
+
+  await screen.findByText('New Claude Code session — send a message below to start.');
+
   // The terminal view stays mounted underneath so toggling back loses nothing.
   expect(document.querySelector('[data-terminal-stub="home"]')).not.toBeNull();
 

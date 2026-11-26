@@ -75,26 +75,31 @@ export const parseProcessTable = (
   return fallback ? { pid: fallback.pid, program: programFromRow(fallback) } : undefined;
 };
 
-/** Inspects the foreground descendant of a Visor terminal shell using `ps` with a 250ms timeout. */
-export const foregroundProcess = async (
-  pid: number,
-): Promise<{ pid: number; program: string } | undefined> => {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
+/** Parses `lsof -a -d cwd -Fn -p <pid>` output into the process's current working directory. */
+export const parseLsofCwd = (output: string): string | undefined => {
+  for (const line of output.split('\n')) {
+    if (!line.startsWith('n/')) continue;
 
+    const dir = line.slice(1).trim();
+
+    if (dir) return dir;
+  }
+
+  return undefined;
+};
+
+const runBoundedPs = async (argv: string[]): Promise<string | undefined> => {
   let proc: ReturnType<typeof Bun.spawn> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   try {
-    proc = Bun.spawn(['ps', '-eo', 'pid=,ppid=,comm=,args='], {
-      stdout: 'pipe',
-      stderr: 'ignore',
-    });
+    proc = Bun.spawn(argv, { stdout: 'pipe', stderr: 'ignore' });
 
     const stdout = proc.stdout;
 
     if (!stdout || typeof stdout === 'number') return undefined;
 
-    const output = await Promise.race([
+    return await Promise.race([
       new Response(stdout).text(),
       new Promise<undefined>((resolve) => {
         timer = setTimeout(() => {
@@ -103,13 +108,35 @@ export const foregroundProcess = async (
         }, PS_TIMEOUT_MS);
       }),
     ]);
-
-    return output ? parseProcessTable(output, pid) : undefined;
   } catch {
     return undefined;
   } finally {
     if (timer) clearTimeout(timer);
   }
+};
+
+const processCwd = async (pid: number): Promise<string | undefined> => {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
+
+  const output = await runBoundedPs(['lsof', '-a', '-d', 'cwd', '-Fn', '-p', String(pid)]);
+
+  return output ? parseLsofCwd(output) : undefined;
+};
+
+/** Inspects the foreground descendant of a Visor terminal shell using `ps` and `lsof` (250ms timeout). */
+export const foregroundProcess = async (
+  pid: number,
+): Promise<{ pid: number; program: string; cwd?: string } | undefined> => {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
+
+  const output = await runBoundedPs(['ps', '-eo', 'pid=,ppid=,comm=,args=']);
+  const detected = output ? parseProcessTable(output, pid) : undefined;
+
+  if (!detected) return undefined;
+
+  const cwd = await processCwd(detected.pid);
+
+  return cwd ? { ...detected, cwd } : detected;
 };
 
 // Enough scrollback to redraw a reopened panel without keeping a whole session in memory.

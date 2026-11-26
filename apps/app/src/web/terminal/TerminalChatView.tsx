@@ -340,12 +340,17 @@ const ChatEmptyState: FC<ChatEmptyStateProps> = ({
     );
   }
 
+  const message =
+    state === 'waiting'
+      ? `New ${name} session — send a message below to start.`
+      : !state
+        ? `Waiting for ${name}...`
+        : `Send a message to ${name}.`;
+
   return (
     <div className="terminal-chat-empty" role="status">
       <ProviderIcon provider={mark} size={24} />
-      <p>
-        {!state || state === 'waiting' ? `Waiting for ${name}...` : `Send a message to ${name}.`}
-      </p>
+      <p>{message}</p>
     </div>
   );
 };

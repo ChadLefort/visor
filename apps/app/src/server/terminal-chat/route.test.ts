@@ -15,7 +15,7 @@ import { rexFixture } from '@/server/rex/bridge.fixture';
 import { createRexRoutes } from '@/server/rex/route';
 import { createAgentLauncher } from '@/server/terminals/agents';
 import { createTerminalRoutes } from '@/server/terminals/route';
-import { parseProcessTable, type Terminals } from '@/server/terminals/sessions';
+import { parseLsofCwd, parseProcessTable, type Terminals } from '@/server/terminals/sessions';
 
 import { encodePathSegment } from './normalize';
 import { assertSafeTranscriptFile, readBoundedTail } from './safe-fs';
@@ -216,7 +216,7 @@ describe('Rex & Terminals terminal chat routes', () => {
 
     try {
       const terminals = {
-        folder: (id: string) => (id === 'home' ? cwd : undefined),
+        folder: (id: string) => (id === 'home' ? home : undefined),
         pid: (id: string) => (id === 'home' ? 500 : undefined),
       } as unknown as Terminals;
 
@@ -232,13 +232,13 @@ describe('Rex & Terminals terminal chat routes', () => {
         createTerminalRoutes(
           {
             code: { terminalFolder: async () => undefined },
-            conversations: { workingDirectory: async () => cwd },
+            conversations: { workingDirectory: async () => home },
             agents,
           },
           terminals,
           hooks,
           chatService,
-          async () => ({ pid: 501, program: 'pi' }),
+          async () => ({ pid: 501, program: 'pi', cwd }),
         ),
       );
 
@@ -310,5 +310,7 @@ describe('safe-fs and process table helpers', () => {
 
     expect(parseProcessTable(table, 100)).toEqual({ pid: 101, program: 'claude' });
     expect(parseProcessTable(table, 200)).toEqual({ pid: 201, program: 'vim' });
+    expect(parseLsofCwd('p1539\nfcwd\nn/Users/clefort/homelab\n')).toBe('/Users/clefort/homelab');
+    expect(parseLsofCwd('p1539\nfcwd\n')).toBeUndefined();
   });
 });

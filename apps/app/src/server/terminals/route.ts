@@ -88,7 +88,9 @@ const TERMINAL_CHAT = '/:id/chat/*';
 const unknownTerminal = { error: 'Unknown terminal.' };
 const sized = jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' });
 
-type ProcessDetector = (pid: number) => Promise<{ pid: number; program: string } | undefined>;
+type ProcessDetector = (
+  pid: number,
+) => Promise<{ pid: number; program: string; cwd?: string } | undefined>;
 
 const terminalChatEvents = (
   terminalChat: TerminalChatService,
@@ -176,7 +178,7 @@ export const createTerminalRoutes = (
       const id = c.req.param('id');
       const pid = terminals.pid(id);
       const active = pid ? await detectProcess(pid) : undefined;
-      const cwd = terminals.folder(id) ?? (await directory(folders, id, terminals));
+      const cwd = active?.cwd ?? terminals.folder(id) ?? (await directory(folders, id, terminals));
 
       return terminalChatEvents(
         terminalChat,
