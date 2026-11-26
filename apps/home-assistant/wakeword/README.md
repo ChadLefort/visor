@@ -3,6 +3,7 @@
 On-device [microWakeWord](https://github.com/kahrendt/microWakeWord) model for "Hey Visor" running on the Home Assistant Voice Preview Edition (ESP32-S3), plus its training recipe.
 
 - `hey_visor.tflite` and `hey_visor.json` are the quantized streaming model and ESPHome manifest.
+- `train_hey_visor_colab.ipynb` and `training_parameters_colab.yaml` run the upgraded GPU recipe on Google Colab.
 - `setup.sh`, `download.py`, `generate.py`, `features.py`, `training_parameters.yaml`, `train.sh`, and `evaluate.py` run the training pipeline in order; `arena.py` measures tensor arena size.
 - `requirements-*.in` resolve to the pinned `requirements-*.txt` files.
 
@@ -50,20 +51,37 @@ The manifest `probability_cutoff` sets the default sensitivity. Wire the firmwar
 
 **`hey_visor.tflite` and `hey_visor.json` are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for non-commercial use only** due to upstream training data terms. The training scripts in this folder use the repository's MIT license.
 
-| Piece                                                                                                                   | Used for                               | License                                                                                                                            |
-| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [microWakeWord](https://github.com/kahrendt/microWakeWord) @4665173                                                     | training code, model architecture      | Apache-2.0                                                                                                                         |
-| [piper-sample-generator](https://github.com/rhasspy/piper-sample-generator) v3.1.0                                      | synthesizing clips                     | MIT (its `pyproject.toml` says Apache-2.0)                                                                                         |
-| [LibriTTS-R generator](https://huggingface.co/datasets/rhasspy/piper-checkpoints)                                       | voices of most training clips          | MIT checkpoint, trained on LibriTTS-R (CC BY 4.0)                                                                                  |
-| [Piper VCTK and L2-ARCTIC voices](https://huggingface.co/rhasspy/piper-voices)                                          | voices of 12,000 training clips        | MIT voices; VCTK data CC BY 4.0, **L2-ARCTIC data CC BY-NC 4.0**, both fine-tuned from lessac (Blizzard 2013, non-commercial)      |
-| [microWakeWord negative spectrograms](https://huggingface.co/datasets/kahrendt/microwakeword)                           | negatives, ambient validation and test | **CC BY-NC 4.0**, from CHiME-6, DiPCo (CDLA-Permissive 1.0), LibriSpeech, VOiCES (CC BY 4.0), FMA, FSD50K and WHAM! (CC BY-NC 4.0) |
-| [MIT environmental impulse responses](https://huggingface.co/datasets/davidscripka/MIT_environmental_impulse_responses) | room reverberation                     | **unknown** (MIT McDermott lab survey, no license stated)                                                                          |
-| [AudioSet](https://huggingface.co/datasets/agkphysics/AudioSet) balanced train, 4 parts                                 | background noise                       | labels CC BY 4.0; audio belongs to YouTube uploaders                                                                               |
-| [FMA extra-small](https://huggingface.co/datasets/mchl914/fma_xsmall)                                                   | background music                       | tagged MIT, but individual tracks carry artists' Creative Commons terms (some NC or ND)                                            |
+| Piece                                                                                                                   | Used for                               | License                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [microWakeWord](https://github.com/kahrendt/microWakeWord) @4665173                                                     | training code, model architecture      | Apache-2.0                                                                                                                                                    |
+| [piper-sample-generator](https://github.com/rhasspy/piper-sample-generator) v3.1.0                                      | synthesizing clips                     | MIT (its `pyproject.toml` says Apache-2.0)                                                                                                                    |
+| [LibriTTS-R generator](https://huggingface.co/datasets/rhasspy/piper-checkpoints)                                       | voices of most training clips          | MIT checkpoint, trained on LibriTTS-R (CC BY 4.0)                                                                                                             |
+| [Piper VCTK, L2-ARCTIC, and CMU ARCTIC voices](https://huggingface.co/rhasspy/piper-voices)                             | multi-speaker training clips           | MIT voices; VCTK data CC BY 4.0, CMU ARCTIC data permissive BSD-like, **L2-ARCTIC data CC BY-NC 4.0**, fine-tuned from lessac (Blizzard 2013, non-commercial) |
+| [microWakeWord negative spectrograms](https://huggingface.co/datasets/kahrendt/microwakeword)                           | negatives, ambient validation and test | **CC BY-NC 4.0**, from CHiME-6, DiPCo (CDLA-Permissive 1.0), LibriSpeech, VOiCES (CC BY 4.0), FMA, FSD50K and WHAM! (CC BY-NC 4.0)                            |
+| [MIT environmental impulse responses](https://huggingface.co/datasets/davidscripka/MIT_environmental_impulse_responses) | room reverberation                     | **unknown** (MIT McDermott lab survey, no license stated)                                                                                                     |
+| [AudioSet](https://huggingface.co/datasets/agkphysics/AudioSet) balanced train, 4 parts                                 | background noise                       | labels CC BY 4.0; audio belongs to YouTube uploaders                                                                                                          |
+| [FMA extra-small](https://huggingface.co/datasets/mchl914/fma_xsmall)                                                   | background music                       | tagged MIT, but individual tracks carry artists' Creative Commons terms (some NC or ND)                                                                       |
 
 Negative spectrograms and L2-ARCTIC bind the model to CC BY-NC 4.0, matching microWakeWord's non-commercial personal-use guidance. LibriSpeech dev/test (CC BY 4.0), unseen Piper voices, and macOS `say` voices were used only for evaluation and are not committed.
 
 ## Train it again
+
+### Train on Google Colab (GPU)
+
+The fastest way to retrain `Hey Visor` with the expanded dataset and 50,000-step GPU schedule is [`train_hey_visor_colab.ipynb`](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb):
+
+1. Open [the Colab notebook](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb) and select **Runtime → Change runtime type → T4 GPU** (or L4 / A100).
+2. Run the cells in order. Spectrogram mmaps stay on Colab's fast local `/content` SSD (~70–110 GB peak); the reusable 13 GB dataset download cache (optional), model checkpoints, and exported artifacts sync to Google Drive under `MyDrive/visor-wakeword/`. Expect ~30–60 minutes on a T4 or L4 GPU.
+3. The final cell measures `tensor_arena_size` with TFLite Micro, prints a comparison against the previous baseline, writes an updated `hey_visor.json`, and downloads `hey_visor.tflite`, `hey_visor.json`, and `evaluation.json`. Copy `hey_visor.tflite` and `hey_visor.json` back into `apps/home-assistant/wakeword/`.
+
+The `colab` profile (`WAKEWORD_PROFILE=colab` / `--profile colab` + `training_parameters_colab.yaml`) improves on the original local recipe in four ways:
+
+- **Pause variants:** 8 target phrasings in `generate.py` (`"hey visor"`, `"hey visor."`, `"hey visor!"`, `"hey visor?"`, `"hey, visor"`, `"hey, visor."`, `"hey, visor!"`, `"hey... visor"`) so 50% of positives include natural pause cadence (up from 20%).
+- **Hard negatives:** expands `NEAR_MISS_TRAIN` with close phonetic confusers (`"hey ivan"`, `"hey diver"`, `"hey driver"`, `"hey fiver"`, `"hey buyer"`, `"hey cider"`, `"hey spider"`, `"hey glider"`, `"hey rider"`, `"hey tiger"`, `"hey fiber"`, `"hey viber"`, `"hey vito"`, `"advisors"`, `"hey advisory"`, `"revised"`, `"revise her"`, `"devised"`, `"devise her"`, `"televisor"`, `"improviser"`, `"eyeliner"`, `"hi visor"`, `"hey my sir"`, etc.) while preserving the 18 benchmark phrases and adding 6 brand-new unseen confusers to `NEAR_MISS_TEST`.
+- **Broader multi-speaker Piper voices:** adds `en_US-arctic-medium` (18 speakers) alongside `en_GB-vctk-medium` (109) and `en_US-l2arctic-medium` (24) for 151 training speakers, leaving 23 unseen English Piper voices for evaluation.
+- **GPU scale and decaying schedule:** synthesizes 60,000 LibriTTS-R positives, 36,000 LibriTTS-R near misses, 12,000 Piper positives, and 8,000 Piper near misses (`batch_size=64`), then trains 50,000 steps across three stages (`[20000, 20000, 10000]`) with decaying learning rates (`[0.001, 0.0005, 0.0002]`), stepped negative class weights (`[20, 20, 25]`), and stronger sampling weights on multi-speaker Piper and hard near misses.
+
+### Train locally (Apple Silicon)
 
 Training on Apple Silicon requires `uv` and ~110 GB free disk space (uses 101 GB, including 57 GB of spectrogram features). After downloads, an M1 Pro (16 GB) finishes in ~2.5 hours (30 min generation, 45 min features, 65 min training, 5 min evaluation).
 
@@ -74,7 +92,7 @@ $root/venv-mww/bin/python -I download.py $root fetch     # about 13 GB, capped a
 $root/venv-mww/bin/python -I download.py $root prepare   # decode, resample to 16 kHz, hold out 10%
 $root/venv-gen/bin/python -I generate.py $root positive near_miss positive_piper near_miss_piper test_piper test_say
 $root/venv-mww/bin/python -I features.py $root
-./train.sh $root
+./train.sh $root                                   # pass training_parameters_colab.yaml as $2 for the 50k GPU schedule
 mkdir -p "$root/out"
 $root/venv-mww/bin/python -I evaluate.py $root \
   $root/trained_models/hey_visor/tflite_stream_state_internal_quant/stream_state_internal_quant.tflite \

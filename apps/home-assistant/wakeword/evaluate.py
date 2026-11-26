@@ -107,11 +107,17 @@ def main() -> None:
 
     for condition, augment in augmenters(data).items():
         for source in ("piper", "say"):
-            clips = sorted((generated / f"test_positive_{source}").glob("*.wav"))
+            source_dir = generated / f"test_positive_{source}"
+            clips = sorted(source_dir.glob("*.wav")) if source_dir.exists() else []
+            if not clips:
+                print(f"skip: recall {source} {condition} (no clips in {source_dir.name})", flush=True)
+                continue
             for phrasing, chosen in (
                 ("", [clip for clip in clips if "pause" not in clip.stem]),
                 ("_pause", [clip for clip in clips if "pause" in clip.stem]),
             ):
+                if not chosen:
+                    continue
                 results["recall"][f"{source}_{condition}{phrasing}"] = {
                     "clips": len(chosen),
                     "by_cutoff": accept_rates(clip_peaks(model_path, chosen, augment, window)),
@@ -119,10 +125,15 @@ def main() -> None:
             print(f"recall {source} {condition}: {len(clips)} clips", flush=True)
 
     by_phrase: dict[str, list[float]] = defaultdict(list)
+    clean_augment = augmenters(data)["clean"]
     for source in ("piper", "say"):
-        for clip in sorted((generated / f"test_near_miss_{source}").glob("*.wav")):
+        source_dir = generated / f"test_near_miss_{source}"
+        clips = sorted(source_dir.glob("*.wav")) if source_dir.exists() else []
+        if not clips:
+            continue
+        for clip in clips:
             phrase = clip.stem.split("-", 1)[1]
-            by_phrase[phrase].extend(clip_peaks(model_path, [clip], augmenters(data)["clean"], window))
+            by_phrase[phrase].extend(clip_peaks(model_path, [clip], clean_augment, window))
     results["near_miss"] = {
         phrase: {"clips": len(peaks), "by_cutoff": accept_rates(np.asarray(peaks))}
         for phrase, peaks in sorted(by_phrase.items())
@@ -131,6 +142,7 @@ def main() -> None:
 
     hours, faph = librispeech_faph(model_path, data, window)
     results["librispeech"] = {"hours": hours, "faph_by_cutoff": faph}
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(results, indent=2))
     print(f"wrote {out}", flush=True)
 
