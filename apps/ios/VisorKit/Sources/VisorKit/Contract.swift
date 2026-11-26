@@ -107,6 +107,13 @@ struct JiraStages: Decodable, Sendable {
   let categories: [String: String]
 }
 
+/// The SSE event names for a terminal's chat view stream (`TERMINAL_CHAT_EVENTS`).
+struct TerminalChatEventNames: Decodable, Sendable {
+  let snapshot: String
+  let delta: String
+  let status: String
+}
+
 /// What the server takes from a terminal, and the actions Rex runs for the phone.
 struct TerminalContract: Decodable, Sendable {
   struct Limit: Decodable, Sendable {
@@ -119,6 +126,8 @@ struct TerminalContract: Decodable, Sendable {
   let rexStatuses: [String]
   /// Each agent CLI's command and the provider mark it shows, like `agy` and `antigravity`.
   let agentMarks: [AgentMark]
+  let chatHarnesses: [String]
+  let chatEvents: TerminalChatEventNames
 
   struct AgentMark: Decodable, Sendable {
     let command: String

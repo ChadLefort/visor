@@ -52,25 +52,32 @@ private struct TerminalContent: View {
   @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
   @AppStorage(TerminalSettings.pad) private var showsPad = false
   @State private var barHeight: CGFloat = 0
+  @State private var showingChat = false
   @FocusState private var composerFocused: Bool
 
   var body: some View {
     @Bindable var keyboard = host.keyboard
     let session = host.session
-    let footShown = keyboard.keyboardShown || composerFocused || keyboard.panelOpen || keyboard.listening
     let choosing = workspace?.switching ?? false
+    let currentPane = workspace?.current?.pane
+    let chatAvailable = currentPane?.chatHarness != nil
+    let chatOpen = showingChat && chatAvailable && !choosing
+    let footShown = !chatOpen && (keyboard.keyboardShown || composerFocused || keyboard.panelOpen || keyboard.listening)
 
     // A pane moved to is a new terminal, with its own canvas; keeping the id on the surface leaves
     // the quick menu and its tasks intact when a closed pane retargets the terminal behind it.
-    TerminalSurface(host: host, fontSize: $fontSize, composing: keyboard.composing, focus: $composerFocused)
-      .id(ObjectIdentifier(session))
-      .padding(.horizontal, 6)
-      // The bar or the composer floats at the terminal's foot, over the terminal's own colour, and rides
-      // up with the keyboard. The colour runs on under the keyboard, whose rounded corners show what's
-      // behind them.
-      .padding(.bottom, footShown ? barHeight : 0)
-      .background { Color(uiColor: session.palette.background.uiColor).ignoresSafeArea() }
-      .overlay(alignment: .bottom) {
+    TerminalSurface(
+      host: host, fontSize: $fontSize, composing: keyboard.composing, suppressed: chatOpen, focus: $composerFocused
+    )
+    .id(ObjectIdentifier(session))
+    .padding(.horizontal, 6)
+    // The bar or the composer floats at the terminal's foot, over the terminal's own colour, and rides
+    // up with the keyboard. The colour runs on under the keyboard, whose rounded corners show what's
+    // behind them.
+    .padding(.bottom, footShown ? barHeight : 0)
+    .background { Color(uiColor: session.palette.background.uiColor).ignoresSafeArea() }
+    .overlay(alignment: .bottom) {
+      if !chatOpen {
         VStack(spacing: 8) {
           if keyboard.panelOpen {
             TerminalSnippetsPanel(host: host)
@@ -96,61 +103,95 @@ private struct TerminalContent: View {
           .accessibilityHidden(!footShown)
         }
       }
-      .overlay {
-        if showsPad {
-          TerminalNavPad(host: host, showsPad: $showsPad).transition(.scale.combined(with: .opacity))
-        }
+    }
+    .overlay {
+      if showsPad && !chatOpen {
+        TerminalNavPad(host: host, showsPad: $showsPad).transition(.scale.combined(with: .opacity))
       }
-      .overlay {
-        if let workspace, choosing {
-          // Opaque at once, so the terminal never shows through the cards as they come in.
-          RexQuickSelect(workspace: workspace).transition(.asymmetric(insertion: .identity, removal: .opacity))
+    }
+    .overlay {
+      if let workspace, let pane = currentPane, chatOpen {
+        TerminalChatView(host: host, workspace: workspace, pane: pane) {
+          showingChat = false
         }
+        .transition(.asymmetric(insertion: .identity, removal: .opacity))
       }
-      .animation(.snappy, value: choosing)
-      .onChange(of: choosing) { _, now in
-        guard now else { return }
+    }
+    .overlay {
+      if let workspace, choosing {
+        // Opaque at once, so the terminal never shows through the cards as they come in.
+        RexQuickSelect(workspace: workspace).transition(.asymmetric(insertion: .identity, removal: .opacity))
+      }
+    }
+    .animation(.snappy, value: choosing)
+    .animation(.snappy, value: chatOpen)
+    .onChange(of: choosing) { _, now in
+      guard now else { return }
 
-        composerFocused = false
-        host.hideKeyboard()
+      showingChat = false
+      composerFocused = false
+      host.hideKeyboard()
+    }
+    .onChange(of: showingChat) { _, open in
+      guard open else { return }
+
+      composerFocused = false
+      host.hideKeyboard()
+    }
+    .onChange(of: chatAvailable) { _, available in
+      if !available { showingChat = false }
+    }
+    .animation(.snappy, value: keyboard.panelOpen)
+    .animation(.snappy, value: keyboard.composing)
+    .animation(.snappy, value: footShown)
+    .animation(.snappy, value: showsPad)
+    .onChange(of: keyboard.panelOpen) { _, open in
+      if !open && !keyboard.composing && !chatOpen { host.showKeyboard() }
+    }
+    .navigationBarTitleDisplayMode(.inline)
+    // The bar's buttons are glass of their own; its background flashed in as they changed.
+    .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
+    .navigationBarBackButtonHidden(choosing)
+    .toolbar {
+      if let workspace, choosing {
+        ToolbarItem(placement: .topBarLeading) {
+          Button("Close the tabs", systemImage: "xmark") { workspace.switching = false }
+        }
       }
-      .animation(.snappy, value: keyboard.panelOpen)
-      .animation(.snappy, value: keyboard.composing)
-      .animation(.snappy, value: footShown)
-      .animation(.snappy, value: showsPad)
-      .onChange(of: keyboard.panelOpen) { _, open in
-        if !open && !keyboard.composing { host.showKeyboard() }
-      }
-      .navigationBarTitleDisplayMode(.inline)
-      // The bar's buttons are glass of their own; its background flashed in as they changed.
-      .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
-      .navigationBarBackButtonHidden(choosing)
-      .toolbar {
-        if let workspace, choosing {
-          ToolbarItem(placement: .topBarLeading) {
-            Button("Close the tabs", systemImage: "xmark") { workspace.switching = false }
+      ToolbarItem(placement: .principal) { heading }
+      if let pane = currentPane, !choosing, pane.chatHarness != nil {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button {
+            showingChat.toggle()
+          } label: {
+            if chatOpen {
+              Image(systemName: "apple.terminal")
+            } else {
+              RexProgramMark(program: pane.program, size: 18)
+            }
           }
+          .accessibilityLabel(chatOpen ? "Return to terminal" : "Open \(pane.program ?? "agent") chat view")
         }
-        ToolbarItem(placement: .principal) { heading }
-        if case .rex(let workspace) = host.place {
-          ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu(workspace: workspace) }
-        }
-        ToolbarItem(placement: .topBarTrailing) { menu }
       }
-      .overlay(alignment: .top) {
-        status.padding(.top, 6)
+      if case .rex(let workspace) = host.place {
+        ToolbarItem(placement: .topBarTrailing) { NewTerminalMenu(workspace: workspace) }
       }
-      .sheet(isPresented: $keyboard.editingSnippets) { SnippetsSheet() }
-      .dictationFailureAlert(keyboard.dictation)
-      .onChange(of: session.status) { _, status in
-        if status == .ended { host.programEnded() }
-      }
-      .onChange(of: app.wakes) {
-        if session.status == .reconnecting { session.reconnect() }
-      }
-      .onChange(of: phase) { _, phase in
-        if phase == .background { host.background() }
-      }
+      ToolbarItem(placement: .topBarTrailing) { menu }
+    }
+    .overlay(alignment: .top) {
+      if !chatOpen { status.padding(.top, 6) }
+    }
+    .sheet(isPresented: $keyboard.editingSnippets) { SnippetsSheet() }
+    .dictationFailureAlert(keyboard.dictation)
+    .onChange(of: session.status) { _, status in
+      if status == .ended { host.programEnded() }
+    }
+    .onChange(of: app.wakes) {
+      if session.status == .reconnecting { session.reconnect() }
+    }
+    .onChange(of: phase) { _, phase in
+      if phase == .background { host.background() }
+    }
   }
 
   private var workspace: RexWorkspace? {
@@ -234,6 +275,7 @@ private struct TerminalSurface: UIViewRepresentable {
   let host: TerminalHost
   @Binding var fontSize: Double
   let composing: Bool
+  let suppressed: Bool
   var focus: FocusState<Bool>.Binding
 
   func makeUIView(context: Context) -> TerminalCanvas {
@@ -250,7 +292,7 @@ private struct TerminalSurface: UIViewRepresentable {
     let choosing = if case .rex(let workspace) = host.place { workspace.switching } else { false }
 
     canvas.fixedGrid = session.transport.mirrored
-    canvas.focusesOnAppear = !keyboard.panelOpen && !choosing
+    canvas.focusesOnAppear = !keyboard.panelOpen && !choosing && !suppressed
     canvas.onKeyboard = { [weak keyboard] in keyboard?.keyboardShown = $0 }
     session.canvas = canvas
 
@@ -260,6 +302,9 @@ private struct TerminalSurface: UIViewRepresentable {
   func updateUIView(_ canvas: TerminalCanvas, context: Context) {
     canvas.fontSize = CGFloat(fontSize)
     canvas.selectionColor = host.session.selection
-    canvas.onTap = composing ? { focus.wrappedValue = true } : nil
+    let choosing = if case .rex(let workspace) = host.place { workspace.switching } else { false }
+
+    canvas.focusesOnAppear = !host.keyboard.panelOpen && !choosing && !suppressed
+    canvas.onTap = composing && !suppressed ? { focus.wrappedValue = true } : nil
   }
 }

@@ -1,4 +1,5 @@
 import { call } from '@visor/ui/api';
+import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { IconButton, ToggleIconButton } from '@visor/ui/controls';
 import { morph } from '@visor/ui/disclosure-motion';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
@@ -17,8 +18,10 @@ import {
 
 import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
 
-import { shellRoutes } from './api';
+import { type ActiveTerminalChatHarness, shellRoutes } from './api';
 import { clampTerminalHeight, useTerminalHeight } from './height';
+import { TerminalChatView } from './TerminalChatView';
+import { useTerminalChatHarness } from './useTerminalChat';
 
 import './assets/terminal.css';
 
@@ -26,6 +29,25 @@ import './assets/terminal.css';
 const TerminalView = lazy(() =>
   import('./TerminalView').then((module) => ({ default: module.TerminalView })),
 );
+
+const useTerminalChatToggle = (id: string) => {
+  const harness = useTerminalChatHarness(id, true);
+  const [openedFor, setOpenedFor] = useState<{ id: string; harness: string }>();
+
+  const chatOpen = Boolean(
+    harness && openedFor?.id === id && openedFor.harness === harness.harness,
+  );
+
+  const toggleChat = () => {
+    if (!harness) return;
+
+    setOpenedFor(chatOpen ? undefined : { id, harness: harness.harness });
+  };
+
+  const closeChat = () => setOpenedFor(undefined);
+
+  return { harness, chatOpen, toggleChat, closeChat };
+};
 
 type ResizeHandleProps = { height: number; onResize: (height: number) => void };
 
@@ -80,18 +102,45 @@ type TerminalPanelProps = {
 };
 
 type TerminalHeadingProps = Pick<TerminalPanelProps, 'id' | 'folder' | 'onClose'> &
-  Partial<Pick<TerminalPanelProps, 'full' | 'onFullChange'>>;
+  Partial<Pick<TerminalPanelProps, 'full' | 'onFullChange'>> & {
+    harness: ActiveTerminalChatHarness | null;
+    chatOpen: boolean;
+    onChatToggle: () => void;
+    onEndShell: () => void;
+  };
 
-const TerminalHeading: FC<TerminalHeadingProps> = ({ id, folder, full, onFullChange, onClose }) => (
+const TerminalHeading: FC<TerminalHeadingProps> = ({
+  id,
+  folder,
+  full,
+  onFullChange,
+  onClose,
+  harness,
+  chatOpen,
+  onChatToggle,
+  onEndShell,
+}) => (
   <header className="terminal-heading">
     <SquareTerminal size={16} aria-hidden="true" />
     <span className="terminal-title">Terminal</span>
     <span className="terminal-folder" title={folder}>
       {folder}
     </span>
+    {harness && (
+      <ToggleIconButton
+        label={chatOpen ? 'Show terminal' : `Open ${harness.name} chat view`}
+        isSelected={chatOpen}
+        onPress={onChatToggle}
+      >
+        <ProviderIcon provider={harness.mark} size={15} />
+      </ToggleIconButton>
+    )}
     <IconButton
       label="End shell"
-      onPress={() => void call(shellRoutes(id).close()).catch(() => undefined)}
+      onPress={() => {
+        onEndShell();
+        void call(shellRoutes(id).close()).catch(() => undefined);
+      }}
     >
       <Power size={16} />
     </IconButton>
@@ -115,21 +164,39 @@ const TerminalHeading: FC<TerminalHeadingProps> = ({ id, folder, full, onFullCha
 type TerminalBodyProps = {
   id: string;
   takeFocus?: boolean;
+  harness: ActiveTerminalChatHarness | null;
+  chatOpen: boolean;
   onFolder: (folder: string) => void;
   onExit: () => void;
+  onSwitchToTerminal: () => void;
 };
 
-const TerminalBody: FC<TerminalBodyProps> = (props) => (
-  <Suspense
-    fallback={
-      // A terminal starts as a prompt, so that's what it shows while its code loads.
-      <div className="terminal-view terminal-skeleton" {...skeleton('Starting the terminal')}>
-        <Bone width={180} />
-      </div>
-    }
-  >
-    <TerminalView key={props.id} {...props} />
-  </Suspense>
+const TerminalBody: FC<TerminalBodyProps> = ({
+  id,
+  takeFocus,
+  harness,
+  chatOpen,
+  onFolder,
+  onExit,
+  onSwitchToTerminal,
+}) => (
+  <div className="terminal-body" data-chat-open={chatOpen || undefined}>
+    <div className="terminal-surface" aria-hidden={chatOpen || undefined}>
+      <Suspense
+        fallback={
+          // A terminal starts as a prompt, so that's what it shows while its code loads.
+          <div className="terminal-view terminal-skeleton" {...skeleton('Starting the terminal')}>
+            <Bone width={180} />
+          </div>
+        }
+      >
+        <TerminalView key={id} id={id} takeFocus={takeFocus} onFolder={onFolder} onExit={onExit} />
+      </Suspense>
+    </div>
+    {chatOpen && harness && (
+      <TerminalChatView terminalId={id} harness={harness} onSwitchToTerminal={onSwitchToTerminal} />
+    )}
+  </div>
 );
 
 type TerminalPaneProps = {
@@ -151,6 +218,7 @@ export const TerminalPane: FC<TerminalPaneProps> = ({
   onClose,
 }) => {
   const [shell, setShell] = useState<string>();
+  const { harness, chatOpen, toggleChat, closeChat } = useTerminalChatToggle(id);
 
   useEffect(() => onClosed, [onClosed]);
 
@@ -161,15 +229,29 @@ export const TerminalPane: FC<TerminalPaneProps> = ({
       {...{ [VIM.pane]: true }}
       data-terminal-pane
     >
-      <TerminalHeading id={id} folder={shell ?? folder} onClose={onClose} />
+      <TerminalHeading
+        id={id}
+        folder={shell ?? folder}
+        harness={harness}
+        chatOpen={chatOpen}
+        onChatToggle={toggleChat}
+        onEndShell={closeChat}
+        onClose={onClose}
+      />
       <TerminalBody
         id={id}
         takeFocus={takeFocus}
+        harness={harness}
+        chatOpen={chatOpen}
         onFolder={(opened) => {
           setShell(opened);
           onOpened();
         }}
-        onExit={onClose}
+        onExit={() => {
+          closeChat();
+          onClose();
+        }}
+        onSwitchToTerminal={closeChat}
       />
     </section>
   );
@@ -187,6 +269,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
   const [height, setHeight] = useTerminalHeight();
   // A shell opened before its worktree existed stays where it started until the owner ends it.
   const [shell, setShell] = useState<{ id: string; folder: string }>();
+  const { harness, chatOpen, toggleChat, closeChat } = useTerminalChatToggle(id);
   const shown = shell?.id === id ? shell.folder : folder;
 
   return (
@@ -204,12 +287,22 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
           folder={shown}
           full={full}
           onFullChange={onFullChange}
+          harness={harness}
+          chatOpen={chatOpen}
+          onChatToggle={toggleChat}
+          onEndShell={closeChat}
           onClose={onClose}
         />
         <TerminalBody
           id={id}
+          harness={harness}
+          chatOpen={chatOpen}
           onFolder={(opened) => setShell({ id, folder: opened })}
-          onExit={onClose}
+          onExit={() => {
+            closeChat();
+            onClose();
+          }}
+          onSwitchToTerminal={closeChat}
         />
       </div>
     </section>

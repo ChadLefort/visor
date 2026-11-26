@@ -185,6 +185,7 @@
     "./suggested-replies": "./src/suggested-replies.ts",
     "./tasks/local-tasks": "./src/tasks/local-tasks.ts",
     "./rex": "./src/rex.ts",
+    "./terminal-chat": "./src/terminal-chat.ts",
     "./terminals": "./src/terminals.ts",
     "./ticket-description": "./src/ticket-description.ts",
     "./todo-groups": "./src/todo-groups.ts",

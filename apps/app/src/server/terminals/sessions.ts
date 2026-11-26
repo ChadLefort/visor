@@ -1,5 +1,116 @@
+import { basename } from 'node:path';
+
+import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
 import type { TerminalSize } from '@visor/shared/terminals';
 import type { Subprocess } from 'bun';
+
+const PS_TIMEOUT_MS = 250;
+const SCRIPT_RUNTIMES = new Set(['node', 'bun', 'deno', 'python', 'python3', 'env']);
+
+type ProcessRow = { pid: number; ppid: number; comm: string; args: string };
+
+const programFromRow = ({ comm, args }: ProcessRow): string => {
+  const base = basename(comm).replace(/^-/, '');
+
+  if (!SCRIPT_RUNTIMES.has(base.toLowerCase())) return base;
+
+  const tokens = args.trim().split(/\s+/).slice(1);
+  const script = tokens.find((token) => !token.startsWith('-'));
+
+  return script ? basename(script).replace(/^-/, '') : base;
+};
+
+/** Finds the active descendant process of a shell `rootPid`, preferring a supported chat harness. */
+export const parseProcessTable = (
+  output: string,
+  rootPid: number,
+): { pid: number; program: string } | undefined => {
+  const byParent = new Map<number, ProcessRow[]>();
+  let rootRow: ProcessRow | undefined;
+
+  for (const line of output.split('\n')) {
+    const match = /^\s*(\d+)\s+(\d+)\s+(\S+)\s*(.*)$/.exec(line);
+
+    if (!match) continue;
+
+    const row: ProcessRow = {
+      pid: Number(match[1]),
+      ppid: Number(match[2]),
+      comm: match[3]!,
+      args: match[4] ?? '',
+    };
+
+    if (row.pid === rootPid) rootRow = row;
+
+    const children = byParent.get(row.ppid) ?? [];
+
+    children.push(row);
+    byParent.set(row.ppid, children);
+  }
+
+  const descendants: ProcessRow[] = [];
+  const queue = [...(byParent.get(rootPid) ?? [])];
+  const seen = new Set<number>([rootPid]);
+
+  while (queue.length > 0) {
+    const next = queue.shift()!;
+
+    if (seen.has(next.pid)) continue;
+
+    seen.add(next.pid);
+    descendants.push(next);
+
+    for (const child of byParent.get(next.pid) ?? []) queue.push(child);
+  }
+
+  for (let index = descendants.length - 1; index >= 0; index -= 1) {
+    const row = descendants[index]!;
+    const program = programFromRow(row);
+
+    if (chatHarnessForProgram(program)) return { pid: row.pid, program };
+  }
+
+  const fallback = descendants.at(-1) ?? rootRow;
+
+  return fallback ? { pid: fallback.pid, program: programFromRow(fallback) } : undefined;
+};
+
+/** Inspects the foreground descendant of a Visor terminal shell using `ps` with a 250ms timeout. */
+export const foregroundProcess = async (
+  pid: number,
+): Promise<{ pid: number; program: string } | undefined> => {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
+
+  let proc: ReturnType<typeof Bun.spawn> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  try {
+    proc = Bun.spawn(['ps', '-eo', 'pid=,ppid=,comm=,args='], {
+      stdout: 'pipe',
+      stderr: 'ignore',
+    });
+
+    const stdout = proc.stdout;
+
+    if (!stdout || typeof stdout === 'number') return undefined;
+
+    const output = await Promise.race([
+      new Response(stdout).text(),
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => {
+          proc?.kill();
+          resolve(undefined);
+        }, PS_TIMEOUT_MS);
+      }),
+    ]);
+
+    return output ? parseProcessTable(output, pid) : undefined;
+  } catch {
+    return undefined;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
 
 // Enough scrollback to redraw a reopened panel without keeping a whole session in memory.
 const REPLAY_BYTES = 256 * 1024;
@@ -137,6 +248,8 @@ export const createTerminals = ({
     close,
     /** The folder a running shell started in. */
     folder: (id: string) => sessions.get(id)?.cwd,
+    /** The process id of a running shell, if open. */
+    pid: (id: string) => sessions.get(id)?.process.pid,
     write: (id: string, data: string) => sessions.get(id)?.terminal.write(data),
     resize: (id: string, size: TerminalSize) =>
       sessions.get(id)?.terminal.resize(size.cols, size.rows),

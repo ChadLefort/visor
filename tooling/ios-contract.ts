@@ -98,6 +98,7 @@ import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/snooze';
 import { VOICE_MARKER } from '@visor/shared/speech';
 import { STAGE_COLORS } from '@visor/shared/stage-colors';
+import { TERMINAL_CHAT_EVENTS, TERMINAL_CHAT_HARNESSES } from '@visor/shared/terminal-chat';
 import { AGENT_CLIS, TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
@@ -234,6 +235,8 @@ const terminalContract = () => ({
   rexActions: rexActions(),
   rexStatuses: REX_STATUSES,
   agentMarks: AGENT_CLIS.map(({ command, mark }) => ({ command, mark })),
+  chatHarnesses: TERMINAL_CHAT_HARNESSES,
+  chatEvents: TERMINAL_CHAT_EVENTS,
   fromPalette: terminalFromPalette(),
 });
 
@@ -257,6 +260,15 @@ const authContract = () => ({
   authEndpoints: AUTH_ENDPOINTS,
 });
 
+const contractEvents = () => [
+  ...new Set([
+    ...Object.values(SSE_EVENTS),
+    ...Object.values(REX_EVENTS),
+    ...Object.values(TERMINAL_CHAT_EVENTS),
+    NEEDS_EVENT,
+  ]),
+];
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -265,9 +277,7 @@ export const iosContract = () =>
       sentinel: sentinel(),
       providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
       media: MEDIA_EXTENSIONS,
-      events: [
-        ...new Set([...Object.values(SSE_EVENTS), ...Object.values(REX_EVENTS), NEEDS_EVENT]),
-      ],
+      events: contractEvents(),
       terminal: terminalContract(),
       needKinds: NEED_ROW_KINDS,
       needActions: { ids: NEED_ACTIONS, snoozeSeconds: NEED_SNOOZE_SECONDS },

@@ -4852,6 +4852,9 @@
     "exit",
     "resize",
     "status",
+    "chat_snapshot",
+    "chat_delta",
+    "chat_status",
     "needs"
   ],
   "terminal": {
@@ -4932,6 +4935,17 @@
         "mark": "amp"
       }
     ],
+    "chatHarnesses": [
+      "claude",
+      "pi",
+      "codex",
+      "antigravity"
+    ],
+    "chatEvents": {
+      "snapshot": "chat_snapshot",
+      "delta": "chat_delta",
+      "status": "chat_status"
+    },
     "fromPalette": {
       "background": "panel",
       "foreground": "text",

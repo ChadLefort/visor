@@ -120,45 +120,67 @@ private struct TypedReply: View {
   }
 }
 
-struct ThinkingRow: View {
+struct ThinkingRow<Avatar: View>: View {
   @Environment(\.accessibilityReduceMotion) private var still
-  let activity: ResponseActivity
+  let assistantName: String
+  let since: Date?
+  let retrying: Bool
+  let detail: String?
+  let avatar: Avatar
   @State private var started = Date.now
 
+  init(
+    assistantName: String = "Visor", since: Date? = nil, retrying: Bool = false, detail: String? = nil,
+    @ViewBuilder avatar: () -> Avatar
+  ) {
+    self.assistantName = assistantName
+    self.since = since
+    self.retrying = retrying
+    self.detail = detail
+    self.avatar = avatar()
+  }
+
   var body: some View {
-    let retrying = activity.retryAt != nil
     let label = ThinkingLabel.label(retrying: retrying)
-    let since = activity.since.flatMap(ISO8601.date)
     let shimmers = !still && !retrying
 
-    HStack(alignment: .center, spacing: 12) {
-      SentinelMark().frame(width: 26)
+    HStack(alignment: detail == nil ? .center : .top, spacing: 12) {
+      avatar.frame(width: 26).padding(.top, detail == nil ? 0 : 1)
 
-      TimelineView(.animation(minimumInterval: shimmers ? nil : 1)) { context in
-        HStack(spacing: 8) {
-          Text("Visor").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+      VStack(alignment: .leading, spacing: 4) {
+        TimelineView(.animation(minimumInterval: shimmers ? nil : 1)) { context in
+          HStack(spacing: 8) {
+            Text(assistantName).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
 
-          Text(label)
-            .foregroundStyle(Palette.muted)
-            .overlay(alignment: .leading) {
-              if shimmers { shimmer(label, at: context.date.timeIntervalSince(started)) }
+            Text(label)
+              .foregroundStyle(Palette.muted)
+              .overlay(alignment: .leading) {
+                if shimmers { shimmer(label, at: context.date.timeIntervalSince(started)) }
+              }
+              .font(.subheadline)
+
+            Circle().fill(Palette.accent).frame(width: 4, height: 4)
+
+            if let since {
+              Text(ThinkingLabel.elapsed(max(0, Int(context.date.timeIntervalSince(since)))))
+                .font(.caption)
+                .foregroundStyle(Palette.dim)
+                .monospacedDigit()
             }
-            .font(.subheadline)
-
-          Circle().fill(Palette.accent).frame(width: 4, height: 4)
-
-          if let since {
-            Text(ThinkingLabel.elapsed(max(0, Int(context.date.timeIntervalSince(since)))))
-              .font(.caption)
-              .foregroundStyle(Palette.dim)
-              .monospacedDigit()
           }
+        }
+
+        if let detail, !detail.isEmpty {
+          Text(detail)
+            .font(.caption)
+            .foregroundStyle(Palette.muted)
+            .lineLimit(3)
         }
       }
     }
     // Read once as what it is; the time counting up would be read out every second.
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("Visor \(label)")
+    .accessibilityLabel("\(assistantName) \(label)")
   }
 
   private func shimmer(_ label: String, at seconds: Double) -> Text {
@@ -167,5 +189,13 @@ struct ThinkingRow: View {
 
       return Text("\(text)\(Text(String(letter.element)).foregroundStyle(Palette.text.opacity(opacity)))")
     }
+  }
+}
+
+extension ThinkingRow where Avatar == SentinelMark {
+  init(activity: ResponseActivity, assistantName: String = "Visor") {
+    self.init(
+      assistantName: assistantName, since: activity.since.flatMap(ISO8601.date), retrying: activity.retryAt != nil,
+      avatar: { SentinelMark() })
   }
 }

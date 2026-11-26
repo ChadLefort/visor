@@ -82,15 +82,34 @@ struct MessageWithFiles: View {
   }
 }
 
-struct AssistantRow<Content: View>: View {
+struct AssistantRow<Avatar: View, Content: View>: View {
+  let assistantName: String
+  let avatar: Avatar
   @ViewBuilder let content: Content
+
+  init(
+    assistantName: String = "Visor", @ViewBuilder avatar: () -> Avatar, @ViewBuilder content: () -> Content
+  ) {
+    self.assistantName = assistantName
+    self.avatar = avatar()
+    self.content = content()
+  }
 
   var body: some View {
     HStack(alignment: .top, spacing: AssistantMark.gap) {
-      SentinelMark().frame(width: AssistantMark.size).padding(.top, 1)
+      avatar
+        .frame(width: AssistantMark.size)
+        .padding(.top, 1)
+        .accessibilityLabel(assistantName)
 
       content
     }
+  }
+}
+
+extension AssistantRow where Avatar == SentinelMark {
+  init(assistantName: String = "Visor", @ViewBuilder content: () -> Content) {
+    self.init(assistantName: assistantName, avatar: { SentinelMark() }, content: content)
   }
 }
 
@@ -103,13 +122,44 @@ extension View {
   func underAssistant() -> some View { padding(.leading, AssistantMark.size + AssistantMark.gap) }
 }
 
-struct AssistantMessage: View {
+struct AssistantMessage<Avatar: View>: View {
   let text: String
   var images: [ImageAttachment] = []
+  let assistantName: String
+  private let showsName: Bool
+  let avatar: Avatar
+
+  init(
+    text: String, images: [ImageAttachment] = [], assistantName: String = "Visor", @ViewBuilder avatar: () -> Avatar
+  ) {
+    self.text = text
+    self.images = images
+    self.assistantName = assistantName
+    showsName = !assistantName.isEmpty
+    self.avatar = avatar()
+  }
+
+  fileprivate init(
+    text: String, images: [ImageAttachment], assistantName: String, showsName: Bool, @ViewBuilder avatar: () -> Avatar
+  ) {
+    self.text = text
+    self.images = images
+    self.assistantName = assistantName
+    self.showsName = showsName
+    self.avatar = avatar()
+  }
 
   var body: some View {
-    AssistantRow {
+    AssistantRow(assistantName: assistantName) {
+      avatar
+    } content: {
       VStack(alignment: .leading, spacing: 12) {
+        if showsName {
+          Text(assistantName)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Palette.muted)
+        }
+
         if !text.isEmpty { MarkdownText(text: text, images: .local) }
 
         if !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
@@ -118,8 +168,17 @@ struct AssistantMessage: View {
   }
 }
 
+extension AssistantMessage where Avatar == SentinelMark {
+  init(text: String, images: [ImageAttachment] = [], assistantName: String = "Visor") {
+    self.init(
+      text: text, images: images, assistantName: assistantName, showsName: assistantName != "Visor",
+      avatar: { SentinelMark() })
+  }
+}
+
 struct StandaloneTool: View {
   let call: ToolCall
+  var onAsk: ((String) -> Void)?
   @State private var shown = false
 
   var body: some View {
@@ -131,14 +190,14 @@ struct StandaloneTool: View {
         .background(Palette.panel, in: .rect(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle))
         .underAssistant()
-        .sheet(isPresented: $shown) { ToolSheet(call: call) }
+        .sheet(isPresented: $shown) { ToolSheet(call: call, onAsk: onAsk) }
     } else {
       VStack(alignment: .leading, spacing: 4) {
         if let images = call.result?.images, !images.isEmpty {
           Pictures(pictures: images.map(Picture.attached)).underAssistant()
         }
 
-        ToolBatchView(calls: [call], working: false)
+        ToolBatchView(calls: [call], working: false, onAsk: onAsk)
       }
     }
   }
@@ -169,6 +228,7 @@ struct NoteMessage: View {
 struct ToolBatchView: View {
   let calls: [ToolCall]
   let working: Bool
+  var onAsk: ((String) -> Void)?
   @State private var open: Bool?
   @State private var shown: ToolCall?
 
@@ -215,7 +275,7 @@ struct ToolBatchView: View {
     .background(expanded ? Palette.panel : .clear, in: .rect(cornerRadius: 14))
     .overlay { if expanded { RoundedRectangle(cornerRadius: 14).stroke(Palette.borderSubtle) } }
     .underAssistant()
-    .sheet(item: $shown) { call in ToolSheet(call: call) }
+    .sheet(item: $shown) { call in ToolSheet(call: call, onAsk: onAsk) }
   }
 }
 
@@ -317,11 +377,13 @@ struct StageReportCard: View {
 
 struct ToolSheet: View {
   let call: ToolCall
+  var onAsk: ((String) -> Void)?
   @Environment(\.dismiss) private var dismiss
-  @Environment(ConversationModel.self) private var conversation
+  @Environment(ConversationModel.self) private var conversation: ConversationModel?
 
   var body: some View {
     let shown = ToolPresentation(call)
+    let ask: ((String) -> Void)? = onAsk ?? conversation.map { model in { model.send($0) } }
 
     NavigationStack {
       ScrollView {
@@ -350,15 +412,17 @@ struct ToolSheet: View {
         .padding(20)
       }
       .pinnedBar(.bottom, inset: false) {
-        Button {
-          conversation.send("About the \(shown.label.lowercased()) call \(shown.command ?? shown.subject): ")
-          dismiss()
-        } label: {
-          Text("Ask about this").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 30)
+        if let ask {
+          Button {
+            ask("About the \(shown.label.lowercased()) call \(shown.command ?? shown.subject): ")
+            dismiss()
+          } label: {
+            Text("Ask about this").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 30)
+          }
+          .buttonStyle(.glassProminent)
+          .foregroundStyle(Palette.onAccent)
+          .padding(.horizontal, 20)
         }
-        .buttonStyle(.glassProminent)
-        .foregroundStyle(Palette.onAccent)
-        .padding(.horizontal, 20)
       }
       .navigationTitle(call.running ? "Running" : shown.label)
       .navigationBarTitleDisplayMode(.inline)

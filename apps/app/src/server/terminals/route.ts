@@ -1,6 +1,11 @@
 import { CODE_TERMINAL } from '@visor/shared/code/code';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import {
+  chatHarnessForProgram,
+  chatHarnessInfo,
+  TERMINAL_CHAT_EVENTS,
+} from '@visor/shared/terminal-chat';
+import {
   AGENT_TERMINAL,
   StartAgentSchema,
   TerminalInputSchema,
@@ -12,11 +17,17 @@ import { type Context, Hono } from 'hono';
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
 import { json, ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
 import { homeDirectory } from '@/server/runtime/home';
+import {
+  createTerminalChatService,
+  parseChatStreamQuery,
+  type TerminalChatService,
+} from '@/server/terminal-chat/service';
 import type { AgentLauncher } from '@/server/terminals/agents';
-import type { Terminals } from '@/server/terminals/sessions';
+import { foregroundProcess, type Terminals } from '@/server/terminals/sessions';
 
 /** Output a slow client hasn't read yet; past this the stream ends and the client reconnects. */
 const MAX_BACKLOG_BYTES = 1024 * 1024;
+const MAX_CHAT_BACKLOG_BYTES = 4 * 1024 * 1024;
 
 /** Where Code and conversation terminals start, as those features decide. */
 type TerminalFolders = {
@@ -73,14 +84,55 @@ export const terminalEvents = (
   );
 
 const TERMINAL = '/:id/:action{open|events|input|resize|close}';
+const TERMINAL_CHAT = '/:id/chat/*';
 const unknownTerminal = { error: 'Unknown terminal.' };
 const sized = jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' });
+
+type ProcessDetector = (pid: number) => Promise<{ pid: number; program: string } | undefined>;
+
+const terminalChatEvents = (
+  terminalChat: TerminalChatService,
+  request: Request,
+  id: string,
+  {
+    cwd,
+    program,
+    pid,
+    sessionId,
+    limit,
+  }: { cwd?: string; program: string; pid?: number; sessionId?: string; limit: number },
+  hooks: StreamHooks,
+) =>
+  ownedEventStream(request, hooks, { backlog: MAX_CHAT_BACKLOG_BYTES }, ({ send }) =>
+    terminalChat.followPane(
+      {
+        paneKey: `terminal:${id}`,
+        program,
+        cwd,
+        pid,
+        status: () => 'idle',
+        sessionId,
+        limit,
+      },
+      (snapshot) => send(TERMINAL_CHAT_EVENTS.snapshot, JSON.stringify(snapshot)),
+    ),
+  );
+
+const guardKnownId = async (c: Context<ApiEnv>, next: () => Promise<void>) => {
+  const id = c.req.param('id');
+
+  if (!id || !kindOf(id)) return json(400, unknownTerminal);
+
+  await next();
+};
 
 /** The home, Code and conversation terminals: opened, typed in, resized, closed and streamed. */
 export const createTerminalRoutes = (
   folders: TerminalFolders,
   terminals: Terminals,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
+  terminalChat: TerminalChatService = createTerminalChatService(),
+  detectProcess: ProcessDetector = foregroundProcess,
 ) =>
   new Hono<ApiEnv>()
     .basePath('/terminals')
@@ -95,10 +147,50 @@ export const createTerminalRoutes = (
         return 'error' in started ? c.json(started, 400) : c.json(started);
       },
     )
-    .use(TERMINAL, async (c, next) => {
-      if (!kindOf(c.req.param('id'))) return json(400, unknownTerminal);
+    .use(TERMINAL, guardKnownId)
+    .use(TERMINAL_CHAT, guardKnownId)
+    .get('/:id/chat/status', async (c) => {
+      const pid = terminals.pid(c.req.param('id'));
 
-      await next();
+      if (!pid) return c.json({ harness: null });
+
+      const active = await detectProcess(pid);
+      const harness = active ? chatHarnessForProgram(active.program) : null;
+
+      if (!harness) return c.json({ harness: null });
+
+      const info = chatHarnessInfo(harness);
+
+      return c.json({
+        harness,
+        mark: info.mark,
+        name: info.name,
+        interrupt: info.interrupt,
+      });
+    })
+    .get('/:id/chat/events', async (c) => {
+      const parsed = parseChatStreamQuery(c.req.url);
+
+      if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+
+      const id = c.req.param('id');
+      const pid = terminals.pid(id);
+      const active = pid ? await detectProcess(pid) : undefined;
+      const cwd = terminals.folder(id) ?? (await directory(folders, id, terminals));
+
+      return terminalChatEvents(
+        terminalChat,
+        c.req.raw,
+        id,
+        {
+          cwd,
+          program: active?.program ?? '',
+          pid: active?.pid,
+          sessionId: parsed.query.sessionId,
+          limit: parsed.query.limit,
+        },
+        hooks(c),
+      );
     })
     .get('/:id/events', (c) => terminalEvents(terminals, c.req.raw, c.req.param('id'), hooks(c)))
     .post('/:id/close', (c) => {

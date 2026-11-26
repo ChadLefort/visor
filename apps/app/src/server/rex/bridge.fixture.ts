@@ -141,11 +141,25 @@ type Payload = {
   block_id?: string;
 };
 
+type ForegroundOverride = {
+  cwd?: string;
+  name?: string;
+  argv0?: string;
+  script?: string;
+  pid?: number;
+};
+
+type FixtureState = {
+  sparse: boolean;
+  statuses: Statuses;
+  processes: Record<string, ForegroundOverride>;
+};
+
 const respond = (
   written: string[],
   method: string,
   payload: Payload,
-  { sparse, statuses }: { sparse: boolean; statuses: Statuses },
+  { sparse, statuses, processes }: FixtureState,
 ) => {
   switch (method) {
     case 'session.list':
@@ -161,7 +175,11 @@ const respond = (
           };
     case 'client.keymap':
       return KEYMAP;
-    case TERMINAL.process:
+    case TERMINAL.process: {
+      const override = payload.block_id ? processes[payload.block_id] : undefined;
+
+      if (override) return { foreground: override };
+
       // The lone tab runs an agent CLI under node, which Rex names by its script.
       return payload.block_id === TAB
         ? {
@@ -173,6 +191,7 @@ const respond = (
             },
           }
         : { foreground: { cwd: '/work/visor', argv0: '-zsh' } };
+    }
     case TERMINAL.size:
       return {
         columns: 80,
@@ -228,11 +247,12 @@ type Recorded = {
   sparse: boolean;
   failing?: string;
   statuses: Statuses;
+  processes: Record<string, ForegroundOverride>;
   watchers: Set<Socket>;
 };
 
 const control = (socket: Socket, raw: string, recorded: Recorded) => {
-  const { written, calls, sparse, failing, statuses, watchers } = recorded;
+  const { written, calls, sparse, failing, statuses, processes, watchers } = recorded;
   const message = JSON.parse(raw);
 
   if (message.type === 'hello')
@@ -272,7 +292,7 @@ const control = (socket: Socket, raw: string, recorded: Recorded) => {
     type: 'response',
     id: message.id,
     seq: 0,
-    payload: respond(written, message.method, message.payload, { sparse, statuses }),
+    payload: respond(written, message.method, message.payload, { sparse, statuses, processes }),
   });
 
   if (message.method === TERMINAL.programStatus && statuses.lag.ms)
@@ -295,7 +315,12 @@ const data = (socket: Socket, raw: Uint8Array) => {
 export const rexFixture = async ({
   sparse = false,
   failing,
-}: { sparse?: boolean; failing?: string } = {}) => {
+  processes = {},
+}: {
+  sparse?: boolean;
+  failing?: string;
+  processes?: Record<string, ForegroundOverride>;
+} = {}) => {
   const folder = await mkdtemp(join(tmpdir(), 'rex-fixture-'));
   const socket = join(folder, 'server.sock');
   const written: string[] = [];
@@ -321,7 +346,16 @@ export const rexFixture = async ({
       message: (ws, raw) => {
         if (ws.data.path === DATA.path)
           data(ws, typeof raw === 'string' ? new TextEncoder().encode(raw) : new Uint8Array(raw));
-        else control(ws, String(raw), { written, calls, sparse, failing, statuses, watchers });
+        else
+          control(ws, String(raw), {
+            written,
+            calls,
+            sparse,
+            failing,
+            statuses,
+            processes,
+            watchers,
+          });
       },
       open: (ws) => {
         if (ws.data.path === DATA.path) return;

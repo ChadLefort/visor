@@ -168,6 +168,7 @@ import { setSkillSlashOnly } from '@/server/skills/catalog';
 import { createSpeechActions } from '@/server/speech/actions';
 import { readVoice } from '@/server/speech/chosen-voice';
 import { createSpeech } from '@/server/speech/speech';
+import { createTerminalChatService } from '@/server/terminal-chat/service';
 import { createAgentLauncher } from '@/server/terminals/agents';
 import { createTerminals } from '@/server/terminals/sessions';
 import { createTodoActions } from '@/server/todos/actions';
@@ -1054,6 +1055,7 @@ const createDeveloperServices = (
       folderOf: terminals.folder,
     }),
     rex: createRexBridge(rexSocket(process.env, homeDirectory())),
+    terminalChat: createTerminalChatService(),
     lspSessions: createLspSessions(),
     copilot: createCopilotServer({
       folder: profilePaths(core.options.config.database).copilotServer,
@@ -1578,6 +1580,7 @@ export const openApplication = async (options: ApplicationOptions) => {
       ...opened,
       frame,
       lentPanes: parts.lentPanes,
+      terminalChat: parts.terminalChat,
       errorReports: core.errorReports,
       needs,
       git,

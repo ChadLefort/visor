@@ -6,22 +6,30 @@ import {
   type RexNewSession,
   RexNewSessionSchema,
   RexSessionIdSchema,
+  type RexStatus,
   type RexStatusEvent,
 } from '@visor/shared/rex';
+import { TERMINAL_CHAT_EVENTS } from '@visor/shared/terminal-chat';
 import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
 import { type Context, Hono } from 'hono';
 
 import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
 import { ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
+import {
+  createTerminalChatService,
+  parseChatStreamQuery,
+  type TerminalChatService,
+} from '@/server/terminal-chat/service';
 import type { AgentLaunch, AgentLauncher } from '@/server/terminals/agents';
 
-import type { RexBridge } from './bridge';
+import type { RexBridge, RexPaneInfo } from './bridge';
 import { rexFailure } from './control';
 import type { RexPart } from './stream';
 
 // Rex terminal snapshots carry full scrollback (up to 64 MiB), much larger than Visor's own shells.
 const MAX_BACKLOG_BYTES = 32 * 1024 * 1024;
 const MAX_STATUS_BACKLOG_BYTES = 64 * 1024;
+const MAX_CHAT_BACKLOG_BYTES = 4 * 1024 * 1024;
 const BLOCK = '/blocks/:session/:block/*';
 
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
@@ -117,10 +125,72 @@ const act = async (c: Context<ApiEnv>, uses: Uses, session: string, action: RexA
   }
 };
 
+const rexChatEvents = (
+  rex: RexBridge,
+  terminalChat: TerminalChatService,
+  request: Request,
+  { session, block }: { session: string; block: string },
+  info: RexPaneInfo,
+  query: { sessionId?: string; limit: number },
+  hooks: StreamHooks,
+) =>
+  ownedEventStream(
+    request,
+    hooks,
+    { backlog: MAX_CHAT_BACKLOG_BYTES, namedPing: PING },
+    ({ send }) => {
+      let currentStatus: RexStatus = info.status;
+
+      return terminalChat.followPane(
+        {
+          paneKey: `rex:${session}:${block}`,
+          program: info.program,
+          cwd: info.cwd,
+          pid: info.pid,
+          status: () => currentStatus,
+          subscribeStatus: (cb) =>
+            rex.watch({
+              status: (changedBlock, nextStatus) => {
+                if (changedBlock !== block) return;
+
+                currentStatus = nextStatus;
+                cb(nextStatus);
+              },
+              ended: () => {},
+            }),
+          sessionId: query.sessionId,
+          limit: query.limit,
+        },
+        (snapshot) => send(TERMINAL_CHAT_EVENTS.snapshot, JSON.stringify(snapshot)),
+      );
+    },
+  );
+
+const handleRexChatEvents = async (
+  c: Context<ApiEnv>,
+  rex: RexBridge,
+  terminalChat: TerminalChatService,
+  target: { session: string; block: string },
+  hooks: (c: Context<ApiEnv>) => StreamHooks,
+) => {
+  const parsed = parseChatStreamQuery(c.req.url);
+
+  if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+
+  try {
+    const info = await rex.paneInfo(target.session, target.block);
+
+    return rexChatEvents(rex, terminalChat, c.req.raw, target, info, parsed.query, hooks(c));
+  } catch (error) {
+    return rexFailed(c, error);
+  }
+};
+
 export const createRexRoutes = (
   rex: RexBridge,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   agents: AgentLauncher,
+  terminalChat: TerminalChatService = createTerminalChatService(),
 ) =>
   new Hono<ApiEnv>()
     .basePath('/rex')
@@ -157,6 +227,15 @@ export const createRexRoutes = (
         c.req.raw,
         { session: c.req.param('session'), block: c.req.param('block') },
         hooks(c),
+      ),
+    )
+    .get('/blocks/:session/:block/chat/events', (c) =>
+      handleRexChatEvents(
+        c,
+        rex,
+        terminalChat,
+        { session: c.req.param('session'), block: c.req.param('block') },
+        hooks,
       ),
     )
     .get('/blocks/:session/:block/screen', async (c) => {

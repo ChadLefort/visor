@@ -31,6 +31,7 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let id: String
     public let label: String
     public let program: String?
+    public let chatHarness: String?
     public let status: RexStatus
     /// Normalized `[x, y, width, height]` in 0...1 of the window.
     public let rect: [Double]

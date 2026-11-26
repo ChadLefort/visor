@@ -1,4 +1,11 @@
+import {
+  TerminalChatHarnessSchema,
+  type TerminalChatInterrupt,
+  TerminalChatInterruptSchema,
+} from '@visor/shared/terminal-chat';
+import { call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
+import * as z from 'zod/mini';
 
 import type { TerminalsApp } from '@/server/terminals/route';
 
@@ -16,3 +23,52 @@ export const shellRoutes = (id: string) => {
 };
 
 export type ShellRoutes = ReturnType<typeof shellRoutes>;
+
+const TerminalChatStatusSchema = z.union([
+  z.object({ harness: z.null() }),
+  z.object({
+    harness: TerminalChatHarnessSchema,
+    mark: z.string(),
+    name: z.string(),
+    interrupt: TerminalChatInterruptSchema,
+  }),
+]);
+
+type TerminalChatStatus = z.infer<typeof TerminalChatStatusSchema>;
+
+export type ActiveTerminalChatHarness = Exclude<TerminalChatStatus, { harness: null }>;
+
+export const terminalChatStatus = (id: string) =>
+  request(`/api/terminals/${encodeURIComponent(id)}/chat/status`, TerminalChatStatusSchema);
+
+export const terminalChatEventsUrl = (
+  id: string,
+  options?: { sessionId?: string; limit?: number },
+) => {
+  const params = new URLSearchParams();
+
+  if (options?.sessionId) params.set('sessionId', options.sessionId);
+
+  if (options?.limit !== undefined) params.set('limit', String(options.limit));
+
+  const query = params.toString();
+  const base = `/api/terminals/${encodeURIComponent(id)}/chat/events`;
+
+  return query ? `${base}?${query}` : base;
+};
+
+const sendTerminalInput = (id: string, data: string) => call(shellRoutes(id).input(data));
+
+const PASTE_START = '\x1b[200~';
+const PASTE_END = '\x1b[201~';
+// Ink/Claude TUIs drop a trailing Return sent in the same paste chunk, so submit arrives after.
+const SUBMIT_DELAY_MS = 50;
+
+export const sendTerminalPrompt = async (id: string, text: string) => {
+  await sendTerminalInput(id, `${PASTE_START}${text}${PASTE_END}`);
+  await new Promise<void>((resolve) => setTimeout(resolve, SUBMIT_DELAY_MS));
+  await sendTerminalInput(id, '\r');
+};
+
+export const sendTerminalInterrupt = (id: string, interrupt: TerminalChatInterrupt) =>
+  sendTerminalInput(id, interrupt === 'escape' ? '\x1b' : '\x03');

@@ -1,0 +1,160 @@
+import { join } from 'node:path';
+
+import { type Raw, record, text } from '@visor/shared/json-shape';
+
+import {
+  extractTextBlocks,
+  normalizeCwd,
+  normalizeToolName,
+  parseJsonLines,
+  readHeadLines,
+  sanitizeSessionId,
+  toolResultMessage,
+  trimTitle,
+} from '../normalize';
+import {
+  createParseState,
+  discoverProjectJsonls,
+  finishParsedTranscript,
+  parseAssistantBlocks,
+  type TranscriptParseState,
+} from './shared';
+import type { ParsedTranscript, TranscriptAdapter } from './types';
+
+const piRoot = (home: string) => join(home, '.pi', 'agent', 'sessions');
+
+const encodePiFolder = (cwd: string) =>
+  `--${normalizeCwd(cwd)
+    .replace(/^\/+/, '')
+    .replace(/[/. \t]/g, '-')}--`;
+
+const piCandidateMeta = async (filePath: string) => {
+  const head = await readHeadLines(filePath);
+  let id: string | undefined;
+  let cwd: string | undefined;
+  let title: string | undefined;
+
+  for (const entry of head) {
+    if (entry.type === 'session') {
+      if (typeof entry.id === 'string') id = sanitizeSessionId(entry.id);
+
+      if (typeof entry.cwd === 'string' && entry.cwd) cwd = normalizeCwd(entry.cwd);
+    }
+
+    if (!title && entry.type === 'message') {
+      const msg = record(entry.message);
+
+      if (msg.role === 'user') title = trimTitle(extractTextBlocks(msg.content));
+    }
+  }
+
+  return { id, cwd, title };
+};
+
+const discoverPi = (cwd: string | undefined, home: string) =>
+  discoverProjectJsonls({
+    root: piRoot(home),
+    cwd,
+    encodeFolder: encodePiFolder,
+    readMeta: piCandidateMeta,
+  });
+
+// Pi transcripts are trees linked by `parentId`; walk from the latest entry back to its root.
+const activeBranch = (entries: Raw[]): Raw[] => {
+  const byId = new Map<string, Raw>();
+  let leaf: Raw | undefined;
+
+  for (const entry of entries) {
+    if (entry.type === 'session') continue;
+
+    const id = text(entry.id);
+
+    if (!id) continue;
+
+    byId.set(id, entry);
+    leaf = entry;
+  }
+
+  if (!leaf) return entries;
+
+  const branch: Raw[] = [];
+  const seen = new Set<string>();
+  let cursor: Raw | undefined = leaf;
+
+  while (cursor) {
+    const id = text(cursor.id);
+
+    if (seen.has(id)) break;
+
+    seen.add(id);
+    branch.push(cursor);
+
+    const parentId = text(cursor.parentId);
+
+    cursor = parentId ? byId.get(parentId) : undefined;
+  }
+
+  return branch.reverse();
+};
+
+const handlePiMessage = (msg: Raw, id: string, state: TranscriptParseState) => {
+  const role = text(msg.role);
+
+  if (role === 'user') {
+    const userText = extractTextBlocks(msg.content);
+
+    if (userText) {
+      state.thinking = undefined;
+      state.messages.push({ id, role: 'user', text: userText });
+    }
+
+    return;
+  }
+
+  if (role === 'assistant') {
+    parseAssistantBlocks(msg, id, state, 'toolCall', 'arguments');
+
+    return;
+  }
+
+  if (role === 'toolResult') {
+    const callId = text(msg.toolCallId) || `${id}:res`;
+    const open = state.openTools.get(callId);
+
+    state.openTools.delete(callId);
+
+    const name = normalizeToolName(text(msg.toolName) || open?.name || 'tool');
+    const output = extractTextBlocks(msg.content);
+
+    state.messages.push(toolResultMessage(id, callId, name, output, msg.isError === true));
+  }
+};
+
+export const parsePiTranscript = (raw: string, limit: number): ParsedTranscript => {
+  const state = createParseState();
+  const branch = activeBranch(parseJsonLines(raw));
+
+  branch.forEach((entry, index) => {
+    const id = text(entry.id) || `pi-${index}`;
+
+    if (entry.type === 'model_change') {
+      const provider = text(entry.provider);
+      const modelId = text(entry.modelId);
+
+      if (modelId) state.model = provider ? `${provider}/${modelId}` : modelId;
+
+      return;
+    }
+
+    if (entry.type === 'message') handlePiMessage(record(entry.message), id, state);
+  });
+
+  return finishParsedTranscript(state, limit);
+};
+
+export const piAdapter: TranscriptAdapter = {
+  harness: 'pi',
+  rootDir: piRoot,
+  discover: discoverPi,
+  parse: parsePiTranscript,
+};

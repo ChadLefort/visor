@@ -1,7 +1,7 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { WORKING_SHIMMER } from '@visor/shared/working-shimmer';
 import { SentinelMark } from '@visor/ui/SentinelMark';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
 import './assets/messages.css';
 import './assets/working-message.css';
@@ -29,20 +29,23 @@ const elapsedText = (seconds: number) =>
 // them; the backend's debug log tells them apart.
 const workingLabel = (activity: Working) => (activity.retryAt ? 'retrying' : 'thinking');
 
+type WorkingMessageProps = {
+  activity: Working;
+  assistant?: { name: string; avatar: ReactNode };
+};
+
 // Before any answer shows, so a slow model, like one reading a long uncached history, still shows
 // the turn is under way.
-export const WorkingMessage = ({ activity }: { activity: Working }) => {
+export const WorkingMessage = ({ activity, assistant }: WorkingMessageProps) => {
   const elapsed = useElapsed(activity.since);
   const label = workingLabel(activity);
 
   return (
     <div className="message message-assistant message-partial" role="status">
-      <span className="message-avatar agent-avatar">
-        <SentinelMark />
-      </span>
+      <span className="message-avatar agent-avatar">{assistant?.avatar ?? <SentinelMark />}</span>
       <div className="message-body">
         <div className="message-heading">
-          <strong>Visor</strong>
+          <strong>{assistant?.name ?? 'Visor'}</strong>
           <span className="working-label">
             {label}
             {!activity.retryAt && (

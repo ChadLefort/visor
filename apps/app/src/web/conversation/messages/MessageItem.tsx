@@ -12,7 +12,7 @@ import { messageFiles } from '@visor/shared/uploads';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { BookOpen, Bot, Terminal } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { ArtifactCard, artifactFromCall } from '@/web/artifacts/ArtifactsContext';
 import { PickCards } from '@/web/browser/PickCards';
@@ -121,7 +121,15 @@ const StageContext = ({ context }: StageContextProps) => (
 /** How a reply offers Visor's voice in a bot chat: on its own after a voice message, or Listen. */
 type ReplyVoice = 'reply' | 'listen';
 
-type ChatMessageProps = { message: Message; voice?: ReplyVoice; ticketKey?: string };
+/** Optional assistant identity for chats backed by an external agent harness. */
+type AssistantIdentity = { name: string; avatar: ReactNode };
+
+type ChatMessageProps = {
+  message: Message;
+  voice?: ReplyVoice;
+  ticketKey?: string;
+  assistant?: AssistantIdentity;
+};
 
 // A pick's screenshot is sent after the owner's own images, so the last ones are the picks'.
 const splitImages = (message: Message) => {
@@ -135,7 +143,7 @@ const splitImages = (message: Message) => {
   };
 };
 
-const ChatMessage = ({ message, voice, ticketKey }: ChatMessageProps) => {
+const ChatMessage = ({ message, voice, ticketKey, assistant }: ChatMessageProps) => {
   const user = message.role === 'user';
   const owner = useOwnerName();
   const [listening, setListening] = useState(false);
@@ -146,13 +154,11 @@ const ChatMessage = ({ message, voice, ticketKey }: ChatMessageProps) => {
       {user ? (
         <Avatar />
       ) : (
-        <span className="message-avatar agent-avatar">
-          <SentinelMark />
-        </span>
+        <span className="message-avatar agent-avatar">{assistant?.avatar ?? <SentinelMark />}</span>
       )}
       <div className="message-body">
         <div className="message-heading">
-          <strong>{user ? (owner ?? 'You') : 'Visor'}</strong>
+          <strong>{user ? (owner ?? 'You') : (assistant?.name ?? 'Visor')}</strong>
           {voice === 'listen' && !listening && <ListenButton onPress={() => setListening(true)} />}
         </div>
         {(voice === 'reply' || listening) && <SpokenReply text={message.text} />}
@@ -232,6 +238,7 @@ type MessageItemProps = {
   message: Message;
   liveTool?: LiveTool;
   voice?: ReplyVoice;
+  assistant?: AssistantIdentity;
 };
 
 type ToolMessageProps = Pick<MessageItemProps, 'message' | 'liveTool' | 'stages'>;
@@ -280,7 +287,14 @@ const ToolMessage = ({ message, liveTool, stages }: ToolMessageProps) => {
   );
 };
 
-export const MessageItem = ({ message, liveTool, voice, ticketKey, stages }: MessageItemProps) => {
+export const MessageItem = ({
+  message,
+  liveTool,
+  voice,
+  ticketKey,
+  stages,
+  assistant,
+}: MessageItemProps) => {
   const context = stageContext(message, stages);
 
   if (context) return <StageContext context={context} />;
@@ -298,5 +312,7 @@ export const MessageItem = ({ message, liveTool, voice, ticketKey, stages }: Mes
       </div>
     );
 
-  return <ChatMessage message={message} voice={voice} ticketKey={ticketKey} />;
+  return (
+    <ChatMessage message={message} voice={voice} ticketKey={ticketKey} assistant={assistant} />
+  );
 };

@@ -18,6 +18,7 @@ export const ProcessSchema = z.object({
         script: z.optional(z.string()),
         argv0: z.optional(z.string()),
         name: z.optional(z.string()),
+        pid: z.optional(z.int()),
       }),
     ),
   ),

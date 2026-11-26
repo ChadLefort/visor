@@ -1,0 +1,139 @@
+import { describe, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { parsePiTranscript, piAdapter } from './pi';
+
+const jsonl = (...entries: object[]) =>
+  `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
+
+describe('parsePiTranscript', () => {
+  test('follows active parentId leaf branch, skips dead branches, and parses model_change and tools', () => {
+    const raw = jsonl(
+      { type: 'session', id: 'pi-sess-1', cwd: '/work/visor' },
+      {
+        type: 'model_change',
+        id: 'e1',
+        parentId: null,
+        provider: 'anthropic',
+        modelId: 'claude-sonnet-4-5',
+      },
+      {
+        type: 'message',
+        id: 'e2',
+        parentId: 'e1',
+        message: { role: 'user', content: [{ type: 'text', text: 'Run checks' }] },
+      },
+      // Dead branch that should not appear in output.
+      {
+        type: 'message',
+        id: 'dead-1',
+        parentId: 'e2',
+        message: { role: 'assistant', content: [{ type: 'text', text: 'Abandoned branch' }] },
+      },
+      {
+        type: 'message',
+        id: 'e3',
+        parentId: 'e2',
+        message: {
+          role: 'assistant',
+          content: [
+            { type: 'thinking', thinking: 'Executing tests' },
+            { type: 'toolCall', id: 'tc-1', name: 'bash', arguments: { command: 'bun test' } },
+          ],
+        },
+      },
+      {
+        type: 'message',
+        id: 'e4',
+        parentId: 'e3',
+        message: {
+          role: 'toolResult',
+          toolCallId: 'tc-1',
+          toolName: 'bash',
+          content: [{ type: 'text', text: 'All tests passed' }],
+          isError: false,
+        },
+      },
+      {
+        type: 'message',
+        id: 'e5',
+        parentId: 'e4',
+        message: {
+          role: 'assistant',
+          content: [
+            { type: 'text', text: 'Everything is green.' },
+            { type: 'toolCall', id: 'tc-2', name: 'Edit', arguments: { path: 'a.ts' } },
+          ],
+        },
+      },
+    );
+
+    const parsed = parsePiTranscript(raw, 60);
+
+    expect(parsed.model).toBe('anthropic/claude-sonnet-4-5');
+    expect(parsed.thinking).toBe('Executing tests');
+    expect(parsed.messages.map((m) => m.text)).not.toContain('Abandoned branch');
+    expect(parsed.messages).toEqual([
+      { id: 'e2', role: 'user', text: 'Run checks' },
+      {
+        id: 'e3:call:1',
+        role: 'tool',
+        text: '',
+        toolName: 'bash',
+        toolCallId: 'tc-1',
+        toolPhase: 'call',
+        toolArguments: '{"command":"bun test"}',
+      },
+      {
+        id: 'e4',
+        role: 'tool',
+        text: '[{"type":"text","text":"All tests passed"}]',
+        toolName: 'bash',
+        toolCallId: 'tc-1',
+        toolPhase: 'result',
+      },
+      { id: 'e5:text:0', role: 'assistant', text: 'Everything is green.' },
+      {
+        id: 'e5:call:1',
+        role: 'tool',
+        text: '',
+        toolName: 'edit',
+        toolCallId: 'tc-2',
+        toolPhase: 'call',
+        toolArguments: '{"path":"a.ts"}',
+      },
+    ]);
+    expect(parsed.tools).toEqual([
+      { id: 'tc-2', name: 'edit', arguments: '{"path":"a.ts"}', output: '' },
+    ]);
+  });
+});
+
+describe('piAdapter.discover', () => {
+  test('finds sessions by encoded folder and header cwd', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-pi-'));
+
+    try {
+      const folder = join(home, '.pi', 'agent', 'sessions', '--work-visor--');
+
+      await mkdir(folder, { recursive: true });
+      await writeFile(
+        join(folder, '2026-11-26_abc.jsonl'),
+        jsonl(
+          { type: 'session', id: 'pi-session-123', cwd: '/work/visor' },
+          { type: 'message', id: 'm1', message: { role: 'user', content: 'Refactor router' } },
+        ),
+      );
+
+      const found = await piAdapter.discover('/work/visor', home);
+
+      expect(found).toHaveLength(1);
+      expect(found[0]?.id).toBe('pi-session-123');
+      expect(found[0]?.title).toBe('Refactor router');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+});

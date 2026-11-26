@@ -3,6 +3,7 @@ import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import type { RexActionResult, RexScreen, RexSessions, RexStatus } from '@visor/shared/rex';
+import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
 import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
 
@@ -111,25 +112,45 @@ export type RexStatusListener = {
   ended: () => void;
 };
 
+export type RexPaneInfo = {
+  title: string;
+  program: string;
+  cwd?: string;
+  pid?: number;
+  status: RexStatus;
+};
+
 // Prefer script over argv0/name so node-run CLIs read as themselves; strip leading '-' from login shells.
-const detailsOf = async (control: RexControl, session: string, block: string) => {
-  const [title, program, status] = await Promise.all([
+const detailsOf = async (
+  control: RexControl,
+  session: string,
+  block: string,
+): Promise<RexPaneInfo> => {
+  const [title, processInfo, status] = await Promise.all([
     callTerminal(control, TERMINAL.title, { session, block }, {}, TitleSchema).then(
       ({ title }) => title?.trim() ?? '',
       () => '',
     ),
     callTerminal(control, TERMINAL.process, { session, block }, {}, ProcessSchema).then(
-      ({ foreground }) =>
-        basename(foreground?.script ?? foreground?.argv0 ?? foreground?.name ?? '').replace(
-          /^-/,
-          '',
-        ),
-      () => '',
+      ({ foreground }) => ({
+        program: basename(
+          foreground?.script ?? foreground?.argv0 ?? foreground?.name ?? '',
+        ).replace(/^-/, ''),
+        cwd: foreground?.cwd,
+        pid: foreground?.pid,
+      }),
+      () => ({ program: '', cwd: undefined, pid: undefined }),
     ),
     statusOf(control, session, block),
   ]);
 
-  return { title, program, status };
+  return {
+    title,
+    program: processInfo.program,
+    ...(processInfo.cwd ? { cwd: processInfo.cwd } : {}),
+    ...(processInfo.pid !== undefined ? { pid: processInfo.pid } : {}),
+    status,
+  };
 };
 
 const listSessions = async (control: RexControl) => {
@@ -160,7 +181,13 @@ const listSessions = async (control: RexControl) => {
               window.panes.map(async (pane) => {
                 const { title, program, status } = await detailsOf(control, session_id, pane.id);
 
-                return { ...pane, label: title || pane.label, program, status };
+                return {
+                  ...pane,
+                  label: title || pane.label,
+                  program,
+                  chatHarness: chatHarnessForProgram(program),
+                  status,
+                };
               }),
             ),
           })),
@@ -391,6 +418,8 @@ export const createRexBridge = (socket: string | undefined) => {
       withControl((control) => typeInto({ control, session }, block, data), session),
     screen: (session: string, block: string) =>
       withControl((control) => screenOf(control, session, block), session),
+    paneInfo: (session: string, block: string): Promise<RexPaneInfo> =>
+      withControl((control) => detailsOf(control, session, block), session),
     close: async () => {
       for (const streams of following.values()) for (const stream of streams) stream.stop();
 

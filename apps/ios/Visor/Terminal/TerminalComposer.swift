@@ -11,10 +11,6 @@ struct TerminalComposer: View {
   @State private var showing = false
   @State private var uploading: Set<UUID> = []
   @State private var attaching = false
-  @State private var chosen: AttachmentSheet.Choice?
-  @State private var picked: [PhotosPickerItem] = []
-  @State private var choosingPhotos = false
-  @State private var takingPhoto = false
   @State private var sending = false
   var focused: FocusState<Bool>.Binding
 
@@ -38,68 +34,14 @@ struct TerminalComposer: View {
 
       if !sending { for attachment in attachments { attachment.discard() } }
     }
-    // The picker opens once this sheet has gone, since one sheet can't open over another.
-    .sheet(isPresented: $attaching, onDismiss: openChosen) {
-      // The agent in a terminal reads photos and videos from their paths, and nothing else.
-      AttachmentSheet(choices: [.camera, .photos], videos: true) { choice in
-        chosen = choice
-        attaching = false
-      }
-    }
-    .fullScreenCover(isPresented: $takingPhoto, onDismiss: refocus) {
-      CameraPicker(videos: true) { shot in
-        switch shot {
-        case .photo(let image):
-          if let attachment = ImageAttachments.attachment(image) {
-            attachments.append(TerminalAttachment(image: attachment))
-          }
-        case .video(let url):
-          Task {
-            guard let attachment = await TerminalAttachment.video(url, app: app) else { return }
-
-            if showing { attachments.append(attachment) } else { attachment.discard() }
-          }
-        }
-      }
-      .ignoresSafeArea()
-    }
-    .photosPicker(
-      isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: AttachmentLimits.server.images,
-      matching: .any(of: [.images, .videos])
-    )
-    .onChange(of: choosingPhotos) { _, open in
-      if !open { refocus() }
-    }
-    .onChange(of: picked) { _, items in
-      guard !items.isEmpty else { return }
-
-      // Emptied so the picker opens with nothing chosen, and a second pick doesn't bring the first back.
-      picked = []
-
-      Task {
-        let loaded = await TerminalAttachment.load(items, app: app)
-
-        if showing { attachments += loaded } else { for attachment in loaded { attachment.discard() } }
-      }
-    }
+    .terminalAttachmentPickers(
+      attaching: $attaching, attachments: $attachments, showing: showing, onDismiss: refocus)
   }
 
   private var tray: AttachmentTray? {
-    guard !attachments.isEmpty else { return nil }
-
-    return AttachmentTray(
-      items: attachments.map { $0.thumb(uploading: uploading.contains($0.id)) },
-      remove: { index in attachments.remove(at: index).discard() })
-  }
-
-  private func openChosen() {
-    switch chosen {
-    case .camera: takingPhoto = true
-    case .photos: choosingPhotos = true
-    case .file, .link, .folder, nil: refocus()
+    TerminalAttachment.tray(attachments: attachments, uploading: uploading) { index in
+      attachments.remove(at: index).discard()
     }
-
-    chosen = nil
   }
 
   // The composer shows only while its field has focus, which a sheet over it takes away.
@@ -115,12 +57,13 @@ struct TerminalComposer: View {
   }
 
   private func send() {
-    let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
-
     if host.keyboard.dictation.active { host.keyboard.dictation.cancel() }
 
     sending = true
     uploading = Set(attachments.map(\.id))
+
+    let draft = text
+    let pending = attachments
 
     Task {
       defer {
@@ -128,37 +71,133 @@ struct TerminalComposer: View {
         uploading = []
       }
 
-      var paths: [String] = []
+      let sent = await TerminalPromptSender.send(
+        text: draft, attachments: pending, to: host.session, app: app,
+        onUploaded: { uploading.remove($0) })
 
-      for (index, attachment) in attachments.enumerated() {
-        guard
-          let file = await app.attempt(
-            "Couldn't upload the \(attachment.noun)", { try await attachment.upload(number: index + 1, with: $0) })
-        else { return }
-
-        uploading.remove(attachment.id)
-        paths.append(file.path)
-      }
-
-      let session = host.session
-      let terminal = session.terminal
-      var pieces = paths.flatMap { [terminal.paste($0), Array(" ".utf8)] }
-
-      if !message.isEmpty { pieces.append(terminal.paste(message)) }
-
-      pieces.append(terminal.encode(.enter, modifiers: []))
-
-      await session.send(apart: pieces)
+      guard sent else { return }
 
       text = ""
-      for attachment in attachments { attachment.discard() }
-
       attachments = []
     }
   }
 }
 
-private struct TerminalAttachment: Identifiable {
+/// Uploads terminal attachments and sends them with the prompt using bracketed paste spaced 150 ms apart.
+enum TerminalPromptSender {
+  static func send(
+    text: String, attachments: [TerminalAttachment], to session: TerminalSession, app: AppModel,
+    onUploaded: (UUID) -> Void = { _ in }
+  ) async -> Bool {
+    let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    var paths: [String] = []
+
+    for (index, attachment) in attachments.enumerated() {
+      guard
+        let file = await app.attempt(
+          "Couldn't upload the \(attachment.noun)", { try await attachment.upload(number: index + 1, with: $0) })
+      else { return false }
+
+      onUploaded(attachment.id)
+      paths.append(file.path)
+    }
+
+    let terminal = session.terminal
+    var pieces = paths.flatMap { [terminal.paste($0), Array(" ".utf8)] }
+
+    if !message.isEmpty { pieces.append(terminal.paste(message)) }
+
+    pieces.append(terminal.encode(.enter, modifiers: []))
+
+    await session.send(apart: pieces)
+
+    for attachment in attachments { attachment.discard() }
+
+    return true
+  }
+}
+
+private struct TerminalAttachmentPickers: ViewModifier {
+  @Environment(AppModel.self) private var app
+  @Binding var attaching: Bool
+  @Binding var attachments: [TerminalAttachment]
+  let showing: Bool
+  let onDismiss: () -> Void
+  @State private var chosen: AttachmentSheet.Choice?
+  @State private var picked: [PhotosPickerItem] = []
+  @State private var choosingPhotos = false
+  @State private var takingPhoto = false
+
+  func body(content: Content) -> some View {
+    content
+      // The picker opens once this sheet has gone, since one sheet can't open over another.
+      .sheet(isPresented: $attaching, onDismiss: openChosen) {
+        // The agent in a terminal reads photos and videos from their paths, and nothing else.
+        AttachmentSheet(choices: [.camera, .photos], videos: true) { choice in
+          chosen = choice
+          attaching = false
+        }
+      }
+      .fullScreenCover(isPresented: $takingPhoto, onDismiss: onDismiss) {
+        CameraPicker(videos: true) { shot in
+          switch shot {
+          case .photo(let image):
+            if let attachment = ImageAttachments.attachment(image) {
+              attachments.append(TerminalAttachment(image: attachment))
+            }
+          case .video(let url):
+            Task {
+              guard let attachment = await TerminalAttachment.video(url, app: app) else { return }
+
+              if showing { attachments.append(attachment) } else { attachment.discard() }
+            }
+          }
+        }
+        .ignoresSafeArea()
+      }
+      .photosPicker(
+        isPresented: $choosingPhotos, selection: $picked, maxSelectionCount: AttachmentLimits.server.images,
+        matching: .any(of: [.images, .videos])
+      )
+      .onChange(of: choosingPhotos) { _, open in
+        if !open { onDismiss() }
+      }
+      .onChange(of: picked) { _, items in
+        guard !items.isEmpty else { return }
+
+        // Emptied so the picker opens with nothing chosen, and a second pick doesn't bring the first back.
+        picked = []
+
+        Task {
+          let loaded = await TerminalAttachment.load(items, app: app)
+
+          if showing { attachments += loaded } else { for attachment in loaded { attachment.discard() } }
+        }
+      }
+  }
+
+  private func openChosen() {
+    switch chosen {
+    case .camera: takingPhoto = true
+    case .photos: choosingPhotos = true
+    case .file, .link, .folder, nil: onDismiss()
+    }
+
+    chosen = nil
+  }
+}
+
+extension View {
+  func terminalAttachmentPickers(
+    attaching: Binding<Bool>, attachments: Binding<[TerminalAttachment]>, showing: Bool,
+    onDismiss: @escaping () -> Void = {}
+  ) -> some View {
+    modifier(
+      TerminalAttachmentPickers(attaching: attaching, attachments: attachments, showing: showing, onDismiss: onDismiss))
+  }
+}
+
+struct TerminalAttachment: Identifiable {
   enum Media {
     case image(ImageAttachment)
     case video(URL, duration: Double, frame: UIImage?)
@@ -185,6 +224,15 @@ private struct TerminalAttachment: Identifiable {
     case .video(_, let duration, let frame):
       AttachmentThumb(id: id.uuidString, picture: frame.map { .decoded($0) }, duration: duration, uploading: uploading)
     }
+  }
+
+  static func tray(
+    attachments: [TerminalAttachment], uploading: Set<UUID>, remove: @escaping (Int) -> Void
+  ) -> AttachmentTray? {
+    guard !attachments.isEmpty else { return nil }
+
+    return AttachmentTray(
+      items: attachments.map { $0.thumb(uploading: uploading.contains($0.id)) }, remove: remove)
   }
 
   func discard() {

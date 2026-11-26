@@ -25,6 +25,10 @@ import Testing
   #expect(Contract.shared.eventStream.staleMs > 0)
   #expect(Contract.shared.eventStream.backoffFirstMs > 0)
   #expect(Contract.shared.eventStream.backoffMaxMs >= Contract.shared.eventStream.backoffFirstMs)
+  #expect(Contract.shared.terminal.chatHarnesses.contains("claude"))
+  #expect(Contract.shared.terminal.chatEvents.snapshot == "chat_snapshot")
+  #expect(Contract.shared.terminal.chatEvents.delta == "chat_delta")
+  #expect(Contract.shared.terminal.chatEvents.status == "chat_status")
 }
 
 @Test func everyStreamEventTheAppReadsIsOneTheServerSends() {

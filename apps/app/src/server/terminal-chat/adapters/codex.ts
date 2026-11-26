@@ -1,0 +1,256 @@
+import { readdir } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+
+import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
+
+import {
+  extractTextBlocks,
+  normalizeCwd,
+  normalizeToolName,
+  parseJsonLines,
+  readHeadLines,
+  sanitizeSessionId,
+  toolCallMessage,
+  toolResultMessage,
+  trimTitle,
+} from '../normalize';
+import { assertSafeTranscriptFile } from '../safe-fs';
+import { createParseState, finishParsedTranscript, type TranscriptParseState } from './shared';
+import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './types';
+
+const MAX_RECENT_DAYS = 14;
+const MAX_SCAN_FILES = 40;
+const MAX_CANDIDATES = 25;
+
+const codexRoot = (home: string) => join(home, '.codex', 'sessions');
+
+const sortedSubdirs = async (dir: string, max: number) =>
+  (await readdir(dir, { withFileTypes: true }).catch(() => []))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .toSorted()
+    .reverse()
+    .slice(0, max);
+
+const collectRolloutFiles = async (root: string): Promise<string[]> => {
+  const files: string[] = [];
+  const years = await sortedSubdirs(root, 3);
+  let daysChecked = 0;
+
+  for (const year of years) {
+    const months = await sortedSubdirs(join(root, year), 12);
+
+    for (const month of months) {
+      const days = await sortedSubdirs(join(root, year, month), MAX_RECENT_DAYS);
+
+      for (const day of days) {
+        if (daysChecked >= MAX_RECENT_DAYS || files.length >= MAX_SCAN_FILES) return files;
+
+        daysChecked += 1;
+
+        const dayDir = join(root, year, month, day);
+        const entries = await readdir(dayDir, { withFileTypes: true }).catch(() => []);
+
+        for (const entry of entries) {
+          if (entry.isFile() && entry.name.startsWith('rollout-') && entry.name.endsWith('.jsonl'))
+            files.push(join(dayDir, entry.name));
+        }
+      }
+    }
+  }
+
+  return files.slice(0, MAX_SCAN_FILES);
+};
+
+const CODEX_TEXT_TYPES = new Set(['text', 'input_text', 'output_text']);
+
+const codexCandidateMeta = async (filePath: string) => {
+  const head = await readHeadLines(filePath);
+  let id: string | undefined;
+  let cwd: string | undefined;
+  let title: string | undefined;
+
+  for (const entry of head) {
+    const payload = record(entry.payload);
+
+    if (entry.type === 'session_meta') {
+      if (typeof payload.id === 'string') id = sanitizeSessionId(payload.id);
+
+      if (typeof payload.cwd === 'string' && payload.cwd) cwd = normalizeCwd(payload.cwd);
+    }
+
+    if (!title && entry.type === 'event_msg' && payload.type === 'user_message')
+      title = trimTitle(text(payload.message) || text(payload.text));
+
+    if (
+      !title &&
+      entry.type === 'response_item' &&
+      payload.type === 'message' &&
+      payload.role === 'user'
+    )
+      title = trimTitle(extractTextBlocks(payload.content, CODEX_TEXT_TYPES));
+  }
+
+  return { id, cwd, title };
+};
+
+const discoverCodex = async (
+  cwd: string | undefined,
+  home: string,
+): Promise<TranscriptCandidate[]> => {
+  const root = codexRoot(home);
+  const expectedCwd = cwd ? normalizeCwd(cwd) : undefined;
+  const files = await collectRolloutFiles(root);
+  const candidates: TranscriptCandidate[] = [];
+
+  for (const filePath of files) {
+    const safe = await assertSafeTranscriptFile(root, filePath).catch(() => undefined);
+
+    if (!safe) continue;
+
+    const meta = await codexCandidateMeta(safe.path).catch(() => ({
+      id: undefined,
+      cwd: undefined,
+      title: undefined,
+    }));
+
+    if (expectedCwd && meta.cwd !== expectedCwd) continue;
+
+    const id = meta.id ?? sanitizeSessionId(basename(filePath, '.jsonl'));
+
+    if (!id) continue;
+
+    candidates.push({
+      id,
+      filePath: safe.path,
+      cwd: meta.cwd,
+      title: meta.title,
+      updatedAt: safe.mtimeMs,
+    });
+  }
+
+  return candidates.toSorted((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_CANDIDATES);
+};
+
+const pushUniqueMessage = (
+  state: TranscriptParseState,
+  id: string,
+  role: 'user' | 'assistant',
+  value: string,
+) => {
+  const trimmed = value.trim();
+
+  if (!trimmed) return;
+
+  const previous = state.messages.at(-1);
+
+  if (previous?.role === role && previous.text === trimmed) return;
+
+  if (role === 'user') state.thinking = undefined;
+
+  state.messages.push({ id, role, text: trimmed });
+};
+
+const extractReasoningText = (payload: Raw): string => {
+  const summary = Array.isArray(payload.summary)
+    ? payload.summary
+        .map((item) => (isRecord(item) ? text(item.text) : ''))
+        .filter(Boolean)
+        .join('\n')
+    : '';
+
+  if (summary.trim()) return summary.trim();
+
+  return extractTextBlocks(payload.content, new Set(['text', 'reasoning_text', 'summary_text']));
+};
+
+const handleResponseItem = (payload: Raw, id: string, state: TranscriptParseState) => {
+  const kind = text(payload.type);
+
+  if (kind === 'message') {
+    const role = text(payload.role);
+    const body = extractTextBlocks(payload.content, CODEX_TEXT_TYPES);
+
+    if (role === 'user' || role === 'assistant') pushUniqueMessage(state, id, role, body);
+
+    return;
+  }
+
+  if (kind === 'reasoning') {
+    const thought = extractReasoningText(payload);
+
+    if (thought) state.thinking = thought;
+
+    return;
+  }
+
+  if (kind === 'function_call' || kind === 'custom_tool_call') {
+    const callId = text(payload.call_id) || id;
+    const name = normalizeToolName(text(payload.name) || 'tool');
+    const args = payload.arguments ?? payload.input ?? {};
+
+    state.openTools.set(callId, { name, args });
+    state.messages.push(toolCallMessage(id, callId, name, args));
+
+    return;
+  }
+
+  if (kind === 'function_call_output' || kind === 'custom_tool_call_output') {
+    const callId = text(payload.call_id) || id;
+    const open = state.openTools.get(callId);
+
+    state.openTools.delete(callId);
+
+    const output =
+      typeof payload.output === 'string'
+        ? payload.output
+        : extractTextBlocks(payload.output, CODEX_TEXT_TYPES) ||
+          JSON.stringify(payload.output ?? '');
+
+    state.messages.push(toolResultMessage(id, callId, open?.name ?? 'tool', output));
+  }
+};
+
+const handleEventMsg = (payload: Raw, id: string, state: TranscriptParseState) => {
+  const kind = text(payload.type);
+
+  if (kind === 'user_message')
+    pushUniqueMessage(state, id, 'user', text(payload.message) || text(payload.text));
+  else if (kind === 'agent_message')
+    pushUniqueMessage(state, id, 'assistant', text(payload.message) || text(payload.text));
+  else if (kind === 'agent_reasoning') {
+    const thought = text(payload.text).trim();
+
+    if (thought) state.thinking = thought;
+  }
+};
+
+export const parseCodexTranscript = (raw: string, limit: number): ParsedTranscript => {
+  const state = createParseState();
+  const entries = parseJsonLines(raw);
+
+  entries.forEach((entry, index) => {
+    const id = `codex-${index}`;
+    const payload = record(entry.payload);
+
+    if (entry.type === 'session_meta' || entry.type === 'turn_context') {
+      const model = text(payload.model);
+
+      if (model) state.model = model;
+
+      return;
+    }
+
+    if (entry.type === 'response_item') handleResponseItem(payload, id, state);
+    else if (entry.type === 'event_msg') handleEventMsg(payload, id, state);
+  });
+
+  return finishParsedTranscript(state, limit);
+};
+
+export const codexAdapter: TranscriptAdapter = {
+  harness: 'codex',
+  rootDir: codexRoot,
+  discover: discoverCodex,
+  parse: parseCodexTranscript,
+};

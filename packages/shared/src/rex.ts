@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { AgentIdSchema, AgentPlaceSchema } from './terminals';
+import { AgentIdSchema, AgentPlaceSchema, ChatHarnessSchema } from './terminals';
 
 const rexId = (kind: string) =>
   z.string().check(z.regex(new RegExp(`^${kind}:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)));
@@ -21,6 +21,7 @@ const RexPaneSchema = z.object({
   id: RexBlockIdSchema,
   label: z.string(),
   program: z.string(),
+  chatHarness: z.optional(z.nullable(ChatHarnessSchema)),
   status: RexStatusSchema,
   rect: z.tuple([fraction, fraction, fraction, fraction]),
   floating: z.boolean(),
