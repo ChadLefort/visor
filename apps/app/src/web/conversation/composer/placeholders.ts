@@ -15,7 +15,6 @@ const NEW_CHAT = [
   'What’s the move?',
   'Need a hand?',
   'What are we shipping?',
-  'Talk to me.',
   'Let’s hear it.',
   'What’s bugging you?',
   'Anything on deck?',
@@ -35,11 +34,9 @@ const NEW_CHAT_LATE_NIGHT = ['One last thing?', 'Late-night rabbit hole?'];
 
 const NEW_CHAT_SENTINEL = [
   'There will be cake later.',
-  'Try not to break anything.',
-  'I’ll be watching closely.',
-  'I promise to behave.',
   'For science.',
   'Direct the core...',
+  'Ready for testing...',
 ];
 
 const NEW_PROJECT_CHAT = [
@@ -78,13 +75,7 @@ const REPLY = [
   'What should change?',
 ];
 
-const REPLY_SENTINEL = [
-  'Interesting. Go on...',
-  'Noted. What’s next?',
-  'If you insist...',
-  'Bold choice. Go on...',
-  'Proceed.',
-];
+const REPLY_SENTINEL = ['Noted. What’s next?', 'Proceed.', 'Ready for the next step...'];
 
 const timeAwareNewChat = (hour: number) => {
   const { earlyMorning, afternoon, lateNight } = GREETINGS.hours;

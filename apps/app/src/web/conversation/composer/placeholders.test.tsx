@@ -25,7 +25,7 @@ const readWithRandom = (roll: number, read: () => string) => {
 
 test('rolls near 0 pick everyday placeholders while rolls at or above 0.75 pick Sentinel lines', () => {
   expect(readWithRandom(0, () => useNewChatPlaceholder())).toBe('What are you working on today?');
-  expect(readWithRandom(0.8, () => useNewChatPlaceholder())).toBe('For science.');
+  expect(readWithRandom(0.8, () => useNewChatPlaceholder())).toBe('Ready for testing...');
 
   expect(readWithRandom(0, () => useNewChatPlaceholder('Visor'))).toBe(
     'What should change in Visor?',
@@ -35,5 +35,5 @@ test('rolls near 0 pick everyday placeholders while rolls at or above 0.75 pick 
   );
 
   expect(readWithRandom(0, () => useReplyPlaceholder())).toBe('Reply to Visor...');
-  expect(readWithRandom(0.8, () => useReplyPlaceholder())).toBe('Proceed.');
+  expect(readWithRandom(0.8, () => useReplyPlaceholder())).toBe('Ready for the next step...');
 });

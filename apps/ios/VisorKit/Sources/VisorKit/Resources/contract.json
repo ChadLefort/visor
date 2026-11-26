@@ -6019,26 +6019,6 @@
     },
     "sentinel": [
       {
-        "named": "Oh. It’s you, {name}.",
-        "plain": "Oh. It’s you."
-      },
-      {
-        "named": "Back so soon, {name}?",
-        "plain": "Back so soon?"
-      },
-      {
-        "named": "You again, {name}.",
-        "plain": "You again."
-      },
-      {
-        "named": "Ah. There you are.",
-        "plain": "Ah. There you are."
-      },
-      {
-        "named": "Missed me, {name}?",
-        "plain": "Missed me?"
-      },
-      {
         "named": "Optics online, {name}.",
         "plain": "Optics online."
       },
@@ -6047,8 +6027,16 @@
         "plain": "Core online."
       },
       {
-        "named": "I was just resting.",
-        "plain": "I was just resting."
+        "named": "Systems nominal, {name}.",
+        "plain": "Systems nominal."
+      },
+      {
+        "named": "Standing by, {name}.",
+        "plain": "Standing by."
+      },
+      {
+        "named": "Back at it, {name}?",
+        "plain": "Back at it?"
       }
     ]
   },

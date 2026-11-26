@@ -137,20 +137,20 @@
     "weekday": 2,
     "name": "Chell",
     "roll": 0.75,
-    "text": "Oh. It’s you, Chell."
+    "text": "Optics online, Chell."
   },
   {
     "hour": 10,
     "weekday": 2,
     "name": null,
     "roll": 0.75,
-    "text": "Oh. It’s you."
+    "text": "Optics online."
   },
   {
     "hour": 10,
     "weekday": 2,
     "name": "Chell",
     "roll": 0.99,
-    "text": "I was just resting."
+    "text": "Back at it, Chell?"
   }
 ]
