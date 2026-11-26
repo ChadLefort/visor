@@ -18,6 +18,7 @@ data folder be copied over. `prepare` decodes, resamples and splits what was fet
 Usage: python -I download.py <root> fetch|prepare|list   (prepare skips each folder once complete)
 """
 
+import concurrent.futures
 import hashlib
 import io
 import json
@@ -26,6 +27,8 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import threading
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -55,19 +58,106 @@ TEST_VOICES = [
 HUGGING_FACE = "https://huggingface.co"
 
 
-def fetch(url: str, target: Path) -> Path:
-    """Downloads once, rate-limited and resumable; a finished file is never fetched again."""
+def fetch(url: str, target: Path, *, staging_dir: Path | None = None) -> Path:
+    """Downloads once, rate-limited, stall-protected, and resumable; finished files are skipped."""
     if target.exists():
         return target
     target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_name(target.name + ".part")
+    dest_partial = target.with_name(target.name + ".part")
+    if staging_dir is not None:
+        staging_dir.mkdir(parents=True, exist_ok=True)
+        digest = hashlib.sha256(str(target).encode()).hexdigest()[:16]
+        partial = staging_dir / f"{digest}_{target.name}.part"
+        if dest_partial.exists() and not partial.exists():
+            shutil.move(str(dest_partial), str(partial))
+    else:
+        partial = dest_partial
+
     subprocess.run(
-        ["curl", "-fsSL", "--retry", "5", "--limit-rate", os.environ.get("RATE", "8M"),
-         "-C", "-", "-o", str(partial), url],
+        [
+            "curl", "-fsSL",
+            "--connect-timeout", "30",
+            "--speed-limit", "10240",
+            "--speed-time", "60",
+            "--retry", "8",
+            "--retry-all-errors",
+            "--limit-rate", os.environ.get("RATE", "8M"),
+            "-C", "-",
+            "-o", str(partial),
+            url,
+        ],
         check=True,
     )
-    partial.rename(target)
+    if staging_dir is not None:
+        shutil.copyfile(partial, dest_partial)
+        partial.unlink(missing_ok=True)
+        dest_partial.rename(target)
+    else:
+        partial.rename(target)
     return target
+
+
+def fetch_all(root: Path, data: Path) -> None:
+    all_sources = sources(data)
+    pending = [(url, target) for url, target in all_sources if not target.exists()]
+    cached = len(all_sources) - len(pending)
+    if not pending:
+        print(f"fetch: all {len(all_sources)} files already cached", flush=True)
+        return
+
+    in_colab = bool(os.environ.get("COLAB_RELEASE_TAG"))
+    default_concurrency = "8" if in_colab else "1"
+    concurrency = max(1, int(os.environ.get("CONCURRENCY", default_concurrency)))
+    raw_staging = os.environ.get("STAGING_DIR", "").strip()
+    if not raw_staging and in_colab:
+        raw_staging = str(root / "tmp-downloads")
+    staging_dir = Path(raw_staging) if raw_staging else None
+    print(
+        f"fetch: {len(pending)} files to download ({cached} cached), "
+        f"concurrency={concurrency}, rate={os.environ.get('RATE', '8M')}",
+        flush=True,
+    )
+
+    lock = threading.Lock()
+    completed = 0
+    total = len(pending)
+
+    def label_for(target: Path) -> str:
+        try:
+            return str(target.relative_to(root))
+        except ValueError:
+            return target.name
+
+    def download_one(item: tuple[str, Path]) -> None:
+        nonlocal completed
+        url, target = item
+        label = label_for(target)
+        large = target.suffix in (".zip", ".gz", ".parquet", ".onnx")
+        if large:
+            with lock:
+                print(f"  downloading {label}...", flush=True)
+        started = time.monotonic()
+        fetch(url, target, staging_dir=staging_dir)
+        elapsed = time.monotonic() - started
+        size_mb = target.stat().st_size / (1024 * 1024)
+        with lock:
+            completed += 1
+            if large or completed == total or completed % 25 == 0:
+                print(
+                    f"  [{completed}/{total}] {label} ({size_mb:.1f} MB in {elapsed:.1f}s)",
+                    flush=True,
+                )
+
+    if concurrency == 1:
+        for item in pending:
+            download_one(item)
+    else:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
+            futures = [pool.submit(download_one, item) for item in pending]
+            for future in concurrent.futures.as_completed(futures):
+                future.result()
+
+    print(f"fetch: complete ({len(all_sources)} files ready)", flush=True)
 
 
 def dataset_file(data: Path, repo: str, path: str) -> tuple[str, Path]:
@@ -221,8 +311,7 @@ def main() -> None:
             print(f"{url}\t{target.relative_to(root)}")
         return
     if sys.argv[2] == "fetch":
-        for url, target in sources(data):
-            fetch(url, target)
+        fetch_all(root, data)
         return
     for source in voice_files(data):
         fetched(source)
