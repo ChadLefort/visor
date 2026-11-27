@@ -121,18 +121,16 @@ Once loaded online, the installed web app displays a recovery page if its backen
 
 If the home app loads but a remembered remote instance hangs, connection controls appear and offer Retry, Return home and reachable peers after 12 seconds. Installed app updates wait until all open windows close instead of forcing a reload.
 
-## Phone notifications
+## Notifications
 
-On iPhone:
+Notifications use a hub-and-spoke layout in a linked group. Every linked machine forwards its alerts up to the leading instance, and the leader delivers them to every phone and browser subscribed to it, labeled with the originating instance's name.
 
-1. Open Visor in Safari and add it to the Home Screen (iOS restricts push notifications to Home Screen web apps).
-2. Open Visor from the Home Screen and enable notifications with the bell icon.
+- **Visor iPhone app.** Turn on **iPhone notifications** in **Settings, Notifications** on your leading instance (off by default). Alert titles, previews and your device token pass through Visor's stateless Cloudflare Worker relay (`visor.chadlefort.com/push`) so Apple can deliver them without each self-hosted server needing an Apple Developer push key. The relay keeps invocation logging off and stores nothing. Self-hosted servers can disable the relay by setting `VISOR_APNS_RELAY_URL=""`.
+- **Web Push in a browser or Safari Home Screen app.** Turn on **System alerts** from the bell menu or **Settings, Notifications** on each browser you want alerts on. On iPhone without the native app, add Visor to the Home Screen from Safari first (iOS restricts Web Push to Home Screen web apps).
 
-Subscribed devices receive notifications while closed; Settings, Notifications shows the count. Visor notifies for ticket approvals/completions, chat replies, calendar reminders and due todos ([where notifications show](/docs/using/planning/#where-notifications-show)), except when suppressed:
+Subscribed devices receive notifications while Visor is closed; **Settings, Notifications** shows the device count on the leader (and which leader a follower forwards to). Visor notifies for ticket approvals/completions, chat replies, blocked Rex terminal panes (questions and tool approvals), model fallbacks, calendar reminders and due todos ([where notifications show](/docs/using/planning/#where-notifications-show)), except when suppressed:
 
 - Replies Home Assistant spoke back to you.
 - Chats linked to a Discord DM or thread while Discord is connected (including cron posts, heartbeats and autonomous turns), unless Discord failed to post the last reply.
-- Conversations currently open and visible on any device.
+- Conversations or Rex panes currently open and visible on any device.
 - This instance's phone notifications while its desktop app is in front (other instances still notify).
-
-Linked groups route notifications through the leader. Subscribe your phone on the leader to receive notifications for the whole group, labeled by instance name.

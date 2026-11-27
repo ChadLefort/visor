@@ -15,6 +15,8 @@ import Testing
   #expect(link.other(at: try #require(URL(string: "https://one.example:4142/chat/TEST-1")))?.name == "Beside")
   #expect(link.other(at: try #require(URL(string: "https://two.example:443/chat/TEST-1")))?.name == "Studio")
   #expect(link.other(at: try #require(URL(string: "https://one.example:3142/chat/TEST-1"))) == nil)
+  #expect(link.member(at: try #require(URL(string: "https://one.example:3142/rex/s1/b1")))?.name == "Here")
+  #expect(link.member(at: try #require(URL(string: "https://two.example:443/rex/s1/b1")))?.name == "Studio")
   #expect(link.other(at: try #require(URL(string: "https://one.example:5142/chat/TEST-1"))) == nil)
   #expect(link.other(at: try #require(URL(string: "http://two.example:443/chat/TEST-1"))) == nil)
 }

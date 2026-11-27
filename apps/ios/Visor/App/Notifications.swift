@@ -116,11 +116,26 @@ enum Notifications {
     Task { try? await report(client) }
   }
 
+  /// Reads the actual aps-environment from the embedded provisioning profile so Release builds
+  /// signed with a Development profile (such as local devicectl installs) still report sandbox.
   static var environment: String {
+    if let profile = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+      let data = try? Data(contentsOf: profile),
+      let text = String(data: data, encoding: .isoLatin1),
+      let start = text.range(of: "<plist"),
+      let end = text.range(of: "</plist>"),
+      let plistData = String(text[start.lowerBound..<end.upperBound]).data(using: .utf8),
+      let plist = try? PropertyListSerialization.propertyList(from: plistData, format: nil) as? [String: Any],
+      let entitlements = plist["Entitlements"] as? [String: Any],
+      let aps = entitlements["aps-environment"] as? String
+    {
+      return aps == "development" ? "development" : "production"
+    }
+
     #if DEBUG
-      "development"
+      return "development"
     #else
-      "production"
+      return "production"
     #endif
   }
 

@@ -15,9 +15,10 @@ import { InlineBone } from './SettingsBones';
 const host = (url: string) => new URL(url).host;
 
 const devicesText = ({ devices, forward }: PushSettingsView) => {
-  if (devices) return devices === 1 ? '1 device gets them.' : `${devices} devices get them.`;
+  if (forward)
+    return `This machine forwards its notifications to ${host(forward)}, which delivers them to your devices.`;
 
-  if (forward) return `They go to ${host(forward)}, which leads.`;
+  if (devices) return devices === 1 ? '1 device gets them.' : `${devices} devices get them.`;
 
   return 'No devices yet.';
 };
@@ -27,7 +28,7 @@ const iphoneDescription = (data: PushSettingsView | undefined) => {
     return 'Disabled on this server because no push relay URL is configured.';
 
   if (data?.forward)
-    return `Managed on ${host(data.forward)}, which leads notifications. Alerts and Live Activities pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them. Nothing is logged or stored.`;
+    return `Managed on ${host(data.forward)}. Turn iPhone notifications on in Settings there so forwarded alerts reach your iPhone through Visor's stateless Cloudflare Worker relay. Nothing is logged or stored.`;
 
   return "Send alerts and Live Activities to the Visor iPhone app. Notification text and your device token pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them. Nothing is logged or stored.";
 };
@@ -65,6 +66,7 @@ const IphoneNotificationsSwitch: FC<{
 }> = ({ data, loading }) => {
   const toggle = useSetApnsEnabled();
   const relayAvailable = data?.apnsRelay === true;
+  const forwarded = Boolean(data?.forward);
 
   return (
     <Switch
@@ -73,7 +75,7 @@ const IphoneNotificationsSwitch: FC<{
       data-setting-id="push.apns"
       isSelected={data?.apns === true}
       onChange={(enabled) => toggle.mutate(enabled)}
-      isDisabled={loading || toggle.isPending || !relayAvailable}
+      isDisabled={loading || toggle.isPending || !relayAvailable || forwarded}
       data-setting-field
     >
       <span className="settings-switch-label" data-setting-label>

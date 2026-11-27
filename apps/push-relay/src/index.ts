@@ -29,6 +29,11 @@ const HOSTS: Record<ApnsEnvironment, string> = {
   development: 'api.sandbox.push.apple.com',
 };
 
+const OTHER_ENVIRONMENT: Record<ApnsEnvironment, ApnsEnvironment> = {
+  production: 'development',
+  development: 'production',
+};
+
 const MAX_BODY_BYTES = 8 * 1024;
 const TOKEN_REUSE_MS = 50 * 60_000;
 const APNS_TIMEOUT_MS = 10_000;
@@ -218,11 +223,13 @@ export const createRelayHandler = (options: RelayOptions = {}) => {
 
       if (collapseId) headers['apns-collapse-id'] = await collapseHeader(collapseId);
 
-      try {
-        const upstream = await send(`https://${HOSTS[environment]}/3/device/${token}`, {
+      const serialized = JSON.stringify(payload);
+
+      const postToApns = async (target: ApnsEnvironment) => {
+        const upstream = await send(`https://${HOSTS[target]}/3/device/${token}`, {
           method: 'POST',
           headers,
-          body: JSON.stringify(payload),
+          body: serialized,
           signal: AbortSignal.timeout(APNS_TIMEOUT_MS),
         });
 
@@ -230,7 +237,24 @@ export const createRelayHandler = (options: RelayOptions = {}) => {
 
         if (reason === 'ExpiredProviderToken' || reason === 'InvalidProviderToken') tokens.clear();
 
-        return jsonResponse({ status: upstream.status, ...(reason ? { reason } : {}) });
+        return { status: upstream.status, reason };
+      };
+
+      try {
+        let result = await postToApns(environment);
+
+        // Release builds signed with a Development profile still receive sandbox tokens, so retry
+        // once on the other APNs environment when Apple reports BadDeviceToken.
+        if (result.status === 400 && result.reason === 'BadDeviceToken') {
+          const retried = await postToApns(OTHER_ENVIRONMENT[environment]);
+
+          if (retried.status === 200) result = retried;
+        }
+
+        return jsonResponse({
+          status: result.status,
+          ...(result.reason ? { reason: result.reason } : {}),
+        });
       } catch {
         return jsonResponse({ error: 'APNs could not be reached.' }, 502);
       }

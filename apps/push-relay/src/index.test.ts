@@ -180,3 +180,38 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
 
   expect(badToken.status).toBe(400);
 });
+
+it('retries once on the alternate APNs environment when Apple returns BadDeviceToken', async () => {
+  const { env } = await makeSigningEnv();
+  const urls: string[] = [];
+
+  const handler = createRelayHandler({
+    fetch: (async (input) => {
+      const url = String(input);
+
+      urls.push(url);
+
+      return url.includes('sandbox')
+        ? new Response('', { status: 200 })
+        : new Response(JSON.stringify({ reason: 'BadDeviceToken' }), { status: 400 });
+    }) as typeof fetch,
+  });
+
+  const token = 'ef'.repeat(32);
+  const response = await handler.fetch(
+    pushRequest({
+      token,
+      environment: 'production',
+      type: 'alert',
+      payload: { aps: { alert: { title: 'Hi', body: 'Sandbox token in Release build' } } },
+    }),
+    env,
+  );
+
+  expect(response.status).toBe(200);
+  expect(await response.json()).toEqual({ status: 200 });
+  expect(urls).toEqual([
+    `https://api.push.apple.com/3/device/${token}`,
+    `https://api.sandbox.push.apple.com/3/device/${token}`,
+  ]);
+});

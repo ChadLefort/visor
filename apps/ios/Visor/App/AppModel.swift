@@ -413,7 +413,13 @@ final class AppModel {
   func openThere(_ routes: [Route], on instance: LinkMember) {
     if ownVisor != nil, instance.url == ownURL {
       switchHome()
-      path = routes
+      show(routes)
+
+      return
+    }
+
+    if viewing?.url == instance.url {
+      show(routes)
 
       return
     }
@@ -421,7 +427,7 @@ final class AppModel {
     Task {
       await switchTo(instance)
 
-      if viewing?.url == instance.url { path = routes }
+      if viewing?.url == instance.url { show(routes) }
     }
   }
 
@@ -437,7 +443,7 @@ final class AppModel {
   func relayedMember(for link: URL) async -> LinkMember? {
     if group.link == nil { await group.load() }
 
-    return group.link?.other(at: link)
+    return group.link?.member(at: link)
   }
 
   func openRelayed(_ link: URL) async -> Bool {
@@ -446,7 +452,11 @@ final class AppModel {
     let parts = link.pathComponents.filter { $0 != "/" }
 
     if parts.count == 2, parts[0] == "chat" {
-      path.append(.linked(parts[1], instance))
+      if viewing?.url == instance.url || (viewing == nil && instance.url == group.link?.selfURL) {
+        path.append(.conversation(parts[1]))
+      } else {
+        path.append(.linked(parts[1], instance))
+      }
 
       return true
     }
