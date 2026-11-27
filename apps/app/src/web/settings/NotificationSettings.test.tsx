@@ -64,8 +64,13 @@ const renderNotifications = async (
   return { ...page, toggles };
 };
 
-it('toggles iPhone notifications and explains the Cloudflare Worker push relay', async () => {
+it('renders System alerts above iPhone notifications and toggles the Cloudflare Worker relay', async () => {
   const page = await renderNotifications({ apns: false, apnsRelay: true });
+  const switches = screen.getAllByRole('switch');
+
+  expect(switches[0]?.getAttribute('name')).toBe('push.system');
+  expect(switches[1]?.getAttribute('name')).toBe('push.apns');
+
   const toggle = screen.getByRole('switch', { name: /iPhone notifications/ }) as HTMLInputElement;
 
   expect(toggle.checked).toBe(false);

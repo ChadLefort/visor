@@ -107,10 +107,11 @@ const SECTION_LIST = [
     group: 'General',
     title: 'Notifications',
     settings: [
+      { id: 'push.system', label: 'System alerts' },
+      { id: 'push.apns', label: 'iPhone notifications' },
       { id: 'eventReminder', label: 'Default event reminder' },
       { id: 'eventNotifications', label: 'Event reminders' },
       { id: 'todoNotifications', label: 'Todo reminders' },
-      { id: 'push.apns', label: 'iPhone notifications' },
     ],
     terms: ['push', 'bell', 'alerts', 'apns', 'iphone', 'apple', 'relay', 'cloudflare'],
     ownForms: true,

@@ -4,6 +4,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, use } from 'react';
 import { Form, Switch } from 'react-aria-components';
 
+import { useNotificationPreference } from '@/web/notifications/useNotifications';
+
 import type { SettingsGroupProps } from './draft';
 import { SettingsDraftContext } from './draft-context';
 import { usePush, useSetApnsEnabled } from './push-hooks';
@@ -28,6 +30,33 @@ const iphoneDescription = (data: PushSettingsView | undefined) => {
     return `Managed on ${host(data.forward)}, which leads notifications. Alerts and Live Activities pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them. Nothing is logged or stored.`;
 
   return "Send alerts and Live Activities to the Visor iPhone app. Notification text and your device token pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them. Nothing is logged or stored.";
+};
+
+const SystemAlertsSwitch: FC = () => {
+  const { enabled, pending, error, toggle } = useNotificationPreference();
+
+  return (
+    <>
+      <Switch
+        className="switch"
+        name="push.system"
+        data-setting-id="push.system"
+        isSelected={enabled}
+        onChange={() => {
+          void toggle();
+        }}
+        isDisabled={pending}
+        data-setting-field
+      >
+        <span className="settings-switch-label" data-setting-label>
+          <strong>System alerts</strong>
+          <span>Show alerts on this device while Visor is in the background.</span>
+        </span>
+        <span className="switch-track" aria-hidden="true" />
+      </Switch>
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+    </>
+  );
 };
 
 const IphoneNotificationsSwitch: FC<{
@@ -56,8 +85,8 @@ const IphoneNotificationsSwitch: FC<{
   );
 };
 
-// The devices, iPhone relay toggle, and reminder switches save as they go; the default reminder is
-// part of the draft.
+// The system alerts, iPhone relay toggle, and reminder switches save as they go; the default
+// reminder is part of the draft.
 export const NotificationSettings: FC<SettingsGroupProps> = (group) => {
   const push = usePush();
   const draft = use(SettingsDraftContext);
@@ -67,11 +96,12 @@ export const NotificationSettings: FC<SettingsGroupProps> = (group) => {
       <fieldset className="settings-section">
         <legend>Notifications</legend>
         <p className="settings-section-description">
-          Turn them on from the bell on each device. {push.data && devicesText(push.data)}
+          Choose how this device and your iPhone notify you. {push.data && devicesText(push.data)}
           {push.isPending && <InlineBone chars={20} />}
         </p>
         {push.error && <ErrorNotice>{errorText(push.error)}</ErrorNotice>}
         {push.data?.error && <ErrorNotice>{push.data.error}</ErrorNotice>}
+        <SystemAlertsSwitch />
         <IphoneNotificationsSwitch data={push.data} loading={push.isPending} />
         <ReminderSettings {...group} />
       </fieldset>
