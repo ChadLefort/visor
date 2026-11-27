@@ -1,56 +1,67 @@
-# Hey Visor wake word
+# Visor wake words
 
-On-device [microWakeWord](https://github.com/kahrendt/microWakeWord) model for "Hey Visor" running on the Home Assistant Voice Preview Edition (ESP32-S3), plus its training recipe.
+On-device [microWakeWord](https://github.com/kahrendt/microWakeWord) models for "Hey Visor" and "OK Visor" running on the Home Assistant Voice Preview Edition (ESP32-S3), plus their training recipe.
 
-- `hey_visor.tflite` and `hey_visor.json` are the quantized streaming model and ESPHome manifest.
+- `hey_visor.tflite` + `hey_visor.json` and `ok_visor.tflite` + `ok_visor.json` are the quantized streaming models and ESPHome manifests.
 - `targets.py` defines the three wake word targets (`hey_visor`, `ok_visor`, and bare `visor`), each with tailored positive phrasings, hard negatives, and held-out near-miss benchmarks.
 - `train_hey_visor_colab.ipynb` and `training_parameters_colab.yaml` run the upgraded GPU recipe on Google Colab for one or all three targets.
 - `setup.sh`, `download.py`, `generate.py`, `features.py`, `training_parameters.yaml`, `train.sh`, and `evaluate.py` run the training pipeline in order; `arena.py` measures tensor arena size.
 - `requirements-*.in` resolve to the pinned `requirements-*.txt` files.
 
-## How well it works
+## How well they work
 
-`hey_visor.tflite` is 62,304 bytes (SHA-256 `2f4aeb6a...542f`), comparable to stock models (52 to 81 KB). TFLite Micro measures a 25,607-byte tensor arena and the manifest requests 32,000 bytes (stock `hey_jarvis` uses 20,333 / 22,860; `okay_nabu` uses 27,877 / 37,000). `minimum_esphome_version` is `2024.7.0`, validated with ESPHome `2026.10.2`.
+Both `hey_visor.tflite` (SHA-256 `9d0bc298...7d17`) and `ok_visor.tflite` (SHA-256 `49bb2921...576a`) are 62,304 bytes, comparable to stock models (52 to 81 KB). TFLite Micro measures a 25,607-byte tensor arena for each and the manifests request 33,000 bytes (stock `hey_jarvis` uses 20,333 / 22,860; `okay_nabu` uses 27,877 / 37,000). `minimum_esphome_version` is `2024.7.0`, validated with ESPHome `2026.11.0`.
 
-All metrics below come from unseen evaluation audio streamed through the C feature frontend (30 ms steps, 5-frame probability average). **Moderately** is the manifest default.
+All metrics below come from unseen evaluation audio streamed through the C feature frontend (30 ms steps, 5-frame probability average), trained with the Colab GPU recipe. **Moderately** is the manifest default.
 
-| Sensitivity    | Cutoff (of 255) | False accepts per hour, LibriSpeech | False accepts per hour, DiPCo | Recall, unseen Piper voices: quiet / noisy | Recall, macOS voices: quiet / noisy |
-| -------------- | --------------- | ----------------------------------- | ----------------------------- | ------------------------------------------ | ----------------------------------- |
-| Slightly       | 0.93 (237)      | 0.09                                | 0                             | 69% / 50%                                  | 61% / 49%                           |
-| **Moderately** | **0.85 (217)**  | **0.38**                            | **0**                         | **78% / 60%**                              | **67% / 55%**                       |
-| Very           | 0.75 (191)      | 0.89                                | 0.56                          | 85% / 71%                                  | 70% / 59%                           |
+### Hey Visor (`hey_visor`)
 
-- **False accepts.** LibriSpeech dev/test (21.3 h) and DiPCo (5.3 h, microWakeWord's benchmark). On LibriSpeech, stock `hey_jarvis` hits 0.05/h (cutoff 0.97) and `okay_nabu` hits 0.14/h (0.85).
-- **Recall.** 264 unseen Piper clips (55 speakers, 24 voices) and 100 macOS `say` clips (50 voices, including novelty voices). Noisy mixes add held-out reverb, music, and noise at -5 to 10 dB SNR.
-- **Pauses and near misses.** Pausing after "hey" ("Hey, Visor") drops Moderately Piper recall to 58% quiet / 39% noisy. Across ~120 clips each at Moderately, 15 phrases ("hey visa", "visit her", "hey jarvis", "visors", "a sun visor", "the supervisor", "hey Lisa", "hey wizard", etc.) never trigger; "Hey Ivan" triggers 9%, "advisor" 3%, and "hey diver" 2.5%.
-- **Held-out training voices.** Against DiPCo, recall hits 80% with zero false accepts from cutoff 0.79 up.
+| Sensitivity    | Cutoff (of 255) | False accepts per hour, LibriSpeech | Recall, unseen Piper: quiet / noisy | Recall, pause cadence: quiet / noisy |
+| -------------- | --------------- | ----------------------------------- | ----------------------------------- | ------------------------------------ |
+| Slightly       | 0.99 (252)      | 0.09                                | 55.4% / 41.1%                       | 54.5% / 39.1%                        |
+| **Moderately** | **0.97 (247)**  | **0.28**                            | **67.0% / 50.0%**                   | **65.5% / 50.9%**                    |
+| Very           | 0.94 (240)      | 0.80                                | 75.0% / 63.4%                       | 75.5% / 65.5%                        |
 
-At stock false-accept rates (Slightly), unseen recall is roughly two-thirds quiet and half noisy, behind Nabu Casa's stock models. Start at Moderately on hardware and tune from there. Adding multi-speaker Piper voices and SpecAugment raised recall at 0.09 FA/h from 59% / 35% to 69% / 50%.
+### OK Visor (`ok_visor`)
+
+| Sensitivity    | Cutoff (of 255) | False accepts per hour, LibriSpeech | Recall, unseen Piper: quiet / noisy | Recall, pause cadence: quiet / noisy |
+| -------------- | --------------- | ----------------------------------- | ----------------------------------- | ------------------------------------ |
+| Slightly       | 0.99 (252)      | 0.05                                | 51.1% / 37.4%                       | 48.2% / 24.1%                        |
+| **Moderately** | **0.95 (242)**  | **0.28**                            | **74.8% / 58.3%**                   | **66.3% / 50.6%**                    |
+| Very           | 0.88 (224)      | 0.89                                | 82.7% / 69.8%                       | 79.5% / 68.7%                        |
+
+- **False accepts.** LibriSpeech dev/test (21.3 h). On LibriSpeech, stock `hey_jarvis` hits 0.05/h (cutoff 0.97) and `okay_nabu` hits 0.14/h (0.85).
+- **Recall.** 222 unseen Piper clips (37 speakers across 23 held-out voices, split between regular and pause phrasings). Noisy mixes add held-out reverb, music, and noise at -5 to 10 dB SNR.
+- **Near misses.** Across 24 held-out near-miss phrases (9 clips each) at Moderately, `hey_visor` hits 0% on 23 phrases and triggers 22.2% on "hey Ivan"; `ok_visor` hits 0% on 22 phrases and triggers 22.2% on "okay wider" and 11.1% on "okay Ivan".
+
+Start at Moderately on hardware and tune from there. Bare `visor` is kept in `targets.py` for experimentation but is not committed (even at cutoff 0.99 it reaches 41.8% / 25.3% recall with 44.4% false triggers on "miser" and "visors").
 
 ## Install on the Voice PE
 
-ESPHome compiles the model into the Voice PE firmware to run directly on the ESP32-S3 alongside stock wake words without Home Assistant's openWakeWord service.
+ESPHome compiles the models into the Voice PE firmware to run directly on the ESP32-S3 alongside stock wake words without Home Assistant's openWakeWord service.
 
-1. Place `hey_visor.json` and `hey_visor.tflite` together in a folder readable by Device Builder, such as `/config/esphome/wakeword/`. The manifest references the `.tflite` by filename alone.
-2. Add the model under `micro_wake_word` in your device YAML (paths resolve relative to the YAML folder):
+1. Place `hey_visor.json` + `hey_visor.tflite` (and/or `ok_visor.json` + `ok_visor.tflite`) together in a folder readable by Device Builder, such as `/config/esphome/wakeword/`. Each manifest references its `.tflite` by filename alone.
+2. Add the model(s) under `micro_wake_word` in your device YAML (paths resolve relative to the YAML folder):
 
    ```yaml
    micro_wake_word:
      models:
        - model: wakeword/hey_visor.json
          id: hey_visor
+       - model: wakeword/ok_visor.json
+         id: ok_visor
    ```
 
-   Once this repository is public, `github://ChadLefort/visor/apps/home-assistant/wakeword/hey_visor.json@<commit>` works without copying files.
+   Once this repository is public, `github://ChadLefort/visor/apps/home-assistant/wakeword/hey_visor.json@<commit>` (and `ok_visor.json`) works without copying files.
 
 3. Install the firmware wirelessly from Device Builder.
-4. Select **Hey Visor** on the Voice PE device page in Home Assistant.
+4. Select **Hey Visor** and/or **OK Visor** on the Voice PE device page in Home Assistant.
 
-The manifest `probability_cutoff` sets the default sensitivity. Wire the firmware's **Wake word sensitivity** select using `id(hey_visor).set_probability_cutoff(<0 to 255>)` (rounded cutoff * 255).
+The manifest `probability_cutoff` sets the default sensitivity. Wire the firmware's **Wake word sensitivity** select using `id(hey_visor).set_probability_cutoff(<0 to 255>)` and `id(ok_visor).set_probability_cutoff(<0 to 255>)` (rounded cutoff * 255).
 
 ## Licenses
 
-**`hey_visor.tflite` and `hey_visor.json` are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for non-commercial use only** due to upstream training data terms. The training scripts in this folder use the repository's MIT license.
+**The committed `.tflite` and `.json` model files (`hey_visor.*` and `ok_visor.*`) are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) for non-commercial use only** due to upstream training data terms. The training scripts in this folder use the repository's MIT license.
 
 | Piece                                                                                                                   | Used for                               | License                                                                                                                                                       |
 | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

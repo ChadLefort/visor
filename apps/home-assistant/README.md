@@ -4,7 +4,7 @@ Components installed into Home Assistant rather than run inside Visor. Visor's s
 
 - `custom_components/visor` is the Home Assistant conversation agent integration that sends voice requests to Visor and speaks replies.
 - `esphome/` contains ESPHome firmware for the Home Assistant Voice Preview Edition. See [its README](esphome/README.md).
-- `wakeword/` contains the on-device "Hey Visor" wake word model and its training recipe. See [its README](wakeword/README.md).
+- `wakeword/` contains the on-device "Hey Visor" and "OK Visor" wake word models and their training recipe. See [its README](wakeword/README.md).
 
 ## The integration
 
