@@ -6,24 +6,28 @@
 /*
  * On a phone, where the page scrolls, Keys pins its filter bar under the page's title and each
  * group's heading flush under the bar, from heights usePinnedKeys measures. Past a phone the bar
- * sits still above the rows' own scrolling view, and the headings pin at its top. A 6px opaque veil
- * under the toolbar's border (inside `h3`'s 8px top padding) covers any WebKit sticky-layer lag or
- * subpixel rounding without overlapping `.keybind-groups`'s box, which Vim pane navigation reads.
+ * sits still above the rows' own scrolling view, and the headings pin 1px into its top. Promoting
+ * the toolbar and starting its opaque veil at `top: 100%` (redrawing the 1px border over a 6px
+ * shield inside `h3`'s 8px top padding) closes the 1px border seam and WebKit's sticky-layer lag
+ * above `.keybind-groups`'s composited scroller without shifting `.keybind-groups`'s box, which
+ * Vim pane navigation reads.
  */
 .settings-keyboard .settings-panel-toolbar {
   position: sticky;
   top: var(--keys-pinned-above, 0px);
   z-index: 2;
   background: var(--panel-dark-solid);
+  transform: translateZ(0);
 }
 
 .settings-keyboard .settings-panel-toolbar:has(+ .keybind-groups .keybind-group)::after {
   content: '';
   position: absolute;
-  top: calc(100% + 1px);
+  top: 100%;
   right: 0;
   left: 0;
-  height: 6px;
+  height: 7px;
+  border-top: 1px solid var(--border-subtle);
   background: var(--panel-dark-solid);
   pointer-events: none;
 }
@@ -240,7 +244,7 @@
   }
 
   .settings-keyboard .keybind-group h3 {
-    top: 0;
+    top: -1px;
   }
 
   .keybind-groups {

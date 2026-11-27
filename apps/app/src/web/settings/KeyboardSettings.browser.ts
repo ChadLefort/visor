@@ -73,7 +73,13 @@ const expectFlush = async (page: Page) => {
       [barBox.x + barBox.width / 2, barBottom + 1],
     ),
   ).toBe('H3');
-  expect(await bar.evaluate((element) => getComputedStyle(element, '::after').height)).toBe('6px');
+  expect(
+    await bar.evaluate((element) => {
+      const veil = getComputedStyle(element, '::after');
+
+      return { height: veil.height, borderTopWidth: veil.borderTopWidth };
+    }),
+  ).toEqual({ height: '7px', borderTopWidth: '1px' });
 
   return { heading, bar: barBox, headingBox };
 };
