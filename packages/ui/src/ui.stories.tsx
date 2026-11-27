@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { TicketStatus } from '@visor/shared/types';
 
 import { Button } from './controls';
-import { Empty, Loading, Status, StatusIcon } from './ui';
+import { Empty, Loading, StatusIcon } from './ui';
 
 const STATUSES: TicketStatus[] = [
   'running',
@@ -19,30 +19,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-export const StatusBadges: Story = {
-  render: () => (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-      {STATUSES.map((status) => (
-        <span
-          key={status}
-          style={{
-            position: 'relative',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 'var(--space-1)',
-            padding: '2px var(--space-2)',
-            borderRadius: 'var(--radius-pill)',
-            isolation: 'isolate',
-            fontSize: 'var(--text-sm)',
-          }}
-        >
-          <Status status={status} />
-        </span>
-      ))}
-    </div>
-  ),
-};
 
 export const StatusIcons: Story = {
   render: () => (

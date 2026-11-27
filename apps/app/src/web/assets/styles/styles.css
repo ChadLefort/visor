@@ -371,18 +371,6 @@ button.summary-badge[data-pressed] {
   font-size: 10px;
 }
 
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 10px;
-  background: currentColor;
-  border-radius: var(--radius-sm);
-  position: relative;
-  isolation: isolate;
-  padding: 4px 7px;
-}
-
 .run-workspace {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 285px;
@@ -841,10 +829,6 @@ button.summary-badge[data-pressed] {
   font-size: var(--meta-size);
 }
 .ticket-key {
-  font-size: var(--meta-size);
-}
-.status {
-  padding: 5px 9px;
   font-size: var(--meta-size);
 }
 .run-workspace {

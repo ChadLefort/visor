@@ -9,13 +9,6 @@ import { SentinelMark } from './SentinelMark';
 import { Bone, lineWidth, range, skeleton, wave } from './Skeleton';
 import { TICKET_STATUS } from './status-presentation';
 
-export const Status = ({ status, label }: { status: TicketStatus; label?: string }) => (
-  <span className={`status status-${status}`}>
-    <span className="status-dot" />
-    {label ?? TICKET_STATUS[status].label}
-  </span>
-);
-
 type StatusIconProps = {
   status: TicketStatus;
   label?: string;

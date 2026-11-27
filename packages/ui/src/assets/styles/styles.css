@@ -86,24 +86,6 @@
   color: var(--dim);
 }
 
-.status-dot {
-  width: 5px;
-  height: 5px;
-  display: inline-block;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.status:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--sidebar);
-  opacity: 0.9;
-  z-index: -1;
-  border-radius: inherit;
-}
-
 summary::-webkit-details-marker {
   display: none;
 }
