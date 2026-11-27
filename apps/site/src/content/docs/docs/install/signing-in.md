@@ -55,6 +55,6 @@ Visor listens only on `127.0.0.1` until shared, and sharing requires a password:
 3. Click **Add a phone** and scan the QR code to trust Visor's certificate ([Add a phone](/docs/settings/instances/#add-a-phone)).
 4. Open Visor from your home screen and sign in with your password.
 
-On iPhone, turn on **iPhone notifications** in Settings on your leading instance for the native app, or add Visor to the Home Screen from Safari for Web Push ([notifications](/docs/settings/instances/#notifications)). Device sign-in never works over the network.
+For the native iPhone app, turn on **iPhone notifications** in Settings on your leading instance. For Safari Web Push instead, add Visor to the Home Screen first. See [notifications](/docs/settings/instances/#notifications) for how linked machines route alerts. Device sign-in never works over the network.
 
 To reach Visor away from home, keep it behind a private VPN such as **WireGuard** or **Tailscale** rather than exposing it directly or through a public reverse proxy (see [Use your own address](/docs/settings/instances/#use-your-own-address)).

@@ -123,14 +123,16 @@ If the home app loads but a remembered remote instance hangs, connection control
 
 ## Notifications
 
-Notifications use a hub-and-spoke layout in a linked group. Every linked machine forwards its alerts up to the leading instance, and the leader delivers them to every phone and browser subscribed to it, labeled with the originating instance's name.
+In a linked group, every machine forwards its alerts to the leading instance, and the leader delivers them to your subscribed phones and browsers. You only subscribe to the leader, not each machine one by one. Every alert carries the name of the machine it came from.
 
-- **Visor iPhone app.** Turn on **iPhone notifications** in **Settings, Notifications** on your leading instance (off by default). Alert titles, previews and your device token pass through Visor's stateless Cloudflare Worker relay (`visor.chadlefort.com/push`) so Apple can deliver them without each self-hosted server needing an Apple Developer push key. The relay keeps invocation logging off and stores nothing. Self-hosted servers can disable the relay by setting `VISOR_APNS_RELAY_URL=""`.
-- **Web Push in a browser or Safari Home Screen app.** Turn on **System alerts** from the bell menu or **Settings, Notifications** on each browser you want alerts on. On iPhone without the native app, add Visor to the Home Screen from Safari first (iOS restricts Web Push to Home Screen web apps).
+- **Visor iPhone app.** Turn on **iPhone notifications** in Settings, Notifications on the leader. It starts off. On a follower, that page shows which leader handles delivery and disables the switch so you configure it in one place. Because self-hosted servers do not have an Apple Developer push key, alert titles, previews and your device token go through Visor's Cloudflare Worker relay at `visor.chadlefort.com/push`, which signs the request and hands it to Apple. The relay keeps invocation logging off and stores nothing. Set `VISOR_APNS_RELAY_URL=""` on a server to disable it.
+- **Web Push in a browser or Safari Home Screen app.** Turn on **System alerts** from the bell menu or Settings, Notifications on each browser where you want alerts. On iPhone without the native app, add Visor to the Home Screen from Safari first, because iOS only allows Web Push in Home Screen web apps.
 
-Subscribed devices receive notifications while Visor is closed; **Settings, Notifications** shows the device count on the leader (and which leader a follower forwards to). Visor notifies for ticket approvals/completions, chat replies, blocked Rex terminal panes (questions and tool approvals), model fallbacks, calendar reminders and due todos ([where notifications show](/docs/using/planning/#where-notifications-show)), except when suppressed:
+Subscribed devices get alerts even when Visor is closed. Settings, Notifications shows how many devices are subscribed on the leader, or which leader a follower forwards to.
 
-- Replies Home Assistant spoke back to you.
-- Chats linked to a Discord DM or thread while Discord is connected (including cron posts, heartbeats and autonomous turns), unless Discord failed to post the last reply.
-- Conversations or Rex panes currently open and visible on any device.
-- This instance's phone notifications while its desktop app is in front (other instances still notify).
+Visor alerts you for ticket approvals and completions, chat replies, blocked Rex terminal panes asking a question or waiting for tool approval, model fallbacks, calendar reminders and due todos. See [where notifications show](/docs/using/planning/#where-notifications-show) for desktop and reminder details. Visor skips an alert when:
+
+- Home Assistant already spoke the reply back to you.
+- The chat is linked to a Discord DM or thread while Discord is connected, including cron posts, heartbeats and autonomous turns, unless Discord failed to post the last reply.
+- The conversation or Rex pane is already open and visible on any device.
+- This machine's desktop app is in front. Phone alerts for this machine stay quiet while alerts from other linked machines still come through.
