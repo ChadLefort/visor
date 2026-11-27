@@ -5,8 +5,8 @@ import { useMinute } from '../time/clock';
 import { conditionLabel, degrees, weatherSummary } from '../today/weather';
 import { Icon } from '../ui/Icon';
 import { dayText, hourText, nextHours, readings, timeWithPeriod, weekBars, wet } from './forecast';
+import { Condition, NoWeather } from './NowPanel';
 import { useForecast } from './useForecast';
-import { Condition, NoWeather } from './WeatherCards';
 
 import './weather.css';
 

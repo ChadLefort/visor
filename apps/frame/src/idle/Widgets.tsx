@@ -22,8 +22,8 @@ import type { IconName } from '../ui/Icon';
 import { Sentinel } from '../ui/Sentinel';
 import { Stale } from '../ui/Stale';
 import { WeatherIcon } from '../ui/WeatherIcon';
+import { NowPanel } from '../weather/NowPanel';
 import { useForecast } from '../weather/useForecast';
-import { NowPanel } from '../weather/WeatherCards';
 import { usePanelLook } from './panel';
 
 import './widgets.css';
