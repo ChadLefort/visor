@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro build --force",
-    "deploy": "bun run build && WRANGLER_SEND_METRICS=false bunx wrangler@4.159.0 deploy",
+    "deploy": "bun run build && WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 deploy",
     "dev": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro dev --force",
     "typecheck": "ASTRO_TELEMETRY_DISABLED=1 bun --bun astro sync && tsc --noEmit --runExternalCode -p tsconfig.json",
     "screenshots": "bun screenshots/capture.ts",
@@ -14,7 +14,7 @@
     "lint": "cd ../.. && bun run lint",
     "format:spacing": "cd ../.. && bun run format:spacing",
     "format": "cd ../.. && bun run format",
-    "preview": "bun run build && WRANGLER_SEND_METRICS=false bunx wrangler@4.159.0 dev"
+    "preview": "bun run build && WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 dev"
   },
   "dependencies": {
     "@astrojs/react": "7.1.9",

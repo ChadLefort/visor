@@ -225,6 +225,17 @@
         "@types/bun": "1.4.4",
       },
     },
+    "apps/push-relay": {
+      "name": "@visor/push-relay",
+      "version": "0.1.0",
+      "dependencies": {
+        "@visor/shared": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+        "typescript": "7.1.0-beta",
+      },
+    },
     "apps/site": {
       "name": "@visor/site",
       "version": "0.1.0",
@@ -1662,6 +1673,8 @@
     "@visor/frame": ["@visor/frame@workspace:apps/frame"],
 
     "@visor/home-assistant": ["@visor/home-assistant@workspace:apps/home-assistant"],
+
+    "@visor/push-relay": ["@visor/push-relay@workspace:apps/push-relay"],
 
     "@visor/shared": ["@visor/shared@workspace:packages/shared"],
 

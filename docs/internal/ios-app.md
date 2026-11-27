@@ -94,7 +94,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 ## Notifications and the Live Activity
 
-- **APNs over HTTP/2.** `apps/app/src/server/push/apns.ts` uses `node:http2` because Bun `fetch` fails with `Malformed_HTTP_Response`. Owner configures `.p8` key, Key ID, Team ID, and Bundle ID (`topic`) in Settings > Notifications (`GET /api/push` exposes only `apns: true`). Tokens returning 410 or `BadDeviceToken` are removed.
+- **APNs via stateless Cloudflare Worker relay.** `apps/app/src/server/push/apns.ts` forwards opted-in alerts and Live Activities to `apps/push-relay` (`visor.chadlefort.com/push`), which signs them with the publisher's APNs `.p8` key stored in Cloudflare Worker Secrets and delivers them to Apple with invocation logging disabled. Owners opt in under Settings > Notifications (`POST /api/push/apns/enabled`). Tokens returning 410 or `BadDeviceToken` are removed.
 - **Single Live Activity.** Shows up to 3 runs plus overflow counts (`activities.ts` and `RunsActivity.of` share selection/ordering) and tracks only the phone's own Visor even while viewing a linked instance.
 - **Chat visibility.** Shows active turns and unread replies (`reply` never leads), dropping once read. Excludes heartbeat, memory, split, archived, and snoozed chats.
 - **Push budget.** Sends updates only on content changes (start and end of a turn). Waiting runs send silent updates because their notification already alerts. Push-to-start launches an activity when none is active unless the owner is at the desktop, viewing the conversation, or on Discord; the app closes duplicates from races.

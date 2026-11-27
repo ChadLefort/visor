@@ -189,7 +189,9 @@ const SECTIONS: {
 }[] = [
   {
     section: 'notifications',
-    answers: { '/api/push': { publicKey: 'fixture-key', devices: 2, apns: false } },
+    answers: {
+      '/api/push': { publicKey: 'fixture-key', devices: 2, apns: false, apnsRelay: true },
+    },
     loaded: '2 devices get them.',
   },
   {

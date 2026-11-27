@@ -2,12 +2,11 @@ import type { PushSettingsView } from '@visor/shared/push';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, use } from 'react';
-import { Form } from 'react-aria-components';
+import { Form, Switch } from 'react-aria-components';
 
-import { ApnsKeySettings } from './ApnsKeySettings';
 import type { SettingsGroupProps } from './draft';
 import { SettingsDraftContext } from './draft-context';
-import { usePush } from './push-hooks';
+import { usePush, useSetApnsEnabled } from './push-hooks';
 import { ReminderSettings } from './ReminderSettings';
 import { InlineBone } from './SettingsBones';
 
@@ -21,27 +20,61 @@ const devicesText = ({ devices, forward }: PushSettingsView) => {
   return 'No devices yet.';
 };
 
-// The devices and the reminder switches save as they go; the default reminder is part of the draft.
-// The iPhone's push key is a form of its own beside it.
+const iphoneDescription = (data: PushSettingsView | undefined) => {
+  if (data && !data.apnsRelay)
+    return 'Disabled on this server because no push relay URL is configured.';
+
+  if (data?.forward)
+    return `Managed on ${host(data.forward)}, which leads notifications. Alerts and Live Activities pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them — nothing is logged or stored.`;
+
+  return "Send alerts and Live Activities to the Visor iPhone app. Notification text and your device token pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them — nothing is logged or stored.";
+};
+
+const IphoneNotificationsSwitch: FC<{
+  data: PushSettingsView | undefined;
+  loading: boolean;
+}> = ({ data, loading }) => {
+  const toggle = useSetApnsEnabled();
+  const relayAvailable = data?.apnsRelay === true;
+
+  return (
+    <Switch
+      className="switch"
+      name="push.apns"
+      data-setting-id="push.apns"
+      isSelected={data?.apns === true}
+      onChange={(enabled) => toggle.mutate(enabled)}
+      isDisabled={loading || toggle.isPending || !relayAvailable}
+      data-setting-field
+    >
+      <span className="settings-switch-label" data-setting-label>
+        <strong>iPhone notifications</strong>
+        <span>{iphoneDescription(data)}</span>
+      </span>
+      <span className="switch-track" aria-hidden="true" />
+    </Switch>
+  );
+};
+
+// The devices, iPhone relay toggle, and reminder switches save as they go; the default reminder is
+// part of the draft.
 export const NotificationSettings: FC<SettingsGroupProps> = (group) => {
   const push = usePush();
   const draft = use(SettingsDraftContext);
 
   return (
-    <>
-      <Form className="settings-form" onSubmit={draft?.submit}>
-        <fieldset className="settings-section">
-          <legend>Notifications</legend>
-          <p className="settings-section-description">
-            Turn them on from the bell on each device. {push.data && devicesText(push.data)}
-            {push.isPending && <InlineBone chars={20} />}
-          </p>
-          {push.error && <ErrorNotice>{errorText(push.error)}</ErrorNotice>}
-          {push.data?.error && <ErrorNotice>{push.data.error}</ErrorNotice>}
-          <ReminderSettings {...group} />
-        </fieldset>
-      </Form>
-      <ApnsKeySettings />
-    </>
+    <Form className="settings-form" onSubmit={draft?.submit}>
+      <fieldset className="settings-section">
+        <legend>Notifications</legend>
+        <p className="settings-section-description">
+          Turn them on from the bell on each device. {push.data && devicesText(push.data)}
+          {push.isPending && <InlineBone chars={20} />}
+        </p>
+        {push.error && <ErrorNotice>{errorText(push.error)}</ErrorNotice>}
+        {push.data?.error && <ErrorNotice>{push.data.error}</ErrorNotice>}
+        <IphoneNotificationsSwitch data={push.data} loading={push.isPending} />
+        <ReminderSettings {...group} />
+      </fieldset>
+    </Form>
   );
 };

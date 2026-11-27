@@ -1,12 +1,12 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import type { Dashboard } from '@visor/shared/dashboard';
+import type { ApnsRelayRequest } from '@visor/shared/push';
 import type { Ticket } from '@visor/shared/types';
 
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 
-import { fakeApns, testApnsKey } from './apns.fixture';
 import { parseSubscription } from './config';
 import { createPushService } from './service';
 import { toBase64Url } from './web-push';
@@ -663,8 +663,25 @@ const staged = (status: Ticket['status'], stage: string): Ticket => ({
   ],
 });
 
+const fakeApnsRelay = () => {
+  const requests: ApnsRelayRequest[] = [];
+  let reply: () => { status: number; reason?: string } = () => ({ status: 200 });
+
+  return {
+    requests,
+    answer: (next: () => { status: number; reason?: string }) => {
+      reply = next;
+    },
+    fetch: (async (_input, init) => {
+      requests.push(JSON.parse(String(init?.body ?? '{}')) as ApnsRelayRequest);
+
+      return Response.json(reply());
+    }) as typeof fetch,
+  };
+};
+
 const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')]) => {
-  const apns = fakeApns();
+  const apns = fakeApnsRelay();
   const row = createMemorySecretRows()('push');
   let current: Dashboard = {
     tickets,
@@ -680,20 +697,17 @@ const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')
     dashboard: async () => current,
     quietChats: async () => new Set(),
     instances: async () => [],
-    apnsTransport: apns.transport,
+    apnsRelayUrl: 'https://visor-push.example.com',
+    fetch: apns.fetch,
   });
 
   await push.start();
-
-  const { publicKey: _public, ...key } = testApnsKey();
-
-  await push.saveApnsKey(key);
+  await push.setApnsEnabled(true);
 
   return {
     push,
     apns,
     row,
-    key,
     show: (next: Partial<Dashboard>) => {
       current = { ...current, ...next };
     },
@@ -704,20 +718,17 @@ it('sends each notice to iPhones with its actions and conversation, and forgets 
   const { push, apns, show } = await phones();
 
   await push.registerPhone({ token: phoneToken.toUpperCase(), environment: 'development' });
-  expect(push.settings()).toMatchObject({ devices: 1, apns: true });
+  expect(push.settings()).toMatchObject({ devices: 1, apns: true, apnsRelay: true });
 
   show({ chats: [{ ...chat('approval') }] });
   await push.fire();
 
   expect(apns.requests).toHaveLength(1);
   expect(apns.requests[0]).toMatchObject({
-    host: 'api.sandbox.push.apple.com',
-    path: `/3/device/${phoneToken}`,
-    headers: {
-      'apns-push-type': 'alert',
-      'apns-topic': 'dev.visor.app',
-      'apns-collapse-id': 'chat-1',
-    },
+    environment: 'development',
+    token: phoneToken,
+    type: 'alert',
+    collapseId: 'chat-1',
   });
   expect(apns.requests[0]?.payload).toEqual({
     aps: {
@@ -759,15 +770,55 @@ it('keeps notices about the conversation in view, or all of them while the deskt
   expect(apns.requests).toEqual([]);
 });
 
-it('keeps the APNs key as a secret, says only whether there is one, and removes it', async () => {
-  const { push, row, key } = await phones();
+it('persists the iPhone notifications opt-in toggle and sends nothing while off', async () => {
+  const apns = fakeApnsRelay();
+  const row = createMemorySecretRows()('push');
 
-  expect(JSON.stringify(push.settings())).not.toContain('PRIVATE KEY');
-  expect(push.settings().apns).toBe(true);
-  expect(await row.read()).toMatchObject({ apns: key });
+  const push = fakePush({
+    row,
+    dashboard: async () => ({
+      tickets: [],
+      chats: [],
+      jira: { enabled: false, baseline: false },
+      archivedCount: 0,
+      doneTodos: 0,
+      capabilities: { chrome: false },
+    }),
+    quietChats: async () => new Set(),
+    instances: async () => [],
+    apnsRelayUrl: 'https://visor-push.example.com',
+    fetch: apns.fetch,
+  });
 
-  expect(await push.removeApnsKey()).toMatchObject({ apns: false });
-  expect(await row.read()).not.toHaveProperty('apns');
+  await push.start();
+  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  expect(push.settings()).toMatchObject({ apns: false, apnsRelay: true });
+
+  push.announce({ title: 'Quiet', body: 'Off by default', path: '/chat/c1', tag: 'c1' });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(apns.requests).toHaveLength(0);
+
+  expect(await push.setApnsEnabled(true)).toMatchObject({ apns: true, apnsRelay: true });
+  expect(await row.read()).toMatchObject({ apnsEnabled: true });
+
+  push.announce({
+    title: 'Antigravity has a question · visor',
+    body: 'Deploy now?\n1. Yes\n2. No',
+    path: '/rex/s1/b1',
+    tag: 'rex:b1',
+    category: 'VISOR_REX_QUESTION_2',
+  });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(apns.requests).toHaveLength(1);
+  expect(apns.requests[0]).toMatchObject({
+    token: phoneToken,
+    environment: 'development',
+    type: 'alert',
+    collapseId: 'rex:b1',
+  });
+
+  expect(await push.setApnsEnabled(false)).toMatchObject({ apns: false, apnsRelay: true });
+  expect(await row.read()).toMatchObject({ apnsEnabled: false });
 });
 
 const run = (status: 'running' | 'approval' | 'completed', stage: string, stageIndex: number) => ({
@@ -797,10 +848,7 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   await push.fire();
 
   expect(apns.requests).toHaveLength(1);
-  expect(apns.requests[0]?.headers).toMatchObject({
-    'apns-push-type': 'liveactivity',
-    'apns-topic': 'dev.visor.app.push-type.liveactivity',
-  });
+  expect(apns.requests[0]).toMatchObject({ type: 'liveactivity', environment: 'development' });
   expect(apns.requests[0]?.payload).toEqual({
     aps: {
       timestamp: Date.parse('2026-11-20T12:05:00Z') / 1000,
@@ -818,11 +866,10 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   show({ tickets: [{ ...staged('approval', 'implement'), results: [] }] });
   await push.fire();
 
-  const live = () =>
-    apns.requests.filter((request) => request.headers['apns-push-type'] === 'liveactivity');
+  const live = () => apns.requests.filter((request) => request.type === 'liveactivity');
 
   // The approval's own notification goes too, with its actions.
-  expect(apns.requests.map((request) => request.headers['apns-push-type'])).toEqual([
+  expect(apns.requests.map((request) => request.type)).toEqual([
     'liveactivity',
     'alert',
     'liveactivity',
@@ -875,11 +922,9 @@ it("starts a Live Activity in its own phone's environment when another phone reg
   show({ tickets: [staged('running', 'implement')] });
   await push.fire();
 
-  const starts = apns.requests.filter(
-    (request) => request.headers['apns-push-type'] === 'liveactivity',
-  );
+  const starts = apns.requests.filter((request) => request.type === 'liveactivity');
 
-  expect(starts.map((request) => request.host)).toEqual(['api.sandbox.push.apple.com']);
+  expect(starts.map((request) => request.environment)).toEqual(['development']);
 });
 
 it('starts a Live Activity with the push-to-start token when work begins running without one', async () => {
@@ -893,13 +938,11 @@ it('starts a Live Activity with the push-to-start token when work begins running
   show({ tickets: [staged('running', 'implement')] });
   await push.fire();
 
-  const starts = apns.requests.filter(
-    (request) => request.headers['apns-push-type'] === 'liveactivity',
-  );
+  const starts = apns.requests.filter((request) => request.type === 'liveactivity');
 
   expect(starts).toHaveLength(1);
   // Its environment follows the phone's.
-  expect(starts[0]?.host).toBe('api.sandbox.push.apple.com');
+  expect(starts[0]?.environment).toBe('development');
   expect(starts[0]?.payload).toEqual({
     aps: {
       timestamp: Date.parse('2026-11-20T12:00:00Z') / 1000,
@@ -927,9 +970,7 @@ it('starts a Live Activity with the push-to-start token when work begins running
   show({ tickets: [staged('running', 'review')] });
   await push.fire();
 
-  const live = apns.requests.filter(
-    (request) => request.headers['apns-push-type'] === 'liveactivity',
-  );
+  const live = apns.requests.filter((request) => request.type === 'liveactivity');
 
   // The token's first look finds what the start sent, so only the move to Review goes.
   expect(live.map((request) => (request.payload as { aps: { event: string } }).aps.event)).toEqual([
@@ -943,9 +984,9 @@ it('starts a Live Activity with the push-to-start token when work begins running
   ).toBe(Date.parse('2026-11-20T12:00:00Z') / 1000);
 });
 
-const liveEvents = (apns: ReturnType<typeof fakeApns>) =>
+const liveEvents = (apns: ReturnType<typeof fakeApnsRelay>) =>
   apns.requests.flatMap((request) =>
-    request.headers['apns-push-type'] === 'liveactivity'
+    request.type === 'liveactivity'
       ? [(request.payload as { aps: { event: string } }).aps.event]
       : [],
   );
@@ -963,9 +1004,8 @@ it("keeps a run that waits on the owner in an activity the server started, befor
   await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
   await push.fire();
 
-  const last = apns.requests
-    .filter((request) => request.headers['apns-push-type'] === 'liveactivity')
-    .at(-1)?.payload as { aps: { event: string; 'content-state': { needs: number } } };
+  const last = apns.requests.filter((request) => request.type === 'liveactivity').at(-1)
+    ?.payload as { aps: { event: string; 'content-state': { needs: number } } };
 
   expect(last.aps.event).toBe('update');
   expect(last.aps['content-state'].needs).toBe(1);
@@ -1026,9 +1066,9 @@ it("starts no Live Activity for the heartbeat's chat, or while the owner has the
   expect(liveEvents(apns)).toEqual(['start']);
 });
 
-const liveAps = (apns: ReturnType<typeof fakeApns>) =>
+const liveAps = (apns: ReturnType<typeof fakeApnsRelay>) =>
   apns.requests.flatMap((request) =>
-    request.headers['apns-push-type'] === 'liveactivity'
+    request.type === 'liveactivity'
       ? [(request.payload as { aps: Record<string, unknown> }).aps]
       : [],
   );
@@ -1113,7 +1153,7 @@ it("keeps each phone's Live Activity for a conversation, and starts one only on 
     (request) => (request.payload as { aps?: { event?: string } }).aps?.event === 'start',
   );
 
-  expect(starts.map((request) => request.path)).toEqual([`/3/device/${'56'.repeat(40)}`]);
+  expect(starts.map((request) => request.token)).toEqual(['56'.repeat(40)]);
 });
 
 it('forgets a phone with its Live Activity and push-to-start tokens', async () => {

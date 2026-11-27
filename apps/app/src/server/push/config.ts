@@ -1,15 +1,8 @@
 import { instanceOrigin } from '@visor/shared/instances';
-import {
-  type ApnsEnvironment,
-  type ApnsKey,
-  ApnsKeySchema,
-  ApnsRegisterSchema,
-  ApnsTokenSchema,
-} from '@visor/shared/push';
+import { type ApnsEnvironment, ApnsRegisterSchema, ApnsTokenSchema } from '@visor/shared/push';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { isSigningKey } from './apns';
 import { fromBase64Url, type PushSubscription, type VapidKeys } from './web-push';
 
 /** A subscribed browser, with the page origin it subscribed from as the VAPID contact. */
@@ -25,7 +18,8 @@ export type ApnsStartToken = ApnsDevice & { device: string };
 export type PushConfig = {
   vapid?: VapidKeys;
   devices: Device[];
-  apns?: ApnsKey;
+  /** Whether the owner opted in to iPhone push notifications through Visor's relay. */
+  apnsEnabled: boolean;
   apnsDevices: ApnsDevice[];
   /** Each phone's one Live Activity's update token. */
   activities: ApnsStartToken[];
@@ -87,7 +81,7 @@ const StoredSchema = z
   .object({
     vapid: z.unknown().optional(),
     devices: z.unknown().optional(),
-    apns: z.unknown().optional(),
+    apnsEnabled: z.unknown().optional(),
     apnsDevices: z.unknown().optional(),
     activities: z.unknown().optional(),
     activityStarts: z.unknown().optional(),
@@ -138,11 +132,10 @@ const deviceOf = ({ endpoint, p256dh, auth, origin }: z.infer<typeof DeviceSchem
 });
 
 export const parsePushConfig = (stored: unknown): PushConfig => {
-  const { vapid, devices, apns, apnsDevices, activities, activityStarts } =
+  const { vapid, devices, apnsEnabled, apnsDevices, activities, activityStarts } =
     StoredSchema.parse(stored);
 
   const keys = VapidSchema.safeParse(vapid);
-  const apnsKey = ApnsKeySchema.safeParse(apns);
 
   return {
     ...(keys.success
@@ -157,7 +150,7 @@ export const parsePushConfig = (stored: unknown): PushConfig => {
       },
       MAX_DEVICES,
     ),
-    ...(apnsKey.success ? { apns: apnsKey.data } : {}),
+    apnsEnabled: apnsEnabled === true,
     apnsDevices: listOf(apnsDevices, apnsDeviceOf, MAX_DEVICES),
     activities: listOf(activities, startOf, MAX_DEVICES),
     activityStarts: listOf(activityStarts, startOf, MAX_DEVICES),
@@ -188,20 +181,6 @@ export const deviceFrom = ({ subscription, origin }: PushSubscribe): Device => (
   auth: subscription.keys.auth,
   origin,
 });
-
-const APNS_KEY_MESSAGE =
-  "Send the APNs .p8 key's text, its 10-character Key ID, your Team ID and the app's bundle id.";
-
-const SigningKeySchema = z.string().refine(isSigningKey);
-
-/** The APNs key to save, checked to be the P-256 key Apple's .p8 files hold. */
-export const parseApnsKey = (input: unknown): ApnsKey => {
-  const saved = parseRequest(ApnsKeySchema, input, APNS_KEY_MESSAGE);
-
-  parseRequest(SigningKeySchema, saved.key, APNS_KEY_MESSAGE);
-
-  return saved;
-};
 
 /** Unsubscribing names the browser's endpoint; anything else matches no browser. */
 export const UnsubscribeSchema = z.object({ endpoint: z.string().optional().catch(undefined) });

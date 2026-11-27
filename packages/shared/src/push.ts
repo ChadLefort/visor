@@ -5,14 +5,22 @@ import type { ChatOrigin } from './types';
 /** A linked instance posts its notices here, to the one that leads, with its link key. */
 export const PUSH_RELAY_PATH = '/api/push/relay';
 
-/** Phone notifications as Connectors shows them; keys are never sent back. */
+/** Default stateless APNs relay for instances without their own Apple Push signing key. */
+export const DEFAULT_APNS_RELAY_URL = 'https://visor.chadlefort.com';
+
+/** Path on the APNs relay Worker that signs and forwards one notification to Apple. */
+export const APNS_RELAY_PUSH_PATH = '/push';
+
+/** Phone notifications as Settings shows them; keys are never sent back. */
 export const PushSettingsViewSchema = z.object({
   /** The VAPID key browsers subscribe with. */
   publicKey: z.string(),
   /** How many browsers and phones get this instance's notifications. */
   devices: z.number(),
-  /** Whether an APNs key is saved, so the iPhone app gets notifications too. */
+  /** Whether iPhone push notifications are enabled on this instance. */
   apns: z.boolean(),
+  /** Whether this instance has a push relay configured for iPhone notifications. */
+  apnsRelay: z.optional(z.boolean()),
   /** The linked instance that leads, which this one's notices go to. */
   forward: z.optional(z.string()),
   /** Why notifications couldn't start, or keep checking for anything new. */
@@ -90,6 +98,29 @@ const ApnsEnvironmentSchema = z.enum(['development', 'production']);
 
 export type ApnsEnvironment = z.infer<typeof ApnsEnvironmentSchema>;
 
+export const ApnsPushTypeSchema = z.enum(['alert', 'liveactivity']);
+
+export type ApnsPushType = z.infer<typeof ApnsPushTypeSchema>;
+
+/** What Visor sends to the stateless APNs relay Worker so it can sign and forward to Apple. */
+export const ApnsRelayRequestSchema = z.strictObject({
+  token: ApnsTokenSchema,
+  environment: ApnsEnvironmentSchema,
+  type: ApnsPushTypeSchema,
+  payload: z.record(z.string(), z.unknown()),
+  collapseId: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
+});
+
+export type ApnsRelayRequest = z.infer<typeof ApnsRelayRequestSchema>;
+
+/** What the APNs relay Worker returns from Apple's response. */
+export const ApnsRelayResponseSchema = z.object({
+  status: z.number(),
+  reason: z.optional(z.string()),
+});
+
+export type ApnsRelayResponse = z.infer<typeof ApnsRelayResponseSchema>;
+
 /** The iPhone app's device token, and whether it was built for Apple's sandbox. */
 export const ApnsRegisterSchema = z.strictObject({
   token: ApnsTokenSchema,
@@ -125,34 +156,12 @@ export const ApnsActivityStartSchema = z.strictObject({
 
 export type ApnsActivityStart = z.infer<typeof ApnsActivityStartSchema>;
 
-const PEM_PROBLEM = 'Paste the whole .p8 file, from BEGIN PRIVATE KEY to END PRIVATE KEY.';
-const TOPIC_PROBLEM = "The bundle ID looks like com.example.visor, as the iPhone app's is.";
-
-/**
- * The owner's APNs signing key: the .p8 file's text, its Key ID, the developer Team ID and the
- * app's bundle id, each trimmed, and what to fix as Settings says it. Saved as a secret and never
- * sent back.
- */
-export const ApnsKeySchema = z.strictObject({
-  key: z
-    .string()
-    .check(z.trim(), z.maxLength(4096, PEM_PROBLEM), z.includes('BEGIN PRIVATE KEY', PEM_PROBLEM)),
-  keyId: z
-    .string()
-    .check(z.trim(), z.regex(/^[A-Z\d]{10}$/, 'The Key ID is 10 letters and digits.')),
-  teamId: z
-    .string()
-    .check(z.trim(), z.regex(/^[A-Z\d]{10}$/, 'The Team ID is 10 letters and digits.')),
-  topic: z
-    .string()
-    .check(
-      z.trim(),
-      z.regex(/^[A-Za-z\d-]+(?:\.[A-Za-z\d-]+)+$/, TOPIC_PROBLEM),
-      z.maxLength(155, TOPIC_PROBLEM),
-    ),
+/** Turns iPhone push notifications on or off through Visor's stateless push relay. */
+export const ApnsToggleSchema = z.strictObject({
+  enabled: z.boolean(),
 });
 
-export type ApnsKey = z.infer<typeof ApnsKeySchema>;
+export type ApnsToggle = z.infer<typeof ApnsToggleSchema>;
 
 export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;
 

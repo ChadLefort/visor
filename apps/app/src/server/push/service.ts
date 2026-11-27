@@ -6,7 +6,6 @@ import {
   type ApnsActivity,
   type ApnsActivityStart,
   type ApnsEnvironment,
-  type ApnsKey,
   type ApnsRegister,
   PUSH_RELAY_PATH,
   type PushNotice,
@@ -21,12 +20,7 @@ import { PEER_CALL_MS } from '@/server/link/peer-call';
 import { certificateError } from '@/server/link/tls-errors';
 
 import { createActivitySync } from './activities';
-import {
-  type ApnsMessage,
-  type ApnsTransport,
-  createApnsSender,
-  createHttp2Transport,
-} from './apns';
+import { type ApnsMessage, createApnsRelaySender } from './apns';
 import { alertMessage, noticeConversation, relayedMessage } from './apns-alerts';
 import {
   type ApnsStartToken,
@@ -68,15 +62,15 @@ type PushOptions = {
   };
   /** The push services and other instances; tests pass a fake. */
   fetch?: typeof fetch;
-  /** How pushes reach APNs; tests pass a fake. */
-  apnsTransport?: ApnsTransport;
+  /** Stateless Cloudflare Worker APNs relay URL for opted-in iPhone notifications. */
+  apnsRelayUrl?: string;
 };
 
 type PushState = {
   options: PushOptions;
   watch: ReturnType<typeof createNoticeWatch>;
   presence: ReturnType<typeof createPresence>;
-  apns: ReturnType<typeof createApnsSender>;
+  apnsRelay?: ReturnType<typeof createApnsRelaySender>;
   activities: ReturnType<typeof createActivitySync>;
   config: PushConfig;
   polling: boolean;
@@ -93,13 +87,22 @@ type PushState = {
 
 type DevicePayload = { title: string; body: string; url: string; tag: string };
 
-const apnsAudience = ({ apns, apnsDevices, activities, activityStarts }: PushConfig) =>
-  Boolean(apns) && apnsDevices.length + activities.length + activityStarts.length > 0;
+const canSendApns = (state: PushState) => Boolean(state.config.apnsEnabled && state.apnsRelay);
+
+const sendApns = (
+  state: PushState,
+  device: { token: string; environment: ApnsEnvironment },
+  message: ApnsMessage,
+) => state.apnsRelay!.send(device, message);
+
+const apnsAudience = (state: PushState) => {
+  const { apnsDevices, activities, activityStarts } = state.config;
+
+  return canSendApns(state) && apnsDevices.length + activities.length + activityStarts.length > 0;
+};
 
 const audience = (state: PushState) =>
-  state.config.devices.length > 0 ||
-  apnsAudience(state.config) ||
-  Boolean(state.options.link?.forward());
+  state.config.devices.length > 0 || apnsAudience(state) || Boolean(state.options.link?.forward());
 
 const save = async (state: PushState, next: PushConfig) => {
   state.config = next;
@@ -133,13 +136,14 @@ const vapid = async (state: PushState): Promise<VapidKeys> => {
   return keys;
 };
 
-const view = ({ config, options, startError }: PushState): PushSettingsView => {
+const view = ({ config, options, apnsRelay, startError }: PushState): PushSettingsView => {
   const forward = options.link?.forward()?.url;
 
   return {
     publicKey: config.vapid?.publicKey ?? '',
     devices: config.devices.length + config.apnsDevices.length,
-    apns: Boolean(config.apns),
+    apns: config.apnsEnabled,
+    ...(apnsRelay ? { apnsRelay: true } : {}),
     ...(forward ? { forward } : {}),
     ...(startError ? { error: startError } : {}),
   };
@@ -176,14 +180,11 @@ const sendToDevices = async (state: PushState, payload: DevicePayload) => {
 
 // Every iPhone gets the push; one Apple says is gone, as when the app was removed, is forgotten.
 const sendToPhones = async (state: PushState, message: ApnsMessage) => {
-  const credentials = state.config.apns;
   const phones = state.config.apnsDevices;
 
-  if (!credentials || !phones.length) return;
+  if (!canSendApns(state) || !phones.length) return;
 
-  const results = await Promise.all(
-    phones.map((phone) => state.apns.send(credentials, phone, message)),
-  );
+  const results = await Promise.all(phones.map((phone) => sendApns(state, phone, message)));
 
   const gone = new Set(
     phones.flatMap((phone, index) => (results[index] === 'gone' ? [phone.token] : [])),
@@ -243,10 +244,8 @@ const syncActivities = async (
   now: number,
   quiet: ReadonlySet<string>,
 ) => {
-  const credentials = state.config.apns;
-
   // It looks even with no activity yet, to know when each run began for one registered later.
-  if (!credentials) return;
+  if (!canSendApns(state)) return;
 
   const before = state.config;
 
@@ -257,7 +256,7 @@ const syncActivities = async (
     starts: before.activityStarts,
     quiet,
     focused: state.presence.desktopFocused(),
-    send: (device, message) => state.apns.send(credentials, device, message),
+    send: (device, message) => sendApns(state, device, message),
   });
 
   const dropped = new Set(
@@ -467,16 +466,11 @@ const registerActivityStart = (state: PushState, input: ApnsActivityStart) =>
     activityStarts: replacing(state.config.activityStarts, phoneTokenOf(state, input)),
   });
 
-const saveApnsKey = async (state: PushState, key: ApnsKey) => {
-  await readAgain(state, { ...state.config, apns: key });
+const setApnsEnabled = async (state: PushState, enabled: boolean) => {
+  const next = { ...state.config, apnsEnabled: enabled };
 
-  return view(state);
-};
-
-const removeApnsKey = async (state: PushState) => {
-  const { apns: _removed, ...rest } = state.config;
-
-  await save(state, rest);
+  if (enabled) await readAgain(state, next);
+  else await save(state, next);
 
   return view(state);
 };
@@ -486,13 +480,21 @@ const removeApnsKey = async (state: PushState) => {
  * it's linked and doesn't lead, to the one that does, which sends them on to its own subscribers.
  */
 export const createPushService = (options: PushOptions) => {
+  const relayUrl = options.apnsRelayUrl?.trim();
+
   const state: PushState = {
     options,
     watch: createNoticeWatch(),
     presence: createPresence(),
-    apns: createApnsSender(options.apnsTransport ?? createHttp2Transport()),
+    ...(relayUrl ? { apnsRelay: createApnsRelaySender(relayUrl, options.fetch) } : {}),
     activities: createActivitySync(),
-    config: { devices: [], apnsDevices: [], activities: [], activityStarts: [] },
+    config: {
+      devices: [],
+      apnsEnabled: false,
+      apnsDevices: [],
+      activities: [],
+      activityStarts: [],
+    },
     polling: false,
     listening: false,
   };
@@ -521,7 +523,6 @@ export const createPushService = (options: PushOptions) => {
     close: () => {
       closed = true;
       clearInterval(timer);
-      state.apns.close();
     },
     settings: () => view(state),
     subscribe: (input: PushSubscribe) => subscribe(state, input),
@@ -533,8 +534,8 @@ export const createPushService = (options: PushOptions) => {
     registerActivity: (input: ApnsActivity) => registerActivity(state, input),
     /** The token that lets a run that begins while the app is closed start its Live Activity. */
     registerActivityStart: (input: ApnsActivityStart) => registerActivityStart(state, input),
-    saveApnsKey: (key: ApnsKey) => saveApnsKey(state, key),
-    removeApnsKey: () => removeApnsKey(state),
+    /** Turns iPhone notifications on or off through Visor's stateless push relay. */
+    setApnsEnabled: (enabled: boolean) => setApnsEnabled(state, enabled),
     /** What one open page is showing, which keeps notices about it, or all of them, off the phone. */
     presence: (report: PushPresence) => state.presence.report(report),
     /** Whether any open client currently has `target` in view. */

@@ -1,0 +1,19 @@
+// Stateless APNs push relay for Visor's iOS app on Cloudflare Workers.
+// Holds the app publisher's APNs signing secrets (`APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`) in
+// Cloudflare Worker Secrets so self-hosted Visor instances can deliver iPhone notifications without
+// each user creating an Apple Developer key. Deploy with `bun run push-relay:deploy`.
+{
+  "name": "visor-push",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-26",
+  // Keep Cloudflare invocation logs off so no push metadata is recorded on the relay.
+  "observability": {
+    "enabled": false,
+  },
+  "vars": {
+    "APNS_TOPIC": "com.visor.ios",
+  },
+  "routes": [{ "pattern": "visor.chadlefort.com/push*", "zone_name": "chadlefort.com" }],
+  "workers_dev": false,
+  "preview_urls": false,
+}

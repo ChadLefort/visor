@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ApnsKey, PushSettingsView } from '@visor/shared/push';
+import type { PushSettingsView } from '@visor/shared/push';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
@@ -17,24 +17,15 @@ export const pushOptions = queryOptions({
 
 export const usePush = () => useQuery(pushOptions);
 
-// Each answers with the settings as they are now, which say only whether a key is saved.
-const useApnsKeyChange = <T>(change: (input: T) => Promise<PushSettingsView>, failed: string) => {
+/** Turns iPhone notifications on or off through Visor's stateless Cloudflare Worker relay. */
+export const useSetApnsEnabled = () => {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: change,
+    mutationFn: (enabled: boolean): Promise<PushSettingsView> =>
+      call(api.push.apns.enabled.$post({ json: { enabled } })),
     onSuccess: (view) => client.setQueryData(PUSH_KEY, view),
-    onError: (error) => toast.error(failed, { error }),
+    onError: (error, enabled) =>
+      toast.error(`Couldn't turn ${enabled ? 'on' : 'off'} iPhone notifications`, { error }),
   });
 };
-
-/** Saves the APNs signing key the iPhone app's notifications are sent with. */
-export const useSaveApnsKey = () =>
-  useApnsKeyChange(
-    (json: ApnsKey) => call(api.push.apns.key.$post({ json })),
-    "Couldn't save the push key",
-  );
-
-/** Removes the saved APNs signing key, which stops the iPhone app's notifications. */
-export const useRemoveApnsKey = () =>
-  useApnsKeyChange(() => call(api.push.apns.key.remove.$post({})), "Couldn't remove the push key");

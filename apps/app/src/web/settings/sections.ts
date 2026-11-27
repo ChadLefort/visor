@@ -110,9 +110,9 @@ const SECTION_LIST = [
       { id: 'eventReminder', label: 'Default event reminder' },
       { id: 'eventNotifications', label: 'Event reminders' },
       { id: 'todoNotifications', label: 'Todo reminders' },
-      { id: 'push.apns', label: 'iPhone push key' },
+      { id: 'push.apns', label: 'iPhone notifications' },
     ],
-    terms: ['push', 'bell', 'alerts', 'apns', 'iphone', 'apple', 'p8'],
+    terms: ['push', 'bell', 'alerts', 'apns', 'iphone', 'apple', 'relay', 'cloudflare'],
     ownForms: true,
     summary: (settings) =>
       settings.eventNotifications === false && settings.todoNotifications === false

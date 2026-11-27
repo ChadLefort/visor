@@ -1,0 +1,24 @@
+{
+  "name": "@visor/push-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "deploy": "WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 deploy",
+    "dev": "WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 dev",
+    "typecheck": "bun --check --tsconfig-override tsconfig.json",
+    "test": "cd ../.. && bun test apps/push-relay/",
+    "check": "cd ../.. && bun run check",
+    "lint": "cd ../.. && bun run lint",
+    "format:spacing": "cd ../.. && bun run format:spacing",
+    "format": "cd ../.. && bun run format"
+  },
+  "dependencies": {
+    "@visor/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.4",
+    "typescript": "7.1.0-beta"
+  }
+}

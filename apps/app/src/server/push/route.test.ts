@@ -1,12 +1,10 @@
 import { expect, it } from 'bun:test';
-import { generateKeyPairSync } from 'node:crypto';
 
 import { PRESENCE_EVERY_MS, type PushPresence } from '@visor/shared/push';
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
 import type { Application } from '@/server/runtime/application.ts';
 
-import { testApnsKey } from './apns.fixture';
 import { createPushRoutes } from './route';
 
 const post = (routes: ReturnType<typeof mountRoutes>, body: unknown) =>
@@ -47,18 +45,17 @@ it('takes what an open page shows, and refuses a report it can’t read', async 
   expect(reports).toHaveLength(1);
 });
 
-it('takes the APNs key, device and Live Activity tokens, and refuses ones it can’t use', async () => {
+it('toggles iPhone notifications, takes device and Live Activity tokens, and refuses ones it can’t use', async () => {
   const calls: [string, unknown][] = [];
 
   const record = (name: string) => async (input?: unknown) => {
     calls.push([name, input]);
 
-    return { publicKey: '', devices: 1, apns: true };
+    return { publicKey: '', devices: 1, apns: true, apnsRelay: true };
   };
 
   const push = {
-    saveApnsKey: record('key'),
-    removeApnsKey: record('remove'),
+    setApnsEnabled: record('enabled'),
     registerPhone: record('register'),
     unregisterPhone: record('unregister'),
     registerActivity: record('activity'),
@@ -74,22 +71,11 @@ it('takes the APNs key, device and Live Activity tokens, and refuses ones it can
       body: JSON.stringify(body),
     });
 
-  const { publicKey: _public, ...key } = testApnsKey();
   const token = 'ab'.repeat(32);
 
-  expect((await send('key', key)).status).toBe(200);
-
-  // A key on another curve isn't one APNs signs with.
-  const other = generateKeyPairSync('ec', { namedCurve: 'secp384r1' })
-    .privateKey.export({ type: 'pkcs8', format: 'pem' })
-    .toString();
-
-  const refused = await send('key', { ...key, key: other });
-
-  expect(refused.status).toBe(400);
-  expect(await refused.text()).not.toContain('PRIVATE');
-  expect((await send('key', { ...key, keyId: 'short' })).status).toBe(400);
-  expect((await send('key/remove', {})).status).toBe(200);
+  expect((await send('enabled', { enabled: true })).status).toBe(200);
+  expect((await send('enabled', { enabled: false })).status).toBe(200);
+  expect((await send('enabled', { enabled: 'yes' })).status).toBe(400);
 
   expect((await send('register', { token, environment: 'production' })).status).toBe(200);
   expect((await send('unregister', { token })).status).toBe(200);
@@ -112,8 +98,8 @@ it('takes the APNs key, device and Live Activity tokens, and refuses ones it can
     expect((await send(path, body)).status).toBe(400);
 
   expect(calls.map(([name]) => name)).toEqual([
-    'key',
-    'remove',
+    'enabled',
+    'enabled',
     'register',
     'unregister',
     'activity',

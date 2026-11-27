@@ -10,6 +10,7 @@ import { ANTIGRAVITY } from '@visor/shared/agent-turn';
 import type { ArchivedQuery } from '@visor/shared/archive';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { mentionInstances } from '@visor/shared/mentions';
+import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/push';
 import { type CreateTicket, type Message } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
@@ -886,6 +887,9 @@ const createPairingParts = (
     notify: announce,
   });
 
+const resolveApnsRelayUrl = (configured?: string) =>
+  (configured ?? process.env.VISOR_APNS_RELAY_URL ?? DEFAULT_APNS_RELAY_URL).trim() || undefined;
+
 const createInstanceServices = (
   core: ApplicationCore,
   dashboard: () => Promise<Dashboard>,
@@ -966,6 +970,7 @@ const createInstanceServices = (
     externalCalendars: core.calendarSources.external,
     instances: async () => (await core.readSettings()).instances ?? [],
     link: { forward: link.forward, sender: link.sender, held: link.heldReminders },
+    apnsRelayUrl: resolveApnsRelayUrl(core.options.apnsRelayUrl),
   });
 
   // Linked instances' certificates may come from an authority pinned on linking.

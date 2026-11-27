@@ -70,6 +70,8 @@ export const openFixtureApplication = async ({
     },
     // A CLI that can't say, so no test asks this checkout's visor about a repository.
     repositoryProvider: async () => undefined,
+    // Keep fixture apps off the live push relay.
+    apnsRelayUrl: '',
     ...input,
     modelOptions: {
       ...modelOptions,

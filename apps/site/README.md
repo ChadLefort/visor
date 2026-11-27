@@ -49,11 +49,11 @@ Because `astro check` does not support TypeScript 7, `site:typecheck` runs `tsc 
 
 The site deploys as a static-assets Cloudflare Worker (`visor-site` in `wrangler.jsonc`) serving `dist` with no Worker code. `public/_headers` caches hashed `/_astro/` assets for one year and revalidates HTML. `not_found_handling` serves `src/pages/404.astro` for all missing routes, with Starlight's 404 disabled.
 
-Deploys run manually to conserve Actions minutes. Sign in with `bunx wrangler@4.159.0 login` and run `GITHUB_TOKEN=$(gh auth token) bun run site:deploy`, or trigger `.github/workflows/site.yml` (which uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). Scripts invoke pinned `bunx wrangler@4.159.0` with telemetry disabled so Wrangler is not a root dependency.
+Deploys run manually to conserve Actions minutes. Sign in with `bunx wrangler@4.168.0 login` and run `GITHUB_TOKEN=$(gh auth token) bun run site:deploy`, or trigger `.github/workflows/site.yml` (which uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`). Scripts invoke pinned `bunx wrangler@4.168.0` with telemetry disabled so Wrangler is not a root dependency.
 
 Configure the CI token with Cloudflare's [Workers roles](https://developers.cloudflare.com/workers/authorization/workers/):
 
-1. Create `visor-site` once locally with `bunx wrangler@4.159.0 login` and `bun run site:deploy`.
+1. Create `visor-site` once locally with `bunx wrangler@4.168.0 login` and `bun run site:deploy`.
 2. Grant the CI token **Workers > Editor** scoped to **Individual Workers > visor-site**.
 
 Adding a custom domain or route also requires **Zone > Workers Routes > Write** for that deploy. Run `bun run --cwd apps/site preview` to test the Worker and headers locally.
