@@ -69,7 +69,7 @@ Negative spectrograms and L2-ARCTIC bind the model to CC BY-NC 4.0, matching mic
 
 ### Train on Google Colab (GPU)
 
-The fastest way to train `hey_visor` ("Hey Visor"), `ok_visor` ("OK Visor"), and bare `visor` ("Visor") with the expanded dataset and 50,000-step GPU schedule is [`train_hey_visor_colab.ipynb`](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb):
+The fastest way to train `hey_visor` ("Hey Visor"), `ok_visor` ("OK Visor"), and bare `visor` ("Visor") with the expanded dataset and 24,000-step GPU schedule is [`train_hey_visor_colab.ipynb`](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb):
 
 1. Open [the Colab notebook](https://colab.research.google.com/github/ChadLefort/visor/blob/main/apps/home-assistant/wakeword/train_hey_visor_colab.ipynb) (or upload `train_hey_visor_colab.ipynb` in Colab) and select **Runtime → Change runtime type → T4 GPU** (or L4 / A100). If cloning while the repository is private, add a read-only `GITHUB_TOKEN` Colab Secret (or copy `apps/home-assistant/wakeword/` to `MyDrive/visor-wakeword/scripts/`).
 2. In Cell 1, set `TARGETS` (default `"hey_visor,ok_visor,visor"` to train all three sequentially, or a single target like `"visor"`).
@@ -81,7 +81,7 @@ The `colab` profile (`WAKEWORD_PROFILE=colab` / `--profile colab` + `training_pa
 - **Pause variants:** 8 target phrasings in `generate.py` (`"hey visor"`, `"hey visor."`, `"hey visor!"`, `"hey visor?"`, `"hey, visor"`, `"hey, visor."`, `"hey, visor!"`, `"hey... visor"`) so 50% of positives include natural pause cadence (up from 20%).
 - **Hard negatives:** expands `NEAR_MISS_TRAIN` with close phonetic confusers (`"hey ivan"`, `"hey diver"`, `"hey driver"`, `"hey fiver"`, `"hey buyer"`, `"hey cider"`, `"hey spider"`, `"hey glider"`, `"hey rider"`, `"hey tiger"`, `"hey fiber"`, `"hey viber"`, `"hey vito"`, `"advisors"`, `"hey advisory"`, `"revised"`, `"revise her"`, `"devised"`, `"devise her"`, `"televisor"`, `"improviser"`, `"eyeliner"`, `"hi visor"`, `"hey my sir"`, etc.) while preserving the 18 benchmark phrases and adding 6 brand-new unseen confusers to `NEAR_MISS_TEST`.
 - **Broader multi-speaker Piper voices:** adds `en_US-arctic-medium` (18 speakers) alongside `en_GB-vctk-medium` (109) and `en_US-l2arctic-medium` (24) for 151 training speakers, leaving 23 unseen English Piper voices for evaluation.
-- **GPU scale and decaying schedule:** synthesizes 60,000 LibriTTS-R positives, 36,000 LibriTTS-R near misses, 12,000 Piper positives, and 8,000 Piper near misses (`batch_size=64`), then trains 50,000 steps across three stages (`[20000, 20000, 10000]`) with decaying learning rates (`[0.001, 0.0005, 0.0002]`), stepped negative class weights (`[20, 20, 25]`), and stronger sampling weights on multi-speaker Piper and hard near misses.
+- **GPU scale and decaying schedule:** synthesizes 60,000 LibriTTS-R positives, 36,000 LibriTTS-R near misses, 12,000 Piper positives, and 8,000 Piper near misses (`batch_size=64`), then trains 24,000 steps across three stages (`[12000, 8000, 4000]`, validating every 2,000 steps) with decaying learning rates (`[0.001, 0.0005, 0.0002]`), stepped negative class weights (`[20, 20, 25]`), and stronger sampling weights on multi-speaker Piper and hard near misses.
 
 ### Train locally (Apple Silicon)
 
@@ -94,7 +94,7 @@ $root/venv-mww/bin/python -I download.py $root fetch     # about 13 GB, capped a
 $root/venv-mww/bin/python -I download.py $root prepare   # decode, resample to 16 kHz, hold out 10%
 $root/venv-gen/bin/python -I generate.py $root positive near_miss positive_piper near_miss_piper test_piper test_say
 $root/venv-mww/bin/python -I features.py $root
-./train.sh $root                                   # pass training_parameters_colab.yaml as $2 for the 50k GPU schedule
+./train.sh $root                                   # pass training_parameters_colab.yaml as $2 for the 24k GPU schedule
 mkdir -p "$root/out"
 $root/venv-mww/bin/python -I evaluate.py $root \
   $root/trained_models/hey_visor/tflite_stream_state_internal_quant/stream_state_internal_quant.tflite \

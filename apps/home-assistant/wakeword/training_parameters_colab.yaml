@@ -1,7 +1,8 @@
 # microWakeWord GPU training config for Hey Visor on Google Colab (T4 / L4 / A100).
-# Scales up from training_parameters.yaml with a 50,000-step three-stage decaying learning-rate
-# schedule, slightly heavier multi-speaker Piper and hard near-miss sampling weights, and a tighter
-# final-stage negative class weight to keep LibriSpeech false accepts low while raising unseen recall.
+# Uses a 24,000-step three-stage decaying learning-rate schedule with validation every 2,000 steps
+# (avoiding 100 full passes over the 116k slid validation spectrograms), slightly heavier
+# multi-speaker Piper and hard near-miss sampling weights, and a tighter final-stage negative class
+# weight to keep LibriSpeech false accepts low while raising unseen recall.
 # Paths are relative to the training root that train.sh runs in.
 window_step_ms: 10
 train_dir: trained_models/hey_visor
@@ -55,7 +56,7 @@ features:
     truth: false
     truncation_strategy: split
     type: mmap
-training_steps: [20000, 20000, 10000]
+training_steps: [12000, 8000, 4000]
 positive_class_weight: [1, 1, 1]
 negative_class_weight: [20, 20, 25]
 learning_rates: [0.001, 0.0005, 0.0002]
@@ -64,7 +65,7 @@ time_mask_max_size: [5, 5, 5]
 time_mask_count: [2, 2, 2]
 freq_mask_max_size: [5, 5, 5]
 freq_mask_count: [2, 2, 2]
-eval_step_interval: 500
+eval_step_interval: 2000
 clip_duration_ms: 1500
 target_minimization: 0.5
 minimization_metric: ambient_false_positives_per_hour
