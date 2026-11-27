@@ -3,7 +3,7 @@ import type { Instance } from '@visor/shared/instances';
 
 import { createAwayWatch } from '@/server/cache/away';
 import { createPromiseCache } from '@/server/cache/promises';
-import { BRIEF_CALL_MS, knock, type PeerFetch } from '@/server/link/peer-call';
+import { BRIEF_CALL_MS, knock, type PeerFetch, unreachableReason } from '@/server/link/peer-call';
 
 const logger = getLogger(['visor', 'instances', 'status']);
 
@@ -12,14 +12,17 @@ type InstanceStatus = Record<string, boolean>;
 
 const FRESH_MS = 15_000;
 
-// Any answer below 500 is the instance itself; a proxy in front of one that's down says 502 or 504.
-const answers = async (url: string, fetcher: PeerFetch) => {
+// Why it doesn't answer, or nothing when it does. Any answer below 500 is the instance itself; a
+// proxy in front of one that's down says 502 or 504.
+const missing = async (url: string, fetcher: PeerFetch) => {
   try {
-    return (await knock(fetcher, url, BRIEF_CALL_MS)).status < 500;
-  } catch {
+    const { status } = await knock(fetcher, url, BRIEF_CALL_MS);
+
+    return status < 500 ? undefined : `HTTP ${status}`;
+  } catch (error) {
     // A failed probe marks the instance offline without trusting the address.
 
-    return false;
+    return unreachableReason(error);
   }
 };
 
@@ -51,7 +54,7 @@ export const createInstanceStatus = (
   const recheck = async (url: string) => {
     if (!(await read()).some((instance) => instance.url === url)) return undefined;
 
-    const online = await answers(url, fetcher);
+    const online = !(await missing(url, fetcher));
 
     if (online) cache.clear();
 
@@ -61,20 +64,24 @@ export const createInstanceStatus = (
   const away = createAwayWatch({
     ask: recheck,
     changed: (url, gone) => {
-      logger.info('Instance {position} is {state}.', {
-        position: listed.findIndex((instance) => instance.url === url) + 1,
-        state: gone ? 'offline' : 'back',
-      });
+      const position = listed.findIndex((instance) => instance.url === url) + 1;
+
+      if (gone)
+        logger.info('Instance {position} is offline: {reason}.', {
+          position,
+          reason: away.reason(url),
+        });
+      else logger.info('Instance {position} is back.', { position });
     },
   });
 
   const probe = async (url: string) => {
-    const online = await answers(url, fetcher);
+    const reason = await missing(url, fetcher);
 
-    if (online) away.answered(url);
-    else away.missed(url, 'offline');
+    if (reason) away.missed(url, reason);
+    else away.answered(url);
 
-    return online;
+    return !reason;
   };
 
   // Every listed one is asked when the owner asks again; otherwise one that's away isn't.

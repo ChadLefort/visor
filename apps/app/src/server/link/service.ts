@@ -436,10 +436,12 @@ const cachedNow = (state: LinkState) => {
       return true;
     },
     changed: (url, gone) => {
-      logger.info('Linked instance {position} is {state}.', {
-        position: position(state, url),
-        state: gone ? 'away' : 'back',
-      });
+      if (gone)
+        logger.info('Linked instance {position} is away: {reason}', {
+          position: position(state, url),
+          reason: away.reason(url),
+        });
+      else logger.info('Linked instance {position} is back.', { position: position(state, url) });
     },
   });
 

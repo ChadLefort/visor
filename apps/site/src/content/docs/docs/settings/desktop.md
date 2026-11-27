@@ -52,6 +52,8 @@ Visor launches the backend via a background helper inside the app bundle that st
 
 If you denied Local Network access, linked instances show as away and LAN services fail while internet access still works. Enable Visor in System Settings, Privacy & Security, Local Network, then click **Check again**. If the toggle is already on after an ad hoc source build, toggle it off and on, then choose **Restart Backend** from the Visor menu.
 
+macOS can refuse the local network to a backend that **Start Visor when you log in** starts, even with the toggle on, until that backend restarts. For its first minutes after login, that backend checks your router. If macOS refuses the connection twice in a row, launchd restarts the backend, once per boot. `backend.log` records the check and why each instance went offline, such as `EHOSTUNREACH`.
+
 ### What the checks can confirm
 
 Notifications and **Accessibility** (via `AXIsProcessTrusted()`) report their status directly. For the other permissions, opening the section, returning to Visor or clicking **Check again** runs probes and shows **Confirmed** only when a test passes:

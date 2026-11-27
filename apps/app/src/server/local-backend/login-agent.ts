@@ -20,6 +20,23 @@ const LABEL = `${BUNDLE_ID}.backend`;
 
 const DESKTOP_PLATFORMS = new Set(['darwin', 'linux']);
 
+/** Whether the Mac's login agent started this backend: launchd names its job in XPC_SERVICE_NAME. */
+export const startedByLoginAgent = (environment: NodeJS.ProcessEnv = process.env) =>
+  environment.XPC_SERVICE_NAME === LABEL;
+
+/**
+ * Has launchd stop the login agent's backend, which drains it as any stop does, and start it again
+ * as a fresh process. Called from that backend, it ends this process.
+ */
+export const restartLoginAgent = async () => {
+  const { ok, stderr } = await capture(
+    ['/bin/launchctl', 'kickstart', '-k', `gui/${process.getuid?.()}/${LABEL}`],
+    { env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' }, timeout: 10_000 },
+  );
+
+  if (!ok) throw new Error(`launchd couldn't restart Visor's login agent: ${stderr.trim()}`);
+};
+
 /** How this backend daemon was started: the runtime, its script and the paths it was given. */
 export type DaemonLaunch = { executable: string; script: string; root: string; resources: string };
 

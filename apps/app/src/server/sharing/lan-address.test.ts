@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { discoverLanAddress } from './lan-address';
+import { discoverLanAddress, macGateway } from './lan-address';
 
 test('LAN discovery uses fixed macOS commands and the default-route interface', async () => {
   const calls: [string, string[]][] = [];
@@ -85,4 +85,19 @@ test('LAN discovery rejects invalid IPv4 output and command failures', async () 
       },
     }),
   ).rejects.toThrow('command failed');
+});
+
+test("the Mac's gateway is the default route's LAN router, and none before the network is up", async () => {
+  const route = (output: string) => async () => output;
+
+  expect(
+    await macGateway(route('route to: default\n    gateway: 192.168.1.1\n  interface: en0\n')),
+  ).toBe('192.168.1.1');
+  expect(await macGateway(route('route to: default\n  interface: utun4\n'))).toBeUndefined();
+  expect(await macGateway(route('    gateway: fe80::1%en0\n'))).toBeUndefined();
+  expect(
+    await macGateway(async () => {
+      throw new Error('/sbin/route failed.');
+    }),
+  ).toBeUndefined();
 });

@@ -26,6 +26,15 @@ const macAddress = async (run: typeof runCommand) => {
   return run('/usr/sbin/ipconfig', ['getifaddr', name]);
 };
 
+/** The Mac's default-route gateway on the LAN, the router; none while it isn't on a network. */
+export const macGateway = async (run = runCommand) => {
+  // route fails with no default route, as before the network is up.
+  const route = await run('/sbin/route', ['-n', 'get', 'default']).catch(() => '');
+  const gateway = /^\s*gateway:\s*(\S+)\s*$/m.exec(route)?.[1];
+
+  return gateway && isLanAddress(gateway) ? gateway : undefined;
+};
+
 // Looking up the route to a public address sends nothing; its source is the default-route address.
 const linuxAddress = async (run: typeof runCommand) =>
   (await run('/usr/sbin/ip', ['-4', 'route', 'get', '1.1.1.1'])).match(/\bsrc (\S+)/)?.[1] ?? '';

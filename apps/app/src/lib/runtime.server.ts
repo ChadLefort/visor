@@ -23,6 +23,7 @@ import { ownerJira } from '@/server/jira/owner-jira';
 import { refreshLoginAgent } from '@/server/local-backend/background-route';
 import { startBackendControl } from '@/server/local-backend/control';
 import { noteLaunchEnvironment } from '@/server/local-backend/environment-notice';
+import { watchLocalNetworkAfterLogin } from '@/server/local-backend/local-network';
 import { createBackendRestart } from '@/server/local-backend/restart';
 import { configureLogging } from '@/server/logging/logging';
 import { openApplication } from '@/server/runtime/application';
@@ -408,6 +409,9 @@ const startRuntime = async (
     signal.throwIfAborted();
     state.config = config;
     void refreshLoginAgent().catch(() => logger.error('Visor could not update its login agent.'));
+    void watchLocalNetworkAfterLogin().catch((error: unknown) =>
+      logger.warning('Visor could not check the local network after login: {error}', { error }),
+    );
     logger.info('Visor: {origin}', { origin: config.origin });
 
     if (!config.origin.startsWith('https:'))

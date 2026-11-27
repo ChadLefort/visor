@@ -22,6 +22,20 @@ const unreachable = (url: string, error: unknown) => {
   );
 };
 
+/**
+ * Why a call reached nothing, for the log: the system's code as Bun's fetch reports it, like
+ * EHOSTUNREACH when macOS refuses the local network, or that it timed out.
+ */
+export const unreachableReason = (error: unknown) => {
+  if (error instanceof DOMException && error.name === 'TimeoutError') return 'timed out';
+
+  const code = error instanceof Error ? (error as { code?: unknown }).code : undefined;
+
+  if (typeof code === 'string' && code) return code;
+
+  return error instanceof Error ? error.message : 'unknown error';
+};
+
 type PostOptions = Pick<BunFetchRequestInit, 'redirect' | 'tls'> & { limit: number };
 
 export const postToPeer = async (
