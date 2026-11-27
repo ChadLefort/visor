@@ -1486,6 +1486,68 @@ a.button-quiet:hover {
   gap: var(--space-2);
 }
 
+/* Standalone reading pages such as /privacy/: flat ground, narrow measure, underlined links. */
+
+.policy-page {
+  padding: 72px var(--space-6) 96px;
+}
+
+.policy {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.policy h1 {
+  margin: 0;
+  font: 100 clamp(2.2rem, 5vw, 3.5rem) / 1.1 var(--mono);
+  letter-spacing: 0.02em;
+}
+
+.policy-lede {
+  margin: var(--space-6) 0 0;
+  font-size: var(--text-lg);
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.policy h2 {
+  margin: var(--space-10) 0 var(--space-3);
+  padding-top: var(--space-6);
+  font: 400 var(--text-xl) / 1.3 var(--mono);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.policy p,
+.policy li {
+  margin: 0 0 var(--space-4);
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.policy ul {
+  margin: 0 0 var(--space-4);
+  padding-left: var(--space-5);
+}
+
+.policy strong {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.policy code {
+  padding: 1px 6px;
+  font: 400 0.9em var(--mono);
+  font-variant-ligatures: none;
+  color: var(--text);
+  background: var(--panel-solid);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+}
+
+.policy a {
+  text-decoration: underline;
+}
+
 /* Narrower screens: the diagrams fold into plain stacks. */
 
 @media (max-width: 960px) {

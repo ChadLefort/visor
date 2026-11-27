@@ -1,0 +1,56 @@
+---
+import '@visor/ui/assets/styles/base.css';
+import '@visor/ui/assets/styles/tokens.css';
+import '@visor/ui/assets/styles/components.css';
+import '../site.css';
+
+import { siteThemeScript } from '@visor/ui/themes/site-theme';
+
+import { canonical } from '../seo/seo';
+import Share from '../seo/Share.astro';
+import Footer from './Footer.astro';
+import Nav from './Nav.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  structuredData: object[];
+  away?: boolean;
+}
+
+const { title, description, structuredData, away = false } = Astro.props;
+const url = canonical(Astro.url.pathname);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:site_name" content="Visor" />
+    <meta property="og:locale" content="en" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="theme-color" content="#1b1f24" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <Share structuredData={structuredData} />
+    <!-- The visitor's last theme, drawn before the page paints, exactly as the app does. -->
+    <script is:inline set:html={siteThemeScript} />
+  </head>
+  <body>
+    <div id="top">
+      <Nav away={away} />
+      <slot />
+      <Footer />
+    </div>
+  </body>
+</html>

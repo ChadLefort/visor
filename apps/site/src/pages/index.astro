@@ -1,13 +1,6 @@
 ---
-import '@visor/ui/assets/styles/base.css';
-import '@visor/ui/assets/styles/tokens.css';
-import '@visor/ui/assets/styles/components.css';
-import '../site.css';
-
 import introThumbnail from '@visor/brand/media/intro-thumbnail.jpg';
 import tourThumbnail from '@visor/brand/media/tour-thumbnail.jpg';
-
-import { siteThemeScript } from '@visor/ui/themes/site-theme';
 
 import { latestDownloads } from '../download/release';
 import { Factory } from '../factory/Factory';
@@ -17,13 +10,11 @@ import { Hero } from '../hero/Hero';
 import { INTRO, TOUR } from '../links';
 import { Machines } from '../machines/Machines';
 import { NeedsYou } from '../needs/NeedsYou';
-import { canonical, softwareLd, TITLE, websiteLd } from '../seo/seo';
-import Share from '../seo/Share.astro';
-import Agents from '../static/Agents.astro';
-import Footer from '../static/Footer.astro';
-import Install from '../static/Install.astro';
+import { softwareLd, TITLE, websiteLd } from '../seo/seo';
 import { Split } from '../split/Split';
-import Nav from '../static/Nav.astro';
+import Agents from '../static/Agents.astro';
+import Install from '../static/Install.astro';
+import SitePage from '../static/SitePage.astro';
 import VideoBand from '../static/VideoBand.astro';
 import { Thesis } from '../thesis/Thesis';
 
@@ -34,55 +25,30 @@ const description =
   'Visor walks tasks from research to green pull requests, with one agent conversation per task.';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{TITLE}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={canonical(Astro.url.pathname)} />
-    <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={TITLE} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical(Astro.url.pathname)} />
-    <meta property="og:site_name" content="Visor" />
-    <meta property="og:locale" content="en" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={TITLE} />
-    <meta name="twitter:description" content={description} />
-    <meta name="theme-color" content="#1b1f24" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <Share structuredData={[softwareLd(description), websiteLd()]} />
-    <!-- The visitor's last theme, drawn before the page paints, exactly as the app does. -->
-    <script is:inline set:html={siteThemeScript} />
-  </head>
-  <body>
-    <div id="top">
-      <Nav />
-      <main>
-        <!-- The hero watches the pointer from the start; the other scenes wake as they scroll in. -->
-        <Hero client:load downloads={downloads} />
-        <Thesis client:visible />
-        <Factory client:visible />
-        <NeedsYou client:visible />
-        <Machines client:visible />
-        <Split client:visible />
-        <Features client:visible />
-        <Themes client:visible />
-        <VideoBand
-          id="tour"
-          title="Watch the tour, and why I built Visor"
-          videos={[
-            { href: TOUR, label: 'Watch the Visor tour on YouTube', thumbnail: tourThumbnail },
-            { href: INTRO, label: 'Watch Why I built Visor on YouTube', thumbnail: introThumbnail },
-          ]}
-        />
-        <Install downloads={downloads} />
-        <Agents />
-      </main>
-      <Footer />
-    </div>
-  </body>
-</html>
+<SitePage
+  title={TITLE}
+  description={description}
+  structuredData={[softwareLd(description), websiteLd()]}
+>
+  <main>
+    <!-- The hero watches the pointer from the start; the other scenes wake as they scroll in. -->
+    <Hero client:load downloads={downloads} />
+    <Thesis client:visible />
+    <Factory client:visible />
+    <NeedsYou client:visible />
+    <Machines client:visible />
+    <Split client:visible />
+    <Features client:visible />
+    <Themes client:visible />
+    <VideoBand
+      id="tour"
+      title="Watch the tour, and why I built Visor"
+      videos={[
+        { href: TOUR, label: 'Watch the Visor tour on YouTube', thumbnail: tourThumbnail },
+        { href: INTRO, label: 'Watch Why I built Visor on YouTube', thumbnail: introThumbnail },
+      ]}
+    />
+    <Install downloads={downloads} />
+    <Agents />
+  </main>
+</SitePage>

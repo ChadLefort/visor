@@ -1,5 +1,6 @@
 import { sentinelIconPng } from '../src/image.node';
 import { sentinelIconSvg, sentinelSvg } from '../src/svg';
+import { APP_STORE_HEADER, appStoreHeaderHtml } from '../src/templates/app-store-header';
 import { BANNER, bannerHtml, SHARE_CARD, shareCardHtml } from '../src/templates/banner';
 import { coverHtml } from '../src/templates/cover';
 import { DMG_BACKGROUND, dmgBackgroundHtml } from '../src/templates/dmg-background';
@@ -17,6 +18,16 @@ export type Asset =
 const HOME_ASSISTANT = 'apps/home-assistant/custom_components/visor/brand';
 
 export const ASSETS: Asset[] = [
+  {
+    path: 'packages/brand/media/app-store-header.png',
+    shot: () => ({
+      html: appStoreHeaderHtml(),
+      files: TEMPLATE_FONTS,
+      ...APP_STORE_HEADER,
+      scale: 2,
+      type: 'png',
+    }),
+  },
   {
     path: 'apps/site/src/assets/images/banner@2x.png',
     shot: () => ({ html: bannerHtml(), files: TEMPLATE_FONTS, ...BANNER, scale: 2, type: 'png' }),

@@ -31,14 +31,14 @@ const SHARE_CARD_LAYOUT: Layout = {
   words: { top: 158.5, left: 456 },
 };
 
-const CHECK = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="${BRAND_COLORS.accent}"/><path d="M19.5 24.5l3 3.75L29 19" fill="none" stroke="${BRAND_COLORS.ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const STAGE_CHECK_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="${BRAND_COLORS.accent}"/><path d="M19.5 24.5l3 3.75L29 19" fill="none" stroke="${BRAND_COLORS.ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
-const SKIP = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="none" stroke="${BRAND_COLORS.border}" stroke-width="2" stroke-dasharray="5.4 4.5"/><rect x="18.5" y="22.75" width="11" height="2.5" fill="${BRAND_COLORS.skipped}"/></svg>`;
+export const STAGE_SKIP_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="none" stroke="${BRAND_COLORS.border}" stroke-width="2" stroke-dasharray="5.4 4.5"/><rect x="18.5" y="22.75" width="11" height="2.5" fill="${BRAND_COLORS.skipped}"/></svg>`;
 
 // The banner's item skips the stage work can leave out, as a ticket whose bug needs no reproducing
 // does.
 const stage = ({ name, skippable }: WorkflowStage) =>
-  `<li${skippable ? ' class="skipped"' : ''}>${skippable ? SKIP : CHECK}${name}</li>`;
+  `<li${skippable ? ' class="skipped"' : ''}>${skippable ? STAGE_SKIP_SVG : STAGE_CHECK_SVG}${name}</li>`;
 
 // Sentinel glowing on the left, the wordmark, the tagline with its block cursor, and an item's
 // stages done but one.

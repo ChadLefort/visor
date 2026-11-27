@@ -15,6 +15,10 @@
     "source": "872eef4425aa4bb332a2c052dc82fde6116947a961eadcf2b14ff3cb6f634502",
     "output": "590d49dad539ca4a90c205e14f0c7b0e87e1e9a292b513973b6a0e3f2362e113"
   },
+  "packages/brand/media/app-store-header.png": {
+    "source": "85f8c29a1bf271da072f0627dbe4bc4d069218b7a19df00b2cd495861e11752c",
+    "output": "e2c1e9744935ac3a34ac1838c5212f656245fbfefee5d963f104cb0b23764e19"
+  },
   "packages/brand/media/tour-thumbnail.jpg": {
     "source": "d0595fa043fddd07a8bb288972ea120072c4d0d9670d3752ced2934cd0c3aa79",
     "output": "f5a346e279def5e90eb147fe4ac53b30ac996a56ce6b122cbf1fd6e1b34a1772"
