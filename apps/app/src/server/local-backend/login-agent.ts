@@ -37,7 +37,6 @@ export const restartLoginAgent = async () => {
   if (!ok) throw new Error(`launchd couldn't restart Visor's login agent: ${stderr.trim()}`);
 };
 
-/** How this backend daemon was started: the runtime, its script and the paths it was given. */
 export type DaemonLaunch = { executable: string; script: string; root: string; resources: string };
 
 /**
@@ -171,7 +170,6 @@ type AgentFormat = {
   path: (account: OwnerAccount) => string;
   /** The file's text; `runner` is the program that starts the backend, where the format uses one. */
   contents: (launch: DaemonLaunch, environment: Record<string, string>, runner: string) => string;
-  // What else turns it on, off or reads it anew, beyond writing or removing the file.
   enable?: () => Promise<void>;
   disable?: () => Promise<void>;
   reload?: () => Promise<void>;
@@ -246,10 +244,10 @@ export const createLoginAgent = ({
   const format = agentFormat(platform, systemctl ?? userSystemctl);
 
   // A container can't start anything on the host.
-  const usable = async () => (contained ? undefined : own);
+  const usable = () => (contained ? undefined : own);
 
   const status = async (): Promise<BackgroundStatus> => {
-    const launch = await usable();
+    const launch = usable();
 
     return {
       available: launch !== undefined,
@@ -260,7 +258,7 @@ export const createLoginAgent = ({
   return {
     status,
     setEnabled: async (enabled: boolean) => {
-      const launch = await usable();
+      const launch = usable();
 
       if (!launch) throw new Error('Only the desktop app’s backend can run in the background.');
 
@@ -282,7 +280,7 @@ export const createLoginAgent = ({
     },
     /** Points an enabled agent at this backend's paths, which an app update can move. */
     refresh: async () => {
-      const launch = await usable();
+      const launch = usable();
 
       if (!launch) return;
 

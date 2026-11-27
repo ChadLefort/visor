@@ -1,6 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import {
   CurrentPasswordSchema,
+  PASSWORD_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '@visor/shared/auth';
@@ -25,7 +26,7 @@ type PasswordDraft = { current: string; password: string; confirmation: string }
 const passwordProblem = ({ current, password, confirmation }: PasswordDraft) => {
   if (!CurrentPasswordSchema.safeParse(current).success) return 'Enter your current password.';
 
-  if (!isNewOwnerPassword(password)) return 'Enter 12 to 128 characters.';
+  if (!isNewOwnerPassword(password)) return `Enter ${PASSWORD_LENGTH}.`;
 
   return password === confirmation ? undefined : 'Passwords do not match.';
 };
@@ -51,43 +52,6 @@ const usePasswordForm = ({ disabled, onChangePassword }: PasswordChangeProps) =>
   return { form, valid, mismatch };
 };
 
-type PasswordChangeFieldProps = {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled: boolean;
-  current?: boolean;
-  showStrength?: boolean;
-  disallow?: readonly string[];
-  description?: string;
-};
-
-const PasswordChangeField: FC<PasswordChangeFieldProps> = ({
-  label,
-  value,
-  onChange,
-  disabled,
-  current,
-  showStrength = false,
-  disallow,
-  description,
-}) => (
-  <PasswordField
-    label={label}
-    description={description}
-    autoComplete={current ? 'current-password' : 'new-password'}
-    showStrength={showStrength}
-    disallow={disallow}
-    value={value}
-    onChange={onChange}
-    isDisabled={disabled}
-    isRequired
-    minLength={current ? undefined : PASSWORD_MIN_LENGTH}
-    maxLength={PASSWORD_MAX_LENGTH}
-    data-setting-field
-  />
-);
-
 export const PasswordChange: FC<PasswordChangeProps> = (props) => {
   const { disallow, disabled, pending, connected } = props;
   const { form, valid, mismatch } = usePasswordForm(props);
@@ -99,39 +63,49 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
         data-setting-id="account.password"
       >
         <legend>Change password</legend>
-        <p className="settings-section-description">Signs out your other password sessions.</p>
+        <p className="settings-section-description">Signs out your other signed-in sessions.</p>
         {!connected && <p>Password changes are unavailable.</p>}
         <form.Field name="current">
           {(field) => (
-            <PasswordChangeField
+            <PasswordField
               label="Current password"
+              autoComplete="current-password"
               value={field.state.value}
               onChange={field.handleChange}
-              disabled={disabled}
-              current
+              isDisabled={disabled}
+              isRequired
+              maxLength={PASSWORD_MAX_LENGTH}
             />
           )}
         </form.Field>
         <form.Field name="password">
           {(field) => (
-            <PasswordChangeField
+            <PasswordField
               label="New password"
-              value={field.state.value}
-              onChange={field.handleChange}
-              disabled={disabled}
+              description={`${PASSWORD_LENGTH}.`}
+              autoComplete="new-password"
               showStrength
               disallow={disallow}
-              description="12 to 128 characters."
+              value={field.state.value}
+              onChange={field.handleChange}
+              isDisabled={disabled}
+              isRequired
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_LENGTH}
             />
           )}
         </form.Field>
         <form.Field name="confirmation">
           {(field) => (
-            <PasswordChangeField
+            <PasswordField
               label="Confirm new password"
+              autoComplete="new-password"
               value={field.state.value}
               onChange={field.handleChange}
-              disabled={disabled}
+              isDisabled={disabled}
+              isRequired
+              minLength={PASSWORD_MIN_LENGTH}
+              maxLength={PASSWORD_MAX_LENGTH}
             />
           )}
         </form.Field>

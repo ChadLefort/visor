@@ -63,6 +63,6 @@ export type StartAgent = z.infer<typeof StartAgentSchema>;
 export const AGENT_TERMINAL = /^agent-[0-9a-f]{16}$/;
 
 /** Agent CLIs whose transcripts Visor can stream as a native chat view. */
-export const CHAT_HARNESS_IDS = ['claude', 'pi', 'codex', 'antigravity'] as const;
+export const CHAT_HARNESS_IDS = ['claude', 'pi', 'codex', 'antigravity', 'opencode'] as const;
 
 export const ChatHarnessSchema = z.enum(CHAT_HARNESS_IDS);

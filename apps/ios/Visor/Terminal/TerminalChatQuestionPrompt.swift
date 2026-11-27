@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Interactive footer prompt for terminal chat `ask_question` / `AskUserQuestion` / `request_user_input` calls.
 struct TerminalChatQuestionPrompt: View {
   let question: TerminalChatQuestion
   let sending: Bool

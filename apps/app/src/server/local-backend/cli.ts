@@ -14,7 +14,9 @@ import { defaultBackendResources, installed, parseBackendArguments } from './arg
 import { type BackendClient, connectBackend } from './control';
 import { ensureBackend } from './launch';
 
-export const backendHelp = `Visor backend
+const INSTANCES_DOCS_URL = 'https://visor.chadlefort.com/docs/settings/instances/';
+
+const backendHelp = `Visor backend
 
 Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
        backend-cli <status|stop|unshare> [--root PATH] [--resources PATH]
@@ -63,7 +65,6 @@ type ShareOptions = Pick<CliDependencies, 'discoverAddress' | 'checkFile'> & {
   keepAdvertised?: boolean;
 };
 
-// Enables LAN HTTPS with the profile's TLS files and this machine's LAN address unless overridden.
 export const shareBackend = async (
   client: BackendClient,
   { root, overrides = {}, keepAdvertised = false, discoverAddress, checkFile }: ShareOptions,
@@ -89,7 +90,7 @@ export const shareBackend = async (
 
   if (given && !files) {
     throw new BackendCliError(
-      'Supply readable TLS certificate and key files, or leave out --certificate and --key to use the certificate Visor makes. See https://visor.chadlefort.com/docs/settings/instances/.',
+      `Supply readable TLS certificate and key files, or leave out --certificate and --key to use the certificate Visor makes. See ${INSTANCES_DOCS_URL}.`,
     );
   }
 
@@ -98,9 +99,13 @@ export const shareBackend = async (
   if (!address) {
     try {
       address = await (discoverAddress ?? discoverLanAddress)();
-    } catch {
+    } catch (error) {
+      const reason = error instanceof Error ? error.message.trim() : '';
+
       throw new BackendCliError(
-        'Cannot discover the active LAN IPv4 address. Use share --address IP.',
+        reason.includes('share --address')
+          ? reason
+          : `Cannot discover the active LAN IPv4 address${reason ? ` (${reason})` : ''}. Use share --address IP.`,
       );
     }
   }
@@ -171,7 +176,7 @@ const shareFromCli = async (
     const detail =
       error instanceof BackendCliError
         ? error.message
-        : `${error instanceof Error ? `${error.message} ` : ''}Check the backend log, configured owner password, private TLS files, hostname and LAN address. See https://visor.chadlefort.com/docs/settings/instances/.`;
+        : `${error instanceof Error ? `${error.message} ` : ''}Check the backend log, configured owner password, private TLS files, hostname and LAN address. See ${INSTANCES_DOCS_URL}.`;
 
     throw new BackendCliError(`Visor backend is running, but LAN sharing failed. ${detail}`);
   }
@@ -296,8 +301,7 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
   await executeBackendCommand(client, parsed, root, dependencies, log);
 };
 
-/** Runs one backend command for a person and sets the exit code. */
-export const backendCliMain = async (args: string[]) => {
+const backendCliMain = async (args: string[]) => {
   try {
     await runBackendCli(args);
   } catch (error) {

@@ -8,18 +8,21 @@ import WidgetKit
 nonisolated enum AppGroup {
   static let needsControlKind = "visor.needs"
 
+  private static let widgetSnapshotKey = "widgetSnapshot"
+  private static let themeKey = "theme"
+
   private static var name: String? { Bundle.main.object(forInfoDictionaryKey: "VisorAppGroup") as? String }
 
   private static var defaults: UserDefaults? { name.flatMap(UserDefaults.init(suiteName:)) }
 
   static var session: SharedSession? { name.map(SharedSession.init(group:)) }
 
-  static var snapshot: WidgetSnapshot { read("widgetSnapshot") ?? .empty }
+  static var snapshot: WidgetSnapshot { read(widgetSnapshotKey) ?? .empty }
 
-  static var theme: VisorTheme? { read("theme") }
+  static var theme: VisorTheme? { read(themeKey) }
 
   static func save(_ snapshot: WidgetSnapshot) {
-    guard write(snapshot, "widgetSnapshot") else { return }
+    guard write(snapshot, widgetSnapshotKey) else { return }
 
     WidgetCenter.shared.reloadAllTimelines()
     ControlCenter.shared.reloadControls(ofKind: needsControlKind)
@@ -30,7 +33,7 @@ nonisolated enum AppGroup {
   static func cacheFromWidget(_ snapshot: WidgetSnapshot) {
     let previousCount = Self.snapshot.needCount
 
-    guard write(snapshot, "widgetSnapshot") else { return }
+    guard write(snapshot, widgetSnapshotKey) else { return }
 
     if snapshot.needCount != previousCount {
       ControlCenter.shared.reloadControls(ofKind: needsControlKind)
@@ -38,7 +41,7 @@ nonisolated enum AppGroup {
   }
 
   static func save(_ theme: VisorTheme) {
-    guard write(theme, "theme") else { return }
+    guard write(theme, themeKey) else { return }
 
     WidgetCenter.shared.reloadAllTimelines()
   }

@@ -1,5 +1,5 @@
 import { instanceOrigin } from '@visor/shared/instances';
-import { type ApnsEnvironment, ApnsRegisterSchema, ApnsTokenSchema } from '@visor/shared/push';
+import { type ApnsRegister, ApnsRegisterSchema, ApnsTokenSchema } from '@visor/shared/push';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -9,12 +9,11 @@ import { fromBase64Url, type PushSubscription, type VapidKeys } from './web-push
 export type Device = PushSubscription & { origin: string };
 
 /** An iPhone's APNs device or push-to-start token, with the APNs environment its build uses. */
-export type ApnsDevice = { token: string; environment: ApnsEnvironment };
+export type ApnsDevice = ApnsRegister;
 
 /** A Live Activity's or push-to-start token, with the device token of the phone it's on. */
 export type ApnsStartToken = ApnsDevice & { device: string };
 
-/** What the push secret row holds. */
 export type PushConfig = {
   vapid?: VapidKeys;
   devices: Device[];
@@ -89,8 +88,8 @@ const StoredSchema = z
   .catch({});
 
 const StartTokenSchema = z.object({
-  token: z.unknown(),
-  environment: z.unknown(),
+  token: ApnsTokenSchema,
+  environment: ApnsRegisterSchema.shape.environment,
   device: ApnsTokenSchema,
 });
 
@@ -116,20 +115,8 @@ const apnsDeviceOf = (item: unknown): ApnsDevice | undefined => {
 const startOf = (item: unknown): ApnsStartToken | undefined => {
   const parsed = StartTokenSchema.safeParse(item);
 
-  if (!parsed.success) return undefined;
-
-  const { token, environment, device } = parsed.data;
-  const start = apnsDeviceOf({ token, environment });
-
-  return start ? { ...start, device } : undefined;
+  return parsed.success ? parsed.data : undefined;
 };
-
-const deviceOf = ({ endpoint, p256dh, auth, origin }: z.infer<typeof DeviceSchema>): Device => ({
-  endpoint,
-  p256dh,
-  auth,
-  origin,
-});
 
 export const parsePushConfig = (stored: unknown): PushConfig => {
   const { vapid, devices, apnsEnabled, apnsDevices, activities, activityStarts } =
@@ -146,7 +133,7 @@ export const parsePushConfig = (stored: unknown): PushConfig => {
       (item) => {
         const device = DeviceSchema.safeParse(item);
 
-        return device.success ? deviceOf(device.data) : undefined;
+        return device.success ? device.data : undefined;
       },
       MAX_DEVICES,
     ),

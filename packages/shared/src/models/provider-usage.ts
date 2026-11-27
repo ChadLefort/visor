@@ -482,23 +482,93 @@ type SharedLimit<L extends RingLimit> = L & { percentage: number };
 const hasShare = <L extends RingLimit>(limit: L): limit is SharedLimit<L> =>
   limit.percentage !== null;
 
-const metered = <L extends RingLimit>(limits: readonly L[]) =>
-  limits
-    .filter(hasShare)
-    .filter(({ kind }) => kind !== 'model')
-    .slice(0, MAX_METERS);
+const WEEKLY_MINUTES = 7 * DAY_MINUTES;
+
+const MODEL_FAMILIES = [
+  { name: 'gemini', pattern: /(?:^|[/_\s-])(?:gemini|orchestrator)(?:$|[/_\s-]|\d)/i },
+  { name: 'claude', pattern: /(?:^|[/_\s-])claude(?:$|[/_\s-]|\d)/i },
+  { name: 'gpt', pattern: /(?:^|[/_\s-])(?:gpt|o[134])(?:$|[/_\s-]|\d|\.)/i },
+] as const;
+
+const GEMINI_TIERS = ['flash', 'pro'] as const;
+
+const modelFamily = (modelId?: string) => {
+  const raw = modelId?.trim();
+
+  if (!raw) return undefined;
+
+  const base = raw.includes('/') ? raw.slice(raw.lastIndexOf('/') + 1) : raw;
+  const found = MODEL_FAMILIES.find(({ pattern }) => pattern.test(base));
+
+  if (!found) return undefined;
+
+  const tier =
+    found.name === 'gemini'
+      ? GEMINI_TIERS.find((candidate) =>
+          new RegExp(`(?:^|[_\\s-])${candidate}(?:$|[_\\s-])`, 'i').test(base),
+        )
+      : undefined;
+
+  return { family: found.name, tier };
+};
+
+const labelMentions = (label: string, word: string) => new RegExp(`\\b${word}\\b`, 'i').test(label);
+
+const limitsForModel = <L extends RingLimit>(limits: readonly L[], modelId?: string) => {
+  const match = modelFamily(modelId);
+
+  if (!match) return undefined;
+
+  const familyLimits = limits.filter(({ label }) => labelMentions(label, match.family));
+
+  if (!familyLimits.length) return undefined;
+
+  if (match.tier) {
+    const tierLimits = familyLimits.filter(({ label }) => labelMentions(label, match.tier!));
+
+    if (tierLimits.length) return tierLimits;
+  }
+
+  return familyLimits;
+};
+
+const isWeeklyLimit = ({ label, windowMinutes }: Pick<RingLimit, 'label' | 'windowMinutes'>) =>
+  windowMinutes === WEEKLY_MINUTES || /\bweekly\b/i.test(label);
+
+const eligible = <L extends RingLimit>(limits: readonly L[]) =>
+  limits.filter(hasShare).filter(({ kind }) => kind !== 'model');
+
+const metered = <L extends RingLimit>(limits: readonly L[], modelId?: string) => {
+  const pool = eligible(limits);
+
+  return (limitsForModel(pool, modelId) ?? pool).slice(0, MAX_METERS);
+};
 
 /**
- * The limit a usage ring follows: the fullest window a status line shows. An Anthropic account that
- * reports what its extra usage has cost is billed by it, so then that's the one, whatever the plan
- * windows say.
+ * The limit a usage ring follows: the fullest window a status line shows, or the matching model
+ * group's weekly limit when a provider splits pools by model family (such as Antigravity). An
+ * Anthropic account that reports what its extra usage has cost is billed by it, so then that's
+ * the one, whatever the plan windows say.
  */
-export const primaryLimit = <L extends RingLimit>(limits: readonly L[]) => {
+export const primaryLimit = <L extends RingLimit>(limits: readonly L[], modelId?: string) => {
   const extra = limits.find(({ kind, amount }) => kind === 'extra' && amount);
 
   if (extra && hasShare(extra)) return extra;
 
-  const meters = metered(limits);
+  const pool = eligible(limits);
+  const scoped = limitsForModel(pool, modelId);
+
+  if (scoped) {
+    const weekly = scoped.find(isWeeklyLimit);
+
+    if (weekly) return weekly;
+
+    const peak = Math.max(...scoped.map(({ percentage }) => percentage));
+
+    return scoped.find(({ percentage }) => percentage === peak);
+  }
+
+  const meters = pool.slice(0, MAX_METERS);
   const peak = Math.max(...meters.map(({ percentage }) => percentage));
 
   return meters.find(({ percentage }) => percentage === peak);
@@ -552,14 +622,31 @@ const shownAccount = (account: ProviderUsageAccount): ProviderUsageShownAccount 
   };
 };
 
-export const providerUsageSnapshot = (read: ProviderUsageRead): ProviderUsageSnapshot => {
+export const providerUsageSnapshot = (
+  read: ProviderUsageRead,
+  modelId?: string,
+): ProviderUsageSnapshot => {
   const limits = read.account?.status === 'success' ? read.account.limits : [];
-  const primary = primaryLimit(limits);
+  const primary = primaryLimit(limits, modelId);
 
   return {
     ...read,
     account: read.account && shownAccount(read.account),
-    meters: metered(limits).map(meterOf),
+    meters: metered(limits, modelId).map(meterOf),
+    primary: primary ? meterOf(primary) : null,
+  };
+};
+
+export const selectModelUsage = (
+  snapshot: ProviderUsageSnapshot,
+  modelId?: string,
+): ProviderUsageSnapshot => {
+  const limits = snapshot.account?.status === 'success' ? snapshot.account.limits : [];
+  const primary = primaryLimit(limits, modelId);
+
+  return {
+    ...snapshot,
+    meters: metered(limits, modelId).map(meterOf),
     primary: primary ? meterOf(primary) : null,
   };
 };

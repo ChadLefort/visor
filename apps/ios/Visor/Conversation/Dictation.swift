@@ -12,11 +12,6 @@ final class Dictation {
     case transcribing(String)
   }
 
-  private struct Problem: LocalizedError {
-    let message: String
-    var errorDescription: String? { message }
-  }
-
   private(set) var phase: Phase = .idle
   private(set) var levels: [Float] = VoiceLevels.resting
   var failure: Error?
@@ -45,12 +40,13 @@ final class Dictation {
   func start(done: @escaping @MainActor (String) -> Void) {
     guard !active else { return }
 
-    let chosen = WhisperStore.shared.engine
+    let whisper = WhisperStore.shared
+    let chosen = whisper.engine
 
     failure = nil
     levels = VoiceLevels.resting
 
-    if chosen == .whisper, WhisperStore.shared.activeModel == nil {
+    if chosen == .whisper, !whisper.usesWhisper {
       failure = WhisperStore.NotInstalled()
 
       return
@@ -153,7 +149,7 @@ final class Dictation {
       } catch {
         self.cleanup()
 
-        if !Task.isCancelled { self.failure = Problem(message: error.localizedDescription) }
+        if !Task.isCancelled { self.failure = error }
       }
     }
   }

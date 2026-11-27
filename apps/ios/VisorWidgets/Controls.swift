@@ -11,7 +11,7 @@ struct TalkToVisorControl: ControlWidget {
       }
     }
     .displayName("Talk to Visor")
-    .description("Opens Sentinel and starts listening.")
+    .description("Opens voice mode and starts listening.")
   }
 }
 
@@ -23,7 +23,7 @@ struct AskVisorControl: ControlWidget {
       }
     }
     .displayName("Ask Visor")
-    .description("Listens and answers out loud, with Sentinel in the Dynamic Island.")
+    .description("Listens and answers out loud, with Visor in the Dynamic Island.")
   }
 }
 

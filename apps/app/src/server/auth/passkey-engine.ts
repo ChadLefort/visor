@@ -217,7 +217,11 @@ export const createPasskeyEngine = (input: PasskeyEngineInput) => {
 
     if (existing) return existing;
 
-    const created = buildPasskeyAuth(input, webAuthnOrigin, context);
+    const created = buildPasskeyAuth(input, webAuthnOrigin, context).catch((error: unknown) => {
+      if (engines.get(webAuthnOrigin) === created) engines.delete(webAuthnOrigin);
+
+      throw error;
+    });
 
     engines.set(webAuthnOrigin, created);
 

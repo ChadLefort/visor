@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { codexAdapter, parseCodexTranscript } from './codex';
+import { codexAdapter, parseCodexConfigModel, parseCodexTranscript } from './codex';
 
 const jsonl = (...entries: object[]) =>
   `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
@@ -91,6 +91,107 @@ describe('parseCodexTranscript', () => {
     expect(parsed.tools).toEqual([
       { id: 'call-2', name: 'edit', arguments: '*** Begin Patch', output: '' },
     ]);
+  });
+
+  test('surfaces error, stream_error, turn_aborted, warning, and model_reroute events', () => {
+    const raw = jsonl(
+      {
+        type: 'session_meta',
+        timestamp: '2026-11-27T10:00:00Z',
+        payload: { id: 'codex-err', cwd: '/work/visor', model: 'gpt-5.3-codex' },
+      },
+      { type: 'event_msg', payload: { type: 'user_message', message: 'Run migration' } },
+      { type: 'event_msg', payload: { type: 'agent_reasoning', text: 'Inspecting DB' } },
+      {
+        type: 'event_msg',
+        payload: {
+          type: 'stream_error',
+          message: 'Rate limit exceeded.',
+          additional_details: 'Retry after 30s',
+        },
+      },
+      {
+        type: 'event_msg',
+        payload: {
+          type: 'error',
+          message: 'Rate limit exceeded.',
+          additional_details: 'Retry after 30s',
+        },
+      },
+      {
+        type: 'event_msg',
+        timestamp: '2026-11-27T10:00:15Z',
+        payload: { type: 'model_reroute', from_model: 'gpt-5.3-codex', to_model: 'gpt-5.4' },
+      },
+      { type: 'event_msg', payload: { type: 'warning', message: 'Approaching usage cap.' } },
+      { type: 'event_msg', payload: { type: 'turn_aborted', reason: 'interrupted' } },
+      { type: 'event_msg', payload: { type: 'turn_aborted', reason: 'context_window_exceeded' } },
+    );
+
+    const parsed = parseCodexTranscript(raw, 60);
+
+    expect(parsed.model).toBe('gpt-5.4');
+    expect(parsed.thinking).toBeUndefined();
+    expect(parsed.messages).toEqual([
+      { id: 'codex-1', role: 'user', text: 'Run migration' },
+      {
+        id: 'codex-3',
+        role: 'system',
+        text: 'Rate limit exceeded.\nRetry after 30s',
+        error: true,
+      },
+      { id: 'codex-6', role: 'system', text: 'Approaching usage cap.' },
+      { id: 'codex-7', role: 'system', text: 'Turn interrupted.' },
+      {
+        id: 'codex-8',
+        role: 'system',
+        text: 'Turn aborted (context_window_exceeded).',
+        error: true,
+      },
+    ]);
+  });
+
+  test('reads top-level model from Codex config.toml and enriches waiting or newer sessions', async () => {
+    expect(
+      parseCodexConfigModel(
+        ['# Default model', 'model = "gpt-5.4"', '[profiles.fast]', 'model = "o4-mini"'].join('\n'),
+      ),
+    ).toBe('gpt-5.4');
+
+    expect(parseCodexConfigModel('[profiles.fast]\nmodel = "o4-mini"\n')).toBeUndefined();
+
+    const home = await mkdtemp(join(tmpdir(), 'visor-codex-cfg-'));
+
+    try {
+      const cfgPath = join(home, '.codex', 'config.toml');
+
+      await mkdir(join(home, '.codex'), { recursive: true });
+      await writeFile(cfgPath, 'model = "gpt-5.4"\n');
+
+      const newer = new Date('2026-11-27T10:05:00Z');
+
+      await utimes(cfgPath, newer, newer);
+
+      const base = parseCodexTranscript(
+        jsonl({
+          type: 'turn_context',
+          timestamp: '2026-11-27T10:00:00Z',
+          payload: { model: 'gpt-5.3-codex' },
+        }),
+        60,
+      );
+
+      const enriched = await codexAdapter.enrich?.(base, {
+        sessionId: 'cx-1',
+        raw: '',
+        home,
+        limit: 60,
+      });
+
+      expect(enriched?.model).toBe('gpt-5.4');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
   });
 });
 

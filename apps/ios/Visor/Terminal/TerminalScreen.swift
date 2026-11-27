@@ -221,7 +221,7 @@ private struct TerminalContent: View {
     .task(id: currentPaneKey) {
       guard let workspace, !currentPaneKey.isEmpty else { return }
 
-      let key = "rex:\(workspace.session):\(workspace.block)"
+      let key = RexConnection.paneKey(session: workspace.session, block: workspace.block)
       var every: Duration = .seconds(20)
 
       while !Task.isCancelled {

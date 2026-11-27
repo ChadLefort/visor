@@ -26,9 +26,9 @@ test('flags common words with trivial suffixes, leetspeak, and repetitions as we
 });
 
 test('flags disallowed owner terms, repeats, and sequences as weak', () => {
-  expect(scorePassword('chad-is-awesome-99', ['chad']).level).toBe(1);
-  expect(scorePassword('lefort-garden-lantern', ['Chad Lefort']).level).toBe(1);
-  expect(scorePassword('ch@d-lantern-meadow', ['chad.lefort@example.com']).level).toBe(1);
+  expect(scorePassword('alex-is-awesome-99', ['alex']).level).toBe(1);
+  expect(scorePassword('morgan-garden-lantern', ['Alex Morgan']).level).toBe(1);
+  expect(scorePassword('al3x-lantern-meadow', ['alex.morgan@example.com']).level).toBe(1);
   expect(scorePassword('aaaaabbbbbccccc').level).toBe(1);
   expect(scorePassword('my-1234-secret-pass').level).toBe(1);
   expect(scorePassword('abcdefghijkl').level).toBe(1);

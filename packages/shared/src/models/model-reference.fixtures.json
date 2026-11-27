@@ -1,0 +1,27 @@
+{
+  "valid": [
+    { "raw": "anthropic/claude-haiku-4-5", "provider": "anthropic", "modelId": "claude-haiku-4-5" },
+    {
+      "raw": "openrouter/anthropic/claude-3.5-sonnet",
+      "provider": "openrouter",
+      "modelId": "anthropic/claude-3.5-sonnet"
+    },
+    {
+      "raw": "antigravity/gemini-4-neon:high",
+      "provider": "antigravity",
+      "modelId": "gemini-4-neon:high"
+    }
+  ],
+  "invalid": [
+    "",
+    "noslash",
+    "/model",
+    "provider/",
+    " provider/model",
+    "provider /model",
+    "provider/ model",
+    "provider/model ",
+    "provider/model\nnext",
+    "provider\t/model"
+  ]
+}

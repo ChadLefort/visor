@@ -53,7 +53,6 @@ describe('createSessionMatcher', () => {
 
     const adapter = makeAdapter(() => [c1, c2]);
 
-    // Multiple unclaimed candidates -> binds newest and flags ambiguous.
     const first = await matcher.resolve({
       paneKey: 'pane-1',
       adapter,
@@ -63,7 +62,6 @@ describe('createSessionMatcher', () => {
     expect(first.state).toBe('ambiguous');
     expect(first.selected?.id).toBe('sess-new');
 
-    // Second pane avoids candidate already claimed by pane-1 -> ready on sess-old.
     const second = await matcher.resolve({
       paneKey: 'pane-2',
       adapter,
@@ -73,7 +71,6 @@ describe('createSessionMatcher', () => {
     expect(second.state).toBe('ready');
     expect(second.selected?.id).toBe('sess-old');
 
-    // Sticky binding keeps pane-1 on sess-new as ready on subsequent refreshes.
     const sticky = await matcher.resolve({
       paneKey: 'pane-1',
       adapter,
@@ -83,7 +80,6 @@ describe('createSessionMatcher', () => {
     expect(sticky.state).toBe('ready');
     expect(sticky.selected?.id).toBe('sess-new');
 
-    // Explicit requestedSessionId switches cleanly to a discovered candidate.
     const switched = await matcher.resolve({
       paneKey: 'pane-1',
       adapter,
@@ -94,7 +90,6 @@ describe('createSessionMatcher', () => {
     expect(switched.state).toBe('ready');
     expect(switched.selected?.id).toBe('sess-old');
 
-    // PID open-file check binds directly to the open transcript.
     matcher.release('pane-3');
 
     const byPid = await matcher.resolve({
@@ -240,7 +235,7 @@ describe('createSessionMatcher', () => {
 
       await writeFile(
         otherPath,
-        `${JSON.stringify({ type: 'session', id: 'sess-other', cwd: '/Users/clefort/homelab' })}\n${JSON.stringify(
+        `${JSON.stringify({ type: 'session', id: 'sess-other', cwd: '/work/project' })}\n${JSON.stringify(
           {
             type: 'message',
             id: 'm1',
@@ -254,7 +249,7 @@ describe('createSessionMatcher', () => {
 
       await writeFile(
         resumedPath,
-        `${JSON.stringify({ type: 'session', id: 'sess-resumed', cwd: '/Users/clefort/homelab' })}\n${JSON.stringify(
+        `${JSON.stringify({ type: 'session', id: 'sess-resumed', cwd: '/work/project' })}\n${JSON.stringify(
           {
             type: 'message',
             id: 'm2',

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -165,6 +165,118 @@ describe('parseClaudeTranscript', () => {
         },
       ],
     });
+  });
+
+  test('surfaces API errors as system error messages and parses live /model switches', () => {
+    const raw = jsonl(
+      {
+        uuid: 'u1',
+        type: 'user',
+        timestamp: '2026-11-27T10:00:00Z',
+        message: { role: 'user', content: 'Deploy now' },
+      },
+      {
+        uuid: 'a1',
+        type: 'assistant',
+        timestamp: '2026-11-27T10:00:05Z',
+        message: {
+          role: 'assistant',
+          model: 'claude-sonnet-4-6',
+          content: [{ type: 'thinking', thinking: 'Planning...' }],
+        },
+      },
+      {
+        uuid: 'a2',
+        type: 'assistant',
+        timestamp: '2026-11-27T10:00:10Z',
+        isApiErrorMessage: true,
+        error: 'rate_limit',
+        message: {
+          role: 'assistant',
+          model: '<synthetic>',
+          content: [{ type: 'text', text: 'API Error: Rate limit reached.' }],
+        },
+      },
+      {
+        uuid: 's1',
+        type: 'system',
+        subtype: 'api_error',
+        level: 'error',
+        error: { message: 'Overloaded — retrying in 5s.' },
+      },
+      {
+        uuid: 'u2',
+        type: 'user',
+        timestamp: '2026-11-27T10:01:00Z',
+        message: {
+          role: 'user',
+          content:
+            '<local-command-stdout>Set model to opus (claude-opus-4-6)</local-command-stdout>',
+        },
+      },
+    );
+
+    const parsed = parseClaudeTranscript(raw, 60);
+
+    expect(parsed.model).toBe('claude-opus-4-6');
+    expect(parsed.thinking).toBeUndefined();
+    expect(parsed.messages).toEqual([
+      { id: 'u1', role: 'user', text: 'Deploy now' },
+      { id: 'a2:error', role: 'system', text: 'API Error: Rate limit reached.', error: true },
+      { id: 's1:error', role: 'system', text: 'Overloaded — retrying in 5s.', error: true },
+    ]);
+  });
+
+  test('enriches model from newer Claude settings.json without overriding newer transcript turns', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-claude-settings-'));
+
+    try {
+      const settingsPath = join(home, '.claude', 'settings.json');
+
+      await mkdir(join(home, '.claude'), { recursive: true });
+      await writeFile(settingsPath, JSON.stringify({ model: 'opus' }));
+
+      const newer = new Date('2026-11-27T10:05:00Z');
+      const older = new Date('2026-11-27T09:00:00Z');
+
+      const base = parseClaudeTranscript(
+        jsonl({
+          uuid: 'a1',
+          type: 'assistant',
+          timestamp: '2026-11-27T10:00:00Z',
+          message: {
+            role: 'assistant',
+            model: 'claude-sonnet-4-6',
+            content: [{ type: 'text', text: 'Done.' }],
+          },
+        }),
+        60,
+      );
+
+      await utimes(settingsPath, newer, newer);
+
+      const overridden = await claudeAdapter.enrich?.(base, {
+        sessionId: 's1',
+        raw: '',
+        home,
+        limit: 60,
+      });
+
+      expect(overridden?.model).toBe('opus');
+
+      await utimes(settingsPath, older, older);
+
+      const kept = await claudeAdapter.enrich?.(base, {
+        sessionId: 's1',
+        raw: '',
+        home,
+        limit: 60,
+      });
+
+      expect(kept?.model).toBe('claude-sonnet-4-6');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
   });
 });
 

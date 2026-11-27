@@ -1,6 +1,5 @@
 import Foundation
 
-/// How a terminal chat harness stops a turn in progress.
 public enum TerminalChatInterrupt: String, Decodable, Sendable, Equatable, CaseIterable {
   case escape
   case ctrlC = "ctrl-c"
@@ -13,17 +12,26 @@ public enum TerminalChatInterrupt: String, Decodable, Sendable, Equatable, CaseI
   }
 }
 
-/// Whether the server has matched a transcript for a terminal pane yet.
+public enum TerminalChatControl: Sendable, Equatable, CaseIterable {
+  case approve
+  case cancel
+
+  public var bytes: [UInt8] {
+    switch self {
+    case .approve: [0x0D]
+    case .cancel: TerminalChatInterrupt.escape.bytes
+    }
+  }
+}
+
 public enum TerminalChatState: String, Decodable, Sendable, Equatable, CaseIterable {
   case ready, waiting, unsupported, ambiguous
 }
 
-/// One candidate transcript session on disk for a terminal pane.
 public struct TerminalChatSession: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
   public let title: String?
   public let updatedAt: String
-  public let active: Bool
 
   public var displayTitle: String {
     let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -32,19 +40,16 @@ public struct TerminalChatSession: Identifiable, Hashable, Decodable, Sendable {
   }
 }
 
-/// A model offered by a terminal chat harness's catalog.
 public struct TerminalChatModel: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
   public let label: String
 }
 
-/// One selectable option in a terminal chat question.
 public struct TerminalChatQuestionOption: Hashable, Decodable, Sendable {
   public let label: String
   public let description: String?
 }
 
-/// One question inside an interactive terminal chat prompt.
 public struct TerminalChatQuestionItem: Hashable, Decodable, Sendable {
   public let question: String
   public let header: String?
@@ -52,13 +57,11 @@ public struct TerminalChatQuestionItem: Hashable, Decodable, Sendable {
   public let options: [TerminalChatQuestionOption]
 }
 
-/// How answers to a terminal chat question are submitted back to the PTY.
 public enum TerminalChatQuestionSubmitMode: String, Hashable, Decodable, Sendable, CaseIterable {
   case tuiMenu = "tui-menu"
   case prompt
 }
 
-/// The user's selection and optional freeform response for one question item.
 public struct TerminalChatQuestionAnswer: Hashable, Sendable {
   public let selectedIndices: [Int]
   public let customText: String?
@@ -69,13 +72,11 @@ public struct TerminalChatQuestionAnswer: Hashable, Sendable {
   }
 }
 
-/// One ordered PTY input step emitted when submitting terminal chat question answers.
 public enum TerminalChatKeyStep: Equatable, Sendable {
   case raw(String)
   case paste(String)
 }
 
-/// An interactive question prompt currently waiting on user input inside a terminal pane.
 public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
   public let submitMode: TerminalChatQuestionSubmitMode
@@ -177,7 +178,6 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
   }
 }
 
-/// A live snapshot of an agent CLI's transcript running inside a terminal pane.
 public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let harness: String?
   public let mark: String
@@ -200,14 +200,12 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
 
   public var models: [TerminalChatModel] { availableModels ?? [] }
 
-  /// How full the active session's context window is, from 0 to 100, when known.
   public var contextPercent: Double? {
     guard let tokens = context?.tokens, let window = context?.window, window > 0 else { return nil }
 
     return max(0, min(100, tokens / window * 100))
   }
 
-  /// Provider id for rendering the model chip icon, matching `ProviderMark`.
   public var providerMarkId: String {
     if let provider = providerUsage?.providerId, !provider.isEmpty { return provider }
 
@@ -218,35 +216,65 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
     return mark.isEmpty ? (harness ?? "") : mark
   }
 
-  /// Short model label shown in the composer chip, stripping any leading `provider/` prefix.
   public var shortModelName: String {
     guard let model, !model.isEmpty else { return "Model" }
 
-    if let match = models.first(where: { $0.id == model }), !match.label.isEmpty { return match.label }
+    if let match = models.first(where: { $0.id == model || $0.label == model }), !match.label.isEmpty {
+      return match.label
+    }
 
     if let slash = model.lastIndex(of: "/") { return String(model[model.index(after: slash)...]) }
 
     return model
   }
 
-  /// Slash command typed into a running agent CLI to switch its active model.
-  public static func modelSwitchCommand(_ modelId: String) -> String {
-    "/model \(modelId.trimmingCharacters(in: .whitespacesAndNewlines))"
+  /// Copy with `model` overridden while an in-TUI `/model` command takes effect.
+  public func withModel(_ nextModel: String?) -> TerminalChatSnapshot {
+    TerminalChatSnapshot(
+      harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, sessionId: sessionId,
+      model: nextModel, availableModels: availableModels, context: context, providerUsage: providerUsage,
+      thinking: thinking, question: question, messages: messages, tools: tools, hasEarlier: hasEarlier,
+      candidates: candidates, state: state, revision: revision)
   }
 
-  /// Slash command typed into a running agent CLI to open its interactive resume picker.
-  public static let resumePickerCommand = "/resume"
+  public static var compactCommand: String {
+    Contract.shared.terminal.chatCompactCommand
+  }
 
-  /// Slash command to resume a specific session directly in-TUI, when the harness supports it.
+  public static var supportedHarnessNames: [String] {
+    Contract.shared.terminal.chatHarnessNames
+  }
+
+  public static func modelPickerCommand(harness: String? = nil) -> String {
+    Contract.shared.terminal.chatCommands(for: harness).modelPicker
+  }
+
+  public static func supportsDirectModelSwitch(harness: String? = nil) -> Bool {
+    Contract.shared.terminal.chatCommands(for: harness).directModelSwitch
+  }
+
+  public static func modelSwitchCommand(_ modelId: String, harness: String? = nil) -> String? {
+    let trimmed = modelId.trimmingCharacters(in: .whitespacesAndNewlines)
+    let commands = Contract.shared.terminal.chatCommands(for: harness)
+
+    guard !trimmed.isEmpty, commands.directModelSwitch else { return nil }
+
+    return "\(commands.modelPicker) \(trimmed)"
+  }
+
+  public static func resumePickerCommand(harness: String? = nil) -> String {
+    Contract.shared.terminal.chatCommands(for: harness).resumePicker
+  }
+
   public static func resumeSessionCommand(harness: String?, sessionId: String) -> String? {
     let trimmed = sessionId.trimmingCharacters(in: .whitespacesAndNewlines)
+    let commands = Contract.shared.terminal.chatCommands(for: harness)
 
-    guard !trimmed.isEmpty, harness == "claude" else { return nil }
+    guard !trimmed.isEmpty, commands.directResume else { return nil }
 
-    return "/resume \(trimmed)"
+    return "\(commands.resumePicker) \(trimmed)"
   }
 
-  /// Label for the session switcher chip, preferring the active session title.
   public func sessionChipLabel(selectedSessionId: String?) -> String {
     let activeId = selectedSessionId ?? sessionId
 
@@ -259,7 +287,10 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
 }
 
 extension RexConnection {
-  /// The SSE path for a Rex pane's terminal chat stream, with optional `sessionId` and `limit` query params.
+  public static func paneKey(session: String, block: String) -> String {
+    "rex:\(session):\(block)"
+  }
+
   public static func chatPath(session: String, block: String, sessionId: String? = nil, limit: Int? = nil) -> String {
     let base = "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/chat/events"
     var query: [String] = []
@@ -271,18 +302,14 @@ extension RexConnection {
     return query.isEmpty ? base : "\(base)?\(query.joined(separator: "&"))"
   }
 
-  /// Opens a `LiveStream` for a Rex pane's terminal chat transcript.
   public static func chatStream(
     _ client: VisorClient, session: String, block: String, sessionId: String? = nil, limit: Int? = nil
   ) -> LiveStream {
     LiveStream(client: client, path: chatPath(session: session, block: block, sessionId: sessionId, limit: limit))
   }
 
-  /// Decodes a `chat_snapshot` (or `chat_delta`) SSE event into a `TerminalChatSnapshot`.
   public static func chatSnapshot(from event: ServerSentEvent) -> TerminalChatSnapshot? {
-    let names = Contract.shared.terminal.chatEvents
-
-    guard event.event == names.snapshot || event.event == names.delta else { return nil }
+    guard event.event == Contract.shared.terminal.chatEvents.snapshot else { return nil }
 
     return try? VisorClient.decoder.decode(TerminalChatSnapshot.self, from: Data(event.data.utf8))
   }

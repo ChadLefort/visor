@@ -74,7 +74,7 @@ type TimeSlot = keyof typeof GREETINGS.timeOfDay;
 
 type WeekdayKey = keyof typeof GREETINGS.weekdays;
 
-const timeSlot = (hour: number): TimeSlot => {
+export const timeSlot = (hour: number): TimeSlot => {
   const { earlyMorning, morning, afternoon, evening, lateNight } = GREETINGS.hours;
 
   if (hour < earlyMorning || hour >= lateNight) return 'lateNight';

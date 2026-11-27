@@ -49,8 +49,12 @@ public struct NeedRow: Decodable, Sendable, Hashable, Identifiable {
   public var link: DeepLink? {
     if let conversation { return .chat(conversation) }
 
-    return page.flatMap { URL(string: "visor:/" + $0) }.flatMap(DeepLink.init)
+    return page.flatMap(DeepLink.fromPath)
   }
+
+  /// Where the row opens directly on this Visor from a widget or Siri; nil for a linked instance's
+  /// row, which must open through the app so it can switch instances first.
+  public var localLink: DeepLink? { instance == nil ? link : nil }
 }
 
 /// The ids of a Needs you row's actions and how long its Snooze lasts, as the server has them.

@@ -137,7 +137,6 @@ type ToggleIconButtonProps = Omit<ToggleButtonProps, 'aria-label' | 'children' |
   placement?: TooltipProps['placement'];
 };
 
-// An icon-only toggle button whose label is both its accessible name and its tooltip.
 export const ToggleIconButton: FC<ToggleIconButtonProps> = ({
   label,
   children,

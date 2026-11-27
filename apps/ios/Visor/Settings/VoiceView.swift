@@ -46,7 +46,7 @@ struct VoiceView: View {
       } footer: {
         if speech.engine == .whisper {
           Text(
-            "Whisper runs locally on your iPhone for dictation, Ask Visor, and Sentinel. Download a model below to start."
+            "Whisper runs locally on your iPhone for dictation, Ask Visor, and Talk to Visor. Download a model below to start."
           )
         }
       }

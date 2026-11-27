@@ -175,7 +175,7 @@ struct NeedEntity: TransientAppEntity {
     kind = row.need.rawValue
     detail = row.subtitle
     self.conversation = conversation
-    url = (row.instance == nil ? row.link : nil)?.url
+    url = row.localLink?.url
   }
 
   var displayRepresentation: DisplayRepresentation {

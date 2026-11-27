@@ -6,7 +6,8 @@ import { eq } from 'drizzle-orm';
 
 import { passkey, session } from '@/server/database/schema';
 
-import { createLocalFixture } from './local.fixture';
+import { createLocalFixture, mergeCookies } from './local.fixture';
+import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import { createAuthRoutes } from './route';
 import { totpCode } from './totp.fixture';
 
@@ -162,31 +163,12 @@ const createSoftwareAuthenticator = (origin: string, rpId: string) => {
   };
 };
 
-const combineCookies = (base: string, response: Response) => {
-  const cookies = new Map<string, string>();
+const expectShortSessionLifetime = (row: { createdAt: Date; expiresAt: Date } | undefined) => {
+  const lifetimeMs = row!.expiresAt.getTime() - row!.createdAt.getTime();
+  const targetMs = SHORT_SESSION_LIFETIME_SECONDS * 1000;
 
-  for (const part of base.split(';')) {
-    const trimmed = part.trim();
-    const index = trimmed.indexOf('=');
-
-    if (index > 0) cookies.set(trimmed.slice(0, index), trimmed.slice(index + 1));
-  }
-
-  for (const raw of response.headers.getSetCookie()) {
-    const [pair = '', ...attrs] = raw.split(';');
-    const index = pair.indexOf('=');
-
-    if (index <= 0) continue;
-
-    const name = pair.slice(0, index).trim();
-    const value = pair.slice(index + 1).trim();
-
-    if (attrs.some((attr) => /^max-age=0$/i.test(attr.trim())) || value === '')
-      cookies.delete(name);
-    else cookies.set(name, value);
-  }
-
-  return [...cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
+  expect(lifetimeMs).toBeGreaterThanOrEqual(targetMs - 2000);
+  expect(lifetimeMs).toBeLessThanOrEqual(targetMs + 2000);
 };
 
 const setupPasskeyFixture = async (
@@ -230,16 +212,13 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
 
   expect((await f.auth.metadata(local.headers)).passkeysAvailable).toBe(true);
 
-  // Unauthenticated list is rejected
   expect((await f.send('/api/auth/passkey/list', { method: 'GET' })).status).toBe(401);
 
-  // Empty list initially
   const emptyList = await f.send('/api/auth/passkey/list', { method: 'GET', cookie: ownerCookie });
 
   expect(emptyList.status).toBe(200);
   expect(await emptyList.json()).toEqual({ passkeys: [] });
 
-  // Registration options include Visor RP info, userVerification: required, and challenge cookie
   const regOptionsRes = await f.send('/api/auth/passkey/register/options', {
     cookie: ownerCookie,
     body: { name: 'MacBook Touch ID' },
@@ -259,9 +238,8 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
     true,
   );
 
-  // Verify registration
   const regVerifyRes = await f.send('/api/auth/passkey/register/verify', {
-    cookie: combineCookies(ownerCookie, regOptionsRes),
+    cookie: mergeCookies(ownerCookie, regOptionsRes),
     body: {
       name: 'MacBook Touch ID',
       response: authenticator.register(regOptions.challenge),
@@ -283,7 +261,6 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
   expect(created.name).toBe('MacBook Touch ID');
   expect(created.createdAt).toEqual(expect.any(Number));
 
-  // Public methods and metadata reflect the registered passkey
   expect(await (await f.send('/api/auth/methods', { method: 'GET' })).json()).toEqual({
     password: false,
     passkey: true,
@@ -291,7 +268,6 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
   });
   expect((await f.auth.metadata(local.headers)).passkeyCount).toBe(1);
 
-  // Rename passkey
   const renamedRes = await f.send(`/api/auth/passkey/${created.id}`, {
     method: 'PATCH',
     cookie: ownerCookie,
@@ -303,7 +279,6 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
     passkey: { id: created.id, name: 'Work MacBook' },
   });
 
-  // Authenticate with rememberMe: true (default) -> 30d session with Max-Age
   const authOpts1 = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
 
   expect(authOpts1.status).toBe(200);
@@ -316,7 +291,7 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
   expect(authOpts1Body.userVerification).toBe('required');
 
   const authVerify1 = await f.send('/api/auth/passkey/authenticate/verify', {
-    cookie: combineCookies('', authOpts1),
+    cookie: mergeCookies('', authOpts1),
     body: { response: authenticator.authenticate(authOpts1Body.challenge) },
   });
 
@@ -338,12 +313,11 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
 
   expect(longSession?.authSource).toBe('passkey');
 
-  // Authenticate with rememberMe: false -> 24h session with no Max-Age and signed dont_remember cookie
   const authOpts2 = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
   const { challenge: challenge2 } = (await authOpts2.json()) as { challenge: string };
 
   const authVerify2 = await f.send('/api/auth/passkey/authenticate/verify', {
-    cookie: combineCookies('', authOpts2),
+    cookie: mergeCookies('', authOpts2),
     body: { response: authenticator.authenticate(challenge2), rememberMe: false },
   });
 
@@ -368,17 +342,13 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
     .where(eq(session.id, shortSession!.sessionId))
     .get();
 
-  const shortLifetimeMs = storedShort!.expiresAt.getTime() - storedShort!.createdAt.getTime();
+  expectShortSessionLifetime(storedShort);
 
-  expect(shortLifetimeMs).toBeGreaterThanOrEqual(86_400_000 - 2000);
-  expect(shortLifetimeMs).toBeLessThanOrEqual(86_400_000 + 2000);
-
-  // Presence-only (UV=0) assertion is rejected because userVerification is required
   const authOptsUv = await f.send('/api/auth/passkey/authenticate/options', { body: {} });
   const { challenge: challengeUv } = (await authOptsUv.json()) as { challenge: string };
 
   const uvRejected = await f.send('/api/auth/passkey/authenticate/verify', {
-    cookie: combineCookies('', authOptsUv),
+    cookie: mergeCookies('', authOptsUv),
     body: { response: authenticator.authenticate(challengeUv, { userVerified: false }) },
   });
 
@@ -387,7 +357,6 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
     false,
   );
 
-  // Delete passkey revokes existing passkey sessions while preserving the current non-passkey session
   const delRes = await f.send(`/api/auth/passkey/${created.id}`, {
     method: 'DELETE',
     cookie: ownerCookie,
@@ -429,7 +398,7 @@ it('preserves rememberMe=false 24h session and session-only cookie across 2FA en
   expect(
     (
       await f.send('/api/auth/passkey/register/verify', {
-        cookie: combineCookies(ownerCookie, regOpts),
+        cookie: mergeCookies(ownerCookie, regOpts),
         body: { name: 'Touch ID', response: authenticator.register(regChallenge) },
       })
     ).status,
@@ -439,15 +408,14 @@ it('preserves rememberMe=false 24h session and session-only cookie across 2FA en
   const { challenge } = (await authOpts.json()) as { challenge: string };
 
   const loginRes = await f.send('/api/auth/passkey/authenticate/verify', {
-    cookie: combineCookies('', authOpts),
+    cookie: mergeCookies('', authOpts),
     body: { response: authenticator.authenticate(challenge), rememberMe: false },
   });
 
   expect(loginRes.status).toBe(200);
 
-  let jar = combineCookies('', loginRes);
+  let jar = mergeCookies('', loginRes);
 
-  // Enable 2FA from the short passkey session -> rotated session must stay 24h & session-only
   const setupRes = await f.send('/api/auth/two-factor/setup', { cookie: jar, body: { password } });
   const { totpURI } = (await setupRes.json()) as { totpURI: string };
 
@@ -466,7 +434,7 @@ it('preserves rememberMe=false 24h session and session-only cookie across 2FA en
   expect(enabledCookie).not.toMatch(/max-age=/i);
   expect(enabledCookie).not.toMatch(/expires=/i);
 
-  jar = combineCookies(jar, enableRes);
+  jar = mergeCookies(jar, enableRes);
 
   const enabledSession = await f.auth.session(new Headers({ cookie: jar }));
 
@@ -476,11 +444,8 @@ it('preserves rememberMe=false 24h session and session-only cookie across 2FA en
     .where(eq(session.id, enabledSession!.sessionId))
     .get();
 
-  expect(enabledRow!.expiresAt.getTime() - enabledRow!.createdAt.getTime()).toBeLessThanOrEqual(
-    86_400_000 + 2000,
-  );
+  expectShortSessionLifetime(enabledRow);
 
-  // Disable 2FA -> rotated session must STILL stay 24h & session-only
   const disableRes = await f.send('/api/auth/two-factor/disable', {
     cookie: jar,
     body: { password },
@@ -496,7 +461,7 @@ it('preserves rememberMe=false 24h session and session-only cookie across 2FA en
   expect(disabledCookie).not.toMatch(/max-age=/i);
   expect(disabledCookie).not.toMatch(/expires=/i);
 
-  jar = combineCookies(jar, disableRes);
+  jar = mergeCookies(jar, disableRes);
 
   const disabledSession = await f.auth.session(new Headers({ cookie: jar }));
 
@@ -506,9 +471,7 @@ it('preserves rememberMe=false 24h session and session-only cookie across 2FA en
     .where(eq(session.id, disabledSession!.sessionId))
     .get();
 
-  expect(disabledRow!.expiresAt.getTime() - disabledRow!.createdAt.getTime()).toBeLessThanOrEqual(
-    86_400_000 + 2000,
-  );
+  expectShortSessionLifetime(disabledRow);
 });
 
 it('reports passkeys unavailable and refuses registration/auth on IP literal origins', async () => {
@@ -522,7 +485,6 @@ it('reports passkeys unavailable and refuses registration/auth on IP literal ori
   const local = await f.login();
   const ownerCookie = local.headers.get('cookie') ?? '';
 
-  // Seed a passkey row directly to confirm /api/auth/methods still reports passkey: false on IP hosts
   f.store.db
     .insert(passkey)
     .values({
@@ -564,11 +526,11 @@ it('reports passkeys unavailable and refuses registration/auth on IP literal ori
 });
 
 it('supports passkeys over a configured reverse-proxy origin while refusing untrusted origins', async () => {
-  const proxyOrigin = 'https://visor-cake.example.com';
+  const proxyOrigin = 'https://visor-host.example.com';
   const f = await setupPasskeyFixture('http://127.0.0.1:4310', async () => [proxyOrigin]);
   const local = await f.login();
   const ownerCookie = local.headers.get('cookie') ?? '';
-  const authenticator = createSoftwareAuthenticator(proxyOrigin, 'visor-cake.example.com');
+  const authenticator = createSoftwareAuthenticator(proxyOrigin, 'visor-host.example.com');
 
   const metaRes = await f.send('/api/auth/metadata', { method: 'GET', cookie: ownerCookie });
 
@@ -578,7 +540,6 @@ it('supports passkeys over a configured reverse-proxy origin while refusing untr
     passkeyOrigins: [proxyOrigin],
   });
 
-  // Spoofed origins outside the server's trusted list are rejected.
   const spoofedRes = await f.send('/api/auth/passkey/register/options', {
     cookie: ownerCookie,
     body: { name: 'Spoofed', origin: 'https://evil.example.com' },
@@ -589,7 +550,6 @@ it('supports passkeys over a configured reverse-proxy origin while refusing untr
     error: expect.stringContaining('Settings -> Instances'),
   });
 
-  // Registration and sign-in succeed using the configured reverse-proxy origin and RP ID.
   const regOptRes = await f.send('/api/auth/passkey/register/options', {
     cookie: ownerCookie,
     body: { name: 'iPhone Face ID', origin: proxyOrigin },
@@ -599,9 +559,9 @@ it('supports passkeys over a configured reverse-proxy origin while refusing untr
 
   const regOptions = (await regOptRes.json()) as { challenge: string; rp: { id: string } };
 
-  expect(regOptions.rp.id).toBe('visor-cake.example.com');
+  expect(regOptions.rp.id).toBe('visor-host.example.com');
 
-  const regCookie = combineCookies(ownerCookie, regOptRes);
+  const regCookie = mergeCookies(ownerCookie, regOptRes);
 
   const regVerifyRes = await f.send('/api/auth/passkey/register/verify', {
     cookie: regCookie,
@@ -625,10 +585,10 @@ it('supports passkeys over a configured reverse-proxy origin while refusing untr
 
   const authOptions = (await authOptRes.json()) as { challenge: string; rpId: string };
 
-  expect(authOptions.rpId).toBe('visor-cake.example.com');
+  expect(authOptions.rpId).toBe('visor-host.example.com');
 
   const authVerifyRes = await f.send('/api/auth/passkey/authenticate/verify', {
-    cookie: combineCookies('', authOptRes),
+    cookie: mergeCookies('', authOptRes),
     body: {
       origin: proxyOrigin,
       response: authenticator.authenticate(authOptions.challenge),

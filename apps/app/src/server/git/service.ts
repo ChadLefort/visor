@@ -96,31 +96,39 @@ const opener = (dependencies: GitDependencies) => async (target: GitTarget) => {
   return { checkout, git: gitIn(checkout.path) };
 };
 
-const contextOf = async (dependencies: GitDependencies, target: GitTarget) => {
-  const { checkout, git } = await opener(dependencies)(target);
+type OpenCheckout = ReturnType<typeof opener>;
 
-  const [status, refs] = await Promise.all([
-    readStatus(git, await dependencies.agentsIn(checkout.path)),
-    readRefs(git),
-  ]);
+const createContextReader =
+  (dependencies: GitDependencies, open: OpenCheckout) => async (target: GitTarget) => {
+    const { checkout, git } = await open(target);
 
-  return {
-    checkout,
-    context: {
-      git,
-      status,
-      refs,
-      passes: dependencies.passes,
-      trash: dependencies.trash,
-    } satisfies PlanContext,
+    const [status, refs] = await Promise.all([
+      readStatus(git, await dependencies.agentsIn(checkout.path)),
+      readRefs(git),
+    ]);
+
+    return {
+      checkout,
+      context: {
+        git,
+        status,
+        refs,
+        passes: dependencies.passes,
+        trash: dependencies.trash,
+      } satisfies PlanContext,
+    };
   };
-};
+
+type ReadContext = ReturnType<typeof createContextReader>;
 
 const elsewhere = (refs: PlanContext['refs']) =>
   new Map(refs.refs.flatMap((ref) => (ref.worktree ? [[ref.ref, ref.worktree] as const] : [])));
 
-const createReads = (dependencies: GitDependencies) => {
-  const open = opener(dependencies);
+const createReads = (
+  dependencies: GitDependencies,
+  open: OpenCheckout,
+  readContext: ReadContext,
+) => {
   const readGraph = createGraphReader();
   const authorsPage = createAuthorsReader();
 
@@ -172,7 +180,7 @@ const createReads = (dependencies: GitDependencies) => {
     commitFile: async (target: GitTarget, id: string, path: string) =>
       readCommitFile((await open(target)).git, id, path),
     undoList: async (target: GitTarget) => {
-      const { context } = await contextOf(dependencies, target);
+      const { context } = await readContext(target);
       const entries = await readUndo(context.git, elsewhere(context.refs));
 
       return { entries: entries.map(({ kind: _kind, ...entry }) => entry) };
@@ -181,11 +189,11 @@ const createReads = (dependencies: GitDependencies) => {
 };
 
 const preview = async (
-  dependencies: GitDependencies,
+  readContext: ReadContext,
   target: GitTarget,
   action: GitAction,
 ): Promise<GitPreview> => {
-  const { checkout, context } = await contextOf(dependencies, target);
+  const { checkout, context } = await readContext(target);
   const plan = await planFor(context, action);
   const { summary, refused, lost, details, conflicts, undoable, alternatives } = plan;
 
@@ -204,11 +212,11 @@ const preview = async (
 };
 
 const act = async (
-  dependencies: GitDependencies,
+  readContext: ReadContext,
   target: GitTarget,
   { action, confirm, override }: GitActionRequest,
 ): Promise<GitActionResult> => {
-  const { checkout, context } = await contextOf(dependencies, target);
+  const { checkout, context } = await readContext(target);
 
   if (context.status.agents.length && !override) return agentsWorking(context.status.agents);
 
@@ -234,11 +242,11 @@ const act = async (
 };
 
 const undo = async (
-  dependencies: GitDependencies,
+  readContext: ReadContext,
   target: GitTarget,
   { id, override }: { id: string; override: boolean },
 ): Promise<GitActionResult> => {
-  const { context } = await contextOf(dependencies, target);
+  const { context } = await readContext(target);
 
   if (context.status.agents.length && !override) return agentsWorking(context.status.agents);
 
@@ -280,15 +288,16 @@ const PROMPTS = {
 
 export const createGit = (dependencies: GitDependencies) => {
   const open = opener(dependencies);
+  const readContext = createContextReader(dependencies, open);
 
   return {
-    ...createReads(dependencies),
-    preview: (target: GitTarget, action: GitAction) => preview(dependencies, target, action),
-    action: (target: GitTarget, request: GitActionRequest) => act(dependencies, target, request),
+    ...createReads(dependencies, open, readContext),
+    preview: (target: GitTarget, action: GitAction) => preview(readContext, target, action),
+    action: (target: GitTarget, request: GitActionRequest) => act(readContext, target, request),
     undo: (target: GitTarget, request: { id: string; override: boolean }) =>
-      undo(dependencies, target, request),
+      undo(readContext, target, request),
     ask: async (target: GitTarget, asked: GitAsk, owner: OwnerPrincipal) => {
-      const { checkout, context } = await contextOf(dependencies, target);
+      const { checkout, context } = await readContext(target);
 
       const prompt =
         asked.intent === 'explain'

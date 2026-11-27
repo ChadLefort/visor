@@ -1,0 +1,169 @@
+{
+  "cases": [
+    {
+      "name": "single select picks chosen index via down arrows and Return",
+      "question": {
+        "id": "q1",
+        "submitMode": "tui-menu",
+        "questions": [
+          {
+            "question": "Pick one",
+            "options": [{ "label": "Alpha" }, { "label": "Beta" }, { "label": "Gamma" }]
+          }
+        ]
+      },
+      "answers": [{ "selectedIndices": [2] }],
+      "steps": [
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": "\r" }
+      ]
+    },
+    {
+      "name": "single select clamps out-of-range index to last option",
+      "question": {
+        "id": "q2",
+        "submitMode": "tui-menu",
+        "questions": [
+          {
+            "question": "Pick one",
+            "options": [{ "label": "Only" }, { "label": "Second" }]
+          }
+        ]
+      },
+      "answers": [{ "selectedIndices": [9] }],
+      "steps": [
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": "\r" }
+      ]
+    },
+    {
+      "name": "single select custom answer moves to Type something row and pastes directly",
+      "question": {
+        "id": "q3",
+        "submitMode": "tui-menu",
+        "questions": [
+          {
+            "question": "Database?",
+            "options": [{ "label": "SQLite" }, { "label": "Postgres" }]
+          }
+        ]
+      },
+      "answers": [{ "selectedIndices": [], "customText": "  DuckDB  " }],
+      "steps": [
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "paste", "text": "DuckDB" },
+        { "kind": "raw", "data": "\r" }
+      ]
+    },
+    {
+      "name": "multi select toggles sorted unique options and advances to Submit sentinel",
+      "question": {
+        "id": "q4",
+        "submitMode": "tui-menu",
+        "questions": [
+          {
+            "question": "Features?",
+            "multiSelect": true,
+            "options": [{ "label": "Auth" }, { "label": "Search" }, { "label": "Export" }]
+          }
+        ]
+      },
+      "answers": [{ "selectedIndices": [2, 0, 2, -1, 5] }],
+      "steps": [
+        { "kind": "raw", "data": " " },
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": " " },
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": "\r" }
+      ]
+    },
+    {
+      "name": "multi select with custom text moves to Type something row at N",
+      "question": {
+        "id": "q5",
+        "submitMode": "tui-menu",
+        "questions": [
+          {
+            "question": "Features?",
+            "multiSelect": true,
+            "options": [{ "label": "Auth" }, { "label": "Search" }]
+          }
+        ]
+      },
+      "answers": [{ "selectedIndices": [0], "customText": "Webhooks" }],
+      "steps": [
+        { "kind": "raw", "data": " " },
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "paste", "text": "Webhooks" },
+        { "kind": "raw", "data": "\r" }
+      ]
+    },
+    {
+      "name": "multi-question tui-menu appends final confirmation Return",
+      "question": {
+        "id": "q6",
+        "submitMode": "tui-menu",
+        "questions": [
+          {
+            "question": "First",
+            "options": [{ "label": "A" }, { "label": "B" }]
+          },
+          {
+            "question": "Second",
+            "options": [{ "label": "C" }, { "label": "D" }]
+          }
+        ]
+      },
+      "answers": [{ "selectedIndices": [0] }, { "selectedIndices": [1] }],
+      "steps": [
+        { "kind": "raw", "data": "\r" },
+        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "raw", "data": "\r" },
+        { "kind": "raw", "data": "\r" }
+      ]
+    },
+    {
+      "name": "prompt mode pastes joined labels and custom text across lines",
+      "question": {
+        "id": "q7",
+        "submitMode": "prompt",
+        "questions": [
+          {
+            "question": "Pick",
+            "multiSelect": true,
+            "options": [{ "label": "One" }, { "label": "Two" }]
+          },
+          {
+            "question": "Note",
+            "options": [{ "label": "Skip" }]
+          }
+        ]
+      },
+      "answers": [{ "selectedIndices": [0, 1], "customText": "Extra" }, { "selectedIndices": [0] }],
+      "steps": [
+        { "kind": "paste", "text": "One, Two, Extra\nSkip" },
+        { "kind": "raw", "data": "\r" }
+      ]
+    },
+    {
+      "name": "prompt mode with empty answers emits no steps",
+      "question": {
+        "id": "q8",
+        "submitMode": "prompt",
+        "questions": [
+          {
+            "question": "Note",
+            "options": [{ "label": "Skip" }]
+          }
+        ]
+      },
+      "answers": [{ "selectedIndices": [], "customText": "   " }],
+      "steps": []
+    }
+  ]
+}

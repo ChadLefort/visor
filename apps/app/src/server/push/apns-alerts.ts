@@ -4,11 +4,11 @@ import type { ApnsCategory, PushNotice } from '@visor/shared/push';
 import { needsOwnerDecision, type Ticket } from '@visor/shared/types';
 
 import type { ApnsMessage } from './apns';
+import { chatNoticePath } from './notices';
 
-/** The conversation a notice opens, found by the path its notice was given. */
 export const noticeConversation = (dashboard: Dashboard, path: string) =>
   dashboard.tickets.find((ticket) => notificationUrl({ ticket: ticket.key }) === path) ??
-  dashboard.chats?.find((chat) => `/chat/${encodeURIComponent(chat.key)}` === path);
+  dashboard.chats?.find((chat) => chatNoticePath(chat.key) === path);
 
 /**
  * Which actions fit what the conversation needs now. A wait in one of its runs has none, since an

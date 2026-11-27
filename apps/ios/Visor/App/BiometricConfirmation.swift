@@ -11,7 +11,11 @@ enum BiometricConfirmation {
     var errorDescription: String? { "Set a passcode or Face ID on this iPhone to approve from widgets." }
   }
 
-  /// Evaluates `.deviceOwnerAuthentication` and throws unless verified.
+  struct Failed: LocalizedError {
+    let reason: String
+    var errorDescription: String? { reason }
+  }
+
   nonisolated static func confirm(reason: String) async throws {
     let context = LAContext()
     var error: NSError?
@@ -25,12 +29,23 @@ enum BiometricConfirmation {
       throw Unavailable()
     }
 
-    do {
-      let verified = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+    let verified: Bool
 
-      guard verified else { throw Cancelled() }
+    do {
+      verified = try await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+    } catch let laError as LAError {
+      switch laError.code {
+      case .userCancel, .appCancel, .systemCancel, .userFallback:
+        throw Cancelled()
+      case .biometryNotAvailable, .biometryNotEnrolled, .passcodeNotSet:
+        throw Unavailable()
+      default:
+        throw Failed(reason: laError.localizedDescription)
+      }
     } catch {
-      throw Cancelled()
+      throw Failed(reason: error.localizedDescription)
     }
+
+    guard verified else { throw Cancelled() }
   }
 }

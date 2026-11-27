@@ -17,6 +17,8 @@ export type ParsedTranscript = {
   tools: LiveTool[];
   thinking?: string;
   model?: string;
+  /** Timestamp (ms) of the latest model observation in the transcript, used for live settings overrides. */
+  lastModelAtMs?: number;
   contextTokens?: number;
   contextWindow?: number;
   question?: TerminalChatQuestion;
@@ -24,9 +26,35 @@ export type ParsedTranscript = {
   hasEarlier: boolean;
 };
 
-export type TranscriptAdapter = {
+export type TranscriptEnrichContext = {
+  sessionId: string | null;
+  raw: string;
+  home: string;
+  limit: number;
+};
+
+type TranscriptAdapterBase = {
   harness: TerminalChatHarness;
   rootDir: (home: string) => string;
   discover: (cwd: string | undefined, home: string) => Promise<TranscriptCandidate[]>;
-  parse: (raw: string, limit: number) => ParsedTranscript;
+  /** Companion files (such as DB WALs or CLI settings) whose changes should also trigger a refresh. */
+  extraWatchPaths?: (sessionId: string | null, home: string) => string[];
+  /** Optional post-parse enrichment from companion files (e.g. error steps or live settings). */
+  enrich?: (
+    parsed: ParsedTranscript,
+    context: TranscriptEnrichContext,
+  ) => Promise<ParsedTranscript>;
 };
+
+export type FileTranscriptAdapter = TranscriptAdapterBase & {
+  parse: (raw: string, limit: number) => ParsedTranscript;
+  readSession?: never;
+};
+
+export type SessionTranscriptAdapter = TranscriptAdapterBase & {
+  /** Direct session reader for SQLite-backed harnesses whose sessions do not live in per-session text files. */
+  readSession: (sessionId: string, home: string, limit: number) => Promise<ParsedTranscript>;
+  parse?: never;
+};
+
+export type TranscriptAdapter = FileTranscriptAdapter | SessionTranscriptAdapter;

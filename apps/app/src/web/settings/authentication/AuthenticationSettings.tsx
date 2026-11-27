@@ -99,7 +99,7 @@ const actionNotice = (
 ): Notice => {
   if (action === 'change-password') {
     if (result === 'completed')
-      return { error: false, text: 'Password changed. Other password sessions were signed out.' };
+      return { error: false, text: 'Password changed. Other signed-in sessions were signed out.' };
 
     if (result === 'incorrect-password')
       return { error: true, text: 'Current password is incorrect.' };
@@ -327,8 +327,9 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
                 onChanged={onChanged}
               />
               <PasskeysCard
-                available={details.passkeysAvailable}
-                passkeyOrigins={details.passkeyOrigins}
+                passkeyOrigins={
+                  details.passkeyOrigins ?? (details.passkeysAvailable === false ? [] : undefined)
+                }
                 connected={connected}
                 onChanged={onChanged}
               />

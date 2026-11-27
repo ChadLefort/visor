@@ -1,4 +1,8 @@
-import type { TerminalChatSession } from '@visor/shared/terminal-chat';
+import {
+  resumePickerCommand,
+  type TerminalChatHarness,
+  type TerminalChatSession,
+} from '@visor/shared/terminal-chat';
 import { keepDeleteKeys } from '@visor/ui/autocomplete-keys';
 import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
@@ -151,6 +155,7 @@ const SessionList: FC<SessionListProps> = ({ items, query, selectedId, onSelect,
 );
 
 type SessionPickerContentProps = {
+  harness: TerminalChatHarness;
   candidates: readonly TerminalChatSession[];
   selectedId: string | null;
   onSelect: (sessionId: string) => void;
@@ -159,6 +164,7 @@ type SessionPickerContentProps = {
 };
 
 const SessionPickerContent: FC<SessionPickerContentProps> = ({
+  harness,
   candidates,
   selectedId,
   onSelect,
@@ -198,7 +204,7 @@ const SessionPickerContent: FC<SessionPickerContentProps> = ({
             onOpenTerminalResume();
           }}
         >
-          Open /resume in terminal
+          Open {resumePickerCommand(harness)} in terminal
         </Button>
       </div>
     </>
@@ -206,6 +212,7 @@ const SessionPickerContent: FC<SessionPickerContentProps> = ({
 };
 
 type TerminalSessionPickerProps = {
+  harness: TerminalChatHarness;
   candidates: readonly TerminalChatSession[];
   selectedId: string | null;
   onSelect: (sessionId: string) => void;
@@ -214,6 +221,7 @@ type TerminalSessionPickerProps = {
 
 /** Searchable session switcher matching the shared ModelPicker popover styling. */
 export const TerminalSessionPicker: FC<TerminalSessionPickerProps> = ({
+  harness,
   candidates,
   selectedId,
   onSelect,
@@ -244,6 +252,7 @@ export const TerminalSessionPicker: FC<TerminalSessionPickerProps> = ({
           offset={7}
         >
           <SessionPickerContent
+            harness={harness}
             candidates={candidates}
             selectedId={selectedId}
             onSelect={onSelect}

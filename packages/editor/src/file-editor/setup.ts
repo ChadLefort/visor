@@ -85,7 +85,6 @@ export const lspFeatures = (extension: Extension) => lspCompartment.reconfigure(
 
 export const copilotFeatures = (extension: Extension) => copilotCompartment.reconfigure(extension);
 
-/** Runs `wake` on any document edit other than a disk reload. */
 export const wakeOnEdit = (wake: () => void) =>
   EditorView.updateListener.of((update) => {
     if (update.docChanged && !update.transactions.every((tr) => tr.annotation(fromDisk))) wake();
@@ -312,21 +311,21 @@ type FileStateOptions = {
   seed?: SyntaxSeed;
 };
 
-let dragEnded = false;
+const dragEndedViews = new WeakSet<EditorView>();
 
 const startDrag = (view: EditorView, line: BlockInfo, input: DragInput) => {
-  dragEnded = false;
+  dragEndedViews.delete(view);
   dragCommentLines(
     view,
     view.state.doc.lineAt(line.from).number,
     input,
     (first, last) => {
       // The click that comes after this drag has already been answered.
-      dragEnded = true;
+      dragEndedViews.add(view);
       viewHandlers.get(view)?.comment(first, last);
     },
     () => {
-      dragEnded = true;
+      dragEndedViews.add(view);
     },
   );
 };
@@ -353,13 +352,11 @@ const numberClicks = {
     return true;
   },
   click: (view: EditorView, line: BlockInfo) => {
-    if (!dragEnded) {
+    if (!dragEndedViews.delete(view)) {
       const { number } = view.state.doc.lineAt(line.from);
 
       viewHandlers.get(view)?.comment(number, number);
     }
-
-    dragEnded = false;
 
     return true;
   },

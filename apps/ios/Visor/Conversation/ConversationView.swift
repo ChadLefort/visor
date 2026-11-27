@@ -21,12 +21,14 @@ struct ConversationView: View {
   init(key: String, instance: LinkMember? = nil) {
     let draftKey = DraftStore.chatKey(key, instance: instance?.id)
     let saved = DraftStore.shared.draft(for: draftKey)
+    let savedImages = DraftStore.shared.images(for: draftKey)
 
     self.draftKey = draftKey
     _model = State(initialValue: ConversationModel(key: key, instance: instance))
     _commitLinks = State(initialValue: CommitLinks(key: key))
     _draft = State(initialValue: saved)
-    _composerOpen = State(initialValue: !saved.isEmpty)
+    _draftImages = State(initialValue: savedImages)
+    _composerOpen = State(initialValue: !saved.isEmpty || !savedImages.isEmpty)
   }
 
   private var checkout: String? {
@@ -107,6 +109,9 @@ struct ConversationView: View {
       #endif
 
       DraftStore.shared.set(next, for: draftKey)
+    }
+    .onChange(of: draftImages) { _, next in
+      DraftStore.shared.setImages(next, for: draftKey)
     }
     .toolbar(.hidden, for: .tabBar)
   }

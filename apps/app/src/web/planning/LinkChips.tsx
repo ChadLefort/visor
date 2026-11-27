@@ -1,3 +1,4 @@
+import { WebUrlSchema } from '@visor/shared/links';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { PropertyChip } from '@visor/ui/PropertyChip';
 import { Link2, X } from 'lucide-react';
@@ -145,7 +146,7 @@ export const WebLinkChip: FC<{ onAdd: (url: string) => void; isDisabled: boolean
 const WebLinkForm: FC<{ onAdd: (url: string) => void }> = ({ onAdd }) => {
   const [url, setUrl] = useState('');
   const popover = useContext(OverlayTriggerStateContext);
-  const valid = URL.canParse(url.trim());
+  const valid = WebUrlSchema.safeParse(url.trim()).success;
 
   return (
     <FormContext.Provider value={null}>

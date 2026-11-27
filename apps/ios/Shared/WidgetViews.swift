@@ -18,18 +18,18 @@ struct NeedsYouWidgetView: View {
         AccessoryWidgetBackground()
         VStack(spacing: 0) {
           Text("\(snapshot.needCount)").font(.title2.weight(.semibold)).monospacedDigit()
-          Image(systemName: "checkmark.shield").font(.caption2)
+          Image(systemName: NeedKind.approval.symbol).font(.caption2)
         }
       }
       .widgetURL(DeepLink.needs.url)
     case .accessoryRectangular:
       VStack(alignment: .leading, spacing: 2) {
-        Label("\(snapshot.needCount) need you", systemImage: "checkmark.shield").font(.headline)
+        Label(needCountText(snapshot.needCount), systemImage: NeedKind.approval.symbol).font(.headline)
         if let first = snapshot.needs.first { Text(first.title).font(.caption).lineLimit(2) }
       }
       .widgetURL(DeepLink.needs.url)
     case .accessoryInline:
-      Label("\(snapshot.needCount) need you", systemImage: "checkmark.shield")
+      Label(needCountText(snapshot.needCount), systemImage: NeedKind.approval.symbol)
     case .systemSmall:
       small
     default:
@@ -215,7 +215,7 @@ struct WorkingWidgetView: View {
         )
         .frame(width: 34, height: 34)
         Spacer(minLength: 4)
-        WidgetRunTime(run: item.run)
+        RunTime(run: item.run, color: tint, font: .caption2.monospaced())
       }
 
       Spacer(minLength: 0)
@@ -251,7 +251,7 @@ struct WorkingWidgetView: View {
         }
 
         Spacer(minLength: 4)
-        WidgetRunTime(run: item.run, font: .caption.weight(.semibold).monospaced())
+        RunTime(run: item.run, color: tint, font: .caption.weight(.semibold).monospaced())
       }
 
       if !item.run.isChat, item.run.stageCount > 1 {
@@ -322,7 +322,7 @@ private struct WorkingWidgetRow: View {
       }
 
       Spacer(minLength: 4)
-      WidgetRunTime(run: item.run)
+      RunTime(run: item.run, color: tint, font: .caption2.monospaced())
     }
   }
 }
@@ -383,7 +383,7 @@ struct AskVisorWidgetView: View {
     var parts: [String] = []
 
     if snapshot.needCount > 0 {
-      parts.append("\(snapshot.needCount) need\(snapshot.needCount == 1 ? "s" : "") you")
+      parts.append(needCountText(snapshot.needCount))
     }
 
     if snapshot.runningCount > 0 {
@@ -391,19 +391,6 @@ struct AskVisorWidgetView: View {
     }
 
     return parts.isEmpty ? "Ready" : parts.joined(separator: " · ")
-  }
-}
-
-private struct WidgetRunTime: View {
-  let run: RunsActivity.Run
-  var font: Font = .caption2.monospaced()
-
-  var body: some View {
-    Text(timerInterval: run.started...Date.distantFuture, countsDown: false)
-      .font(font).monospacedDigit().foregroundStyle(SurfaceColors.theme(run.status.role))
-      .lineLimit(1)
-      .multilineTextAlignment(.trailing)
-      .frame(maxWidth: 64, alignment: .trailing)
   }
 }
 

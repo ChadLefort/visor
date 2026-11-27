@@ -102,12 +102,15 @@ export const ApnsPushTypeSchema = z.enum(['alert', 'liveactivity']);
 
 export type ApnsPushType = z.infer<typeof ApnsPushTypeSchema>;
 
+const hasApsObject = (payload: Record<string, unknown>) =>
+  typeof payload.aps === 'object' && payload.aps !== null && !Array.isArray(payload.aps);
+
 /** What Visor sends to the stateless APNs relay Worker so it can sign and forward to Apple. */
 export const ApnsRelayRequestSchema = z.strictObject({
   token: ApnsTokenSchema,
   environment: ApnsEnvironmentSchema,
   type: ApnsPushTypeSchema,
-  payload: z.record(z.string(), z.unknown()),
+  payload: z.record(z.string(), z.unknown()).check(z.refine(hasApsObject)),
   collapseId: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
 });
 
@@ -119,8 +122,6 @@ export const ApnsRelayResponseSchema = z.object({
   reason: z.optional(z.string()),
 });
 
-export type ApnsRelayResponse = z.infer<typeof ApnsRelayResponseSchema>;
-
 /** The iPhone app's device token, and whether it was built for Apple's sandbox. */
 export const ApnsRegisterSchema = z.strictObject({
   token: ApnsTokenSchema,
@@ -129,12 +130,9 @@ export const ApnsRegisterSchema = z.strictObject({
 
 export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
 
-export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
-
 /**
- * The update token of a phone's one Live Activity, which shows all its runs, and the device token
- * of the phone it's on, which unregistering forgets it with. The environment defaults to that of
- * the device registered last.
+ * A phone's Live Activity update or push-to-start token paired with the device token of the phone
+ * it belongs to. The environment defaults to that of the device registered last.
  */
 export const ApnsActivitySchema = z.strictObject({
   token: ApnsTokenSchema,
@@ -144,24 +142,14 @@ export const ApnsActivitySchema = z.strictObject({
 
 export type ApnsActivity = z.infer<typeof ApnsActivitySchema>;
 
-/**
- * The app's push-to-start token, which lets the server start a Live Activity, and the device token
- * of the phone it's on.
- */
-export const ApnsActivityStartSchema = z.strictObject({
-  token: ApnsTokenSchema,
-  device: ApnsTokenSchema,
-  environment: z.optional(ApnsEnvironmentSchema),
-});
+export const ApnsActivityStartSchema = ApnsActivitySchema;
 
-export type ApnsActivityStart = z.infer<typeof ApnsActivityStartSchema>;
+export type ApnsActivityStart = ApnsActivity;
 
 /** Turns iPhone push notifications on or off through Visor's stateless push relay. */
 export const ApnsToggleSchema = z.strictObject({
   enabled: z.boolean(),
 });
-
-export type ApnsToggle = z.infer<typeof ApnsToggleSchema>;
 
 export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;
 

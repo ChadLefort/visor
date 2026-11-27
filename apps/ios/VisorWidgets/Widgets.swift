@@ -39,14 +39,9 @@ struct SnapshotProvider: TimelineProvider {
     configuration.timeoutIntervalForResource = 5
 
     let client = VisorClient(server: saved.server, cookie: saved.cookie, configuration: configuration)
+    let (updated, _) = await WidgetSnapshot.fetch(using: client, previous: current)
 
-    async let needs = try? client.needs()
-    async let dashboard = try? client.dashboard()
-    let (latestNeeds, latestDashboard) = await (needs, dashboard)
-
-    guard latestNeeds != nil || latestDashboard != nil else { return current }
-
-    let updated = WidgetSnapshot.from(needs: latestNeeds, dashboard: latestDashboard, previous: current)
+    guard let updated else { return current }
 
     AppGroup.cacheFromWidget(updated)
 
@@ -104,7 +99,7 @@ struct AskVisorWidget: Widget {
       }
     }
     .configurationDisplayName("Ask Visor")
-    .description("Ask by voice, open Sentinel, or start a new chat.")
+    .description("Ask by voice, talk to Visor, or start a new chat.")
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }

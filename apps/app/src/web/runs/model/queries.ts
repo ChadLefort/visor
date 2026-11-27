@@ -8,6 +8,7 @@ import {
 } from '@visor/shared/conversation';
 import type { ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { settingsForModel } from '@visor/shared/models/model-settings';
+import { selectModelUsage } from '@visor/shared/models/provider-usage';
 import {
   type ModelOption,
   ModelOptionSchema,
@@ -52,7 +53,7 @@ const withChoice = (
   ...agent,
   ...(providerUsage &&
   (providerUsage.providerId === null || providerUsage.providerId === model.provider)
-    ? { providerUsage }
+    ? { providerUsage: selectModelUsage(providerUsage, model.id) }
     : {}),
   model,
   thinkingLevel,
@@ -123,11 +124,11 @@ export const availableModelCatalogOptions = queryOptions({
 
 export const useAvailableModelCatalog = () => useQuery(availableModelCatalogOptions);
 
-export const chatAgentOptions = (provider?: string) =>
+export const chatAgentOptions = (provider?: string, model?: string) =>
   queryOptions({
-    queryKey: ['chat-agent', provider],
+    queryKey: ['chat-agent', provider, model],
     queryFn: ({ signal }) =>
-      call(models['chat-agent'].$get({ query: { provider } }, { init: { signal } })),
+      call(models['chat-agent'].$get({ query: { provider, model } }, { init: { signal } })),
   });
 
 const FavoriteChangeSchema = z.object({

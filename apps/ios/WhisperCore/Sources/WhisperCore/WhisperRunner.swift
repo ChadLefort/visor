@@ -4,6 +4,8 @@ import whisper
 /// Runs whisper.cpp on-device over 16 kHz mono Float32 PCM audio, caching the loaded model context
 /// across consecutive dictations until the model path changes or `unload()` is called.
 public actor WhisperRunner {
+  public static let sampleRate: Double = 16_000
+
   public enum Failure: LocalizedError, Equatable {
     case loadFailed
     case transcribeFailed(Int32)
@@ -100,7 +102,6 @@ public actor WhisperRunner {
     return created
   }
 
-  /// Resolves the whisper.cpp language code, using `"auto"` for multilingual auto-detection when `nil`.
   public static func resolvedLanguage(_ language: String?) -> String {
     guard let language, !language.isEmpty else { return "auto" }
 

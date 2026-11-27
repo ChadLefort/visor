@@ -96,15 +96,6 @@ const parseReason = (text: string): string | undefined => {
   }
 };
 
-const hasApsObject = (payload: Record<string, unknown>) =>
-  typeof payload.aps === 'object' && payload.aps !== null && !Array.isArray(payload.aps);
-
-const jsonResponse = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-
 const createTokenCache = (now: () => number) => {
   let cached:
     { key: string; keyId: string; teamId: string; issuedAt: number; token: string } | undefined;
@@ -166,20 +157,23 @@ const parsePushBody = async (
   const text = await request.text();
 
   if (encoder.encode(text).byteLength > MAX_BODY_BYTES)
-    return { ok: false, response: jsonResponse({ error: 'Payload too large.' }, 413) };
+    return { ok: false, response: Response.json({ error: 'Payload too large.' }, { status: 413 }) };
 
   let raw: unknown;
 
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, response: jsonResponse({ error: 'Invalid JSON body.' }, 400) };
+    return { ok: false, response: Response.json({ error: 'Invalid JSON body.' }, { status: 400 }) };
   }
 
   const parsed = ApnsRelayRequestSchema.safeParse(raw);
 
-  if (!parsed.success || !hasApsObject(parsed.data.payload))
-    return { ok: false, response: jsonResponse({ error: 'Invalid APNs relay payload.' }, 400) };
+  if (!parsed.success)
+    return {
+      ok: false,
+      response: Response.json({ error: 'Invalid APNs relay payload.' }, { status: 400 }),
+    };
 
   return { ok: true, data: parsed.data };
 };
@@ -194,14 +188,15 @@ export const createRelayHandler = (options: RelayOptions = {}) => {
       const url = new URL(request.url);
 
       if (request.method === 'GET' && url.pathname === `${APNS_RELAY_PUSH_PATH}/health`)
-        return jsonResponse({ ok: true, configured: Boolean(signingConfig(env)) });
+        return Response.json({ ok: true, configured: Boolean(signingConfig(env)) });
 
       if (request.method !== 'POST' || url.pathname !== APNS_RELAY_PUSH_PATH)
-        return jsonResponse({ error: 'Not found.' }, 404);
+        return Response.json({ error: 'Not found.' }, { status: 404 });
 
       const config = signingConfig(env);
 
-      if (!config) return jsonResponse({ error: 'APNs relay is not configured.' }, 503);
+      if (!config)
+        return Response.json({ error: 'APNs relay is not configured.' }, { status: 503 });
 
       const body = await parsePushBody(request);
 
@@ -251,12 +246,12 @@ export const createRelayHandler = (options: RelayOptions = {}) => {
           if (retried.status === 200) result = retried;
         }
 
-        return jsonResponse({
+        return Response.json({
           status: result.status,
           ...(result.reason ? { reason: result.reason } : {}),
         });
       } catch {
-        return jsonResponse({ error: 'APNs could not be reached.' }, 502);
+        return Response.json({ error: 'APNs could not be reached.' }, { status: 502 });
       }
     },
   };

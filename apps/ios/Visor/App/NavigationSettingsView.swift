@@ -28,7 +28,7 @@ struct NavigationSettingsView: View {
       } header: {
         Text("Tab bar · \(places.tabs.count + 1) of \(PlaceStore.tabLimit + 1)")
       } footer: {
-        Text("Sentinel sits beside the tabs. Home stays first.")
+        Text("Talk to Visor sits beside the tabs. Home stays first.")
       }
       .listRowBackground(Palette.panel)
 

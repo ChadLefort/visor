@@ -36,7 +36,8 @@ export const revokeSessionsBySource = (
     .run();
 };
 
-export const revokePasswordSessions = (
+/** Revokes every signed-in session except trusted-local sessions (and an optional current session). */
+export const revokeNonLocalSessions = (
   store: Pick<OwnedStore, 'db'>,
   ownerId: string,
   currentSessionId?: string,

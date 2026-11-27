@@ -1,20 +1,20 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-import { MOBILE_CALLBACK_SCHEME, PkceCodeChallengeSchema } from '@visor/shared/auth';
+import {
+  MOBILE_CALLBACK_SCHEME,
+  MOBILE_OIDC_ERROR_CODES,
+  OIDC_CALLBACK_PATH,
+  PkceCodeChallengeSchema,
+} from '@visor/shared/auth';
 import { oidcDiscoveryUrl, oidcPreset } from '@visor/shared/oidc';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
-import { and, eq } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
 import * as schema from '@/server/database/schema';
-import {
-  account as accountTable,
-  session as sessionTable,
-  sessionContext,
-  verification,
-} from '@/server/database/schema';
+import { session as sessionTable, sessionContext, verification } from '@/server/database/schema';
 
 import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';
@@ -151,7 +151,7 @@ const providerConfig = (
     clientId: config.clientId,
     ...(config.clientSecret ? { clientSecret: config.clientSecret } : {}),
     scopes: config.scopes,
-    redirectURI: `${origin}/api/auth/oidc/callback`,
+    redirectURI: `${origin}${OIDC_CALLBACK_PATH}`,
     pkce: true,
     disableSignUp: true,
     disableImplicitSignUp: true,
@@ -212,15 +212,7 @@ const beforeOidcAccountCreate =
 
     // Single-owner invariant: replace any previous OIDC binding when re-linking.
     await runDb(() => {
-      input.store.db
-        .delete(accountTable)
-        .where(
-          and(
-            eq(accountTable.userId, input.ownerId),
-            eq(accountTable.providerId, OIDC_PROVIDER_ID),
-          ),
-        )
-        .run();
+      input.oidcStore.deleteLinkedAccount();
     });
   };
 
@@ -357,15 +349,17 @@ const peekStateMetadata = (store: OwnedStore, stateParam: string | null) => {
   }
 };
 
-const mobileRedirect = (query: string) =>
-  new Response(null, {
-    status: 303,
-    headers: {
-      Location: `${MOBILE_CALLBACK_SCHEME}?${query}`,
-      'Cache-Control': 'no-store',
-      'Referrer-Policy': 'no-referrer',
-    },
-  });
+export const redirectResponse = (
+  location: string,
+  cookies = new Headers(),
+  status: 302 | 303 = 303,
+) => {
+  cookies.set('Location', location);
+  cookies.set('Cache-Control', 'no-store');
+  cookies.set('Referrer-Policy', 'no-referrer');
+
+  return new Response(null, { status, headers: cookies });
+};
 
 const finalizeMobileCallback = async (
   input: OidcEngineInput,
@@ -381,7 +375,7 @@ const finalizeMobileCallback = async (
 
     const claim = input.issueMobileClaim(state.mobileCodeChallenge);
 
-    return mobileRedirect(`claim=${encodeURIComponent(claim)}`);
+    return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?claim=${encodeURIComponent(claim)}`);
   }
 
   const location = response.headers.get('location') ?? '';
@@ -389,7 +383,9 @@ const finalizeMobileCallback = async (
   const error =
     location && URL.canParse(location) ? new URL(location).searchParams.get('error') : null;
 
-  return mobileRedirect(`error=${encodeURIComponent(error || 'unauthorized')}`);
+  return redirectResponse(
+    `${MOBILE_CALLBACK_SCHEME}?error=${encodeURIComponent(error || MOBILE_OIDC_ERROR_CODES.unauthorized)}`,
+  );
 };
 
 const finalizeCallbackResponse = async (
@@ -434,12 +430,21 @@ const createOidcEngineLoader = (
 
     if (!snapshot.config) return null;
 
-    if (cached?.revision !== snapshot.revision || cached.origin !== publicOrigin)
-      cached = {
+    if (cached?.revision !== snapshot.revision || cached.origin !== publicOrigin) {
+      const entry = {
         revision: snapshot.revision,
         origin: publicOrigin,
-        engine: buildOidcAuth(input, snapshot.config, publicOrigin, context, runDb),
+        engine: buildOidcAuth(input, snapshot.config, publicOrigin, context, runDb).catch(
+          (error: unknown) => {
+            if (cached === entry) cached = undefined;
+
+            throw error;
+          },
+        ),
       };
+
+      cached = entry;
+    }
 
     return cached.engine;
   };
@@ -472,20 +477,23 @@ const runOidcCallback = async (
   return finalizeCallbackResponse(input, state, response, runDb);
 };
 
-type OidcSignInOptions = {
+type OidcLinkOptions = {
   callbackURL: string;
   errorCallbackURL: string;
+};
+
+type OidcSignInOptions = OidcLinkOptions & {
   rememberMe: boolean;
   mobileCodeChallenge?: string;
 };
 
-const startOidcLink = (engine: BuiltOidcEngine, headers: Headers, publicOrigin: string) =>
+const startOidcLink = (engine: BuiltOidcEngine, headers: Headers, options: OidcLinkOptions) =>
   engine.api.linkSocialAccount({
     headers,
     body: {
       provider: OIDC_PROVIDER_ID,
-      callbackURL: `${publicOrigin}/settings/account?oidc=linked`,
-      errorCallbackURL: `${publicOrigin}/settings/account?oidc=error`,
+      callbackURL: options.callbackURL,
+      errorCallbackURL: options.errorCallbackURL,
       disableRedirect: true,
     },
     asResponse: true,
@@ -521,10 +529,10 @@ export const createOidcEngine = (input: OidcEngineInput) => {
   const getEngine = createOidcEngineLoader(input, context, runDb);
 
   return {
-    startLink: async (headers: Headers, publicOrigin = input.origin) => {
+    startLink: async (headers: Headers, options: OidcLinkOptions, publicOrigin = input.origin) => {
       const engine = await getEngine(publicOrigin);
 
-      return engine ? startOidcLink(engine, headers, publicOrigin) : null;
+      return engine ? startOidcLink(engine, headers, options) : null;
     },
     startSignIn: async (
       headers: Headers,

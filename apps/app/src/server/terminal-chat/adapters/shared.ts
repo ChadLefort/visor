@@ -1,4 +1,5 @@
-import { readdir } from 'node:fs/promises';
+import { Database } from 'bun:sqlite';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { isRecord, type Raw, text } from '@visor/shared/json-shape';
@@ -32,12 +33,100 @@ export type TranscriptParseState = {
   pendingImages: PendingLocalImage[];
   thinking?: string;
   model?: string;
+  lastModelAtMs?: number;
   contextTokens?: number;
   contextWindow?: number;
 };
 
+export type LiveModelOverride = {
+  model: string;
+  mtimeMs: number;
+};
+
 export const positiveNumber = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+
+export const qualifyProviderModel = (provider: string, model: string): string => {
+  const trimmed = model.trim();
+
+  if (!trimmed) return '';
+
+  const prefix = provider.trim();
+
+  return prefix && !trimmed.includes('/') ? `${prefix}/${trimmed}` : trimmed;
+};
+
+const parseTimestampMs = (value: unknown): number => {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) return value;
+
+  if (typeof value !== 'string' || !value.trim()) return 0;
+
+  const parsed = Date.parse(value);
+
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+export const recordModel = (state: TranscriptParseState, model: string, timestamp?: unknown) => {
+  const trimmed = model.trim();
+
+  if (!trimmed) return;
+
+  state.model = trimmed;
+
+  const ts = parseTimestampMs(timestamp);
+
+  if (ts > 0) state.lastModelAtMs = Math.max(state.lastModelAtMs ?? 0, ts);
+};
+
+/** Opens a SQLite database readonly, preferring live WAL reads and falling back to immutable mode. */
+export const openReadonlySqlite = (dbPath: string): Database | undefined => {
+  try {
+    return new Database(dbPath, { readonly: true });
+  } catch {
+    try {
+      return new Database(`file:${encodeURI(dbPath)}?mode=ro&immutable=1`, { readonly: true });
+    } catch {
+      return undefined;
+    }
+  }
+};
+
+export const readLiveModelFile = async (
+  filePath: string,
+  extract: (raw: string) => string | undefined,
+): Promise<LiveModelOverride | undefined> => {
+  try {
+    const [info, raw] = await Promise.all([stat(filePath), readFile(filePath, 'utf8')]);
+    const model = extract(raw)?.trim();
+
+    return model ? { model, mtimeMs: info.mtimeMs } : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+const extractJsonModel = (raw: string): string | undefined => {
+  const parsed: unknown = JSON.parse(raw);
+
+  return isRecord(parsed) ? text(parsed.model).trim() || undefined : undefined;
+};
+
+export const readJsonModelFile = (filePath: string) =>
+  readLiveModelFile(filePath, extractJsonModel);
+
+export const applyLiveModelOverride = (
+  parsed: ParsedTranscript,
+  live: LiveModelOverride | undefined,
+): ParsedTranscript => {
+  if (!live) return parsed;
+
+  const lastModelAtMs = parsed.lastModelAtMs ?? 0;
+
+  if (!parsed.model || (lastModelAtMs > 0 && live.mtimeMs > lastModelAtMs))
+    return { ...parsed, model: live.model };
+
+  return parsed;
+};
 
 export const createParseState = (): TranscriptParseState => ({
   messages: [],
@@ -107,6 +196,7 @@ export const finishParsedTranscript = (
   return {
     ...finalized,
     ...(state.model ? { model: state.model } : {}),
+    ...(state.lastModelAtMs ? { lastModelAtMs: state.lastModelAtMs } : {}),
     ...(state.contextTokens !== undefined ? { contextTokens: state.contextTokens } : {}),
     ...(state.contextWindow !== undefined ? { contextWindow: state.contextWindow } : {}),
     ...(state.thinking ? { thinking: state.thinking } : {}),
@@ -122,10 +212,6 @@ export const parseAssistantBlocks = (
   toolBlockType: 'tool_use' | 'toolCall',
   argsField: 'input' | 'arguments',
 ) => {
-  const model = text(msg.model);
-
-  if (model) state.model = model;
-
   if (!Array.isArray(msg.content)) return;
 
   msg.content.forEach((block, index) => {
@@ -219,6 +305,19 @@ type ProjectDiscoveryOptions = {
   cwd: string | undefined;
   encodeFolder: (normalizedCwd: string) => string;
   readMeta: (filePath: string) => Promise<CandidateMeta>;
+};
+
+export const selectCandidatesForCwd = (
+  all: readonly TranscriptCandidate[],
+  cwd: string | undefined,
+  max: number,
+): TranscriptCandidate[] => {
+  if (!cwd) return all.slice(0, max);
+
+  const expectedCwd = normalizeCwd(cwd);
+  const matched = all.filter((candidate) => candidate.cwd === expectedCwd);
+
+  return (matched.length > 0 ? matched : all).slice(0, max);
 };
 
 export const discoverProjectJsonls = async ({

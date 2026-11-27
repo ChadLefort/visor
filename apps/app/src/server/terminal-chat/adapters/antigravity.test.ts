@@ -1,10 +1,67 @@
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { TerminalChatSnapshot } from '@visor/shared/terminal-chat';
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import { createTerminalChatService } from '../service';
 import { antigravityAdapter, parseAntigravityTranscript } from './antigravity';
+import { decodeAntigravityErrorPayload } from './antigravity-errors';
+
+const encodeVarint = (value: number | bigint): number[] => {
+  const out: number[] = [];
+  let remaining = BigInt(value);
+
+  while (remaining >= 0x80n) {
+    out.push(Number((remaining & 0x7fn) | 0x80n));
+    remaining >>= 7n;
+  }
+
+  out.push(Number(remaining));
+
+  return out;
+};
+
+const varintField = (fieldNumber: number, value: number | bigint) =>
+  new Uint8Array([...encodeVarint(fieldNumber * 8), ...encodeVarint(value)]);
+
+const lengthField = (fieldNumber: number, body: Uint8Array) =>
+  new Uint8Array([...encodeVarint(fieldNumber * 8 + 2), ...encodeVarint(body.length), ...body]);
+
+const utf8Field = (fieldNumber: number, value: string) =>
+  lengthField(fieldNumber, new TextEncoder().encode(value));
+
+const concatBytes = (...parts: Uint8Array[]) => {
+  const total = parts.reduce((sum, part) => sum + part.length, 0);
+  const out = new Uint8Array(total);
+  let offset = 0;
+
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+
+  return out;
+};
+
+const errorStepPayload = (fields: {
+  userMessage?: string;
+  shortError?: string;
+  errorId?: string;
+}) => {
+  const parts: Uint8Array[] = [];
+
+  if (fields.userMessage) parts.push(utf8Field(1, fields.userMessage));
+
+  if (fields.shortError) parts.push(utf8Field(2, fields.shortError));
+
+  if (fields.errorId) parts.push(utf8Field(6, fields.errorId));
+
+  return lengthField(24, lengthField(3, concatBytes(...parts)));
+};
 
 const jsonl = (...entries: object[]) =>
   `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
@@ -277,6 +334,206 @@ describe('antigravityAdapter.discover', () => {
       expect(found.map((c) => ({ id: c.id, title: c.title, cwd: c.cwd }))).toEqual([
         { id: 'main-conv', title: 'Clean Summary Title', cwd: '/work/visor' },
       ]);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('Antigravity error steps and live settings model', () => {
+  test('decodes quota and generic error protobuf payloads cleanly', () => {
+    const quota = errorStepPayload({
+      userMessage: 'Third-party quota reached. Resets in 133h.',
+      shortError: 'RESOURCE_EXHAUSTED (code 429): Third-party quota reached. Resets in 133h.',
+      errorId: 'err-uuid-397',
+    });
+
+    expect(decodeAntigravityErrorPayload(quota)).toBe(
+      'Third-party quota reached. Resets in 133h.\nError ID: err-uuid-397',
+    );
+
+    const generic = errorStepPayload({
+      userMessage: 'Agent execution terminated due to error.',
+      shortError: 'NOT_FOUND (code 404): Requested entity was not found.',
+      errorId: 'err-uuid-192',
+    });
+
+    expect(decodeAntigravityErrorPayload(generic)).toBe(
+      'Agent execution terminated due to error.\nNOT_FOUND (code 404): Requested entity was not found.\nError ID: err-uuid-192',
+    );
+
+    const payloadWithWideVarints = concatBytes(
+      varintField(1, 0xffff_ffff_ffff_ffffn),
+      lengthField(
+        24,
+        concatBytes(
+          varintField(2, 1_764_200_000_000_000_000n),
+          lengthField(
+            3,
+            concatBytes(
+              varintField(5, (1n << 40n) + 7n),
+              utf8Field(1, 'Quota exhausted after long varint.'),
+              utf8Field(6, 'err-wide-64'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(decodeAntigravityErrorPayload(payloadWithWideVarints)).toBe(
+      'Quota exhausted after long varint.\nError ID: err-wide-64',
+    );
+  });
+
+  test('interleaves DB error steps by step_index and overrides model from newer settings.json', () => {
+    const raw = jsonl(
+      { step_index: 10, type: 'USER_INPUT', content: 'First prompt' },
+      {
+        step_index: 11,
+        type: 'PLANNER_RESPONSE',
+        created_at: '2026-11-27T10:00:00Z',
+        model: 'claude-opus-5-5-high',
+        thinking: 'Checking...',
+        content: 'Working on it.',
+      },
+      { step_index: 12, type: 'USER_INPUT', content: 'Continue' },
+      { step_index: 14, type: 'USER_INPUT', content: 'Try again' },
+    );
+
+    const parsed = parseAntigravityTranscript(raw, 60, {
+      errors: [
+        { idx: 4, text: 'Ancient error before tail window' },
+        { idx: 13, text: 'Third-party quota reached.' },
+        { idx: 15, text: 'Still rate limited.' },
+      ],
+      settingsModel: {
+        model: 'Gemini 4 Neon (XHigh)',
+        mtimeMs: Date.parse('2026-11-27T10:05:00Z'),
+      },
+    });
+
+    expect(parsed.model).toBe('Gemini 4 Neon (XHigh)');
+    expect(parsed.thinking).toBeUndefined();
+    expect(parsed.messages).toEqual([
+      { id: 'agy-0', role: 'user', text: 'First prompt' },
+      { id: 'agy-1:text', role: 'assistant', text: 'Working on it.' },
+      { id: 'agy-2', role: 'user', text: 'Continue' },
+      { id: 'agy-error-13', role: 'system', text: 'Third-party quota reached.', error: true },
+      { id: 'agy-3', role: 'user', text: 'Try again' },
+      { id: 'agy-error-15', role: 'system', text: 'Still rate limited.', error: true },
+    ]);
+
+    // An older settings.json does not override a newer PLANNER_RESPONSE model.
+    const olderSettings = parseAntigravityTranscript(raw, 60, {
+      settingsModel: {
+        model: 'Gemini 4 Neon (XHigh)',
+        mtimeMs: Date.parse('2026-11-27T09:00:00Z'),
+      },
+    });
+
+    expect(olderSettings.model).toBe('claude-opus-5-5-high');
+  });
+
+  test('streams live DB errors and settings.json model changes without transcript.jsonl changing', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-agy-live-'));
+
+    try {
+      const agyDir = join(home, '.gemini', 'antigravity-cli');
+      const convId = 'conv-live-1';
+      const logsDir = join(agyDir, 'brain', convId, '.system_generated', 'logs');
+      const convsDir = join(agyDir, 'conversations');
+
+      await mkdir(logsDir, { recursive: true });
+      await mkdir(convsDir, { recursive: true });
+
+      const plannerTime = new Date(Date.now() - 60_000);
+
+      await writeFile(
+        join(logsDir, 'transcript.jsonl'),
+        jsonl(
+          { step_index: 1, type: 'USER_INPUT', cwd: '/work/visor', content: 'Run tests' },
+          {
+            step_index: 2,
+            type: 'PLANNER_RESPONSE',
+            created_at: plannerTime.toISOString(),
+            model: 'claude-opus-5-5-high',
+            content: 'Starting.',
+          },
+          { step_index: 3, type: 'USER_INPUT', content: 'Continue' },
+        ),
+      );
+
+      const dbPath = join(convsDir, `${convId}.db`);
+      const db = new Database(dbPath);
+
+      db.run('PRAGMA journal_mode = WAL');
+      db.run(
+        'CREATE TABLE steps (idx integer PRIMARY KEY, step_type integer NOT NULL DEFAULT 0, status integer NOT NULL DEFAULT 0, step_payload blob)',
+      );
+
+      const settingsPath = join(agyDir, 'settings.json');
+
+      await writeFile(settingsPath, JSON.stringify({ model: 'Claude Opus 5.5 (High)' }));
+
+      const oldSettingsTime = new Date(plannerTime.getTime() - 10_000);
+
+      await utimes(settingsPath, oldSettingsTime, oldSettingsTime);
+
+      const service = createTerminalChatService({
+        home: () => home,
+        debounceMs: 20,
+        pollMs: 50,
+        models: {
+          runAgyModels: async () =>
+            'claude-opus-5-5-high  Claude Opus 5.5 (High)\ngemini-4-neon-xhigh   Gemini 4 Neon (XHigh)\n',
+        },
+      });
+
+      const snapshots: TerminalChatSnapshot[] = [];
+
+      const stop = service.followPane(
+        {
+          paneKey: 'rex:s:b',
+          program: 'agy',
+          cwd: '/work/visor',
+          status: () => 'idle',
+        },
+        (snapshot) => snapshots.push(snapshot),
+      );
+
+      try {
+        await eventually(() => snapshots.at(-1)?.model === 'claude-opus-5-5-high');
+
+        // Antigravity writes a quota error directly into WAL without touching transcript.jsonl.
+        db.run('INSERT INTO steps (idx, step_type, status, step_payload) VALUES (?, 17, 3, ?)', [
+          4,
+          errorStepPayload({ userMessage: 'Third-party quota reached.', errorId: 'quota-4' }),
+        ]);
+
+        await eventually(() =>
+          Boolean(
+            snapshots
+              .at(-1)
+              ?.messages.some(
+                (msg) =>
+                  msg.role === 'system' &&
+                  msg.error === true &&
+                  msg.text.includes('Third-party quota reached.'),
+              ),
+          ),
+        );
+
+        // `/model` writes the display label to settings.json without touching transcript.jsonl.
+        await writeFile(settingsPath, JSON.stringify({ model: 'Gemini 4 Neon (XHigh)' }));
+
+        await eventually(() => snapshots.at(-1)?.model === 'gemini-4-neon-xhigh');
+        expect(
+          snapshots.at(-1)?.availableModels?.filter((m) => m.label === 'Gemini 4 Neon (XHigh)'),
+        ).toHaveLength(1);
+      } finally {
+        stop();
+        db.close();
+      }
     } finally {
       await rm(home, { recursive: true, force: true });
     }

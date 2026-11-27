@@ -503,14 +503,9 @@ public struct GitAskBody: Encodable, Sendable, Equatable {
   public let commit: String?
 }
 
-public struct GitCommitMessageRequest: Codable, Equatable, Sendable {
+public struct GitCommitMessageRequest: Encodable, Equatable, Sendable {
   public let provider: String?
   public let modelId: String?
-
-  public init(provider: String? = nil, modelId: String? = nil) {
-    self.provider = provider
-    self.modelId = modelId
-  }
 
   public init(model: ModelReference?) {
     provider = model?.provider
@@ -518,7 +513,7 @@ public struct GitCommitMessageRequest: Codable, Equatable, Sendable {
   }
 }
 
-public struct GitCommitMessage: Codable, Equatable, Sendable {
+public struct GitCommitMessage: Decodable, Equatable, Sendable {
   public let message: String
   public let truncated: Bool
 

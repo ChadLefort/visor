@@ -1,29 +1,61 @@
 import Foundation
+import VisorKit
 
-/// Keeps unsent composer drafts per conversation or terminal pane across navigation and relaunches.
+/// Bounded least-recently-used map shared by text and attachment draft stores.
+struct DraftCache<Value> {
+  private(set) var storage: [String: Value]
+  private var order: [String]
+  private let limit: Int
+
+  init(initial: [String: Value] = [:], limit: Int) {
+    storage = initial
+    order = Array(initial.keys)
+    self.limit = limit
+  }
+
+  subscript(key: String) -> Value? { storage[key] }
+
+  @discardableResult
+  mutating func set(_ value: Value, for key: String) -> [Value] {
+    storage[key] = value
+    order.removeAll { $0 == key }
+    order.append(key)
+
+    var evicted: [Value] = []
+
+    while order.count > limit {
+      if let removed = storage.removeValue(forKey: order.removeFirst()) { evicted.append(removed) }
+    }
+
+    return evicted
+  }
+
+  @discardableResult
+  mutating func remove(_ key: String) -> Value? {
+    order.removeAll { $0 == key }
+
+    return storage.removeValue(forKey: key)
+  }
+}
+
+/// Keeps unsent text drafts (persisted across relaunches) and chat image drafts per conversation or terminal pane.
 @MainActor
 final class DraftStore {
   static let shared = DraftStore()
 
   private static let storageKey = "visor.composer.drafts"
-  private static let maxEntries = 64
 
-  private var drafts: [String: String]
-  private var order: [String]
+  private var drafts: DraftCache<String>
+  private var chatImages = DraftCache<[ImageAttachment]>(limit: 16)
 
   private init() {
     let saved = UserDefaults.standard.dictionary(forKey: Self.storageKey) as? [String: String] ?? [:]
 
-    drafts = saved
-    order = Array(saved.keys)
+    drafts = DraftCache(initial: saved, limit: 64)
   }
 
   static func chatKey(_ key: String, instance: String?) -> String {
     "chat:\(instance ?? "home"):\(key)"
-  }
-
-  static func terminalKey(server: String?, session: String, block: String) -> String {
-    "terminal:\(server ?? "home"):\(session):\(block)"
   }
 
   func draft(for key: String) -> String {
@@ -32,9 +64,8 @@ final class DraftStore {
 
   func set(_ text: String, for key: String) {
     if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      guard drafts.removeValue(forKey: key) != nil else { return }
+      guard drafts.remove(key) != nil else { return }
 
-      order.removeAll { $0 == key }
       persist()
 
       return
@@ -42,20 +73,23 @@ final class DraftStore {
 
     guard drafts[key] != text else { return }
 
-    drafts[key] = text
-    order.removeAll { $0 == key }
-    order.append(key)
-
-    while order.count > Self.maxEntries {
-      let oldest = order.removeFirst()
-
-      drafts.removeValue(forKey: oldest)
-    }
-
+    drafts.set(text, for: key)
     persist()
   }
 
+  func images(for key: String) -> [ImageAttachment] {
+    chatImages[key] ?? []
+  }
+
+  func setImages(_ images: [ImageAttachment], for key: String) {
+    if images.isEmpty {
+      chatImages.remove(key)
+    } else {
+      chatImages.set(images, for: key)
+    }
+  }
+
   private func persist() {
-    UserDefaults.standard.set(drafts, forKey: Self.storageKey)
+    UserDefaults.standard.set(drafts.storage, forKey: Self.storageKey)
   }
 }

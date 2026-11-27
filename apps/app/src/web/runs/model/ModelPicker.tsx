@@ -36,8 +36,6 @@ type ModelPickerProps = {
   unavailable?: Unavailable;
   /** Models known not to run, which the list marks. */
   marks?: readonly ModelMark[];
-  /** Registers with the enclosing composer's `ModelPickerOpener`; set false for side panels. */
-  offer?: boolean;
   /** Replaces the Visor settings link in the footer, e.g. opening a terminal harness's `/model`. */
   footerAction?: { label: string; onPress: () => void };
   isDisabled: boolean;
@@ -57,7 +55,6 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   preferences,
   unavailable,
   marks,
-  offer = true,
   footerAction,
   isDisabled,
   onChange,
@@ -71,7 +68,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
     setOpen(true);
 
     return true;
-  }, offer);
+  });
 
   return (
     <div
@@ -241,7 +238,7 @@ const ModelPickerPopover: React.FC<ModelPickerPopoverProps> = ({
           if (preferences) onFavoriteChange(model, value);
         }}
         onSelect={(model) => {
-          if (isDisabled || (context !== 'defaults' && model.thinkingLevels.length === 0)) return;
+          if (isDisabled) return;
 
           onChange(model);
           onClose();

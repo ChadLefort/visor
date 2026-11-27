@@ -139,10 +139,27 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
   const { env } = await makeSigningEnv();
   const handler = createRelayHandler();
 
-  const health = await handler.fetch(new Request('https://visor.chadlefort.com/push/health'), env);
+  const health = await handler.fetch(
+    new Request(`https://visor.chadlefort.com${APNS_RELAY_PUSH_PATH}/health`),
+    env,
+  );
 
   expect(health.status).toBe(200);
   expect(await health.json()).toEqual({ ok: true, configured: true });
+
+  const notFound = await handler.fetch(
+    new Request(`https://visor.chadlefort.com${APNS_RELAY_PUSH_PATH}`, { method: 'GET' }),
+    env,
+  );
+
+  expect(notFound.status).toBe(404);
+
+  const unknownPath = await handler.fetch(
+    new Request('https://visor.chadlefort.com/other', { method: 'POST' }),
+    env,
+  );
+
+  expect(unknownPath.status).toBe(404);
 
   const missing = await handler.fetch(
     pushRequest({
@@ -155,6 +172,29 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
   );
 
   expect(missing.status).toBe(503);
+
+  const tooLarge = await handler.fetch(
+    pushRequest({
+      token: 'ab'.repeat(32),
+      environment: 'production',
+      type: 'alert',
+      payload: { aps: { alert: { title: 'Hi', body: 'x'.repeat(8 * 1024) } } },
+    }),
+    env,
+  );
+
+  expect(tooLarge.status).toBe(413);
+
+  const invalidJson = await handler.fetch(
+    new Request(`https://visor.chadlefort.com${APNS_RELAY_PUSH_PATH}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{not-json',
+    }),
+    env,
+  );
+
+  expect(invalidJson.status).toBe(400);
 
   const noAps = await handler.fetch(
     pushRequest({
@@ -179,6 +219,28 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
   );
 
   expect(badToken.status).toBe(400);
+});
+
+it('returns 502 when Apple cannot be reached', async () => {
+  const { env } = await makeSigningEnv();
+
+  const handler = createRelayHandler({
+    fetch: (async () => {
+      throw new Error('network down');
+    }) as unknown as typeof fetch,
+  });
+
+  const response = await handler.fetch(
+    pushRequest({
+      token: 'ab'.repeat(32),
+      environment: 'production',
+      type: 'alert',
+      payload: { aps: { alert: { title: 'Hi' } } },
+    }),
+    env,
+  );
+
+  expect(response.status).toBe(502);
 });
 
 it('retries once on the alternate APNs environment when Apple returns BadDeviceToken', async () => {

@@ -144,6 +144,8 @@ final class TerminalHost {
     session.canvas?.press(key, modifiers: modifiers)
   }
 
+  func newline() { session.canvas?.newline() }
+
   func dictate() {
     keyboard.dictation.start { [weak self] heard in
       guard let session = self?.session, !heard.isEmpty else { return }

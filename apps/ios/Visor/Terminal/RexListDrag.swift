@@ -63,14 +63,21 @@ final class RexListDrag {
 
 enum RexDropTarget {
   case tab(RexSessions.Window, session: String)
+  case pane(RexSessions.Pane, session: String)
   case session(RexSessions.Session)
 
   func move(of pane: RexPaneDrag, at point: CGPoint, in size: CGSize) -> RexDropMove? {
     switch self {
     case .tab(let window, let session):
-      pane.anchor(in: window, of: session).map { .split(anchor: $0, side: RexDropSide(nearest: point, in: size)) }
+      return pane.anchor(in: window, of: session).map {
+        .split(anchor: $0, side: RexDropSide(nearest: point, in: size))
+      }
+    case .pane(let target, let session):
+      guard pane.session == session, pane.block != target.id, !target.floating else { return nil }
+
+      return .split(anchor: target.id, side: RexDropSide(nearest: point, in: size))
     case .session(let session):
-      pane.breaksOut(of: session) ? .breakOut : nil
+      return pane.breaksOut(of: session) ? .breakOut : nil
     }
   }
 }
@@ -82,13 +89,19 @@ enum RexDropMove: Equatable {
 
 extension View {
   func rexPaneDraggable(
-    _ pane: RexPaneDrag, title: String, window: RexSessions.Window, session: RexSessions.Session, drag: RexListDrag
+    _ pane: RexPaneDrag, title: String, window: RexSessions.Window, session: RexSessions.Session, drag: RexListDrag,
+    workspace: RexWorkspace? = nil
   ) -> some View {
-    modifier(RexPaneDraggable(pane: pane, title: title, window: window, session: session, drag: drag))
+    modifier(
+      RexPaneDraggable(
+        pane: pane, title: title, window: window, session: session, drag: drag, workspace: workspace))
   }
 
-  func rexDropRow(_ target: RexDropTarget, drag: RexListDrag) -> some View {
-    modifier(RexDropRow(target: target, drag: drag))
+  func rexDropRow(
+    _ target: RexDropTarget, drag: RexListDrag, cornerRadius: CGFloat = TerminalsView.cardCorner,
+    workspace: RexWorkspace? = nil
+  ) -> some View {
+    modifier(RexDropRow(target: target, drag: drag, cornerRadius: cornerRadius, workspace: workspace))
   }
 }
 
@@ -132,13 +145,18 @@ private struct RexPaneDraggable: ViewModifier {
   let window: RexSessions.Window
   let session: RexSessions.Session
   let drag: RexListDrag
+  let workspace: RexWorkspace?
   @State private var splitting: (anchor: String, name: String)?
 
   func body(content: Content) -> some View {
     content
       .draggable(pane) {
         HStack(spacing: 10) {
-          RexLayoutPreview(window: window, current: pane.block).frame(width: 44)
+          if window.panes.count > 1 {
+            RexLayoutPreview(window: window, current: pane.block).frame(width: 44)
+          } else {
+            RexProgramMark(program: window.panes.first?.program, size: 18)
+          }
           Text(title).font(.body.weight(.medium)).foregroundStyle(Palette.text)
         }
         .padding(10)
@@ -159,7 +177,7 @@ private struct RexPaneDraggable: ViewModifier {
         }
 
         if pane.breaksOut(of: session) {
-          Button("Move to its own tab") { app.rexBreakOut(pane) }
+          Button("Move to its own tab") { app.rexBreakOut(pane, workspace: workspace) }
         }
       }
       .confirmationDialog(
@@ -169,7 +187,7 @@ private struct RexPaneDraggable: ViewModifier {
       ) {
         ForEach(RexDropSide.allCases, id: \.self) { side in
           Button(side.rawValue.capitalized) {
-            if let anchor = splitting?.anchor { app.rexMove(pane, onto: anchor, side: side) }
+            if let anchor = splitting?.anchor { app.rexMove(pane, onto: anchor, side: side, workspace: workspace) }
           }
         }
       } message: {
@@ -182,6 +200,8 @@ private struct RexDropRow: ViewModifier {
   @Environment(AppModel.self) private var app
   let target: RexDropTarget
   let drag: RexListDrag
+  let cornerRadius: CGFloat
+  let workspace: RexWorkspace?
   @State private var size = CGSize.zero
   @State private var move: RexDropMove?
   @State private var trailing = false
@@ -193,7 +213,11 @@ private struct RexDropRow: ViewModifier {
       } action: {
         size = $0
       }
-      .overlay { if let move { RexDropMark(move: move, clear: trailing ? .leading : .trailing) } }
+      .overlay {
+        if let move {
+          RexDropMark(move: move, clear: trailing ? .leading : .trailing, cornerRadius: cornerRadius)
+        }
+      }
       .dropDestination(for: RexPaneDrag.self) { items, dropping in
         move = nil
 
@@ -204,8 +228,8 @@ private struct RexDropRow: ViewModifier {
         drag.dropped()
 
         switch landing {
-        case .split(let anchor, let side): app.rexMove(pane, onto: anchor, side: side)
-        case .breakOut: app.rexBreakOut(pane)
+        case .split(let anchor, let side): app.rexMove(pane, onto: anchor, side: side, workspace: workspace)
+        case .breakOut: app.rexBreakOut(pane, workspace: workspace)
         }
       }
       // Outside the drop destination, which is how it hears that destination's session.
@@ -225,13 +249,14 @@ private struct RexDropRow: ViewModifier {
 private struct RexDropMark: View {
   let move: RexDropMove
   let clear: HorizontalAlignment
+  let cornerRadius: CGFloat
 
   var body: some View {
     GeometryReader { geometry in
       let area = area(in: geometry.size)
 
       // Inset and concentric with the card, whose clip would cut a tighter corner on its first row.
-      RoundedRectangle(cornerRadius: TerminalsView.cardCorner - dropInset)
+      RoundedRectangle(cornerRadius: max(4, cornerRadius - dropInset))
         .fill(Palette.accent.opacity(0.22))
         .strokeBorder(Palette.accent, lineWidth: 1.5)
         .frame(width: area.width, height: area.height)

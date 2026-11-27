@@ -4,9 +4,12 @@ import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
 
 import {
   cleanUserText,
+  COMMAND_ARGS_TAG,
+  COMMAND_NAME_TAG,
   encodePathSegment,
   extractImageBlocks,
   extractTextBlocks,
+  LOCAL_STDOUT_TAG,
   normalizeCwd,
   parseJsonLines,
   readHeadLines,
@@ -14,16 +17,72 @@ import {
   trimTitle,
 } from '../normalize';
 import {
+  applyLiveModelOverride,
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
   parseAssistantBlocks,
   positiveNumber,
+  readJsonModelFile,
+  recordModel,
   type TranscriptParseState,
 } from './shared';
-import type { ParsedTranscript, TranscriptAdapter } from './types';
+import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
 
-const claudeRoot = (home: string) => join(home, '.claude', 'projects');
+const claudeDir = (home: string) => join(home, '.claude');
+const claudeRoot = (home: string) => join(claudeDir(home), 'projects');
+const claudeSettingsPath = (home: string) => join(claudeDir(home), 'settings.json');
+
+const SET_MODEL_PATTERN = /Set model to\s+([^\n]+)/i;
+
+const recordClaudeModel = (model: string, timestamp: unknown, state: TranscriptParseState) => {
+  const trimmed = model.trim();
+
+  if (!trimmed || trimmed === '<synthetic>') return;
+
+  recordModel(state, trimmed, timestamp);
+};
+
+const parseClaudeModelSwitch = (rawText: string): string | undefined => {
+  const stdoutMatch = LOCAL_STDOUT_TAG.exec(rawText);
+
+  if (stdoutMatch?.[1]) {
+    const plain = Bun.stripANSI(stdoutMatch[1]).trim();
+    const setMatch = SET_MODEL_PATTERN.exec(plain);
+
+    if (setMatch?.[1]) {
+      const target = setMatch[1].trim().replace(/\.$/, '');
+      const paren = /\(([^()]+)\)\s*$/.exec(target);
+
+      return (paren?.[1] ?? target).trim() || undefined;
+    }
+  }
+
+  if (COMMAND_NAME_TAG.exec(rawText)?.[1]?.trim().toLowerCase() === '/model') {
+    const arg = COMMAND_ARGS_TAG.exec(rawText)?.[1]?.trim();
+
+    if (arg) return arg;
+  }
+
+  return undefined;
+};
+
+const extractClaudeErrorText = (entry: Raw, msg: Raw): string => {
+  const fromBlocks = extractTextBlocks(msg.content);
+
+  if (fromBlocks) return fromBlocks;
+
+  const content = text(entry.content).trim();
+
+  if (content) return content;
+
+  const errRecord = record(entry.error);
+  const nested = text(errRecord.message).trim() || text(record(errRecord.error).message).trim();
+
+  if (nested) return nested;
+
+  return typeof entry.error === 'string' ? entry.error.trim() : '';
+};
 
 const candidateMeta = async (filePath: string) => {
   const head = await readHeadLines(filePath);
@@ -54,6 +113,17 @@ const discoverClaude = (cwd: string | undefined, home: string) =>
 const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) => {
   const content = record(entry.message).content;
 
+  const rawText =
+    typeof content === 'string'
+      ? content
+      : Array.isArray(content)
+        ? extractTextBlocks(content)
+        : '';
+
+  const switchedModel = parseClaudeModelSwitch(rawText);
+
+  if (switchedModel) recordClaudeModel(switchedModel, entry.timestamp, state);
+
   if (typeof content === 'string') {
     const value = cleanUserText(content);
 
@@ -67,7 +137,7 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
 
   if (!Array.isArray(content)) return;
 
-  const userText = cleanUserText(extractTextBlocks(content));
+  const userText = cleanUserText(rawText);
   const images = extractImageBlocks(content);
 
   if (userText || images.length > 0) {
@@ -102,6 +172,48 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
   });
 };
 
+const handleClaudeAssistant = (entry: Raw, id: string, state: TranscriptParseState) => {
+  const msg = record(entry.message);
+
+  const isError =
+    entry.isApiErrorMessage === true ||
+    (typeof entry.error === 'string' && entry.error.trim().length > 0);
+
+  if (isError) {
+    state.thinking = undefined;
+    recordClaudeModel(text(msg.model), entry.timestamp, state);
+
+    const message = extractClaudeErrorText(entry, msg) || 'API request failed.';
+
+    state.messages.push({ id: `${id}:error`, role: 'system', text: message, error: true });
+
+    return;
+  }
+
+  const usage = record(msg.usage);
+
+  const tokens =
+    positiveNumber(usage.input_tokens) +
+    positiveNumber(usage.cache_read_input_tokens) +
+    positiveNumber(usage.cache_creation_input_tokens);
+
+  if (tokens > 0) state.contextTokens = tokens;
+
+  parseAssistantBlocks(msg, id, state, 'tool_use', 'input');
+  recordClaudeModel(text(msg.model), entry.timestamp, state);
+};
+
+const handleClaudeSystem = (entry: Raw, id: string, state: TranscriptParseState) => {
+  if (entry.subtype !== 'api_error' && entry.level !== 'error') return;
+
+  const message = extractClaudeErrorText(entry, {});
+
+  if (!message) return;
+
+  state.thinking = undefined;
+  state.messages.push({ id: `${id}:error`, role: 'system', text: message, error: true });
+};
+
 export const parseClaudeTranscript = (raw: string, limit: number): ParsedTranscript => {
   const state = createParseState();
   const entries = parseJsonLines(raw);
@@ -112,27 +224,24 @@ export const parseClaudeTranscript = (raw: string, limit: number): ParsedTranscr
     const id = text(entry.uuid) || `claude-${index}`;
 
     if (entry.type === 'user') handleClaudeUser(entry, id, state);
-    else if (entry.type === 'assistant') {
-      const msg = record(entry.message);
-      const usage = record(msg.usage);
-
-      const tokens =
-        positiveNumber(usage.input_tokens) +
-        positiveNumber(usage.cache_read_input_tokens) +
-        positiveNumber(usage.cache_creation_input_tokens);
-
-      if (tokens > 0) state.contextTokens = tokens;
-
-      parseAssistantBlocks(msg, id, state, 'tool_use', 'input');
-    }
+    else if (entry.type === 'assistant') handleClaudeAssistant(entry, id, state);
+    else if (entry.type === 'system') handleClaudeSystem(entry, id, state);
   });
 
   return finishParsedTranscript(state, limit);
 };
+
+const enrichClaude = async (
+  parsed: ParsedTranscript,
+  context: TranscriptEnrichContext,
+): Promise<ParsedTranscript> =>
+  applyLiveModelOverride(parsed, await readJsonModelFile(claudeSettingsPath(context.home)));
 
 export const claudeAdapter: TranscriptAdapter = {
   harness: 'claude',
   rootDir: claudeRoot,
   discover: discoverClaude,
   parse: parseClaudeTranscript,
+  extraWatchPaths: (_sessionId, home) => [claudeSettingsPath(home)],
+  enrich: enrichClaude,
 };

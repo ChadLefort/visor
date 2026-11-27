@@ -22,6 +22,7 @@ import { connectCopilot } from '../copilot/connect';
 import { splitLines } from '../git/lines';
 import { followHead, refreshHead } from '../git/markers';
 import type { NativeComments } from '../host';
+import { createIdleReconnect } from '../idle-reconnect';
 import { lspLanguage, lspServerOf } from '../lsp/language';
 import { explainNoServer } from '../lsp/status';
 import { fileUri } from '../lsp/uri';
@@ -41,7 +42,6 @@ import { moveTabFiles } from '../tabs/code-tabs';
 import type { PendingKeys } from '../vim/editor-keys';
 import { connectVim, quitPane } from '../vim/file-editor-vim';
 import type { VimPrompt } from '../vim/prompt';
-import { whileVisible } from '../while-visible';
 import { autosaveReadiness, startAutosave } from './autosave';
 import { autosaveMode } from './autosave-mode';
 import {
@@ -86,7 +86,6 @@ import {
   resetHistory,
   showSyntax,
   viewHandlers,
-  wakeOnEdit,
 } from './setup';
 import { cursorPlace, indentText, languageName, selectionText } from './status';
 import { lineChanges } from './text-edits';
@@ -870,81 +869,45 @@ const connectLanguageServer = (session: FileSession, view: EditorView) => {
 
   if (!language || !server || session.large) return () => {};
 
-  let gone = false;
   let wanted = !session.readOnly;
-  let parked = false;
-  let release: (() => void) | undefined;
-  let starting: Promise<void> | undefined;
 
-  const wake = () => {
-    if (wanted && parked && !document.hidden) void connect();
-  };
-
-  const connect = () => {
-    wanted = true;
-
-    if (starting) return starting;
-
-    if (gone || release) return Promise.resolve();
-
-    parked = false;
-
-    return (starting = (async () => {
+  const connection = createIdleReconnect({
+    view,
+    enabled: () => wanted,
+    load: async () => {
       const [lsp, outline, { holdLspClient }] = await Promise.all([
         loadLanguageServer(),
         import('../lsp/outline'),
         import('../lsp/sessions'),
       ]);
 
-      if (gone || release) return;
+      return { lsp, outline, holdLspClient };
+    },
+    hold: ({ holdLspClient }, onStop) => holdLspClient(session.folder, onStop, server),
+    attach: ({ lsp, outline }, started) => {
+      const { folder, path } = session;
 
-      let active = false;
+      const features = lsp.lspExtension(started, fileUri(folder, path), language, {
+        folder,
+        path,
+      });
 
-      const stop = () => {
-        release = undefined;
-        parked = active;
-        active = false;
+      view.dispatch({ effects: lspFeatures([features, outline.lspOutline]) });
+    },
+    clear: (loaded, fallback) => {
+      loaded?.lsp.removeLanguageFeatures(view, lspFeatures(fallback));
+    },
+  });
 
-        if (!gone) lsp.removeLanguageFeatures(view, lspFeatures(parked ? wakeOnEdit(wake) : []));
-      };
+  session.startServer = () => {
+    wanted = true;
 
-      const held = holdLspClient(session.folder, stop, server);
-
-      release = held.release;
-
-      const started = await held.ready;
-
-      if (gone || release !== held.release) return;
-
-      if (started) {
-        active = true;
-
-        const { folder, path } = session;
-
-        const features = lsp.lspExtension(started, fileUri(folder, path), language, {
-          folder,
-          path,
-        });
-
-        view.dispatch({ effects: lspFeatures([features, outline.lspOutline]) });
-      } else stop();
-    })().finally(() => {
-      starting = undefined;
-    }));
+    return connection.connect();
   };
-
-  session.startServer = connect;
-
-  const stopComingBack = whileVisible(() => wanted && void connect());
-
-  view.dom.addEventListener('focusin', wake);
 
   return () => {
     session.startServer = undefined;
-    view.dom.removeEventListener('focusin', wake);
-    stopComingBack();
-    gone = true;
-    release?.();
+    connection.dispose();
   };
 };
 

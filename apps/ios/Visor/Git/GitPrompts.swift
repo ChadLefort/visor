@@ -208,9 +208,13 @@ private struct GitCommitSheet: View {
 
   private var errorMessage: String? { git.commitMessageError ?? git.commitSettings.failure }
 
+  private var trimmedDraft: String {
+    git.commitDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+  }
+
   private var canCommit: Bool {
     staged > 0 && !git.working && !git.generatingCommitMessage
-      && !git.commitDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      && !trimmedDraft.isEmpty && trimmedDraft.utf16.count <= ServerLimits.server.commitMessage
   }
 
   var body: some View {
@@ -235,6 +239,11 @@ private struct GitCommitSheet: View {
             .disabled(git.generatingCommitMessage)
             .padding(.horizontal, 12)
             .accessibilityIdentifier("git-commit-message")
+            .onChange(of: git.commitDraft) { _, next in
+              let capped = Self.capped(next, maxUTF16: ServerLimits.server.commitMessage)
+
+              if capped != next { git.commitDraft = capped }
+            }
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) { commitControls }
@@ -246,7 +255,7 @@ private struct GitCommitSheet: View {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Commit") {
-            let text = git.commitDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = trimmedDraft
 
             dismiss()
             Task { await git.run(.commit(text), client) }
@@ -351,6 +360,18 @@ private struct GitCommitSheet: View {
       .padding(.horizontal, 16)
       .padding(.vertical, 10)
     }
+  }
+
+  private static func capped(_ text: String, maxUTF16 limit: Int) -> String {
+    guard text.utf16.count > limit else { return text }
+
+    var index = text.utf16.index(text.utf16.startIndex, offsetBy: limit)
+
+    while index > text.utf16.startIndex, index.samePosition(in: text) == nil {
+      index = text.utf16.index(before: index)
+    }
+
+    return String(text[..<(index.samePosition(in: text) ?? text.startIndex)])
   }
 }
 

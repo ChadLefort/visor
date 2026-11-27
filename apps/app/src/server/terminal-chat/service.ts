@@ -5,6 +5,7 @@ import type { RexStatus } from '@visor/shared/rex';
 import {
   chatHarnessForProgram,
   chatHarnessInfo,
+  TERMINAL_CHAT_LIMITS,
   type TerminalChatContext,
   type TerminalChatHarness,
   type TerminalChatModel,
@@ -20,6 +21,7 @@ import { createSerial } from '@/server/runtime/serialize';
 import { antigravityAdapter } from './adapters/antigravity';
 import { claudeAdapter } from './adapters/claude';
 import { codexAdapter } from './adapters/codex';
+import { opencodeAdapter } from './adapters/opencode';
 import { piAdapter } from './adapters/pi';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './adapters/types';
 import { createLocalImageLoader, type LocalImageLoader } from './images';
@@ -29,7 +31,7 @@ import {
   type TerminalModelCatalog,
   type TerminalModelCatalogOptions,
 } from './models';
-import { clampMessageLimit, DEFAULT_MESSAGE_LIMIT } from './normalize';
+import { clampMessageLimit } from './normalize';
 import { assertSafeTranscriptFile, DEFAULT_MAX_BYTES, readBoundedTail, readRange } from './safe-fs';
 import { watchTranscript } from './watcher';
 
@@ -38,6 +40,7 @@ const ADAPTERS: Record<TerminalChatHarness, TranscriptAdapter> = {
   pi: piAdapter,
   codex: codexAdapter,
   antigravity: antigravityAdapter,
+  opencode: opencodeAdapter,
 };
 
 export type FollowPaneTarget = {
@@ -57,7 +60,6 @@ export type TerminalChatStreamQuery = {
   limit: number;
 };
 
-/** Parses and validates `?sessionId=` and `?limit=` query params for terminal chat SSE endpoints. */
 export const parseChatStreamQuery = (
   url: string,
 ): { ok: true; query: TerminalChatStreamQuery } | { ok: false; error: string } => {
@@ -75,28 +77,27 @@ export const parseChatStreamQuery = (
   }
 
   if (rawLimit === null || rawLimit === '')
-    return { ok: true, query: { sessionId, limit: DEFAULT_MESSAGE_LIMIT } };
+    return { ok: true, query: { sessionId, limit: TERMINAL_CHAT_LIMITS.default } };
 
   const numeric = Number(rawLimit);
 
-  if (!Number.isInteger(numeric) || numeric < 1)
+  if (!Number.isInteger(numeric) || numeric < TERMINAL_CHAT_LIMITS.min)
     return { ok: false, error: 'Invalid terminal chat message limit.' };
 
   return {
     ok: true,
-    query: { sessionId, limit: Math.min(Math.max(numeric, 10), 1000) },
+    query: {
+      sessionId,
+      limit: Math.min(Math.max(numeric, TERMINAL_CHAT_LIMITS.streamMin), TERMINAL_CHAT_LIMITS.max),
+    },
   };
 };
 
-const toSessionList = (
-  candidates: readonly TranscriptCandidate[],
-  selectedId: string | undefined,
-): TerminalChatSession[] =>
+const toSessionList = (candidates: readonly TranscriptCandidate[]): TerminalChatSession[] =>
   candidates.map((candidate) => ({
     id: candidate.id,
     ...(candidate.title ? { title: candidate.title } : {}),
     updatedAt: new Date(candidate.updatedAt).toISOString(),
-    active: candidate.id === selectedId,
   }));
 
 const emptyTranscript = (): ParsedTranscript => ({
@@ -184,7 +185,13 @@ const defaultContextWindow = (harness: TerminalChatHarness, model?: string): num
 
   if (lower.includes('claude')) return 200_000;
 
-  if (lower.includes('gpt-5') || lower.includes('codex') || harness === 'codex') return 272_000;
+  if (
+    lower.includes('gpt-5') ||
+    lower.includes('gpt-6') ||
+    lower.includes('codex') ||
+    harness === 'codex'
+  )
+    return 272_000;
 
   if (lower.includes('o3') || lower.includes('o4') || lower.includes('gpt-4')) return 200_000;
 
@@ -201,7 +208,7 @@ const usageProviderForHarness = (
 
   if (harness === 'codex') return 'openai-codex';
 
-  if (harness === 'pi' && model) {
+  if ((harness === 'pi' || harness === 'opencode') && model) {
     const slash = model.indexOf('/');
 
     if (slash > 0) return model.slice(0, slash);
@@ -250,7 +257,10 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
   };
 };
 
-type ProviderUsageReader = (selection?: { provider: string }) => ProviderUsageSnapshot;
+type ProviderUsageReader = (selection?: {
+  provider: string;
+  modelId?: string;
+}) => ProviderUsageSnapshot;
 
 type FollowerContext = {
   harness: TerminalChatHarness;
@@ -298,20 +308,145 @@ type PaneRefreshState = {
   emitter: ReturnType<typeof createEmitter>;
   isClosed: () => boolean;
   getStatus: () => RexStatus;
-  rebindWatcher: (dir: string, filePath?: string) => void;
+  rebindWatcher: (dir: string, filePath?: string, extraPaths?: readonly string[]) => void;
   scheduleRefresh: () => void;
 };
 
-const refreshPane = async ({
-  context,
-  limit,
-  tail,
-  emitter,
-  isClosed,
-  getStatus,
-  rebindWatcher,
-  scheduleRefresh,
-}: PaneRefreshState) => {
+const resolveModelsAndUsage = (
+  context: FollowerContext,
+  currentHome: string,
+  rawModel: string | undefined,
+  onModelsLoaded: () => void,
+) => {
+  const { models: availableModels, model } = context.modelCatalog.peek(
+    context.harness,
+    currentHome,
+    rawModel,
+    onModelsLoaded,
+  );
+
+  const usageProvider = usageProviderForHarness(context.harness, model);
+
+  const providerUsage =
+    usageProvider && context.providerUsage
+      ? context.providerUsage({ provider: usageProvider, modelId: model })
+      : undefined;
+
+  return { availableModels, model, providerUsage };
+};
+
+const emitWaitingSnapshot = async (
+  state: PaneRefreshState,
+  currentHome: string,
+  root: string,
+  candidates: readonly TranscriptCandidate[],
+  onModelsLoaded: () => void,
+) => {
+  const { context, limit, tail, emitter, isClosed, getStatus, rebindWatcher } = state;
+  const extraPaths = context.adapter.extraWatchPaths?.(null, currentHome) ?? [];
+  const base = emptyTranscript();
+
+  const enriched = context.adapter.enrich
+    ? await context.adapter.enrich(base, { sessionId: null, raw: '', home: currentHome, limit })
+    : base;
+
+  if (isClosed()) return;
+
+  const { availableModels, model, providerUsage } = resolveModelsAndUsage(
+    context,
+    currentHome,
+    enriched.model,
+    onModelsLoaded,
+  );
+
+  resetTail(tail);
+  rebindWatcher(root, undefined, extraPaths);
+  emitter.emit({
+    harness: context.harness,
+    status: getStatus(),
+    sessionId: null,
+    parsed: model ? { ...enriched, model } : enriched,
+    availableModels,
+    providerUsage,
+    candidates: toSessionList(candidates),
+    state: 'waiting',
+  });
+};
+
+const emitSelectedSnapshot = async (
+  state: PaneRefreshState,
+  currentHome: string,
+  root: string,
+  selected: TranscriptCandidate,
+  matchState: TerminalChatState,
+  candidates: readonly TranscriptCandidate[],
+  onModelsLoaded: () => void,
+) => {
+  const { context, limit, tail, emitter, isClosed, getStatus, rebindWatcher } = state;
+  const extraPaths = context.adapter.extraWatchPaths?.(selected.id, currentHome) ?? [];
+
+  rebindWatcher(dirname(selected.filePath), selected.filePath, extraPaths);
+
+  let raw = '';
+  let base: ParsedTranscript;
+
+  if (context.adapter.readSession) {
+    resetTail(tail);
+    base = await context.adapter.readSession(selected.id, currentHome, limit);
+  } else {
+    raw = await readTranscriptText(root, selected.filePath, tail);
+
+    if (isClosed()) return;
+
+    base = context.adapter.parse(raw, limit);
+  }
+
+  if (isClosed()) return;
+
+  const enriched = context.adapter.enrich
+    ? await context.adapter.enrich(base, {
+        sessionId: selected.id,
+        raw,
+        home: currentHome,
+        limit,
+      })
+    : base;
+
+  if (isClosed()) return;
+
+  const messages = await context.imageLoader.attach(
+    root,
+    enriched.messages,
+    enriched.pendingImages,
+  );
+
+  if (isClosed()) return;
+
+  const { availableModels, model, providerUsage } = resolveModelsAndUsage(
+    context,
+    currentHome,
+    enriched.model,
+    onModelsLoaded,
+  );
+
+  const parsed = model ? { ...enriched, model, messages } : { ...enriched, messages };
+
+  emitter.emit({
+    harness: context.harness,
+    status: getStatus(),
+    sessionId: selected.id,
+    parsed,
+    availableModels,
+    context: buildContext(context.harness, parsed),
+    providerUsage,
+    candidates: toSessionList(candidates),
+    state: matchState,
+  });
+};
+
+const refreshPane = async (state: PaneRefreshState) => {
+  const { context, isClosed, scheduleRefresh } = state;
+
   if (isClosed()) return;
 
   const currentHome = context.home();
@@ -334,68 +469,20 @@ const refreshPane = async ({
   };
 
   if (!match.selected) {
-    const usageProvider = usageProviderForHarness(context.harness);
-
-    const providerUsage =
-      usageProvider && context.providerUsage
-        ? context.providerUsage({ provider: usageProvider })
-        : undefined;
-
-    resetTail(tail);
-    rebindWatcher(root);
-    emitter.emit({
-      harness: context.harness,
-      status: getStatus(),
-      sessionId: null,
-      parsed: emptyTranscript(),
-      availableModels: context.modelCatalog.peek(
-        context.harness,
-        currentHome,
-        undefined,
-        onModelsLoaded,
-      ),
-      providerUsage,
-      candidates: toSessionList(match.candidates, undefined),
-      state: 'waiting',
-    });
+    await emitWaitingSnapshot(state, currentHome, root, match.candidates, onModelsLoaded);
 
     return;
   }
 
-  rebindWatcher(dirname(match.selected.filePath), match.selected.filePath);
-
-  const raw = await readTranscriptText(root, match.selected.filePath, tail);
-
-  if (isClosed()) return;
-
-  const parsed = context.adapter.parse(raw, limit);
-  const messages = await context.imageLoader.attach(root, parsed.messages, parsed.pendingImages);
-
-  if (isClosed()) return;
-
-  const usageProvider = usageProviderForHarness(context.harness, parsed.model);
-
-  const providerUsage =
-    usageProvider && context.providerUsage
-      ? context.providerUsage({ provider: usageProvider })
-      : undefined;
-
-  emitter.emit({
-    harness: context.harness,
-    status: getStatus(),
-    sessionId: match.selected.id,
-    parsed: { ...parsed, messages },
-    availableModels: context.modelCatalog.peek(
-      context.harness,
-      currentHome,
-      parsed.model,
-      onModelsLoaded,
-    ),
-    context: buildContext(context.harness, parsed),
-    providerUsage,
-    candidates: toSessionList(match.candidates, match.selected.id),
-    state: match.state,
-  });
+  await emitSelectedSnapshot(
+    state,
+    currentHome,
+    root,
+    match.selected,
+    match.state,
+    match.candidates,
+    onModelsLoaded,
+  );
 };
 
 const startPaneFollower = (context: FollowerContext) => {
@@ -410,8 +497,8 @@ const startPaneFollower = (context: FollowerContext) => {
   let watchedTarget = '';
   let activeWatcher: ReturnType<typeof watchTranscript> | undefined;
 
-  const rebindWatcher = (dir: string, filePath?: string) => {
-    const key = `${dir}\0${filePath ?? ''}`;
+  const rebindWatcher = (dir: string, filePath?: string, extraPaths: readonly string[] = []) => {
+    const key = [dir, filePath ?? '', ...extraPaths].join('\0');
 
     if (key === watchedTarget) return;
 
@@ -420,6 +507,7 @@ const startPaneFollower = (context: FollowerContext) => {
     activeWatcher = watchTranscript({
       dir,
       filePath,
+      extraPaths,
       debounceMs,
       pollMs,
       onChange: () => void refresh(),
@@ -537,17 +625,23 @@ export const createTerminalChatService = ({
 
     if (!match.selected) return { harness, name: info.name, tools: [] };
 
-    const safe = await assertSafeTranscriptFile(root, match.selected.filePath).catch(
-      () => undefined,
-    );
+    let parsed: ParsedTranscript;
 
-    if (!safe) return { harness, name: info.name, tools: [] };
+    if (adapter.readSession) {
+      parsed = await adapter.readSession(match.selected.id, currentHome, 40);
+    } else {
+      const safe = await assertSafeTranscriptFile(root, match.selected.filePath).catch(
+        () => undefined,
+      );
 
-    const initial = await readBoundedTail(safe.path).catch(() => undefined);
+      if (!safe) return { harness, name: info.name, tools: [] };
 
-    if (!initial) return { harness, name: info.name, tools: [] };
+      const initial = await readBoundedTail(safe.path).catch(() => undefined);
 
-    const parsed = adapter.parse(initial.text, 40);
+      if (!initial) return { harness, name: info.name, tools: [] };
+
+      parsed = adapter.parse(initial.text, 40);
+    }
 
     return {
       harness,

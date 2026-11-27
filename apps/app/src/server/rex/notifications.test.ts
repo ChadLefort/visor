@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import type { PushNotice } from '@visor/shared/push';
-import type { RexSessions, RexStatus } from '@visor/shared/rex';
+import { rexPaneKey, type RexSessions, type RexStatus } from '@visor/shared/rex';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import type { RexPaneInfo, RexStatusListener } from './bridge';
@@ -9,11 +9,12 @@ import { buildRexBlockedNotice, createRexBlockedNotifier } from './notifications
 
 const SESSION = 'session:00000000-0000-4000-8000-000000000001';
 const BLOCK = 'block:00000000-0000-4000-8000-000000000002';
+const SENTINEL_BLOCK = 'block:00000000-0000-4000-8000-000000000003';
 
 const baseInfo = (patch: Partial<RexPaneInfo> = {}): RexPaneInfo => ({
   title: 'visor',
   program: 'agy',
-  cwd: '/Users/chad/development/visor',
+  cwd: '/work/visor',
   pid: 4242,
   status: 'blocked',
   ...patch,
@@ -113,7 +114,7 @@ test('falls back to reply-only for 4+ options and omits inline actions for multi
           {
             question: 'Select targets',
             multiSelect: true,
-            options: [{ label: 'mac-m1' }, { label: 'mac-m3' }],
+            options: [{ label: 'target-a' }, { label: 'target-b' }],
           },
         ],
       },
@@ -168,8 +169,9 @@ test('formats tool approvals with command or path preview and generic blocked pa
 test('notifies once per transition into blocked, skips seeded/viewed/transient blips, and cleans up', async () => {
   const announced: PushNotice[] = [];
   let listener: RexStatusListener | undefined;
-  let currentStatus: RexStatus = 'working';
+  const paneStatuses = new Map<string, RexStatus>([[BLOCK, 'blocked']]);
   let viewing = false;
+  let viewingChecks = 0;
 
   const sessions: RexSessions = {
     available: true,
@@ -214,7 +216,8 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
           listener = undefined;
         };
       },
-      paneInfo: async () => baseInfo({ status: currentStatus }),
+      paneInfo: async (_session, block) =>
+        baseInfo({ status: paneStatuses.get(block) ?? 'blocked' }),
     },
     terminalChat: {
       peekPane: async () => ({
@@ -231,46 +234,64 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
       }),
     },
     announce: (notice) => announced.push(notice),
-    isViewing: () => viewing,
-    debounceMs: 25,
+    isViewing: (target) => {
+      if (target === rexPaneKey(SESSION, BLOCK)) {
+        viewingChecks += 1;
+
+        return viewing;
+      }
+
+      return false;
+    },
+    debounceMs: 15,
     reconnectMs: 1_000,
   });
+
+  const flushThroughSentinel = async () => {
+    const before = announced.length;
+
+    paneStatuses.set(SENTINEL_BLOCK, 'working');
+    listener!.status(SENTINEL_BLOCK, 'working', SESSION);
+    paneStatuses.set(SENTINEL_BLOCK, 'blocked');
+    listener!.status(SENTINEL_BLOCK, 'blocked', SESSION);
+    await eventually(() => announced.length > before);
+  };
 
   notifier.start();
   await eventually(() => listener !== undefined);
 
-  // Already blocked on startup: duplicate blocked event must not fire.
-  currentStatus = 'blocked';
+  paneStatuses.set(BLOCK, 'blocked');
   listener!.status(BLOCK, 'blocked', SESSION);
-  await Bun.sleep(45);
-  expect(announced).toHaveLength(0);
+  await flushThroughSentinel();
+  expect(announced.filter((notice) => notice.tag === `rex:${BLOCK}`)).toHaveLength(0);
 
-  // Leaving blocked and bouncing back briefly (< debounce) must not fire.
-  currentStatus = 'working';
+  paneStatuses.set(BLOCK, 'working');
   listener!.status(BLOCK, 'working', SESSION);
-  currentStatus = 'blocked';
+  paneStatuses.set(BLOCK, 'blocked');
   listener!.status(BLOCK, 'blocked', SESSION);
-  currentStatus = 'working';
+  paneStatuses.set(BLOCK, 'working');
   listener!.status(BLOCK, 'working', SESSION);
-  await Bun.sleep(45);
-  expect(announced).toHaveLength(0);
+  await flushThroughSentinel();
+  expect(announced.filter((notice) => notice.tag === `rex:${BLOCK}`)).toHaveLength(0);
 
-  // Suppressed while actively viewing that pane.
   viewing = true;
-  currentStatus = 'blocked';
+  paneStatuses.set(BLOCK, 'blocked');
   listener!.status(BLOCK, 'blocked', SESSION);
-  await Bun.sleep(45);
-  expect(announced).toHaveLength(0);
+  await eventually(() => viewingChecks > 0);
+  await flushThroughSentinel();
+  expect(announced.filter((notice) => notice.tag === `rex:${BLOCK}`)).toHaveLength(0);
 
-  // Real transition while not viewing notifies once.
   viewing = false;
-  currentStatus = 'working';
+  paneStatuses.set(BLOCK, 'working');
   listener!.status(BLOCK, 'working', SESSION);
-  currentStatus = 'blocked';
+  paneStatuses.set(BLOCK, 'blocked');
   listener!.status(BLOCK, 'blocked', SESSION);
-  await eventually(() => announced.length === 1);
-  expect(announced[0]?.body).toBe('$ git push');
-  expect(announced[0]?.category).toBe('VISOR_REX_APPROVAL');
+  await eventually(() => announced.some((notice) => notice.tag === `rex:${BLOCK}`));
+
+  const blockNotice = announced.find((notice) => notice.tag === `rex:${BLOCK}`);
+
+  expect(blockNotice?.body).toBe('$ git push');
+  expect(blockNotice?.category).toBe('VISOR_REX_APPROVAL');
 
   notifier.close();
   expect(listener).toBeUndefined();

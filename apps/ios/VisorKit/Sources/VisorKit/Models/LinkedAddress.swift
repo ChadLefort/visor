@@ -5,11 +5,6 @@ extension LinkView {
   public func member(at url: URL) -> LinkMember? {
     members.first { URL(string: $0.url)?.sameOrigin(as: url) ?? false }
   }
-
-  /// The other instance a link points at, as two Visors on one machine share a host and differ by port.
-  public func other(at url: URL) -> LinkMember? {
-    others.first { URL(string: $0.url)?.sameOrigin(as: url) ?? false }
-  }
 }
 
 extension URL {

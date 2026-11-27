@@ -43,8 +43,10 @@ const send = <T>(route: Route<T>, target: GitTarget, body: unknown, signal?: Abo
     signal,
   });
 
-const gitKey = (target: GitTarget) =>
-  ['git', 'key' in target ? `key:${target.key}` : `folder:${target.folder}`] as const;
+export const gitTargetKey = (target: GitTarget) =>
+  'key' in target ? `key:${target.key}` : `folder:${target.folder}`;
+
+const gitKey = (target: GitTarget) => ['git', gitTargetKey(target)] as const;
 
 const POLL_MS = 4000;
 

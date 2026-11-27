@@ -161,10 +161,13 @@ final class TerminalSession {
   func send(apart pieces: [[UInt8]], spacing: Duration = .milliseconds(150)) async {
     problem = nil
 
-    for piece in pieces {
+    for (index, piece) in pieces.enumerated() {
       await input.type(String(decoding: piece, as: UTF8.self))
       await input.flushed()
-      try? await Task.sleep(for: spacing)
+
+      if index + 1 < pieces.count {
+        try? await Task.sleep(for: spacing)
+      }
     }
   }
 

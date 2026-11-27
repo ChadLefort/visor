@@ -71,7 +71,7 @@ final class VoiceSession {
   /// Captures 16 kHz PCM with a short pre-roll until adaptive voice activity detects a pause after
   /// speech, or until patience runs out with no speech. Returns nil when cancelled first.
   func captureUntilPause(_ turn: VoiceTurn) async -> CaptureEnding? {
-    var activity = SpeechActivity(pause: turn.pause, patience: turn.patience ?? 8)
+    var activity = SpeechActivity(pause: turn.pause, patience: turn.patience)
     var locked = false
     let started = Date()
 

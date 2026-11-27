@@ -33,6 +33,7 @@ import { hutchHome, stageCache } from './stage-cache';
 import { ARTIFACTS, STAGE, STAGED } from './stage-layout';
 import {
   APP,
+  HOST_PACKAGES,
   OPTIONAL_RUNTIME_IMPORTS,
   RUNTIME_ENTRIES,
   runtimePackages,
@@ -66,7 +67,6 @@ process.on('exit', () => {
   if (!staged) rmSync(artifact, { recursive: true, force: true });
 });
 
-// A copy of the repository's workspace, with the app it builds at the same path inside it.
 const workspace = join(artifact, 'project');
 const project = join(workspace, APP);
 const home = join(artifact, 'home');
@@ -181,7 +181,7 @@ const builder = await createBuilder({
           throw new Error('Private application code entered the desktop client.');
       },
     },
-    externalizeServerPackages(runtimeRoots, 'visor-desktop-runtime-roots'),
+    externalizeServerPackages(HOST_PACKAGES, 'visor-desktop-host-packages'),
     firstLoadBudget(),
   ],
   environments: {

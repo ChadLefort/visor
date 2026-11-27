@@ -6,8 +6,8 @@ import { join } from 'node:path';
 
 import type { PermissionCheck } from '@visor/shared/setup';
 
-import { capture } from '@/server/processes/capture';
 import { homeDirectory } from '@/server/runtime/home';
+import { type MacDefaultRoute, readMacDefaultRoute } from '@/server/sharing/lan-address';
 
 const TCC = 'Library/Application Support/com.apple.TCC/TCC.db';
 
@@ -60,15 +60,12 @@ const hasAppManagement = (files: string[]) => {
 const PRIVATE_ADDRESS = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/;
 
 const localGateway = async () => {
-  const { ok, stdout } = await capture(['/sbin/route', '-n', 'get', 'default'], {
-    env: process.env,
-    timeout: 1500,
-  });
-
-  const gateway = ok ? /gateway: (\S+)/.exec(stdout)?.[1] : undefined;
+  const { gateway, interface: iface } = await readMacDefaultRoute().catch(
+    (): MacDefaultRoute => ({}),
+  );
 
   // A VPN's route isn't the local network, so it answers nothing about this permission.
-  return gateway && PRIVATE_ADDRESS.test(gateway) && /interface: en\d/.test(stdout)
+  return gateway && PRIVATE_ADDRESS.test(gateway) && iface && /^en\d/.test(iface)
     ? gateway
     : undefined;
 };

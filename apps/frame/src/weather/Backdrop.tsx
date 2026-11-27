@@ -1,6 +1,12 @@
 import type { FrameIconElement } from '@visor/shared/frame-icons';
-import { backdropParts, type FrameBackdropArt } from '@visor/shared/frame-weather';
+import {
+  backdropParts,
+  FRAME_BACKDROP_SIZE,
+  type FrameBackdropArt,
+} from '@visor/shared/frame-weather';
 import { createElement } from 'react';
+
+const VIEW_BOX = `0 0 ${FRAME_BACKDROP_SIZE.width} ${FRAME_BACKDROP_SIZE.height}`;
 
 // SVG's attribute names as React spells them: `stroke-width` is `strokeWidth`.
 const props = (attributes: Readonly<Record<string, string>>) =>
@@ -28,13 +34,13 @@ export const Backdrop = ({ art, width }: { art: FrameBackdropArt; width: number 
   return (
     <div className="weather-backdrop" aria-hidden="true">
       {ground.length > 0 && (
-        <svg className="weather-ground" viewBox="0 0 296 200" preserveAspectRatio="none">
+        <svg className="weather-ground" viewBox={VIEW_BOX} preserveAspectRatio="none">
           {draw(ground)}
         </svg>
       )}
       <svg
         className="weather-shapes"
-        viewBox="0 0 296 200"
+        viewBox={VIEW_BOX}
         preserveAspectRatio="xMaxYMin meet"
         style={{ width: `calc(${Math.round(width)}px * var(--scale))` }}
       >

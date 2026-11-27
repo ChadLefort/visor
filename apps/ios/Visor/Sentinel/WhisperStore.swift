@@ -40,6 +40,8 @@ final class WhisperStore {
     WhisperModel.resolve(preferred: selectedModelId, installed: installed)
   }
 
+  var usesWhisper: Bool { engine == .whisper && activeModel != nil }
+
   func refreshInstalled() {
     guard let folder = Self.modelsFolder else {
       installed = []
@@ -114,11 +116,22 @@ final class WhisperStore {
 
     guard let url = fileURL(for: model) else { return }
 
-    Task { await runner.unloadIfLoaded(path: url.path) }
-    try? FileManager.default.removeItem(at: url)
-    refreshInstalled()
+    error = nil
+    Task {
+      await runner.unloadIfLoaded(path: url.path)
 
-    if selectedModelId == model.id, let fallback = activeModel { selectedModelId = fallback.id }
+      do {
+        if FileManager.default.fileExists(atPath: url.path) {
+          try FileManager.default.removeItem(at: url)
+        }
+      } catch {
+        self.error = "Couldn't delete \(model.name): \(error.localizedDescription)"
+      }
+
+      refreshInstalled()
+
+      if selectedModelId == model.id, let fallback = activeModel { selectedModelId = fallback.id }
+    }
   }
 
   func transcribe(samples: [Float]) async throws -> String {

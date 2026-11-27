@@ -44,8 +44,8 @@ describe('PasswordField', () => {
     );
   });
 
-  test('renders advisory strength meter and keeps the hint outside role=meter', async () => {
-    const { user } = renderComponent(<ControlledField showStrength disallow={['chad']} />);
+  test('renders advisory strength meter, forwards disallow terms, and keeps hints outside role=meter', async () => {
+    const { user } = renderComponent(<ControlledField showStrength disallow={['alex']} />);
 
     expect(screen.queryByRole('meter')).toBeNull();
 
@@ -59,6 +59,13 @@ describe('PasswordField', () => {
     expect(meter.getAttribute('aria-valuenow')).toBe('0');
     expect(meter.contains(status)).toBe(false);
     expect(status.textContent).toBeTruthy();
+
+    await user.clear(input);
+    await user.type(input, 'alex-passphrase');
+    expect(
+      screen.getByRole('meter', { name: 'Password strength' }).getAttribute('aria-valuenow'),
+    ).toBe('1');
+    expect(screen.getByRole('status').textContent).toMatch(/name or username/i);
 
     await user.clear(input);
     await user.type(input, 'correct horse battery staple');

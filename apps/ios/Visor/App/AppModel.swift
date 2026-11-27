@@ -547,15 +547,7 @@ extension AppModel {
       return
     }
 
-    var knownUsername = owner?.username
-
-    if knownUsername == nil {
-      knownUsername =
-        (try? await VisorClient(server: server, cookie: nil).session())?.owner?.username
-        ?? SavedSession.username()
-    }
-
-    guard let username = knownUsername, let password = SavedSession.password() else {
+    guard let username = owner?.username ?? SavedSession.username(), let password = SavedSession.password() else {
       signOut(reason: "Your session ended. Sign in again.", pendingTwoFactor: nil, rememberServer: server)
 
       return

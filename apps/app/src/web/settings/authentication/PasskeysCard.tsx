@@ -2,6 +2,7 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   isPasskeyOriginSupported,
+  PASSKEY_NAME_MAX_LENGTH,
   PasskeyRenameSchema,
   type PasskeySummary,
 } from '@visor/shared/auth';
@@ -15,50 +16,36 @@ import { type FC, useState } from 'react';
 import { Form, Label, Link, TextField } from 'react-aria-components';
 
 import {
+  browserOrigin,
   deletePasskey,
   listPasskeys,
   renamePasskey,
   startPasskeyRegistration,
   verifyPasskeyRegistration,
 } from '@/web/auth/auth-client';
-
-const PASSKEYS_KEY = ['authentication', 'passkeys'] as const;
+import { PASSKEYS_KEY } from '@/web/data/query-keys';
 
 type PasskeysCardProps = {
-  available?: boolean;
   passkeyOrigins?: string[];
   connected?: boolean;
   onChanged?: () => Promise<unknown> | void;
 };
 
-const currentOrigin = () =>
-  typeof window === 'undefined' || !window.location?.origin || window.location.origin === 'null'
-    ? undefined
-    : window.location.origin;
+const passkeyAvailability = (passkeyOrigins?: string[]) => {
+  if (passkeyOrigins === undefined) return { canRegister: true } as const;
 
-const passkeyAvailability = (available: boolean, passkeyOrigins?: string[]) => {
-  const origin = currentOrigin();
+  if (passkeyOrigins.length === 0) return { canRegister: false, reason: 'ip' } as const;
 
-  if (passkeyOrigins !== undefined) {
-    if (origin && !isPasskeyOriginSupported(origin)) {
-      const elsewhere = passkeyOrigins[0];
+  const origin = browserOrigin();
 
-      return elsewhere
-        ? ({ canRegister: false, reason: 'elsewhere', origin: elsewhere } as const)
-        : ({ canRegister: false, reason: 'ip' } as const);
-    }
-
-    if (origin && !passkeyOrigins.includes(origin))
-      return { canRegister: false, reason: 'unconfigured', origin } as const;
-
-    if (passkeyOrigins.length === 0) return { canRegister: false, reason: 'ip' } as const;
-
-    return { canRegister: true } as const;
+  if (origin && !isPasskeyOriginSupported(origin)) {
+    return { canRegister: false, reason: 'elsewhere', origin: passkeyOrigins[0]! } as const;
   }
 
-  return available
-    ? ({ canRegister: true } as const)
-    : ({ canRegister: false, reason: 'ip' } as const);
+  if (origin && !passkeyOrigins.includes(origin))
+    return { canRegister: false, reason: 'unconfigured', origin } as const;
+
+  return { canRegister: true } as const;
 };
 
 const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
@@ -117,7 +104,7 @@ const PasskeyRenameRow: FC<PasskeyRenameRowProps> = ({ passkey, onSaved, onCance
               className="field"
               value={field.state.value}
               onChange={field.handleChange}
-              maxLength={80}
+              maxLength={PASSKEY_NAME_MAX_LENGTH}
               isRequired
               autoFocus
               aria-label="Passkey name"
@@ -229,7 +216,7 @@ const PasskeyAddForm: FC<PasskeyAddFormProps> = ({ disabled, pending, onAdd }) =
             className="field"
             value={field.state.value}
             onChange={field.handleChange}
-            maxLength={80}
+            maxLength={PASSKEY_NAME_MAX_LENGTH}
             isDisabled={disabled}
             data-setting-field
           >
@@ -412,13 +399,12 @@ const RemovePasskeyDialog: FC<RemovePasskeyDialogProps> = ({
 );
 
 export const PasskeysCard: FC<PasskeysCardProps> = ({
-  available = true,
   passkeyOrigins,
   connected = true,
   onChanged,
 }) => {
   const state = usePasskeys(connected, onChanged);
-  const availability = passkeyAvailability(available, passkeyOrigins);
+  const availability = passkeyAvailability(passkeyOrigins);
   const disabled = !connected || state.add.isPending;
 
   return (

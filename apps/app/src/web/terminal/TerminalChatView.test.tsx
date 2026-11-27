@@ -4,17 +4,14 @@ import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 import { EditorView } from '@codemirror/view';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { TERMINAL_CHAT_EVENTS, type TerminalChatSnapshot } from '@visor/shared/terminal-chat';
+import { toastViews } from '@visor/ui/toast';
 
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
 import { terminalChatStatusKey } from './useTerminalChat';
 
 mock.module('./TerminalView', () => ({
-  TerminalView: ({ id }: { id: string }) => (
-    <div className="terminal-view" data-terminal-stub={id}>
-      Terminal emulator
-    </div>
-  ),
+  TerminalView: () => <div className="terminal-view">Terminal emulator</div>,
 }));
 
 const { TerminalPanel } = await import('./TerminalPanel');
@@ -90,9 +87,7 @@ const claudeSnapshot = (overrides: Partial<TerminalChatSnapshot> = {}): Terminal
     },
   ],
   hasEarlier: false,
-  candidates: [
-    { id: 'sess-1', title: 'Build check', updatedAt: '2026-11-26T08:00:00Z', active: true },
-  ],
+  candidates: [{ id: 'sess-1', title: 'Build check', updatedAt: '2026-11-26T08:00:00Z' }],
   state: 'ready',
   revision: 1,
   ...overrides,
@@ -195,7 +190,7 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
   expect(screen.getByRole('button', { name: /Session/i })).toBeTruthy();
 
   // The terminal view stays mounted underneath so toggling back loses nothing.
-  expect(document.querySelector('[data-terminal-stub="home"]')).not.toBeNull();
+  expect(screen.getByText('Terminal emulator')).toBeTruthy();
 
   act(() => {
     latestStream()?.pushSnapshot(claudeSnapshot({ hasEarlier: true, revision: 2 }));
@@ -207,9 +202,8 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
   expect(screen.getByText('package.json')).toBeTruthy();
   expect(screen.queryByText('Visor')).toBeNull();
 
-  // Send a prompt via the shared ComposerForm (bracketed paste + delayed Return).
   const composer = screen.getByRole('textbox', { name: 'Message Claude Code' });
-  const editor = EditorView.findFromDOM(composer.closest('.cm-editor') as HTMLElement);
+  const editor = EditorView.findFromDOM(composer);
 
   expect(editor).not.toBeNull();
   act(() => {
@@ -219,7 +213,6 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
 
   await waitFor(() => expect(inputs).toEqual(['\x1b[200~Fix the failing test\x1b[201~', '\r']));
 
-  // Working status shows Stop button sending Escape for Claude Code.
   act(() => {
     latestStream()?.pushSnapshot(claudeSnapshot({ status: 'working', revision: 3 }));
   });
@@ -229,7 +222,6 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
   fireEvent.click(stopButton);
   await waitFor(() => expect(inputs.at(-1)).toBe('\x1b'));
 
-  // Blocked status shows the pending tool name, lets the user cancel with Escape, and switches back.
   const openBeforeSwitch = latestStream();
 
   act(() => {
@@ -253,20 +245,19 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
   await screen.findByText('Waiting for input in terminal');
   fireEvent.click(screen.getByRole('button', { name: 'Switch to terminal' }));
 
-  await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
   expect(openBeforeSwitch?.closed).toBe(true);
   expect(screen.getByRole('button', { name: 'Open Claude Code chat view' })).toBeTruthy();
 
-  // Reopen chat, then simulate returning to a plain shell -> chat auto-closes and toggle hides.
   fireEvent.click(screen.getByRole('button', { name: 'Open Claude Code chat view' }));
-  await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).not.toBeNull());
+  await screen.findByRole('region', { name: 'Claude Code chat messages' });
 
   statusPayload = { harness: null };
   await act(async () => {
     await view.queryClient.invalidateQueries({ queryKey: terminalChatStatusKey('home') });
   });
 
-  await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
   expect(screen.queryByRole('button', { name: /chat view/i })).toBeNull();
 });
 
@@ -393,12 +384,75 @@ test('lists available models in the shared ModelPicker and sends /model commands
   fireEvent.click(opusRow);
 
   await waitFor(() => expect(inputs).toEqual(['\x1b[200~/model claude-opus-4-6\x1b[201~', '\r']));
+  expect(screen.getByRole('button', { name: /Model/i }).textContent).toContain('Opus 4.6');
 
   fireEvent.click(screen.getByRole('button', { name: /Model/i }));
   fireEvent.click(await screen.findByRole('button', { name: 'Open /model in terminal' }));
 
   await waitFor(() => expect(inputs.at(-1)).toBe('/model\r'));
-  await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
+});
+
+test('opens /models in terminal for OpenCode instead of sending an unsupported /model command', async () => {
+  const inputs: string[] = [];
+
+  await renderWebComponent(
+    <TerminalPanel
+      id="home"
+      folder="/workspace"
+      full={false}
+      onFullChange={() => {}}
+      onClose={() => {}}
+    />,
+    {
+      handleRequest: async (request) => {
+        const url = new URL(request.url);
+
+        if (url.pathname === '/api/terminals/home/chat/status')
+          return jsonResponse({
+            harness: 'opencode',
+            mark: 'opencode',
+            name: 'OpenCode',
+            interrupt: 'escape',
+          });
+
+        if (url.pathname === '/api/terminals/home/input' && request.method === 'POST') {
+          const body = (await request.json()) as { data: string };
+
+          inputs.push(body.data);
+
+          return jsonResponse({ ok: true });
+        }
+      },
+    },
+  );
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Open OpenCode chat view' }));
+  await waitFor(() => expect(latestStream()).toBeDefined());
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        harness: 'opencode',
+        mark: 'opencode',
+        name: 'OpenCode',
+        model: 'openai/gpt-5.4',
+        availableModels: [
+          { id: 'openai/gpt-5.4', label: 'gpt-5.4' },
+          { id: 'github-copilot/claude-opus-5.5', label: 'claude-opus-5.5' },
+        ],
+        revision: 1,
+      }),
+    );
+  });
+
+  fireEvent.click(await screen.findByRole('button', { name: /Model/i }));
+  expect(await screen.findByRole('button', { name: 'Open /models in terminal' })).toBeTruthy();
+
+  fireEvent.click(await screen.findByRole('row', { name: /claude-opus-5\.5/ }));
+
+  await waitFor(() => expect(inputs).toEqual(['/models\r']));
+  await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
 });
 
 test('searches prior sessions in the toolbar picker, resumes Claude sessions, and opens /resume in terminal', async () => {
@@ -416,13 +470,11 @@ test('searches prior sessions in the toolbar picker, resumes Claude sessions, an
             id: 'sess-mail',
             title: 'Fix email filters',
             updatedAt: '2026-11-26T07:00:00Z',
-            active: false,
           },
           {
             id: 'sess-prev',
             title: 'Make Claude dotfiles portable',
             updatedAt: '2026-11-26T08:00:00Z',
-            active: false,
           },
         ],
         revision: 1,
@@ -454,7 +506,7 @@ test('searches prior sessions in the toolbar picker, resumes Claude sessions, an
   fireEvent.click(await screen.findByRole('button', { name: 'Open /resume in terminal' }));
 
   await waitFor(() => expect(inputs.at(-1)).toBe('/resume\r'));
-  await waitFor(() => expect(document.querySelector('[data-terminal-chat]')).toBeNull());
+  await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
 });
 
 test('renders single-select question prompts for tui-menu and prompt modes and sends encoded keystrokes', async () => {
@@ -602,4 +654,64 @@ test('automatically loads earlier messages when scrolling near the top without a
   fireEvent.scroll(region);
 
   await waitFor(() => expect(latestStream()?.url).toContain('limit=120'));
+});
+
+test('restores the composer draft when sending a prompt fails and toasts terminal shortcut errors', async () => {
+  const view = await renderWebComponent(
+    <TerminalPanel
+      id="home"
+      folder="/workspace"
+      full={false}
+      onFullChange={() => {}}
+      onClose={() => {}}
+    />,
+    {
+      handleRequest: (request) => {
+        const url = new URL(request.url);
+
+        if (url.pathname === '/api/terminals/home/chat/status')
+          return jsonResponse({
+            harness: 'claude',
+            mark: 'claude-code',
+            name: 'Claude Code',
+            interrupt: 'escape',
+          });
+
+        if (url.pathname === '/api/terminals/home/input' && request.method === 'POST')
+          return new Response(JSON.stringify({ error: 'Terminal unavailable.' }), {
+            status: 502,
+            headers: { 'Content-Type': 'application/json' },
+          });
+      },
+    },
+  );
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Open Claude Code chat view' }));
+  await waitFor(() => expect(latestStream()).toBeDefined());
+
+  act(() => {
+    latestStream()?.pushSnapshot(claudeSnapshot({ revision: 1 }));
+  });
+
+  const composer = await screen.findByRole('textbox', { name: 'Message Claude Code' });
+  const editor = EditorView.findFromDOM(composer);
+
+  expect(editor).not.toBeNull();
+  act(() => {
+    editor!.dispatch({ changes: { from: 0, to: 0, insert: 'Keep this draft' } });
+  });
+
+  await view.user.click(screen.getByRole('button', { name: 'Send message' }));
+
+  await screen.findByText('Terminal unavailable.');
+  await waitFor(() => expect(editor!.state.doc.toString()).toBe('Keep this draft'));
+
+  fireEvent.click(screen.getByRole('button', { name: /Session/i }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Open /resume in terminal' }));
+
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState())).toContainEqual(
+      expect.objectContaining({ title: "Couldn't open session picker in terminal" }),
+    ),
+  );
 });

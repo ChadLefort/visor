@@ -102,6 +102,13 @@ const changesAndCommits = async (git: Panel, busy: Panel, repository: string, wo
 
   const status = await git.status(target);
   const file = await git.file(target, 'index.html', 'unstaged');
+  const commitMessageRequest = { provider: 'anthropic', modelId: 'claude-sonnet-4-6' };
+
+  const commitMessage = {
+    request: commitMessageRequest,
+    answer: await git.commitMessage(target, commitMessageRequest),
+  };
+
   const commitAction = { kind: 'commit', message: 'TEST-431: Add the banner' } as const;
 
   const refused = await busy.action(target, {
@@ -121,7 +128,7 @@ const changesAndCommits = async (git: Panel, busy: Panel, repository: string, wo
 
   const done = await git.action(target, { action: commitAction, override: false });
 
-  return { status, file, refused, failed, done };
+  return { status, file, commitMessage, refused, failed, done };
 };
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
@@ -259,6 +266,7 @@ export const captureGitFixtures = async () => {
       graphs,
       authors,
       commit,
+      commitMessage: changes.commitMessage,
       refs,
       previews,
       results: { done: changes.done, refused: changes.refused, stopped, failed: changes.failed },

@@ -18,11 +18,23 @@ public struct ToolPresentation: Sendable, Hashable {
     public let text: String
   }
 
+  public init(live: LiveTool) {
+    self.init(
+      name: live.name, arguments: live.arguments, rawOutput: live.output, failed: false)
+  }
+
   public init(_ call: ToolCall) {
-    let name = call.name
+    self.init(
+      name: call.name,
+      arguments: call.message.toolArguments ?? "",
+      rawOutput: call.live?.output ?? call.result?.text ?? "",
+      failed: call.failed)
+  }
+
+  private init(name: String, arguments: String, rawOutput: String, failed: Bool) {
     let info = ToolCatalog.info(name)
     let mcp = ToolCatalog.mcpParts(name)
-    let fields = JSONValue.parse(call.message.toolArguments ?? "")?.object ?? [:]
+    let fields = JSONValue.parse(arguments)?.object ?? [:]
     let path = fields["path"]?.string ?? fields["file_path"]?.string
     let command = info?.role == "command" ? fields["command"]?.string : nil
     let subjectField = ["path", "skill", "url", "command", "stage", "question", "query", "prompt"]
@@ -34,10 +46,8 @@ public struct ToolPresentation: Sendable, Hashable {
     self.command = command
     self.path = path
 
-    let raw = call.live?.output ?? call.result?.text ?? ""
-
-    output = Self.readable(raw)
-    note = call.failed ? Self.short(output.split(separator: "\n").first.map(String.init) ?? "Failed") : ""
+    output = Self.readable(rawOutput)
+    note = failed ? Self.short(output.split(separator: "\n").first.map(String.init) ?? "Failed") : ""
 
     var lines: [DiffLine] = []
 
@@ -62,6 +72,10 @@ public struct ToolPresentation: Sendable, Hashable {
     diff = lines
     added = lines.filter { $0.kind == .added }.count
     removed = lines.filter { $0.kind == .removed }.count
+  }
+
+  public static func shortTokenCount(_ value: Double) -> String {
+    value >= 1000 ? "\((value / 1000).formatted(.number.precision(.fractionLength(0...1))))k" : "\(Int(value))"
   }
 
   /// The text a result carries, from the content parts tools answer with.

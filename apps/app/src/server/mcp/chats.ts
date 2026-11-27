@@ -1,40 +1,18 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 import { chatIdFromMcpPath } from '@visor/shared/agent-mcp';
-import * as z from 'zod';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { ItemDoc } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
-import { loadMcpServer } from './agent-mcp';
+import { loadMcpServer, MCP_SESSION_HEADER, parseMcpClientName } from './agent-mcp';
 import type { Clients } from './clients';
 
-const NamedSchema = z.object({
-  params: z.object({
-    clientInfo: z.optional(z.object({ name: z.string() })),
-    _meta: z.optional(z.record(z.string(), z.unknown())),
-  }),
-});
-
-const InfoSchema = z.object({ name: z.string() });
-
-const clientName = (request: Request, body: unknown, clientInfoMetaKey: string) => {
-  for (const message of Array.isArray(body) ? body : [body]) {
-    const named = NamedSchema.safeParse(message);
-
-    const info = named.success
-      ? InfoSchema.safeParse(named.data.params._meta?.[clientInfoMetaKey])
-      : undefined;
-
-    const name =
-      (named.success && named.data.params.clientInfo?.name) || (info?.success && info.data.name);
-
-    if (name) return name;
-  }
-
-  return request.headers.get('user-agent')?.split(/[\s/]/)[0] || 'MCP client';
-};
+const clientName = (request: Request, body: unknown, clientInfoMetaKey: string) =>
+  parseMcpClientName(body, clientInfoMetaKey) ||
+  request.headers.get('user-agent')?.split(/[\s/]/)[0] ||
+  'MCP client';
 
 const slug = (name: string) =>
   name
@@ -89,7 +67,7 @@ export const createMcpChats = ({ clients, engine, harness, owner }: Dependencies
 
     if (id) return scoped(id);
 
-    const known = clients.nameOf(request.headers.get('mcp-session-id'));
+    const known = clients.nameOf(request.headers.get(MCP_SESSION_HEADER));
 
     const name =
       known ?? clientName(request, parsedBody, (await loadMcpServer()).CLIENT_INFO_META_KEY);

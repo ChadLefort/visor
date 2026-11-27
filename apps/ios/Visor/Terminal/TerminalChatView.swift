@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Native chat view layered over a live Rex terminal pane running a supported agent CLI.
 struct TerminalChatView: View {
   @Environment(AppModel.self) private var app
   let host: TerminalHost
@@ -10,14 +9,8 @@ struct TerminalChatView: View {
   let onOpenTerminal: () -> Void
 
   @State private var model = TerminalChatModel()
-  @State private var draft = ""
-  @State private var loadedDraftKey: String?
-  @State private var attachments: [TerminalAttachment] = []
-  @State private var uploading: Set<UUID> = []
-  @State private var attaching = false
-  @State private var sending = false
+  @State private var draft = TerminalDraftState()
   @State private var answeringQuestion: String?
-  @State private var showing = false
   @State private var scrollMetrics = TerminalChatScrollMetrics.initial
   @State private var userScrolling = false
   @State private var dictation = Dictation()
@@ -36,11 +29,13 @@ struct TerminalChatView: View {
   }
 
   private var draftKey: String {
-    DraftStore.terminalKey(
+    TerminalDraftKey.rex(
       server: app.client?.server.origin.absoluteString, session: workspace.session, block: workspace.block)
   }
 
   var body: some View {
+    @Bindable var draft = draft
+
     ScrollViewReader { proxy in
       transcript
         .onChange(of: model.earlierRevision) { _, _ in
@@ -76,29 +71,16 @@ struct TerminalChatView: View {
     .animation(.snappy, value: atLatest)
     .animation(.snappy, value: model.snapshot?.status == .blocked)
     .animation(.snappy, value: model.snapshot?.question?.id)
-    .terminalAttachmentPickers(attaching: $attaching, attachments: $attachments, showing: showing)
+    .terminalDrafts(key: draftKey, draft: draft)
+    .terminalAttachmentPickers(draft: draft, draftKey: draftKey)
     .task(id: draftKey) {
-      loadSavedDraft()
-
       guard let client = app.client else { return }
 
       model.start(client: client, session: workspace.session, block: workspace.block)
     }
-    .onChange(of: draft) { _, next in
-      guard loadedDraftKey == draftKey else { return }
-
-      DraftStore.shared.set(next, for: draftKey)
-    }
-    .onAppear {
-      showing = true
-      loadSavedDraft()
-    }
     .onDisappear {
-      showing = false
       model.stop()
       dictation.cancel()
-
-      if !sending { for attachment in attachments { attachment.discard() } }
     }
     .onChange(of: app.wakes) { model.reconnect() }
     .sheet(isPresented: $pickingSession) {
@@ -110,15 +92,6 @@ struct TerminalChatView: View {
           onOpenResumePicker: openResumePicker)
       }
     }
-  }
-
-  private func loadSavedDraft() {
-    let key = draftKey
-
-    guard loadedDraftKey != key else { return }
-
-    loadedDraftKey = key
-    draft = DraftStore.shared.draft(for: key)
   }
 
   private var transcript: some View {
@@ -227,7 +200,7 @@ struct TerminalChatView: View {
   }
 
   private var footer: some View {
-    let canSend = !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
+    @Bindable var draft = draft
     let working = model.snapshot?.status == .working
 
     return VStack(spacing: 10) {
@@ -241,17 +214,18 @@ struct TerminalChatView: View {
         if let snapshot = model.snapshot, snapshot.status == .blocked {
           TerminalChatBlockedBar(
             tool: snapshot.tools.last,
-            onAllow: { model.approve(host: host) },
-            onCancel: { model.cancel(host: host) },
+            revision: snapshot.revision,
+            onAllow: { model.approve(session: host.session) },
+            onCancel: { model.cancel(session: host.session) },
             onOpenTerminal: onOpenTerminal
           )
           .transition(.move(edge: .bottom).combined(with: .opacity))
         }
 
         ComposerCard(
-          text: $draft, focused: $composerFocused, placeholder: placeholder, mode: .message, dictation: dictation,
-          canSend: canSend && !sending, working: working, attach: { attaching = true }, tray: tray,
-          chips: composerChips, send: send, stop: { model.interrupt(host: host) }
+          text: $draft.text, focused: $composerFocused, placeholder: placeholder, mode: .message,
+          dictation: dictation, canSend: draft.canSend, working: working, attach: { draft.attaching = true },
+          tray: draft.tray(), chips: composerChips, send: send, stop: { model.interrupt(session: host.session) }
         )
         .padding(.horizontal, 12)
         .padding(.bottom, 6)
@@ -271,12 +245,6 @@ struct TerminalChatView: View {
         onSelectSession: selectSession,
         onOpenResumePicker: openResumePicker,
         onCompact: compactSession)
-    }
-  }
-
-  private var tray: AttachmentTray? {
-    TerminalAttachment.tray(attachments: attachments, uploading: uploading) { index in
-      attachments.remove(at: index).discard()
     }
   }
 
@@ -309,20 +277,29 @@ struct TerminalChatView: View {
   }
 
   private func askAboutTool(_ prompt: String) {
-    draft = draft.isEmpty ? prompt : "\(draft)\n\n\(prompt)"
+    draft.text = draft.text.isEmpty ? prompt : "\(draft.text)\n\n\(prompt)"
     composerFocused = true
   }
 
   private func switchModel(_ modelId: String) {
+    guard let command = TerminalChatSnapshot.modelSwitchCommand(modelId, harness: model.snapshot?.harness) else {
+      openModelPicker()
+
+      return
+    }
+
     Task {
-      _ = await TerminalPromptSender.send(
-        text: TerminalChatSnapshot.modelSwitchCommand(modelId), attachments: [], to: host.session, app: app)
+      if await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app) {
+        model.noteModelSwitch(modelId)
+      }
     }
   }
 
   private func openModelPicker() {
+    let command = TerminalChatSnapshot.modelPickerCommand(harness: model.snapshot?.harness)
+
     Task {
-      _ = await TerminalPromptSender.send(text: "/model", attachments: [], to: host.session, app: app)
+      _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
     }
 
     onOpenTerminal()
@@ -343,9 +320,10 @@ struct TerminalChatView: View {
   }
 
   private func openResumePicker() {
+    let command = TerminalChatSnapshot.resumePickerCommand(harness: model.snapshot?.harness)
+
     Task {
-      _ = await TerminalPromptSender.send(
-        text: TerminalChatSnapshot.resumePickerCommand, attachments: [], to: host.session, app: app)
+      _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
     }
 
     onOpenTerminal()
@@ -353,7 +331,8 @@ struct TerminalChatView: View {
 
   private func compactSession(_ focus: String) {
     let trimmed = focus.trimmingCharacters(in: .whitespacesAndNewlines)
-    let command = trimmed.isEmpty ? "/compact" : "/compact \(trimmed)"
+    let base = TerminalChatSnapshot.compactCommand
+    let command = trimmed.isEmpty ? base : "\(base) \(trimmed)"
 
     Task {
       _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
@@ -375,31 +354,7 @@ struct TerminalChatView: View {
   }
 
   private func send() {
-    if dictation.active { dictation.cancel() }
-
-    sending = true
-    uploading = Set(attachments.map(\.id))
-
-    let text = draft
-    let pending = attachments
-    let key = draftKey
-
-    Task {
-      defer {
-        sending = false
-        uploading = []
-      }
-
-      let sent = await TerminalPromptSender.send(
-        text: text, attachments: pending, to: host.session, app: app,
-        onUploaded: { uploading.remove($0) })
-
-      guard sent else { return }
-
-      draft = ""
-      attachments = []
-      DraftStore.shared.set("", for: key)
-    }
+    draft.send(key: draftKey, dictation: dictation, to: host.session, app: app)
   }
 }
 

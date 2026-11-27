@@ -53,6 +53,8 @@ The composer formats Markdown live, including bold, italics, strikethrough, inli
 
 On desktop, Enter sends and Shift+Enter inserts a newline, continuing lists and quotes until an empty item. On phones and iPads, Return inserts a newline; use the send button or ⌘Return on an iPad keyboard. Conversation links open in a new tab, and external links open in your default browser from the desktop app.
 
+In the iPhone app, tap an attached photo to mark it up full screen before sending. Draw arrows, boxes, circles, freehand lines and text labels in red, undo the last mark, and tap **Done** to replace the attachment with the marked-up copy, or **Cancel** to keep the original.
+
 ### Start a chat where it works
 
 The **Where** chip above a new chat's composer sets its working folder:

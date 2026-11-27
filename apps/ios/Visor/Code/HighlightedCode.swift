@@ -14,6 +14,7 @@ enum Highlighter {
     // The owner's theme picks the colors, so a theme change reads them again.
     var hasher = Hasher()
 
+    hasher.combine(client.server.origin.absoluteString)
     hasher.combine(request)
     hasher.combine(ThemeStore.shared.theme.id)
 
@@ -71,7 +72,6 @@ extension CodeHighlight {
   }
 }
 
-/// Monospace code block highlighted asynchronously via the server's Shiki endpoint.
 struct ShikiCodeText: View {
   @Environment(AppModel.self) private var app
   @Environment(\.mediaClient) private var mediaClient
@@ -84,7 +84,8 @@ struct ShikiCodeText: View {
 
   var body: some View {
     let targetClient = mediaClient.client(or: app.client)
-    let taskKey = "\(path ?? ""):\(language ?? ""):\(ThemeStore.shared.theme.id):\(text.hashValue)"
+    let taskKey =
+      "\(targetClient?.server.origin.absoluteString ?? ""):\(path ?? ""):\(language ?? ""):\(ThemeStore.shared.theme.id):\(text.hashValue)"
 
     Group {
       if let colored {

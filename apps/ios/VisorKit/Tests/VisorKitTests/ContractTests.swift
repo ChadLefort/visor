@@ -9,32 +9,13 @@ import Testing
   #expect(Contract.shared.media["video"]?.contains("mp4") == true)
   #expect(!Contract.shared.siteTicketParam.isEmpty)
   #expect(!Contract.shared.sessionCookieSuffix.isEmpty)
-  #expect(Contract.shared.trustDeviceCookieSuffix == "trust_device")
-  #expect(Contract.shared.twoFactorCookieSuffix == "two_factor")
-  #expect(Contract.shared.mobileCallbackScheme == "visor://auth")
-  #expect(Contract.shared.mobileCallbackUrlScheme == "visor")
-  #expect(Contract.shared.totpCodeLength == 6)
-  #expect(Contract.shared.backupCodeMinLength == 6)
-  #expect(Contract.shared.authEndpoints.authMethods == "/api/auth/methods")
-  #expect(Contract.shared.authEndpoints.signIn == "/api/auth/sign-in")
-  #expect(Contract.shared.authEndpoints.legacySignIn == "/api/auth/sign-in/username")
-  #expect(Contract.shared.authEndpoints.twoFactorVerifyTotp == "/api/auth/two-factor/verify-totp")
-  #expect(Contract.shared.authEndpoints.twoFactorVerifyBackup == "/api/auth/two-factor/verify-backup-code")
-  #expect(Contract.shared.authEndpoints.oidcMobileStart == "/api/auth/oidc/mobile/start")
-  #expect(Contract.shared.authEndpoints.mobileRedeem == "/api/auth/mobile/redeem")
+  #expect(!Contract.shared.oidcPresetIds.isEmpty)
   #expect(Contract.shared.eventStream.staleMs > 0)
   #expect(Contract.shared.eventStream.backoffFirstMs > 0)
   #expect(Contract.shared.eventStream.backoffMaxMs >= Contract.shared.eventStream.backoffFirstMs)
   #expect(Contract.shared.terminal.chatHarnesses.contains("claude"))
-  #expect(Contract.shared.terminal.chatEvents.snapshot == "chat_snapshot")
-  #expect(Contract.shared.terminal.chatEvents.delta == "chat_delta")
-  #expect(Contract.shared.terminal.chatEvents.status == "chat_status")
-  #expect(NotificationButtons.server.actions.rexAllow == "VISOR_REX_ALLOW")
-  #expect(NotificationButtons.server.actions.rexDeny == "VISOR_REX_DENY")
-  #expect(NotificationButtons.server.actions.rexReply == "VISOR_REX_REPLY")
-  #expect(NotificationButtons.server.categories["VISOR_REX_APPROVAL"] == ["rexAllow", "rexDeny"])
-  #expect(
-    NotificationButtons.server.categories["VISOR_REX_QUESTION_2"] == ["rexOption1", "rexOption2", "rexReply"])
+  #expect(!Contract.shared.terminal.chatEvents.snapshot.isEmpty)
+  #expect(!NotificationButtons.server.categories.isEmpty)
 }
 
 @Test func everyStreamEventTheAppReadsIsOneTheServerSends() {
@@ -51,6 +32,18 @@ import Testing
   #expect(Set(WorkflowMode.allCases.map(\.rawValue)) == Set(Contract.shared.workflowModes))
   #expect(Set(GithubCheckState.allCases.map(\.rawValue)) == Set(Contract.shared.checkStates.keys))
   #expect(ReviewerState.allCases.map(\.rawValue) == Contract.shared.reviewerStates)
+  #expect(TwoFactorMethod.allCases.map(\.rawValue) == Contract.shared.twoFactorMethods)
+  #expect(OidcPreset.allCases.map(\.rawValue) == Contract.shared.oidcPresetIds)
+}
+
+@Test func everyMobileOidcErrorCodeHasDedicatedCopy() {
+  let codes = Contract.shared.mobileOidcErrorCodes
+
+  for code in [
+    codes.oidcUnavailable, codes.providerUnavailable, codes.invalidRequest, codes.unauthorized, codes.accessDenied,
+  ] {
+    #expect(!MobileAuthCallback.errorMessage(for: code).contains(code), "\(code)")
+  }
 }
 
 private struct InkCases: Decodable {

@@ -116,8 +116,54 @@ export type RexPaneInfo = {
   title: string;
   program: string;
   cwd?: string;
+  home?: string;
   pid?: number;
   status: RexStatus;
+};
+
+const DEFAULT_PANE_LABEL = 'shell';
+
+const SHELL_PROGRAMS = new Set([
+  'sh',
+  'bash',
+  'zsh',
+  'fish',
+  'dash',
+  'ash',
+  'csh',
+  'tcsh',
+  'ksh',
+  'nu',
+  'elvish',
+  'pwsh',
+]);
+
+const trimTrailingSlash = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
+
+const folderName = (cwd?: string, home?: string) => {
+  if (!cwd) return '';
+
+  const trimmed = trimTrailingSlash(cwd);
+
+  if (home && trimmed === trimTrailingSlash(home)) return '~';
+
+  return basename(trimmed) || trimmed;
+};
+
+const paneLabel = (
+  blockLabel: string,
+  info: Pick<RexPaneInfo, 'title' | 'program' | 'cwd' | 'home'>,
+) => {
+  if (info.title) return info.title;
+
+  if (blockLabel && blockLabel !== DEFAULT_PANE_LABEL) return blockLabel;
+
+  const folder = folderName(info.cwd, info.home);
+
+  if (info.program && !SHELL_PROGRAMS.has(info.program))
+    return folder ? `${info.program} · ${folder}` : info.program;
+
+  return folder || info.program || blockLabel;
 };
 
 // Prefer script over argv0/name so node-run CLIs read as themselves; strip leading '-' from login shells.
@@ -132,14 +178,15 @@ const detailsOf = async (
       () => '',
     ),
     callTerminal(control, TERMINAL.process, { session, block }, {}, ProcessSchema).then(
-      ({ foreground }) => ({
+      ({ foreground, home }) => ({
         program: basename(
           foreground?.script ?? foreground?.argv0 ?? foreground?.name ?? '',
         ).replace(/^-/, ''),
         cwd: foreground?.cwd,
+        home: home ?? undefined,
         pid: foreground?.pid,
       }),
-      () => ({ program: '', cwd: undefined, pid: undefined }),
+      () => ({ program: '', cwd: undefined, home: undefined, pid: undefined }),
     ),
     statusOf(control, session, block),
   ]);
@@ -148,6 +195,7 @@ const detailsOf = async (
     title,
     program: processInfo.program,
     ...(processInfo.cwd ? { cwd: processInfo.cwd } : {}),
+    ...(processInfo.home ? { home: processInfo.home } : {}),
     ...(processInfo.pid !== undefined ? { pid: processInfo.pid } : {}),
     status,
   };
@@ -179,14 +227,14 @@ const listSessions = async (control: RexControl) => {
             ...window,
             panes: await Promise.all(
               window.panes.map(async (pane) => {
-                const { title, program, status } = await detailsOf(control, session_id, pane.id);
+                const details = await detailsOf(control, session_id, pane.id);
 
                 return {
                   ...pane,
-                  label: title || pane.label,
-                  program,
-                  chatHarness: chatHarnessForProgram(program),
-                  status,
+                  label: paneLabel(pane.label, details),
+                  program: details.program,
+                  chatHarness: chatHarnessForProgram(details.program),
+                  status: details.status,
                 };
               }),
             ),

@@ -14,12 +14,27 @@ const runCommand = async (file: string, args: string[]) => {
   return stdout;
 };
 
-const macAddress = async (run: typeof runCommand) => {
-  const route = await run('/sbin/route', ['-n', 'get', 'default']);
-  const interfaces = [...route.matchAll(/^\s*interface:\s*(\S+)\s*$/gm)];
-  const name = interfaces[0]?.[1];
+export type MacDefaultRoute = {
+  interface?: string;
+  gateway?: string;
+};
 
-  if (interfaces.length !== 1 || !name || !/^[a-zA-Z][a-zA-Z0-9]{0,31}$/.test(name)) {
+const parseMacRoute = (stdout: string): MacDefaultRoute => {
+  const interfaces = [...stdout.matchAll(/^\s*interface:\s*(\S+)\s*$/gm)];
+
+  return {
+    interface: interfaces.length === 1 ? interfaces[0]?.[1] : undefined,
+    gateway: /^\s*gateway:\s*(\S+)\s*$/m.exec(stdout)?.[1],
+  };
+};
+
+export const readMacDefaultRoute = async (run = runCommand) =>
+  parseMacRoute(await run('/sbin/route', ['-n', 'get', 'default']));
+
+const macAddress = async (run: typeof runCommand) => {
+  const { interface: name } = await readMacDefaultRoute(run);
+
+  if (!name || !/^[a-zA-Z][a-zA-Z0-9]{0,31}$/.test(name)) {
     throw new Error('Cannot identify the active default-route interface. Use share --address IP.');
   }
 
@@ -29,8 +44,7 @@ const macAddress = async (run: typeof runCommand) => {
 /** The Mac's default-route gateway on the LAN, the router; none while it isn't on a network. */
 export const macGateway = async (run = runCommand) => {
   // route fails with no default route, as before the network is up.
-  const route = await run('/sbin/route', ['-n', 'get', 'default']).catch(() => '');
-  const gateway = /^\s*gateway:\s*(\S+)\s*$/m.exec(route)?.[1];
+  const { gateway } = await readMacDefaultRoute(run).catch((): MacDefaultRoute => ({}));
 
   return gateway && isLanAddress(gateway) ? gateway : undefined;
 };

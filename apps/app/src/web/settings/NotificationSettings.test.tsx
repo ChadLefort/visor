@@ -10,20 +10,16 @@ import { renderWebComponent } from '@/web/testing/render.fixture';
 import { settingsFixture } from './fixtures.test-utils';
 import { NotificationSettings } from './NotificationSettings';
 
-const view = (
-  apns: boolean,
-  apnsRelay = true,
-  extra?: Partial<PushSettingsView>,
-): PushSettingsView => ({
+const view = (apns: boolean, apnsRelay = true, forward?: string): PushSettingsView => ({
   publicKey: 'vapid',
   devices: 1,
   apns,
   ...(apnsRelay ? { apnsRelay: true } : {}),
-  ...extra,
+  ...(forward ? { forward } : {}),
 });
 
 const renderNotifications = async (
-  initial: { apns: boolean; apnsRelay?: boolean; fail?: boolean } = {
+  initial: { apns: boolean; apnsRelay?: boolean; forward?: string; fail?: boolean } = {
     apns: false,
     apnsRelay: true,
   },
@@ -41,7 +37,7 @@ const renderNotifications = async (
         const { pathname } = new URL(request.url);
 
         if (pathname === '/api/push')
-          return Response.json(view(enabled, initial.apnsRelay ?? true));
+          return Response.json(view(enabled, initial.apnsRelay ?? true, initial.forward));
 
         if (pathname === '/api/push/apns/enabled') {
           if (initial.fail) return Response.json({ error: 'Relay failed.' }, { status: 500 });
@@ -51,7 +47,7 @@ const renderNotifications = async (
           toggles.push(body.enabled);
           enabled = body.enabled;
 
-          return Response.json(view(enabled, initial.apnsRelay ?? true));
+          return Response.json(view(enabled, initial.apnsRelay ?? true, initial.forward));
         }
 
         return undefined;
@@ -59,22 +55,20 @@ const renderNotifications = async (
     },
   );
 
-  await screen.findByText(/1 device gets them/);
+  await screen.findByText(initial.forward ? /forwards its notifications/ : /1 device gets them/);
 
   return { ...page, toggles };
 };
 
-it('renders System alerts above iPhone notifications and toggles the Cloudflare Worker relay', async () => {
+it('renders System alerts above iPhone notifications and toggles the push relay', async () => {
   const page = await renderNotifications({ apns: false, apnsRelay: true });
   const switches = screen.getAllByRole('switch');
-
-  expect(switches[0]?.getAttribute('name')).toBe('push.system');
-  expect(switches[1]?.getAttribute('name')).toBe('push.apns');
-
+  const system = screen.getByRole('switch', { name: /System alerts/ });
   const toggle = screen.getByRole('switch', { name: /iPhone notifications/ }) as HTMLInputElement;
 
+  expect(switches.indexOf(system)).toBeLessThan(switches.indexOf(toggle));
+  expect(toggle.disabled).toBe(false);
   expect(toggle.checked).toBe(false);
-  expect(document.body.textContent).toContain('Cloudflare Worker relay');
 
   await page.user.click(toggle);
 
@@ -87,11 +81,35 @@ it('renders System alerts above iPhone notifications and toggles the Cloudflare 
   expect(page.toggles).toEqual([true, false]);
 });
 
-it('disables the iPhone toggle when no push relay is configured on the server', async () => {
-  await renderNotifications({ apns: false, apnsRelay: false });
+it('disables the iPhone toggle when no push relay is configured or notifications are forwarded', async () => {
+  const withoutRelay = await renderNotifications({ apns: false, apnsRelay: false });
 
-  const toggle = screen.getByRole('switch', { name: /iPhone notifications/ });
+  const unavailable = screen.getByRole('switch', {
+    name: /iPhone notifications/,
+  }) as HTMLInputElement;
 
-  expect((toggle as HTMLInputElement).disabled).toBe(true);
-  expect(document.body.textContent).toContain('no push relay URL is configured');
+  expect(unavailable.disabled).toBe(true);
+  withoutRelay.unmount();
+
+  await renderNotifications({
+    apns: false,
+    apnsRelay: true,
+    forward: 'https://lead.example.com',
+  });
+
+  const forwarded = screen.getByRole('switch', {
+    name: /iPhone notifications/,
+  }) as HTMLInputElement;
+
+  expect(forwarded.disabled).toBe(true);
+});
+
+it('keeps the iPhone toggle off and reports an error when saving fails', async () => {
+  const page = await renderNotifications({ apns: false, apnsRelay: true, fail: true });
+  const toggle = screen.getByRole('switch', { name: /iPhone notifications/ }) as HTMLInputElement;
+
+  await page.user.click(toggle);
+
+  await screen.findByText(/Relay failed\./);
+  expect(toggle.checked).toBe(false);
 });

@@ -129,7 +129,7 @@ struct SignInView: View {
           if oidcWorking {
             SentinelDashes()
           } else {
-            Label("Sign in with \(oidc.displayName)", systemImage: Self.oidcSymbol(for: oidc.preset))
+            Label("Sign in with \(oidc.displayName)", systemImage: Self.oidcSymbol(for: oidc.presetKind))
               .fontWeight(.semibold)
           }
         }
@@ -280,18 +280,18 @@ struct SignInView: View {
     oidcWorking = false
   }
 
-  private static func oidcSymbol(for preset: String) -> String {
+  private static func oidcSymbol(for preset: OidcPreset) -> String {
     switch preset {
-    case "authentik": "shield.lefthalf.filled"
-    case "authelia": "lock.shield.fill"
-    case "pocket-id": "person.badge.key.fill"
-    case "keycloak": "key.fill"
-    case "zitadel": "checkmark.shield.fill"
-    case "okta": "circle.inset.filled"
-    case "google": "globe"
-    case "github": "chevron.left.forwardslash.chevron.right"
-    case "microsoft": "square.grid.2x2.fill"
-    default: "person.badge.shield.checkmark.fill"
+    case .authentik: "shield.lefthalf.filled"
+    case .authelia: "lock.shield.fill"
+    case .pocketId: "person.badge.key.fill"
+    case .keycloak: "key.fill"
+    case .zitadel: "checkmark.shield.fill"
+    case .okta: "circle.inset.filled"
+    case .google: "globe"
+    case .github: "chevron.left.forwardslash.chevron.right"
+    case .microsoft: "square.grid.2x2.fill"
+    case .custom: "person.badge.shield.checkmark.fill"
     }
   }
 }
@@ -332,7 +332,7 @@ private struct TwoFactorStepView: View {
         Text(
           usingBackupCode
             ? "Enter one of your backup codes for \(pending.server.origin.host() ?? "Visor")."
-            : "Enter the 6-digit code from your authenticator app."
+            : "Enter the \(TwoFactorMethod.totpCodeLength)-digit code from your authenticator app."
         )
         .font(.subheadline).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
       }
@@ -346,17 +346,21 @@ private struct TwoFactorStepView: View {
             .font(.mono(16, weight: .medium))
             .padding(16)
         } else {
-          TextField("6-digit code", text: $code, prompt: Text("000000").foregroundStyle(Palette.dim))
-            .textContentType(.oneTimeCode)
-            .keyboardType(.numberPad)
-            .font(.mono(20, weight: .semibold))
-            .multilineTextAlignment(.center)
-            .padding(16)
+          TextField(
+            "\(TwoFactorMethod.totpCodeLength)-digit code",
+            text: $code,
+            prompt: Text(String(repeating: "0", count: TwoFactorMethod.totpCodeLength)).foregroundStyle(Palette.dim)
+          )
+          .textContentType(.oneTimeCode)
+          .keyboardType(.numberPad)
+          .font(.mono(20, weight: .semibold))
+          .multilineTextAlignment(.center)
+          .padding(16)
         }
 
         Divider().overlay(Palette.borderSubtle)
 
-        Toggle("Trust this iPhone for 30 days", isOn: $trustDevice)
+        Toggle("Trust this iPhone for \(TwoFactorMethod.trustDeviceDays) days", isOn: $trustDevice)
           .tint(Palette.accent)
           .padding(16)
       }

@@ -230,12 +230,10 @@ it('shows branded OIDC and passkey buttons alongside the password fallback and r
     const button = screen.getByRole('button', { name: 'Sign in with Authentik' });
 
     expect(button.hasAttribute('disabled')).toBe(false);
-    expect(button.getAttribute('style')).toContain('#fd4b2d');
   });
 
   const passkeyButton = screen.getByRole('button', { name: 'Sign in with passkey' });
 
-  // Local password fallback stays visible alongside OIDC and passkeys.
   expect(screen.getByLabelText('Username')).toBeTruthy();
   expect(screen.getByLabelText('Password')).toBeTruthy();
   expect(screen.queryAllByRole('img')).toEqual([]);

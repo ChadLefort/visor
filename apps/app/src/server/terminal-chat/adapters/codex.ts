@@ -18,18 +18,48 @@ import {
 } from '../normalize';
 import { assertSafeTranscriptFile } from '../safe-fs';
 import {
+  applyLiveModelOverride,
   createParseState,
   finishParsedTranscript,
   positiveNumber,
+  readLiveModelFile,
+  recordModel,
   type TranscriptParseState,
 } from './shared';
-import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './types';
+import type {
+  ParsedTranscript,
+  TranscriptAdapter,
+  TranscriptCandidate,
+  TranscriptEnrichContext,
+} from './types';
 
 const MAX_RECENT_DAYS = 14;
 const MAX_SCAN_FILES = 40;
 const MAX_CANDIDATES = 25;
 
-const codexRoot = (home: string) => join(home, '.codex', 'sessions');
+const codexDir = (home: string) => join(home, '.codex');
+const codexRoot = (home: string) => join(codexDir(home), 'sessions');
+const codexConfigPath = (home: string) => join(codexDir(home), 'config.toml');
+
+const CODEX_MODEL_LINE = /^model\s*=\s*(?:"([^"]+)"|'([^']+)')/;
+
+/** Extracts the top-level `model = "..."` setting from Codex's `config.toml` before any section table. */
+export const parseCodexConfigModel = (raw: string): string | undefined => {
+  for (const rawLine of raw.split('\n')) {
+    const line = rawLine.trim();
+
+    if (!line || line.startsWith('#')) continue;
+
+    if (line.startsWith('[')) break;
+
+    const match = CODEX_MODEL_LINE.exec(line);
+    const model = (match?.[1] ?? match?.[2])?.trim();
+
+    if (model) return model;
+  }
+
+  return undefined;
+};
 
 const sortedSubdirs = async (dir: string, max: number) =>
   (await readdir(dir, { withFileTypes: true }).catch(() => []))
@@ -236,7 +266,30 @@ const handleResponseItem = (payload: Raw, id: string, state: TranscriptParseStat
   }
 };
 
-const handleEventMsg = (payload: Raw, id: string, state: TranscriptParseState) => {
+const pushCodexError = (
+  state: TranscriptParseState,
+  id: string,
+  message: string,
+  error: boolean,
+) => {
+  const trimmed = message.trim();
+
+  if (!trimmed) return;
+
+  const previous = state.messages.at(-1);
+
+  if (previous?.role === 'system' && Boolean(previous.error) === error && previous.text === trimmed)
+    return;
+
+  state.messages.push({ id, role: 'system', text: trimmed, ...(error ? { error: true } : {}) });
+};
+
+const handleEventMsg = (
+  payload: Raw,
+  id: string,
+  timestamp: unknown,
+  state: TranscriptParseState,
+) => {
   const kind = text(payload.type);
 
   if (kind === 'user_message')
@@ -260,6 +313,32 @@ const handleEventMsg = (payload: Raw, id: string, state: TranscriptParseState) =
     const windowSize = positiveNumber(info.model_context_window);
 
     if (windowSize > 0) state.contextWindow = windowSize;
+  } else if (kind === 'error' || kind === 'stream_error') {
+    state.thinking = undefined;
+
+    const primary = text(payload.message).trim() || text(payload.error).trim();
+    const extra = text(payload.additional_details).trim();
+
+    const combined =
+      extra && primary && !primary.includes(extra) ? `${primary}\n${extra}` : primary || extra;
+
+    pushCodexError(state, id, combined || 'Codex request failed.', true);
+  } else if (kind === 'turn_aborted') {
+    state.thinking = undefined;
+    state.openTools.clear();
+
+    const reason = text(payload.reason).trim();
+    const interrupted = reason === 'interrupted';
+
+    const message =
+      text(payload.message).trim() ||
+      (interrupted ? 'Turn interrupted.' : reason ? `Turn aborted (${reason}).` : 'Turn aborted.');
+
+    pushCodexError(state, id, message, !interrupted);
+  } else if (kind === 'warning') {
+    pushCodexError(state, id, text(payload.message), false);
+  } else if (kind === 'model_reroute') {
+    recordModel(state, text(payload.to_model), timestamp);
   }
 };
 
@@ -272,18 +351,25 @@ export const parseCodexTranscript = (raw: string, limit: number): ParsedTranscri
     const payload = record(entry.payload);
 
     if (entry.type === 'session_meta' || entry.type === 'turn_context') {
-      const model = text(payload.model);
-
-      if (model) state.model = model;
+      recordModel(state, text(payload.model), entry.timestamp);
 
       return;
     }
 
     if (entry.type === 'response_item') handleResponseItem(payload, id, state);
-    else if (entry.type === 'event_msg') handleEventMsg(payload, id, state);
+    else if (entry.type === 'event_msg') handleEventMsg(payload, id, entry.timestamp, state);
   });
 
   return finishParsedTranscript(state, limit);
+};
+
+const enrichCodex = async (
+  parsed: ParsedTranscript,
+  context: TranscriptEnrichContext,
+): Promise<ParsedTranscript> => {
+  const configModel = await readLiveModelFile(codexConfigPath(context.home), parseCodexConfigModel);
+
+  return applyLiveModelOverride(parsed, configModel);
 };
 
 export const codexAdapter: TranscriptAdapter = {
@@ -291,4 +377,6 @@ export const codexAdapter: TranscriptAdapter = {
   rootDir: codexRoot,
   discover: discoverCodex,
   parse: parseCodexTranscript,
+  extraWatchPaths: (_sessionId, home) => [codexConfigPath(home)],
+  enrich: enrichCodex,
 };

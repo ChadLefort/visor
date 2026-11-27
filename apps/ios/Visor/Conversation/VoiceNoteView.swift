@@ -30,9 +30,12 @@ final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
   private var ticker: Task<Void, Never>?
 
   func load(_ data: Data) throws {
+    if isPlaying { pause() }
+
     player = try AVAudioPlayer(data: data)
     player?.delegate = self
     duration = player?.duration ?? 0
+    position = 0
   }
 
   func toggle(_ audio: () async throws -> Data) async throws {
@@ -58,7 +61,13 @@ final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
   func pause() {
     player?.pause()
     ticker?.cancel()
+    ticker = nil
     isPlaying = false
+
+    if Self.playing === self {
+      Self.playing = nil
+      AudioSession.end(.voiceNote)
+    }
   }
 
   func seek(_ seconds: Double) {
@@ -69,8 +78,14 @@ final class ClipPlayback: NSObject, AVAudioPlayerDelegate {
   nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
     Task { @MainActor in
       self.ticker?.cancel()
+      self.ticker = nil
       self.isPlaying = false
       self.position = 0
+
+      if Self.playing === self {
+        Self.playing = nil
+        AudioSession.end(.voiceNote)
+      }
     }
   }
 }
@@ -103,7 +118,7 @@ struct VoicePlayer: View {
 
       wave
 
-      Text(clock(playback.isPlaying || playback.position > 0 ? playback.position : loaded?.seconds ?? 0))
+      Text(MediaKind.clock(playback.isPlaying || playback.position > 0 ? playback.position : loaded?.seconds ?? 0))
         .font(.mono(12))
         .monospacedDigit()
         .foregroundStyle(Palette.muted)
@@ -167,11 +182,4 @@ struct VoicePlayer: View {
       failed = "The voice message didn't play."
     }
   }
-
-}
-
-func clock(_ seconds: Double) -> String {
-  let whole = max(0, Int(seconds.rounded()))
-
-  return "\(whole / 60):" + String(format: "%02d", whole % 60)
 }

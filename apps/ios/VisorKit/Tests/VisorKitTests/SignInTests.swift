@@ -338,25 +338,40 @@ private func seenJSON() throws -> [String: JSONValue] {
   }
 
   @Test func parsesMobileAuthCallbackClaimsAndErrors() throws {
+    let codes = Contract.shared.mobileOidcErrorCodes
+
     #expect(
       MobileAuthCallback(try #require(URL(string: "visor://auth?claim=one-time-claim"))) == .claim("one-time-claim"))
     #expect(
-      MobileAuthCallback(try #require(URL(string: "visor://auth?error=oidc_unavailable")))
-        == .error("oidc_unavailable"))
+      MobileAuthCallback(try #require(URL(string: "visor://auth?error=\(codes.oidcUnavailable)")))
+        == .error(codes.oidcUnavailable))
     #expect(
-      MobileAuthCallback(try #require(URL(string: "visor://auth?error=unauthorized"))) == .error("unauthorized"))
+      MobileAuthCallback(try #require(URL(string: "visor://auth?error=\(codes.unauthorized)")))
+        == .error(codes.unauthorized))
     #expect(MobileAuthCallback(try #require(URL(string: "visor://auth"))) == nil)
     #expect(MobileAuthCallback(try #require(URL(string: "visor://auth?claim="))) == nil)
     #expect(MobileAuthCallback(try #require(URL(string: "visor://auth?error="))) == nil)
     #expect(MobileAuthCallback(try #require(URL(string: "visor://other?claim=abc"))) == nil)
     #expect(MobileAuthCallback(try #require(URL(string: "https://auth?claim=abc"))) == nil)
 
-    #expect(MobileAuthCallback.errorMessage(for: "oidc_unavailable").contains("enabled"))
-    #expect(MobileAuthCallback.errorMessage(for: "provider_unavailable").contains("identity provider"))
-    #expect(MobileAuthCallback.errorMessage(for: "invalid_request").contains("valid"))
-    #expect(MobileAuthCallback.errorMessage(for: "unauthorized").contains("authorized"))
-    #expect(MobileAuthCallback.errorMessage(for: "access_denied").contains("denied"))
+    let knownCodes = [
+      codes.oidcUnavailable,
+      codes.providerUnavailable,
+      codes.invalidRequest,
+      codes.unauthorized,
+      codes.accessDenied,
+    ]
+    let messages = knownCodes.map(MobileAuthCallback.errorMessage(for:))
+
+    #expect(Set(messages).count == knownCodes.count)
+
+    for (code, message) in zip(knownCodes, messages) {
+      #expect(!message.isEmpty)
+      #expect(!message.contains(code))
+    }
+
     #expect(MobileAuthCallback.errorMessage(for: "custom_code").contains("custom_code"))
+    #expect(TwoFactorMethod.trustDeviceDays > 0)
   }
 
   @Test func reportsTheServersError() async throws {

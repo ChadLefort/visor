@@ -1,22 +1,21 @@
 import { join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
+import { isMissing } from '@visor/shared/fs-errors';
 
 import { writeFileAtomic } from '../files/write-atomic';
-import { knock, type PeerFetch, unreachableReason } from '../link/peer-call';
+import { BRIEF_CALL_MS, knock, type PeerFetch, unreachableReason } from '../link/peer-call';
 import { capture } from '../processes/capture';
 import { macGateway } from '../sharing/lan-address';
 import { daemonLaunch, restartLoginAgent, startedByLoginAgent } from './login-agent';
 
 const logger = getLogger(['visor', 'backend', 'local-network']);
 
-// How often the router is asked while the network comes up, and for how long after the start.
 const CHECK_MS = 15_000;
 const WATCH_MS = 10 * 60_000;
-const KNOCK_MS = 2500;
 
 // What a connection macOS's Local Network privacy refuses fails with, at once.
-const REFUSED = 'EHOSTUNREACH';
+const REFUSED = new Set(['EHOSTUNREACH', 'EPERM', 'EACCES']);
 
 // Twice in a row, so a network still coming up isn't taken for macOS refusing it.
 const REFUSALS = 2;
@@ -34,7 +33,30 @@ type LocalNetworkOptions = {
   restart?: () => Promise<void>;
   checkMs?: number;
   watchMs?: number;
+  now?: () => number;
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
+  signal?: AbortSignal;
 };
+
+const abortableSleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    if (signal?.aborted) {
+      resolve();
+
+      return;
+    }
+
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', done);
+      resolve();
+    };
+
+    const timer = setTimeout(done, ms);
+
+    timer.unref?.();
+    signal?.addEventListener('abort', done, { once: true });
+  });
 
 const bootTime = async () => {
   const { stdout } = await capture(['/usr/sbin/sysctl', '-n', 'kern.boottime'], {
@@ -49,10 +71,9 @@ const bootTime = async () => {
   return seconds;
 };
 
-// What the router said, or why it said nothing.
 const askRouter = async (fetcher: PeerFetch, router: string) => {
   try {
-    return `HTTP ${(await knock(fetcher, `http://${router}`, KNOCK_MS)).status}`;
+    return `HTTP ${(await knock(fetcher, `http://${router}`, BRIEF_CALL_MS)).status}`;
   } catch (error) {
     return unreachableReason(error);
   }
@@ -62,10 +83,13 @@ const restartOnce = async (options: LocalNetworkOptions, router: string) => {
   const marker = join(options.root, MARKER);
   const boot = await (options.boot ?? bootTime)();
 
-  // No marker yet is a boot that hasn't restarted it.
   const restarted = await Bun.file(marker)
     .text()
-    .catch(() => undefined);
+    .catch((error: unknown) => {
+      if (isMissing(error)) return undefined;
+
+      throw error;
+    });
 
   if (restarted === boot) {
     logger.warning(
@@ -83,26 +107,30 @@ const restartOnce = async (options: LocalNetworkOptions, router: string) => {
   await (options.restart ?? restartLoginAgent)();
 };
 
-/**
- * Asks the router every so often until the network is up, then once it answers or doesn't, stops.
- * Refused twice in a row, it restarts the backend, once a boot.
- */
 export const watchLocalNetwork = async (options: LocalNetworkOptions) => {
   const gateway = options.gateway ?? macGateway;
   const fetcher = options.fetcher ?? fetch;
-  const until = Date.now() + (options.watchMs ?? WATCH_MS);
+  const now = options.now ?? Date.now;
+  const sleep = options.sleep ?? abortableSleep;
+  const until = now() + (options.watchMs ?? WATCH_MS);
   let refusals = 0;
 
-  while (Date.now() < until) {
-    await Bun.sleep(options.checkMs ?? CHECK_MS);
+  while (!options.signal?.aborted && now() < until) {
+    await sleep(options.checkMs ?? CHECK_MS, options.signal);
+
+    if (options.signal?.aborted) return;
 
     const router = await gateway();
+
+    if (options.signal?.aborted) return;
 
     if (!router) continue;
 
     const answer = await askRouter(fetcher, router);
 
-    if (answer !== REFUSED) {
+    if (options.signal?.aborted) return;
+
+    if (!REFUSED.has(answer)) {
       logger.info('The router at {router} gave {answer} after login.', { router, answer });
 
       return;
@@ -119,10 +147,10 @@ export const watchLocalNetwork = async (options: LocalNetworkOptions) => {
  * address for as long as that process runs, while the internet works and the same backend started
  * later is let through. Only that backend watches for it.
  */
-export const watchLocalNetworkAfterLogin = async () => {
+export const watchLocalNetworkAfterLogin = async (signal?: AbortSignal) => {
   const launch = daemonLaunch();
 
   if (process.platform !== 'darwin' || !launch || !startedByLoginAgent()) return;
 
-  await watchLocalNetwork({ root: launch.root });
+  await watchLocalNetwork({ root: launch.root, signal });
 };

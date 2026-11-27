@@ -56,7 +56,7 @@ export const subscribePush = async () => {
   });
 
   // The browser types its subscription looser than the server checks it, so it goes as it is.
-  await post('/api/push/subscribe', PushSettingsViewSchema, {
+  return post('/api/push/subscribe', PushSettingsViewSchema, {
     subscription: subscription.toJSON(),
     origin: location.origin,
   });
@@ -66,12 +66,13 @@ export const unsubscribePush = async () => {
   const registration = await navigator.serviceWorker.ready;
   const subscription = await registration.pushManager.getSubscription();
 
-  if (!subscription) return;
+  if (!subscription) return undefined;
 
   // The browser's side first: once it's gone, the server drops the device at its next send even
   // when this request doesn't reach it.
   await subscription.unsubscribe();
-  await call(api.push.unsubscribe.$post({ json: { endpoint: subscription.endpoint } })).catch(
-    () => {},
+
+  return call(api.push.unsubscribe.$post({ json: { endpoint: subscription.endpoint } })).catch(
+    () => undefined,
   );
 };

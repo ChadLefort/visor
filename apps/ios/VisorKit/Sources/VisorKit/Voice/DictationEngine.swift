@@ -93,7 +93,6 @@ public struct WhisperModel: Identifiable, Hashable, Sendable {
     all.first { $0.id == id }
   }
 
-  /// Picks the preferred installed model, or falls back to the first installed model in catalog order.
   public static func resolve(preferred: String, installed: Set<String>) -> WhisperModel? {
     if installed.contains(preferred), let match = find(preferred) { return match }
 

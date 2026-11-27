@@ -4,7 +4,9 @@ import {
   BACKUP_CODE_MAX_LENGTH,
   type Session,
   TOTP_CODE_LENGTH,
+  TRUST_DEVICE_DAYS,
   type TwoFactorChallenge,
+  type TwoFactorMethod,
   TwoFactorVerifyBackupSchema,
   TwoFactorVerifyTotpSchema,
 } from '@visor/shared/auth';
@@ -18,8 +20,6 @@ import { Checkbox, Form, Label, Text, TextField } from 'react-aria-components';
 
 import { verifyTwoFactorBackupCode, verifyTwoFactorTotp } from './auth-client';
 
-type TwoFactorMode = 'totp' | 'backup-code';
-
 type TwoFactorDraft = { code: string; trustDevice: boolean };
 
 type TwoFactorStepProps = {
@@ -28,7 +28,7 @@ type TwoFactorStepProps = {
   onBack: () => void;
 };
 
-const codeProblem = (mode: TwoFactorMode, { code, trustDevice }: TwoFactorDraft) => {
+const codeProblem = (mode: TwoFactorMethod, { code, trustDevice }: TwoFactorDraft) => {
   const schema = mode === 'totp' ? TwoFactorVerifyTotpSchema : TwoFactorVerifyBackupSchema;
 
   if (schema.safeParse({ code, trustDevice }).success) return undefined;
@@ -39,7 +39,7 @@ const codeProblem = (mode: TwoFactorMode, { code, trustDevice }: TwoFactorDraft)
 };
 
 type TwoFactorActionsProps = {
-  mode: TwoFactorMode;
+  mode: TwoFactorMethod;
   canUseBackup: boolean;
   pending: boolean;
   onToggleMode: () => void;
@@ -67,7 +67,7 @@ const TwoFactorActions: FC<TwoFactorActionsProps> = ({
 );
 
 const useTwoFactorForm = (onVerified: (session: Session) => void) => {
-  const [mode, setMode] = useState<TwoFactorMode>('totp');
+  const [mode, setMode] = useState<TwoFactorMethod>('totp');
 
   const verify = useMutation({
     mutationFn: ({ code, trustDevice }: TwoFactorDraft) =>
@@ -89,7 +89,7 @@ const useTwoFactorForm = (onVerified: (session: Session) => void) => {
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
   const toggleMode = () => {
-    const next: TwoFactorMode = mode === 'totp' ? 'backup-code' : 'totp';
+    const next: TwoFactorMethod = mode === 'totp' ? 'backup-code' : 'totp';
     const trustDevice = form.state.values.trustDevice;
 
     setMode(next);
@@ -101,7 +101,7 @@ const useTwoFactorForm = (onVerified: (session: Session) => void) => {
 };
 
 const CODE_FIELD: Record<
-  TwoFactorMode,
+  TwoFactorMethod,
   {
     autoComplete: 'one-time-code' | 'off';
     inputMode: 'numeric' | 'text';
@@ -130,7 +130,7 @@ const CODE_FIELD: Record<
 };
 
 type TwoFactorCodeFieldProps = {
-  mode: TwoFactorMode;
+  mode: TwoFactorMethod;
   value: string;
   onChange: (value: string) => void;
 };
@@ -182,7 +182,7 @@ export const TwoFactorStep: FC<TwoFactorStepProps> = ({ challenge, onVerified, o
             <span className="settings-check-indicator" aria-hidden="true">
               <Check size={14} aria-hidden="true" />
             </span>
-            Trust this browser for 30 days
+            Trust this browser for {TRUST_DEVICE_DAYS} days
           </Checkbox>
         )}
       </form.Field>

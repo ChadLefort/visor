@@ -31,16 +31,21 @@ AUGMENTATION_PROBABILITIES = {
 }
 
 
+AUGMENTATION_SHAPE = {
+    "augmentation_duration_s": 3.2,
+    "min_jitter_s": 0.195,
+    "max_jitter_s": 0.205,
+}
+
+
 def augmenter(data: Path, split: str) -> Augmentation:
     return Augmentation(
-        augmentation_duration_s=3.2,
         augmentation_probabilities=AUGMENTATION_PROBABILITIES,
         impulse_paths=[str(data / "mit_rirs" / split)],
         background_paths=[str(data / "fma_16k" / split), str(data / "audioset_16k" / split)],
         background_min_snr_db=-5,
         background_max_snr_db=10,
-        min_jitter_s=0.195,
-        max_jitter_s=0.205,
+        **AUGMENTATION_SHAPE,
     )
 
 

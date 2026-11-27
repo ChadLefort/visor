@@ -13,12 +13,28 @@ struct AuthEndpoints: Decodable, Sendable {
   let mobileRedeem: String
 }
 
+/// Built-in OIDC identity provider presets shared with the server via `contract.json`.
+public enum OidcPreset: String, Codable, Sendable, Hashable, CaseIterable {
+  case authentik
+  case authelia
+  case pocketId = "pocket-id"
+  case keycloak
+  case zitadel
+  case okta
+  case google
+  case github
+  case microsoft
+  case custom
+}
+
 /// Public SSO button details returned by `GET /api/auth/methods`.
 public struct OidcMethod: Decodable, Sendable, Hashable {
   public let preset: String
   public let displayName: String
   public let color: String
   public let ink: String
+
+  public var presetKind: OidcPreset { OidcPreset(rawValue: preset) ?? .custom }
 
   public init(preset: String, displayName: String, color: String, ink: String) {
     self.preset = preset
@@ -50,6 +66,7 @@ public enum TwoFactorMethod: String, Codable, Sendable, Hashable, CaseIterable {
 
   public static var totpCodeLength: Int { Contract.shared.totpCodeLength }
   public static var backupCodeMinLength: Int { Contract.shared.backupCodeMinLength }
+  public static var trustDeviceDays: Int { Contract.shared.trustDeviceDays }
 }
 
 /// Outcome of a username/password sign-in attempt.
@@ -117,16 +134,18 @@ public enum MobileAuthCallback: Sendable, Hashable {
 
   /// Human-readable message for a mobile OIDC error code returned by Visor or the identity provider.
   public static func errorMessage(for code: String) -> String {
-    switch code {
-    case "oidc_unavailable":
+    let codes = Contract.shared.mobileOidcErrorCodes
+
+    return switch code {
+    case codes.oidcUnavailable:
       "Single sign-on isn't enabled on this Visor."
-    case "provider_unavailable":
+    case codes.providerUnavailable:
       "Visor couldn't reach your identity provider. Try again."
-    case "invalid_request":
+    case codes.invalidRequest:
       "This sign-in request wasn't valid. Try again."
-    case "unauthorized":
+    case codes.unauthorized:
       "Your identity provider account isn't authorized for this Visor."
-    case "access_denied":
+    case codes.accessDenied:
       "Sign-in was denied by your identity provider."
     default:
       "Single sign-on failed (\(code)). Try again."

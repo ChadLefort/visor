@@ -13,7 +13,6 @@ it('redeems issued claims once and rejects malformed, unknown, expired, and clos
   expect(store.take('not-a-valid-claim')).toBe(false);
   expect(store.take('a'.repeat(43))).toBe(false);
   expect(store.take(claim)).toBe(true);
-  // Single-use: replaying the same claim fails.
   expect(store.take(claim)).toBe(false);
 
   const expiring = store.issue();
@@ -37,14 +36,12 @@ it('enforces bounded capacity and frees slots once expired claims are pruned', (
 
   expect(() => store.issue()).toThrow('capacity');
 
-  // Taking one frees a slot immediately.
   expect(store.take(first)).toBe(true);
 
   const third = store.issue();
 
   expect(() => store.issue()).toThrow('capacity');
 
-  // Advancing past TTL prunes stale entries and restores capacity.
   currentTime += 5_000;
 
   const fourth = store.issue();
@@ -65,7 +62,6 @@ it('binds claims to PKCE S256 challenges and rejects mismatched verifiers', () =
   expect(store.take(claim, (expected) => verifyPkceS256(verifier, expected))).toBe(true);
   expect(store.take(claim, (expected) => verifyPkceS256(verifier, expected))).toBe(false);
 
-  // A wrong verifier spends the claim, so the right one can't redeem it afterwards.
   const intercepted = store.issue(challenge);
 
   expect(store.take(intercepted, (expected) => verifyPkceS256(wrongVerifier, expected))).toBe(

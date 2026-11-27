@@ -69,7 +69,8 @@ private struct AudioFileView: View {
   let file: UploadedFile.Listed
   let url: URL
   @State private var playback = ClipPlayback()
-  @State private var failed = false
+  @State private var loadedURL: URL?
+  @State private var failure: String?
 
   var body: some View {
     VStack(spacing: 28) {
@@ -95,9 +96,9 @@ private struct AudioFileView: View {
         .tint(Palette.accent)
 
         HStack {
-          Text(clock(playback.position))
+          Text(MediaKind.clock(playback.position))
           Spacer()
-          Text("-" + clock(max(playback.duration - playback.position, 0)))
+          Text("-" + MediaKind.clock(max(playback.duration - playback.position, 0)))
         }
         .font(.mono(12))
         .monospacedDigit()
@@ -113,9 +114,16 @@ private struct AudioFileView: View {
         Button {
           Task {
             do {
-              try await playback.toggle { try Data(contentsOf: url) }
+              try await playback.toggle {
+                let data = try await Self.readBytes(url)
+
+                loadedURL = url
+
+                return data
+              }
+              failure = nil
             } catch {
-              failed = true
+              failure = "This audio didn't play."
             }
           }
         } label: {
@@ -134,14 +142,34 @@ private struct AudioFileView: View {
       .labelStyle(.iconOnly)
       .buttonStyle(.plain)
 
-      if failed { Text("This audio didn't play.").font(.footnote).foregroundStyle(Palette.red) }
+      if let failure { Text(failure).font(.footnote).foregroundStyle(Palette.red) }
 
       Spacer()
       Spacer()
     }
     .padding(20)
-    .onAppear { try? playback.load(Data(contentsOf: url)) }
+    .task(id: url) {
+      guard loadedURL != url else { return }
+
+      do {
+        let data = try await Self.readBytes(url)
+
+        guard !Task.isCancelled, loadedURL != url else { return }
+
+        try playback.load(data)
+        loadedURL = url
+        failure = nil
+      } catch is CancellationError {
+        return
+      } catch {
+        failure = "This audio didn't load."
+      }
+    }
     .onDisappear { playback.pause() }
+  }
+
+  private nonisolated static func readBytes(_ url: URL) async throws -> Data {
+    try await Task.detached { try Data(contentsOf: url) }.value
   }
 }
 
@@ -156,7 +184,10 @@ private struct VideoFileView: View {
         player = AVPlayer(url: url)
         player?.play()
       }
-      .onDisappear { player?.pause() }
+      .onDisappear {
+        player?.pause()
+        AudioSession.end(.video)
+      }
   }
 }
 

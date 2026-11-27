@@ -53,8 +53,12 @@ struct TerminalNavPad: View {
         VStack(spacing: Self.gap) {
           PadKey(title: "Backspace", symbol: "delete.left") { host.press(.backspace) }
           PadKey(title: "Return", symbol: "return", repeats: false) { host.press(.enter) }
-          PadKey(title: "Clear the screen", symbol: "eraser", repeats: false) {
-            host.press(.character("l"), [.control])
+          PadKey(title: "New line", repeats: false, action: host.newline) {
+            HStack(spacing: 1) {
+              Image(systemName: "shift")
+              Image(systemName: "return")
+            }
+            .font(.system(size: 11, weight: .semibold))
           }
         }
       }
@@ -147,20 +151,26 @@ private nonisolated struct Triangle: Shape {
   }
 }
 
-private struct PadKey: View {
+private struct PadKey<Glyph: View>: View {
   let title: String
-  let symbol: String
   var repeats = true
   let action: () -> Void
+  @ViewBuilder let glyph: () -> Glyph
 
   var body: some View {
     PadButton(title: title, repeats: repeats, action: action) { held in
-      Image(systemName: symbol)
+      glyph()
         .font(.system(size: 15, weight: .semibold))
         .foregroundStyle(held ? Palette.accent : Palette.text)
         .frame(width: TerminalNavPad.key, height: TerminalNavPad.key)
         .keyCap(.circle, on: held)
     }
+  }
+}
+
+extension PadKey where Glyph == Image {
+  init(title: String, symbol: String, repeats: Bool = true, action: @escaping () -> Void) {
+    self.init(title: title, repeats: repeats, action: action) { Image(systemName: symbol) }
   }
 }
 

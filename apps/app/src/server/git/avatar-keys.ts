@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 
 import { GIT_LANE_COLORS } from '@visor/shared/git';
 
-const AVATAR_HOST = 'https://avatars.githubusercontent.com';
+export const AVATAR_HOST = 'https://avatars.githubusercontent.com';
 const SIZE = 64;
 
 const ID = '[1-9]\\d{0,11}';

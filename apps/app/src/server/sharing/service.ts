@@ -72,7 +72,6 @@ const warn = (what: string) => (error: unknown) => {
 
 const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
 
-/** The service's parts, for the actions beside it. */
 const createParts = (options: SharingServiceOptions) => {
   const tools = options.tools;
   const mdns = mdnsFor(tools);
@@ -399,7 +398,6 @@ const lockedByGroup = (parts: Parts, what: string) => {
     );
 };
 
-/** What the owner changes in Settings: sharing on or off, the keychain, the name and the address. */
 const createSettings = (options: SharingServiceOptions, parts: Parts) => {
   const { prefs, serial, listener } = parts;
   const view = () => viewOf(parts);
@@ -423,7 +421,6 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
      * open its address without a warning. macOS asks the owner first.
      */
     trustOnThisMac: () => serial(() => mac.trust().then(view)),
-    /** Changes the network name, once it's free, and shares under it if sharing is on. */
     setName: (short: string) =>
       serial(async () => {
         lockedByGroup(parts, 'the network name');
@@ -485,9 +482,7 @@ const createIssuing = (parts: Parts) => ({
 
     return group && group !== own.certificate ? [group, own.certificate] : [own.certificate];
   },
-  /** Signs a linked member's certificate with this instance's authority. */
   signForMember: parts.group.sign,
-  /** Takes a certificate from the group's authority, after linking. */
   adoptGroup: (holder: string) => parts.serial(() => parts.group.adopt(holder)),
   /** The certificate this server shares with, issued by Visor's own authority. */
   serverCertificate: async (hostname: string) => {
@@ -495,7 +490,6 @@ const createIssuing = (parts: Parts) => ({
 
     return { cert: leaf.certificate, key: leaf.privateKey };
   },
-  /** A QR code and one-time address for a phone to set itself up with. */
   addPhone: async () => {
     const issued = parts.bootstrap.issue();
 

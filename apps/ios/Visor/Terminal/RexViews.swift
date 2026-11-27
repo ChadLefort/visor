@@ -6,21 +6,30 @@ struct RexLayoutPreview: View {
   var current: String?
   var pick: ((RexSessions.Pane) -> Void)?
 
+  private var highlighted: String? {
+    if let current, window.panes.contains(where: { $0.id == current }) { return current }
+
+    return window.shown
+  }
+
   var body: some View {
+    let active = highlighted
+
     GeometryReader { geometry in
       ZStack(alignment: .topLeading) {
         ForEach(window.panes.sorted { !$0.floating && $1.floating }) { pane in
           let frame = Self.frame(pane, in: geometry.size)
+          let selected = pane.id == active
 
           // A button rather than a tap gesture, which a navigation bar's glass swallows.
           Button {
             pick?(pane)
           } label: {
             RoundedRectangle(cornerRadius: min(4, frame.height / 4))
-              .fill(pane.id == current ? Palette.accent.opacity(0.45) : Palette.panelLight)
+              .fill(selected ? Palette.accent.opacity(0.45) : Palette.panelLight)
               .overlay {
                 RoundedRectangle(cornerRadius: min(4, frame.height / 4))
-                  .stroke(pane.id == window.focused ? Palette.accent : Palette.border, lineWidth: 1)
+                  .stroke(selected ? Palette.accent : Palette.border, lineWidth: 1)
               }
               .shadow(color: .black.opacity(pane.floating ? 0.35 : 0), radius: 3)
               .contentShape(.rect)
@@ -31,7 +40,7 @@ struct RexLayoutPreview: View {
           .offset(x: frame.minX, y: frame.minY)
           .accessibilityLabel(pane.label.isEmpty ? "Pane" : pane.label)
           .accessibilityRemoveTraits(pick == nil ? .isButton : [])
-          .accessibilityAddTraits(pane.id == current ? .isSelected : [])
+          .accessibilityAddTraits(selected ? .isSelected : [])
         }
       }
     }
@@ -56,15 +65,6 @@ struct RexTitle: View {
     let split = (spot?.window.panes.count ?? 0) > 1
 
     HStack(spacing: 8) {
-      if let spot, split {
-        RexLayoutPreview(window: spot.window, current: workspace.block) { pane in
-          workspace.show(session: spot.session.id, block: pane.id)
-        }
-        .frame(width: 34)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Panes")
-      }
-
       Button {
         workspace.switching = true
       } label: {
@@ -94,6 +94,15 @@ struct RexTitle: View {
           : "Rex: \(workspace.title)"
       )
       .accessibilityHint("Shows every pane to switch to")
+
+      if let spot, split {
+        RexLayoutPreview(window: spot.window, current: workspace.block) { pane in
+          workspace.show(session: spot.session.id, block: pane.id)
+        }
+        .frame(width: 34)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Panes")
+      }
     }
     // The bar gives its title the whole width, under its buttons too, so it keeps to the middle.
     .frame(maxWidth: 240)

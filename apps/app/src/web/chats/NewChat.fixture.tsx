@@ -28,6 +28,7 @@ import { App } from '@/web/dashboard/App';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { worktreesOptions } from '@/web/repositories/worktrees';
 import { DashboardSearchSchema } from '@/web/router/search';
+import { chatAgentOptions } from '@/web/runs/model/queries';
 import { SETTINGS_KEY } from '@/web/settings/data';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
@@ -98,6 +99,17 @@ const usage: ProviderUsageSnapshot = providerUsageSnapshot({
   },
 });
 
+const unavailableUsage: ProviderUsageSnapshot = providerUsageSnapshot({
+  state: 'unavailable',
+  providerId: model.provider,
+  family: null,
+  label: 'Provider account limits',
+  observedAt: null,
+  cacheAgeMs: null,
+  stale: false,
+  account: null,
+});
+
 // The models and the default's limits, which `agent-held` leaves unread until the test calls
 // `releaseAgent`, to see the status line while they load.
 const readAgent = () => {
@@ -113,9 +125,9 @@ const readAgent = () => {
       })),
     ],
   });
-  client.setQueryData(['chat-agent', undefined], {
+  client.setQueryData(chatAgentOptions().queryKey, {
     settings: { provider: model.provider, modelId: model.id, thinkingLevel: 'medium' },
-    usage: params.has('usage') ? usage : { state: 'unavailable', account: null },
+    usage: params.has('usage') ? usage : unavailableUsage,
   });
 };
 

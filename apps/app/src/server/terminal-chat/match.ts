@@ -3,10 +3,11 @@ import { realpath } from 'node:fs/promises';
 import { contains } from '@visor/shared/paths.node';
 import type { TerminalChatState } from '@visor/shared/terminal-chat';
 
-import type { TranscriptAdapter, TranscriptCandidate } from './adapters/types';
+import { runBoundedCommand } from '@/server/terminals/run-bounded';
+
+import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './adapters/types';
 import { readBoundedTail } from './safe-fs';
 
-const SUBPROCESS_TIMEOUT_MS = 250;
 // Allow brief clock/startup skew between a CLI spawning and creating its first transcript file.
 const PROCESS_START_GRACE_MS = 5_000;
 const MAX_SCREEN_SCAN_CANDIDATES = 10;
@@ -35,35 +36,6 @@ export type ProcessLaunchInfo = {
 };
 
 export type ProcessLaunchReader = (pid: number) => Promise<ProcessLaunchInfo | undefined>;
-
-const runBoundedCommand = async (argv: string[]): Promise<string | undefined> => {
-  let proc: ReturnType<typeof Bun.spawn> | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  try {
-    proc = Bun.spawn(argv, { stdout: 'pipe', stderr: 'ignore' });
-
-    const stdout = proc.stdout;
-
-    if (!stdout || typeof stdout === 'number') return undefined;
-
-    const read = new Response(stdout).text();
-
-    return await Promise.race([
-      read,
-      new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => {
-          proc?.kill();
-          resolve(undefined);
-        }, SUBPROCESS_TIMEOUT_MS);
-      }),
-    ]);
-  } catch {
-    return undefined;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-};
 
 export const parseLsofPaths = (output: string, canonicalRoot: string): string[] => {
   const matched: string[] = [];
@@ -119,7 +91,9 @@ export const parsePsLaunchOutput = (output: string): ProcessLaunchInfo | undefin
 const psProcessLaunch: ProcessLaunchReader = async (pid) => {
   if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
 
-  const output = await runBoundedCommand(['ps', '-o', 'lstart=,args=', '-p', String(pid)]);
+  const output = await runBoundedCommand(['ps', '-o', 'lstart=,args=', '-p', String(pid)], {
+    env: { ...process.env, LC_ALL: 'C' },
+  });
 
   return output ? parsePsLaunchOutput(output) : undefined;
 };
@@ -213,14 +187,26 @@ export const extractScreenSnippets = (text: string): string[] => {
 const candidateSnippets = async (
   adapter: TranscriptAdapter,
   candidate: TranscriptCandidate,
+  home: string,
 ): Promise<string[]> => {
-  const tail = await readBoundedTail(candidate.filePath, CANDIDATE_TAIL_BYTES).catch(
-    () => undefined,
-  );
+  let parsed: ParsedTranscript;
 
-  if (!tail?.text) return [];
+  if (adapter.readSession) {
+    parsed = await adapter.readSession(candidate.id, home, 6).catch(() => ({
+      messages: [],
+      tools: [],
+      hasEarlier: false,
+    }));
+  } else {
+    const tail = await readBoundedTail(candidate.filePath, CANDIDATE_TAIL_BYTES).catch(
+      () => undefined,
+    );
 
-  const parsed = adapter.parse(tail.text, 6);
+    if (!tail?.text) return [];
+
+    parsed = adapter.parse(tail.text, 6);
+  }
+
   const snippets: string[] = [];
 
   for (const message of parsed.messages.slice(-4).reverse()) {
@@ -240,6 +226,7 @@ const matchScreenContent = async (
   adapter: TranscriptAdapter,
   candidates: readonly TranscriptCandidate[],
   claimed: ReadonlySet<string>,
+  home: string,
   readScreen: ScreenTextReader | undefined,
 ): Promise<TranscriptCandidate | undefined> => {
   if (!readScreen) return undefined;
@@ -259,7 +246,7 @@ const matchScreenContent = async (
   let best: { candidate: TranscriptCandidate; hits: number } | undefined;
 
   for (const candidate of pool) {
-    const snippets = await candidateSnippets(adapter, candidate);
+    const snippets = await candidateSnippets(adapter, candidate, home);
     const hits = snippets.filter((snippet) => screen.includes(snippet)).length;
 
     if (hits > 0 && (!best || hits > best.hits)) best = { candidate, hits };
@@ -362,7 +349,10 @@ export const createSessionMatcher = ({
         if (requested) return bind(paneKey, requested, candidates);
       }
 
-      const byPid = await matchOpenFile(openFiles, pid, adapter.rootDir(home), candidates);
+      // Harnesses backed by a single shared SQLite database cannot distinguish sessions by open FD.
+      const byPid = adapter.readSession
+        ? undefined
+        : await matchOpenFile(openFiles, pid, adapter.rootDir(home), candidates);
 
       if (byPid) return bind(paneKey, byPid, candidates);
 
@@ -388,7 +378,7 @@ export const createSessionMatcher = ({
       if (eligible.length === 0) {
         const resumedInTui =
           matchResumedActivity(waitingSeen, paneKey, candidates, claimed) ??
-          (await matchScreenContent(adapter, candidates, claimed, readScreen));
+          (await matchScreenContent(adapter, candidates, claimed, home, readScreen));
 
         if (resumedInTui) return bind(paneKey, resumedInTui, candidates);
 

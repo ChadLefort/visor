@@ -2,7 +2,7 @@ import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import type { ApnsCategory, PushNotice } from '@visor/shared/push';
-import { rexNoticePath, type RexStatus } from '@visor/shared/rex';
+import { rexNoticePath, rexPaneKey, type RexStatus } from '@visor/shared/rex';
 import type { TerminalChatQuestion } from '@visor/shared/terminal-chat';
 import { TOOL_CATALOG, type ToolMetadata } from '@visor/shared/tool-catalog';
 import type { LiveTool } from '@visor/shared/types';
@@ -11,6 +11,7 @@ import { clip } from '@/server/chats/text';
 import type { TerminalChatPeek, TerminalChatService } from '@/server/terminal-chat/service';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
+import { singleChoiceQuestion } from './respond';
 
 const logger = getLogger(['visor', 'rex', 'notifications']);
 
@@ -70,9 +71,9 @@ const toolPreview = (tool: LiveTool) => {
 };
 
 const questionCategory = (question: TerminalChatQuestion): ApnsCategory | undefined => {
-  const first = question.questions[0];
+  const first = singleChoiceQuestion(question);
 
-  if (question.questions.length !== 1 || !first || first.multiSelect) return undefined;
+  if (!first) return undefined;
 
   if (first.options.length === 2) return 'VISOR_REX_QUESTION_2';
 
@@ -184,7 +185,9 @@ const inspectAndAnnounce = async (
 ) => {
   if (isClosed() || knownStatus.get(block) !== 'blocked') return;
 
-  if (options.isViewing?.(`rex:${session}:${block}`)) return;
+  const paneKey = rexPaneKey(session, block);
+
+  if (options.isViewing?.(paneKey)) return;
 
   try {
     const info = await options.rex.paneInfo(session, block);
@@ -193,7 +196,7 @@ const inspectAndAnnounce = async (
 
     const peek = await options.terminalChat
       .peekPane({
-        paneKey: `rex:${session}:${block}`,
+        paneKey,
         program: info.program,
         cwd: info.cwd,
         pid: info.pid,

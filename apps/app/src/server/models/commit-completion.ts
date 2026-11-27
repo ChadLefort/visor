@@ -1,17 +1,11 @@
 import type { TextContent } from '@earendil-works/pi-ai';
+import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { parseModelReference } from '@visor/shared/types';
 
+import type { CommitMessageComplete } from '@/server/git/commit-message';
 import type { ReadSettings } from '@/server/settings/repository';
 
 import type { ApplicationModelState } from './application-models';
-
-type CompleteTextInput = {
-  systemPrompt: string;
-  prompt: string;
-  model?: { provider: string; modelId: string };
-  signal?: AbortSignal;
-};
 
 const pickModel = async (
   modelState: ApplicationModelState,
@@ -20,20 +14,11 @@ const pickModel = async (
 ) => {
   if (requested) return requested;
 
-  const saved = (await readSettings()).gitCommitModel;
-  const configured = saved ? parseModelReference(saved) : undefined;
+  const configured = parseModelReferenceParts((await readSettings()).gitCommitModel);
 
-  if (configured) return { provider: configured.provider, modelId: configured.modelId };
+  if (configured) return configured;
 
   return modelState.defaultModel();
-};
-
-const abortError = () => {
-  const error = new Error('The request was cancelled.');
-
-  error.name = 'AbortError';
-
-  return error;
 };
 
 /**
@@ -41,8 +26,8 @@ const abortError = () => {
  * using the requested model, the saved `gitCommitModel` setting, or Visor's default model.
  */
 export const createCommitMessageCompleter =
-  (modelState: ApplicationModelState, readSettings: ReadSettings) =>
-  async ({ systemPrompt, prompt, model, signal }: CompleteTextInput): Promise<string> => {
+  (modelState: ApplicationModelState, readSettings: ReadSettings): CommitMessageComplete =>
+  async ({ systemPrompt, prompt, model, signal }) => {
     signal?.throwIfAborted();
     await modelState.initialize();
 
@@ -79,7 +64,8 @@ export const createCommitMessageCompleter =
       { signal },
     );
 
-    if (reply.stopReason === 'aborted') throw abortError();
+    if (reply.stopReason === 'aborted')
+      throw new DOMException('The request was cancelled.', 'AbortError');
 
     if (reply.stopReason === 'error')
       throw new WorkflowControlError(

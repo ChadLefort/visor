@@ -12,7 +12,7 @@ import {
   setOwnerPassword,
 } from '@/web/auth/auth-client';
 import { useSignOut } from '@/web/auth/useSignOut';
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { AUTHENTICATION_KEY, SESSION_KEY } from '@/web/data/query-keys';
 import { Avatar } from '@/web/profile/Avatar';
 import { ProfileFields } from '@/web/profile/ProfileFields';
 import { RerunSetup } from '@/web/settings/RerunSetup';
@@ -25,7 +25,7 @@ const useAuthenticationMetadata = (session: Session) => {
   const client = useQueryClient();
 
   const authentication = useQuery({
-    queryKey: ['authentication', session.owner?.id],
+    queryKey: [...AUTHENTICATION_KEY, session.owner?.id],
     queryFn: getAuthenticationMetadata,
     enabled: session.authenticated,
     retry: false,
@@ -36,12 +36,12 @@ const useAuthenticationMetadata = (session: Session) => {
       await action();
     } catch (cause) {
       await client.invalidateQueries({ queryKey: SESSION_KEY });
-      await client.invalidateQueries({ queryKey: ['authentication'] });
+      await client.invalidateQueries({ queryKey: AUTHENTICATION_KEY });
       throw cause;
     }
 
     await client.invalidateQueries({ queryKey: SESSION_KEY });
-    await client.invalidateQueries({ queryKey: ['authentication'] });
+    await client.invalidateQueries({ queryKey: AUTHENTICATION_KEY });
   };
 
   const refreshMetadata = async () => {

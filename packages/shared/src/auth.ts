@@ -39,9 +39,13 @@ export const SessionSchema = z.object({
 
 export type Session = z.infer<typeof SessionSchema>;
 
+export const TWO_FACTOR_METHODS = ['totp', 'backup-code'] as const;
+
+export type TwoFactorMethod = (typeof TWO_FACTOR_METHODS)[number];
+
 export const TwoFactorChallengeSchema = z.strictObject({
   twoFactorRedirect: z.literal(true),
-  twoFactorMethods: z.array(z.enum(['totp', 'backup-code'])),
+  twoFactorMethods: z.array(z.enum(TWO_FACTOR_METHODS)),
 });
 
 export type TwoFactorChallenge = z.infer<typeof TwoFactorChallengeSchema>;
@@ -50,20 +54,32 @@ export const SignInResponseSchema = z.union([SessionSchema, TwoFactorChallengeSc
 
 export type SignInResponse = z.infer<typeof SignInResponseSchema>;
 
+export const USERNAME_MIN_LENGTH = 3;
+export const USERNAME_MAX_LENGTH = 30;
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 128;
+export const PASSKEY_NAME_MAX_LENGTH = 80;
 export const TOTP_CODE_LENGTH = 6;
 export const BACKUP_CODE_MIN_LENGTH = 6;
 export const BACKUP_CODE_MAX_LENGTH = 64;
-export const PKCE_CHALLENGE_MIN_LENGTH = 43;
-export const PKCE_CHALLENGE_MAX_LENGTH = 128;
-export const PKCE_VERIFIER_MIN_LENGTH = 43;
-export const PKCE_VERIFIER_MAX_LENGTH = 128;
+export const TRUST_DEVICE_DAYS = 30;
+const PKCE_CHALLENGE_MIN_LENGTH = 43;
+const PKCE_CHALLENGE_MAX_LENGTH = 128;
+const PKCE_VERIFIER_MIN_LENGTH = 43;
+const PKCE_VERIFIER_MAX_LENGTH = 128;
 export const SESSION_COOKIE_SUFFIX = 'session_token';
 export const TRUST_DEVICE_COOKIE_SUFFIX = 'trust_device';
 export const TWO_FACTOR_COOKIE_SUFFIX = 'two_factor';
 export const MOBILE_CALLBACK_URL_SCHEME = 'visor';
 export const MOBILE_CALLBACK_SCHEME = `${MOBILE_CALLBACK_URL_SCHEME}://auth`;
+
+export const MOBILE_OIDC_ERROR_CODES = {
+  oidcUnavailable: 'oidc_unavailable',
+  providerUnavailable: 'provider_unavailable',
+  invalidRequest: 'invalid_request',
+  unauthorized: 'unauthorized',
+  accessDenied: 'access_denied',
+} as const;
 
 export const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
 
@@ -106,7 +122,9 @@ export const CurrentPasswordSchema = z
   .string()
   .check(z.minLength(1), z.maxLength(PASSWORD_MAX_LENGTH));
 
-export const UsernameSchema = z.string().check(z.regex(/^[a-zA-Z0-9_.]{3,30}$/));
+export const UsernameSchema = z
+  .string()
+  .check(z.regex(new RegExp(`^[a-zA-Z0-9_.]{${USERNAME_MIN_LENGTH},${USERNAME_MAX_LENGTH}}$`)));
 
 export const OwnerNameSchema = z.string().check(
   z.minLength(1),
@@ -160,6 +178,8 @@ export const TwoFactorBackupCodesResponseSchema = z.strictObject({
   backupCodes: z.array(z.string()),
 });
 
+export const TwoFactorDisabledSchema = z.strictObject({ disabled: z.literal(true) });
+
 export const PasskeySummarySchema = z.strictObject({
   id: z.string(),
   name: z.nullable(z.string()),
@@ -174,17 +194,39 @@ export const PasskeyListResponseSchema = z.strictObject({
   passkeys: z.array(PasskeySummarySchema),
 });
 
+export const PasskeyResultSchema = z.strictObject({ passkey: PasskeySummarySchema });
+
+export const PasskeyDeletedSchema = z.strictObject({ deleted: z.literal(true) });
+
+const PasskeyNameSchema = z
+  .string()
+  .check(z.trim(), z.minLength(1), z.maxLength(PASSKEY_NAME_MAX_LENGTH));
+
+const PasskeyOriginSchema = z.string().check(z.maxLength(256));
+
 export const PasskeyRenameSchema = z.strictObject({
-  name: z.string().check(z.trim(), z.minLength(1), z.maxLength(80)),
+  name: PasskeyNameSchema,
 });
 
 export const PasskeyStartRegisterSchema = z.strictObject({
-  name: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(80))),
-  origin: z.optional(z.string().check(z.maxLength(256))),
+  name: z.optional(PasskeyNameSchema),
+  origin: z.optional(PasskeyOriginSchema),
+});
+
+export const PasskeyVerifyRegisterSchema = z.strictObject({
+  response: z.record(z.string(), z.unknown()),
+  name: z.optional(PasskeyNameSchema),
+  origin: z.optional(PasskeyOriginSchema),
 });
 
 export const PasskeyStartAuthenticateSchema = z.strictObject({
-  origin: z.optional(z.string().check(z.maxLength(256))),
+  origin: z.optional(PasskeyOriginSchema),
+});
+
+export const PasskeyVerifyAuthenticateSchema = z.strictObject({
+  response: z.record(z.string(), z.unknown()),
+  rememberMe: z.optional(z.boolean()),
+  origin: z.optional(PasskeyOriginSchema),
 });
 
 export const OidcStartSchema = z.strictObject({

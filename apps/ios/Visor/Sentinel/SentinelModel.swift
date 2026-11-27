@@ -208,7 +208,7 @@ final class SentinelModel {
   // talk ends, and held when Sentinel rests or stops.
   private func talk(_ app: AppModel) async {
     let session = VoiceSession()
-    let useWhisper = !handsFree && WhisperStore.shared.engine == .whisper && WhisperStore.shared.activeModel != nil
+    let useWhisper = !handsFree && WhisperStore.shared.usesWhisper
 
     self.session = session
     whisperActive = useWhisper

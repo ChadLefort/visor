@@ -31,10 +31,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from targets import DEFAULT_TARGET, TARGETS, resolve_target
 
-TARGET = list(TARGETS[DEFAULT_TARGET].phrases)
-NEAR_MISS_TRAIN = list(TARGETS[DEFAULT_TARGET].near_miss_train)
-NEAR_MISS_TEST = list(TARGETS[DEFAULT_TARGET].near_miss_test)
-
 TRAIN_PIPER_VOICES = [
     "en_GB-vctk-medium",
     "en_US-l2arctic-medium",

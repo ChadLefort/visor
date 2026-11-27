@@ -10,9 +10,8 @@ import { type ChatOrigin, isChat, stageNameOf, type Ticket } from '@visor/shared
 
 import { clip } from '@/server/chats/text';
 
-import type { ApnsMessage } from './apns';
+import type { ApnsMessage, ApnsResult } from './apns';
 import type { ApnsDevice, ApnsStartToken } from './config';
-import type { PushResult } from './web-push';
 
 type RunStatus = 'running' | 'approval' | 'blocked' | 'question' | 'reply' | 'completed' | 'done';
 
@@ -246,7 +245,7 @@ export const startMessage = (content: ActivityContent, now: number) => {
   });
 };
 
-type Send = (device: ApnsDevice, message: ApnsMessage) => Promise<PushResult>;
+type Send = (device: ApnsDevice, message: ApnsMessage) => Promise<ApnsResult>;
 
 type SyncInput = {
   dashboard: Dashboard;

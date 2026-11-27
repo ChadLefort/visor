@@ -905,11 +905,16 @@ test('a merged pull request says when, who merged it and the merge commit', asyn
 const asyncMerge = (...answers: object[]) => {
   const calls: { args: string[]; input?: string }[] = [];
 
-  const panel = createGithubPanel(async (args, options) => {
-    calls.push({ args, input: options?.input });
+  const panel = createGithubPanel(
+    async (args, options) => {
+      calls.push({ args, input: options?.input });
 
-    return JSON.stringify(answers.shift() ?? {});
-  });
+      return JSON.stringify(answers.shift() ?? {});
+    },
+    undefined,
+    undefined,
+    async () => {},
+  );
 
   return { calls, panel };
 };

@@ -10,7 +10,7 @@ import { useSyntaxTheme } from '@visor/ui/themes/syntax';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Minus, Plus, Undo2 } from 'lucide-react';
 import { type FC, use, useState } from 'react';
-import { Toolbar } from 'react-aria-components';
+import { SharedElementTransition, Toolbar } from 'react-aria-components';
 
 import { ToolbarEnd } from '@/web/diff/toolbar-end';
 
@@ -77,13 +77,15 @@ const Choice = <Id extends string>({ label, value, choices, onChange }: ChoicePr
   const ids = Object.keys(choices).filter((id): id is Id => id in choices);
 
   return (
-    <div className="diff-layout-buttons" role="group" aria-label={label}>
-      {ids.map((id) => (
-        <SegmentToggle key={id} isSelected={value === id} onChange={() => onChange(id)}>
-          {choices[id]}
-        </SegmentToggle>
-      ))}
-    </div>
+    <SharedElementTransition>
+      <div className="diff-layout-buttons" role="group" aria-label={label}>
+        {ids.map((id) => (
+          <SegmentToggle key={id} isSelected={value === id} onChange={() => onChange(id)}>
+            {choices[id]}
+          </SegmentToggle>
+        ))}
+      </div>
+    </SharedElementTransition>
   );
 };
 

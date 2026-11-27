@@ -80,3 +80,30 @@ test('an answer too big or not JSON is refused, and an error says what Home Assi
   ).rejects.toThrow(/^Home Assistant answered 500: $/);
   await eventually(page.cancelled, { message: 'The error page kept streaming.' });
 });
+
+test('info caches successful reads, retries after failures, and bypasses cache when asked fresh', async () => {
+  let calls = 0;
+  let fail = true;
+
+  const client = clientOver(() => {
+    calls += 1;
+
+    if (fail) return new Response('Down', { status: 503 });
+
+    return Response.json({ location_name: `Home ${calls}`, version: '2026.9.4' });
+  });
+
+  await expect(client.info()).rejects.toThrow('503');
+  expect(calls).toBe(1);
+
+  fail = false;
+  expect(await client.info()).toEqual({ location_name: 'Home 2', version: '2026.9.4' });
+  expect(await client.info()).toEqual({ location_name: 'Home 2', version: '2026.9.4' });
+  expect(calls).toBe(2);
+
+  expect(await client.info({ fresh: true })).toEqual({
+    location_name: 'Home 3',
+    version: '2026.9.4',
+  });
+  expect(calls).toBe(3);
+});

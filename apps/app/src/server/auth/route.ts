@@ -10,6 +10,7 @@ import {
   RenameOwnerSchema,
   SetPasswordSchema,
   SignInSchema,
+  TWO_FACTOR_METHODS,
 } from '@visor/shared/auth';
 import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
 import { Hono } from 'hono';
@@ -29,20 +30,6 @@ import { createTwoFactorRoutes } from './two-factor-route';
 type Attempts = Map<string, { count: number; until: number }>;
 
 const logger = getLogger(['visor', 'auth', 'route']);
-
-const authResponse = (response: Response) => {
-  if (response.status >= 500) {
-    logger.error('Authentication answered {status}.', { status: response.status });
-
-    return json(500, { error: 'Authentication is temporarily unavailable. Try again shortly.' });
-  }
-
-  return json(
-    response.ok ? 200 : 401,
-    response.ok ? { ok: true } : { error: 'Invalid username or password.' },
-    copySetCookies(response),
-  );
-};
 
 const signInResponse = async (response: Response, auth: ProfileAuthentication) => {
   if (response.status >= 500) {
@@ -64,11 +51,7 @@ const signInResponse = async (response: Response, auth: ProfileAuthentication) =
   }
 
   if (payload?.twoFactorRedirect === true) {
-    return json(
-      200,
-      { twoFactorRedirect: true, twoFactorMethods: ['totp', 'backup-code'] as const },
-      headers,
-    );
+    return json(200, { twoFactorRedirect: true, twoFactorMethods: TWO_FACTOR_METHODS }, headers);
   }
 
   return json(200, { authenticated: true, requiresAuth: true, owner: auth.owner }, headers);
@@ -146,9 +129,15 @@ const takeAttempt = (attempts: Attempts, key: string) => {
   return true;
 };
 
-const manageProfile = async (
+const handleSetPassword = async (request: Request, auth: ProfileAuthentication) => {
+  if (!(await auth.session(request.headers, request.signal)))
+    return json(401, { error: 'Sign in to manage owner authentication.' });
+
+  return setPassword(request, await readBody(request), auth);
+};
+
+const handleChangePassword = async (
   request: Request,
-  path: string,
   auth: ProfileAuthentication,
   closeStreams: () => void,
   attempts: Attempts,
@@ -157,36 +146,35 @@ const manageProfile = async (
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to manage owner authentication.' });
 
-  const input = await readBody(request);
+  const change = ChangePasswordSchema.safeParse(await readBody(request));
 
-  if (path === '/api/auth/password') return setPassword(request, input, auth);
+  if (!change.success)
+    return json(400, {
+      error: `Provide your current password and a new password of ${PASSWORD_LENGTH}.`,
+    });
 
-  if (path === '/api/auth/password/change') {
-    const change = ChangePasswordSchema.safeParse(input);
+  const key = `password-change:${address}`;
 
-    if (!change.success)
-      return json(400, {
-        error: `Provide your current password and a new password of ${PASSWORD_LENGTH}.`,
-      });
+  if (!takeAttempt(attempts, key))
+    return json(429, { error: 'Too many attempts. Try again in a minute.' });
 
-    const key = `password-change:${address}`;
+  await auth.changePassword(request.headers, change.data.currentPassword, change.data.newPassword);
 
-    if (!takeAttempt(attempts, key))
-      return json(429, { error: 'Too many attempts. Try again in a minute.' });
+  attempts.delete(key);
+  closeStreams();
 
-    await auth.changePassword(
-      request.headers,
-      change.data.currentPassword,
-      change.data.newPassword,
-    );
+  return json(200, { ok: true });
+};
 
-    attempts.delete(key);
-    closeStreams();
+const handleRevokeLocalTrust = async (
+  request: Request,
+  auth: ProfileAuthentication,
+  closeStreams: () => void,
+) => {
+  if (!(await auth.session(request.headers, request.signal)))
+    return json(401, { error: 'Sign in to manage owner authentication.' });
 
-    return json(200, { ok: true });
-  }
-
-  if (!z.validate(NoInputSchema, input))
+  if (!z.validate(NoInputSchema, await readBody(request)))
     return json(400, { error: 'Local trust revocation takes no input.' });
 
   try {
@@ -259,7 +247,17 @@ const signOut = async (
     signedOut?.();
   }
 
-  return authResponse(response);
+  if (response.status >= 500) {
+    logger.error('Sign-out answered {status}.', { status: response.status });
+
+    return json(500, { error: 'Authentication is temporarily unavailable. Try again shortly.' });
+  }
+
+  return json(
+    response.ok ? 200 : 401,
+    response.ok ? { ok: true } : { error: 'Sign out failed.' },
+    copySetCookies(response),
+  );
 };
 
 const createProfileRoutes = (auth: ProfileAuthentication) => {
@@ -291,11 +289,13 @@ const readAuthMetadata = async (
   if (!(await authenticated(request)))
     return json(401, { error: 'Sign in to view owner authentication.' });
 
-  const [meta, passkeyOrigins, publicOrigin] = await Promise.all([
+  const [meta, trustedOrigins] = await Promise.all([
     auth.metadata(request.headers),
-    resolvePasskeyOrigins(auth.origin, publicOrigins),
-    resolvePrimaryOrigin(auth.origin, publicOrigins),
+    resolveTrustedOrigins(auth.origin, publicOrigins),
   ]);
+
+  const passkeyOrigins = trustedOrigins.filter(isPasskeyOriginSupported);
+  const publicOrigin = trustedOrigins[0] ?? auth.origin;
 
   return json(200, {
     ...meta,
@@ -308,10 +308,6 @@ const readAuthMetadata = async (
 const createAuthApp = (context: AuthRouteContext) => {
   const { auth, closeStreams, attempts } = context;
 
-  const manage = createMiddleware<PublicEnv>(async (c) => {
-    return manageProfile(c.req.raw, c.req.path, auth, closeStreams, attempts, c.env.address);
-  });
-
   const endpointNotFound = () => json(404, { error: 'Endpoint not found.' });
 
   return new Hono<PublicEnv>()
@@ -322,9 +318,13 @@ const createAuthApp = (context: AuthRouteContext) => {
       return c.json(await auth.methods(passkeyOrigins.length > 0));
     })
     .get('/api/auth/metadata', (c) => readAuthMetadata(context, c.req.raw))
-    .post('/api/auth/password', manage)
-    .post('/api/auth/password/change', manage)
-    .post('/api/auth/local-trust/revoke', manage)
+    .post('/api/auth/password', (c) => handleSetPassword(c.req.raw, auth))
+    .post('/api/auth/password/change', (c) =>
+      handleChangePassword(c.req.raw, auth, closeStreams, attempts, c.env.address),
+    )
+    .post('/api/auth/local-trust/revoke', (c) =>
+      handleRevokeLocalTrust(c.req.raw, auth, closeStreams),
+    )
     .route('/', createProfileRoutes(auth))
     .get('/api/session', async (c) => {
       const session = await auth.session(c.req.raw.headers, c.req.raw.signal);

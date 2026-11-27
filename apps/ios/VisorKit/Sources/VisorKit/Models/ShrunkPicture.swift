@@ -11,8 +11,11 @@ extension ImageAttachment {
   /// than `longestSide` on its longest edge, so a share extension's small memory holds even a large
   /// photo, then the quality steps down until its base64 fits the server's limit.
   public static func shrunk(_ source: CGImageSource) -> ImageAttachment? {
-    guard let image = thumbnail(source, side: longestSide) else { return nil }
+    thumbnail(source, side: longestSide).flatMap(encoded)
+  }
 
+  /// A drawn picture as a JPEG whose base64 fits the server's limit, the quality stepping down until it does.
+  static func encoded(_ image: CGImage) -> ImageAttachment? {
     let limit = AttachmentLimits.server.imageLength
 
     var quality = 0.85

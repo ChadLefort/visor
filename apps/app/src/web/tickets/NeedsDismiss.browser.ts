@@ -8,7 +8,7 @@ test('opens the menu from the keyboard in Vim mode and picks from it', async ({
   const backend = await openSidebar('?handoffs&calendar&vim', { width: 1280, height: 900 });
 
   const row = (text: string) =>
-    page.locator('.sidebar-priority [role="row"]').filter({ hasText: text });
+    page.getByRole('grid', { name: 'Needs you' }).getByRole('row').filter({ hasText: text });
 
   const count = page.locator('.sidebar-priority .ticket-heading .subtle-count');
   const before = Number(await count.textContent());

@@ -31,12 +31,17 @@ const JSON_BYTES = 32 * 1024 * 1024;
 const ERROR_BYTES = 64 * 1024;
 const ART_BYTES = 4 * 1024 * 1024;
 const MAP_BYTES = 8 * 1024 * 1024;
+const DEFAULT_TIMEOUT_MS = 20_000;
+const INFO_TTL_MS = 5 * 60_000;
 
 const NOT_CONNECTED = 'Home Assistant is not connected. Set it up under Bot, Connectors.';
 
-// Requests with the saved token, each answer read no further than its limit.
 const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: typeof fetch) => {
-  const call = async <T>(path: string, init: RequestInit = {}, timeout = 20_000): Promise<T> => {
+  const call = async <T>(
+    path: string,
+    init: RequestInit = {},
+    timeout = DEFAULT_TIMEOUT_MS,
+  ): Promise<T> => {
     const { url, token } = await config();
 
     if (!url || !token) throw new Error(NOT_CONNECTED);
@@ -67,15 +72,14 @@ const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: 
     })) as T;
   };
 
-  // A picture Home Assistant proxies, with its type, refused past `limit` bytes.
   const picture = async (path: string, entityId: string, limit: number, signal?: AbortSignal) => {
     const { url, token } = await config();
 
     if (!url || !token) throw new Error(NOT_CONNECTED);
 
     const both = signal
-      ? AbortSignal.any([signal, AbortSignal.timeout(20_000)])
-      : AbortSignal.timeout(20_000);
+      ? AbortSignal.any([signal, AbortSignal.timeout(DEFAULT_TIMEOUT_MS)])
+      : AbortSignal.timeout(DEFAULT_TIMEOUT_MS);
 
     const response = await fetchImpl(`${url}${path}`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -107,12 +111,45 @@ const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: 
   return { call, picture };
 };
 
-// Home Assistant's REST API as Visor's tools and the Connectors page use it.
 export const createHomeAssistantClient = (
   config: () => Promise<HomeAssistantConfig>,
   fetchImpl: typeof fetch = fetch,
 ) => {
   const { call, picture } = createTransport(config, fetchImpl);
+  let cachedInfo:
+    { url: string; token: string; expiresAt: number; promise: Promise<HomeInfo> } | undefined;
+
+  // The Connectors page waits on this, so a home that's down fails fast.
+  const info = async ({ fresh = false } = {}): Promise<HomeInfo> => {
+    const { url, token } = await config();
+
+    if (!url || !token) {
+      cachedInfo = undefined;
+
+      return call<HomeInfo>('/api/config', {}, 5000);
+    }
+
+    const now = Date.now();
+
+    if (
+      !fresh &&
+      cachedInfo &&
+      cachedInfo.url === url &&
+      cachedInfo.token === token &&
+      cachedInfo.expiresAt > now
+    )
+      return cachedInfo.promise;
+
+    const promise = call<HomeInfo>('/api/config', {}, 5000).catch((error: unknown) => {
+      if (cachedInfo?.promise === promise) cachedInfo = undefined;
+
+      throw error;
+    });
+
+    cachedInfo = { url, token, expiresAt: now + INFO_TTL_MS, promise };
+
+    return promise;
+  };
 
   return {
     configured: async () => {
@@ -120,8 +157,7 @@ export const createHomeAssistantClient = (
 
       return Boolean(url && token);
     },
-    // The Connectors page waits on this, so a home that's down fails fast.
-    info: () => call<HomeInfo>('/api/config', {}, 5000),
+    info,
     states: () => call<EntityState[]>('/api/states'),
     state: (entityId: string) => call<EntityState>(`/api/states/${encodeURIComponent(entityId)}`),
     services: () => call<ServiceDomain[]>('/api/services'),
@@ -132,7 +168,6 @@ export const createHomeAssistantClient = (
       call<unknown>(
         `/api/calendars/${encodeURIComponent(entityId)}?start=${encodeURIComponent(start.toISOString())}&end=${encodeURIComponent(end.toISOString())}`,
       ),
-    /** An image entity's picture, through Home Assistant's image proxy. */
     image: async (entityId: string, signal?: AbortSignal) =>
       (
         await picture(
@@ -142,7 +177,6 @@ export const createHomeAssistantClient = (
           signal,
         )
       ).bytes,
-    /** A media player's artwork, through Home Assistant's media player proxy. */
     mediaArt: (entityId: string, signal?: AbortSignal) =>
       picture(
         `/api/media_player_proxy/${encodeURIComponent(entityId)}`,

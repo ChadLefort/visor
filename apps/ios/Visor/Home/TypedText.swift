@@ -18,7 +18,6 @@ struct TypedText: View {
     let letters = Array(text)
     let count = min(shown, letters.count)
 
-    // Step down the monospace size until the full greeting fits on one line without truncating.
     ViewThatFits(in: .horizontal) {
       ForEach(Self.scaleSteps, id: \.self) { scale in
         line(letters: letters, count: count, fontSize: (size * scale).rounded(.down))

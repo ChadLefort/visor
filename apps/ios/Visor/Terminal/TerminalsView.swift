@@ -57,7 +57,7 @@ struct TerminalsView: View {
           sessionRow(session).rexSessionMenu(session).rexDropRow(.session(session), drag: drag)
 
           ForEach(Array(session.windows.enumerated()), id: \.element.id) { index, window in
-            if let block = window.shown {
+            if let block = app.rex.highlighted(in: window) {
               tabRow(window, number: index + 1, session: session, shown: block)
 
               if window.panes.count > 1 {
@@ -73,7 +73,7 @@ struct TerminalsView: View {
       TerminalCard("Rex") {
         ForEach(0..<3, id: \.self) { index in
           HStack(spacing: 12) {
-            RoundedRectangle(cornerRadius: 5).fill(Palette.border).frame(width: 44, height: 30)
+            RoundedRectangle(cornerRadius: 5).fill(Palette.border).frame(width: 24, height: 24)
 
             VStack(alignment: .leading, spacing: 2) {
               Text("Tab \(index + 1) · build").font(.body.weight(.medium))
@@ -116,7 +116,7 @@ struct TerminalsView: View {
       }
     }
 
-    if let block = app.rex.sessions?.focused(in: session.id) {
+    if let block = app.rex.focused(in: session.id) {
       TerminalRow(Route.rexTerminal(session: session.id, block: block)) { label }
     } else {
       label.frame(maxWidth: .infinity, alignment: .leading).terminalRowSurface()
@@ -129,19 +129,47 @@ struct TerminalsView: View {
   )
     -> some View
   {
-    let row = TerminalRow(Route.rexTerminal(session: session.id, block: shown)) {
-      tab(window, number: number)
-    }
-    .rexWindowMenu(window, in: session)
-    .rexDropRow(.tab(window, session: session.id), drag: drag)
-
-    if window.panes.count == 1 {
-      row.rexPaneDraggable(
+    if window.panes.count > 1 {
+      splitTabRow(window, number: number, session: session, shown: shown)
+        .rexWindowMenu(window, in: session)
+        .rexDropRow(.tab(window, session: session.id), drag: drag)
+    } else {
+      TerminalRow(Route.rexTerminal(session: session.id, block: shown)) {
+        tabSummary(window, number: number)
+      }
+      .rexWindowMenu(window, in: session)
+      .rexDropRow(.tab(window, session: session.id), drag: drag)
+      .rexPaneDraggable(
         RexPaneDrag(session: session.id, block: shown), title: window.name(number), window: window, session: session,
         drag: drag)
-    } else {
-      row
     }
+  }
+
+  /// Keeps `RexLayoutPreview` beside the `NavigationLink` on the right so tapping a pane opens that exact pane.
+  private func splitTabRow(
+    _ window: RexSessions.Window, number: Int, session: RexSessions.Session, shown: String
+  ) -> some View {
+    HStack(spacing: 12) {
+      NavigationLink(value: Route.rexTerminal(session: session.id, block: shown)) {
+        tabSummary(window, number: number)
+          .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+
+      RexLayoutPreview(window: window, current: shown) { pane in
+        app.path.append(.rexTerminal(session: session.id, block: pane.id))
+      }
+      .frame(width: 44)
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel("Panes")
+
+      Image(systemName: "chevron.right")
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(Palette.dim)
+        .accessibilityHidden(true)
+    }
+    .terminalRowSurface()
   }
 
   private func paneRow(
@@ -159,26 +187,26 @@ struct TerminalsView: View {
         Text(pane.name(number)).font(.subheadline).foregroundStyle(Palette.text)
         RexStatusMark(status: app.rex.status(of: pane))
       }
-      .padding(.leading, 56)
+      .padding(.leading, 36)
     }
     .rexPaneDraggable(
       RexPaneDrag(session: session.id, block: pane.id), title: pane.name(number), window: window, session: session,
       drag: drag
     )
+    .rexDropRow(.pane(pane, session: session.id), drag: drag)
     .rexPaneMenu(pane, in: session)
     .accessibilityLabel(
       ["Pane \(pane.name(number))", app.rex.status(of: pane).label].compactMap { $0 }.joined(separator: ", "))
   }
 
-  private func tab(_ window: RexSessions.Window, number: Int) -> some View {
-    HStack(spacing: 12) {
-      RexLayoutPreview(window: window).frame(width: 44)
+  private func tabSummary(_ window: RexSessions.Window, number: Int) -> some View {
+    let shown = window.panes.first { $0.id == window.shown }
+
+    return HStack(spacing: 12) {
+      RexProgramMark(program: shown?.program, size: 18).frame(width: 24)
 
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
-          let shown = window.panes.first { $0.id == window.shown }
-
-          RexProgramMark(program: shown?.program, size: 14)
           Text(window.name(number))
             .font(.body.weight(.medium))
             .foregroundStyle(Palette.text)
@@ -215,7 +243,7 @@ private struct TerminalCard<Content: View>: View {
       VStack(spacing: 0) {
         Group(subviews: content) { rows in
           ForEach(rows) { row in
-            if row.id != rows.first?.id { Divider().overlay(Palette.border).padding(.leading, 56) }
+            if row.id != rows.first?.id { Divider().overlay(Palette.border).padding(.leading, 52) }
 
             row
           }

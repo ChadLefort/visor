@@ -18,8 +18,9 @@ import { openApplication } from '@/server/runtime/application';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 
-import { createLocalFixture } from './local.fixture';
+import { createLocalFixture, mergeCookies } from './local.fixture';
 import { OIDC_PROVIDER_ID, OIDC_SECRET_KEY } from './oidc-store';
+import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import { totpCode } from './totp.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -218,30 +219,12 @@ const setupOidcApi = async () => {
   return { ...f, send };
 };
 
-const mergeCookies = (current: string, response: Response) => {
-  const jar = new Map<string, string>();
+const expectShortSessionLifetime = (row: { createdAt: Date; expiresAt: Date } | undefined) => {
+  const lifetimeMs = row!.expiresAt.getTime() - row!.createdAt.getTime();
+  const targetMs = SHORT_SESSION_LIFETIME_SECONDS * 1000;
 
-  for (const part of current.split(';')) {
-    const trimmed = part.trim();
-    const index = trimmed.indexOf('=');
-
-    if (index > 0) jar.set(trimmed.slice(0, index), trimmed.slice(index + 1));
-  }
-
-  for (const raw of response.headers.getSetCookie()) {
-    const [pair = '', ...attrs] = raw.split(';');
-    const index = pair.indexOf('=');
-
-    if (index <= 0) continue;
-
-    const name = pair.slice(0, index).trim();
-    const value = pair.slice(index + 1).trim();
-
-    if (attrs.some((attr) => /^max-age=0$/i.test(attr.trim())) || value === '') jar.delete(name);
-    else jar.set(name, value);
-  }
-
-  return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
+  expect(lifetimeMs).toBeGreaterThanOrEqual(targetMs - 2000);
+  expect(lifetimeMs).toBeLessThanOrEqual(targetMs + 2000);
 };
 
 it('links a single owner OIDC identity through createApiHandler, enforces strict sub binding, PKCE mobile redeem, and rememberMe across 2FA rotation', async () => {
@@ -253,7 +236,25 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
 
   await f.auth.setPassword(local.headers, password);
 
-  // Save OIDC config in durable_secret['auth.oidc']
+  const invalidRes = await f.send('/api/auth/oidc', {
+    method: 'PUT',
+    cookie: ownerCookie,
+    body: {
+      preset: 'authentik',
+      displayName: '',
+      issuerUrl: 'not-a-url',
+      clientId: '',
+    },
+  });
+
+  expect(invalidRes.status).toBe(400);
+
+  const invalidBody = (await invalidRes.json()) as { error: string };
+
+  expect(invalidBody.error).toContain('Display name');
+  expect(invalidBody.error).toContain('issuer URL');
+  expect(invalidBody.error).toContain('Client ID');
+
   const savedRes = await f.send('/api/auth/oidc', {
     method: 'PUT',
     cookie: ownerCookie,
@@ -290,11 +291,9 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     f.store.db.select().from(secrets).where(eq(secrets.name, OIDC_SECRET_KEY)).get()?.value,
   ).toContain(CLIENT_SECRET);
 
-  // Unlinked OIDC is hidden from public methods and cannot start sign-in
   expect((await (await f.send('/api/auth/methods', { method: 'GET' })).json()).oidc).toBeNull();
   expect((await f.send('/api/auth/oidc/start', { body: {} })).status).toBe(400);
 
-  // Link owner account
   const linkStart = await f.send('/api/auth/oidc/link/start', { cookie: ownerCookie, body: {} });
 
   expect(linkStart.status).toBe(200);
@@ -312,7 +311,6 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
   const linkCode = idp.issueCode(parsedLinkUrl);
   const linkState = parsedLinkUrl.searchParams.get('state')!;
 
-  // Cross-site IdP redirect arrives with sec-fetch-site: cross-site through real createApiHandler
   const linkCallback = await f.send(
     `/api/auth/oidc/callback?code=${encodeURIComponent(linkCode)}&state=${encodeURIComponent(linkState)}`,
     {
@@ -325,7 +323,6 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
   expect(linkCallback.status).toBe(302);
   expect(linkCallback.headers.get('location')).toBe(`${f.origin}/settings/account?oidc=linked`);
 
-  // Verify status & public methods after link
   const metaAfterLink = await f.auth.metadata(local.headers);
 
   expect(metaAfterLink.oidc).toMatchObject({
@@ -343,7 +340,6 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     ink: '#ffffff',
   });
 
-  // Sign in via OIDC with rememberMe: false and safe returnPath
   const startShort = await f.send('/api/auth/oidc/start', {
     body: { rememberMe: false, returnPath: '/todos' },
   });
@@ -386,11 +382,8 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     .where(eq(session.id, oidcSession!.sessionId))
     .get();
 
-  expect(storedShort!.expiresAt.getTime() - storedShort!.createdAt.getTime()).toBeLessThanOrEqual(
-    86_400_000 + 2000,
-  );
+  expectShortSessionLifetime(storedShort);
 
-  // Enabling then disabling 2FA from the short OIDC session preserves 24h lifetime & session-only cookie
   const setup2fa = await f.send('/api/auth/two-factor/setup', {
     cookie: shortJar,
     body: { password },
@@ -422,9 +415,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     .where(eq(session.id, rotatedEnableSession!.sessionId))
     .get();
 
-  expect(
-    rotatedEnableRow!.expiresAt.getTime() - rotatedEnableRow!.createdAt.getTime(),
-  ).toBeLessThanOrEqual(86_400_000 + 2000);
+  expectShortSessionLifetime(rotatedEnableRow);
 
   const disable2fa = await f.send('/api/auth/two-factor/disable', {
     cookie: shortJar,
@@ -450,11 +441,8 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     .where(eq(session.id, rotatedDisableSession!.sessionId))
     .get();
 
-  expect(
-    rotatedDisableRow!.expiresAt.getTime() - rotatedDisableRow!.createdAt.getTime(),
-  ).toBeLessThanOrEqual(86_400_000 + 2000);
+  expectShortSessionLifetime(rotatedDisableRow);
 
-  // Different IdP sub with attacker email OR with owner's email (IdP email and local DB email) must be rejected
   const ownerDbEmail = f.store.db
     .select({ email: user.email })
     .from(user)
@@ -493,7 +481,6 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     ).toBe('sub-owner-1');
   }
 
-  // Mobile OIDC requires PKCE S256 challenge on start and matching verifier on redeem
   const missingPkce = await f.send('/api/auth/oidc/mobile/start', {
     method: 'GET',
     headers: { 'sec-fetch-site': 'none' },
@@ -551,7 +538,6 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     return deepLink.searchParams.get('claim')!;
   };
 
-  // A wrong verifier is refused and spends the claim, so an interceptor can't keep guessing.
   const intercepted = await mobileClaim();
 
   expect(
@@ -595,13 +581,11 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
       ?.authSource,
   ).toBe('oidc');
 
-  // Claim cannot be replayed
   expect(
     (await f.send('/api/auth/mobile/redeem', { body: { claim, codeVerifier: pkce.verifier } }))
       .status,
   ).toBe(401);
 
-  // Changing clientId auto-deletes linked OIDC account, revokes oidc sessions, and forces enabled=false
   const changed = await f.send('/api/auth/oidc', {
     method: 'PUT',
     cookie: ownerCookie,
@@ -629,7 +613,6 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     await f.auth.session(new Headers({ cookie: mobileSessionCookie!.split(';')[0]! })),
   ).toBeNull();
 
-  // Delete OIDC config returns EMPTY_OIDC_STATUS
   const deleted = await f.send('/api/auth/oidc', { method: 'DELETE', cookie: ownerCookie });
 
   expect(deleted.status).toBe(200);
@@ -678,7 +661,6 @@ it('keeps the database free while the IdP token request is in flight', async () 
 
   await tokenEntered.promise;
 
-  // Other database work is admitted while the token exchange waits on the IdP.
   expect(await f.store.access.run(() => f.store.db.select().from(user).all().length)).toBe(1);
 
   releaseToken.resolve();

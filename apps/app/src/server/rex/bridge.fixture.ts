@@ -143,6 +143,7 @@ type Payload = {
 
 type ForegroundOverride = {
   cwd?: string;
+  home?: string;
   name?: string;
   argv0?: string;
   script?: string;
@@ -178,7 +179,11 @@ const respond = (
     case TERMINAL.process: {
       const override = payload.block_id ? processes[payload.block_id] : undefined;
 
-      if (override) return { foreground: override };
+      if (override) {
+        const { home, ...foreground } = override;
+
+        return { foreground, ...(home ? { home } : {}) };
+      }
 
       // The lone tab runs an agent CLI under node, which Rex names by its script.
       return payload.block_id === TAB

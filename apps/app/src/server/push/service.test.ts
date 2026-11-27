@@ -171,14 +171,9 @@ it('keeps notices off the phone while this instance’s desktop is in front, and
 });
 
 it("refuses subscriptions that don't point at a browser push service", async () => {
-  const { push } = setup();
-
-  await push.start();
-
   for (const endpoint of ['http://web.push.apple.com/x', 'https://evil.example.com/push']) {
     const subscription = await browserSubscription(endpoint);
 
-    // What the route does with the body.
     expect(() => parseSubscription({ subscription, origin: 'https://pi.example.com' })).toThrow(
       'push subscription',
     );
@@ -665,17 +660,27 @@ const staged = (status: Ticket['status'], stage: string): Ticket => ({
 
 const fakeApnsRelay = () => {
   const requests: ApnsRelayRequest[] = [];
-  let reply: () => { status: number; reason?: string } = () => ({ status: 200 });
+  const waiters: ((request: ApnsRelayRequest) => void)[] = [];
+  let reply: (request: ApnsRelayRequest) => { status: number; reason?: string } = () => ({
+    status: 200,
+  });
 
   return {
     requests,
-    answer: (next: () => { status: number; reason?: string }) => {
+    answer: (next: (request: ApnsRelayRequest) => { status: number; reason?: string }) => {
       reply = next;
     },
+    nextRequest: () =>
+      new Promise<ApnsRelayRequest>((resolve) => {
+        waiters.push(resolve);
+      }),
     fetch: (async (_input, init) => {
-      requests.push(JSON.parse(String(init?.body ?? '{}')) as ApnsRelayRequest);
+      const request = JSON.parse(String(init?.body ?? '{}')) as ApnsRelayRequest;
 
-      return Response.json(reply());
+      requests.push(request);
+      waiters.shift()?.(request);
+
+      return Response.json(reply(request));
     }) as typeof fetch,
   };
 };
@@ -795,11 +800,12 @@ it('persists the iPhone notifications opt-in toggle and sends nothing while off'
   expect(push.settings()).toMatchObject({ apns: false, apnsRelay: true });
 
   push.announce({ title: 'Quiet', body: 'Off by default', path: '/chat/c1', tag: 'c1' });
-  await new Promise((resolve) => setTimeout(resolve, 10));
   expect(apns.requests).toHaveLength(0);
 
   expect(await push.setApnsEnabled(true)).toMatchObject({ apns: true, apnsRelay: true });
   expect(await row.read()).toMatchObject({ apnsEnabled: true });
+
+  const delivered = apns.nextRequest();
 
   push.announce({
     title: 'Antigravity has a question · visor',
@@ -808,7 +814,7 @@ it('persists the iPhone notifications opt-in toggle and sends nothing while off'
     tag: 'rex:b1',
     category: 'VISOR_REX_QUESTION_2',
   });
-  await new Promise((resolve) => setTimeout(resolve, 10));
+  await delivered;
   expect(apns.requests).toHaveLength(1);
   expect(apns.requests[0]).toMatchObject({
     token: phoneToken,
@@ -1156,8 +1162,8 @@ it("keeps each phone's Live Activity for a conversation, and starts one only on 
   expect(starts.map((request) => request.token)).toEqual(['56'.repeat(40)]);
 });
 
-it('forgets a phone with its Live Activity and push-to-start tokens', async () => {
-  const { push, row } = await phones([staged('running', 'plan')], []);
+it('forgets a gone phone along with its Live Activity and push-to-start tokens', async () => {
+  const { push, apns, row, show } = await phones([staged('running', 'plan')], [chat('running')]);
   const other = 'cd'.repeat(32);
 
   await push.registerPhone({ token: phoneToken, environment: 'production' });
@@ -1166,7 +1172,11 @@ it('forgets a phone with its Live Activity and push-to-start tokens', async () =
   await push.registerActivity({ token: '34'.repeat(80), device: other });
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
 
-  await push.unregisterPhone({ token: phoneToken.toUpperCase() });
+  apns.answer((request) =>
+    request.token === phoneToken ? { status: 410, reason: 'Unregistered' } : { status: 200 },
+  );
+  show({ chats: [chat('waiting')] });
+  await push.fire();
 
   expect(await row.read()).toMatchObject({
     apnsDevices: [{ token: other }],

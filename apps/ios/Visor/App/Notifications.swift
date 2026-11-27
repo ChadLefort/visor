@@ -58,8 +58,6 @@ enum Notifications {
   static let rexOption3 = NotificationButtons.server.actions.rexOption3
   static let rexReply = NotificationButtons.server.actions.rexReply
 
-  /// The categories the server sends, each with its buttons. Approve, Stop and Rex actions unlock
-  /// the phone first; Reply takes text right on the notification.
   static var categories: Set<UNNotificationCategory> {
     let actions: [String: UNNotificationAction] = [
       "approve": UNNotificationAction(identifier: approve, title: "Approve", options: [.authenticationRequired]),
@@ -118,7 +116,7 @@ enum Notifications {
 
   /// Reads the actual aps-environment from the embedded provisioning profile so Release builds
   /// signed with a Development profile (such as local devicectl installs) still report sandbox.
-  static var environment: String {
+  static let environment: String = {
     if let profile = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
       let data = try? Data(contentsOf: profile),
       let text = String(data: data, encoding: .isoLatin1),
@@ -137,7 +135,7 @@ enum Notifications {
     #else
       return "production"
     #endif
-  }
+  }()
 
   static func handle(_ response: UNNotificationResponse, app: AppModel) async {
     let info = response.notification.request.content.userInfo
@@ -207,12 +205,12 @@ enum Notifications {
       return (try app.ownClient(), session, block)
     }
 
-    if let link = (info["url"] as? String).flatMap(URL.init(string:)), link.scheme == "https" {
-      let parts = link.pathComponents.filter { $0 != "/" }
-
-      if parts.count == 3, parts[0] == "rex", let instance = await app.relayedMember(for: link) {
-        return (try await app.linkedClient(instance), parts[1], parts[2])
-      }
+    if let link = (info["url"] as? String).flatMap(URL.init(string:)),
+      link.scheme == "https",
+      case .rex(let session, let block) = DeepLink.fromPath(link.path(percentEncoded: true)),
+      let instance = await app.relayedMember(for: link)
+    {
+      return (try await app.linkedClient(instance), session, block)
     }
 
     return nil

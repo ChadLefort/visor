@@ -3,9 +3,10 @@ import {
   PasskeyRenameSchema,
   PasskeyStartAuthenticateSchema,
   PasskeyStartRegisterSchema,
+  PasskeyVerifyAuthenticateSchema,
+  PasskeyVerifyRegisterSchema,
 } from '@visor/shared/auth';
 import { Hono } from 'hono';
-import * as z from 'zod/mini';
 
 import type { PublicEnv } from '@/lib/http/middleware.server';
 import { json, readBody } from '@/lib/http/response.server';
@@ -13,21 +14,6 @@ import { json, readBody } from '@/lib/http/response.server';
 import { copySetCookies } from './cookie-utils';
 import { PASSKEY_ORIGIN_UNSUPPORTED } from './passkey-engine';
 import type { ProfileAuthentication } from './service';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const RegisterVerifySchema = z.strictObject({
-  name: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(80))),
-  origin: z.optional(z.string().check(z.maxLength(256))),
-  response: z.unknown(),
-});
-
-const AuthenticateVerifySchema = z.strictObject({
-  origin: z.optional(z.string().check(z.maxLength(256))),
-  response: z.unknown(),
-  rememberMe: z.optional(z.boolean()),
-});
 
 type ResolvePasskeyOrigins = () => Promise<string[]>;
 
@@ -112,9 +98,9 @@ const handleRegisterVerify = async (
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to register a passkey.' });
 
-  const parsed = RegisterVerifySchema.safeParse(await readBody(request, 65_536));
+  const parsed = PasskeyVerifyRegisterSchema.safeParse(await readBody(request, 65_536));
 
-  if (!parsed.success || !isRecord(parsed.data.response))
+  if (!parsed.success)
     return json(400, { error: 'Provide a valid passkey registration response.' });
 
   const resolved = await resolvePasskeyOrigin(parsed.data.origin, origins);
@@ -163,10 +149,9 @@ const handleAuthenticateVerify = async (
   auth: ProfileAuthentication,
   origins: ResolvePasskeyOrigins,
 ) => {
-  const parsed = AuthenticateVerifySchema.safeParse(await readBody(request, 65_536));
+  const parsed = PasskeyVerifyAuthenticateSchema.safeParse(await readBody(request, 65_536));
 
-  if (!parsed.success || !isRecord(parsed.data.response))
-    return json(400, { error: 'Provide a valid passkey assertion.' });
+  if (!parsed.success) return json(400, { error: 'Provide a valid passkey assertion.' });
 
   const resolved = await resolvePasskeyOrigin(parsed.data.origin, origins);
 

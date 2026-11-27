@@ -2,34 +2,11 @@ import { afterEach, expect, test, vi } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { FakeEventSource } from '../testing/event-source.fixture';
 import { NO_SERVER } from './language';
 import { requestResult } from './session-client';
 import { holdLspClient, stopLspServer } from './sessions';
 import { explainNoServer } from './status';
-
-type Listener = (event: { data: string }) => void;
-
-class FakeEventSource {
-  static opened: FakeEventSource[] = [];
-  closed = false;
-  listeners = new Map<string, Listener>();
-
-  constructor() {
-    FakeEventSource.opened.push(this);
-  }
-
-  addEventListener(name: string, listener: Listener) {
-    this.listeners.set(name, listener);
-  }
-
-  emit(name: string, value: unknown = '') {
-    this.listeners.get(name)?.({ data: JSON.stringify(value) });
-  }
-
-  close() {
-    this.closed = true;
-  }
-}
 
 const realFetch = globalThis.fetch;
 const realEventSource = globalThis.EventSource;

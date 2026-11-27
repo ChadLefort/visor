@@ -35,6 +35,10 @@ struct Contract: Decodable, Sendable {
   let mobileCallbackUrlScheme: String
   let totpCodeLength: Int
   let backupCodeMinLength: Int
+  let trustDeviceDays: Int
+  let twoFactorMethods: [String]
+  let oidcPresetIds: [String]
+  let mobileOidcErrorCodes: MobileOidcErrorCodes
   let authEndpoints: AuthEndpoints
   let loopbackHosts: [String]
   let checkStates: [String: GithubCheckState.Words]
@@ -107,11 +111,35 @@ struct JiraStages: Decodable, Sendable {
   let categories: [String: String]
 }
 
+struct MobileOidcErrorCodes: Decodable, Sendable {
+  let oidcUnavailable: String
+  let providerUnavailable: String
+  let invalidRequest: String
+  let unauthorized: String
+  let accessDenied: String
+}
+
+/// Per-harness slash command capabilities (`TERMINAL_CHAT_COMMANDS`).
+struct TerminalChatCommands: Decodable, Sendable {
+  let modelPicker: String
+  let directModelSwitch: Bool
+  let resumePicker: String
+  let directResume: Bool
+}
+
+public struct TerminalChatLimits: Decodable, Sendable {
+  public let `default`: Int
+  public let step: Int
+  public let min: Int
+  public let streamMin: Int
+  public let max: Int
+
+  public static var server: TerminalChatLimits { Contract.shared.terminal.chatLimits }
+}
+
 /// The SSE event names for a terminal's chat view stream (`TERMINAL_CHAT_EVENTS`).
 struct TerminalChatEventNames: Decodable, Sendable {
   let snapshot: String
-  let delta: String
-  let status: String
 }
 
 /// What the server takes from a terminal, and the actions Rex runs for the phone.
@@ -127,6 +155,11 @@ struct TerminalContract: Decodable, Sendable {
   /// Each agent CLI's command and the provider mark it shows, like `agy` and `antigravity`.
   let agentMarks: [AgentMark]
   let chatHarnesses: [String]
+  let chatHarnessNames: [String]
+  let chatCommands: [String: TerminalChatCommands]
+  let chatDefaultCommands: TerminalChatCommands
+  let chatCompactCommand: String
+  let chatLimits: TerminalChatLimits
   let chatEvents: TerminalChatEventNames
 
   struct AgentMark: Decodable, Sendable {
@@ -136,6 +169,12 @@ struct TerminalContract: Decodable, Sendable {
   /// The palette color each terminal color takes in a theme without its own, like `panel` for
   /// `background`.
   let fromPalette: [String: String]
+
+  func chatCommands(for harness: String?) -> TerminalChatCommands {
+    guard let harness, let found = chatCommands[harness] else { return chatDefaultCommands }
+
+    return found
+  }
 
   /// A size kept within what the server takes for `cols` or `rows`.
   static func clamp(_ value: Int, _ key: String) -> Int {

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import { getLogger } from '@logtape/logtape';
 import type { LspProvider } from '@visor/shared/code/lsp-providers';
 
 import { killWithGrace } from '@/lib/process-termination.server';
@@ -8,6 +9,8 @@ import { safeEnvironment } from '@/server/processes/environment';
 import { createCrashGuard } from './crash-guard';
 import { createFrameReader, frame } from './frames';
 import { createMessageAdapter } from './messages';
+
+const logger = getLogger(['visor', 'lsp', 'sessions']);
 
 export type LanguageServer = {
   command: readonly string[];
@@ -106,7 +109,14 @@ const pipeSession = (session: Session) =>
         }),
         { signal: session.reading.signal },
       )
-      .catch(() => {}),
+      .catch((error: unknown) => {
+        if (session.reading.signal.aborted) return;
+
+        logger.warn('Language server output stream failed for {server}: {error}', {
+          server: session.server.name ?? session.server.command[0] ?? 'lsp',
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }),
     session.process.exited,
   ]);
 

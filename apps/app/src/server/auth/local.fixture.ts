@@ -8,6 +8,32 @@ import { openOwnedStore } from '@/server/database/owned-store';
 import { bootstrapLocalProfile } from './profiles/local-profile';
 import { openProfileAuthentication } from './service';
 
+export const mergeCookies = (current: string, response: Response) => {
+  const jar = new Map<string, string>();
+
+  for (const part of current.split(';')) {
+    const trimmed = part.trim();
+    const index = trimmed.indexOf('=');
+
+    if (index > 0) jar.set(trimmed.slice(0, index), trimmed.slice(index + 1));
+  }
+
+  for (const raw of response.headers.getSetCookie()) {
+    const [pair = '', ...attrs] = raw.split(';');
+    const index = pair.indexOf('=');
+
+    if (index <= 0) continue;
+
+    const name = pair.slice(0, index).trim();
+    const value = pair.slice(index + 1).trim();
+
+    if (attrs.some((attr) => /^max-age=0$/i.test(attr.trim())) || value === '') jar.delete(name);
+    else jar.set(name, value);
+  }
+
+  return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
+};
+
 export const createLocalFixture = async (options: { origin?: string } = {}) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-private-launch-'));
   const uid = process.getuid?.() ?? 0;

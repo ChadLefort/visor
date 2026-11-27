@@ -1,8 +1,9 @@
-import type { RexRespond, RexRespondResult } from '@visor/shared/rex';
+import { rexPaneKey, type RexRespond, type RexRespondResult } from '@visor/shared/rex';
 import {
   encodeQuestionAnswers,
   type TerminalChatKeyStep,
   type TerminalChatQuestion,
+  type TerminalChatQuestionItem,
 } from '@visor/shared/terminal-chat';
 
 import type { TerminalChatService } from '@/server/terminal-chat/service';
@@ -33,10 +34,14 @@ const writeSteps = async (
   }
 };
 
-const isSingleChoiceQuestion = (question: TerminalChatQuestion | undefined) => {
+export const singleChoiceQuestion = (
+  question: TerminalChatQuestion | undefined,
+): TerminalChatQuestionItem | undefined => {
   const first = question?.questions[0];
 
-  return Boolean(question && question.questions.length === 1 && first && !first.multiSelect);
+  return question && question.questions.length === 1 && first && !first.multiSelect
+    ? first
+    : undefined;
 };
 
 /**
@@ -67,17 +72,17 @@ export const respondToRexPane = async (
   }
 
   const peek = await terminalChat.peekPane({
-    paneKey: `rex:${session}:${block}`,
+    paneKey: rexPaneKey(session, block),
     program: info.program,
     cwd: info.cwd,
     pid: info.pid,
   });
 
   const question = peek?.question;
+  const single = singleChoiceQuestion(question);
 
   if (action.kind === 'option') {
-    if (!isSingleChoiceQuestion(question) || action.index >= question!.questions[0]!.options.length)
-      return { ok: false, stale: true };
+    if (!single || action.index >= single.options.length) return { ok: false, stale: true };
 
     const steps = encodeQuestionAnswers(question!, [{ selectedIndices: [action.index] }]);
 
@@ -86,7 +91,7 @@ export const respondToRexPane = async (
     return { ok: true };
   }
 
-  const steps: TerminalChatKeyStep[] = isSingleChoiceQuestion(question)
+  const steps: TerminalChatKeyStep[] = single
     ? encodeQuestionAnswers(question!, [{ selectedIndices: [], customText: action.text }])
     : [
         { kind: 'paste', text: action.text },

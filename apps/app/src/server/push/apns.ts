@@ -1,27 +1,28 @@
 import { getLogger } from '@logtape/logtape';
 import {
   APNS_RELAY_PUSH_PATH,
-  type ApnsEnvironment,
+  type ApnsPushType,
+  type ApnsRegister,
+  type ApnsRelayRequest,
   ApnsRelayResponseSchema,
 } from '@visor/shared/push';
 
-import type { PushResult } from './web-push';
+import { unreachableReason } from '@/server/link/peer-call';
 
-/** What one push says: an alert, or a Live Activity's update, end or start. */
+export type ApnsResult = 'sent' | 'gone' | 'failed';
+
 export type ApnsMessage = {
-  type: 'alert' | 'liveactivity';
-  payload: unknown;
+  type: ApnsPushType;
+  payload: ApnsRelayRequest['payload'];
   /** A newer push with the same id replaces this one on the phone. */
   collapseId?: string;
 };
-
-type Device = { token: string; environment: ApnsEnvironment };
 
 const logger = getLogger(['visor', 'push', 'apns']);
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-const resultOf = ({ status, reason }: { status: number; reason?: string }): PushResult => {
+const resultOf = ({ status, reason }: { status: number; reason?: string }): ApnsResult => {
   if (status === 200) return 'sent';
 
   // The app was removed, or the token belongs to another environment.
@@ -47,18 +48,20 @@ export const createApnsRelaySender = (relayUrl: string, send: typeof fetch = fet
   const endpoint = `${relayUrl.replace(/\/+$/, '')}${APNS_RELAY_PUSH_PATH}`;
 
   return {
-    send: async (device: Device, message: ApnsMessage): Promise<PushResult> => {
+    send: async (device: ApnsRegister, message: ApnsMessage): Promise<ApnsResult> => {
+      const body: ApnsRelayRequest = {
+        token: device.token,
+        environment: device.environment,
+        type: message.type,
+        payload: message.payload,
+        ...(message.collapseId ? { collapseId: message.collapseId } : {}),
+      };
+
       try {
         const response = await send(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            token: device.token,
-            environment: device.environment,
-            type: message.type,
-            payload: message.payload,
-            ...(message.collapseId ? { collapseId: message.collapseId } : {}),
-          }),
+          body: JSON.stringify(body),
           redirect: 'error',
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
@@ -77,8 +80,11 @@ export const createApnsRelaySender = (relayUrl: string, send: typeof fetch = fet
         logRefusal(message.type, parsed.data);
 
         return resultOf(parsed.data);
-      } catch {
-        logger.warning('A {type} push could not reach the APNs relay.', { type: message.type });
+      } catch (error) {
+        logger.warning('A {type} push could not reach the APNs relay: {reason}', {
+          type: message.type,
+          reason: unreachableReason(error),
+        });
 
         return 'failed';
       }

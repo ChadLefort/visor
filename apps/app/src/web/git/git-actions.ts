@@ -33,7 +33,10 @@ const runUndo = async (
   void refreshGit(client, target);
 };
 
-export const useGitActions = (target: GitTarget, onCommitted?: () => void) => {
+export const useGitActions = (
+  target: GitTarget,
+  { onDone }: { onDone?: (action: GitAction) => void } = {},
+) => {
   const client = useQueryClient();
   const calls = gitCalls(target);
   const [asking, setAsking] = useState<Asking>();
@@ -43,8 +46,7 @@ export const useGitActions = (target: GitTarget, onCommitted?: () => void) => {
     const { undo: entry } = result.outcome === 'done' ? result : {};
 
     if (result.outcome === 'done') {
-      if (request.action.kind === 'commit') onCommitted?.();
-
+      onDone?.(request.action);
       toast.success(
         result.message,
         entry

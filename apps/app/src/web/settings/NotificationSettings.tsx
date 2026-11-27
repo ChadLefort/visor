@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import type { PushSettingsView } from '@visor/shared/push';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -8,7 +9,7 @@ import { useNotificationPreference } from '@/web/notifications/useNotifications'
 
 import type { SettingsGroupProps } from './draft';
 import { SettingsDraftContext } from './draft-context';
-import { usePush, useSetApnsEnabled } from './push-hooks';
+import { PUSH_KEY, usePush, useSetApnsEnabled } from './push-hooks';
 import { ReminderSettings } from './ReminderSettings';
 import { InlineBone } from './SettingsBones';
 
@@ -34,6 +35,7 @@ const iphoneDescription = (data: PushSettingsView | undefined) => {
 };
 
 const SystemAlertsSwitch: FC = () => {
+  const client = useQueryClient();
   const { enabled, pending, error, toggle } = useNotificationPreference();
 
   return (
@@ -44,7 +46,9 @@ const SystemAlertsSwitch: FC = () => {
         data-setting-id="push.system"
         isSelected={enabled}
         onChange={() => {
-          void toggle();
+          void toggle().finally(() => {
+            void client.invalidateQueries({ queryKey: PUSH_KEY });
+          });
         }}
         isDisabled={pending}
         data-setting-field

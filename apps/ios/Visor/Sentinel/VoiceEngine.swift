@@ -2,6 +2,7 @@ import AVFAudio
 import CoreMedia
 import Foundation
 import Speech
+import WhisperCore
 
 /// The mic and Visor's voice in one voice-processing audio engine, so the echo canceller takes Visor's
 /// own voice out of what the mic hears and the owner can talk over it. Speech is either transcribed
@@ -73,7 +74,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       } else {
         guard
           let whisperFormat = AVAudioFormat(
-            commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)
+            commonFormat: .pcmFormatFloat32, sampleRate: WhisperRunner.sampleRate, channels: 1, interleaved: false)
         else { throw AudioUnavailable() }
 
         format = whisperFormat
@@ -281,7 +282,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   func beginCapture(preRollSeconds: Double? = nil) {
     lock.withLock {
       samples = []
-      preRollSamples = preRollSeconds.map { Int($0 * 16_000) }
+      preRollSamples = preRollSeconds.map { Int($0 * WhisperRunner.sampleRate) }
       capturing = true
     }
   }
@@ -303,7 +304,6 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     }
   }
 
-  /// Stops mic capture, finishes the SpeechAnalyzer input stream, and returns the final transcript.
   func finishSpeech() async -> String {
     stopInput()
 

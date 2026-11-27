@@ -34,4 +34,8 @@ test('adding a web link inside an outer React Aria Form does not submit the oute
   expect(onAdd).toHaveBeenCalledTimes(2);
   expect(onAdd).toHaveBeenLastCalledWith('https://visor.dev');
   expect(onOuterSubmit).not.toHaveBeenCalled();
+
+  await user.click(screen.getByRole('button', { name: 'Add web link' }));
+  await user.type(screen.getByRole('textbox', { name: 'Web link' }), 'javascript:alert(1)');
+  expect(screen.getByRole('button', { name: 'Add link' }).hasAttribute('disabled')).toBe(true);
 });

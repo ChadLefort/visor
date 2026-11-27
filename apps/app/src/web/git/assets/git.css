@@ -855,7 +855,7 @@ button.git-pill[data-drop-target] {
   }
 }
 
-.git-commit-tools .runtime-model {
+.git-commit-tools .settings-model-picker {
   display: inline-flex;
   align-items: center;
   min-width: 0;
@@ -866,7 +866,7 @@ button.git-pill[data-drop-target] {
   font: var(--text-xs) / 1.4 var(--mono);
 }
 
-.git-commit-tools .runtime-control {
+.git-commit-tools .settings-model-trigger {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -882,22 +882,22 @@ button.git-pill[data-drop-target] {
   white-space: nowrap;
 }
 
-.git-commit-tools .runtime-control > span {
+.git-commit-tools .settings-model-trigger > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.git-commit-tools .runtime-control > svg {
+.git-commit-tools .settings-model-trigger > svg {
   flex-shrink: 0;
 }
 
-.git-commit-tools .runtime-control[data-hovered] {
+.git-commit-tools .settings-model-trigger[data-hovered] {
   background: var(--surface-hover);
   color: var(--text);
 }
 
-.git-commit-tools .runtime-control[data-disabled] {
+.git-commit-tools .settings-model-trigger[data-disabled] {
   opacity: 0.6;
   cursor: default;
 }

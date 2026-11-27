@@ -16,10 +16,12 @@ import { repliedWhereAsked, type Ticket, type TicketStatus } from '@visor/shared
 import { machineTimeZone } from '@/server/chats/day-chats';
 import { clip } from '@/server/chats/text';
 
+export const chatNoticePath = (key: string) => `/chat/${encodeURIComponent(key)}`;
+
 const chatNotice = (chat: Ticket): PushNotice => ({
   title: clip(chat.summary, 120),
   body: clip(waitingWords(chat), 300),
-  path: `/chat/${encodeURIComponent(chat.key)}`,
+  path: chatNoticePath(chat.key),
   tag: chat.key,
 });
 

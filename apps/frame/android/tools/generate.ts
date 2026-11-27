@@ -64,6 +64,7 @@ import {
 } from '@visor/shared/frame-update';
 import {
   FRAME_BACKDROP_ART,
+  FRAME_BACKDROP_SIZE,
   FRAME_BACKDROPS,
   FRAME_NIGHT_BACKDROPS,
 } from '@visor/shared/frame-weather';
@@ -242,8 +243,9 @@ object FrameWeather {
   /** A backdrop: its sky and its shapes, kept right of the temperature. */
   class Art(val sky: Int, val shapes: List<Shape>)
 
-  const val WIDTH = 296f
-  const val HEIGHT = 200f
+  const val WIDTH = ${FRAME_BACKDROP_SIZE.width}f
+  const val HEIGHT = ${FRAME_BACKDROP_SIZE.height}f
+  const val ART_LEFT = ${FRAME_BACKDROP_SIZE.artLeft}f
 
   /** The colors weather icons are drawn in, by tone. */
 ${Object.entries(FRAME_WEATHER_COLORS)

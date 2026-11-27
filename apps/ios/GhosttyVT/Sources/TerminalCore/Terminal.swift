@@ -424,6 +424,15 @@ public final class Terminal {
     return (GHOSTTY_KEY_UNIDENTIFIED, String(character), scalar)
   }
 
+  /// A line break that doesn't submit: Shift+Enter when the program asked for the Kitty keyboard
+  /// protocol (such as agent TUIs), otherwise Alt+Enter (ESC CR), which zsh and legacy TUIs take as
+  /// a literal newline instead of printing `~`.
+  public func newline() -> [UInt8] {
+    let kitty = value(GHOSTTY_TERMINAL_DATA_KITTY_KEYBOARD_FLAGS, as: GhosttyKittyKeyFlags.self) ?? 0
+
+    return encode(.enter, modifiers: kitty != 0 ? .shift : .alt)
+  }
+
   /// What pasting text sends: bracketed when the program asked for it, and stripped of control bytes.
   public func paste(_ text: String) -> [UInt8] {
     let bracketed = mode(2004)

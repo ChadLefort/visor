@@ -6,8 +6,11 @@ import type { TerminalChatHarness, TerminalChatModel } from '@visor/shared/termi
 
 import { which } from '@/server/setup/search-path';
 
+import { parseOpenCodeModelState } from './adapters/opencode';
+
 const DEFAULT_CACHE_TTL_MS = 5 * 60_000;
-const AGY_MODELS_TIMEOUT_MS = 10_000;
+const FAILURE_CACHE_TTL_MS = 15_000;
+const CLI_MODELS_TIMEOUT_MS = 10_000;
 
 const CLAUDE_MODELS: readonly TerminalChatModel[] = [
   { id: 'opus', label: 'Claude Opus' },
@@ -34,47 +37,74 @@ const ANTIGRAVITY_FALLBACK_MODELS: readonly TerminalChatModel[] = [
   { id: 'claude-sonnet-5-5-high', label: 'Claude Sonnet 5.5 (High)' },
 ];
 
-const stripAnsi = (value: string) => Bun.stripANSI(value);
-
-/** Parses `agy models` table lines (`<id>   <Label>`) while discarding spinner frames. */
-export const parseAgyModelsOutput = (output: string): TerminalChatModel[] => {
+const parseCliModelLines = (
+  output: string,
+  parseLine: (cleaned: string) => TerminalChatModel | undefined,
+): TerminalChatModel[] => {
   const models: TerminalChatModel[] = [];
   const seen = new Set<string>();
 
   for (const rawLine of output.split('\n')) {
-    const cleaned = stripAnsi(rawLine.split('\r').at(-1) ?? '').trim();
+    const cleaned = Bun.stripANSI(rawLine.split('\r').at(-1) ?? '').trim();
 
-    if (!cleaned || cleaned.startsWith('Fetching ')) continue;
+    if (!cleaned) continue;
 
-    const match = /^([a-z0-9][a-z0-9._:/-]{1,80})\s{2,}(.+)$/.exec(cleaned);
+    const parsed = parseLine(cleaned);
 
-    if (!match) continue;
+    if (!parsed || seen.has(parsed.id)) continue;
 
-    const [, id, label] = match;
-
-    if (!id || !label || seen.has(id)) continue;
-
-    seen.add(id);
-    models.push({ id, label: label.trim() });
+    seen.add(parsed.id);
+    models.push(parsed);
   }
 
   return models;
 };
 
-const runAgyModelsCli = async (): Promise<string> => {
-  const bin = which('agy');
+/** Parses `agy models` table lines (`<id>   <Label>`) while discarding spinner frames. */
+export const parseAgyModelsOutput = (output: string): TerminalChatModel[] =>
+  parseCliModelLines(output, (cleaned) => {
+    if (cleaned.startsWith('Fetching ')) return undefined;
+
+    const match = /^([a-z0-9][a-z0-9._:/-]{1,80})\s{2,}(.+)$/.exec(cleaned);
+    const [, id, label] = match ?? [];
+
+    return id && label ? { id, label: label.trim() } : undefined;
+  });
+
+const runCliModels = async (command: string): Promise<string> => {
+  const bin = which(command);
 
   if (!bin) return '';
 
   const proc = Bun.spawn([bin, 'models'], {
     stdout: 'pipe',
     stderr: 'ignore',
-    timeout: AGY_MODELS_TIMEOUT_MS,
+    timeout: CLI_MODELS_TIMEOUT_MS,
   });
 
   const [output, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
 
   return code === 0 ? output : '';
+};
+
+/** Parses `opencode models` lines (`<provider>/<model>`) while discarding ANSI and status noise. */
+export const parseOpenCodeModelsOutput = (output: string): TerminalChatModel[] =>
+  parseCliModelLines(output, (cleaned) => {
+    if (/\s/.test(cleaned)) return undefined;
+
+    const slash = cleaned.indexOf('/');
+
+    return slash > 0 && slash < cleaned.length - 1
+      ? { id: cleaned, label: cleaned.slice(slash + 1) }
+      : undefined;
+  });
+
+const readOpenCodeStateModels = async (home: string): Promise<TerminalChatModel[]> => {
+  const raw = await readFile(join(home, '.local', 'state', 'opencode', 'model.json'), 'utf8').catch(
+    () => '',
+  );
+
+  return raw ? parseOpenCodeModelState(raw) : [];
 };
 
 export const parseCodexModelsCache = (raw: string): TerminalChatModel[] => {
@@ -103,29 +133,55 @@ export const parseCodexModelsCache = (raw: string): TerminalChatModel[] => {
   }
 };
 
-const readCodexModels = async (home: string): Promise<TerminalChatModel[]> => {
+const readCodexModels = async (
+  home: string,
+): Promise<{ models: TerminalChatModel[]; discovered: boolean }> => {
   const raw = await readFile(join(home, '.codex', 'models_cache.json'), 'utf8').catch(() => '');
   const parsed = raw ? parseCodexModelsCache(raw) : [];
 
-  return parsed.length > 0 ? parsed : [...CODEX_FALLBACK_MODELS];
+  return parsed.length > 0
+    ? { models: parsed, discovered: true }
+    : { models: [...CODEX_FALLBACK_MODELS], discovered: false };
 };
 
-/** Ensures the currently active model always appears in the switcher list. */
+export const canonicalModelId = (
+  models: readonly TerminalChatModel[],
+  activeModel: string | undefined,
+): string | undefined => {
+  const trimmed = activeModel?.trim();
+
+  if (!trimmed) return undefined;
+
+  const matched = models.find((entry) => entry.id === trimmed || entry.label === trimmed);
+
+  return matched ? matched.id : trimmed;
+};
+
+const resolveActiveModels = (
+  base: readonly TerminalChatModel[],
+  activeModel: string | undefined,
+): { models: TerminalChatModel[]; model: string | undefined } => {
+  const model = canonicalModelId(base, activeModel);
+
+  const models =
+    !model || base.some((entry) => entry.id === model)
+      ? [...base]
+      : [{ id: model, label: model }, ...base];
+
+  return { models, model };
+};
+
 export const mergeActiveModel = (
   models: readonly TerminalChatModel[],
   activeModel: string | undefined,
-): TerminalChatModel[] => {
-  const trimmed = activeModel?.trim();
-
-  if (!trimmed || models.some((entry) => entry.id === trimmed)) return [...models];
-
-  return [{ id: trimmed, label: trimmed }, ...models];
-};
+): TerminalChatModel[] => resolveActiveModels(models, activeModel).models;
 
 export type TerminalModelCatalogOptions = {
   runAgyModels?: () => Promise<string>;
+  runOpenCodeModels?: () => Promise<string>;
   piModels?: () => Promise<TerminalChatModel[]>;
   ttlMs?: number;
+  failureTtlMs?: number;
 };
 
 type CacheEntry = {
@@ -133,45 +189,70 @@ type CacheEntry = {
   expiresAt: number;
 };
 
+type FetchResult = {
+  models: TerminalChatModel[];
+  discovered: boolean;
+};
+
+const fallbackFor = (harness: TerminalChatHarness): TerminalChatModel[] => {
+  switch (harness) {
+    case 'claude':
+      return [...CLAUDE_MODELS];
+    case 'codex':
+      return [...CODEX_FALLBACK_MODELS];
+    case 'antigravity':
+      return [...ANTIGRAVITY_FALLBACK_MODELS];
+    case 'pi':
+    case 'opencode':
+      return [];
+  }
+};
+
+const fetchHarnessModels = async (
+  harness: TerminalChatHarness,
+  home: string,
+  sources: Required<Pick<TerminalModelCatalogOptions, 'runAgyModels' | 'runOpenCodeModels'>> &
+    Pick<TerminalModelCatalogOptions, 'piModels'>,
+): Promise<FetchResult> => {
+  switch (harness) {
+    case 'claude':
+      return { models: [...CLAUDE_MODELS], discovered: true };
+    case 'codex':
+      return readCodexModels(home);
+    case 'antigravity': {
+      const parsed = parseAgyModelsOutput(await sources.runAgyModels().catch(() => ''));
+
+      return parsed.length > 0
+        ? { models: parsed, discovered: true }
+        : { models: [...ANTIGRAVITY_FALLBACK_MODELS], discovered: false };
+    }
+    case 'pi': {
+      const models = (await sources.piModels?.().catch(() => [])) ?? [];
+
+      return { models, discovered: models.length > 0 };
+    }
+    case 'opencode': {
+      const cliModels = parseOpenCodeModelsOutput(
+        await sources.runOpenCodeModels().catch(() => ''),
+      );
+
+      if (cliModels.length > 0) return { models: cliModels, discovered: true };
+
+      return { models: await readOpenCodeStateModels(home), discovered: false };
+    }
+  }
+};
+
 export const createTerminalModelCatalog = ({
-  runAgyModels = runAgyModelsCli,
+  runAgyModels = () => runCliModels('agy'),
+  runOpenCodeModels = () => runCliModels('opencode'),
   piModels,
   ttlMs = DEFAULT_CACHE_TTL_MS,
+  failureTtlMs = FAILURE_CACHE_TTL_MS,
 }: TerminalModelCatalogOptions = {}) => {
   const cache = new Map<TerminalChatHarness, CacheEntry>();
-  const inflight = new Map<TerminalChatHarness, Promise<TerminalChatModel[]>>();
-
-  const fallbackFor = (harness: TerminalChatHarness): TerminalChatModel[] => {
-    switch (harness) {
-      case 'claude':
-        return [...CLAUDE_MODELS];
-      case 'codex':
-        return [...CODEX_FALLBACK_MODELS];
-      case 'antigravity':
-        return [...ANTIGRAVITY_FALLBACK_MODELS];
-      case 'pi':
-        return [];
-    }
-  };
-
-  const fetchFor = async (
-    harness: TerminalChatHarness,
-    home: string,
-  ): Promise<TerminalChatModel[]> => {
-    switch (harness) {
-      case 'claude':
-        return [...CLAUDE_MODELS];
-      case 'codex':
-        return readCodexModels(home);
-      case 'antigravity': {
-        const parsed = parseAgyModelsOutput(await runAgyModels().catch(() => ''));
-
-        return parsed.length > 0 ? parsed : [...ANTIGRAVITY_FALLBACK_MODELS];
-      }
-      case 'pi':
-        return (await piModels?.().catch(() => [])) ?? [];
-    }
-  };
+  const inflight = new Map<TerminalChatHarness, Promise<FetchResult>>();
+  const sources = { runAgyModels, runOpenCodeModels, piModels };
 
   /** Returns cached models immediately and refreshes asynchronously in the background when stale. */
   const peek = (
@@ -179,18 +260,20 @@ export const createTerminalModelCatalog = ({
     home: string,
     activeModel: string | undefined,
     onLoaded?: () => void,
-  ): TerminalChatModel[] => {
+  ): { models: TerminalChatModel[]; model: string | undefined } => {
     const now = Date.now();
     const cached = cache.get(harness);
 
-    if (cached && cached.expiresAt > now) return mergeActiveModel(cached.models, activeModel);
+    if (cached && cached.expiresAt > now) return resolveActiveModels(cached.models, activeModel);
 
     if (!inflight.has(harness)) {
-      const task = fetchFor(harness, home)
-        .then((models) => {
-          cache.set(harness, { models, expiresAt: Date.now() + ttlMs });
+      const task = fetchHarnessModels(harness, home, sources)
+        .then((result) => {
+          const entryTtl = result.discovered ? ttlMs : Math.min(ttlMs, failureTtlMs);
 
-          return models;
+          cache.set(harness, { models: result.models, expiresAt: Date.now() + entryTtl });
+
+          return result;
         })
         .finally(() => {
           inflight.delete(harness);
@@ -200,7 +283,7 @@ export const createTerminalModelCatalog = ({
       inflight.set(harness, task);
     }
 
-    return mergeActiveModel(cached?.models ?? fallbackFor(harness), activeModel);
+    return resolveActiveModels(cached?.models ?? fallbackFor(harness), activeModel);
   };
 
   return { peek };

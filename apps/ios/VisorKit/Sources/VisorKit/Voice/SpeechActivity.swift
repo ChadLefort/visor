@@ -14,18 +14,18 @@ public struct SpeechActivity: Sendable {
   public let pause: TimeInterval
   public let patience: TimeInterval
   public let maxDuration: TimeInterval
-  public let minThreshold: Float
-  public let floorMultiplier: Float
-  public let minSpeech: TimeInterval
 
   public private(set) var spoke = false
-  public private(set) var noiseFloor: Float = 0
+  private var noiseFloor: Float = 0
   private var floorSamples = 0
   private var speechStarted: TimeInterval?
   private var lastSpeech: TimeInterval = 0
   private var steadyLevel: Float?
   private var steadySince: TimeInterval?
 
+  private static let minThreshold: Float = 0.08
+  private static let floorMultiplier: Float = 2.6
+  private static let minSpeech: TimeInterval = 0.12
   private static let maxAmbientLevel: Float = 0.22
   private static let steadyTolerance: Float = 0.025
   private static let steadyHold: TimeInterval = 0.5
@@ -33,21 +33,15 @@ public struct SpeechActivity: Sendable {
   public init(
     pause: TimeInterval = 1.3,
     patience: TimeInterval = 8,
-    maxDuration: TimeInterval = 25,
-    minThreshold: Float = 0.08,
-    floorMultiplier: Float = 2.6,
-    minSpeech: TimeInterval = 0.12
+    maxDuration: TimeInterval = 25
   ) {
     self.pause = pause
     self.patience = patience
     self.maxDuration = maxDuration
-    self.minThreshold = minThreshold
-    self.floorMultiplier = floorMultiplier
-    self.minSpeech = minSpeech
   }
 
-  public var threshold: Float {
-    max(minThreshold, noiseFloor * floorMultiplier)
+  private var threshold: Float {
+    max(Self.minThreshold, noiseFloor * Self.floorMultiplier)
   }
 
   /// Feeds a normalized mic RMS level (`0...1`) at `elapsed` seconds since capture started.
@@ -69,7 +63,7 @@ public struct SpeechActivity: Sendable {
     if level >= activeThreshold {
       if speechStarted == nil { speechStarted = elapsed }
 
-      if let started = speechStarted, elapsed - started >= minSpeech {
+      if let started = speechStarted, elapsed - started >= Self.minSpeech {
         spoke = true
         lastSpeech = elapsed
       }

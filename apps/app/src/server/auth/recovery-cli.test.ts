@@ -20,7 +20,7 @@ import {
 import { runBackendCli } from '@/server/local-backend/cli';
 
 import { hashKey } from './key-hash';
-import { OIDC_PROVIDER_ID, writeStoredOidc } from './oidc-store';
+import { OIDC_PROVIDER_ID, readStoredOidc, writeStoredOidc } from './oidc-store';
 import { bootstrapLocalProfile } from './profiles/local-profile';
 import { runAuthRecoveryCli } from './recovery-cli';
 import { openProfileAuthentication } from './service';
@@ -52,14 +52,12 @@ const createSeededProfile = async () => {
   const origin = 'http://127.0.0.1:4310';
   const auth = await openProfileAuthentication(store, origin, { device });
 
-  // Create a trusted-local session and set password
   const claim = await auth.issuePrivateClaim();
   const localRes = await auth.redeemPrivateClaim(claim.claim);
   const localCookie = localRes.headers.getSetCookie()[0]!.split(';')[0]!;
 
   await auth.setPassword(new Headers({ cookie: localCookie }), 'initial-recovery-password');
 
-  // Seed a password session, a passkey + passkey session, an OIDC link + session, and locked 2FA
   const pwRes = await auth.signIn(new Headers({ origin }), {
     username: owner.username,
     password: 'initial-recovery-password',
@@ -231,7 +229,6 @@ it('supports unlock, clear-passkeys, disable-oidc [--unlink], reset-2fa, and res
   const logs: string[] = [];
   const deps = { log: (message: string) => logs.push(message) };
 
-  // unlock clears failedVerificationCount & lockedUntil while keeping 2FA enabled
   await runAuthRecoveryCli(['unlock', '--root', f.root], deps);
 
   let store = await openOwnedStore({ database: f.database });
@@ -241,7 +238,6 @@ it('supports unlock, clear-passkeys, disable-oidc [--unlink], reset-2fa, and res
   expect(unlocked?.lockedUntil).toBeNull();
   await store.close();
 
-  // clear-passkeys removes passkeys and passkey sessions only
   await runAuthRecoveryCli(['clear-passkeys', '--root', f.root], deps);
   store = await openOwnedStore({ database: f.database });
   expect(store.db.select().from(passkey).all()).toHaveLength(0);
@@ -253,9 +249,9 @@ it('supports unlock, clear-passkeys, disable-oidc [--unlink], reset-2fa, and res
   ).toBeDefined();
   await store.close();
 
-  // disable-oidc keeps link; disable-oidc --unlink removes account row too
   await runAuthRecoveryCli(['disable-oidc', '--root', f.root], deps);
   store = await openOwnedStore({ database: f.database });
+  expect(readStoredOidc(store)?.enabled).toBe(false);
   expect(
     store.db.select().from(session).where(eq(session.id, f.oidcSessionId)).get(),
   ).toBeUndefined();
@@ -271,7 +267,6 @@ it('supports unlock, clear-passkeys, disable-oidc [--unlink], reset-2fa, and res
   ).toHaveLength(0);
   await store.close();
 
-  // reset-2fa clears 2FA, verification rows, and non-local sessions while keeping trusted-local
   await runAuthRecoveryCli(['reset-2fa', '--root', f.root], deps);
   store = await openOwnedStore({ database: f.database });
   expect(store.db.select().from(twoFactor).all()).toHaveLength(0);
@@ -287,7 +282,6 @@ it('supports unlock, clear-passkeys, disable-oidc [--unlink], reset-2fa, and res
   expect(remainingSources).toEqual(['trusted-local']);
   await store.close();
 
-  // reset-password validates password length before touching the store
   await expect(
     runAuthRecoveryCli(['reset-password', '--root', f.root], {
       ...deps,
@@ -295,7 +289,6 @@ it('supports unlock, clear-passkeys, disable-oidc [--unlink], reset-2fa, and res
     }),
   ).rejects.toThrow('Password must be 12 to 128 characters.');
 
-  // reset-password updates password via prompt
   await runAuthRecoveryCli(['reset-password', '--root', f.root], {
     ...deps,
     promptPassword: async () => 'brand-new-recovery-password',
@@ -340,6 +333,7 @@ it('requires confirmation or --yes for recover and clears 2FA, passkeys, and OID
   expect(store.db.select().from(user).get()?.twoFactorEnabled).toBe(false);
   expect(store.db.select().from(passkey).all()).toHaveLength(0);
   expect(store.db.select().from(verification).all()).toHaveLength(0);
+  expect(readStoredOidc(store)?.enabled).toBe(false);
 
   const remainingSources = store.db
     .select({ source: sessionContext.source })

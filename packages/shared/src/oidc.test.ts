@@ -2,26 +2,21 @@ import { expect, test } from 'bun:test';
 
 import {
   MICROSOFT_TENANT_ISSUER_ERROR,
-  OIDC_PRESETS,
+  OIDC_PRESET_IDS,
   OidcConfigInputSchema,
   oidcDiscoveryUrl,
   oidcPreset,
+  type OidcPresetId,
 } from './oidc';
 
-test('resolves OIDC presets including Authentik, Microsoft tenant requirement, and custom fallback', () => {
-  expect(oidcPreset('authentik')).toMatchObject({
-    id: 'authentik',
-    name: 'Authentik',
-    color: '#fd4b2d',
-    protocol: 'oidc',
-  });
+test('resolves known presets and falls back to custom for unknown ids', () => {
+  for (const id of OIDC_PRESET_IDS) {
+    expect(oidcPreset(id).id).toBe(id);
+  }
+
   expect(oidcPreset('github').protocol).toBe('oauth2-github');
-  expect(oidcPreset('microsoft')).toMatchObject({
-    id: 'microsoft',
-    defaultIssuerUrl: '',
-    issuerPlaceholder: 'https://login.microsoftonline.com/<tenant-id>/v2.0',
-  });
-  expect(OIDC_PRESETS.length).toBeGreaterThanOrEqual(10);
+  expect(oidcPreset('microsoft').defaultIssuerUrl).toBe('');
+  expect(oidcPreset('unknown-provider' as OidcPresetId).id).toBe('custom');
 });
 
 test('derives well-known discovery URLs without duplicating the suffix', () => {

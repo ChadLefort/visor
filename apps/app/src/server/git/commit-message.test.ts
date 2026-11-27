@@ -136,7 +136,20 @@ it('aborts when the signal is cancelled', async () => {
 
   controller.abort();
 
+  let called = false;
+
   await expect(
-    generateCommitMessage(gitIn(path), async () => 'Never called', {}, controller.signal),
-  ).rejects.toThrow();
+    generateCommitMessage(
+      gitIn(path),
+      async () => {
+        called = true;
+
+        return 'Never called';
+      },
+      {},
+      controller.signal,
+    ),
+  ).rejects.toMatchObject({ name: 'AbortError' });
+
+  expect(called).toBe(false);
 });

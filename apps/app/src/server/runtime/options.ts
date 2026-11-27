@@ -120,6 +120,6 @@ export type ApplicationOptions = {
   devServers?: (signal: AbortSignal) => Promise<DevServer[]>;
   trash?: (paths: readonly string[]) => Promise<void>;
   siteHost?: () => SiteHost | undefined;
-  /** Stateless APNs relay URL used when no local .p8 key is saved; empty disables the relay. */
+  /** Stateless APNs relay URL for iPhone push notifications; empty disables the relay. */
   apnsRelayUrl?: string;
 };

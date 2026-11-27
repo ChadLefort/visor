@@ -10,16 +10,11 @@ enum Surfaces {
   }
 
   static func refresh(on client: VisorClient) async {
-    async let needs = try? client.needs()
-    async let dashboard = try? client.dashboard()
-    let (latestNeeds, latestDashboard) = await (needs, dashboard)
+    let (updated, dashboard) = await WidgetSnapshot.fetch(using: client, previous: AppGroup.snapshot)
 
-    if latestNeeds != nil || latestDashboard != nil {
-      AppGroup.save(
-        WidgetSnapshot.from(needs: latestNeeds, dashboard: latestDashboard, previous: AppGroup.snapshot))
-    }
+    if let updated { AppGroup.save(updated) }
 
-    if let latestDashboard { await LiveActivities.sync(latestDashboard, client: client) }
+    if let dashboard { await LiveActivities.sync(dashboard, client: client) }
   }
 }
 

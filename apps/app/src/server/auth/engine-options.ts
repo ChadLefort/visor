@@ -8,7 +8,6 @@ import { SESSION_LIFETIME_SECONDS } from './policy';
 
 export const AUTH_COOKIE_PREFIX = 'visor';
 
-/** Shared Better Auth base configuration used by the primary, passkey, and OIDC engines. */
 export const baseAuthOptions = (
   input: { store: OwnedStore; origin: string; secret: string },
   overrides: {

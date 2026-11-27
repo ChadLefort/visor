@@ -43,15 +43,19 @@ export const AgentChoiceSchema = z.object({
 
 export type AgentChoice = z.infer<typeof AgentChoiceSchema>;
 
+export const ContextSnapshotSchema = z.object({
+  tokens: z.nullable(AmountSchema),
+  window: WindowSchema,
+  estimated: z.boolean(),
+  reason: z.optional(z.string()),
+});
+
+export type ContextSnapshot = z.infer<typeof ContextSnapshotSchema>;
+
 export const AgentStatusSchema = z
   .object({
     ...AgentChoiceSchema.shape,
-    context: z.object({
-      tokens: z.nullable(AmountSchema),
-      window: WindowSchema,
-      estimated: z.boolean(),
-      reason: z.optional(z.string()),
-    }),
+    context: ContextSnapshotSchema,
     quota: z.object({ reason: z.string() }),
     // An instance on another usage protocol reads as having none, rather than losing the snapshot.
     providerUsage: z.optional(z.catch(z.optional(ProviderUsageSnapshotSchema), undefined)),

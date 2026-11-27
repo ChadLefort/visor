@@ -6,6 +6,7 @@ import {
   MAX_IMAGE_LENGTH,
   MAX_IMAGES,
 } from '@visor/shared/images/attachments';
+import { imageType } from '@visor/shared/images/local-images';
 import type { Message } from '@visor/shared/types';
 
 import { assertSafeTranscriptFile } from './safe-fs';
@@ -20,31 +21,14 @@ const VALID_MIME_TYPES = new Set<string>(IMAGE_TYPES);
 const MAX_RAW_IMAGE_BYTES = Math.floor((MAX_IMAGE_LENGTH * 3) / 4);
 const MAX_CACHE_ENTRIES = 64;
 
-const EXT_TO_MIME: Record<string, ImageAttachment['mimeType']> = {
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp',
-  '.gif': 'image/gif',
-};
+const asImageMimeType = (value: string | undefined): ImageAttachment['mimeType'] | undefined =>
+  value && VALID_MIME_TYPES.has(value) ? (value as ImageAttachment['mimeType']) : undefined;
 
 const resolveImageMimeType = (
   uri: string,
   declared?: string,
-): ImageAttachment['mimeType'] | undefined => {
-  const normalized = declared?.trim().toLowerCase();
-
-  if (normalized && VALID_MIME_TYPES.has(normalized))
-    return normalized as ImageAttachment['mimeType'];
-
-  const lower = uri.toLowerCase();
-
-  for (const [ext, mime] of Object.entries(EXT_TO_MIME)) {
-    if (lower.endsWith(ext)) return mime;
-  }
-
-  return undefined;
-};
+): ImageAttachment['mimeType'] | undefined =>
+  asImageMimeType(declared?.trim().toLowerCase()) ?? asImageMimeType(imageType(uri));
 
 export const createLocalImageLoader = () => {
   const cache = new Map<string, ImageAttachment>();
@@ -87,7 +71,6 @@ export const createLocalImageLoader = () => {
     return attachment;
   };
 
-  /** Resolves local image references confined to `root` onto matching messages. */
   const attach = async (
     root: string,
     messages: readonly Message[],

@@ -10,7 +10,8 @@ import {
   type GitTarget,
   MAX_COMMIT_MESSAGE_LENGTH,
 } from '@visor/shared/git';
-import { type ModelOption, modelReference, parseModelReference } from '@visor/shared/types';
+import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
+import { type ModelOption, modelReference } from '@visor/shared/types';
 import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -26,7 +27,7 @@ import { settingsOptions } from '@/web/settings/data';
 import { showSetting, usePendingSettings, useSettingChanges } from '@/web/settings/setting-changes';
 import { useTextEditor } from '@/web/shared/useTextEditor';
 
-import { gitCalls } from './git-api';
+import { gitCalls, gitTargetKey } from './git-api';
 
 const commitKeys = (keys: readonly KeyBinding[]): readonly KeyBinding[] => [
   { key: 'Enter', run: insertNewline },
@@ -94,7 +95,7 @@ const useCommitModel = () => {
   const catalog = useAvailableModelCatalog();
 
   const raw = showSetting(settings.data?.settings.gitCommitModel, 'gitCommitModel', pending);
-  const chosen = typeof raw === 'string' ? parseModelReference(raw) : undefined;
+  const chosen = typeof raw === 'string' ? parseModelReferenceParts(raw) : undefined;
   const models = catalog.data?.models ?? [];
   const hidden = catalog.data?.hidden;
 
@@ -141,7 +142,7 @@ const useGenerateCommitMessage = (
 ) => {
   const [generating, setGenerating] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
-  const targetKey = 'key' in target ? `key:${target.key}` : `folder:${target.folder}`;
+  const targetKey = gitTargetKey(target);
 
   useEffect(
     () => () => {
@@ -230,8 +231,8 @@ const CommitToolbar: FC<CommitToolbarProps> = ({
         )}
       </IconButton>
       <ModelPicker
-        context="conversation"
-        offer={false}
+        context="defaults"
+        purpose="For commit messages"
         label="Commit message model"
         placeholder="Default model"
         models={commitModel.models}

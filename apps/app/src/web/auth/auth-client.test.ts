@@ -1,6 +1,7 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { createAuthFixture } from '@/server/auth/auth.fixture';
+import { mergeCookies } from '@/server/auth/local.fixture';
 import { createAuthRoutes } from '@/server/auth/route';
 
 import {
@@ -33,32 +34,11 @@ const mountAuthClient = async (origin = 'http://localhost:4310') => {
 
   const routes = createAuthRoutes(
     fixture.auth,
-    async () => true,
+    async (request) => Boolean(await fixture.auth.session(request.headers, request.signal)),
     () => {},
   );
 
-  const cookies = new Map<string, string>();
-
-  const cookieHeader = () =>
-    [...cookies.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
-
-  const storeCookies = (response: Response) => {
-    for (const raw of response.headers.getSetCookie()) {
-      const [pair] = raw.split(';');
-
-      if (!pair) continue;
-
-      const separator = pair.indexOf('=');
-
-      if (separator <= 0) continue;
-
-      const name = pair.slice(0, separator).trim();
-      const value = pair.slice(separator + 1).trim();
-
-      if (!value || /max-age=0/i.test(raw)) cookies.delete(name);
-      else cookies.set(name, value);
-    }
-  };
+  let cookieJar = '';
 
   spyOn(globalThis, 'fetch').mockImplementation((async (
     input: RequestInfo | URL,
@@ -69,14 +49,13 @@ const mountAuthClient = async (origin = 'http://localhost:4310') => {
 
     const url = rawUrl.startsWith('http') ? rawUrl : `${origin}${rawUrl}`;
     const headers = new Headers(init?.headers);
-    const cookie = cookieHeader();
 
-    if (cookie) headers.set('cookie', cookie);
+    if (cookieJar) headers.set('cookie', cookieJar);
 
     const request = new Request(url, { ...init, headers });
     const response = await routes.app.fetch(request, { address: '127.0.0.1' });
 
-    storeCookies(response);
+    cookieJar = mergeCookies(cookieJar, response);
 
     return response;
   }) as unknown as typeof fetch);
@@ -88,6 +67,7 @@ it('signs in, reads metadata, rejects wrong credentials, and signs out against t
   const f = await mountAuthClient();
 
   expect(await getAuthMethods()).toEqual({ password: true, passkey: false, oidc: null });
+  await expect(getAuthenticationMetadata()).rejects.toMatchObject({ status: 401 });
 
   await expect(signIn(f.credentials.username, 'wrong-fixture-password')).rejects.toThrow(
     'Invalid username or password',
@@ -112,7 +92,7 @@ it('signs in, reads metadata, rejects wrong credentials, and signs out against t
   });
 
   await signOut();
-  expect((await getAuthenticationMetadata()).authSource).toBeNull();
+  await expect(getAuthenticationMetadata()).rejects.toMatchObject({ status: 401 });
 });
 
 it('exercises two-factor setup, passkey options, and OIDC config round-trips through real routes', async () => {

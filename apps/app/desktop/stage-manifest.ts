@@ -34,7 +34,7 @@ export const RUNTIME_ENTRIES = Object.entries(runtimeSources).map(([output, sour
 }));
 
 // The Electrobun host loads these packages outside the backend bundle.
-const HOST_PACKAGES = [
+export const HOST_PACKAGES = [
   'better-auth',
   'drizzle-orm',
   '@internationalized/date',
@@ -42,13 +42,12 @@ const HOST_PACKAGES = [
   '@logtape/redaction',
   'proper-lockfile',
   'zod',
-];
+] as const;
 
 // Pi Durable (@opentelemetry/api), discord.js (zlib-sync) and the proxy agents' Negotiate auth
 // (kerberos) catch these missing optional integrations themselves.
 export const OPTIONAL_RUNTIME_IMPORTS = new Set(['@opentelemetry/api', 'zlib-sync', 'kerberos']);
 
-/** The release: its title, the skills setup offers, and the manifest its `app.json` carries. */
 export const stageRelease = () => ({
   title: release.title,
   skills: release.skills,
@@ -78,7 +77,6 @@ export const workspacePackages = async (project: string) => {
   return packages;
 };
 
-/** The app folder inside the repository, which the stage builds in. */
 export const APP = 'apps/app';
 
 /**

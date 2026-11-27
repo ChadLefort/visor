@@ -3,13 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-private func needs(_ rows: [[String: Any]]) throws -> Needs {
-  let filled = rows.map { ["id": UUID().uuidString, "detail": "", "actions": []].merging($0) { _, new in new } }
-
-  return try JSONDecoder().decode(
-    Needs.self, from: JSONSerialization.data(withJSONObject: ["rows": filled, "loading": false]))
-}
-
 @Test func conversationsAreFoundByTitleUnderTheirKeyAndStage() throws {
   let items = SearchItems.conversations(try fixture("dashboard.json"))
   let ticket = try #require(items.first { $0.id == "TEST-428" })
@@ -96,16 +89,16 @@ func aSpokenNameFindsItsConversation(_ said: String, _ key: String?) throws {
     all.spoken.full
       == "16 things need you. The first three: Mandatory fun go/no-go at 8:48 PM, Enrichment standup at 9:03 PM, "
       + "and Incident review: delayed payment webhooks at 9:23 PM.")
-  #expect(try needs([]).spoken.full == "Nothing needs you right now.")
+  #expect(try makeNeeds([]).spoken.full == "Nothing needs you right now.")
 
-  let two = try needs([
+  let two = try makeNeeds([
     ["kind": "approval", "title": "Fix the login redirect loop", "ref": "TEST-428", "conversation": "TEST-428"],
     ["kind": "question", "title": "Draft a changelog", "conversation": "chat-1", "detail": "How should I group it?"],
   ])
 
   #expect(two.spoken.full == "Two things need you: TEST-428 waits for your approval and a chat has a question for you.")
   #expect(
-    try needs([["kind": "blocked", "title": "Banner", "ref": "TEST-431"]]).spoken.full
+    try makeNeeds([["kind": "blocked", "title": "Banner", "ref": "TEST-431"]]).spoken.full
       == "One thing needs you: TEST-431 is blocked.")
 }
 
@@ -128,7 +121,7 @@ func aSpokenNameFindsItsConversation(_ said: String, _ key: String?) throws {
   #expect(all.approval(for: "TEST-431") == nil)
   #expect(all.approval(for: "TEST-999") == nil)
 
-  let second = try needs([
+  let second = try makeNeeds([
     ["kind": "blocked", "title": "Banner", "ref": "TEST-431", "conversation": "TEST-431"],
     [
       "kind": "approval", "title": "Banner", "ref": "TEST-431", "conversation": "TEST-431",
@@ -140,15 +133,19 @@ func aSpokenNameFindsItsConversation(_ said: String, _ key: String?) throws {
 }
 
 @Test func aNeedsYouRowOpensWhatItsAbout() throws {
-  let rows = try needs([
+  let rows = try makeNeeds([
     ["kind": "approval", "title": "Banner", "conversation": "TEST-431"],
     ["kind": "event", "title": "Standup", "page": "/calendar"],
     ["kind": "todo", "title": "Release notes", "page": "/todos"],
     ["kind": "review", "title": "Footer"],
-    ["kind": "approval", "title": "Footer", "instance": ["url": "https://other.test", "name": "Other"]],
+    [
+      "kind": "approval", "title": "Footer", "conversation": "TEST-999",
+      "instance": ["url": "https://other.test", "name": "Other"],
+    ],
   ]).rows
 
-  #expect(rows.map(\.link) == [.chat("TEST-431"), .calendar, .todos, nil, nil])
+  #expect(rows.map(\.link) == [.chat("TEST-431"), .calendar, .todos, nil, .chat("TEST-999")])
+  #expect(rows.map(\.localLink) == [.chat("TEST-431"), .calendar, .todos, nil, nil])
 }
 
 private struct PageCase: Decodable {
@@ -173,6 +170,7 @@ private struct PageCase: Decodable {
   // The badge reads whole: its colour and icon as well as where it is.
   #expect(linked.instance?.color != nil && linked.instance?.icon != nil)
   #expect(linked.linkedKey == nil)
+  #expect(linked.localLink == nil)
 }
 
 @Test func aConversationSaysHowItsDoing() throws {
@@ -209,7 +207,7 @@ private struct PageCase: Decodable {
 }
 
 @Test func aNeedRowFallsBackToASearchItemForShortcuts() throws {
-  let rows = try needs([
+  let rows = try makeNeeds([
     [
       "kind": "approval",
       "title": "Fix the login redirect loop",

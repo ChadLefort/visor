@@ -35,6 +35,7 @@ import { ChangeView } from './ChangeView';
 import { ChatGitPanel, type ChatGitView } from './ChatGitPanel';
 import { CommitView } from './CommitView';
 import { CompareWithWorkingTree } from './compare-context';
+import type { GitPanelTab } from './GitPanel';
 import { GraphView } from './GraphView';
 import { ScopePicker } from './ScopePicker';
 import '@visor/editor/code-view/assets/diff.css';
@@ -152,14 +153,12 @@ const windowPanel = persistedStore<{ shown: boolean }>({
 
 const toggleWindowPanel = () => windowPanel.setState(({ shown }) => ({ shown: !shown }));
 
-type WindowTab = 'changes' | 'history';
-
-const usePanelCommands = (tab: WindowTab, setTab: (tab: WindowTab) => void) => {
+const usePanelCommands = (tab: GitPanelTab, setTab: (tab: GitPanelTab) => void) => {
   const shown = useStore(windowPanel, (state) => state.shown);
   const label = shown ? 'Hide Git' : 'Show Git';
   const icon = shown ? PanelRightClose : PanelRightOpen;
 
-  const goTo = (leader: 'leader.go-git' | 'leader.git-history', on: WindowTab) => {
+  const goTo = (leader: 'leader.go-git' | 'leader.git-history', on: GitPanelTab) => {
     if (shown && tab === on) return jumpTo(leader);
 
     jumpOnceShown(leader);
@@ -217,7 +216,7 @@ export const GitWindow: FC<GitWindowProps> = ({
   const isMobile = useIsMobile();
   const expanded = chosen || isMobile;
 
-  const [tab, setTab] = useState<WindowTab>(view.kind === 'commit' ? 'history' : 'changes');
+  const [tab, setTab] = useState<GitPanelTab>(view.kind === 'commit' ? 'history' : 'changes');
 
   const scope: DiffScope = view.kind === 'diff' ? view.scope : 'working';
   const sideWidth = useSidebarWidth('details');

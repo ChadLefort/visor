@@ -34,7 +34,6 @@ type StreamState = {
   url: string | null;
   snapshot?: TerminalChatSnapshot;
   error?: string;
-  connected: boolean;
 };
 
 const parseSnapshotEvent = (event: Event) => {
@@ -67,7 +66,6 @@ const connectChatStream = (
       terminalId,
       url,
       snapshot: previous.terminalId === terminalId ? previous.snapshot : undefined,
-      connected: true,
     }));
   };
 
@@ -82,7 +80,7 @@ const connectChatStream = (
       return;
     }
 
-    update(() => ({ terminalId, url, snapshot: result.snapshot, connected: true }));
+    update(() => ({ terminalId, url, snapshot: result.snapshot }));
   };
 
   const onError = () => {
@@ -90,7 +88,6 @@ const connectChatStream = (
       ...previous,
       terminalId,
       url,
-      connected: false,
       error:
         source.readyState === EventSource.CLOSED
           ? 'Disconnected from terminal chat stream.'
@@ -110,30 +107,19 @@ const connectChatStream = (
   };
 };
 
-export const useTerminalChatStream = (
-  terminalId: string,
-  open: boolean,
-  sessionId?: string,
-  limit?: number,
-) => {
-  const url = open ? terminalChatEventsUrl(terminalId, { sessionId, limit }) : null;
+export const useTerminalChatStream = (terminalId: string, sessionId?: string, limit?: number) => {
+  const url = terminalChatEventsUrl(terminalId, { sessionId, limit });
 
   const [state, setState] = useState<StreamState>({
     terminalId: null,
     url: null,
-    connected: false,
   });
 
-  useEffect(() => {
-    if (!url) return;
-
-    return connectChatStream(terminalId, url, setState);
-  }, [terminalId, url]);
+  useEffect(() => connectChatStream(terminalId, url, setState), [terminalId, url]);
 
   return {
-    snapshot: open && state.terminalId === terminalId ? state.snapshot : undefined,
-    error: open && state.url === url ? state.error : undefined,
-    connected: open && state.url === url && state.connected,
-    syncing: open && Boolean(url) && state.url !== url,
+    snapshot: state.terminalId === terminalId ? state.snapshot : undefined,
+    error: state.url === url ? state.error : undefined,
+    syncing: state.url !== url,
   };
 };

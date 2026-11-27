@@ -3,26 +3,25 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
 import {
+  AUTH_ENDPOINTS,
   AuthenticationMetadataSchema,
   AuthMethodsSchema,
   OidcRedirectResponseSchema,
+  PasskeyDeletedSchema,
   PasskeyListResponseSchema,
-  PasskeySummarySchema,
+  PasskeyResultSchema,
   SessionSchema,
   type SignInResponse,
   SignInResponseSchema,
   TwoFactorBackupCodesResponseSchema,
   type TwoFactorChallenge,
+  TwoFactorDisabledSchema,
   TwoFactorSetupResponseSchema,
 } from '@visor/shared/auth';
 import { type OidcConfigInput, OidcStatusSchema } from '@visor/shared/oidc';
 import { OkSchema } from '@visor/shared/responses';
 import { post, request } from '@visor/ui/api';
 import * as z from 'zod/mini';
-
-const TwoFactorDisabledSchema = z.strictObject({ disabled: z.literal(true) });
-const PasskeyResultSchema = z.strictObject({ passkey: PasskeySummarySchema });
-const PasskeyDeletedSchema = z.strictObject({ deleted: z.literal(true) });
 
 const WebAuthnRegistrationOptionsSchema = z.looseObject({
   challenge: z.string(),
@@ -38,10 +37,10 @@ const WebAuthnAuthenticationOptionsSchema = z.looseObject({
 export const isTwoFactorChallenge = (value: SignInResponse): value is TwoFactorChallenge =>
   'twoFactorRedirect' in value && value.twoFactorRedirect === true;
 
-export const getAuthMethods = () => request('/api/auth/methods', AuthMethodsSchema);
+export const getAuthMethods = () => request(AUTH_ENDPOINTS.authMethods, AuthMethodsSchema);
 
 export const signIn = (username: string, password: string, rememberMe?: boolean) =>
-  post('/api/auth/sign-in', SignInResponseSchema, {
+  post(AUTH_ENDPOINTS.signIn, SignInResponseSchema, {
     username,
     password,
     ...(rememberMe === undefined ? {} : { rememberMe }),
@@ -64,13 +63,13 @@ export const startTwoFactorSetup = (password: string) =>
   post('/api/auth/two-factor/setup', TwoFactorSetupResponseSchema, { password });
 
 export const verifyTwoFactorTotp = (code: string, trustDevice?: boolean) =>
-  post('/api/auth/two-factor/verify-totp', SessionSchema, {
+  post(AUTH_ENDPOINTS.twoFactorVerifyTotp, SessionSchema, {
     code,
     ...(trustDevice === undefined ? {} : { trustDevice }),
   });
 
 export const verifyTwoFactorBackupCode = (code: string, trustDevice?: boolean) =>
-  post('/api/auth/two-factor/verify-backup-code', SessionSchema, {
+  post(AUTH_ENDPOINTS.twoFactorVerifyBackup, SessionSchema, {
     code,
     ...(trustDevice === undefined ? {} : { trustDevice }),
   });
@@ -81,7 +80,7 @@ export const disableTwoFactor = (password: string) =>
 export const regenerateBackupCodes = (password: string) =>
   post('/api/auth/two-factor/backup-codes', TwoFactorBackupCodesResponseSchema, { password });
 
-const browserOrigin = () =>
+export const browserOrigin = () =>
   typeof window === 'undefined' || !window.location?.origin || window.location.origin === 'null'
     ? undefined
     : window.location.origin;

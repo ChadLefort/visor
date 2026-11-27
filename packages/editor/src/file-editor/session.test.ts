@@ -7,34 +7,9 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
 import { stopLspServer } from '../lsp/sessions';
+import { FakeEventSource, flushMicrotasks } from '../testing/event-source.fixture';
 import { attachSession, createFileSession } from './session';
 import { fromDisk } from './setup';
-
-type Listener = (event: { data: string }) => void;
-
-class FakeEventSource {
-  static opened: FakeEventSource[] = [];
-  closed = false;
-  listeners = new Map<string, Listener>();
-  readonly language: string;
-
-  constructor(url: string) {
-    this.language = new URL(url, 'http://fixture').searchParams.get('language') ?? '';
-    FakeEventSource.opened.push(this);
-  }
-
-  addEventListener(name: string, listener: Listener) {
-    this.listeners.set(name, listener);
-  }
-
-  emit(name: string, value: unknown = '') {
-    this.listeners.get(name)?.({ data: JSON.stringify(value) });
-  }
-
-  close() {
-    this.closed = true;
-  }
-}
 
 const realEventSource = globalThis.EventSource;
 const realFetch = globalThis.fetch;
@@ -114,15 +89,13 @@ test('an edit reconnects a language server that stopped while idle, but a disk r
   sourcesFor('typescript')[0]?.emit('error');
   expect(session.view && LSPPlugin.get(session.view)).toBeNull();
 
-  // A reload from disk leaves the parked server asleep.
   session.view?.dispatch({
     changes: { from: 0, to: 0, insert: '// disk\n' },
     annotations: [Transaction.addToHistory.of(false), fromDisk.of(true)],
   });
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  await flushMicrotasks();
   expect(sourcesFor('typescript')).toHaveLength(1);
 
-  // The first user edit wakes it back up.
   session.view?.dispatch({ changes: { from: 0, insert: 'x' } });
   await eventually(() => sourcesFor('typescript').length === 2);
   sourcesFor('typescript')[1]?.emit('session', 'second');
@@ -154,10 +127,11 @@ test('a language whose server is unavailable does not retry on edits or pane foc
 
   await eventually(() => sourcesFor('rust').length === 1);
   sourcesFor('rust')[0]?.emit('unavailable', { reason: 'No Rust language server found.' });
+  await eventually(() => sourcesFor('rust')[0]?.closed === true);
+  await flushMicrotasks();
 
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
   session.view?.dom.dispatchEvent(new FocusEvent('focusin'));
   session.view?.dispatch({ changes: { from: 0, insert: 'a' } });
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  await flushMicrotasks();
   expect(sourcesFor('rust')).toHaveLength(1);
 });

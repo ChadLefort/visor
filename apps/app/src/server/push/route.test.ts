@@ -3,9 +3,10 @@ import { expect, it } from 'bun:test';
 import { PRESENCE_EVERY_MS, type PushPresence } from '@visor/shared/push';
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
-import type { Application } from '@/server/runtime/application.ts';
 
 import { createPushRoutes } from './route';
+
+type PushService = Parameters<typeof createPushRoutes>[0];
 
 const post = (routes: ReturnType<typeof mountRoutes>, body: unknown) =>
   routes.request('/api/push/presence', {
@@ -17,11 +18,11 @@ const post = (routes: ReturnType<typeof mountRoutes>, body: unknown) =>
 it('takes what an open page shows, and refuses a report it can’t read', async () => {
   const reports: PushPresence[] = [];
 
-  const app = {
-    push: { presence: (report: PushPresence) => reports.push(report) },
-  } as unknown as Application;
+  const push = {
+    presence: (report: PushPresence) => reports.push(report),
+  } as unknown as PushService;
 
-  const routes = mountRoutes('/api', createPushRoutes(app.push));
+  const routes = mountRoutes('/api', createPushRoutes(push));
 
   const ok = await post(routes, {
     page: 'phone-page-1',
@@ -57,10 +58,9 @@ it('toggles iPhone notifications, takes device and Live Activity tokens, and ref
   const push = {
     setApnsEnabled: record('enabled'),
     registerPhone: record('register'),
-    unregisterPhone: record('unregister'),
     registerActivity: record('activity'),
     registerActivityStart: record('start'),
-  } as unknown as Application['push'];
+  } as unknown as PushService;
 
   const routes = mountRoutes('/api', createPushRoutes(push));
 
@@ -78,7 +78,6 @@ it('toggles iPhone notifications, takes device and Live Activity tokens, and ref
   expect((await send('enabled', { enabled: 'yes' })).status).toBe(400);
 
   expect((await send('register', { token, environment: 'production' })).status).toBe(200);
-  expect((await send('unregister', { token })).status).toBe(200);
   expect((await send('activity', { token, device: token })).status).toBe(200);
   expect(
     (await send('activity-start', { token, device: token, environment: 'development' })).status,
@@ -97,12 +96,11 @@ it('toggles iPhone notifications, takes device and Live Activity tokens, and ref
   ] as const)
     expect((await send(path, body)).status).toBe(400);
 
-  expect(calls.map(([name]) => name)).toEqual([
-    'enabled',
-    'enabled',
-    'register',
-    'unregister',
-    'activity',
-    'start',
+  expect(calls).toEqual([
+    ['enabled', true],
+    ['enabled', false],
+    ['register', { token, environment: 'production' }],
+    ['activity', { token, device: token }],
+    ['start', { token, device: token, environment: 'development' }],
   ]);
 });

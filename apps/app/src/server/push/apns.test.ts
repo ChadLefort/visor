@@ -45,6 +45,24 @@ it('posts alerts and Live Activities to the APNs relay and classifies Apple resp
 
   response = () => new Response('down', { status: 503 });
   expect(await sender.send(phone, alert)).toBe('failed');
+
+  response = () => new Response('<html>not json</html>', { status: 200 });
+  expect(await sender.send(phone, alert)).toBe('failed');
+
+  response = () => Response.json({ status: 200 });
+
+  const liveActivity = {
+    type: 'liveactivity' as const,
+    payload: { aps: { event: 'update', timestamp: 1 } },
+  };
+
+  expect(await sender.send(phone, liveActivity)).toBe('sent');
+  expect(sent.at(-1)?.body).toEqual({
+    token: phone.token,
+    environment: 'production',
+    type: 'liveactivity',
+    payload: liveActivity.payload,
+  });
 });
 
 it('returns failed when the APNs relay cannot be reached', async () => {

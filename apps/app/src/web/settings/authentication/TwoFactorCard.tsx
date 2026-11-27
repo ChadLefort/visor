@@ -23,9 +23,8 @@ import {
   startTwoFactorSetup,
   verifyTwoFactorTotp,
 } from '@/web/auth/auth-client';
+import { AUTHENTICATION_KEY } from '@/web/data/query-keys';
 import { CopyCode } from '@/web/shared/CopyCode';
-
-const AUTHENTICATION_KEY = ['authentication'] as const;
 
 type TwoFactorCardProps = {
   passwordConfigured: boolean;
@@ -218,7 +217,6 @@ const PasswordConfirmForm: FC<PasswordConfirmFormProps> = ({
             onChange={field.handleChange}
             isDisabled={confirm.isPending}
             isRequired
-            data-setting-field
           />
         )}
       </form.Field>

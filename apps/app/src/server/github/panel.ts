@@ -41,6 +41,7 @@ import type { GithubRepositories } from '@visor/shared/settings';
 import { LRUCache } from 'lru-cache';
 
 import { createPromiseCache, memoPromise } from '@/server/cache/promises';
+import { AVATAR_HOST } from '@/server/git/avatar-keys';
 
 import { readActionRun, readActionRuns } from './actions';
 import { cleanJobLog, type GhCommand, runGh } from './commands';
@@ -138,7 +139,6 @@ const parsePull = (node: Raw): GithubPull | undefined => {
   });
 };
 
-// The whole stack, listed from the base branch up.
 const parseStack = (node: Raw): GithubStack | undefined => {
   const stack = record(node.stack);
 
@@ -172,13 +172,10 @@ const parseStack = (node: Raw): GithubStack | undefined => {
 // The pulls and runs views poll together, so they share one read of the owner's pull requests.
 const AUTHORED_FRESH = 15_000;
 
-// Photos only from GitHub's avatar host, which the app serves through its own route.
-const AVATAR_HOST = 'https://avatars.githubusercontent.com/';
-
 const avatarOf = (who: Raw) => {
   const avatar = text(who.avatarUrl);
 
-  return avatar.startsWith(AVATAR_HOST) ? { avatar } : {};
+  return avatar.startsWith(`${AVATAR_HOST}/`) ? { avatar } : {};
 };
 
 // Whose words an unattended agent may act on: people with a place in the repository, not anyone
@@ -806,7 +803,6 @@ const review = (command: GhCommand, repository: string, number: number, input: G
     }),
   );
 
-// How long a merge is watched before the page is left to catch up, and how often it's asked after.
 const MERGE_WAIT_MS = 60_000;
 const MERGE_POLL_MS = 1_000;
 
@@ -826,6 +822,7 @@ const merge = async (
   repository: string,
   number: number,
   input: GithubMergeInput,
+  sleep: (ms: number) => Promise<void>,
 ): Promise<GithubMergeResult> => {
   const path = `repos/${repository}/pulls/${number}/merge-async`;
   let answer;
@@ -850,7 +847,7 @@ const merge = async (
   const until = Date.now() + MERGE_WAIT_MS;
 
   while (answer.status === 'pending' && answer.uuid && Date.now() < until) {
-    await Bun.sleep(MERGE_POLL_MS);
+    await sleep(MERGE_POLL_MS);
     answer = mergeAnswer(await read(command, ['api', `${path}/${answer.uuid}`]));
   }
 
@@ -954,8 +951,6 @@ const candidate = (who: Raw, suggested: boolean): GithubReviewerCandidate[] => {
   return login ? [{ login, ...(name ? { name } : {}), ...avatarOf(who), suggested }] : [];
 };
 
-// GitHub's suggestions from the files' history, then the people who can be assigned in the
-// repository, which a search narrows.
 const readReviewerCandidates = async (
   command: GhCommand,
   repository: string,
@@ -1050,6 +1045,7 @@ export const createGithubPanel = (
   command: GhCommand = runGh,
   github: GithubFetch = createGithubFetch(),
   scope: () => Promise<GithubRepositories | undefined> = async () => undefined,
+  sleep: (ms: number) => Promise<void> = Bun.sleep,
 ) => {
   const login = memoPromise(() =>
     graphql(command, 'query { viewer { login } }', {}).then((data) =>
@@ -1212,7 +1208,7 @@ export const createGithubPanel = (
     review: (repository: string, number: number, input: GithubReviewInput) =>
       wrote(repository, () => review(command, repository, number, input)),
     merge: (repository: string, number: number, input: GithubMergeInput) =>
-      wrote(repository, () => merge(command, repository, number, input)),
+      wrote(repository, () => merge(command, repository, number, input, sleep)),
     changeReviewer: (repository: string, number: number, change: GithubReviewerChange) =>
       wrote(repository, () => changeReviewer(command, repository, number, change)),
     readLabels: (repository: string, signal?: AbortSignal) =>

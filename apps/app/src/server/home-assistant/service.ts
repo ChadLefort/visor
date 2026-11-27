@@ -43,7 +43,7 @@ const readStatus = async (
   if (!(await client.configured())) return undefined;
 
   try {
-    const info = await client.info();
+    const info = await client.info({ fresh: true });
 
     return {
       connected: true,

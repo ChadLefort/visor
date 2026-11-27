@@ -1,7 +1,6 @@
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
 
-/** Copies every Set-Cookie header from a Better Auth response onto a fresh Headers instance. */
 export const copySetCookies = (response: Response, target = new Headers()) => {
   for (const cookie of response.headers.getSetCookie()) target.append('Set-Cookie', cookie);
 

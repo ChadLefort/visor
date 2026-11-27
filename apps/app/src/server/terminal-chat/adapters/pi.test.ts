@@ -25,7 +25,6 @@ describe('parsePiTranscript', () => {
         parentId: 'e1',
         message: { role: 'user', content: [{ type: 'text', text: 'Run checks' }] },
       },
-      // Dead branch that should not appear in output.
       {
         type: 'message',
         id: 'dead-1',
@@ -168,6 +167,94 @@ describe('parsePiTranscript', () => {
       ],
     });
   });
+
+  test('preserves provider/model across assistant turns and surfaces error and aborted stopReasons', () => {
+    const raw = jsonl(
+      { type: 'session', id: 'pi-err', cwd: '/work/visor' },
+      {
+        type: 'model_change',
+        id: 'e1',
+        parentId: null,
+        provider: 'openai',
+        modelId: 'gpt-6-astra',
+      },
+      {
+        type: 'message',
+        id: 'e2',
+        parentId: 'e1',
+        message: { role: 'user', content: [{ type: 'text', text: 'Run build' }] },
+      },
+      {
+        type: 'message',
+        id: 'e3',
+        parentId: 'e2',
+        message: {
+          role: 'assistant',
+          provider: 'openai',
+          model: 'gpt-6-astra',
+          content: [{ type: 'thinking', thinking: 'Checking...' }],
+          stopReason: 'error',
+          errorMessage: 'Rate limit reached. Try again later.',
+        },
+      },
+      {
+        type: 'message',
+        id: 'e4',
+        parentId: 'e3',
+        message: { role: 'user', content: [{ type: 'text', text: 'Retry' }] },
+      },
+      {
+        type: 'message',
+        id: 'e5',
+        parentId: 'e4',
+        message: {
+          role: 'assistant',
+          provider: 'openai',
+          model: 'gpt-6-astra',
+          content: [],
+          stopReason: 'aborted',
+          errorMessage: 'Operation aborted',
+        },
+      },
+    );
+
+    const parsed = parsePiTranscript(raw, 60);
+
+    expect(parsed.model).toBe('openai/gpt-6-astra');
+    expect(parsed.thinking).toBeUndefined();
+    expect(parsed.messages).toEqual([
+      { id: 'e2', role: 'user', text: 'Run build' },
+      {
+        id: 'e3:error',
+        role: 'system',
+        text: 'Rate limit reached. Try again later.',
+        error: true,
+      },
+      { id: 'e4', role: 'user', text: 'Retry' },
+      { id: 'e5:aborted', role: 'system', text: 'Operation aborted' },
+    ]);
+  });
+
+  test('seeds waiting sessions from Pi settings.json defaultProvider and defaultModel', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-pi-settings-'));
+
+    try {
+      await mkdir(join(home, '.pi', 'agent'), { recursive: true });
+      await writeFile(
+        join(home, '.pi', 'agent', 'settings.json'),
+        JSON.stringify({ defaultProvider: 'anthropic', defaultModel: 'claude-opus-5-5' }),
+      );
+
+      const enriched = await piAdapter.enrich?.(
+        { messages: [], tools: [], hasEarlier: false },
+        { sessionId: null, raw: '', home, limit: 60 },
+      );
+
+      expect(enriched?.model).toBe('anthropic/claude-opus-5-5');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('piAdapter.discover', () => {
@@ -200,13 +287,13 @@ describe('piAdapter.discover', () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-pi-big-'));
 
     try {
-      const folder = join(home, '.pi', 'agent', 'sessions', '--Users-clefort-homelab--');
+      const folder = join(home, '.pi', 'agent', 'sessions', '--work-project--');
 
       await mkdir(folder, { recursive: true });
       await writeFile(
         join(folder, '2026-11-10_named.jsonl'),
         jsonl(
-          { type: 'session', id: 'pi-named-1', cwd: '/Users/clefort/homelab' },
+          { type: 'session', id: 'pi-named-1', cwd: '/work/project' },
           {
             type: 'message',
             id: 'sys',
@@ -225,7 +312,7 @@ describe('piAdapter.discover', () => {
         ),
       );
 
-      const found = await piAdapter.discover('/Users/clefort/homelab', home);
+      const found = await piAdapter.discover('/work/project', home);
 
       expect(found).toHaveLength(1);
       expect(found[0]?.id).toBe('pi-named-1');

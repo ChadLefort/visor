@@ -1,3 +1,4 @@
+import { getLogger } from '@logtape/logtape';
 import {
   EMPTY_OIDC_STATUS,
   type OidcConfigInput,
@@ -16,6 +17,8 @@ import { revokeSessionsBySource } from './local-sessions';
 
 export const OIDC_SECRET_KEY = 'auth.oidc';
 export const OIDC_PROVIDER_ID = 'oidc';
+
+const logger = getLogger(['visor', 'auth', 'oidc-store']);
 
 const StoredOidcSchema = z.object({
   preset: OidcPresetIdSchema,
@@ -44,8 +47,16 @@ export const readStoredOidc = (store: Pick<OwnedStore, 'db'>): StoredOidcConfig 
   try {
     const parsed = StoredOidcSchema.safeParse(JSON.parse(row.value));
 
-    return parsed.success ? parsed.data : null;
-  } catch {
+    if (!parsed.success) {
+      logger.warn('Stored OIDC configuration failed schema validation.');
+
+      return null;
+    }
+
+    return parsed.data;
+  } catch (error) {
+    logger.warn('Stored OIDC configuration contains invalid JSON.', { error });
+
     return null;
   }
 };
@@ -197,6 +208,7 @@ export const createOidcStore = (store: OwnedStore, ownerId: string) => {
     status,
     publicMethod: () => toPublicOidcMethod(status()),
     isLinked: () => Boolean(readLinkedAccount(store, ownerId)),
+    deleteLinkedAccount: () => deleteLinkedAccount(store, ownerId),
     save: (input: OidcConfigInput) => {
       const next = saveOidcConfig(store, ownerId, input);
 

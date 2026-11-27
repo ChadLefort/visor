@@ -3,6 +3,7 @@ import { lstat } from 'node:fs/promises';
 import {
   type AuthenticationMetadata,
   type AuthenticationSource,
+  AuthenticationSourceSchema,
   type AuthMethods,
   isPasskeyOriginSupported,
 } from '@visor/shared/auth';
@@ -25,7 +26,7 @@ import {
   revokeCurrentDeviceCredential,
   verifyLocalDevice,
 } from './local-device';
-import { disableLocalTrust, revokePasswordSessions } from './local-sessions';
+import { disableLocalTrust, revokeNonLocalSessions } from './local-sessions';
 import { createOidcEngine, type OidcEngine } from './oidc-engine';
 import { createOidcStore, type OidcStore } from './oidc-store';
 import { createOwnerPhoto } from './owner-photo';
@@ -38,6 +39,10 @@ import { linkedProfileFields } from './profiles/linked-profile';
 
 type VerifiedOwnerSession = OwnerSession & {
   authSource: AuthenticationSource;
+};
+
+type LoadedOwnerSession = VerifiedOwnerSession & {
+  deviceId: string | null;
 };
 
 export const assertPasswordForBinding = (
@@ -76,12 +81,7 @@ type AuthContext = {
   passwordConfigured: () => boolean;
 };
 
-const VALID_AUTH_SOURCES = new Set<AuthenticationSource>([
-  'password',
-  'passkey',
-  'oidc',
-  'trusted-local',
-]);
+const VALID_AUTH_SOURCES = new Set<AuthenticationSource>(AuthenticationSourceSchema.options);
 
 const assertExactOrigin = (origin: string) => {
   if (!isWebOrigin(origin)) throw new Error('Provide an exact authentication origin.');
@@ -113,7 +113,7 @@ const readAuthSecret = async (store: OwnedStore) => {
 const readOwnerSession = async (
   { store, engine, principal, verify, passwordConfigured }: AuthContext,
   headers: Headers,
-): Promise<VerifiedOwnerSession | null> => {
+): Promise<LoadedOwnerSession | null> => {
   const result = await engine.session(headers);
 
   if (!result || result.user.id !== principal.id) return null;
@@ -138,21 +138,13 @@ const readOwnerSession = async (
     owner: principal,
     sessionId: result.session.id,
     authSource: context.source,
+    deviceId: context.deviceId,
   };
 };
 
-const callerProvenance = (
-  store: OwnedStore,
-  session: VerifiedOwnerSession | null,
-): Authentication => {
-  if (session?.authSource === 'trusted-local') {
-    const deviceId = store.db
-      .select({ deviceId: sessionContext.deviceId })
-      .from(sessionContext)
-      .where(eq(sessionContext.sessionId, session.sessionId))
-      .get()?.deviceId;
-
-    if (deviceId) return { kind: 'trusted-device', deviceId };
+const callerProvenance = (session: LoadedOwnerSession | null): Authentication => {
+  if (session?.authSource === 'trusted-local' && session.deviceId) {
+    return { kind: 'trusted-device', deviceId: session.deviceId };
   }
 
   if (session?.authSource === 'passkey') return { kind: 'passkey' };
@@ -185,8 +177,14 @@ const inResponseTransaction = async (
 };
 
 const ownerAuth = (context: AuthContext) => ({
-  session: (headers: Headers, signal?: AbortSignal) =>
-    context.store.access.run(() => readOwnerSession(context, headers), signal),
+  session: (headers: Headers, signal?: AbortSignal): Promise<VerifiedOwnerSession | null> =>
+    context.store.access.run(async () => {
+      const loaded = await readOwnerSession(context, headers);
+
+      return loaded
+        ? { owner: loaded.owner, sessionId: loaded.sessionId, authSource: loaded.authSource }
+        : null;
+    }, signal),
   signIn: (
     headers: Headers,
     body: { username: string; password: string; rememberMe?: boolean },
@@ -291,7 +289,7 @@ const twoFactorAuth = (context: AuthContext) => {
 
       if (!authenticated) return new Response(null, { status: 401 });
 
-      return action(callerProvenance(context.store, authenticated));
+      return action(callerProvenance(authenticated));
     }, signal);
 
   const runVerify = (
@@ -302,7 +300,7 @@ const twoFactorAuth = (context: AuthContext) => {
     context.store.access.run(async () => {
       const authenticated = await readOwnerSession(context, headers);
 
-      return action(callerProvenance(context.store, authenticated));
+      return action(callerProvenance(authenticated));
     }, signal);
 
   return {
@@ -384,19 +382,9 @@ const oidcAuth = (context: AuthContext) => ({
     context.store.access.run(() => context.oidcStore.remove(), signal),
   // Not under store.access: the OIDC engine admits each of its queries itself, so the IdP requests
   // Better Auth makes in between never hold the database.
-  startLink: (headers: Headers, origin?: string) => context.oidcEngine.startLink(headers, origin),
-  startSignIn: (
-    headers: Headers,
-    options: {
-      callbackURL: string;
-      errorCallbackURL: string;
-      rememberMe: boolean;
-      mobileCodeChallenge?: string;
-    },
-    origin?: string,
-  ) => context.oidcEngine.startSignIn(headers, options, origin),
-  handleCallback: (request: Request, origin?: string) =>
-    context.oidcEngine.handleCallback(request, origin),
+  startLink: context.oidcEngine.startLink,
+  startSignIn: context.oidcEngine.startSignIn,
+  handleCallback: context.oidcEngine.handleCallback,
 });
 
 const redeemPrivateClaim = async (context: AuthContext, claim: string, signal?: AbortSignal) => {
@@ -450,7 +438,7 @@ const changeOwnerPassword = (
       throw new RequestError('internal-error', 'Password could not be changed.', { cause: error });
     }
 
-    revokePasswordSessions(context.store, context.principal.id, authenticated.sessionId);
+    revokeNonLocalSessions(context.store, context.principal.id, authenticated.sessionId);
   });
 
 const revokeLocalTrust = async (context: AuthContext, headers: Headers) => {

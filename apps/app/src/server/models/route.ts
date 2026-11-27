@@ -15,7 +15,9 @@ export const createModelRoutes = (models: ReturnType<typeof createModelReads>) =
   new Hono<ApiEnv>()
     .get('/models', async (c) => c.json(await models.modelsForSettings()))
     .get('/models/available', async (c) => c.json(await models.availableModels()))
-    .get('/chat-agent', async (c) => c.json(await models.chatAgent(c.req.query('provider'))))
+    .get('/chat-agent', async (c) =>
+      c.json(await models.chatAgent(c.req.query('provider'), c.req.query('model'))),
+    )
     .post('/model-favorites', parsedBody(parseFavoriteInput), async (c) =>
       c.json(await models.setSettingsModelFavorite(c.req.valid('json'))),
     )

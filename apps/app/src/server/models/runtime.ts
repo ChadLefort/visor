@@ -135,21 +135,38 @@ const usageProviders = async (modelState: ApplicationModelState) => {
   ];
 };
 
-// Account limits for every signed-in provider, for the Usage view.
-const readUsageView = async (usage: UsageReader, modelState: ApplicationModelState) =>
-  (await usageProviders(modelState)).map((provider) => usage.read({ provider }));
+// Account limits for every signed-in provider, for the Usage view and iPhone Home ring.
+const readUsageView = async (usage: UsageReader, modelState: ApplicationModelState) => {
+  const [providers, defaults] = await Promise.all([
+    usageProviders(modelState),
+    modelState.initialAgentSettings().catch(() => undefined),
+  ]);
+
+  return providers.map((provider) =>
+    usage.read({
+      provider,
+      ...(defaults && provider === defaults.provider ? { modelId: defaults.modelId } : {}),
+    }),
+  );
+};
 
 // The model a new chat starts with, and that provider's account limits.
 const readChatAgent = async (
   modelState: ApplicationModelState,
   usage: UsageReader,
   provider?: string,
+  modelId?: string,
 ) => {
   await modelState.initialize();
 
   const settings = await modelState.initialAgentSettings();
+  const chosenProvider = provider ?? settings.provider;
+  const chosenModelId = provider ? modelId : (modelId ?? settings.modelId);
 
-  return { settings, usage: usage.read({ provider: provider ?? settings.provider }) };
+  return {
+    settings,
+    usage: usage.read({ provider: chosenProvider, modelId: chosenModelId }),
+  };
 };
 
 const readAgentDefinitions = async (
@@ -220,7 +237,8 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
     modelsForTicket: models.modelsForTicket,
     modelsForSettings: models.modelsForSettings,
     availableModels: models.availableModels,
-    chatAgent: (provider?: string) => readChatAgent(modelState, usage, provider),
+    chatAgent: (provider?: string, modelId?: string) =>
+      readChatAgent(modelState, usage, provider, modelId),
     usage: () => readUsageView(usage, modelState),
     refreshUsage: () => {
       usage.refresh();

@@ -150,7 +150,8 @@ struct NewChatComposer: View {
 
     return AttachmentTray(
       items: images.enumerated().map { AttachmentThumb(id: "image-\($0.offset)", picture: .encoded($0.element)) },
-      remove: { images.remove(at: $0) })
+      remove: { images.remove(at: $0) },
+      markUp: { if images.indices.contains($0) { images[$0] = $1 } })
   }
 
   private func take(_ request: NewChatRequest?) {

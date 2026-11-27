@@ -1,15 +1,12 @@
 import * as z from 'zod/mini';
 
+import { ContextSnapshotSchema } from './conversation';
 import { ProviderUsageSnapshotSchema } from './models/provider-usage';
 import { RexStatusSchema } from './rex';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
-import { AmountSchema, LiveToolSchema, MessageSchema } from './types';
+import { LiveToolSchema, MessageSchema } from './types';
 
-export const TERMINAL_CHAT_HARNESSES = CHAT_HARNESS_IDS;
-
-export const TerminalChatHarnessSchema = ChatHarnessSchema;
-
-export type TerminalChatHarness = z.infer<typeof TerminalChatHarnessSchema>;
+export type TerminalChatHarness = z.infer<typeof ChatHarnessSchema>;
 
 export const TerminalChatInterruptSchema = z.enum(['escape', 'ctrl-c']);
 
@@ -50,13 +47,21 @@ export const TerminalChatQuestionSchema = z.strictObject({
 
 export type TerminalChatQuestion = z.infer<typeof TerminalChatQuestionSchema>;
 
-const PROGRAM_TO_HARNESS: Record<string, TerminalChatHarness> = {
-  claude: 'claude',
-  pi: 'pi',
-  codex: 'codex',
-  agy: 'antigravity',
-  antigravity: 'antigravity',
-};
+const CHAT_HARNESS_SET = new Set<string>(CHAT_HARNESS_IDS);
+
+const PROGRAM_TO_HARNESS: Record<string, TerminalChatHarness> = Object.fromEntries(
+  AGENT_CLIS.filter((cli): cli is (typeof AGENT_CLIS)[number] & { id: TerminalChatHarness } =>
+    CHAT_HARNESS_SET.has(cli.id),
+  ).flatMap((cli) => [
+    [cli.id, cli.id],
+    [cli.command, cli.id],
+  ]),
+);
+
+/** Display names of every supported terminal chat harness, in `CHAT_HARNESS_IDS` order. */
+export const CHAT_HARNESS_NAMES: readonly string[] = CHAT_HARNESS_IDS.map(
+  (id) => AGENT_CLIS.find((cli) => cli.id === id)?.name ?? id,
+);
 
 /** Maps a terminal foreground program name or path to its supported chat harness, if any. */
 export const chatHarnessForProgram = (program: string): TerminalChatHarness | null => {
@@ -76,11 +81,64 @@ export const chatHarnessInfo = (harness: TerminalChatHarness) => {
   return { id: harness, name: cli.name, mark: cli.mark, interrupt };
 };
 
-/** Slash command typed into a running agent CLI to switch its active model. */
-export const modelSwitchCommand = (modelId: string) => `/model ${modelId.trim()}`;
+export const TERMINAL_CHAT_LIMITS = {
+  default: 60,
+  step: 60,
+  min: 1,
+  streamMin: 10,
+  max: 1000,
+} as const;
+
+export const COMPACT_COMMAND = '/compact';
+
+export type TerminalChatHarnessCommands = {
+  modelPicker: string;
+  directModelSwitch: boolean;
+  resumePicker: string;
+  directResume: boolean;
+};
+
+export const DEFAULT_HARNESS_COMMANDS: TerminalChatHarnessCommands = {
+  modelPicker: '/model',
+  directModelSwitch: true,
+  resumePicker: '/resume',
+  directResume: false,
+};
+
+/** Per-harness slash command capabilities, shared with iOS via `contract.json`. */
+export const TERMINAL_CHAT_COMMANDS: Record<TerminalChatHarness, TerminalChatHarnessCommands> = {
+  claude: { ...DEFAULT_HARNESS_COMMANDS, directResume: true },
+  pi: { ...DEFAULT_HARNESS_COMMANDS },
+  codex: { ...DEFAULT_HARNESS_COMMANDS },
+  antigravity: { ...DEFAULT_HARNESS_COMMANDS },
+  opencode: { ...DEFAULT_HARNESS_COMMANDS, modelPicker: '/models', directModelSwitch: false },
+};
+
+const harnessCommands = (
+  harness: TerminalChatHarness | null = null,
+): TerminalChatHarnessCommands =>
+  harness && Object.hasOwn(TERMINAL_CHAT_COMMANDS, harness)
+    ? TERMINAL_CHAT_COMMANDS[harness]
+    : DEFAULT_HARNESS_COMMANDS;
+
+/** Slash command typed into a running agent CLI to open its interactive model picker. */
+export const modelPickerCommand = (harness: TerminalChatHarness | null = null): string =>
+  harnessCommands(harness).modelPicker;
+
+/** Slash command typed into a running agent CLI to switch its active model directly, when supported. */
+export const modelSwitchCommand = (
+  modelId: string,
+  harness: TerminalChatHarness | null = null,
+): string | null => {
+  const trimmed = modelId.trim();
+  const commands = harnessCommands(harness);
+
+  return trimmed && commands.directModelSwitch ? `${commands.modelPicker} ${trimmed}` : null;
+};
 
 /** Slash command typed into a running agent CLI to open its interactive session picker. */
-export const RESUME_PICKER_COMMAND = '/resume';
+export const resumePickerCommand = (harness: TerminalChatHarness | null = null): string =>
+  harnessCommands(harness).resumePicker;
 
 /** Slash command to resume a specific session directly in-TUI, when the harness supports it. */
 export const resumeSessionCommand = (
@@ -88,10 +146,9 @@ export const resumeSessionCommand = (
   sessionId: string,
 ): string | null => {
   const trimmed = sessionId.trim();
+  const commands = harnessCommands(harness);
 
-  if (!trimmed || harness !== 'claude') return null;
-
-  return `/resume ${trimmed}`;
+  return trimmed && commands.directResume ? `${commands.resumePicker} ${trimmed}` : null;
 };
 
 export type TerminalChatQuestionAnswer = {
@@ -210,7 +267,6 @@ export const TerminalChatSessionSchema = z.strictObject({
   id: z.string(),
   title: z.optional(z.string()),
   updatedAt: z.string(),
-  active: z.boolean(),
 });
 
 export type TerminalChatSession = z.infer<typeof TerminalChatSessionSchema>;
@@ -219,17 +275,12 @@ export const TerminalChatStateSchema = z.enum(['ready', 'waiting', 'unsupported'
 
 export type TerminalChatState = z.infer<typeof TerminalChatStateSchema>;
 
-export const TerminalChatContextSchema = z.strictObject({
-  tokens: z.nullable(AmountSchema),
-  window: z.nullable(z.number().check(z.gt(0))),
-  estimated: z.boolean(),
-  reason: z.optional(z.string()),
-});
+export const TerminalChatContextSchema = ContextSnapshotSchema;
 
 export type TerminalChatContext = z.infer<typeof TerminalChatContextSchema>;
 
 export const TerminalChatSnapshotSchema = z.strictObject({
-  harness: z.nullable(TerminalChatHarnessSchema),
+  harness: z.nullable(ChatHarnessSchema),
   mark: z.string(),
   name: z.string(),
   interrupt: TerminalChatInterruptSchema,
@@ -253,8 +304,6 @@ export type TerminalChatSnapshot = z.infer<typeof TerminalChatSnapshotSchema>;
 
 export const TERMINAL_CHAT_EVENTS = {
   snapshot: 'chat_snapshot',
-  delta: 'chat_delta',
-  status: 'chat_status',
 } as const;
 
 export const TerminalChatSessionIdSchema = z.string().check(

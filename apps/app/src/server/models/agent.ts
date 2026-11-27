@@ -105,7 +105,9 @@ export const readAgentStatus = async (
 
   return {
     model,
-    ...(providerUsage ? { providerUsage: providerUsage({ provider: ref.provider }) } : {}),
+    ...(providerUsage
+      ? { providerUsage: providerUsage({ provider: ref.provider, modelId: ref.modelId }) }
+      : {}),
     thinkingLevel: state.thinkingLevel ?? 'off',
     fast: (await tx.doc(FastDoc, id)).on,
     context: {

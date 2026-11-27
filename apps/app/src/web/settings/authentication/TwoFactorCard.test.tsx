@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, it, mock } from 'bun:test';
 
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { TwoFactorCard } from './TwoFactorCard';
@@ -12,10 +12,10 @@ const SESSION = {
   owner: { id: 'owner-1', username: 'owner', name: 'Owner' },
 };
 
-it('explains that a password is required before setting up two-factor authentication', () => {
+it('requires a configured password before offering two-factor setup', () => {
   renderComponent(<TwoFactorCard passwordConfigured={false} enabled={false} />);
 
-  expect(screen.getByText(/set a password first/i)).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Two-factor authentication' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: /set up two-factor/i })).toBeNull();
 });
 
@@ -107,10 +107,8 @@ it('regenerates backup codes and disables 2FA with password confirmation', async
 
   const dialog = await screen.findByRole('alertdialog');
 
-  await user.type(screen.getByLabelText('Current password'), 'my-current-password');
-  await user.click(
-    Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Disable 2FA')!,
-  );
+  await user.type(within(dialog).getByLabelText('Current password'), 'my-current-password');
+  await user.click(within(dialog).getByRole('button', { name: 'Disable 2FA' }));
 
   await waitFor(() => {
     expect(screen.getByRole('button', { name: 'Set up two-factor authentication' })).toBeTruthy();

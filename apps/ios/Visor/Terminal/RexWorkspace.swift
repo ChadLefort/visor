@@ -25,6 +25,7 @@ final class RexWorkspace {
     self.list = list
     self.session = session
     self.block = block
+    list.noteActive(block)
   }
 
   var rex: RexSessions? { list.sessions }
@@ -34,6 +35,10 @@ final class RexWorkspace {
   var title: String { current?.title ?? "Rex" }
 
   var note: String? { failure ?? list.failure }
+
+  func highlighted(in window: RexSessions.Window) -> String? {
+    window.panes.contains(where: { $0.id == block }) ? block : list.highlighted(in: window)
+  }
 
   /// The owner's key for an action, written short, like `^b,%`.
   func keys(_ action: RexAction) -> String? {
@@ -59,6 +64,7 @@ final class RexWorkspace {
 
     self.session = session
     self.block = block
+    list.noteActive(block)
   }
 
   /// After a menu action closes the active pane or session, retargets the terminal to a surviving
@@ -140,6 +146,10 @@ final class RexList {
   private(set) var sessions: RexSessions?
   private(set) var failure: String?
   private var statuses: [String: RexStatus] = [:]
+  /// Last pane viewed on the phone per window, cleared if Rex moves focus elsewhere on the Mac.
+  private var recent: [String: String] = [:]
+  @ObservationIgnored private var pendingActiveBlock: String?
+  @ObservationIgnored private var lastFocused: [String: String] = [:]
   @ObservationIgnored private var server: URL?
   @ObservationIgnored private var stream: LiveStream?
   /// So a list read that began before a stream change doesn't put back the status it replaced.
@@ -147,6 +157,29 @@ final class RexList {
   @ObservationIgnored private var changes = 0
 
   func status(of pane: RexSessions.Pane) -> RexStatus { statuses[pane.id] ?? .idle }
+
+  func noteActive(_ block: String) {
+    if let spot = sessions?.locate(block) {
+      recent[spot.window.id] = block
+      pendingActiveBlock = nil
+    } else {
+      pendingActiveBlock = block
+    }
+  }
+
+  func highlighted(in window: RexSessions.Window) -> String? {
+    if let block = recent[window.id], window.panes.contains(where: { $0.id == block }) { return block }
+
+    return window.shown
+  }
+
+  func focused(in session: String) -> String? {
+    guard let found = sessions?.sessions.first(where: { $0.id == session }) else { return nil }
+
+    let window = found.windows.first { $0.id == found.active } ?? found.windows.first
+
+    return window.flatMap { highlighted(in: $0) }
+  }
 
   func follow(_ client: VisorClient) {
     stream?.stop()
@@ -182,6 +215,9 @@ final class RexList {
       server = origin
       sessions = nil
       statuses = [:]
+      recent = [:]
+      pendingActiveBlock = nil
+      lastFocused = [:]
       failure = nil
     }
 
@@ -192,6 +228,7 @@ final class RexList {
 
       guard origin == server else { return }
 
+      reconcileFocus(in: read)
       sessions = read
       for pane in read.sessions.flatMap(\.windows).flatMap(\.panes) where changedAt[pane.id, default: -1] < since {
         statuses[pane.id] = pane.status
@@ -205,6 +242,29 @@ final class RexList {
       guard origin == server else { return }
 
       failure = error.localizedDescription
+    }
+  }
+
+  private func reconcileFocus(in read: RexSessions) {
+    let windows = read.sessions.flatMap(\.windows)
+    var validPanesByWindow: [String: Set<String>] = [:]
+
+    for window in windows {
+      validPanesByWindow[window.id] = Set(window.panes.map(\.id))
+
+      if let focused = window.focused, let previous = lastFocused[window.id], previous != focused {
+        recent.removeValue(forKey: window.id)
+      }
+
+      lastFocused[window.id] = window.focused
+    }
+
+    recent = recent.filter { windowId, paneId in validPanesByWindow[windowId]?.contains(paneId) == true }
+    lastFocused = lastFocused.filter { validPanesByWindow[$0.key] != nil }
+
+    if let pending = pendingActiveBlock, let spot = read.locate(pending) {
+      recent[spot.window.id] = pending
+      pendingActiveBlock = nil
     }
   }
 }

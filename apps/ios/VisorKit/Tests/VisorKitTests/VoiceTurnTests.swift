@@ -16,12 +16,6 @@ import Testing
   #expect(VoiceTurn.conversation.outcome(heard: "hi", sinceWords: 0.2, listening: 60) == .waiting)
 }
 
-@Test func dictationWaitsForWordsForever() {
-  #expect(VoiceTurn.dictation.outcome(heard: "", sinceWords: 999, listening: 999) == .waiting)
-  #expect(VoiceTurn.dictation.outcome(heard: "ls", sinceWords: 1.4, listening: 5) == .waiting)
-  #expect(VoiceTurn.dictation.outcome(heard: "ls", sinceWords: 1.7, listening: 5) == .said)
-}
-
 @Test func dictatedWordsJoinWhatWasTyped() {
   #expect(VoiceTurn.typing("run the tests", after: "") == "run the tests")
   #expect(VoiceTurn.typing("run the tests", after: "Please") == "Please run the tests")

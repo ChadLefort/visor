@@ -1,7 +1,7 @@
 import type { FrameForecast } from '@visor/shared/frame';
 import { cardBox, type CardSize, nowLook, weatherNowVariant } from '@visor/shared/frame-cards';
 import { sunDown } from '@visor/shared/frame-conditions';
-import { backdropFor } from '@visor/shared/frame-weather';
+import { backdropFor, FRAME_BACKDROP_SIZE } from '@visor/shared/frame-weather';
 
 import { rgba } from '../theme/derived';
 import { conditionIcon, conditionLabel, conditionTone, degrees } from '../today/weather';
@@ -15,8 +15,7 @@ type Now = NonNullable<FrameForecast['now']>;
 
 type Look = ReturnType<typeof nowLook>;
 
-// The backdrop's shapes start this far into its 296 px art; the words stay left of them.
-const ART_SHAPES_FROM = 86 / 296;
+const scaled = (px: number) => `calc(${px}px * var(--scale))`;
 
 export const Condition = ({ condition, size = 26 }: { condition: string; size?: number }) => (
   <span
@@ -28,7 +27,6 @@ export const Condition = ({ condition, size = 26 }: { condition: string; size?: 
   </span>
 );
 
-/** Says calmly that there is no weather yet, in whichever weather card shows it. */
 export const NoWeather = () => (
   <section className="weather-card weather-empty" aria-label="Weather">
     <Icon name="cloud" size={48} strokeWidth={1.25} />
@@ -37,25 +35,24 @@ export const NoWeather = () => (
   </section>
 );
 
-/**
- * How wide the backdrop's art may be at the sky's top right, its shapes clear of the temperature
- * and the condition (about half an em a letter at 22 px). The foot sits under the shapes.
- */
+// Clear of the temperature and condition (about half an em per letter at 22 px); the foot sits under the shapes.
 const skyArtWidth = (size: CardSize, look: Look, condition: string) => {
   const { width } = cardBox(size);
 
   const text = look.pad + Math.max(1.65 * look.temperature, 11 * condition.length) + 16;
 
-  return Math.max(0, Math.min(look.sky * (296 / 200), (width - text) / (1 - ART_SHAPES_FROM)));
+  return Math.max(
+    0,
+    Math.min(
+      (look.sky * FRAME_BACKDROP_SIZE.width) / FRAME_BACKDROP_SIZE.height,
+      (width - text) / (1 - FRAME_BACKDROP_SIZE.artLeft / FRAME_BACKDROP_SIZE.width),
+    ),
+  );
 };
 
-/**
- * Under a full card's sky, the readings Home Assistant gives: two to a row when there's room,
- * hairlines between the rows, no box around each.
- */
 const Readings = ({ now, look }: { now: Now | undefined; look: Look }) => {
   const shown = readings(now).slice(0, look.readings);
-  const pad = `calc(${look.pad}px * var(--scale))`;
+  const pad = scaled(look.pad);
 
   return shown.length ? (
     <dl
@@ -82,11 +79,6 @@ const Readings = ({ now, look }: { now: Now | undefined; look: Look }) => {
   ) : null;
 };
 
-/**
- * The weather now on its sky, as the full weather's Now card lays it out: the Now label, the
- * temperature and condition, rain to come, then what it feels like and the day's range. The whole
- * card is sky until it's full size, when the readings fill the rest.
- */
 const SkyNow = ({
   forecast,
   minute,
@@ -104,7 +96,7 @@ const SkyNow = ({
 
   if (!now) return null;
 
-  const pad = `calc(${look.pad}px * var(--scale))`;
+  const pad = scaled(look.pad);
 
   const sky = backdropFor(now.condition, sunDown(forecast.sunrise, forecast.sunset, minute));
 
@@ -117,17 +109,13 @@ const SkyNow = ({
       style={{
         background: over === undefined ? sky.sky : rgba(sky.sky, over),
         padding: pad,
-        height:
-          weatherNowVariant(size) === 'full' ? `calc(${look.sky}px * var(--scale))` : undefined,
+        height: weatherNowVariant(size) === 'full' ? scaled(look.sky) : undefined,
       }}
     >
       <Backdrop art={sky} width={skyArtWidth(size, look, conditionLabel(now))} />
       {look.label && <div className="weather-sky-label">Now</div>}
       <div className="weather-sky-main">
-        <div
-          className="weather-now-temperature"
-          style={{ fontSize: `calc(${look.temperature}px * var(--scale))` }}
-        >
+        <div className="weather-now-temperature" style={{ fontSize: scaled(look.temperature) }}>
           {degrees(now.temperature)}
         </div>
         <div className="weather-sky-condition">{conditionLabel(now)}</div>
@@ -144,11 +132,7 @@ const SkyNow = ({
   );
 };
 
-/**
- * The weather now, by the card's size: the icon and temperature when small; larger, on the
- * condition's sky, with the readings under it once the card is full size. Over the photos the sky
- * is as see-through as the owner's panels, `over`.
- */
+/** `over` sets the sky opacity when drawn over idle photos. */
 export const NowPanel = ({
   forecast,
   minute,
@@ -169,7 +153,7 @@ export const NowPanel = ({
       className={`weather-card weather-now is-${variant}`}
       aria-label="Now"
       style={{
-        padding: now && variant !== 'small' ? 0 : `calc(${look.pad}px * var(--scale))`,
+        padding: now && variant !== 'small' ? 0 : scaled(look.pad),
       }}
     >
       {!now ? (
@@ -177,10 +161,7 @@ export const NowPanel = ({
       ) : variant === 'small' ? (
         <div className="weather-now-top">
           <Condition condition={now.condition} size={look.icon} />
-          <div
-            className="weather-now-temperature"
-            style={{ fontSize: `calc(${look.temperature}px * var(--scale))` }}
-          >
+          <div className="weather-now-temperature" style={{ fontSize: scaled(look.temperature) }}>
             {degrees(now.temperature)}
           </div>
         </div>

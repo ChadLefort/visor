@@ -1,4 +1,3 @@
-import { Database } from 'bun:sqlite';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,12 +18,28 @@ import {
 } from '../normalize';
 import { assertSafeTranscriptFile } from '../safe-fs';
 import {
+  antigravityConversationDbPath,
+  type AntigravityErrorStep,
+  readAntigravityConversationErrors,
+} from './antigravity-errors';
+import {
+  applyLiveModelOverride,
   createParseState,
   finishParsedTranscript,
+  type LiveModelOverride,
+  openReadonlySqlite,
   positiveNumber,
+  readJsonModelFile,
+  recordModel,
+  selectCandidatesForCwd,
   type TranscriptParseState,
 } from './shared';
-import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './types';
+import type {
+  ParsedTranscript,
+  TranscriptAdapter,
+  TranscriptCandidate,
+  TranscriptEnrichContext,
+} from './types';
 
 const MAX_CONVERSATIONS = 40;
 const MAX_CANDIDATES = 25;
@@ -32,6 +47,7 @@ const HEAD_SCAN_BYTES = 65_536;
 
 const antigravityDir = (home: string) => join(home, '.gemini', 'antigravity-cli');
 const antigravityRoot = (home: string) => join(antigravityDir(home), 'brain');
+const antigravitySettingsPath = (home: string) => join(antigravityDir(home), 'settings.json');
 
 type SummaryRow = {
   conversation_id: string;
@@ -71,13 +87,11 @@ const parseWorkspaceUri = (raw: string): string | undefined => {
 
 const readConversationSummaries = (home: string): Map<string, ConversationSummary> => {
   const summaries = new Map<string, ConversationSummary>();
-  const dbPath = join(antigravityDir(home), 'conversation_summaries.db');
-  let db: Database | undefined;
+  const db = openReadonlySqlite(join(antigravityDir(home), 'conversation_summaries.db'));
+
+  if (!db) return summaries;
 
   try {
-    // Open with immutable=1 so WAL-mode Antigravity databases can be read without creating -shm files.
-    db = new Database(`file:${encodeURI(dbPath)}?mode=ro&immutable=1`, { readonly: true });
-
     const rows = db
       .query<SummaryRow, []>(
         'SELECT conversation_id, title, workspace_uris, parent_conversation_id, nesting_depth FROM conversation_summaries',
@@ -98,7 +112,7 @@ const readConversationSummaries = (home: string): Map<string, ConversationSummar
   } catch {
     return summaries;
   } finally {
-    db?.close();
+    db.close();
   }
 
   return summaries;
@@ -127,8 +141,6 @@ const extractRawUserText = (entry: Raw): string => {
     extractTextBlocks(record(entry.payload).content) || text(record(entry.payload).text).trim()
   );
 };
-
-const extractUserInputText = (entry: Raw): string => cleanUserText(extractRawUserText(entry));
 
 const extractEntryCwd = (entry: Raw): string | undefined => {
   const direct = text(entry.cwd) || text(entry.workspace);
@@ -160,7 +172,7 @@ const antigravityMeta = async (filePath: string) => {
     if (entryKind(entry) === 'USER_INPUT') {
       hasUserInput = true;
 
-      if (!title) title = trimTitle(extractUserInputText(entry));
+      if (!title) title = trimTitle(cleanUserText(extractRawUserText(entry)));
     }
   }
 
@@ -231,12 +243,7 @@ const discoverAntigravity = async (
     });
   }
 
-  if (!cwd) return all.slice(0, MAX_CANDIDATES);
-
-  const expectedCwd = normalizeCwd(cwd);
-  const matched = all.filter((candidate) => candidate.cwd === expectedCwd);
-
-  return (matched.length > 0 ? matched : all).slice(0, MAX_CANDIDATES);
+  return selectCandidatesForCwd(all, cwd, MAX_CANDIDATES);
 };
 
 const ARG_ALIASES: Record<string, string> = {
@@ -354,9 +361,8 @@ const collectMediaRefs = (entry: Raw, messageId: string, state: TranscriptParseS
 
 const handlePlannerResponse = (entry: Raw, id: string, state: TranscriptParseState) => {
   const nested = record(entry.planner_response);
-  const model = text(entry.model) || text(nested.model);
 
-  if (model) state.model = model;
+  recordModel(state, text(entry.model) || text(nested.model), entry.created_at);
 
   const tokens =
     positiveNumber(entry.input_tokens) +
@@ -432,16 +438,58 @@ const handleGenericResult = (entry: Raw, id: string, state: TranscriptParseState
   state.messages.push(toolResultMessage(id, callId, open.name, output, entry.error === true));
 };
 
-export const parseAntigravityTranscript = (raw: string, limit: number): ParsedTranscript => {
+export type AntigravityParseExtras = {
+  errors?: readonly AntigravityErrorStep[];
+  settingsModel?: LiveModelOverride;
+};
+
+const entryStepIndex = (entry: Raw): number | undefined =>
+  typeof entry.step_index === 'number' && Number.isInteger(entry.step_index)
+    ? entry.step_index
+    : undefined;
+
+const emitErrorStep = (errorStep: AntigravityErrorStep, state: TranscriptParseState) => {
+  state.thinking = undefined;
+  state.messages.push({
+    id: `agy-error-${errorStep.idx}`,
+    role: 'system',
+    text: errorStep.text,
+    error: true,
+  });
+};
+
+export const parseAntigravityTranscript = (
+  raw: string,
+  limit: number,
+  extras?: AntigravityParseExtras,
+): ParsedTranscript => {
   const state = createParseState();
   const entries = parseJsonLines(raw);
+  const firstStep = entries.map(entryStepIndex).find((step): step is number => step !== undefined);
+
+  const pendingErrors = (extras?.errors ?? []).filter(
+    (errorStep) => firstStep === undefined || errorStep.idx >= firstStep,
+  );
+
+  let errorCursor = 0;
+
+  const flushErrorsBefore = (stepIndex: number) => {
+    while (errorCursor < pendingErrors.length && pendingErrors[errorCursor]!.idx < stepIndex) {
+      emitErrorStep(pendingErrors[errorCursor]!, state);
+      errorCursor += 1;
+    }
+  };
 
   entries.forEach((entry, index) => {
+    const stepIndex = entryStepIndex(entry);
+
+    if (stepIndex !== undefined) flushErrorsBefore(stepIndex);
+
     const id = `agy-${index}`;
     const kind = entryKind(entry);
 
     if (kind === 'USER_INPUT') {
-      const userText = extractUserInputText(entry);
+      const userText = cleanUserText(extractRawUserText(entry));
       const mediaCount = collectMediaRefs(entry, id, state);
 
       if (userText || mediaCount > 0) {
@@ -458,7 +506,41 @@ export const parseAntigravityTranscript = (raw: string, limit: number): ParsedTr
     else if (kind === 'GENERIC') handleGenericResult(entry, id, state);
   });
 
-  return finishParsedTranscript(state, limit);
+  while (errorCursor < pendingErrors.length) {
+    emitErrorStep(pendingErrors[errorCursor]!, state);
+    errorCursor += 1;
+  }
+
+  // `/model` updates settings.json immediately without writing a PLANNER_RESPONSE until the next turn.
+  return applyLiveModelOverride(finishParsedTranscript(state, limit), extras?.settingsModel);
+};
+
+const extraAntigravityWatchPaths = (sessionId: string | null, home: string): string[] => {
+  const paths = [antigravitySettingsPath(home)];
+  const safeId = sessionId ? sanitizeSessionId(sessionId) : undefined;
+
+  if (safeId) {
+    const dbPath = antigravityConversationDbPath(antigravityDir(home), safeId);
+
+    paths.push(dbPath, `${dbPath}-wal`);
+  }
+
+  return paths;
+};
+
+const enrichAntigravity = async (
+  parsed: ParsedTranscript,
+  context: TranscriptEnrichContext,
+): Promise<ParsedTranscript> => {
+  const settingsModel = await readJsonModelFile(antigravitySettingsPath(context.home));
+
+  const errors = context.sessionId
+    ? readAntigravityConversationErrors(antigravityDir(context.home), context.sessionId)
+    : [];
+
+  if (errors.length === 0) return applyLiveModelOverride(parsed, settingsModel);
+
+  return parseAntigravityTranscript(context.raw, context.limit, { errors, settingsModel });
 };
 
 export const antigravityAdapter: TranscriptAdapter = {
@@ -466,4 +548,6 @@ export const antigravityAdapter: TranscriptAdapter = {
   rootDir: antigravityRoot,
   discover: discoverAntigravity,
   parse: parseAntigravityTranscript,
+  extraWatchPaths: extraAntigravityWatchPaths,
+  enrich: enrichAntigravity,
 };

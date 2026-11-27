@@ -24,6 +24,14 @@ import { type NameStatus, useNetworkName } from './network-name';
 import { useSetOwnAddress, useSetSharing, useSharing, useTrustOnThisMac } from './sharing-hooks';
 import { TrustMacDialog } from './TrustMacDialog';
 
+const DEFAULT_PORT = '3141';
+
+const portOf = (url: string | undefined) => {
+  if (!url || !URL.canParse(url)) return DEFAULT_PORT;
+
+  return new URL(url).port || DEFAULT_PORT;
+};
+
 const withHostname = (url: string, hostname: string) => {
   const next = new URL(url);
 
@@ -207,7 +215,7 @@ const OwnAddress: FC<{ view: SharingView }> = ({ view }) => {
               <Input placeholder="https://visor.home.lan" />
               <Text slot="description">
                 Nearby Visors and new phones get this instead of {view.hostname}. Point your proxy
-                at port 3141 on {machine(view)}.
+                at port {portOf(view.url)} on {machine(view)}.
               </Text>
             </TextField>
             {change.error && <ErrorNotice>{errorText(change.error)}</ErrorNotice>}

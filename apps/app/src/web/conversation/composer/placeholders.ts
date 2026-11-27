@@ -1,7 +1,6 @@
-import { GREETINGS } from '@visor/shared/greeting';
+import { GREETINGS, timeSlot } from '@visor/shared/greeting';
 import { useState } from 'react';
 
-// A different friendly prompt each time a composer appears, like a greeting.
 const NEW_CHAT = [
   'What are you working on today?',
   'What’s on your mind?',
@@ -78,11 +77,11 @@ const REPLY = [
 const REPLY_SENTINEL = ['Noted. What’s next?', 'Proceed.', 'Ready for the next step...'];
 
 const timeAwareNewChat = (hour: number) => {
-  const { earlyMorning, afternoon, lateNight } = GREETINGS.hours;
+  const slot = timeSlot(hour);
 
-  if (hour >= lateNight || hour < earlyMorning) return NEW_CHAT_LATE_NIGHT;
+  if (slot === 'lateNight') return NEW_CHAT_LATE_NIGHT;
 
-  return hour < afternoon ? NEW_CHAT_MORNING : [];
+  return slot === 'earlyMorning' || slot === 'morning' ? NEW_CHAT_MORNING : [];
 };
 
 const pick = (options: readonly string[]) =>

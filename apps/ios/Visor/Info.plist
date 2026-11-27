@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>VisorAppGroup</key>
 	<string>group.$(VISOR_BUNDLE_ID)</string>
 	<key>CFBundleURLTypes</key>
@@ -29,11 +31,11 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Visor finds the Visors on this network and reaches the one you sign in to.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Sentinel listens when you talk to Visor.</string>
+	<string>Visor listens when you talk to it or dictate.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Sentinel shows what you say as you say it.</string>
+	<string>Visor transcribes what you say as you speak.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Scan the pairing code from Visor's Settings.</string>
+	<string>Scan the pairing code from Visor's Settings, or take photos and videos to attach.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Face ID confirms approvals and keeps your password safe.</string>
 	<key>UILaunchScreen</key>

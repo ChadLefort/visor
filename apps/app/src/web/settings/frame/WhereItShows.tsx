@@ -201,7 +201,7 @@ const Voice: FC<{ name: string }> = ({ name }) => (
     <div className="sp-where-text">
       <div className="sp-where-name">{name}</div>
       <div className="sp-where-meta">
-        When it listens, the frame shows Sentinel. Its ring follows your theme.
+        When it listens, the frame shows Visor. Its ring follows your theme.
       </div>
     </div>
     <RouterLink to="/bot/connectors" className="button button-quiet">

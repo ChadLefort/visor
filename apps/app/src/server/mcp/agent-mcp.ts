@@ -98,10 +98,36 @@ const buildServer = async (
   return server;
 };
 
+export const MCP_SESSION_HEADER = 'Mcp-Session-Id';
+
+const ClientInfoSchema = z.object({ name: z.string() });
+
 const InitializeSchema = z.object({
   method: z.literal('initialize'),
-  params: z.object({ clientInfo: z.object({ name: z.string() }) }),
+  params: z.object({ clientInfo: ClientInfoSchema }),
 });
+
+const ClientMessageSchema = z.object({
+  params: z.object({
+    clientInfo: z.optional(ClientInfoSchema),
+    _meta: z.optional(z.record(z.string(), z.unknown())),
+  }),
+});
+
+export const parseMcpClientName = (body: unknown, metaKey: string) => {
+  for (const message of Array.isArray(body) ? body : [body]) {
+    const parsed = ClientMessageSchema.safeParse(message);
+
+    if (!parsed.success) continue;
+
+    const meta = ClientInfoSchema.safeParse(parsed.data.params._meta?.[metaKey]);
+    const name = parsed.data.params.clientInfo?.name || (meta.success ? meta.data.name : undefined);
+
+    if (name) return name;
+  }
+
+  return undefined;
+};
 
 export const createAgentMcp = (session: McpSession, clients: Clients) => {
   const bodies = new WeakMap<Request, unknown>();
@@ -141,7 +167,7 @@ export const createAgentMcp = (session: McpSession, clients: Clients) => {
       const headers = new Headers(response.headers);
 
       // 2025 clients send clientInfo only in initialize and repeat Mcp-Session-Id on later calls.
-      headers.set('Mcp-Session-Id', clients.begin(hello.data.params.clientInfo.name));
+      headers.set(MCP_SESSION_HEADER, clients.begin(hello.data.params.clientInfo.name));
 
       return new Response(response.body, { status: response.status, headers });
     },

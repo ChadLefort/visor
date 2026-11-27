@@ -14,7 +14,7 @@ import {
 } from '@visor/shared/link';
 import type { SharedNeeds } from '@visor/shared/linked-needs';
 import { isLocalHostname } from '@visor/shared/network-names';
-import { ErrorSchema, RequestError, WorkflowControlError } from '@visor/shared/responses';
+import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { MAX_PHOTO_BYTES } from '@/server/auth/owner-photo';
@@ -35,8 +35,8 @@ import {
   parseShared,
   type Shared,
 } from './config';
+import { PEER_CALL_MS, PeerErrorSchema, peerRefusal, unreachable } from './peer-call';
 import type { RecordKind, RecordStore } from './record-store';
-import { certificateError } from './tls-errors';
 
 const logger = getLogger(['visor', 'link', 'trade']);
 
@@ -84,11 +84,7 @@ export type LinkState = {
   round?: Promise<void>;
   /** The config as last written, so a save that changes nothing writes nothing. */
   saved?: string;
-  /** An authority pinned for one call before this instance is linked, as joining is. */
-  pin?: string;
 };
-
-const CALL_MS = 10_000;
 
 /**
  * The largest link message, a sync carrying a full base64 owner photo plus 64 KiB for the linked
@@ -109,7 +105,7 @@ export const publicMember = ({
  * for `.local` names, which is all they may vouch for, so an instance at a public address, like
  * behind a reverse proxy, is trusted only as the public authorities say.
  */
-export const pinnedTls = ({ config, pin }: LinkState, url: string) => {
+export const pinnedTls = ({ config }: LinkState, url: string, pin?: string) => {
   if (!URL.canParse(url) || !isLocalHostname(new URL(url).hostname)) return {};
 
   const pins = [
@@ -179,29 +175,16 @@ export const post = (
   url: string,
   path: string,
   body: unknown,
-  { signal, signedBy }: { signal: AbortSignal; signedBy?: LinkConfig },
+  { signal, signedBy, pin }: { signal: AbortSignal; signedBy?: LinkConfig; pin?: string },
 ) =>
   (state.options.fetch ?? fetch)(`${url}${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(signedBy ? signature(signedBy) : {}) },
     body: JSON.stringify(body),
     ...(signedBy ? { redirect: 'error' as const } : {}),
-    ...pinnedTls(state, url),
+    ...pinnedTls(state, url, pin),
     signal,
   });
-
-/** Why another instance couldn't be reached: a certificate this one doesn't trust, or no answer. */
-export const unreachable = (url: string, error: unknown) => {
-  const host = new URL(url).host;
-  const code = certificateError(error);
-
-  return new WorkflowControlError(
-    'unavailable',
-    code
-      ? `${host}'s certificate isn't one this instance trusts (${code}). Run the same Visor on both, or link its .local address by code.`
-      : `${host} isn't answering.`,
-  );
-};
 
 /** What an instance answers a path it has no keyed route for, past its public ones. */
 const SIGN_IN_ERROR = 'Sign in to control agents.';
@@ -226,7 +209,7 @@ const send = (
   url: string,
   path: string,
   body: unknown,
-  options: { signal: AbortSignal; signedBy?: LinkConfig },
+  options: { signal: AbortSignal; signedBy?: LinkConfig; pin?: string },
 ) =>
   post(state, url, path, body, options).catch((error: unknown) => {
     throw unreachable(url, error);
@@ -238,6 +221,8 @@ type CallOptions = {
   limit?: number;
   /** How long the other instance has to answer; a poll waits less than a trade. */
   timeoutMs?: number;
+  /** An authority pinned for one call before this instance is linked, as joining is. */
+  pin?: string;
 };
 
 /** Calls another instance, signed with this one's link key unless it's joining. */
@@ -246,13 +231,14 @@ export const call = async (
   url: string,
   path: string,
   body: unknown,
-  { signed = true, limit = LINK_BODY_BYTES, timeoutMs = CALL_MS }: CallOptions = {},
+  { signed = true, limit = LINK_BODY_BYTES, timeoutMs = PEER_CALL_MS, pin }: CallOptions = {},
 ) => {
   const signal = AbortSignal.timeout(timeoutMs);
 
   const response = await send(state, url, path, body, {
     signal,
     signedBy: signed ? state.config : undefined,
+    pin,
   });
 
   // Malformed or oversized peer JSON is rejected by the exchange schema or the failure below.
@@ -263,16 +249,13 @@ export const call = async (
 
   if (response.ok) return value;
 
-  const failure = ErrorSchema.safeParse(value);
+  const error = PeerErrorSchema.safeParse(value).data?.error;
   // A 4xx is the other instance refusing it; anything else may be passing.
   const refused = response.status < 500 && response.status !== 408 && response.status !== 429;
 
   throw (
-    unknownRequest(url, response.status, failure.success ? failure.data.error : undefined) ??
-    new WorkflowControlError(
-      refused ? 'invalid-request' : 'unavailable',
-      failure.success ? failure.data.error : `${new URL(url).host} didn't take the link request.`,
-    )
+    unknownRequest(url, response.status, error) ??
+    new WorkflowControlError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value))
   );
 };
 
@@ -502,18 +485,18 @@ export const callToFile = async (
   if (response.status === 204) return false;
 
   if (!response.ok) {
-    const failure = ErrorSchema.safeParse(
+    const error = PeerErrorSchema.safeParse(
       await readBoundedJson(response.body, { limit: 65_536, signal }).catch(() => undefined),
-    );
+    ).data?.error;
 
     // Only the other instance refusing the file itself is final: it isn't this caller's, it's
     // another repository's, or it's too large. A sign-in refused while instances relink, or
     // anything else, may clear up, so the caller tries again.
     throw (
-      unknownRequest(url, response.status, failure.success ? failure.data.error : undefined) ??
+      unknownRequest(url, response.status, error) ??
       new WorkflowControlError(
         FINAL_STATUSES.has(response.status) ? 'invalid-request' : 'unavailable',
-        failure.success ? failure.data.error : `${new URL(url).host} didn't send it.`,
+        error ?? `${new URL(url).host} didn't send it.`,
       )
     );
   }

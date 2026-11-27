@@ -114,7 +114,7 @@ const terminalChatEvents = (
         cwd,
         pid,
         status: () => 'idle',
-        readScreen: () => terminals.replay?.(id),
+        readScreen: () => terminals.replay(id),
         sessionId,
         limit,
       },

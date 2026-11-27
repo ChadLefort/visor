@@ -4853,8 +4853,6 @@
     "resize",
     "status",
     "chat_snapshot",
-    "chat_delta",
-    "chat_status",
     "needs"
   ],
   "terminal": {
@@ -4939,12 +4937,64 @@
       "claude",
       "pi",
       "codex",
-      "antigravity"
+      "antigravity",
+      "opencode"
     ],
+    "chatHarnessNames": [
+      "Claude Code",
+      "Pi",
+      "Codex",
+      "Antigravity",
+      "OpenCode"
+    ],
+    "chatCommands": {
+      "claude": {
+        "modelPicker": "/model",
+        "directModelSwitch": true,
+        "resumePicker": "/resume",
+        "directResume": true
+      },
+      "pi": {
+        "modelPicker": "/model",
+        "directModelSwitch": true,
+        "resumePicker": "/resume",
+        "directResume": false
+      },
+      "codex": {
+        "modelPicker": "/model",
+        "directModelSwitch": true,
+        "resumePicker": "/resume",
+        "directResume": false
+      },
+      "antigravity": {
+        "modelPicker": "/model",
+        "directModelSwitch": true,
+        "resumePicker": "/resume",
+        "directResume": false
+      },
+      "opencode": {
+        "modelPicker": "/models",
+        "directModelSwitch": false,
+        "resumePicker": "/resume",
+        "directResume": false
+      }
+    },
+    "chatDefaultCommands": {
+      "modelPicker": "/model",
+      "directModelSwitch": true,
+      "resumePicker": "/resume",
+      "directResume": false
+    },
+    "chatCompactCommand": "/compact",
+    "chatLimits": {
+      "default": 60,
+      "step": 60,
+      "min": 1,
+      "streamMin": 10,
+      "max": 1000
+    },
     "chatEvents": {
-      "snapshot": "chat_snapshot",
-      "delta": "chat_delta",
-      "status": "chat_status"
+      "snapshot": "chat_snapshot"
     },
     "fromPalette": {
       "background": "panel",
@@ -5056,6 +5106,7 @@
     "homeAssistantToken": 20,
     "highlight": 200000,
     "githubImage": 8192,
+    "commitMessage": 20000,
     "modelProvider": 100,
     "modelId": 200,
     "attachments": {
@@ -5135,6 +5186,30 @@
   "mobileCallbackUrlScheme": "visor",
   "totpCodeLength": 6,
   "backupCodeMinLength": 6,
+  "trustDeviceDays": 30,
+  "twoFactorMethods": [
+    "totp",
+    "backup-code"
+  ],
+  "oidcPresetIds": [
+    "authentik",
+    "authelia",
+    "pocket-id",
+    "keycloak",
+    "zitadel",
+    "okta",
+    "google",
+    "github",
+    "microsoft",
+    "custom"
+  ],
+  "mobileOidcErrorCodes": {
+    "oidcUnavailable": "oidc_unavailable",
+    "providerUnavailable": "provider_unavailable",
+    "invalidRequest": "invalid_request",
+    "unauthorized": "unauthorized",
+    "accessDenied": "access_denied"
+  },
   "authEndpoints": {
     "authMethods": "/api/auth/methods",
     "signIn": "/api/auth/sign-in",

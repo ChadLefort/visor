@@ -130,7 +130,7 @@ struct HomeView: View {
       if !app.live.needs.rows.isEmpty {
         Label(
           app.live.needs.rows.count == 1 ? "1 thing needs you." : "\(app.live.needs.rows.count) things need you.",
-          systemImage: "checkmark.shield"
+          systemImage: NeedKind.approval.symbol
         )
         .font(.subheadline)
         .foregroundStyle(Palette.muted)

@@ -33,6 +33,13 @@ const fakeHome = () => {
     entity_id: 'light.kitchen',
     state: 'off',
     attributes: { friendly_name: 'Kitchen lights' },
+    last_changed: '2026-11-26T17:46:00+00:00',
+  };
+
+  const hallway = {
+    entity_id: 'climate.hallway',
+    state: 'heat',
+    attributes: { friendly_name: 'Hallway', current_temperature: 70, temperature: 72 },
   };
 
   const homeFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -48,9 +55,15 @@ const fakeHome = () => {
     });
 
     if (url.pathname === '/api/config')
-      return Response.json({ location_name: 'Home', version: '2026.9.4' });
+      return Response.json({
+        location_name: 'Home',
+        version: '2026.9.4',
+        time_zone: 'America/Chicago',
+        language: 'en',
+        unit_system: { temperature: '°F' },
+      });
 
-    if (url.pathname === '/api/states') return Response.json([kitchen]);
+    if (url.pathname === '/api/states') return Response.json([kitchen, hallway]);
 
     if (url.pathname === '/api/states/light.kitchen') return Response.json(kitchen);
 
@@ -86,6 +99,7 @@ const CHECKS: Parameters<typeof fauxToolCall>[] = [
   ['home_assistant', { action: 'list_entities' }],
   ['tool_search', { query: 'home assistant' }],
   ['home_assistant', { action: 'list_entities', query: 'kitchen' }],
+  ['home_assistant', { action: 'list_entities', domain: 'climate' }],
   ['home_assistant', { action: 'get_state', entity_id: 'light.kitchen' }],
   ['home_assistant', { action: 'list_services', domain: 'light' }],
   // Home Assistant finds a service whatever its case, so the block has to as well.
@@ -322,22 +336,27 @@ describe('home assistant chats', () => {
       ['home_assistant', false],
       ['home_assistant', false],
       ['home_assistant', false],
+      ['home_assistant', false],
       ['home_assistant', true],
       ['home_assistant', true],
       ['home_assistant', true],
       ['home_assistant', true],
     ]);
 
-    const [, loaded, entities, state, services, blocked, extra, missing, many] = results;
+    const [, loaded, entities, climate, state, services, blocked, extra, missing, many] = results;
 
     expect(loaded?.text).toContain('home_assistant');
     expect(entities?.text).toBe('Kitchen lights: off [light.kitchen]');
-    expect(state?.text).toStartWith('Kitchen lights: off [light.kitchen]\nLast changed unknown\n');
+    expect(climate?.text).toBe('Hallway: heat, 70 °F now, set to 72 °F [climate.hallway]');
+    expect(state?.text).toMatch(
+      /^Kitchen lights: off \[light\.kitchen\]\nLast changed Thu, Nov 26\D+11:46\sAM\nTemperatures are in °F\.\n/,
+    );
     expect(services?.text).toBe('light.turn_on: Turn on\n  fields: brightness');
     expect(blocked?.text).toContain("doesn't call shell_command services");
     expect(extra?.text).toContain("get_state doesn't take `query`");
     expect(missing?.text).toContain('list_services needs `domain`');
     expect(many?.text).toContain('get_state reads one `entity_id`');
+    expect(home.calls.filter((call) => call.path === '/api/config')).toHaveLength(1);
     expect(home.calls.some((call) => call.method === 'POST')).toBe(false);
   });
 

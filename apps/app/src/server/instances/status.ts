@@ -7,7 +7,6 @@ import { BRIEF_CALL_MS, knock, type PeerFetch, unreachableReason } from '@/serve
 
 const logger = getLogger(['visor', 'instances', 'status']);
 
-/** Whether each listed instance answers right now, by its URL. */
 type InstanceStatus = Record<string, boolean>;
 
 const FRESH_MS = 15_000;

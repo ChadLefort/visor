@@ -41,6 +41,21 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.encode(.up) == [escape] + Array("OA".utf8))
 }
 
+@MainActor @Test func newlineSendsShiftEnterWithKittyKeyboardAndAltEnterOtherwise() throws {
+  let terminal = try Terminal(columns: 20, rows: 4)
+
+  // Legacy shells (like zsh) take Alt+Enter (ESC CR) as a literal newline.
+  #expect(terminal.newline() == [escape, 0x0D])
+
+  // TUIs with Kitty keyboard protocol distinguish Shift+Enter.
+  terminal.write("\u{1B}[>1u")
+  #expect(terminal.newline() == [escape] + Array("[13;2u".utf8))
+
+  // Leaving Kitty keyboard mode returns to Alt+Enter.
+  terminal.write("\u{1B}[<u")
+  #expect(terminal.newline() == [escape, 0x0D])
+}
+
 @MainActor @Test func pastesBracketedWhenTheProgramAsks() throws {
   let terminal = try Terminal(columns: 20, rows: 4)
 

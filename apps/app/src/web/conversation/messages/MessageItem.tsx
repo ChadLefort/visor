@@ -11,7 +11,7 @@ import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
 import { messageFiles } from '@visor/shared/uploads';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { SentinelMark } from '@visor/ui/SentinelMark';
-import { BookOpen, Bot, Terminal } from 'lucide-react';
+import { AlertTriangle, BookOpen, Bot, Terminal } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
 import { ArtifactCard, artifactFromCall } from '@/web/artifacts/ArtifactsContext';
@@ -307,7 +307,7 @@ export const MessageItem = ({
   if (message.role === 'system')
     return (
       <div className={`system-message ${message.error ? 'system-error' : ''}`}>
-        <Terminal size={15} />
+        {message.error ? <AlertTriangle size={15} /> : <Terminal size={15} />}
         <span>{message.text}</span>
       </div>
     );

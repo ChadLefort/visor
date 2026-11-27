@@ -145,3 +145,6 @@ export type RexRespondResult = z.infer<typeof RexRespondResultSchema>;
 /** Canonical in-app path for a Rex pane notification and deep link. */
 export const rexNoticePath = (session: string, block: string) =>
   `/rex/${encodeURIComponent(session)}/${encodeURIComponent(block)}`;
+
+/** Canonical pane identifier used for Rex session matching and presence suppression. */
+export const rexPaneKey = (session: string, block: string) => `rex:${session}:${block}`;

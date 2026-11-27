@@ -140,4 +140,11 @@ test('pinned authorities count only for .local names', () => {
     tls: { ca: expect.arrayContaining([ca]) },
   });
   expect(pinnedTls(state, 'https://visor.example.com')).toEqual({});
+
+  const oneOff = createAuthority('Visor on Annex').certificate;
+
+  expect(pinnedTls({} as never, 'https://visor-annex.local:3141', oneOff)).toMatchObject({
+    tls: { ca: expect.arrayContaining([oneOff]) },
+  });
+  expect(pinnedTls({} as never, 'https://visor.example.com', oneOff)).toEqual({});
 });

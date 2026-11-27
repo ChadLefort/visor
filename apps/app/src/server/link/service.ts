@@ -212,13 +212,13 @@ const join = (
     const ca = await state.options.authority?.();
     const member = { url: self, ...(await state.options.own()), ...(ca ? { ca } : {}), key };
 
-    state.pin = pin;
-
-    const remote = await call(state, url, LINK_ACCEPT_PATH, { token, member }, { signed: false })
-      .then(parseExchange)
-      .finally(() => {
-        state.pin = undefined;
-      });
+    const remote = await call(
+      state,
+      url,
+      LINK_ACCEPT_PATH,
+      { token, member },
+      { signed: false, pin },
+    ).then(parseExchange);
 
     const set = Object.fromEntries(
       Object.entries(remote.shared).filter(([, entry]) => entry?.value !== null),
@@ -248,7 +248,6 @@ const pin = (state: LinkState, ca: string) =>
     await save(state);
   });
 
-// Another linked instance trades with this one.
 const receive = (state: LinkState, headers: Headers, input: unknown) =>
   state.serial(async () => {
     const current = state.config;
@@ -290,8 +289,8 @@ const setMaster = async (state: LinkState, url: string | undefined) => {
 
     // The one that led hears it now, so it stops trading with everyone as if it still did.
     if (previous !== next && previous !== current.self)
-      await trade(state, current, previous).catch(() => {
-        logger.debug('The former link leader could not be notified.');
+      await trade(state, current, previous).catch((error: unknown) => {
+        logger.debug('The former link leader could not be notified: {error}', { error });
       });
   });
   await tick(state);
@@ -299,7 +298,6 @@ const setMaster = async (state: LinkState, url: string | undefined) => {
   return view(state);
 };
 
-// Takes an instance out of the group, this one included; the leader has to hand over first.
 const remove = (state: LinkState, url: string | undefined) =>
   state.serial(async () => {
     const removed = member(state, url).url;
@@ -318,13 +316,13 @@ const remove = (state: LinkState, url: string | undefined) =>
     // The removed one hears it straight away, so it stops calling, and the leader hears too so the
     // rest learn from it. Leaving here then forgets the group.
     if (removed !== current.self)
-      await trade(state, current, removed).catch(() => {
-        logger.debug('The removed link member could not be notified.');
+      await trade(state, current, removed).catch((error: unknown) => {
+        logger.debug('The removed link member could not be notified: {error}', { error });
       });
 
     if (current.self !== current.group.master)
-      await trade(state, current, current.group.master).catch(() => {
-        logger.debug('The link leader could not be notified of a removal.');
+      await trade(state, current, current.group.master).catch((error: unknown) => {
+        logger.debug('The link leader could not be notified of a removal: {error}', { error });
       });
 
     if (removed === current.self) await unlink(state);
@@ -354,7 +352,6 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
 };
 
 const NOW_MS = 10_000;
-/** How often linked instances trade their records. */
 const RECORD_ROUND_MS = 30_000;
 
 type Instance = LinkedNeedsNow[number]['instance'];
@@ -502,7 +499,6 @@ const peerCalls = (state: LinkState) => ({
     }),
 });
 
-/** Joining, leading and leaving the group, and trusting its members' authorities. */
 const membership = (state: LinkState) => ({
   invite: ({ origin }: { origin?: string }) => invite(state, origin),
   accept: (input: unknown) => accept(state, input),
@@ -518,7 +514,6 @@ const membership = (state: LinkState) => ({
   remove: ({ url }: { url?: string }) => remove(state, url),
 });
 
-/** Who the other linked instances are, as calls to and from them need to know. */
 const peerIdentity = (state: LinkState) => ({
   /** Where this instance's notices go: the leader, unless this is it. */
   forward: () => {
@@ -536,9 +531,7 @@ const peerIdentity = (state: LinkState) => ({
   peerTls: (url: string) => pinnedTls(state, url),
   /** The group's certificate authority and the instance holding it, once one does. */
   groupAuthority: () => (state.config ? groupAuthority(state.config.group) : undefined),
-  /** The linked instance sending a notice, if it is one. */
   sender: (headers: Headers) => callerOf(state, headers)?.url,
-  /** The linked instance a call comes from, with its name. */
   caller: (headers: Headers) => {
     const found = callerOf(state, headers);
 

@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 
-import { type Raw, record, text } from '@visor/shared/json-shape';
+import { isRecord, type Raw, record, text } from '@visor/shared/json-shape';
 
 import {
   cleanUserText,
+  encodePathSegment,
   extractImageBlocks,
   extractTextBlocks,
   normalizeCwd,
@@ -15,21 +16,23 @@ import {
   trimTitle,
 } from '../normalize';
 import {
+  applyLiveModelOverride,
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
   parseAssistantBlocks,
   positiveNumber,
+  qualifyProviderModel,
+  readLiveModelFile,
   type TranscriptParseState,
 } from './shared';
-import type { ParsedTranscript, TranscriptAdapter } from './types';
+import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
 
-const piRoot = (home: string) => join(home, '.pi', 'agent', 'sessions');
+const piDir = (home: string) => join(home, '.pi', 'agent');
+const piRoot = (home: string) => join(piDir(home), 'sessions');
+const piSettingsPath = (home: string) => join(piDir(home), 'settings.json');
 
-const encodePiFolder = (cwd: string) =>
-  `--${normalizeCwd(cwd)
-    .replace(/^\/+/, '')
-    .replace(/[/. \t]/g, '-')}--`;
+const encodePiFolder = (cwd: string) => `--${encodePathSegment(cwd).replace(/^-/, '')}--`;
 
 // Pi writes its full system prompt (~50-80 KB) before the first user turn and `session_info` title.
 const PI_HEAD_BYTES = 262_144;
@@ -142,6 +145,26 @@ const handlePiMessage = (msg: Raw, id: string, state: TranscriptParseState) => {
 
     parseAssistantBlocks(msg, id, state, 'toolCall', 'arguments');
 
+    // Keep `provider/model` intact so provider usage and switcher matching work after assistant turns.
+    const qualified = qualifyProviderModel(text(msg.provider), text(msg.model));
+
+    if (qualified) state.model = qualified;
+
+    const stopReason = text(msg.stopReason);
+
+    if (stopReason === 'error' || stopReason === 'aborted') {
+      state.thinking = undefined;
+
+      const detail = text(msg.errorMessage).trim();
+
+      state.messages.push({
+        id: `${id}:${stopReason}`,
+        role: 'system',
+        text: detail || (stopReason === 'error' ? 'Model request failed.' : 'Operation aborted.'),
+        ...(stopReason === 'error' ? { error: true } : {}),
+      });
+    }
+
     return;
   }
 
@@ -166,10 +189,9 @@ export const parsePiTranscript = (raw: string, limit: number): ParsedTranscript 
     const id = text(entry.id) || `pi-${index}`;
 
     if (entry.type === 'model_change') {
-      const provider = text(entry.provider);
-      const modelId = text(entry.modelId);
+      const qualified = qualifyProviderModel(text(entry.provider), text(entry.modelId));
 
-      if (modelId) state.model = provider ? `${provider}/${modelId}` : modelId;
+      if (qualified) state.model = qualified;
 
       return;
     }
@@ -180,9 +202,35 @@ export const parsePiTranscript = (raw: string, limit: number): ParsedTranscript 
   return finishParsedTranscript(state, limit, 'prompt');
 };
 
+const extractPiDefaultModel = (raw: string): string | undefined => {
+  const parsed: unknown = JSON.parse(raw);
+
+  if (!isRecord(parsed)) return undefined;
+
+  return qualifyProviderModel(text(parsed.defaultProvider), text(parsed.defaultModel)) || undefined;
+};
+
+const enrichPi = async (
+  parsed: ParsedTranscript,
+  context: TranscriptEnrichContext,
+): Promise<ParsedTranscript> => {
+  // Pi `/model` writes `model_change` directly to the JSONL without persisting to settings.json,
+  // so settings.json only seeds sessions that have not recorded a model yet.
+  if (parsed.model) return parsed;
+
+  const settingsModel = await readLiveModelFile(
+    piSettingsPath(context.home),
+    extractPiDefaultModel,
+  );
+
+  return applyLiveModelOverride(parsed, settingsModel);
+};
+
 export const piAdapter: TranscriptAdapter = {
   harness: 'pi',
   rootDir: piRoot,
   discover: discoverPi,
   parse: parsePiTranscript,
+  extraWatchPaths: (_sessionId, home) => [piSettingsPath(home)],
+  enrich: enrichPi,
 };

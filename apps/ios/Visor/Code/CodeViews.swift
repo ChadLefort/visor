@@ -167,7 +167,9 @@ enum OpenFolders {
     let others = kept.filter { $0.folder != folder }
     let next = (open.isEmpty ? others : [Kept(folder: folder, open: open.sorted())] + others).prefix(limit)
 
-    UserDefaults.standard.set(try? JSONEncoder().encode(Array(next)), forKey: AppPreferences.openFolders)
+    if let data = try? JSONEncoder().encode(Array(next)) {
+      UserDefaults.standard.set(data, forKey: AppPreferences.openFolders)
+    }
   }
 }
 

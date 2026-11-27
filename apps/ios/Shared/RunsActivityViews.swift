@@ -54,7 +54,9 @@ struct IslandTrailing: View {
         Text(state.needsLine).font(.caption).foregroundStyle(SurfaceColors.onBlack.yellow)
       }
     } else if let run = state.runs.first {
-      RunTime(run: run, font: .system(size: 14, weight: .semibold, design: .monospaced), width: 96)
+      RunTime(
+        run: run, color: SurfaceColors.onBlack(run.status.role),
+        font: .system(size: 14, weight: .semibold, design: .monospaced), width: 96)
     }
   }
 }
@@ -153,21 +155,6 @@ private struct AskButtons: View {
   }
 }
 
-/// How long a run has gone, ticking on its own between pushes.
-private struct RunTime: View {
-  let run: RunsActivity.Run
-  var font: Font = .caption.monospaced()
-  var width: CGFloat = 64
-
-  var body: some View {
-    Text(timerInterval: run.started...Date.distantFuture, countsDown: false)
-      .font(font).monospacedDigit().foregroundStyle(SurfaceColors.onBlack(run.status.role))
-      .lineLimit(1)
-      .multilineTextAlignment(.trailing)
-      .frame(maxWidth: width, alignment: .trailing)
-  }
-}
-
 /// What the run is doing now, after a dot in its color.
 private struct Doing: View {
   let detail: String
@@ -198,7 +185,7 @@ private struct IslandRunRow: View {
       Spacer(minLength: 4)
 
       if run.status == .running {
-        RunTime(run: run)
+        RunTime(run: run, color: SurfaceColors.onBlack(run.status.role))
       } else {
         Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(SurfaceColors.onBlack(run.status.role))
       }
@@ -225,7 +212,7 @@ private struct LockScreenRunRow: View {
       Spacer(minLength: 4)
 
       if run.status == .running {
-        RunTime(run: run).foregroundStyle(tint)
+        RunTime(run: run, color: tint)
       } else if run.status == .approval {
         Button(intent: ApproveIntent(key: run.key)) { Text("Approve") }
           .font(.caption.weight(.semibold)).tint(tint)
@@ -288,7 +275,7 @@ struct ActivityLockScreen: View {
           Spacer(minLength: 4)
 
           if run.status == .running {
-            RunTime(run: run, font: .subheadline.weight(.semibold).monospaced()).foregroundStyle(Palette.accent)
+            RunTime(run: run, color: Palette.accent, font: .subheadline.weight(.semibold).monospaced())
           } else {
             Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(SurfaceColors.theme(run.status.role))
           }

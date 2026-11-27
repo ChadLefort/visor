@@ -26,10 +26,13 @@ import {
   BACKUP_CODE_MIN_LENGTH,
   MOBILE_CALLBACK_SCHEME,
   MOBILE_CALLBACK_URL_SCHEME,
+  MOBILE_OIDC_ERROR_CODES,
   SESSION_COOKIE_SUFFIX,
   TOTP_CODE_LENGTH,
   TRUST_DEVICE_COOKIE_SUFFIX,
+  TRUST_DEVICE_DAYS,
   TWO_FACTOR_COOKIE_SUFFIX,
+  TWO_FACTOR_METHODS,
 } from '@visor/shared/auth';
 import { MAX_TICKET_SUMMARY } from '@visor/shared/chats';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
@@ -39,7 +42,7 @@ import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
 import { MAX_MESSAGE, MESSAGE_RULES } from '@visor/shared/error-report-scrub';
 import { REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
-import { GIT_LANE_COLORS, GIT_ROUTES } from '@visor/shared/git';
+import { GIT_LANE_COLORS, GIT_ROUTES, MAX_COMMIT_MESSAGE_LENGTH } from '@visor/shared/git';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
 import { GREETINGS } from '@visor/shared/greeting';
@@ -75,6 +78,7 @@ import {
 } from '@visor/shared/needs-you-rows';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
+import { OIDC_PRESET_IDS } from '@visor/shared/oidc';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
 import {
   APNS_ACTIONS,
@@ -98,8 +102,15 @@ import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import { SNOOZE_MORNING_HOUR, SNOOZE_PRESETS } from '@visor/shared/snooze';
 import { VOICE_MARKER } from '@visor/shared/speech';
 import { STAGE_COLORS } from '@visor/shared/stage-colors';
-import { TERMINAL_CHAT_EVENTS, TERMINAL_CHAT_HARNESSES } from '@visor/shared/terminal-chat';
-import { AGENT_CLIS, TERMINAL_LIMITS } from '@visor/shared/terminals';
+import {
+  CHAT_HARNESS_NAMES,
+  COMPACT_COMMAND,
+  DEFAULT_HARNESS_COMMANDS,
+  TERMINAL_CHAT_COMMANDS,
+  TERMINAL_CHAT_EVENTS,
+  TERMINAL_CHAT_LIMITS,
+} from '@visor/shared/terminal-chat';
+import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminals';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import {
@@ -191,6 +202,7 @@ const limits = () => ({
   homeAssistantToken: MIN_HOME_ASSISTANT_TOKEN,
   highlight: MAX_HIGHLIGHT_LENGTH,
   githubImage: MAX_GITHUB_IMAGE_URL,
+  commitMessage: MAX_COMMIT_MESSAGE_LENGTH,
   modelProvider: MAX_PROVIDER_LENGTH,
   modelId: MAX_MODEL_ID_LENGTH,
   attachments: {
@@ -235,7 +247,12 @@ const terminalContract = () => ({
   rexActions: rexActions(),
   rexStatuses: REX_STATUSES,
   agentMarks: AGENT_CLIS.map(({ command, mark }) => ({ command, mark })),
-  chatHarnesses: TERMINAL_CHAT_HARNESSES,
+  chatHarnesses: CHAT_HARNESS_IDS,
+  chatHarnessNames: CHAT_HARNESS_NAMES,
+  chatCommands: TERMINAL_CHAT_COMMANDS,
+  chatDefaultCommands: DEFAULT_HARNESS_COMMANDS,
+  chatCompactCommand: COMPACT_COMMAND,
+  chatLimits: TERMINAL_CHAT_LIMITS,
   chatEvents: TERMINAL_CHAT_EVENTS,
   fromPalette: terminalFromPalette(),
 });
@@ -257,6 +274,10 @@ const authContract = () => ({
   mobileCallbackUrlScheme: MOBILE_CALLBACK_URL_SCHEME,
   totpCodeLength: TOTP_CODE_LENGTH,
   backupCodeMinLength: BACKUP_CODE_MIN_LENGTH,
+  trustDeviceDays: TRUST_DEVICE_DAYS,
+  twoFactorMethods: TWO_FACTOR_METHODS,
+  oidcPresetIds: OIDC_PRESET_IDS,
+  mobileOidcErrorCodes: MOBILE_OIDC_ERROR_CODES,
   authEndpoints: AUTH_ENDPOINTS,
 });
 

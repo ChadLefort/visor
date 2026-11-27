@@ -57,7 +57,7 @@ type PasswordStrengthMeterProps = {
 
 const SEGMENTS = [1, 2, 3, 4] as const;
 
-export const PasswordStrengthMeter: FC<PasswordStrengthMeterProps> = ({ password, disallow }) => {
+const PasswordStrengthMeter: FC<PasswordStrengthMeterProps> = ({ password, disallow }) => {
   const { level, label, hint } = scorePassword(password, disallow);
 
   return (
@@ -97,7 +97,6 @@ type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'children'> & {
   showStrength?: boolean;
   disallow?: readonly string[];
   showLabel?: string;
-  'data-setting-field'?: boolean;
 };
 
 export const PasswordField: FC<PasswordFieldProps> = ({

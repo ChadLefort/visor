@@ -9,32 +9,9 @@ import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { fileEditorState, fromDisk } from '../file-editor/setup';
 import { stopLspServer } from '../lsp/sessions';
 import { editorSettings } from '../settings/store';
+import { FakeEventSource, flushMicrotasks } from '../testing/event-source.fixture';
 import { connectCopilot } from './connect';
 import { ghostField } from './ghost';
-
-type Listener = (event: { data: string }) => void;
-
-class FakeEventSource {
-  static opened: FakeEventSource[] = [];
-  closed = false;
-  listeners = new Map<string, Listener>();
-
-  constructor() {
-    FakeEventSource.opened.push(this);
-  }
-
-  addEventListener(name: string, listener: Listener) {
-    this.listeners.set(name, listener);
-  }
-
-  emit(name: string, value: unknown = '') {
-    this.listeners.get(name)?.({ data: JSON.stringify(value) });
-  }
-
-  close() {
-    this.closed = true;
-  }
-}
 
 const realEventSource = globalThis.EventSource;
 const realFetch = globalThis.fetch;
@@ -90,7 +67,6 @@ test('Copilot reconnects on edit or pane focus after an idle stop, and ignores d
   FakeEventSource.opened[0]?.emit('session', 'first');
   await eventually(() => attached(view));
 
-  // First idle stop -> disk reload stays asleep -> focusin wakes it.
   FakeEventSource.opened[0]?.emit('error');
   expect(attached(view)).toBe(false);
 
@@ -98,7 +74,7 @@ test('Copilot reconnects on edit or pane focus after an idle stop, and ignores d
     changes: { from: 0, insert: '// disk\n' },
     annotations: [Transaction.addToHistory.of(false), fromDisk.of(true)],
   });
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  await flushMicrotasks();
   expect(FakeEventSource.opened).toHaveLength(1);
 
   view.dom.dispatchEvent(new FocusEvent('focusin'));
@@ -106,7 +82,6 @@ test('Copilot reconnects on edit or pane focus after an idle stop, and ignores d
   FakeEventSource.opened[1]?.emit('session', 'second');
   await eventually(() => attached(view));
 
-  // Second idle stop -> user edit wakes it.
   FakeEventSource.opened[1]?.emit('error');
   expect(attached(view)).toBe(false);
 
@@ -122,10 +97,10 @@ test('Copilot does not retry on edits or pane focus when unavailable', async () 
   await eventually(() => FakeEventSource.opened.length === 1);
   FakeEventSource.opened[0]?.emit('unavailable', { reason: 'Not installed' });
   await eventually(() => FakeEventSource.opened[0]?.closed === true);
+  await flushMicrotasks();
 
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
   view.dom.dispatchEvent(new FocusEvent('focusin'));
   view.dispatch({ changes: { from: 0, insert: 'a' } });
-  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  await flushMicrotasks();
   expect(FakeEventSource.opened).toHaveLength(1);
 });

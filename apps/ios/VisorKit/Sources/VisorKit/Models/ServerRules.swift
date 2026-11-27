@@ -21,6 +21,7 @@ public struct ServerLimits: Decodable, Sendable {
   public let homeAssistantToken: Int
   let highlight: Int
   let githubImage: Int
+  public let commitMessage: Int
   let modelProvider: Int
   let modelId: Int
   let attachments: AttachmentLimits

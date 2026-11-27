@@ -1,8 +1,9 @@
 import { readBoundedJson } from '@visor/shared/bounded-body';
 import { WorkflowControlError } from '@visor/shared/responses';
 
+import { unreachable } from './peer-call';
 import { certificateError } from './tls-errors';
-import { type LinkState, post, unreachable } from './trade';
+import { type LinkState, post } from './trade';
 
 type MemberCall = {
   path: string;

@@ -16,6 +16,9 @@ export const FRAME_BACKDROPS = [
 
 export type FrameBackdrop = (typeof FRAME_BACKDROPS)[number];
 
+/** Dimensions of the weather backdrop canvas and where its sky art begins right of the temperature. */
+export const FRAME_BACKDROP_SIZE = { width: 296, height: 200, artLeft: 86 } as const;
+
 /** A backdrop: its sky color and flat shapes on a 296 by 200 box, kept right of the temperature. */
 export type FrameBackdropArt = { sky: string; shapes: readonly FrameIconElement[] };
 

@@ -1,8 +1,9 @@
 /** @vitest-environment happy-dom */
 import { expect, it, mock } from 'bun:test';
 
-import { screen, waitFor } from '@testing-library/react';
-import type { OidcStatus } from '@visor/shared/oidc';
+import { screen, waitFor, within } from '@testing-library/react';
+import { OIDC_CALLBACK_PATH } from '@visor/shared/auth';
+import { EMPTY_OIDC_STATUS, type OidcStatus } from '@visor/shared/oidc';
 import { renderComponent } from '@visor/testing/render.fixture';
 
 import { OidcSettingsCard } from './OidcSettingsCard';
@@ -31,7 +32,7 @@ const LINKED_STATUS: OidcStatus = {
   boundAt: 1_700_000_000_000,
 };
 
-it('auto-fills preset defaults, shows the copyable Redirect URI and password fallback note, and saves config', async () => {
+it('auto-fills preset defaults, shows the copyable Redirect URI, and saves config', async () => {
   let savedBody: unknown;
   const onChanged = mock(async () => {});
 
@@ -45,31 +46,28 @@ it('auto-fills preset defaults, shows the copyable Redirect URI and password fal
     },
   });
 
-  expect(screen.getByText(/local password always remains available as a fallback/i)).toBeTruthy();
   expect(screen.getByLabelText<HTMLInputElement>('Redirect URI').value).toEndWith(
-    '/api/auth/oidc/callback',
+    OIDC_CALLBACK_PATH,
   );
 
-  // Switch preset from Authentik to Google, verifying only one swatch renders in the trigger.
   const trigger = screen.getByRole('button', { name: /identity provider/i });
 
-  expect(trigger.querySelectorAll('.oidc-preset-swatch')).toHaveLength(1);
+  expect(trigger.textContent).toContain('Authentik');
   await user.click(trigger);
   await user.click(await screen.findByRole('option', { name: 'Google' }));
-  expect(trigger.querySelectorAll('.oidc-preset-swatch')).toHaveLength(1);
+  expect(trigger.textContent).toContain('Google');
 
   expect(screen.getByLabelText<HTMLInputElement>('Display name').value).toBe('Google');
   expect(screen.getByLabelText<HTMLInputElement>('Issuer URL').value).toBe(
     'https://accounts.google.com',
   );
 
-  // Enable switch stays disabled until linked.
   expect(screen.getByRole<HTMLInputElement>('switch').disabled).toBe(true);
 
   await user.type(screen.getByLabelText('Client ID'), 'google-client-id');
   await user.click(screen.getByRole('button', { name: 'Save settings' }));
 
-  expect(await screen.findByText('Single sign-on settings saved.')).toBeTruthy();
+  expect(await screen.findByRole('status')).toBeTruthy();
   expect(savedBody).toEqual({
     preset: 'google',
     displayName: 'Google',
@@ -82,7 +80,7 @@ it('auto-fills preset defaults, shows the copyable Redirect URI and password fal
   expect(onChanged).toHaveBeenCalledTimes(1);
 });
 
-it('requires a tenant issuer URL for the Microsoft preset instead of prefilling /common/v2.0', async () => {
+it('surfaces Zod field validation errors for invalid URLs and Microsoft multi-tenant issuers', async () => {
   const { user } = renderComponent(<OidcSettingsCard />);
 
   await user.click(screen.getByRole('button', { name: /identity provider/i }));
@@ -93,6 +91,11 @@ it('requires a tenant issuer URL for the Microsoft preset instead of prefilling 
   expect(issuer.value).toBe('');
   expect(issuer.placeholder).toBe('https://login.microsoftonline.com/<tenant-id>/v2.0');
 
+  await user.type(issuer, 'not-a-url');
+  expect(screen.getByText(/valid http\(s\) issuer URL/i)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Save settings' }).hasAttribute('disabled')).toBe(true);
+
+  await user.clear(issuer);
   await user.type(issuer, 'https://login.microsoftonline.com/common/v2.0');
   await user.type(screen.getByLabelText('Client ID'), 'ms-client-id');
 
@@ -120,32 +123,18 @@ it('surfaces oidcReturn feedback, clears it via router callback, unlinks, and re
         }
 
         if (path === '/api/auth/oidc' && request.method === 'DELETE') {
-          return Response.json({
-            configured: false,
-            enabled: false,
-            linked: false,
-            preset: 'authentik',
-            displayName: 'Authentik',
-            issuerUrl: '',
-            clientId: '',
-            hasClientSecret: false,
-            scopes: ['openid', 'profile', 'email'],
-            boundEmail: null,
-            boundSubject: null,
-            boundAt: null,
-          });
+          return Response.json(EMPTY_OIDC_STATUS);
         }
       },
     },
   );
 
-  expect(screen.getByText('Single sign-on account linked.')).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toBe('Single sign-on account linked.');
   expect(screen.getByText('owner@example.com')).toBeTruthy();
   await waitFor(() => {
     expect(onClearOidcReturn).toHaveBeenCalledTimes(1);
   });
 
-  // Clearing the search param prop must keep the notice visible.
   rerender(
     <OidcSettingsCard
       oidc={LINKED_STATUS}
@@ -154,21 +143,21 @@ it('surfaces oidcReturn feedback, clears it via router callback, unlinks, and re
       onChanged={onChanged}
     />,
   );
-  expect(screen.getByText('Single sign-on account linked.')).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toBe('Single sign-on account linked.');
 
   await user.click(screen.getByRole('button', { name: 'Unlink account' }));
-  expect(await screen.findByText('Single sign-on account unlinked.')).toBeTruthy();
+  await waitFor(() => {
+    expect(screen.getByRole('status').textContent).toBe('Single sign-on account unlinked.');
+  });
 
   await user.click(screen.getByRole('button', { name: 'Remove provider' }));
 
   const dialog = await screen.findByRole('alertdialog');
 
-  await user.click(
-    Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Remove provider')!,
-  );
+  await user.click(within(dialog).getByRole('button', { name: 'Remove provider' }));
 
   await waitFor(() => {
-    expect(screen.getByText('Single sign-on provider removed.')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Single sign-on provider removed.');
   });
   expect(onChanged).toHaveBeenCalledTimes(2);
 });

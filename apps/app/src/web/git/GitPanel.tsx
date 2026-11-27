@@ -151,7 +151,12 @@ export const GitTab: FC<GitTabProps> = ({ tab, onTab, changesBar, draft, onDraft
   const status = useGitStatus(props.target);
   const [localDraft, setLocalDraft] = useState('');
   const setDraft = onDraft ?? setLocalDraft;
-  const actions = useGitActions(props.target, () => setDraft(''));
+
+  const actions = useGitActions(props.target, {
+    onDone: (action) => {
+      if (action.kind === 'commit') setDraft('');
+    },
+  });
 
   const body = {
     ...props,

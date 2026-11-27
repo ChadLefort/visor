@@ -1,9 +1,9 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation } from '@tanstack/react-query';
+import { OIDC_CALLBACK_PATH } from '@visor/shared/auth';
 import {
   EMPTY_OIDC_STATUS,
-  isMicrosoftMultiTenantIssuer,
-  MICROSOFT_TENANT_ISSUER_ERROR,
+  OIDC_FIELD_LIMITS,
   OIDC_PRESETS,
   OidcConfigInputSchema,
   oidcPreset,
@@ -17,15 +17,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { Check, ChevronDown, ExternalLink, Link2Off, Trash2 } from 'lucide-react';
-import {
-  type CSSProperties,
-  type FC,
-  lazy,
-  Suspense,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { type CSSProperties, type FC, lazy, Suspense, useEffect, useState } from 'react';
 import {
   Checkbox,
   FieldError,
@@ -43,6 +35,7 @@ import {
 } from 'react-aria-components';
 
 import {
+  browserOrigin,
   deleteOidcConfig,
   saveOidcConfig,
   startOidcLink,
@@ -123,14 +116,16 @@ const noticeForOidcReturn = (state: OidcReturnState | undefined): OidcNotice | n
   return null;
 };
 
-const subscribeNoop = () => () => {};
+type OidcErrorField = 'displayName' | 'issuerUrl' | 'clientId' | 'clientSecret' | 'scopes';
 
-const usePageOrigin = () =>
-  useSyncExternalStore(
-    subscribeNoop,
-    () => window.location.origin,
-    () => '',
-  );
+type OidcFieldErrors = Partial<Record<OidcErrorField, string>>;
+
+const isOidcErrorField = (value: PropertyKey | undefined): value is OidcErrorField =>
+  value === 'displayName' ||
+  value === 'issuerUrl' ||
+  value === 'clientId' ||
+  value === 'clientSecret' ||
+  value === 'scopes';
 
 const nextDraftForPreset = (current: OidcDraft, nextId: OidcPresetId): OidcDraft => {
   const previous = oidcPreset(current.preset);
@@ -160,6 +155,28 @@ const toConfigPayload = (draft: OidcDraft, linked: boolean) => ({
   scopes: parseScopes(draft.scopes),
   enabled: linked ? draft.enabled : false,
 });
+
+const oidcFieldErrors = (draft: OidcDraft, linked: boolean): OidcFieldErrors => {
+  const parsed = OidcConfigInputSchema.safeParse(toConfigPayload(draft, linked));
+
+  if (parsed.success) return {};
+
+  const errors: OidcFieldErrors = {};
+
+  for (const issue of parsed.error.issues) {
+    const field = issue.path[0];
+
+    if (isOidcErrorField(field) && !errors[field]) errors[field] = issue.message;
+  }
+
+  return errors;
+};
+
+const visibleFieldError = (
+  error: string | undefined,
+  meta: { isDirty: boolean; isTouched: boolean },
+  value: string,
+) => (error && (meta.isDirty || meta.isTouched || value.length > 0) ? error : undefined);
 
 const checkOidcDraft = (draft: OidcDraft, linked: boolean) => {
   const parsed = OidcConfigInputSchema.safeParse(toConfigPayload(draft, linked));
@@ -300,29 +317,37 @@ type OidcIssuerFieldProps = {
   form: OidcFormApi;
   placeholder: string;
   hint: string;
+  error?: string;
   disabled: boolean;
 };
 
-const OidcIssuerField: FC<OidcIssuerFieldProps> = ({ form, placeholder, hint, disabled }) => (
+const OidcIssuerField: FC<OidcIssuerFieldProps> = ({
+  form,
+  placeholder,
+  hint,
+  error,
+  disabled,
+}) => (
   <form.Field name="issuerUrl">
     {(field) => {
-      const invalidMicrosoft = isMicrosoftMultiTenantIssuer(field.state.value);
+      const shownError = visibleFieldError(error, field.state.meta, field.state.value);
 
       return (
         <TextField
           className="field"
           value={field.state.value}
           onChange={field.handleChange}
-          maxLength={512}
+          onBlur={field.handleBlur}
+          maxLength={OIDC_FIELD_LIMITS.issuerUrl}
           isRequired
           isDisabled={disabled}
-          isInvalid={invalidMicrosoft}
+          isInvalid={Boolean(shownError)}
           data-setting-field
         >
           <Label>Issuer URL</Label>
           <Input noPasswordManager placeholder={placeholder} />
           <Text slot="description">{hint}</Text>
-          <FieldError>{invalidMicrosoft ? MICROSOFT_TENANT_ISSUER_ERROR : undefined}</FieldError>
+          <FieldError>{shownError}</FieldError>
         </TextField>
       );
     }}
@@ -332,10 +357,16 @@ const OidcIssuerField: FC<OidcIssuerFieldProps> = ({ form, placeholder, hint, di
 type OidcProviderFieldsProps = {
   form: OidcFormApi;
   redirectUri: string;
+  errors: OidcFieldErrors;
   disabled: boolean;
 };
 
-const OidcProviderFields: FC<OidcProviderFieldsProps> = ({ form, redirectUri, disabled }) => {
+const OidcProviderFields: FC<OidcProviderFieldsProps> = ({
+  form,
+  redirectUri,
+  errors,
+  disabled,
+}) => {
   const preset = useSelector(form.store, (state) => state.values.preset);
   const currentPreset = oidcPreset(preset);
 
@@ -357,25 +388,37 @@ const OidcProviderFields: FC<OidcProviderFieldsProps> = ({ form, redirectUri, di
         description="Register this callback URL with your identity provider."
       />
       <form.Field name="displayName">
-        {(field) => (
-          <TextField
-            className="field"
-            value={field.state.value}
-            onChange={field.handleChange}
-            maxLength={64}
-            isRequired
-            isDisabled={disabled}
-            data-setting-field
-          >
-            <Label>Display name</Label>
-            <Input noPasswordManager />
-          </TextField>
-        )}
+        {(field) => {
+          const shownError = visibleFieldError(
+            errors.displayName,
+            field.state.meta,
+            field.state.value,
+          );
+
+          return (
+            <TextField
+              className="field"
+              value={field.state.value}
+              onChange={field.handleChange}
+              onBlur={field.handleBlur}
+              maxLength={OIDC_FIELD_LIMITS.displayName}
+              isRequired
+              isDisabled={disabled}
+              isInvalid={Boolean(shownError)}
+              data-setting-field
+            >
+              <Label>Display name</Label>
+              <Input noPasswordManager />
+              <FieldError>{shownError}</FieldError>
+            </TextField>
+          );
+        }}
       </form.Field>
       <OidcIssuerField
         form={form}
         placeholder={currentPreset.issuerPlaceholder}
         hint={currentPreset.issuerHint}
+        error={errors.issuerUrl}
         disabled={disabled}
       />
     </>
@@ -385,34 +428,45 @@ const OidcProviderFields: FC<OidcProviderFieldsProps> = ({ form, redirectUri, di
 type OidcCredentialFieldsProps = {
   status: OidcStatus;
   form: OidcFormApi;
+  errors: OidcFieldErrors;
   disabled: boolean;
 };
 
-const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, disabled }) => {
+const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, errors, disabled }) => {
   const clearClientSecret = useSelector(form.store, (state) => state.values.clearClientSecret);
 
   return (
     <>
       <form.Field name="clientSecret">
-        {(field) => (
-          <PasswordField
-            label="Client secret (optional)"
-            description={
-              status.hasClientSecret
-                ? 'Saved. Leave blank to keep the current secret, or enter a new one.'
-                : 'Optional for public PKCE clients.'
-            }
-            autoComplete="off"
-            maxLength={512}
-            value={field.state.value}
-            onChange={(value) => {
-              field.handleChange(value);
-              form.setFieldValue('clearClientSecret', false);
-            }}
-            isDisabled={disabled || clearClientSecret}
-            data-setting-field
-          />
-        )}
+        {(field) => {
+          const shownError = visibleFieldError(
+            errors.clientSecret,
+            field.state.meta,
+            field.state.value,
+          );
+
+          return (
+            <PasswordField
+              label="Client secret (optional)"
+              description={
+                status.hasClientSecret
+                  ? 'Saved. Leave blank to keep the current secret, or enter a new one.'
+                  : 'Optional for public PKCE clients.'
+              }
+              autoComplete="off"
+              maxLength={OIDC_FIELD_LIMITS.clientSecret}
+              value={field.state.value}
+              onChange={(value) => {
+                field.handleChange(value);
+                form.setFieldValue('clearClientSecret', false);
+              }}
+              onBlur={field.handleBlur}
+              isDisabled={disabled || clearClientSecret}
+              isInvalid={Boolean(shownError)}
+              errorMessage={shownError}
+            />
+          );
+        }}
       </form.Field>
       {status.hasClientSecret && (
         <form.Field name="clearClientSecret">
@@ -439,39 +493,58 @@ const OidcSecretFields: FC<OidcCredentialFieldsProps> = ({ status, form, disable
   );
 };
 
-const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({ status, form, disabled }) => (
+const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
+  status,
+  form,
+  errors,
+  disabled,
+}) => (
   <>
     <form.Field name="clientId">
-      {(field) => (
-        <TextField
-          className="field field-mono"
-          value={field.state.value}
-          onChange={field.handleChange}
-          maxLength={256}
-          isRequired
-          isDisabled={disabled}
-          data-setting-field
-        >
-          <Label>Client ID</Label>
-          <Input noPasswordManager />
-        </TextField>
-      )}
+      {(field) => {
+        const shownError = visibleFieldError(errors.clientId, field.state.meta, field.state.value);
+
+        return (
+          <TextField
+            className="field field-mono"
+            value={field.state.value}
+            onChange={field.handleChange}
+            onBlur={field.handleBlur}
+            maxLength={OIDC_FIELD_LIMITS.clientId}
+            isRequired
+            isDisabled={disabled}
+            isInvalid={Boolean(shownError)}
+            data-setting-field
+          >
+            <Label>Client ID</Label>
+            <Input noPasswordManager />
+            <FieldError>{shownError}</FieldError>
+          </TextField>
+        );
+      }}
     </form.Field>
-    <OidcSecretFields status={status} form={form} disabled={disabled} />
+    <OidcSecretFields status={status} form={form} errors={errors} disabled={disabled} />
     <form.Field name="scopes">
-      {(field) => (
-        <TextField
-          className="field field-mono"
-          value={field.state.value}
-          onChange={field.handleChange}
-          isDisabled={disabled}
-          data-setting-field
-        >
-          <Label>Scopes</Label>
-          <Input noPasswordManager />
-          <Text slot="description">Space-separated scopes requested during sign-in.</Text>
-        </TextField>
-      )}
+      {(field) => {
+        const shownError = visibleFieldError(errors.scopes, field.state.meta, field.state.value);
+
+        return (
+          <TextField
+            className="field field-mono"
+            value={field.state.value}
+            onChange={field.handleChange}
+            onBlur={field.handleBlur}
+            isDisabled={disabled}
+            isInvalid={Boolean(shownError)}
+            data-setting-field
+          >
+            <Label>Scopes</Label>
+            <Input noPasswordManager />
+            <Text slot="description">Space-separated scopes requested during sign-in.</Text>
+            <FieldError>{shownError}</FieldError>
+          </TextField>
+        );
+      }}
     </form.Field>
     <form.Field name="enabled">
       {(field) => (
@@ -617,7 +690,12 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
   const disabled = !connected || mutations.busy;
   const form = useOidcForm(status, disabled, (draft) => mutations.save.mutateAsync(draft));
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
-  const pageOrigin = usePageOrigin();
+
+  const fieldErrors = useSelector(form.store, (state) =>
+    oidcFieldErrors(state.values, status.linked),
+  );
+
+  const pageOrigin = browserOrigin() ?? '';
   const linkOrigin = publicOrigin ?? pageOrigin;
 
   return (
@@ -629,10 +707,16 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
       <Form className="auth-oidc-form" method="post" onSubmit={onDraftSubmit(form)}>
         <OidcProviderFields
           form={form}
-          redirectUri={`${linkOrigin}/api/auth/oidc/callback`}
+          redirectUri={`${linkOrigin}${OIDC_CALLBACK_PATH}`}
+          errors={fieldErrors}
           disabled={disabled}
         />
-        <OidcCredentialFields status={status} form={form} disabled={disabled} />
+        <OidcCredentialFields
+          status={status}
+          form={form}
+          errors={fieldErrors}
+          disabled={disabled}
+        />
         <OidcActionsRow
           status={status}
           saving={mutations.save.isPending}

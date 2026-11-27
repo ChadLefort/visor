@@ -1,13 +1,14 @@
 import {
+  modelPickerCommand,
   modelSwitchCommand,
-  RESUME_PICKER_COMMAND,
+  resumePickerCommand,
   resumeSessionCommand,
   type TerminalChatHarness,
-  TerminalChatHarnessSchema,
   type TerminalChatInterrupt,
   TerminalChatInterruptSchema,
   type TerminalChatKeyStep,
 } from '@visor/shared/terminal-chat';
+import { ChatHarnessSchema } from '@visor/shared/terminals';
 import { call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
@@ -32,7 +33,7 @@ export type ShellRoutes = ReturnType<typeof shellRoutes>;
 const TerminalChatStatusSchema = z.union([
   z.object({ harness: z.null() }),
   z.object({
-    harness: TerminalChatHarnessSchema,
+    harness: ChatHarnessSchema,
     mark: z.string(),
     name: z.string(),
     interrupt: TerminalChatInterruptSchema,
@@ -88,8 +89,18 @@ export const sendTerminalPrompt = (id: string, text: string) =>
     { kind: 'raw', data: '\r' },
   ]);
 
-export const sendTerminalModelSwitch = (id: string, modelId: string) =>
-  sendTerminalPrompt(id, modelSwitchCommand(modelId));
+export const sendTerminalModelSwitch = (
+  id: string,
+  harness: TerminalChatHarness | null,
+  modelId: string,
+) => {
+  const command = modelSwitchCommand(modelId, harness);
+
+  return command ? sendTerminalPrompt(id, command) : Promise.resolve();
+};
+
+export const sendTerminalOpenModelPicker = (id: string, harness: TerminalChatHarness | null) =>
+  sendTerminalRawInput(id, `${modelPickerCommand(harness)}\r`);
 
 export const sendTerminalResumeSession = (
   id: string,
@@ -101,8 +112,8 @@ export const sendTerminalResumeSession = (
   return command ? sendTerminalPrompt(id, command) : Promise.resolve();
 };
 
-export const sendTerminalOpenResume = (id: string) =>
-  sendTerminalRawInput(id, `${RESUME_PICKER_COMMAND}\r`);
+export const sendTerminalOpenResume = (id: string, harness: TerminalChatHarness | null = null) =>
+  sendTerminalRawInput(id, `${resumePickerCommand(harness)}\r`);
 
 export const sendTerminalInterrupt = (id: string, interrupt: TerminalChatInterrupt) =>
   sendTerminalRawInput(id, interrupt === 'escape' ? '\x1b' : '\x03');

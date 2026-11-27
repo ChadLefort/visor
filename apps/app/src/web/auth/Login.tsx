@@ -1,4 +1,3 @@
-import { browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -6,6 +5,8 @@ import {
   PASSWORD_MAX_LENGTH,
   type Session,
   type TwoFactorChallenge,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
 } from '@visor/shared/auth';
 import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
@@ -14,11 +15,11 @@ import { draftForm, onDraftSubmit } from '@visor/ui/form';
 import { PasswordField } from '@visor/ui/PasswordField';
 import { SentinelMark } from '@visor/ui/SentinelMark';
 import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
-import { type CSSProperties, type FC, lazy, Suspense, useState } from 'react';
+import { type CSSProperties, type FC, lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Checkbox, Form, Label, TextField } from 'react-aria-components';
 
 import '@/web/settings/assets/checkbox.css';
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { AUTH_METHODS_KEY, SESSION_KEY } from '@/web/data/query-keys';
 import { eyeOf, readAlong } from '@/web/shared/sentinel-eye';
 import { TypedText } from '@/web/shared/TypedText';
 
@@ -53,7 +54,7 @@ const oidcCallbackError = () => {
 
 const useAuthMethods = () => {
   const query = useQuery({
-    queryKey: ['auth', 'methods'],
+    queryKey: AUTH_METHODS_KEY,
     queryFn: getAuthMethods,
     retry: false,
     staleTime: 60_000,
@@ -61,6 +62,13 @@ const useAuthMethods = () => {
 
   return query.data ?? DEFAULT_AUTH_METHODS;
 };
+
+const noopSubscribe = () => () => {};
+const webAuthnAvailable = () => typeof PublicKeyCredential === 'function';
+const serverWebAuthn = () => false;
+
+const useSupportsWebAuthn = () =>
+  useSyncExternalStore(noopSubscribe, webAuthnAvailable, serverWebAuthn);
 
 const runPasskeySignIn = async (rememberMe: boolean) => {
   const [{ startAuthentication }, options] = await Promise.all([
@@ -101,7 +109,7 @@ const useAlternativeSignIn = (rememberMe: boolean, onSession: (session: Session)
 };
 
 const completeSignIn = (client: ReturnType<typeof useQueryClient>, session: Session) => {
-  replaceSession(client, session);
+  void replaceSession(client, session);
 
   // Sent here from the frame's page: back to it, and only to it.
   const back = frameReturnPath(window.location.search, window.location.origin);
@@ -225,7 +233,7 @@ const AlternativeMethods: FC<AlternativeMethodsProps> = ({
   onPasskey,
   onOidc,
 }) => {
-  const showPasskey = methods.passkey && browserSupportsWebAuthn();
+  const showPasskey = useSupportsWebAuthn() && methods.passkey;
   const showOidc = methods.oidc !== null;
 
   if (!showPasskey && !showOidc) return null;
@@ -286,8 +294,8 @@ const CredentialsFields: FC<CredentialsFieldsProps> = ({ form }) => (
           autoComplete="username"
           autoFocus
           isRequired
-          minLength={3}
-          maxLength={30}
+          minLength={USERNAME_MIN_LENGTH}
+          maxLength={USERNAME_MAX_LENGTH}
           value={field.state.value}
           onChange={field.handleChange}
         >

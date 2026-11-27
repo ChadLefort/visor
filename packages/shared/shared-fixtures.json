@@ -19,6 +19,7 @@
   "packages/shared/src/images/github-images.fixtures.json",
   "packages/shared/src/jira-backlog.fixtures.json",
   "packages/shared/src/jira-reachable.fixtures.json",
+  "packages/shared/src/models/model-reference.fixtures.json",
   "packages/shared/src/models/model-settings.fixtures.json",
   "packages/shared/src/planning-links.fixtures.json",
   "packages/shared/src/rail.fixtures.json",
@@ -29,6 +30,7 @@
   "packages/shared/src/snapshot-patch.fixtures.json",
   "packages/shared/src/snooze.fixtures.json",
   "packages/shared/src/status-lines.fixtures.json",
+  "packages/shared/src/terminal-chat-questions.fixtures.json",
   "packages/shared/src/ticket-description.fixtures.json",
   "packages/shared/src/todo-groups.fixtures.json",
   "packages/shared/src/uploads.fixtures.json"

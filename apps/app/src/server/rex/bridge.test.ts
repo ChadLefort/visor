@@ -26,7 +26,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
           panes: [
             {
               id: rex.block,
-              label: 'shell',
+              label: 'visor',
               program: 'zsh',
               chatHarness: null,
               status: 'working',
@@ -52,7 +52,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
           panes: [
             {
               id: rex.tab,
-              label: 'shell',
+              label: 'gemini · visor',
               program: 'gemini',
               chatHarness: null,
               status: 'idle',
@@ -243,6 +243,30 @@ test("reads the end of a pane's output for its card, from the start of a line", 
   expect(lines.at(-1)).toBe('line 19999 of what the program printed');
   expect(lines[0]).toMatch(/^line \d+ of what the program printed$/);
   expect(lines.length).toBeLessThan(20_000);
+});
+
+test('formats home folder panes with tilde for shells and running programs', async () => {
+  const blockId = 'block:00000000-0000-4000-8000-000000000002';
+  const tabId = 'block:00000000-0000-4000-8000-000000000005';
+
+  await using rex = await rexFixture({
+    processes: {
+      [blockId]: { cwd: '/Users/dev', home: '/Users/dev', argv0: '-zsh' },
+      [tabId]: { cwd: '/Users/dev', home: '/Users/dev', name: 'agy', argv0: 'agy' },
+    },
+  });
+
+  const { sessions } = await createRexBridge(rex.socket).sessions();
+
+  const labels = sessions[0]?.windows.flatMap(({ panes }) =>
+    panes.map(({ id, label }) => [id, label]),
+  );
+
+  expect(labels).toEqual([
+    [rex.block, '~'],
+    [rex.beside, 'Tailing the build log'],
+    [rex.tab, 'agy · ~'],
+  ]);
 });
 
 test('ends the watch when Rex cannot be reached', async () => {

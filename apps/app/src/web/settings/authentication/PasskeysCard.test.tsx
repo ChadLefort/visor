@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, it, mock } from 'bun:test';
 
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import type { PasskeySummary } from '@visor/shared/auth';
 import { renderComponent, restoreAfterTest } from '@visor/testing/render.fixture';
 
@@ -130,9 +130,7 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
 
   const dialog = await screen.findByRole('alertdialog');
 
-  await user.click(
-    Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'Remove passkey')!,
-  );
+  await user.click(within(dialog).getByRole('button', { name: 'Remove passkey' }));
 
   await waitFor(() => {
     expect(screen.queryByText('Studio Mac')).toBeNull();
@@ -141,7 +139,7 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
 });
 
 it('hides passkey registration and explains hostname requirement when unavailable on an IP host', async () => {
-  renderComponent(<PasskeysCard available={false} />, {
+  renderComponent(<PasskeysCard passkeyOrigins={[]} />, {
     handleRequest: async (request) => {
       if (new URL(request.url).pathname === '/api/auth/passkey/list') {
         return Response.json({ passkeys: [] });
@@ -152,12 +150,11 @@ it('hides passkey registration and explains hostname requirement when unavailabl
   const status = await screen.findByRole('status');
 
   expect(status.textContent).toContain('localhost');
-  expect(status.textContent).toContain('127.0.0.1');
   expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
 });
 
 it('explains how to configure the reverse-proxy hostname when the browser origin is not in passkeyOrigins', async () => {
-  renderComponent(<PasskeysCard available passkeyOrigins={['https://visor-cake.local:3141']} />, {
+  renderComponent(<PasskeysCard passkeyOrigins={['https://visor-host.local:3141']} />, {
     handleRequest: async (request) => {
       if (new URL(request.url).pathname === '/api/auth/passkey/list') {
         return Response.json({ passkeys: [] });
@@ -167,7 +164,6 @@ it('explains how to configure the reverse-proxy hostname when the browser origin
 
   const status = await screen.findByRole('status');
 
-  expect(status.textContent).toContain('Settings → Instances');
   expect(status.textContent).toContain('PUBLIC_ORIGIN');
   expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
 });

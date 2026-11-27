@@ -5,12 +5,10 @@ import { PROVIDER_ID } from 'pi-antigravity-acp-provider/src/models.ts';
 import { loadAntigravityBackend } from './provider';
 import { quotaAccount } from './quota';
 
-const ANTIGRAVITY = PROVIDER_ID;
-
 export const hasAntigravityLogin = async (store: Pick<CredentialStore, 'list'>) => {
   try {
     return (await store.list()).some(
-      ({ providerId, type }) => providerId === ANTIGRAVITY && type === 'oauth',
+      ({ providerId, type }) => providerId === PROVIDER_ID && type === 'oauth',
     );
   } catch {
     // Credentials that can't be read leave Antigravity unread, as if not signed in.

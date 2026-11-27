@@ -28,6 +28,10 @@ from microwakeword.test import compute_false_accepts_per_hour
 from numpy.lib.stride_tricks import sliding_window_view
 from scipy.signal import resample_poly
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import download
+import features
+
 CUTOFFS = np.round(np.arange(0.5, 1.0, 0.01), 2)
 STRIDE = 3
 # The recipe's test skips this many probabilities at the start of a clip and after an accept.
@@ -38,9 +42,9 @@ def load_16k(path: Path) -> np.ndarray:
     audio, rate = soundfile.read(path, dtype="float32")
     if audio.ndim > 1:
         audio = audio.mean(axis=1)
-    if rate != 16000:
-        divisor = np.gcd(rate, 16000)
-        audio = resample_poly(audio, 16000 // divisor, rate // divisor).astype(np.float32)
+    if rate != download.RATE:
+        divisor = np.gcd(rate, download.RATE)
+        audio = resample_poly(audio, download.RATE // divisor, rate // divisor).astype(np.float32)
     return audio
 
 
@@ -65,21 +69,9 @@ def accept_rates(peaks: np.ndarray) -> dict[str, float]:
 
 
 def augmenters(data: Path) -> dict[str, Augmentation]:
-    shape = {"augmentation_duration_s": 3.2, "min_jitter_s": 0.195, "max_jitter_s": 0.205}
     return {
-        "clean": Augmentation(augmentation_probabilities={"Gain": 1.0}, **shape),
-        "noisy": Augmentation(
-            augmentation_probabilities={
-                "SevenBandParametricEQ": 0.1, "TanhDistortion": 0.1, "PitchShift": 0.1,
-                "BandStopFilter": 0.1, "AddColorNoise": 0.1, "AddBackgroundNoise": 0.75,
-                "Gain": 1.0, "RIR": 0.5,
-            },
-            impulse_paths=[str(data / "mit_rirs" / "test")],
-            background_paths=[str(data / "fma_16k" / "test"), str(data / "audioset_16k" / "test")],
-            background_min_snr_db=-5,
-            background_max_snr_db=10,
-            **shape,
-        ),
+        "clean": Augmentation(augmentation_probabilities={"Gain": 1.0}, **features.AUGMENTATION_SHAPE),
+        "noisy": features.augmenter(data, "test"),
     }
 
 
@@ -88,7 +80,7 @@ def librispeech_faph(model_path: Path, data: Path, window: int) -> tuple[float, 
     seconds = 0.0
     for chapter in sorted({path.parent for path in (data / "librispeech").rglob("*.flac")}):
         audio = np.concatenate([load_16k(path) for path in sorted(chapter.glob("*.flac"))])
-        seconds += len(audio) / 16000
+        seconds += len(audio) / download.RATE
         tracks.append(averaged(model_path, audio, window))
     faph = compute_false_accepts_per_hour(
         tracks, CUTOFFS, ignore_slices_after_accept=IGNORE_SLICES, stride=STRIDE, step_s=0.01,
@@ -111,8 +103,9 @@ def main() -> None:
     generated = args.generated_dir.resolve() if args.generated_dir else data / "generated"
     np.random.seed(20261112)
     results: dict = {"model": str(model_path), "sliding_window_size": window, "recall": {}}
+    eval_augmenters = augmenters(data)
 
-    for condition, augment in augmenters(data).items():
+    for condition, augment in eval_augmenters.items():
         for source in ("piper", "say"):
             source_dir = generated / f"test_positive_{source}"
             clips = sorted(source_dir.glob("*.wav")) if source_dir.exists() else []
@@ -132,7 +125,7 @@ def main() -> None:
             print(f"recall {source} {condition}: {len(clips)} clips", flush=True)
 
     by_phrase: dict[str, list[float]] = defaultdict(list)
-    clean_augment = augmenters(data)["clean"]
+    clean_augment = eval_augmenters["clean"]
     for source in ("piper", "say"):
         source_dir = generated / f"test_near_miss_{source}"
         clips = sorted(source_dir.glob("*.wav")) if source_dir.exists() else []

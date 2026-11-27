@@ -16,11 +16,11 @@ export const ModelPickerOpener = OpenerContext.Provider;
 export const useModelPickerOpener = () => useRef<Open>(undefined);
 
 /** Offers `open` to the composer this picker sits in. */
-export const useOfferModelPicker = (open: Open, offer = true) => {
+export const useOfferModelPicker = (open: Open) => {
   const openerRef = useContext(OpenerContext);
 
   useEffect(() => {
-    if (!openerRef || !offer) return;
+    if (!openerRef) return;
 
     openerRef.current = open;
 

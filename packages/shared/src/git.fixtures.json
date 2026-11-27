@@ -2400,6 +2400,16 @@
       }
     ]
   },
+  "commitMessage": {
+    "request": {
+      "provider": "anthropic",
+      "modelId": "claude-sonnet-4-6"
+    },
+    "answer": {
+      "message": "Update staged changes",
+      "truncated": false
+    }
+  },
   "refs": {
     "refs": [
       {

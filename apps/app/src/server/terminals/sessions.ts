@@ -4,7 +4,8 @@ import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
 import type { TerminalSize } from '@visor/shared/terminals';
 import type { Subprocess } from 'bun';
 
-const PS_TIMEOUT_MS = 250;
+import { runBoundedCommand } from './run-bounded';
+
 const SCRIPT_RUNTIMES = new Set(['node', 'bun', 'deno', 'python', 'python3', 'env']);
 
 type ProcessRow = { pid: number; ppid: number; comm: string; args: string };
@@ -88,37 +89,10 @@ export const parseLsofCwd = (output: string): string | undefined => {
   return undefined;
 };
 
-const runBoundedPs = async (argv: string[]): Promise<string | undefined> => {
-  let proc: ReturnType<typeof Bun.spawn> | undefined;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  try {
-    proc = Bun.spawn(argv, { stdout: 'pipe', stderr: 'ignore' });
-
-    const stdout = proc.stdout;
-
-    if (!stdout || typeof stdout === 'number') return undefined;
-
-    return await Promise.race([
-      new Response(stdout).text(),
-      new Promise<undefined>((resolve) => {
-        timer = setTimeout(() => {
-          proc?.kill();
-          resolve(undefined);
-        }, PS_TIMEOUT_MS);
-      }),
-    ]);
-  } catch {
-    return undefined;
-  } finally {
-    if (timer) clearTimeout(timer);
-  }
-};
-
 const processCwd = async (pid: number): Promise<string | undefined> => {
   if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
 
-  const output = await runBoundedPs(['lsof', '-a', '-d', 'cwd', '-Fn', '-p', String(pid)]);
+  const output = await runBoundedCommand(['lsof', '-a', '-d', 'cwd', '-Fn', '-p', String(pid)]);
 
   return output ? parseLsofCwd(output) : undefined;
 };
@@ -129,7 +103,7 @@ export const foregroundProcess = async (
 ): Promise<{ pid: number; program: string; cwd?: string } | undefined> => {
   if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
 
-  const output = await runBoundedPs(['ps', '-eo', 'pid=,ppid=,comm=,args=']);
+  const output = await runBoundedCommand(['ps', '-eo', 'pid=,ppid=,comm=,args=']);
   const detected = output ? parseProcessTable(output, pid) : undefined;
 
   if (!detected) return undefined;

@@ -20,6 +20,8 @@ public enum DeepLink: Codable, Sendable, Hashable {
   /// A file in the web app's editor.
   case editor(folder: String, file: String)
 
+  private static var scheme: String { Contract.shared.mobileCallbackUrlScheme }
+
   private static let plain: [String: DeepLink] = [
     "home": .home, "needs": .needs, "chats": .chats, "terminals": .terminals, "settings": .settings,
     "todos": .todos, "calendar": .calendar, "code": .code, "work": .work, "servers": .servers, "search": .search,
@@ -31,11 +33,11 @@ public enum DeepLink: Codable, Sendable, Hashable {
   public static func fromPath(_ path: String) -> DeepLink? {
     guard path.hasPrefix("/"), !path.hasPrefix("//") else { return nil }
 
-    return URL(string: "visor:/" + path).flatMap(DeepLink.init)
+    return URL(string: "\(scheme):/" + path).flatMap(DeepLink.init)
   }
 
   public init?(_ url: URL) {
-    guard url.scheme == "visor", let host = url.host() else { return nil }
+    guard url.scheme == Self.scheme, let host = url.host() else { return nil }
 
     let parts = url.pathComponents.filter { $0 != "/" }
     let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -80,20 +82,39 @@ public enum DeepLink: Codable, Sendable, Hashable {
   }
 
   public var url: URL {
+    let base = "\(Self.scheme)://"
     let text: String =
       switch self {
-      case .chat(let key): "visor://chat/\(VisorClient.escape(key))"
-      case .reply(let key): "visor://reply/\(VisorClient.escape(key))"
-      case .terminal(let id): "visor://terminal/\(VisorClient.escape(id))"
-      case .rex(let session, let block): "visor://rex/\(VisorClient.escape(session))/\(VisorClient.escape(block))"
-      case .jira(let key): "visor://jira" + (key.map { "/\(VisorClient.escape($0))" } ?? "")
-      case .pull(let repository, let number): "visor://github/\(repository)/pull/\(number)"
-      case .run(let repository, let id): "visor://github/\(repository)/runs/\(id)"
-      case .editor(let folder, let file): "visor://" + VisorClient.path("editor", ["folder": folder, "file": file])
-      default: "visor://" + (Self.plain.first { $0.value == self }?.key ?? "home")
+      case .home: "\(base)home"
+      case .needs: "\(base)needs"
+      case .chats: "\(base)chats"
+      case .terminals: "\(base)terminals"
+      case .settings: "\(base)settings"
+      case .todos: "\(base)todos"
+      case .calendar: "\(base)calendar"
+      case .code: "\(base)code"
+      case .work: "\(base)work"
+      case .github: "\(base)github"
+      case .servers: "\(base)servers"
+      case .browser: "\(base)browser"
+      case .search: "\(base)search"
+      case .sentinel: "\(base)sentinel"
+      case .newChat: "\(base)new-chat"
+      case .chat(let key): "\(base)chat/\(VisorClient.escape(key))"
+      case .reply(let key): "\(base)reply/\(VisorClient.escape(key))"
+      case .terminal(let id): "\(base)terminal/\(VisorClient.escape(id))"
+      case .rex(let session, let block): "\(base)rex/\(VisorClient.escape(session))/\(VisorClient.escape(block))"
+      case .jira(let key): "\(base)jira" + (key.map { "/\(VisorClient.escape($0))" } ?? "")
+      case .pull(let repository, let number): "\(base)github/\(repository)/pull/\(number)"
+      case .run(let repository, let id): "\(base)github/\(repository)/runs/\(id)"
+      case .editor(let folder, let file): base + VisorClient.path("editor", ["folder": folder, "file": file])
       }
 
-    return URL(string: text) ?? URL(string: "visor://home")!
+    guard let built = URL(string: text) ?? URL(string: "\(base)home") else {
+      preconditionFailure("Invalid deep link scheme: \(Self.scheme)")
+    }
+
+    return built
   }
 
   public init(from decoder: any Decoder) throws {

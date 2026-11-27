@@ -1,7 +1,7 @@
 import Foundation
 
-/// When the owner's turn to talk ends: a pause after words, or nothing said for a while. Sentinel,
-/// Ask Visor and dictation each wait their own way, and their tunables live here together.
+/// When the owner's turn to talk ends: a pause after words, or nothing said for a while. Sentinel and
+/// Ask Visor each wait their own way, and their tunables live here together.
 public struct VoiceTurn: Sendable, Hashable {
   public enum Outcome: Sendable, Hashable {
     case waiting, said, quiet
@@ -9,8 +9,8 @@ public struct VoiceTurn: Sendable, Hashable {
 
   /// How long a pause after words ends the turn.
   public let pause: TimeInterval
-  /// How long it listens with nothing said before giving up; nil listens until it's stopped.
-  public let patience: TimeInterval?
+  /// How long it listens with nothing said before giving up.
+  public let patience: TimeInterval
   /// How often the mic's words are looked at.
   public let check: Duration
 
@@ -18,15 +18,11 @@ public struct VoiceTurn: Sendable, Hashable {
   public static let conversation = VoiceTurn(pause: 1.3, patience: 10, check: .milliseconds(150))
   /// One question from the Action button.
   public static let question = VoiceTurn(pause: 1.3, patience: 8, check: .milliseconds(150))
-  /// Dictating into a field or a terminal, a little more patient with pauses.
-  public static let dictation = VoiceTurn(pause: 1.6, patience: nil, check: .milliseconds(200))
 
   public func outcome(heard: String, sinceWords: TimeInterval, listening: TimeInterval) -> Outcome {
     if !heard.isEmpty { return sinceWords > pause ? .said : .waiting }
 
-    if let patience, listening > patience { return .quiet }
-
-    return .waiting
+    return listening > patience ? .quiet : .waiting
   }
 
   /// Whether what the mic heard is Visor's own reply coming back, misheard a little: most of its words,

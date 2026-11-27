@@ -3,7 +3,6 @@ import {
   ApnsActivityStartSchema,
   ApnsRegisterSchema,
   ApnsToggleSchema,
-  ApnsUnregisterSchema,
   PRESENCE_EVERY_MS,
   PUSH_RELAY_PATH,
   PushPresenceSchema,
@@ -32,9 +31,6 @@ export const createPushRoutes = (push: ReturnType<typeof createPushService>) =>
     )
     .post('/push/apns/register', jsonBody(ApnsRegisterSchema), async (c) =>
       c.json(await push.registerPhone(c.req.valid('json'))),
-    )
-    .post('/push/apns/unregister', jsonBody(ApnsUnregisterSchema), async (c) =>
-      c.json(await push.unregisterPhone(c.req.valid('json'))),
     )
     .post('/push/apns/activity', jsonBody(ApnsActivitySchema), async (c) => {
       await push.registerActivity(c.req.valid('json'));

@@ -493,6 +493,14 @@ final class TerminalCanvas: UIView, UIKeyInput {
     followOutput()
   }
 
+  func newline() {
+    guard let terminal else { return }
+
+    _ = takeModifiers()
+    send(terminal.newline())
+    followOutput()
+  }
+
   private func followOutput() {
     guard let terminal, !terminal.atBottom else { return }
 

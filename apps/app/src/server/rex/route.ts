@@ -5,6 +5,7 @@ import {
   RexBlockIdSchema,
   type RexNewSession,
   RexNewSessionSchema,
+  rexPaneKey,
   type RexRespond,
   RexRespondSchema,
   RexSessionIdSchema,
@@ -145,7 +146,7 @@ const rexChatEvents = (
 
       return terminalChat.followPane(
         {
-          paneKey: `rex:${session}:${block}`,
+          paneKey: rexPaneKey(session, block),
           program: info.program,
           cwd: info.cwd,
           pid: info.pid,

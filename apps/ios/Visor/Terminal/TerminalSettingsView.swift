@@ -41,7 +41,9 @@ struct TerminalSettingsView: View {
       } header: {
         Text("Agent sessions")
       } footer: {
-        Text("Opens Claude, Codex, Pi, and Antigravity terminals directly in Chat View.")
+        Text(
+          "Opens \(TerminalChatSnapshot.supportedHarnessNames.formatted(.list(type: .and))) terminals directly in Chat View."
+        )
       }
       .listRowBackground(Palette.panel)
 

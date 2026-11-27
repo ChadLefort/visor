@@ -136,8 +136,11 @@ struct TerminalSessionPickerSheet: View {
             dismiss()
             onOpenResumePicker()
           } label: {
-            Label("Open /resume in terminal", systemImage: "apple.terminal")
-              .foregroundStyle(Palette.text)
+            Label(
+              "Open \(TerminalChatSnapshot.resumePickerCommand(harness: snapshot.harness)) in terminal",
+              systemImage: "apple.terminal"
+            )
+            .foregroundStyle(Palette.text)
           }
         }
         .listRowBackground(Palette.panel)
@@ -151,7 +154,7 @@ struct TerminalSessionPickerSheet: View {
   }
 
   private static func shortDate(_ iso: String) -> String {
-    guard let date = ISO8601DateFormatter().date(from: iso) else { return iso }
+    guard let date = ISO8601.date(iso) else { return iso }
 
     return date.formatted(.relative(presentation: .named))
   }
@@ -206,8 +209,17 @@ private struct TerminalModelPickerSheet: View {
             dismiss()
             onOpenModelPicker()
           } label: {
-            Label("Open /model in terminal", systemImage: "apple.terminal")
-              .foregroundStyle(Palette.text)
+            Label(
+              "Open \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) in terminal",
+              systemImage: "apple.terminal"
+            )
+            .foregroundStyle(Palette.text)
+          }
+        } footer: {
+          if !TerminalChatSnapshot.supportsDirectModelSwitch(harness: snapshot.harness) {
+            Text(
+              "\(harnessName) switches models from its \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) picker in the terminal."
+            )
           }
         }
         .listRowBackground(Palette.panel)
@@ -316,7 +328,7 @@ private struct TerminalContextSheet: View {
           }
           .fontWeight(.semibold)
         } footer: {
-          Text("Sends /compact to the running terminal session.")
+          Text("Sends \(TerminalChatSnapshot.compactCommand) to the running terminal session.")
         }
         .listRowBackground(Palette.panel)
       }
@@ -333,7 +345,8 @@ private struct TerminalContextSheet: View {
       let percent = snapshot.contextPercent
     else { return "Unknown" }
 
-    return "\(ContextSheet.short(tokens)) of \(ContextSheet.short(window)) · \(Int(percent.rounded()))%"
+    return
+      "\(ToolPresentation.shortTokenCount(tokens)) of \(ToolPresentation.shortTokenCount(window)) · \(Int(percent.rounded()))%"
   }
 }
 
@@ -390,6 +403,7 @@ struct TerminalChatEmpty: View {
 
 struct TerminalChatBlockedBar: View {
   let tool: LiveTool?
+  let revision: Int
   let onAllow: () -> Void
   let onCancel: () -> Void
   let onOpenTerminal: () -> Void
@@ -452,17 +466,12 @@ struct TerminalChatBlockedBar: View {
     .padding(.vertical, 12)
     .glassEffect(Palette.glass, in: .rect(cornerRadius: 22))
     .padding(.horizontal, 12)
-    .onChange(of: tool?.id) { _, _ in acted = false }
+    .onAppear { acted = false }
+    .onChange(of: revision) { _, _ in acted = false }
   }
 
   private var presentation: ToolPresentation? {
-    guard let tool else { return nil }
-
-    let message = Message(
-      id: tool.id, role: .tool, text: "", toolName: tool.name, toolCallId: tool.id, toolPhase: "call",
-      toolArguments: tool.arguments)
-
-    return ToolPresentation(ToolCall(message: message, live: tool, result: nil))
+    tool.map(ToolPresentation.init(live:))
   }
 
   private func title(_ shown: ToolPresentation?) -> String {

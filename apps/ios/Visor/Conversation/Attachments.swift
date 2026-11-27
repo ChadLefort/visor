@@ -76,6 +76,7 @@ struct CameraPicker: UIViewControllerRepresentable {
 
   var videos = false
   let taken: (Shot) -> Void
+  @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
 
   func makeUIViewController(context: Context) -> UIImagePickerController {
@@ -102,8 +103,14 @@ struct CameraPicker: UIViewControllerRepresentable {
     func imagePickerController(
       _ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
     ) {
-      if let recorded = info[.mediaURL] as? URL, let movie = try? PickedMovie.keep(recorded) {
-        parent.taken(.video(movie.url))
+      if let recorded = info[.mediaURL] as? URL {
+        do {
+          let movie = try PickedMovie.keep(recorded)
+
+          parent.taken(.video(movie.url))
+        } catch {
+          parent.app.failure = "Couldn't keep the video. \(error.localizedDescription)"
+        }
       } else if let image = info[.originalImage] as? UIImage {
         parent.taken(.photo(image))
       }
@@ -134,27 +141,46 @@ struct AttachmentTray: View {
 
   let items: [AttachmentThumb]
   let remove: (Int) -> Void
+  /// Swaps the photo at an index for the one marked up from it; without it, photos don't open.
+  var markUp: ((Int, ImageAttachment) -> Void)?
+  var onDismiss: (() -> Void)?
+  @State private var marking: Marking?
+
+  private struct Marking: Identifiable {
+    let index: Int
+    let image: ImageAttachment
+
+    var id: Int { index }
+  }
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
       HStack(spacing: 8) {
         ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-          Thumbnail(item: item) { remove(index) }
+          Thumbnail(item: item, open: opener(index, item)) { remove(index) }
         }
       }
     }
     .scrollClipDisabled()
     .padding(.top, 2)
+    .fullScreenCover(item: $marking, onDismiss: onDismiss) { marking in
+      ImageMarkupView(attachment: marking.image) { markUp?(marking.index, $0) }
+    }
+  }
+
+  private func opener(_ index: Int, _ item: AttachmentThumb) -> (() -> Void)? {
+    guard markUp != nil, !item.uploading, case .encoded(let image) = item.picture else { return nil }
+
+    return { marking = Marking(index: index, image: image) }
   }
 
   private struct Thumbnail: View {
     let item: AttachmentThumb
+    let open: (() -> Void)?
     let remove: () -> Void
 
     var body: some View {
-      picture
-        .frame(width: AttachmentTray.size, height: AttachmentTray.size)
-        .clipShape(.rect(cornerRadius: 14))
+      opening
         .overlay {
           if let duration = item.duration { videoMarks(duration) }
         }
@@ -179,6 +205,20 @@ struct AttachmentTray: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(item.duration == nil ? "attached-photo" : "attached-video")
+    }
+
+    @ViewBuilder private var opening: some View {
+      let framed =
+        picture
+        .frame(width: AttachmentTray.size, height: AttachmentTray.size)
+        .clipShape(.rect(cornerRadius: 14))
+        .contentShape(.rect(cornerRadius: 14))
+
+      if let open {
+        Button(action: open) { framed }.buttonStyle(.plain).accessibilityLabel("Mark up photo")
+      } else {
+        framed
+      }
     }
 
     @ViewBuilder private var picture: some View {
@@ -254,14 +294,27 @@ enum VideoPreview {
 }
 
 enum ImageAttachments {
-  static func load(_ items: [PhotosPickerItem]) async -> [ImageAttachment] {
+  static func load(_ items: [PhotosPickerItem], onFailure: ((String) -> Void)? = nil) async -> [ImageAttachment] {
     var images: [ImageAttachment] = []
+    var failed = 0
 
     for item in items.prefix(AttachmentLimits.server.images) {
-      guard let data = try? await item.loadTransferable(type: Data.self), let image = ImageAttachment.shrunk(data)
-      else { continue }
+      do {
+        guard let data = try await item.loadTransferable(type: Data.self), let image = ImageAttachment.shrunk(data)
+        else {
+          failed += 1
 
-      images.append(image)
+          continue
+        }
+
+        images.append(image)
+      } catch {
+        failed += 1
+      }
+    }
+
+    if failed > 0 {
+      onFailure?(failed == 1 ? "Couldn't load the photo." : "Couldn't load \(failed) photos.")
     }
 
     return images
@@ -285,7 +338,21 @@ enum Uploads {
       defer { if access { url.stopAccessingSecurityScopedResource() } }
 
       let name = url.lastPathComponent
-      let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+      let size: Int
+
+      do {
+        guard let bytes = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize else {
+          app.failure = "Couldn't read the size of \(name)."
+
+          continue
+        }
+
+        size = bytes
+      } catch {
+        app.failure = "Couldn't read \(name). \(error.localizedDescription)"
+
+        continue
+      }
 
       guard size <= AttachmentLimits.server.fileBytes else {
         app.failure = UploadedFile.tooLarge(name)
@@ -345,9 +412,13 @@ private struct AttachmentPickers: ViewModifier {
       }
       .fullScreenCover(isPresented: $takingPhoto) {
         CameraPicker { shot in
-          if case .photo(let image) = shot, let attachment = ImageAttachments.attachment(image) {
-            images.append(attachment)
-            added()
+          if case .photo(let image) = shot {
+            if let attachment = ImageAttachments.attachment(image) {
+              images.append(attachment)
+              added()
+            } else {
+              app.failure = "Couldn't attach the photo."
+            }
           }
         }
         .ignoresSafeArea()
@@ -357,18 +428,33 @@ private struct AttachmentPickers: ViewModifier {
         matching: .images
       )
       .onChange(of: picked) { _, items in
+        guard !items.isEmpty else { return }
+
+        picked = []
+
         Task {
-          images += await ImageAttachments.load(items)
-          if !images.isEmpty { added() }
+          let loaded = await ImageAttachments.load(items) { app.failure = $0 }
+
+          if !loaded.isEmpty {
+            images += loaded
+            added()
+          }
         }
       }
       .fileImporter(isPresented: $choosingFiles, allowedContentTypes: [.item], allowsMultipleSelection: true) {
         result in
-        guard case .success(let urls) = result else { return }
+        switch result {
+        case .success(let urls):
+          Task {
+            let sent = await Uploads.send(urls, client: client, app: app)
 
-        Task {
-          files += await Uploads.send(urls, client: client, app: app)
-          if !files.isEmpty { added() }
+            if !sent.isEmpty {
+              files += sent
+              added()
+            }
+          }
+        case .failure(let error):
+          app.failure = "Couldn't open the file. \(error.localizedDescription)"
         }
       }
   }

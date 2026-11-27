@@ -87,18 +87,15 @@ type PushState = {
 
 type DevicePayload = { title: string; body: string; url: string; tag: string };
 
-const canSendApns = (state: PushState) => Boolean(state.config.apnsEnabled && state.apnsRelay);
-
-const sendApns = (
-  state: PushState,
-  device: { token: string; environment: ApnsEnvironment },
-  message: ApnsMessage,
-) => state.apnsRelay!.send(device, message);
+const apnsRelayOf = (state: PushState) => (state.config.apnsEnabled ? state.apnsRelay : undefined);
 
 const apnsAudience = (state: PushState) => {
   const { apnsDevices, activities, activityStarts } = state.config;
 
-  return canSendApns(state) && apnsDevices.length + activities.length + activityStarts.length > 0;
+  return (
+    Boolean(apnsRelayOf(state)) &&
+    apnsDevices.length + activities.length + activityStarts.length > 0
+  );
 };
 
 const audience = (state: PushState) =>
@@ -178,13 +175,13 @@ const sendToDevices = async (state: PushState, payload: DevicePayload) => {
     });
 };
 
-// Every iPhone gets the push; one Apple says is gone, as when the app was removed, is forgotten.
 const sendToPhones = async (state: PushState, message: ApnsMessage) => {
+  const relay = apnsRelayOf(state);
   const phones = state.config.apnsDevices;
 
-  if (!canSendApns(state) || !phones.length) return;
+  if (!relay || !phones.length) return;
 
-  const results = await Promise.all(phones.map((phone) => sendApns(state, phone, message)));
+  const results = await Promise.all(phones.map((phone) => relay.send(phone, message)));
 
   const gone = new Set(
     phones.flatMap((phone, index) => (results[index] === 'gone' ? [phone.token] : [])),
@@ -193,7 +190,6 @@ const sendToPhones = async (state: PushState, message: ApnsMessage) => {
   if (gone.size) await save(state, withoutPhones(state.config, gone));
 };
 
-// A linked instance sends its notices to the one that leads, which sends them to its devices.
 const forward = async ({ options }: PushState, notice: PushNotice) => {
   const target = options.link?.forward();
 
@@ -244,8 +240,10 @@ const syncActivities = async (
   now: number,
   quiet: ReadonlySet<string>,
 ) => {
+  const relay = apnsRelayOf(state);
+
   // It looks even with no activity yet, to know when each run began for one registered later.
-  if (!canSendApns(state)) return;
+  if (!relay) return;
 
   const before = state.config;
 
@@ -256,7 +254,7 @@ const syncActivities = async (
     starts: before.activityStarts,
     quiet,
     focused: state.presence.desktopFocused(),
-    send: (device, message) => sendApns(state, device, message),
+    send: (device, message) => relay.send(device, message),
   });
 
   const dropped = new Set(
@@ -425,12 +423,6 @@ const registerPhone = async (state: PushState, { token, environment }: ApnsRegis
   return view(state);
 };
 
-const unregisterPhone = async (state: PushState, { token }: { token: string }) => {
-  await save(state, withoutPhones(state.config, new Set([token.toLowerCase()])));
-
-  return view(state);
-};
-
 // The app sends activity tokens without an environment; they share their own phone's.
 const environmentOf = ({ config }: PushState, device: string, environment?: ApnsEnvironment) =>
   environment ??
@@ -447,13 +439,11 @@ const phoneTokenOf = (
   environment: environmentOf(state, device.toLowerCase(), environment),
 });
 
-// Each phone keeps one of each, the latest.
 const replacing = (list: ApnsStartToken[], next: ApnsStartToken) =>
   [...list.filter((item) => item.token !== next.token && item.device !== next.device), next].slice(
     -MAX_DEVICES,
   );
 
-// One activity on each phone, for all its runs.
 const registerActivity = (state: PushState, input: ApnsActivity) =>
   readAgain(state, {
     ...state.config,
@@ -527,14 +517,11 @@ export const createPushService = (options: PushOptions) => {
     settings: () => view(state),
     subscribe: (input: PushSubscribe) => subscribe(state, input),
     unsubscribe: (input: { endpoint?: string }) => unsubscribe(state, input),
-    /** The iPhone app's APNs device token. */
     registerPhone: (input: ApnsRegister) => registerPhone(state, input),
-    unregisterPhone: (input: { token: string }) => unregisterPhone(state, input),
     /** A Live Activity's update token, which the conversation's changes are pushed to. */
     registerActivity: (input: ApnsActivity) => registerActivity(state, input),
     /** The token that lets a run that begins while the app is closed start its Live Activity. */
     registerActivityStart: (input: ApnsActivityStart) => registerActivityStart(state, input),
-    /** Turns iPhone notifications on or off through Visor's stateless push relay. */
     setApnsEnabled: (enabled: boolean) => setApnsEnabled(state, enabled),
     /** What one open page is showing, which keeps notices about it, or all of them, off the phone. */
     presence: (report: PushPresence) => state.presence.report(report),

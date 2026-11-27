@@ -210,15 +210,11 @@ struct ContextSheet: View {
     guard let tokens = agent.context?.tokens, let window = agent.context?.window, let percent = agent.contextPercent
     else { return "Unknown" }
 
-    return "\(Self.short(tokens)) of \(Self.short(window)) · \(Int(percent.rounded()))%"
-  }
-
-  static func short(_ value: Double) -> String {
-    value >= 1000 ? "\((value / 1000).formatted(.number.precision(.fractionLength(0...1))))k" : "\(Int(value))"
+    return
+      "\(ToolPresentation.shortTokenCount(tokens)) of \(ToolPresentation.shortTokenCount(window)) · \(Int(percent.rounded()))%"
   }
 
   static func tone(_ label: String) -> Color { PaletteKeys.burden(label).map(Palette.named) ?? Palette.muted }
-
 }
 
 private struct BurdenBar: View {
@@ -251,7 +247,7 @@ private struct BurdenPart: View {
         HStack {
           Text(item.label).font(.subheadline).foregroundStyle(Palette.text).lineLimit(1)
           Spacer()
-          Text(ContextSheet.short(item.tokens)).font(.mono(13)).foregroundStyle(Palette.muted)
+          Text(ToolPresentation.shortTokenCount(item.tokens)).font(.mono(13)).foregroundStyle(Palette.muted)
         }
       }
 
@@ -264,7 +260,7 @@ private struct BurdenPart: View {
         RoundedRectangle(cornerRadius: 3).fill(ContextSheet.tone(part.label)).frame(width: 12, height: 12)
         Text(part.label).foregroundStyle(Palette.text)
         Spacer()
-        Text("\(ContextSheet.short(part.tokens)) · \(Int((part.tokens / total * 100).rounded()))%")
+        Text("\(ToolPresentation.shortTokenCount(part.tokens)) · \(Int((part.tokens / total * 100).rounded()))%")
           .font(.mono(13)).foregroundStyle(Palette.muted)
       }
     }

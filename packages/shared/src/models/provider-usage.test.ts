@@ -6,6 +6,7 @@ import {
   type ProviderUsageAccount,
   type ProviderUsageLimitKind,
   providerUsageSnapshot,
+  selectModelUsage,
   usageWindowKind,
 } from './provider-usage';
 
@@ -173,4 +174,78 @@ it('watches extra usage on an account billed by it, though a plan window is full
 
   expect(watched?.account.name).toBe('plan');
   expect(limitToWatch([account('none', [])], ({ limits }) => limits)).toBeUndefined();
+});
+
+const antigravityRead = (limits: ProviderUsageAccount['limits']) => ({
+  state: 'ready' as const,
+  providerId: 'antigravity',
+  family: 'antigravity' as const,
+  label: 'Provider account limits' as const,
+  account: {
+    label: 'Antigravity' as const,
+    credentialSource: 'unknown' as const,
+    status: 'success' as const,
+    observedAt: '2026-11-22T12:00:00.000Z',
+    cacheAgeMs: 0,
+    stale: false,
+    limits,
+  },
+  observedAt: '2026-11-22T12:00:00.000Z',
+  cacheAgeMs: 0,
+  stale: false,
+});
+
+it('picks the selected model family weekly limit for Antigravity instead of the fullest pool overall', () => {
+  const read = antigravityRead([
+    { ...limit('Gemini Weekly limit', 25), windowMinutes: 10_080 },
+    { ...limit('Gemini 5-hour limit', 85), windowMinutes: 300 },
+    { ...limit('Claude and GPT Weekly limit', 100), windowMinutes: 10_080 },
+  ]);
+
+  const gemini = providerUsageSnapshot(read, 'gemini-4-neon-xhigh');
+
+  expect(gemini.primary).toMatchObject({ label: 'Gemini Weekly limit', percentage: 25 });
+  expect(gemini.meters.map(({ label }) => label)).toEqual([
+    'Gemini Weekly limit',
+    'Gemini 5-hour limit',
+  ]);
+  expect(gemini.account?.limits).toHaveLength(3);
+
+  const claude = providerUsageSnapshot(read, 'antigravity/claude-opus-5-5-high');
+
+  expect(claude.primary).toMatchObject({ label: 'Claude and GPT Weekly limit', percentage: 100 });
+  expect(claude.meters.map(({ label }) => label)).toEqual(['Claude and GPT Weekly limit']);
+
+  const gpt = selectModelUsage(gemini, 'gpt-oss-120b');
+
+  expect(gpt.primary).toMatchObject({ label: 'Claude and GPT Weekly limit', percentage: 100 });
+
+  const unmatched = providerUsageSnapshot(read, 'auto');
+
+  expect(unmatched.primary).toMatchObject({
+    label: 'Claude and GPT Weekly limit',
+    percentage: 100,
+  });
+});
+
+it('narrows to Gemini tier pools when reported separately and falls back to fullest when no weekly window exists', () => {
+  const tiered = antigravityRead([
+    { ...limit('Gemini Flash 5-hour limit', 25), windowMinutes: 300 },
+    { ...limit('Gemini Flash Weekly limit', 60), windowMinutes: 10_080 },
+    { ...limit('Gemini Pro 5-hour limit', 90), windowMinutes: 300 },
+    { ...limit('Claude and GPT Weekly limit', 100), windowMinutes: 10_080 },
+  ]);
+
+  expect(providerUsageSnapshot(tiered, 'gemini-3.8-flash-high').primary).toMatchObject({
+    label: 'Gemini Flash Weekly limit',
+    percentage: 60,
+  });
+  expect(providerUsageSnapshot(tiered, 'gemini-3.1-pro').primary).toMatchObject({
+    label: 'Gemini Pro 5-hour limit',
+    percentage: 90,
+  });
+  expect(providerUsageSnapshot(tiered, 'Orchestrator (Neon)').primary).toMatchObject({
+    label: 'Gemini Flash Weekly limit',
+    percentage: 60,
+  });
 });

@@ -20,8 +20,19 @@ const reference = (value: string) => {
   );
 };
 
-/** `provider/modelId`, as favorites name a model. */
+/** `provider/modelId`, as favorites and saved model picks name a model. */
 export const ModelReferenceSchema = z.string().check(z.refine(reference));
+
+/** Parses a `provider/modelId` reference using the same rules as `ModelReferenceSchema`. */
+export const parseModelReferenceParts = (
+  value: string | undefined,
+): { provider: string; modelId: string } | undefined => {
+  if (!value || !reference(value)) return undefined;
+
+  const slash = value.indexOf('/');
+
+  return { provider: value.slice(0, slash), modelId: value.slice(slash + 1) };
+};
 
 /** What a picker shows with its models: which of them the owner starred. */
 export const ModelPickerPreferencesSchema = z.object({

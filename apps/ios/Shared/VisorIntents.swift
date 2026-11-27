@@ -23,7 +23,7 @@ enum VisorIntents {
 /// A control's intent runs in the widget extension unless it opens the app, so this one does.
 struct TalkToVisorIntent: AppIntent {
   static let title: LocalizedStringResource = "Talk to Visor"
-  static let description: IntentDescription? = IntentDescription("Opens Sentinel and starts listening.")
+  static let description: IntentDescription? = IntentDescription("Opens voice mode and starts listening.")
   static let openAppWhenRun = true
 
   @MainActor
@@ -41,7 +41,7 @@ struct TalkToVisorIntent: AppIntent {
 struct AskVisorIntent: AudioRecordingIntent, LiveActivityIntent {
   static let title: LocalizedStringResource = "Ask Visor"
   static let description: IntentDescription? = IntentDescription(
-    "Listens and answers out loud, with Sentinel in the Dynamic Island.")
+    "Listens and answers out loud, with Visor in the Dynamic Island.")
 
   @MainActor
   func perform() async throws -> some IntentResult {
@@ -51,7 +51,6 @@ struct AskVisorIntent: AudioRecordingIntent, LiveActivityIntent {
   }
 }
 
-/// Opens what's waiting on the owner.
 struct OpenNeedsYouIntent: AppIntent {
   static let title: LocalizedStringResource = "Open Needs you"
   static let description: IntentDescription? = IntentDescription("Opens what's waiting on you.")
@@ -61,7 +60,6 @@ struct OpenNeedsYouIntent: AppIntent {
   }
 }
 
-/// Opens Home's composer for a new chat.
 struct OpenNewChatIntent: AppIntent {
   static let title: LocalizedStringResource = "New Visor Chat"
   static let description: IntentDescription? = IntentDescription("Opens Visor to start a new chat.")
@@ -116,7 +114,6 @@ struct ApproveIntent: LiveActivityIntent {
   }
 }
 
-/// Approves a stage from an interactive widget after confirming with Face ID or passcode.
 struct ApproveFromWidgetIntent: AppIntent {
   static let title: LocalizedStringResource = "Approve"
   static let isDiscoverable = false
@@ -139,7 +136,6 @@ struct ApproveFromWidgetIntent: AppIntent {
   }
 }
 
-/// Sends a Needs you quick reply from an interactive widget.
 struct ReplyFromWidgetIntent: AppIntent {
   static let title: LocalizedStringResource = "Reply"
   static let isDiscoverable = false

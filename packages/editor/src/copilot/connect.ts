@@ -1,10 +1,9 @@
-import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { subscribeTo } from '@visor/ui/state/persisted';
 
-import { copilotFeatures, wakeOnEdit } from '../file-editor/setup';
+import { copilotFeatures } from '../file-editor/setup';
+import { createIdleReconnect } from '../idle-reconnect';
 import { editorSettings } from '../settings/store';
-import { whileVisible } from '../while-visible';
 import { copilotProblem, copilotStatus } from './status';
 
 type CopilotFile = {
@@ -45,85 +44,33 @@ const reportStatus = (view: EditorView, folder: string, say: (message: string) =
 export const connectCopilot = (view: EditorView, { folder, path, off, say }: CopilotFile) => {
   if (off) return () => {};
 
-  let gone = false;
-  let parked = false;
-  let release: (() => void) | undefined;
-  let starting: Promise<void> | undefined;
-
-  const remove = (extension: Extension = []) => {
-    if (!gone) view.dispatch({ effects: copilotFeatures(extension) });
-  };
-
-  const stop = () => {
-    release?.();
-    release = undefined;
-    parked = false;
-    remove();
-  };
-
-  const wake = () => {
-    if (parked) comeBack();
-  };
-
-  const start = async () => {
-    const { copilotExtension, holdCopilot } = await loadClient();
-
-    if (gone || release || !turnedOn()) return;
-
-    let active = false;
-
-    const held = holdCopilot(folder, () => {
-      release = undefined;
-      parked = active;
-      active = false;
-      remove(parked ? wakeOnEdit(wake) : []);
-    });
-
-    release = held.release;
-
-    const client = await held.ready;
-
-    if (gone || release !== held.release) return;
-
-    if (!client) {
-      stop();
-
-      return;
-    }
-
-    active = true;
-    view.dispatch({ effects: copilotFeatures(copilotExtension(client, folder, path)) });
-  };
-
-  const comeBack = () => {
-    if (gone || release || !turnedOn() || document.hidden) return;
-
-    parked = false;
-    starting ??= start().finally(() => {
-      starting = undefined;
-    });
-  };
+  const connection = createIdleReconnect({
+    view,
+    enabled: turnedOn,
+    load: loadClient,
+    hold: ({ holdCopilot }, onStop) => holdCopilot(folder, onStop),
+    attach: ({ copilotExtension }, client) => {
+      view.dispatch({ effects: copilotFeatures(copilotExtension(client, folder, path)) });
+    },
+    clear: (_loaded, fallback) => {
+      view.dispatch({ effects: copilotFeatures(fallback) });
+    },
+  });
 
   const stopFollowing = subscribeTo(
     editorSettings,
     (state) => state.copilot,
     (on) => {
-      if (on) comeBack();
-      else stop();
+      if (on) void connection.reconnect();
+      else connection.stop();
     },
   );
 
   const stopHearing = reportStatus(view, folder, say);
-  const stopComingBack = whileVisible(comeBack);
-
-  view.dom.addEventListener('focusin', wake);
 
   return () => {
-    gone = true;
-    view.dom.removeEventListener('focusin', wake);
     stopFollowing();
     stopHearing();
-    stopComingBack();
-    release?.();
+    connection.dispose();
   };
 };

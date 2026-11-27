@@ -1,4 +1,4 @@
-import { LocalOwnerNameSchema } from '@visor/shared/auth';
+import { LocalOwnerNameSchema, USERNAME_MAX_LENGTH, USERNAME_MIN_LENGTH } from '@visor/shared/auth';
 import { RequestError } from '@visor/shared/responses';
 
 export const SESSION_LIFETIME_SECONDS = 30 * 24 * 60 * 60;
@@ -10,8 +10,8 @@ export type LocalOwnerName = { username: string; name: string };
 export const localUsername = (osName: string) =>
   osName
     .replace(/[^a-zA-Z0-9_.]/g, '_')
-    .padEnd(3, '_')
-    .slice(0, 30);
+    .padEnd(USERNAME_MIN_LENGTH, '_')
+    .slice(0, USERNAME_MAX_LENGTH);
 
 export const validateLocalOwnerName = (input: LocalOwnerName) => {
   const parsed = LocalOwnerNameSchema.safeParse(input);

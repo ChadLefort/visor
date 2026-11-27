@@ -43,7 +43,6 @@ final class SettingsStore {
     }
   }
 
-  /// Reads the settings first when this store hasn't yet.
   func write(_ client: VisorClient, now: [SettingKey: JSONValue] = [:], remove: Set<SettingKey> = []) async throws {
     let current: SettingsSnapshot
 

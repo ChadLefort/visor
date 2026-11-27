@@ -4,16 +4,18 @@ import {
   chatHarnessForProgram,
   chatHarnessInfo,
   encodeQuestionAnswers,
+  modelPickerCommand,
   modelSwitchCommand,
-  TERMINAL_CHAT_EVENTS,
-  TERMINAL_CHAT_HARNESSES,
-  TerminalChatHarnessSchema,
+  resumePickerCommand,
+  resumeSessionCommand,
   TerminalChatInterruptSchema,
   TerminalChatSessionIdSchema,
   TerminalChatSessionSchema,
   TerminalChatSnapshotSchema,
   TerminalChatStateSchema,
 } from './terminal-chat';
+import questionFixtures from './terminal-chat-questions.fixtures.json';
+import { CHAT_HARNESS_IDS } from './terminals';
 
 describe('chatHarnessForProgram', () => {
   test.each([
@@ -26,6 +28,8 @@ describe('chatHarnessForProgram', () => {
     ['agy', 'antigravity'],
     ['antigravity', 'antigravity'],
     ['/opt/bin/AGY', 'antigravity'],
+    ['opencode', 'opencode'],
+    ['/opt/homebrew/bin/opencode', 'opencode'],
     ['-zsh', null],
     ['zsh', null],
     ['gemini', null],
@@ -37,39 +41,14 @@ describe('chatHarnessForProgram', () => {
 });
 
 describe('chatHarnessInfo', () => {
-  test('reads name and mark from AGENT_CLIS and sets interrupt per harness', () => {
-    expect(chatHarnessInfo('claude')).toEqual({
-      id: 'claude',
-      name: 'Claude Code',
-      mark: 'claude-code',
-      interrupt: 'escape',
-    });
-    expect(chatHarnessInfo('pi')).toEqual({
-      id: 'pi',
-      name: 'Pi',
-      mark: 'pi',
-      interrupt: 'escape',
-    });
-    expect(chatHarnessInfo('codex')).toEqual({
-      id: 'codex',
-      name: 'Codex',
-      mark: 'openai',
-      interrupt: 'ctrl-c',
-    });
-    expect(chatHarnessInfo('antigravity')).toEqual({
-      id: 'antigravity',
-      name: 'Antigravity',
-      mark: 'antigravity',
-      interrupt: 'escape',
-    });
-  });
+  test('uses ctrl-c only for codex and resolves every declared harness', () => {
+    for (const harness of CHAT_HARNESS_IDS) {
+      const info = chatHarnessInfo(harness);
 
-  test('covers every declared harness', () => {
-    for (const harness of TERMINAL_CHAT_HARNESSES) {
-      expect(TerminalChatHarnessSchema.safeParse(harness).success).toBe(true);
-      expect(
-        TerminalChatInterruptSchema.safeParse(chatHarnessInfo(harness).interrupt).success,
-      ).toBe(true);
+      expect(info.id).toBe(harness);
+      expect(info.name.length).toBeGreaterThan(0);
+      expect(TerminalChatInterruptSchema.safeParse(info.interrupt).success).toBe(true);
+      expect(info.interrupt).toBe(harness === 'codex' ? 'ctrl-c' : 'escape');
     }
   });
 });
@@ -93,7 +72,6 @@ describe('schemas', () => {
       id: 'session-1',
       title: 'Fix tests',
       updatedAt: '2026-11-26T00:00:00.000Z',
-      active: true,
     });
 
     const snapshot = TerminalChatSnapshotSchema.parse({
@@ -114,84 +92,29 @@ describe('schemas', () => {
     });
 
     expect(snapshot.harness).toBe('claude');
-    expect(TERMINAL_CHAT_EVENTS.snapshot).toBe('chat_snapshot');
     expect(TerminalChatSnapshotSchema.safeParse({ ...snapshot, extra: true }).success).toBe(false);
   });
 });
 
-describe('modelSwitchCommand and encodeQuestionAnswers', () => {
-  test('formats /model slash command', () => {
+describe('slash commands and encodeQuestionAnswers', () => {
+  test('formats model and resume commands per harness', () => {
+    expect(modelPickerCommand('claude')).toBe('/model');
+    expect(modelPickerCommand('opencode')).toBe('/models');
     expect(modelSwitchCommand(' gemini-4-neon-xhigh ')).toBe('/model gemini-4-neon-xhigh');
+    expect(modelSwitchCommand('openai/gpt-5.4', 'pi')).toBe('/model openai/gpt-5.4');
+    expect(modelSwitchCommand('openai/gpt-5.4', 'opencode')).toBeNull();
+    expect(modelSwitchCommand('   ', 'claude')).toBeNull();
+    expect(resumePickerCommand('claude')).toBe('/resume');
+    expect(resumeSessionCommand('claude', ' sess-1 ')).toBe('/resume sess-1');
+    expect(resumeSessionCommand('pi', 'sess-1')).toBeNull();
   });
 
-  test('encodes single-select, custom Other, multi-select, and prompt answers', () => {
+  test.each(questionFixtures.cases)('shared fixture: $name', ({ question, answers, steps }) => {
     expect(
       encodeQuestionAnswers(
-        {
-          id: 'q1',
-          submitMode: 'tui-menu',
-          questions: [{ question: 'Pick one', options: [{ label: 'A' }, { label: 'B' }] }],
-        },
-        [{ selectedIndices: [1] }],
+        question as Parameters<typeof encodeQuestionAnswers>[0],
+        answers as Parameters<typeof encodeQuestionAnswers>[1],
       ),
-    ).toEqual([
-      { kind: 'raw', data: '\x1b[B' },
-      { kind: 'raw', data: '\r' },
-    ]);
-
-    expect(
-      encodeQuestionAnswers(
-        {
-          id: 'q2',
-          submitMode: 'tui-menu',
-          questions: [{ question: 'Pick one', options: [{ label: 'A' }, { label: 'B' }] }],
-        },
-        [{ selectedIndices: [], customText: 'Custom choice' }],
-      ),
-    ).toEqual([
-      { kind: 'raw', data: '\x1b[B' },
-      { kind: 'raw', data: '\x1b[B' },
-      { kind: 'paste', text: 'Custom choice' },
-      { kind: 'raw', data: '\r' },
-    ]);
-
-    expect(
-      encodeQuestionAnswers(
-        {
-          id: 'q3',
-          submitMode: 'tui-menu',
-          questions: [
-            {
-              question: 'Pick many',
-              multiSelect: true,
-              options: [{ label: 'A' }, { label: 'B' }, { label: 'C' }],
-            },
-          ],
-        },
-        [{ selectedIndices: [2, 0] }],
-      ),
-    ).toEqual([
-      { kind: 'raw', data: ' ' },
-      { kind: 'raw', data: '\x1b[B' },
-      { kind: 'raw', data: '\x1b[B' },
-      { kind: 'raw', data: ' ' },
-      { kind: 'raw', data: '\x1b[B' },
-      { kind: 'raw', data: '\x1b[B' },
-      { kind: 'raw', data: '\r' },
-    ]);
-
-    expect(
-      encodeQuestionAnswers(
-        {
-          id: 'q4',
-          submitMode: 'prompt',
-          questions: [{ question: 'Pick one', options: [{ label: 'Ship it' }] }],
-        },
-        [{ selectedIndices: [0] }],
-      ),
-    ).toEqual([
-      { kind: 'paste', text: 'Ship it' },
-      { kind: 'raw', data: '\r' },
-    ]);
+    ).toEqual(steps as ReturnType<typeof encodeQuestionAnswers>);
   });
 });

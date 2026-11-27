@@ -33,39 +33,67 @@ const readSnapshots = async (
   response: Response,
   count: number,
   afterFirst?: () => Promise<void>,
+  timeoutMs = 5_000,
 ): Promise<TerminalChatSnapshot[]> => {
   const reader = response.body?.getReader();
   const snapshots: TerminalChatSnapshot[] = [];
   let buffer = '';
   let ranAfterFirst = false;
 
-  while (snapshots.length < count) {
-    const chunk = await reader?.read();
+  const deadline = Date.now() + timeoutMs;
 
-    if (!chunk || chunk.done) break;
+  const readChunk = async () => {
+    const remaining = deadline - Date.now();
 
-    buffer += new TextDecoder().decode(chunk.value);
+    if (remaining <= 0)
+      throw new Error(`Timed out waiting for ${count} terminal chat snapshot(s).`);
 
-    for (let cut = buffer.indexOf('\n\n'); cut !== -1; cut = buffer.indexOf('\n\n')) {
-      const frame = buffer.slice(0, cut);
+    let timer: ReturnType<typeof setTimeout> | undefined;
 
-      buffer = buffer.slice(cut + 2);
+    try {
+      return await Promise.race([
+        reader?.read(),
+        new Promise<never>((_resolve, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`Timed out waiting for ${count} terminal chat snapshot(s).`)),
+            remaining,
+          );
+        }),
+      ]);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  };
 
-      const eventMatch = /^event:\s*(\S+)/m.exec(frame);
-      const dataMatch = /^data:\s*(.+)$/m.exec(frame);
+  try {
+    while (snapshots.length < count) {
+      const chunk = await readChunk();
 
-      if (eventMatch?.[1] === TERMINAL_CHAT_EVENTS.snapshot && dataMatch?.[1]) {
-        snapshots.push(TerminalChatSnapshotSchema.parse(JSON.parse(dataMatch[1])));
+      if (!chunk || chunk.done) break;
 
-        if (snapshots.length === 1 && !ranAfterFirst && afterFirst) {
-          ranAfterFirst = true;
-          await afterFirst();
+      buffer += new TextDecoder().decode(chunk.value);
+
+      for (let cut = buffer.indexOf('\n\n'); cut !== -1; cut = buffer.indexOf('\n\n')) {
+        const frame = buffer.slice(0, cut);
+
+        buffer = buffer.slice(cut + 2);
+
+        const eventMatch = /^event:\s*(\S+)/m.exec(frame);
+        const dataMatch = /^data:\s*(.+)$/m.exec(frame);
+
+        if (eventMatch?.[1] === TERMINAL_CHAT_EVENTS.snapshot && dataMatch?.[1]) {
+          snapshots.push(TerminalChatSnapshotSchema.parse(JSON.parse(dataMatch[1])));
+
+          if (snapshots.length === 1 && !ranAfterFirst && afterFirst) {
+            ranAfterFirst = true;
+            await afterFirst();
+          }
         }
       }
     }
+  } finally {
+    await reader?.cancel();
   }
-
-  await reader?.cancel();
 
   return snapshots;
 };
@@ -140,14 +168,12 @@ describe('Rex & Terminals terminal chat routes', () => {
       expect(panes.find((p) => p.id === rex.block)?.chatHarness).toBe('claude');
       expect(panes.find((p) => p.id === rex.beside)?.chatHarness).toBeNull();
 
-      // Path traversal in sessionId must be rejected with 400.
       const bad = await app.request(
         `/api/rex/blocks/${rex.session}/${rex.block}/chat/events?sessionId=../../etc/passwd`,
       );
 
       expect(bad.status).toBe(400);
 
-      // Stream initial snapshot and verify live update when new JSONL lines append.
       const streamRes = await app.request(
         `/api/rex/blocks/${rex.session}/${rex.block}/chat/events`,
       );
@@ -200,7 +226,7 @@ describe('Rex & Terminals terminal chat routes', () => {
       '.pi',
       'agent',
       'sessions',
-      `--${cwd.replace(/^\/+/, '').replace(/[/. \t]/g, '-')}--`,
+      `--${encodePathSegment(cwd).replace(/^-/, '')}--`,
     );
 
     await mkdir(piDir, { recursive: true });
@@ -215,10 +241,17 @@ describe('Rex & Terminals terminal chat routes', () => {
     );
 
     try {
-      const terminals = {
-        folder: (id: string) => (id === 'home' ? home : undefined),
-        pid: (id: string) => (id === 'home' ? 500 : undefined),
-      } as unknown as Terminals;
+      const terminals: Terminals = {
+        open: (_id, folder) => folder,
+        subscribe: () => () => {},
+        close: () => {},
+        folder: (id) => (id === 'home' ? home : undefined),
+        pid: (id) => (id === 'home' ? 500 : undefined),
+        replay: () => '',
+        write: () => {},
+        resize: () => {},
+        closeAll: () => {},
+      };
 
       const chatService = createTerminalChatService({
         home: () => home,
@@ -310,7 +343,7 @@ describe('safe-fs and process table helpers', () => {
 
     expect(parseProcessTable(table, 100)).toEqual({ pid: 101, program: 'claude' });
     expect(parseProcessTable(table, 200)).toEqual({ pid: 201, program: 'vim' });
-    expect(parseLsofCwd('p1539\nfcwd\nn/Users/clefort/homelab\n')).toBe('/Users/clefort/homelab');
+    expect(parseLsofCwd('p1539\nfcwd\nn/work/project\n')).toBe('/work/project');
     expect(parseLsofCwd('p1539\nfcwd\n')).toBeUndefined();
   });
 });

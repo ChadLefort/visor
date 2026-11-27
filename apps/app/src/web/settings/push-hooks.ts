@@ -8,7 +8,7 @@ import type { PushApp } from '@/server/push/route';
 
 const api = hc<PushApp>('/api');
 
-const PUSH_KEY = ['push'] as const;
+export const PUSH_KEY = ['push'] as const;
 
 export const pushOptions = queryOptions({
   queryKey: PUSH_KEY,
@@ -17,7 +17,6 @@ export const pushOptions = queryOptions({
 
 export const usePush = () => useQuery(pushOptions);
 
-/** Turns iPhone notifications on or off through Visor's stateless Cloudflare Worker relay. */
 export const useSetApnsEnabled = () => {
   const client = useQueryClient();
 

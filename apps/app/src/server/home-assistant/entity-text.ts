@@ -27,7 +27,7 @@ export const homeUnits = ({ time_zone, language, unit_system }: HomeInfo): HomeU
 export const localTimes = (value: string, units: HomeUnits) =>
   value.replaceAll(ISO_TIME, (time) => units.format.format(new Date(time)));
 
-const degrees = (value: number | undefined, unit = '') =>
+const degrees = (value: number | undefined, unit?: string) =>
   value === undefined ? undefined : `${value}${unit ? ` ${unit}` : ''}`;
 
 const climate = (attributes: EntityState['attributes'], unit?: string) => {

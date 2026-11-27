@@ -1,13 +1,17 @@
 import SwiftUI
 import VisorKit
 
+func needCountText(_ count: Int) -> String {
+  "\(count) need\(count == 1 ? "s" : "") you"
+}
+
 extension RunsActivity {
   /// Whether the island turns to a run waiting on the owner, as it does until they answer.
   var asksOwner: Bool { lead?.status.needsOwner == true }
 
   var islandMarkSize: CGFloat { runs.count > 1 && !asksOwner ? 30 : 44 }
 
-  var needsLine: String { "\(needs) need\(needs == 1 ? "s" : "") you" }
+  var needsLine: String { needCountText(needs) }
 }
 
 extension RunsActivity.Run {
@@ -76,6 +80,22 @@ struct StageBar: View {
     }
     .accessibilityElement()
     .accessibilityLabel("Stage \(run.stageIndex + 1) of \(run.stageCount), \(run.stage)")
+  }
+}
+
+/// How long a run has gone, ticking on its own between pushes.
+struct RunTime: View {
+  let run: RunsActivity.Run
+  let color: Color
+  var font: Font = .caption.monospaced()
+  var width: CGFloat = 64
+
+  var body: some View {
+    Text(timerInterval: run.started...Date.distantFuture, countsDown: false)
+      .font(font).monospacedDigit().foregroundStyle(color)
+      .lineLimit(1)
+      .multilineTextAlignment(.trailing)
+      .frame(maxWidth: width, alignment: .trailing)
   }
 }
 

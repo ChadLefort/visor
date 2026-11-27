@@ -5,7 +5,7 @@ import VisorKit
 enum QuickActions {
   static let items = [
     item("New chat", symbol: "square.and.pencil", link: .newChat),
-    item("Ask Sentinel", symbol: "eye", link: .sentinel),
+    item("Talk to Visor", symbol: "eye", link: .sentinel),
     item("Needs you", symbol: "checkmark.shield", link: .needs),
     item("Todos", symbol: "checklist", link: .todos),
   ]

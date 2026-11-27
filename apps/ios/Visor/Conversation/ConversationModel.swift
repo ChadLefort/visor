@@ -232,31 +232,25 @@ final class ConversationModel {
 
   /// Answers the open question or picks a suggested reply, which come back only if it fails to send.
   func answer(_ text: String, to id: String) {
+    sendAnswer(id: id, what: "Couldn't send") { [key] in try await $0.sendMessage(text, to: key) }
+  }
+
+  /// Answers what the chat's agent asked with one of its options, or declines it with none.
+  func answerPermission(_ option: String?, to request: PermissionRequest) {
+    sendAnswer(id: request.id, what: "Couldn't answer") { [key] in
+      try await $0.answerPermission(request.id, option: option, in: key)
+    }
+  }
+
+  private func sendAnswer(id: String, what: String, _ action: @escaping (VisorClient) async throws -> Void) {
     guard answering != id, let client, let app else { return }
 
     answering = id
 
     Task {
-      let sent: Void? = await app.attempt("Couldn't send", on: client) { [key] in
-        try await $0.sendMessage(text, to: key)
-      }
+      let sent: Void? = await app.attempt(what, on: client, action)
 
       if sent == nil && answering == id { answering = nil }
-    }
-  }
-
-  /// Answers what the chat's agent asked with one of its options, or declines it with none.
-  func answerPermission(_ option: String?, to request: PermissionRequest) {
-    guard answering != request.id, let client, let app else { return }
-
-    answering = request.id
-
-    Task {
-      let sent: Void? = await app.attempt("Couldn't answer", on: client) { [key] in
-        try await $0.answerPermission(request.id, option: option, in: key)
-      }
-
-      if sent == nil && answering == request.id { answering = nil }
     }
   }
 

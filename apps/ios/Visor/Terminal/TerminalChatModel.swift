@@ -2,18 +2,16 @@ import Foundation
 import Observation
 import VisorKit
 
-/// Follows a Rex pane's agent CLI transcript over SSE while Terminal Chat View is open.
 @MainActor
 @Observable
 final class TerminalChatModel {
-  private static let defaultLimit = 100
-  private static let maxLimit = 600
-
-  private(set) var snapshot: TerminalChatSnapshot?
+  private var serverSnapshot: TerminalChatSnapshot?
+  private var pendingModel: String?
+  @ObservationIgnored private var pendingModelFrom: String?
   private(set) var items: [TimelineItem] = []
   private(set) var error: String?
   private(set) var status: StreamStatus = .connecting
-  private(set) var limit = defaultLimit
+  private(set) var limit = TerminalChatLimits.server.default
   private(set) var loadingEarlier = false
   private(set) var earlierAnchor: String?
   private(set) var earlierRevision = 0
@@ -23,17 +21,25 @@ final class TerminalChatModel {
   @ObservationIgnored private var stream: LiveStream?
   @ObservationIgnored private var target: (client: VisorClient, session: String, block: String)?
 
-  var connecting: Bool { snapshot == nil && error == nil && status == .connecting }
-  var canLoadEarlier: Bool { snapshot?.hasEarlier == true && limit < Self.maxLimit }
+  var snapshot: TerminalChatSnapshot? {
+    guard let serverSnapshot else { return nil }
+
+    return pendingModel.map { serverSnapshot.withModel($0) } ?? serverSnapshot
+  }
+
+  var connecting: Bool { serverSnapshot == nil && error == nil && status == .connecting }
+  var canLoadEarlier: Bool { serverSnapshot?.hasEarlier == true && limit < TerminalChatLimits.server.max }
 
   func start(client: VisorClient, session: String, block: String) {
     let changed = target?.session != session || target?.block != block || target?.client.server != client.server
 
     if changed {
-      snapshot = nil
+      serverSnapshot = nil
+      pendingModel = nil
+      pendingModelFrom = nil
       items = []
       error = nil
-      limit = Self.defaultLimit
+      limit = TerminalChatLimits.server.default
       loadingEarlier = false
       earlierAnchor = nil
       pendingAnchorCandidates = []
@@ -65,8 +71,10 @@ final class TerminalChatModel {
   func loadEarlier() {
     guard !loadingEarlier, canLoadEarlier else { return }
 
+    let limits = TerminalChatLimits.server
+
     pendingAnchorCandidates = Self.anchorCandidates(from: items)
-    limit = min(limit + Self.defaultLimit, Self.maxLimit)
+    limit = min(limit + limits.step, limits.max)
     loadingEarlier = true
     connect(keepStatus: true)
   }
@@ -75,27 +83,44 @@ final class TerminalChatModel {
     guard selectedSessionId != sessionId else { return }
 
     selectedSessionId = sessionId
-    limit = Self.defaultLimit
+    pendingModel = nil
+    pendingModelFrom = nil
+    limit = TerminalChatLimits.server.default
     loadingEarlier = false
     earlierAnchor = nil
     pendingAnchorCandidates = []
     connect(keepStatus: true)
   }
 
+  /// Updates the displayed model chip immediately while `/model` takes effect in the terminal.
+  func noteModelSwitch(_ modelId: String) {
+    let trimmed = modelId.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    guard !trimmed.isEmpty else { return }
+
+    if trimmed == serverSnapshot?.model {
+      pendingModel = nil
+      pendingModelFrom = nil
+    } else {
+      pendingModelFrom = serverSnapshot?.model
+      pendingModel = trimmed
+    }
+  }
+
   func consumeEarlierAnchor() {
     earlierAnchor = nil
   }
 
-  func interrupt(host: TerminalHost) {
-    host.session.send((snapshot?.interrupt ?? .escape).bytes)
+  func interrupt(session: TerminalSession) {
+    session.send((snapshot?.interrupt ?? .escape).bytes)
   }
 
-  func approve(host: TerminalHost) {
-    host.session.send([0x0D])
+  func approve(session: TerminalSession) {
+    session.send(TerminalChatControl.approve.bytes)
   }
 
-  func cancel(host: TerminalHost) {
-    host.session.send([0x1B])
+  func cancel(session: TerminalSession) {
+    session.send(TerminalChatControl.cancel.bytes)
   }
 
   private func connect(keepStatus: Bool = false) {
@@ -139,9 +164,15 @@ final class TerminalChatModel {
 
   private func apply(_ next: TerminalChatSnapshot) {
     let wasLoadingEarlier = loadingEarlier
+    let sessionChanged = serverSnapshot?.sessionId != next.sessionId
     let nextItems = Timeline.items(next.messages, tools: next.tools)
 
-    snapshot = next
+    if sessionChanged || (pendingModel != nil && next.model != pendingModelFrom) {
+      pendingModel = nil
+      pendingModelFrom = nil
+    }
+
+    serverSnapshot = next
     if nextItems != items { items = nextItems }
     error = nil
     loadingEarlier = false

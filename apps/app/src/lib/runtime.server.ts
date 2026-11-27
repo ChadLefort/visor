@@ -409,7 +409,7 @@ const startRuntime = async (
     signal.throwIfAborted();
     state.config = config;
     void refreshLoginAgent().catch(() => logger.error('Visor could not update its login agent.'));
-    void watchLocalNetworkAfterLogin().catch((error: unknown) =>
+    void watchLocalNetworkAfterLogin(signal).catch((error: unknown) =>
       logger.warning('Visor could not check the local network after login: {error}', { error }),
     );
     logger.info('Visor: {origin}', { origin: config.origin });

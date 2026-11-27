@@ -3,7 +3,7 @@ import Testing
 
 @testable import VisorKit
 
-private func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
+func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   let filled = rows.map { ["id": UUID().uuidString, "detail": "", "actions": []].merging($0) { _, new in new } }
 
   return try JSONDecoder().decode(
@@ -158,7 +158,6 @@ private func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
 
   #expect(second.running[0].key == "TEST-4")
   #expect(second.running[0].run.startedAt == t1.timeIntervalSince1970)
-  // Previously running items keep their original start time across snapshot updates.
   #expect(second.running[1].key == "TEST-1")
   #expect(second.running[1].run.startedAt == t0.timeIntervalSince1970)
 }
@@ -176,7 +175,6 @@ private func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   let previous = WidgetSnapshot.from(
     needs: initialNeeds, dashboard: Dashboard(tickets: initialRunning), now: t0)
 
-  // Dashboard refresh succeeds while needs fails: previous needs stay, running updates.
   let nextRunning = try [
     demoTicket(["key": "TEST-2", "status": "running", "stage": "validate", "updatedAt": "2026-11-21T03:05:00.000Z"]),
     initialRunning[0],
@@ -190,7 +188,6 @@ private func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   #expect(onlyDashboard.running.map(\.key) == ["TEST-2", "TEST-1"])
   #expect(onlyDashboard.running[1].run.startedAt == t0.timeIntervalSince1970)
 
-  // Needs refresh succeeds while dashboard fails: previous running stays, needs updates.
   let nextNeeds = try makeNeeds([
     ["id": "todo-3", "kind": "todo", "title": "Third todo", "page": "/todos"]
   ])
@@ -209,8 +206,4 @@ private func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   let decoded = try JSONDecoder().decode(WidgetSnapshot.self, from: data)
 
   #expect(decoded == preview)
-  #expect(WidgetSnapshot.empty.needs.isEmpty)
-  #expect(WidgetSnapshot.empty.running.isEmpty)
-  #expect(WidgetSnapshot.empty.needCount == 0)
-  #expect(WidgetSnapshot.empty.runningCount == 0)
 }

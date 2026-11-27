@@ -1,69 +1,67 @@
+import Observation
 import PhotosUI
 import SwiftUI
 import TerminalCore
 import VisorKit
 
-struct TerminalComposer: View {
-  @Environment(AppModel.self) private var app
-  let host: TerminalHost
-  @State private var text = ""
-  @State private var attachments: [TerminalAttachment] = []
-  @State private var showing = false
-  @State private var uploading: Set<UUID> = []
-  @State private var attaching = false
-  @State private var sending = false
-  var focused: FocusState<Bool>.Binding
-
-  var body: some View {
-    let canSend = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty
-
-    ComposerCard(
-      text: $text, focused: focused, placeholder: "Write to the terminal", mode: .terminal(back: back),
-      dictation: host.keyboard.dictation, canSend: canSend && !sending, attach: { attaching = true }, tray: tray,
-      showDictationAlert: false, send: send
-    )
-    .padding(.horizontal, 8)
-    .padding(.bottom, 4)
-    .onAppear {
-      showing = true
-      focused.wrappedValue = true
-    }
-    // Leaving the terminal drops picked videos' copies, unless a send is still uploading them.
-    .onDisappear {
-      showing = false
-
-      if !sending { for attachment in attachments { attachment.discard() } }
-    }
-    .terminalAttachmentPickers(
-      attaching: $attaching, attachments: $attachments, showing: showing, onDismiss: refocus)
+enum TerminalDraftKey {
+  static func rex(server: String?, session: String, block: String) -> String {
+    "terminal:\(server ?? "home"):\(session):\(block)"
   }
 
-  private var tray: AttachmentTray? {
-    TerminalAttachment.tray(attachments: attachments, uploading: uploading) { index in
-      attachments.remove(at: index).discard()
-    }
+  static func shell(server: String?, id: String) -> String {
+    "shell:\(server ?? "home"):\(id)"
+  }
+}
+
+@MainActor
+@Observable
+final class TerminalDraftState {
+  var text = ""
+  var attachments: [TerminalAttachment] = []
+  var uploading: Set<UUID> = []
+  var attaching = false
+  var sending = false
+  @ObservationIgnored private(set) var loadedKey: String?
+
+  var canSend: Bool {
+    (!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty) && !sending
   }
 
-  // The composer shows only while its field has focus, which a sheet over it takes away.
-  private func refocus() { focused.wrappedValue = true }
+  func load(key: String) {
+    guard loadedKey != key else { return }
 
-  private func back() {
-    if host.keyboard.dictation.active { host.keyboard.dictation.cancel() }
-
-    for attachment in attachments { attachment.discard() }
-
-    host.keyboard.composing = false
-    host.showKeyboard()
+    loadedKey = key
+    text = DraftStore.shared.draft(for: key)
+    attachments = TerminalAttachmentStore.shared.attachments(for: key)
   }
 
-  private func send() {
-    if host.keyboard.dictation.active { host.keyboard.dictation.cancel() }
+  func tray(onDismiss: (() -> Void)? = nil) -> AttachmentTray? {
+    guard !attachments.isEmpty else { return nil }
+
+    return AttachmentTray(
+      items: attachments.map { $0.thumb(uploading: uploading.contains($0.id)) },
+      remove: { [weak self] index in
+        guard let self, self.attachments.indices.contains(index) else { return }
+
+        self.attachments.remove(at: index)
+      },
+      markUp: { [weak self] index, image in
+        guard let self, self.attachments.indices.contains(index) else { return }
+
+        self.attachments[index] = TerminalAttachment(image: image)
+      },
+      onDismiss: onDismiss)
+  }
+
+  func send(key: String, dictation: Dictation, to session: TerminalSession, app: AppModel) {
+    if dictation.active { dictation.cancel() }
+
+    let message = text
+    let pending = attachments
 
     sending = true
-    uploading = Set(attachments.map(\.id))
-
-    let draft = text
-    let pending = attachments
+    uploading = Set(pending.map(\.id))
 
     Task {
       defer {
@@ -72,14 +70,127 @@ struct TerminalComposer: View {
       }
 
       let sent = await TerminalPromptSender.send(
-        text: draft, attachments: pending, to: host.session, app: app,
+        text: message, attachments: pending, to: session, app: app,
         onUploaded: { uploading.remove($0) })
 
       guard sent else { return }
 
-      text = ""
-      attachments = []
+      TerminalAttachmentStore.shared.clearDraft(for: key)
+
+      if loadedKey == nil || loadedKey == key {
+        text = ""
+        attachments = []
+      }
     }
+  }
+}
+
+struct TerminalComposer: View {
+  @Environment(AppModel.self) private var app
+  let host: TerminalHost
+  @State private var draft = TerminalDraftState()
+  var focused: FocusState<Bool>.Binding
+
+  private var draftKey: String {
+    let server = app.client?.server.origin.absoluteString
+
+    switch host.place {
+    case .rex(let workspace):
+      return TerminalDraftKey.rex(server: server, session: workspace.session, block: workspace.block)
+    case .shell(let shell, _):
+      return TerminalDraftKey.shell(server: server, id: shell?.id ?? "sample")
+    }
+  }
+
+  var body: some View {
+    @Bindable var draft = draft
+
+    ComposerCard(
+      text: $draft.text, focused: focused, placeholder: "Write to the terminal", mode: .terminal(back: back),
+      dictation: host.keyboard.dictation, canSend: draft.canSend, attach: { draft.attaching = true },
+      tray: draft.tray(onDismiss: refocus), showDictationAlert: false, send: send
+    )
+    .padding(.horizontal, 8)
+    .padding(.bottom, 4)
+    .terminalDrafts(key: draftKey, draft: draft)
+    .onAppear { focused.wrappedValue = true }
+    .terminalAttachmentPickers(draft: draft, draftKey: draftKey, onDismiss: refocus)
+  }
+
+  // The composer shows only while its field has focus, which a sheet over it takes away.
+  private func refocus() { focused.wrappedValue = true }
+
+  private func back() {
+    if host.keyboard.dictation.active { host.keyboard.dictation.cancel() }
+
+    host.keyboard.composing = false
+    host.showKeyboard()
+  }
+
+  private func send() {
+    draft.send(key: draftKey, dictation: host.keyboard.dictation, to: host.session, app: app)
+  }
+}
+
+/// Keeps unsent terminal photo and video attachments per pane across pane switches and composer toggles.
+@MainActor
+final class TerminalAttachmentStore {
+  static let shared = TerminalAttachmentStore()
+
+  private var cache = DraftCache<[TerminalAttachment]>(limit: 16)
+
+  private init() {}
+
+  func attachments(for key: String) -> [TerminalAttachment] {
+    cache[key] ?? []
+  }
+
+  func set(_ attachments: [TerminalAttachment], for key: String) {
+    let previous = cache[key] ?? []
+    let keptIds = Set(attachments.map(\.id))
+
+    for old in previous where !keptIds.contains(old.id) { old.discard() }
+
+    if attachments.isEmpty {
+      cache.remove(key)
+
+      return
+    }
+
+    for evicted in cache.set(attachments, for: key) {
+      for item in evicted { item.discard() }
+    }
+  }
+
+  func append(_ additions: [TerminalAttachment], for key: String) {
+    guard !additions.isEmpty else { return }
+
+    set(attachments(for: key) + additions, for: key)
+  }
+
+  func clearDraft(for key: String) {
+    DraftStore.shared.set("", for: key)
+    set([], for: key)
+  }
+}
+
+private struct TerminalDraftSync: ViewModifier {
+  let key: String
+  let draft: TerminalDraftState
+
+  func body(content: Content) -> some View {
+    content
+      .task(id: key) { draft.load(key: key) }
+      .onChange(of: draft.text) { _, next in
+        guard draft.loadedKey == key else { return }
+
+        DraftStore.shared.set(next, for: key)
+      }
+      .onChange(of: draft.attachments.map(\.id)) { _, _ in
+        guard draft.loadedKey == key else { return }
+
+        TerminalAttachmentStore.shared.set(draft.attachments, for: key)
+      }
   }
 }
 
@@ -134,9 +245,8 @@ enum TerminalPromptSender {
 
 private struct TerminalAttachmentPickers: ViewModifier {
   @Environment(AppModel.self) private var app
-  @Binding var attaching: Bool
-  @Binding var attachments: [TerminalAttachment]
-  let showing: Bool
+  @Bindable var draft: TerminalDraftState
+  let draftKey: String
   let onDismiss: () -> Void
   @State private var chosen: AttachmentSheet.Choice?
   @State private var picked: [PhotosPickerItem] = []
@@ -146,25 +256,27 @@ private struct TerminalAttachmentPickers: ViewModifier {
   func body(content: Content) -> some View {
     content
       // The picker opens once this sheet has gone, since one sheet can't open over another.
-      .sheet(isPresented: $attaching, onDismiss: openChosen) {
+      .sheet(isPresented: $draft.attaching, onDismiss: openChosen) {
         // The agent in a terminal reads photos and videos from their paths, and nothing else.
         AttachmentSheet(choices: [.camera, .photos], videos: true) { choice in
           chosen = choice
-          attaching = false
+          draft.attaching = false
         }
       }
       .fullScreenCover(isPresented: $takingPhoto, onDismiss: onDismiss) {
         CameraPicker(videos: true) { shot in
+          let targetKey = draftKey
+
           switch shot {
           case .photo(let image):
             if let attachment = ImageAttachments.attachment(image) {
-              attachments.append(TerminalAttachment(image: attachment))
+              append([TerminalAttachment(image: attachment)], for: targetKey)
             }
           case .video(let url):
             Task {
               guard let attachment = await TerminalAttachment.video(url, app: app) else { return }
 
-              if showing { attachments.append(attachment) } else { attachment.discard() }
+              append([attachment], for: targetKey)
             }
           }
         }
@@ -182,13 +294,24 @@ private struct TerminalAttachmentPickers: ViewModifier {
 
         // Emptied so the picker opens with nothing chosen, and a second pick doesn't bring the first back.
         picked = []
+        let targetKey = draftKey
 
         Task {
           let loaded = await TerminalAttachment.load(items, app: app)
 
-          if showing { attachments += loaded } else { for attachment in loaded { attachment.discard() } }
+          append(loaded, for: targetKey)
         }
       }
+  }
+
+  private func append(_ loaded: [TerminalAttachment], for targetKey: String) {
+    guard !loaded.isEmpty else { return }
+
+    TerminalAttachmentStore.shared.append(loaded, for: targetKey)
+
+    if draft.loadedKey == targetKey {
+      draft.attachments = TerminalAttachmentStore.shared.attachments(for: targetKey)
+    }
   }
 
   private func openChosen() {
@@ -203,12 +326,14 @@ private struct TerminalAttachmentPickers: ViewModifier {
 }
 
 extension View {
+  func terminalDrafts(key: String, draft: TerminalDraftState) -> some View {
+    modifier(TerminalDraftSync(key: key, draft: draft))
+  }
+
   func terminalAttachmentPickers(
-    attaching: Binding<Bool>, attachments: Binding<[TerminalAttachment]>, showing: Bool,
-    onDismiss: @escaping () -> Void = {}
+    draft: TerminalDraftState, draftKey: String, onDismiss: @escaping () -> Void = {}
   ) -> some View {
-    modifier(
-      TerminalAttachmentPickers(attaching: attaching, attachments: attachments, showing: showing, onDismiss: onDismiss))
+    modifier(TerminalAttachmentPickers(draft: draft, draftKey: draftKey, onDismiss: onDismiss))
   }
 }
 
@@ -239,15 +364,6 @@ struct TerminalAttachment: Identifiable {
     case .video(_, let duration, let frame):
       AttachmentThumb(id: id.uuidString, picture: frame.map { .decoded($0) }, duration: duration, uploading: uploading)
     }
-  }
-
-  static func tray(
-    attachments: [TerminalAttachment], uploading: Set<UUID>, remove: @escaping (Int) -> Void
-  ) -> AttachmentTray? {
-    guard !attachments.isEmpty else { return nil }
-
-    return AttachmentTray(
-      items: attachments.map { $0.thumb(uploading: uploading.contains($0.id)) }, remove: remove)
   }
 
   func discard() {

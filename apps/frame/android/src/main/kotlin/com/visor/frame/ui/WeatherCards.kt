@@ -71,8 +71,8 @@ class BackdropView(
     if (width == 0 || height == 0) return
     sky.reset()
     sky.addRoundRect(RectF(0f, 0f, width.toFloat(), height.toFloat()), floatArrayOf(radius, radius, radius, radius, bottom, bottom, bottom, bottom), Path.Direction.CW)
-    // As tall as the sky, unless that would reach the temperature: the shapes start about 86 in on the board's box.
-    scale = minOf(height / FrameWeather.HEIGHT, (width - clear).coerceAtLeast(0f) / (FrameWeather.WIDTH - ART_LEFT))
+    // As tall as the sky, unless that would reach the temperature.
+    scale = minOf(height / FrameWeather.HEIGHT, (width - clear).coerceAtLeast(0f) / (FrameWeather.WIDTH - FrameWeather.ART_LEFT))
     val place = Matrix().apply {
       setScale(scale, scale)
       postTranslate(width - FrameWeather.WIDTH * scale, 0f)
@@ -103,11 +103,6 @@ class BackdropView(
       }
     }
     canvas.restore()
-  }
-
-  private companion object {
-    /** Where the board's shapes begin on its 296 px wide box, ground aside. */
-    const val ART_LEFT = 86f
   }
 }
 

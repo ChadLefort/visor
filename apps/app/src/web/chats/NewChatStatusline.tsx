@@ -22,12 +22,12 @@ type NewChatStatuslineProps = {
   onChange: (settings: AgentSettings) => void;
 };
 
-const useChatAgentDefaults = (provider?: string) =>
-  useQuery({ ...chatAgentOptions(provider), refetchInterval: 30_000 });
+const useChatAgentDefaults = (provider?: string, modelId?: string) =>
+  useQuery({ ...chatAgentOptions(provider, modelId), refetchInterval: 30_000 });
 
 export const useNewChatAgent = (value?: AgentSettings) => {
   const catalog = useAvailableModelCatalog();
-  const defaults = useChatAgentDefaults(value?.provider);
+  const defaults = useChatAgentDefaults(value?.provider, value?.modelId);
   const settings = value ?? defaults.data?.settings;
   const models = catalog.data?.models ?? [];
 

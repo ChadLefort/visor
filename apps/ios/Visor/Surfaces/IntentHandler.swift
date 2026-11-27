@@ -24,12 +24,9 @@ struct IntentHandler: VisorIntentHandler {
   }
 
   func approveFromWidget(_ key: String) async throws {
-    let app = AppModel.shared
-    let client = try app.ownClient()
-
+    _ = try AppModel.shared.ownClient()
     try await BiometricConfirmation.confirm(reason: "Approve \(key) in Visor")
-    try await app.approve(key, on: client)
-    await Surfaces.refresh(on: client)
+    try await approve(key)
   }
 
   func replyFromWidget(_ key: String, answer: String) async throws {

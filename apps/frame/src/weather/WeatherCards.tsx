@@ -5,16 +5,13 @@ import { useMinute } from '../time/clock';
 import type { CardLabel, CardOpens } from '../today/TodayTab';
 import { degrees } from '../today/weather';
 import { OwnerIcon } from '../ui/OwnerIcon';
-import { dayText, hourText, nextHours, timeWithPeriod, weekBars, wet } from './forecast';
+import { dayText, hourText, nextHours, weekBars, wet } from './forecast';
 import { Condition, NoWeather, NowPanel } from './NowPanel';
+import { sunLines } from './sun';
 import { useForecast } from './useForecast';
 
 import './weather.css';
 
-/**
- * The next hours, as many as fit across, each a column: its time, sky, temperature and, from three
- * rows high, the chance of rain; sunrise and sunset under them from four rows high.
- */
 const Hours = ({
   forecast,
   minute,
@@ -27,16 +24,8 @@ const Hours = ({
   label: CardLabel;
 }) => {
   const hours = nextHours(forecast.hourly, minute, hoursShown(size));
-
   const chances = size.h >= 3 && hours.some((hour) => hour.precipitation !== undefined);
-
-  const sun =
-    size.h >= 4
-      ? [
-          forecast.sunrise && `Sunrise ${timeWithPeriod(new Date(forecast.sunrise))}`,
-          forecast.sunset && `Sunset ${timeWithPeriod(new Date(forecast.sunset))}`,
-        ].filter(Boolean)
-      : [];
+  const sun = size.h >= 4 ? sunLines(forecast) : [];
 
   return (
     <section className="weather-card weather-hours" aria-labelledby="weather-hourly">
@@ -84,7 +73,6 @@ const Hours = ({
   );
 };
 
-/** The week: each day's rain chance and its low to high on one bar for the week, now on today's. */
 const Days = ({
   forecast,
   minute,
@@ -143,7 +131,6 @@ const Days = ({
   );
 };
 
-/** Over the whole card, a tap that opens the full weather. */
 const OpenWeather = ({ opens }: { opens: CardOpens }) => (
   <button
     type="button"
@@ -153,7 +140,6 @@ const OpenWeather = ({ opens }: { opens: CardOpens }) => (
   />
 );
 
-/** The weather now card, from Home Assistant's weather entity as Visor sends it. */
 export const WeatherNow = ({ size, opens }: { size: CardSize; opens: CardOpens }) => {
   const forecast = useForecast();
   const minute = useMinute();
@@ -168,7 +154,6 @@ export const WeatherNow = ({ size, opens }: { size: CardSize; opens: CardOpens }
   );
 };
 
-/** The next hours card. Nothing on it moves. */
 export const WeatherHours = ({
   size,
   opens,
@@ -187,7 +172,6 @@ export const WeatherHours = ({
   );
 };
 
-/** The 7 days card. */
 export const WeatherDays = ({ opens, ...label }: CardLabel & { opens: CardOpens }) => {
   const forecast = useForecast();
   const minute = useMinute();

@@ -30,7 +30,7 @@ final class QuickAsk {
       attributes: VoiceActivityAttributes(), content: .init(state: state, staleDate: nil), pushType: nil)
 
     let session = VoiceSession()
-    let useWhisper = WhisperStore.shared.engine == .whisper && WhisperStore.shared.activeModel != nil
+    let useWhisper = WhisperStore.shared.usesWhisper
 
     self.session = session
 

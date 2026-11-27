@@ -6,6 +6,7 @@ struct RexQuickSelect: View {
   @Environment(AppModel.self) private var app
   let workspace: RexWorkspace
   @State private var page: String?
+  @State private var drag = RexListDrag()
 
   var body: some View {
     let sessions = workspace.rex?.sessions ?? []
@@ -19,16 +20,22 @@ struct RexQuickSelect: View {
               case .cards(let cards):
                 HStack(alignment: .top, spacing: 14) {
                   ForEach(cards, id: \.pane.id) { card in
-                    RexCard(workspace: workspace, session: session.id, pane: card.pane, title: card.title)
-                      .frame(maxWidth: .infinity)
-                      .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
-                      .rexWindowMenu(card.window, in: session, workspace: workspace)
+                    RexCard(
+                      workspace: workspace, session: session.id, pane: card.pane, title: card.title, drag: drag
+                    )
+                    .frame(maxWidth: .infinity)
+                    .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
+                    .rexPaneDraggable(
+                      RexPaneDrag(session: session.id, block: card.pane.id), title: card.title, window: card.window,
+                      session: session, drag: drag, workspace: workspace
+                    )
+                    .rexWindowMenu(card.window, in: session, workspace: workspace)
                   }
 
                   if cards.count == 1 { Color.clear.frame(maxWidth: .infinity) }
                 }
               case .tab(let window, let number):
-                RexTabGroup(workspace: workspace, session: session, window: window, number: number)
+                RexTabGroup(workspace: workspace, session: session, window: window, number: number, drag: drag)
               }
             }
           }
@@ -42,18 +49,32 @@ struct RexQuickSelect: View {
     .tabViewStyle(.page(indexDisplayMode: sessions.count > 1 ? .always : .never))
     .overlay(alignment: .bottom) {
       if let current = sessions.first(where: { $0.id == page }) {
-        Text(current.name)
-          .font(.headline)
-          .foregroundStyle(Palette.text)
-          .padding(.horizontal, 16)
-          .padding(.vertical, 8)
-          .glassEffect(Palette.glass, in: .capsule)
-          .contentShape(.contextMenuPreview, .capsule)
-          .rexSessionMenu(current, workspace: workspace)
-          .padding(.bottom, 44)
+        let breakingOut = drag.dragging?.breaksOut(of: current) == true
+
+        Group {
+          if breakingOut {
+            Label("Drop here for its own tab", systemImage: "rectangle.portrait.and.arrow.right")
+              .font(.subheadline.weight(.semibold))
+              .foregroundStyle(Palette.accent)
+          } else {
+            Text(current.name)
+              .font(.headline)
+              .foregroundStyle(Palette.text)
+          }
+        }
+        .padding(.horizontal, breakingOut ? 20 : 16)
+        .padding(.vertical, breakingOut ? 12 : 8)
+        .glassEffect(Palette.glass, in: .capsule)
+        .contentShape(.contextMenuPreview, .capsule)
+        .rexDropRow(.session(current), drag: drag, cornerRadius: 24, workspace: workspace)
+        .rexSessionMenu(current, workspace: workspace)
+        .padding(.bottom, 44)
+        .animation(.snappy, value: breakingOut)
       }
     }
     .background { Palette.bg.ignoresSafeArea() }
+    .sensoryFeedback(.impact(weight: .medium), trigger: drag.dragging) { _, now in now != nil }
+    .sensoryFeedback(.success, trigger: drag.drops)
     .onAppear { page = workspace.session }
     .onChange(of: sessions.map(\.id)) { _, ids in
       if let page, !ids.contains(page) { self.page = ids.first }
@@ -111,26 +132,37 @@ private struct RexTabGroup: View {
   let session: RexSessions.Session
   let window: RexSessions.Window
   let number: Int
+  let drag: RexListDrag
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
-        RexLayoutPreview(window: window, current: workspace.block).frame(width: 24)
         Text(window.name(number)).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
         Spacer(minLength: 8)
         Text(window.paneCount).font(.caption).foregroundStyle(Palette.dim)
+        RexLayoutPreview(window: window, current: workspace.highlighted(in: window)) { pane in
+          workspace.show(session: session.id, block: pane.id)
+        }
+        .frame(width: 28)
       }
       .padding(.horizontal, 4)
       .padding(.vertical, 2)
       .contentShape(.rect)
       .contentShape(.contextMenuPreview, .rect(cornerRadius: 10))
+      .rexDropRow(.tab(window, session: session.id), drag: drag, cornerRadius: 12, workspace: workspace)
       .rexWindowMenu(window, in: session, workspace: workspace)
-      .accessibilityElement(children: .combine)
+      .accessibilityElement(children: .contain)
 
       LazyVGrid(columns: [GridItem(spacing: 10), GridItem(spacing: 10)], spacing: 14) {
         ForEach(Array(window.panes.enumerated()), id: \.element.id) { index, pane in
-          RexCard(workspace: workspace, session: session.id, pane: pane, title: pane.name(index + 1))
+          let title = pane.name(index + 1)
+
+          RexCard(workspace: workspace, session: session.id, pane: pane, title: title, drag: drag)
             .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
+            .rexPaneDraggable(
+              RexPaneDrag(session: session.id, block: pane.id), title: title, window: window, session: session,
+              drag: drag, workspace: workspace
+            )
             .rexPaneMenu(pane, in: session, workspace: workspace)
         }
       }
@@ -146,6 +178,7 @@ private struct RexCard: View {
   let session: String
   let pane: RexSessions.Pane
   let title: String
+  let drag: RexListDrag
 
   var body: some View {
     let here = pane.id == workspace.block
@@ -161,6 +194,7 @@ private struct RexCard: View {
           .overlay {
             RoundedRectangle(cornerRadius: 18).stroke(here ? Palette.text : Palette.border, lineWidth: here ? 3 : 1)
           }
+          .rexDropRow(.pane(pane, session: session), drag: drag, cornerRadius: 18, workspace: workspace)
 
         HStack(spacing: 6) {
           RexProgramMark(program: pane.program, size: 14)

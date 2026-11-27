@@ -36,7 +36,7 @@ const main = async () => {
 
   if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('A local TTY is required.');
 
-  const password = await passwordPrompt('New password (12–128 characters; not echoed): ');
+  const password = await passwordPrompt(`New password (${PASSWORD_LENGTH}; not echoed): `);
   const confirmation = await passwordPrompt('Confirm password: ');
 
   if (password !== confirmation) throw new Error('Passwords do not match.');
@@ -44,7 +44,7 @@ const main = async () => {
   const database = resolveDatabase(process.env.VISOR_DATABASE);
 
   await resetOwnerPassword(database, password);
-  console.log('Password reset. Other password sessions have been signed out.');
+  console.log('Password reset. Other signed-in sessions have been signed out.');
 };
 
 if (import.meta.main) {

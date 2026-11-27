@@ -1,6 +1,7 @@
 import {
   AUTH_ENDPOINTS,
   MOBILE_CALLBACK_SCHEME,
+  MOBILE_OIDC_ERROR_CODES,
   MobileRedeemSchema,
   NoInputSchema,
   OIDC_CALLBACK_PATH,
@@ -8,24 +9,37 @@ import {
   PkceCodeChallengeSchema,
 } from '@visor/shared/auth';
 import { isSafeNext } from '@visor/shared/link';
-import { OidcConfigInputSchema } from '@visor/shared/oidc';
+import { MICROSOFT_TENANT_ISSUER_ERROR, OidcConfigInputSchema } from '@visor/shared/oidc';
 import { Hono } from 'hono';
 
 import type { PublicEnv } from '@/lib/http/middleware.server';
 import { json, readBody } from '@/lib/http/response.server';
 
 import { copySetCookies } from './cookie-utils';
+import { redirectResponse } from './oidc-engine';
 import type { ProfileAuthentication } from './service';
+
+const OIDC_FIELD_LABELS: Record<string, string> = {
+  preset: 'Identity provider',
+  displayName: 'Display name',
+  issuerUrl: 'Issuer URL',
+  clientId: 'Client ID',
+  clientSecret: 'Client secret',
+  scopes: 'Scopes',
+};
 
 const safeReturnPath = (path: string | undefined) =>
   path && isSafeNext(path) && !path.startsWith('/api/') ? path : '/';
 
-const redirectResponse = (location: string, cookies = new Headers(), status: 302 | 303 = 303) => {
-  cookies.set('Location', location);
-  cookies.set('Cache-Control', 'no-store');
-  cookies.set('Referrer-Policy', 'no-referrer');
+const formatOidcIssue = (issue: { path: readonly PropertyKey[]; message: string }) => {
+  const key = typeof issue.path[0] === 'string' ? issue.path[0] : '';
+  const label = OIDC_FIELD_LABELS[key];
 
-  return new Response(null, { status, headers: cookies });
+  if (issue.message === MICROSOFT_TENANT_ISSUER_ERROR || !label) return issue.message;
+
+  return issue.message.toLowerCase().includes(label.toLowerCase())
+    ? issue.message
+    : `${label}: ${issue.message}`;
 };
 
 const extractRedirectUrl = async (response: Response) => {
@@ -64,7 +78,18 @@ const handleStartLink = async (
   if (!status.configured)
     return json(400, { error: 'Save your SSO provider settings before linking your account.' });
 
-  return redirectUrlJsonResponse(await auth.oidc.startLink(request.headers, await origin()));
+  const publicOrigin = await origin();
+
+  return redirectUrlJsonResponse(
+    await auth.oidc.startLink(
+      request.headers,
+      {
+        callbackURL: `${publicOrigin}/settings/account?oidc=linked`,
+        errorCallbackURL: `${publicOrigin}/settings/account?oidc=error`,
+      },
+      publicOrigin,
+    ),
+  );
 };
 
 const handleStartSignIn = async (
@@ -117,32 +142,38 @@ const handleMobileRedeem = async (request: Request, auth: ProfileAuthentication)
   );
 };
 
+const handleSaveConfig = async (
+  request: Request,
+  auth: ProfileAuthentication,
+  closeStreams: () => void,
+) => {
+  if (!(await auth.session(request.headers, request.signal)))
+    return json(401, { error: 'Sign in to configure single sign-on.' });
+
+  const parsed = OidcConfigInputSchema.safeParse(await readBody(request));
+
+  if (!parsed.success) {
+    const messages = [...new Set(parsed.error.issues.map(formatOidcIssue).filter(Boolean))];
+
+    return json(400, {
+      error: messages.join(' ') || 'Provide valid SSO provider settings.',
+    });
+  }
+
+  const status = await auth.oidc.save(parsed.data, request.signal);
+
+  if (!status.enabled) closeStreams();
+
+  return json(200, status);
+};
+
 export const createOidcRoutes = (
   auth: ProfileAuthentication,
   closeStreams: () => void,
   origin: ResolveOidcOrigin = async () => auth.origin,
 ) =>
   new Hono<PublicEnv>()
-    .put('/api/auth/oidc', async (c) => {
-      if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
-        return json(401, { error: 'Sign in to configure single sign-on.' });
-
-      const parsed = OidcConfigInputSchema.safeParse(await readBody(c.req.raw));
-
-      if (!parsed.success) {
-        const issuerError = parsed.error.issues.find((issue) => issue.path[0] === 'issuerUrl');
-
-        return json(400, {
-          error: issuerError?.message || 'Provide valid SSO provider settings.',
-        });
-      }
-
-      const status = await auth.oidc.save(parsed.data, c.req.raw.signal);
-
-      if (!status.enabled) closeStreams();
-
-      return c.json(status);
-    })
+    .put('/api/auth/oidc', (c) => handleSaveConfig(c.req.raw, auth, closeStreams))
     .delete('/api/auth/oidc', async (c) => {
       if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
         return json(401, { error: 'Sign in to remove single sign-on.' });
@@ -197,13 +228,18 @@ export const createOidcCrossSiteRoutes = (
         codeChallengeMethod !== 'S256' ||
         !PkceCodeChallengeSchema.safeParse(codeChallenge).success
       ) {
-        return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=invalid_request`);
+        return redirectResponse(
+          `${MOBILE_CALLBACK_SCHEME}?error=${MOBILE_OIDC_ERROR_CODES.invalidRequest}`,
+        );
       }
 
       const status = await auth.oidc.status(c.req.raw.signal);
 
-      if (!status.configured || !status.enabled || !status.linked)
-        return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=oidc_unavailable`);
+      if (!status.configured || !status.enabled || !status.linked) {
+        return redirectResponse(
+          `${MOBILE_CALLBACK_SCHEME}?error=${MOBILE_OIDC_ERROR_CODES.oidcUnavailable}`,
+        );
+      }
 
       const publicOrigin = await origin();
 
@@ -218,12 +254,19 @@ export const createOidcCrossSiteRoutes = (
         publicOrigin,
       );
 
-      if (!response || !response.ok)
-        return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=provider_unavailable`);
+      if (!response || !response.ok) {
+        return redirectResponse(
+          `${MOBILE_CALLBACK_SCHEME}?error=${MOBILE_OIDC_ERROR_CODES.providerUnavailable}`,
+        );
+      }
 
       const url = await extractRedirectUrl(response);
 
-      if (!url) return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?error=provider_unavailable`);
+      if (!url) {
+        return redirectResponse(
+          `${MOBILE_CALLBACK_SCHEME}?error=${MOBILE_OIDC_ERROR_CODES.providerUnavailable}`,
+        );
+      }
 
       return redirectResponse(url, copySetCookies(response), 302);
     });

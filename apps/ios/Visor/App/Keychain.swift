@@ -54,13 +54,19 @@ enum Keychain {
 
     switch protection {
     case .biometry:
-      if let access = SecAccessControlCreateWithFlags(
-        nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .userPresence, nil)
-      {
-        item[kSecAttrAccessControl as String] = access
-      } else {
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+      var error: Unmanaged<CFError>?
+
+      guard
+        let access = SecAccessControlCreateWithFlags(
+          nil, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly, .userPresence, &error)
+      else {
+        let status = error.map { OSStatus(CFErrorGetCode($0.takeRetainedValue())) } ?? errSecParam
+
+        log.error("Keychain access control creation failed for \(account, privacy: .public): \(status)")
+        throw KeychainRefused(status: status)
       }
+
+      item[kSecAttrAccessControl as String] = access
     case .afterFirstUnlockThisDeviceOnly:
       item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
     }

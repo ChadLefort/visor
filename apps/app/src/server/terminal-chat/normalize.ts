@@ -8,6 +8,7 @@ import {
 } from '@visor/shared/images/attachments';
 import { isRecord, type Raw, text as rawText } from '@visor/shared/json-shape';
 import {
+  TERMINAL_CHAT_LIMITS,
   type TerminalChatQuestion,
   type TerminalChatQuestionItem,
   type TerminalChatQuestionOption,
@@ -16,9 +17,6 @@ import {
 } from '@visor/shared/terminal-chat';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
-
-export const DEFAULT_MESSAGE_LIMIT = 60;
-const MAX_MESSAGE_LIMIT = 1000;
 
 const TOOL_NAME_MAP: Record<string, string> = {
   Read: TOOL_NAMES.read,
@@ -34,23 +32,29 @@ const TOOL_NAME_MAP: Record<string, string> = {
   shell_command: TOOL_NAMES.bash,
   run_command: TOOL_NAMES.bash,
   Glob: TOOL_NAMES.find_files,
+  glob: TOOL_NAMES.find_files,
   find_by_name: TOOL_NAMES.find_files,
   Grep: TOOL_NAMES.grep,
   grep_search: TOOL_NAMES.grep,
   WebSearch: TOOL_NAMES.web_search,
+  websearch: TOOL_NAMES.web_search,
   search_web: TOOL_NAMES.web_search,
   WebFetch: TOOL_NAMES.web_fetch,
+  webfetch: TOOL_NAMES.web_fetch,
   web_fetch: TOOL_NAMES.web_fetch,
   Agent: TOOL_NAMES.delegate,
   Task: TOOL_NAMES.delegate,
+  task: TOOL_NAMES.delegate,
   invoke_subagent: TOOL_NAMES.delegate,
   define_subagent: TOOL_NAMES.delegate,
   send_message: TOOL_NAMES.delegate,
   manage_subagents: TOOL_NAMES.list_agents,
   update_steps: TOOL_NAMES.checklist,
+  todowrite: TOOL_NAMES.checklist,
   AskUserQuestion: TOOL_NAMES.ask_question,
   ask_user_question: TOOL_NAMES.ask_question,
   request_user_input: TOOL_NAMES.ask_question,
+  question: TOOL_NAMES.ask_question,
 };
 
 /** Maps external harness tool names onto Visor's tool catalog while preserving MCP and unknown names. */
@@ -58,8 +62,9 @@ export const normalizeToolName = (name: string): string =>
   Object.hasOwn(TOOL_NAME_MAP, name) ? TOOL_NAME_MAP[name]! : name;
 
 const USER_REQUEST_BLOCK = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/i;
-const COMMAND_NAME_TAG = /<command-name>\s*([^<]+?)\s*<\/command-name>/i;
-const COMMAND_ARGS_TAG = /<command-args>\s*([\s\S]*?)\s*<\/command-args>/i;
+export const COMMAND_NAME_TAG = /<command-name>\s*([^<]+?)\s*<\/command-name>/i;
+export const COMMAND_ARGS_TAG = /<command-args>\s*([\s\S]*?)\s*<\/command-args>/i;
+export const LOCAL_STDOUT_TAG = /<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/i;
 
 const HARNESS_WRAPPER_TAGS = [
   /<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/gi,
@@ -67,7 +72,7 @@ const HARNESS_WRAPPER_TAGS = [
   /<CONTEXT_SUMMARY>[\s\S]*?<\/CONTEXT_SUMMARY>/gi,
   /<system-reminder>[\s\S]*?<\/system-reminder>/gi,
   /<local-command-caveat>[\s\S]*?<\/local-command-caveat>/gi,
-  /<local-command-stdout>[\s\S]*?<\/local-command-stdout>/gi,
+  new RegExp(LOCAL_STDOUT_TAG.source, 'gi'),
   /<command-message>[\s\S]*?<\/command-message>/gi,
   /<ide_opened_file>[\s\S]*?<\/ide_opened_file>/gi,
   /<ide_selection>[\s\S]*?<\/ide_selection>/gi,
@@ -100,7 +105,19 @@ export const cleanUserText = (raw: string): string => {
 };
 
 const VALID_IMAGE_TYPES = new Set<string>(IMAGE_TYPES);
-const DATA_URL_IMAGE = /^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/;
+const DATA_URL_IMAGE = /^data:([^;,]+);base64,([A-Za-z0-9+/=]+)$/;
+
+export const parseDataUrlImage = (url: string): ImageAttachment | undefined => {
+  const match = DATA_URL_IMAGE.exec(url.trim());
+
+  if (!match || match[2]!.length > MAX_IMAGE_LENGTH) return undefined;
+
+  const mimeType = match[1]!.toLowerCase();
+
+  if (!VALID_IMAGE_TYPES.has(mimeType)) return undefined;
+
+  return { mimeType: mimeType as ImageAttachment['mimeType'], data: match[2]! };
+};
 
 const parseInlineImageBlock = (block: Raw): ImageAttachment | undefined => {
   const kind = rawText(block.type);
@@ -120,16 +137,12 @@ const parseInlineImageBlock = (block: Raw): ImageAttachment | undefined => {
     const url =
       rawText(block.image_url) || (isRecord(block.image_url) ? rawText(block.image_url.url) : '');
 
-    const match = DATA_URL_IMAGE.exec(url.trim());
-
-    if (match && match[2]!.length <= MAX_IMAGE_LENGTH)
-      return { mimeType: match[1] as ImageAttachment['mimeType'], data: match[2]! };
+    return parseDataUrlImage(url);
   }
 
   return undefined;
 };
 
-/** Extracts inline base64 images from Claude, Pi, or Codex content block arrays. */
 export const extractImageBlocks = (content: unknown): ImageAttachment[] => {
   if (!Array.isArray(content)) return [];
 
@@ -302,15 +315,15 @@ export const parseQuestionInput = (
 };
 
 export const clampMessageLimit = (limit: number | undefined): number => {
-  if (limit === undefined || !Number.isFinite(limit)) return DEFAULT_MESSAGE_LIMIT;
+  if (limit === undefined || !Number.isFinite(limit)) return TERMINAL_CHAT_LIMITS.default;
 
-  return Math.min(Math.max(Math.trunc(limit), 1), MAX_MESSAGE_LIMIT);
+  return Math.min(Math.max(Math.trunc(limit), TERMINAL_CHAT_LIMITS.min), TERMINAL_CHAT_LIMITS.max);
 };
 
 export const finalizeTranscript = (
   messages: Message[],
   tools: LiveTool[],
-  maxMessages = DEFAULT_MESSAGE_LIMIT,
+  maxMessages: number = TERMINAL_CHAT_LIMITS.default,
 ) => {
   const limit = clampMessageLimit(maxMessages);
   const hasEarlier = messages.length > limit;

@@ -7,11 +7,13 @@ struct TimelineRow: View {
   let lastBatch: Bool
 
   var body: some View {
+    let ask: (String) -> Void = { model.send($0) }
+
     switch item {
     case .batch(_, let calls):
-      ToolBatchView(calls: calls, working: lastBatch && model.working)
+      ToolBatchView(calls: calls, working: lastBatch && model.working, onAsk: ask)
     case .tool(let call):
-      StandaloneTool(call: call)
+      StandaloneTool(call: call, onAsk: ask)
     case .message(let message):
       switch message.role {
       case .user:
@@ -35,7 +37,7 @@ struct TimelineRow: View {
         if let report = message.stageReport {
           StageReportCard(report: report, ticket: model.ticket)
         } else if message.isToolCall {
-          ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], working: false)
+          ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], working: false, onAsk: ask)
         }
       }
     }
@@ -207,14 +209,25 @@ struct NoteMessage: View {
   let message: Message
 
   var body: some View {
+    let isError = message.error == true
+
     VStack(alignment: .leading, spacing: 6) {
       Label(
-        message.agent.map { "\($0.capitalized) reported" } ?? "Visor",
-        systemImage: message.isReport ? "person.2" : "info.circle"
+        isError ? "Error" : (message.agent.map { "\($0.capitalized) reported" } ?? "Visor"),
+        systemImage: isError ? "exclamationmark.triangle.fill" : (message.isReport ? "person.2" : "info.circle")
       )
       .font(.footnote.weight(.semibold))
-      .foregroundStyle(Palette.muted)
-      MarkdownText(text: message.text, images: .local)
+      .foregroundStyle(isError ? Palette.red : Palette.muted)
+
+      if isError {
+        Text(message.text)
+          .font(.subheadline)
+          .foregroundStyle(Palette.red)
+          .textSelection(.enabled)
+          .fixedSize(horizontal: false, vertical: true)
+      } else {
+        MarkdownText(text: message.text, images: .local)
+      }
 
       if let images = message.images, !images.isEmpty { Pictures(pictures: images.map(Picture.attached)) }
     }
@@ -341,6 +354,8 @@ struct DiffLines: View {
   var body: some View {
     let source = lines.map(\.text).joined(separator: "\n")
     let targetClient = mediaClient.client(or: app.client)
+    let taskKey =
+      "\(targetClient?.server.origin.absoluteString ?? ""):\(path ?? ""):\(ThemeStore.shared.theme.id):\(source.hashValue)"
 
     VStack(alignment: .leading, spacing: 0) {
       ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
@@ -366,7 +381,7 @@ struct DiffLines: View {
       }
     }
     .clipShape(.rect(cornerRadius: 8))
-    .task(id: "\(path ?? ""):\(ThemeStore.shared.theme.id):\(source.hashValue)") {
+    .task(id: taskKey) {
       guard let path, !source.isEmpty else {
         highlight = nil
 
@@ -405,11 +420,9 @@ struct ToolSheet: View {
   let call: ToolCall
   var onAsk: ((String) -> Void)?
   @Environment(\.dismiss) private var dismiss
-  @Environment(ConversationModel.self) private var conversation: ConversationModel?
 
   var body: some View {
     let shown = ToolPresentation(call)
-    let ask: ((String) -> Void)? = onAsk ?? conversation.map { model in { model.send($0) } }
 
     NavigationStack {
       ScrollView {
@@ -448,9 +461,9 @@ struct ToolSheet: View {
         .padding(20)
       }
       .pinnedBar(.bottom, inset: false) {
-        if let ask {
+        if let onAsk {
           Button {
-            ask("About the \(shown.label.lowercased()) call \(shown.command ?? shown.subject): ")
+            onAsk("About the \(shown.label.lowercased()) call \(shown.command ?? shown.subject): ")
             dismiss()
           } label: {
             Text("Ask about this").fontWeight(.semibold).frame(maxWidth: .infinity, minHeight: 30)

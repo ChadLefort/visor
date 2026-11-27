@@ -21,7 +21,7 @@ export type OidcPreset = {
   id: OidcPresetId;
   name: string;
   color: string;
-  ink: '#ffffff' | '#111827';
+  ink: '#ffffff';
   issuerPlaceholder: string;
   defaultIssuerUrl?: string;
   defaultScopes: readonly string[];
@@ -177,22 +177,34 @@ export const isMicrosoftMultiTenantIssuer = (value: string): boolean => {
   }
 };
 
-export const OidcIssuerUrlSchema = z.string().check(
+export const OIDC_FIELD_LIMITS = {
+  issuerUrl: 512,
+  displayName: 64,
+  clientId: 256,
+  clientSecret: 512,
+  scope: 64,
+} as const;
+
+const OidcIssuerUrlSchema = z.string().check(
   z.trim(),
   z.minLength(1),
-  z.maxLength(512),
+  z.maxLength(OIDC_FIELD_LIMITS.issuerUrl),
   z.refine(validHttpUrl, 'Enter a valid http(s) issuer URL.'),
   z.refine((value) => !isMicrosoftMultiTenantIssuer(value), MICROSOFT_TENANT_ISSUER_ERROR),
 );
 
-export const OidcDisplayNameSchema = z.string().check(z.trim(), z.minLength(1), z.maxLength(64));
+const OidcDisplayNameSchema = z
+  .string()
+  .check(z.trim(), z.minLength(1), z.maxLength(OIDC_FIELD_LIMITS.displayName));
 
-export const OidcClientIdSchema = z.string().check(z.trim(), z.minLength(1), z.maxLength(256));
+const OidcClientIdSchema = z
+  .string()
+  .check(z.trim(), z.minLength(1), z.maxLength(OIDC_FIELD_LIMITS.clientId));
 
-export const OidcClientSecretSchema = z.string().check(z.maxLength(512));
+const OidcClientSecretSchema = z.string().check(z.maxLength(OIDC_FIELD_LIMITS.clientSecret));
 
-export const OidcScopesSchema = z.array(
-  z.string().check(z.trim(), z.minLength(1), z.maxLength(64)),
+const OidcScopesSchema = z.array(
+  z.string().check(z.trim(), z.minLength(1), z.maxLength(OIDC_FIELD_LIMITS.scope)),
 );
 
 export const OidcConfigInputSchema = z.strictObject({
@@ -213,7 +225,7 @@ export const OidcPublicMethodSchema = z.strictObject({
   preset: OidcPresetIdSchema,
   displayName: z.string(),
   color: z.string(),
-  ink: z.enum(['#ffffff', '#111827']),
+  ink: z.literal('#ffffff'),
 });
 
 export type OidcPublicMethod = z.infer<typeof OidcPublicMethodSchema>;

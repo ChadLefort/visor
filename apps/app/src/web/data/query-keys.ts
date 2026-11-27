@@ -11,6 +11,9 @@ declare module '@tanstack/react-query' {
 }
 
 export const SESSION_KEY = ['session'] as const;
+export const AUTHENTICATION_KEY = ['authentication'] as const;
+export const PASSKEYS_KEY = ['authentication', 'passkeys'] as const;
+export const AUTH_METHODS_KEY = ['auth', 'methods'] as const;
 export const DASHBOARD_KEY = ['dashboard'] as const;
 export const NEEDS_KEY = ['needs'] as const;
 export const snapshotKey = (key: string) => ['snapshot', key] as const;

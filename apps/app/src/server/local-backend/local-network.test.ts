@@ -17,16 +17,24 @@ const ROUTER = '192.168.1.1';
 const failing = (code: string) =>
   Object.assign(new TypeError(`${code}: Was there a typo in the url or port?`), { code });
 
-type Answer = 'refused' | 'refused-port' | 'answers';
+type Answer = 'refused' | 'eperm' | 'eacces' | 'refused-port' | 'answers';
+
+const ERROR_CODES: Record<Exclude<Answer, 'answers'>, string> = {
+  refused: 'EHOSTUNREACH',
+  eperm: 'EPERM',
+  eacces: 'EACCES',
+  'refused-port': 'ECONNREFUSED',
+};
 
 /** A watch whose router answers each knock in turn as `answers` says, then as the last one does. */
 const watch = async (
   answers: Answer[],
-  options: { root?: string; online?: () => boolean } = {},
+  options: { root?: string; online?: () => boolean; boot?: string; signal?: AbortSignal } = {},
 ) => {
   const root = options.root ?? (await mkdtemp(join(tmpdir(), 'visor-local-network-')));
   const asked: string[] = [];
   let restarts = 0;
+  let clock = 0;
 
   if (!options.root) roots.push(root);
 
@@ -36,24 +44,27 @@ const watch = async (
     fetcher: async (url) => {
       asked.push(url);
 
-      const answer = answers[Math.min(asked.length, answers.length) - 1];
+      const answer = answers[Math.min(asked.length, answers.length) - 1] ?? 'answers';
 
       if (answer === 'answers') return new Response(null, { status: 200 });
 
-      throw failing(answer === 'refused' ? 'EHOSTUNREACH' : 'ECONNREFUSED');
+      throw failing(ERROR_CODES[answer]);
     },
-    boot: async () => '1795748334',
+    boot: async () => options.boot ?? '1795748334',
     restart: async () => {
       restarts += 1;
     },
-    checkMs: 0,
-    watchMs: 1000,
+    now: () => clock,
+    sleep: async (ms) => {
+      clock += ms;
+    },
+    signal: options.signal,
   });
 
   return { root, asked, restarts };
 };
 
-test('a router refused twice restarts the backend once a boot', async () => {
+test('a router refused twice restarts the backend once a boot, and again after a new boot', async () => {
   const first = await watch(['refused']);
 
   expect(first.asked).toEqual([`http://${ROUTER}/`, `http://${ROUTER}/`]);
@@ -61,6 +72,11 @@ test('a router refused twice restarts the backend once a boot', async () => {
 
   // Still refused after the restart in the same boot, it leaves the backend running.
   expect((await watch(['refused'], { root: first.root })).restarts).toBe(0);
+
+  // A subsequent boot can restart again even though an earlier boot wrote the marker.
+  expect(
+    (await watch(['eperm', 'eacces'], { root: first.root, boot: '1795800000' })).restarts,
+  ).toBe(1);
 });
 
 test('a router that answers, or refuses only the port, leaves the backend alone', async () => {
@@ -85,4 +101,31 @@ test('it waits for a network before asking the router', async () => {
 
   expect(checks).toBeGreaterThan(3);
   expect(restarts).toBe(1);
+});
+
+test('stopping the watch cancels the wait cleanly without restarting', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-local-network-'));
+
+  roots.push(root);
+
+  const controller = new AbortController();
+  let restarts = 0;
+
+  const running = watchLocalNetwork({
+    root,
+    gateway: async () => ROUTER,
+    fetcher: async () => {
+      throw failing('EHOSTUNREACH');
+    },
+    restart: async () => {
+      restarts += 1;
+    },
+    checkMs: 60_000,
+    signal: controller.signal,
+  });
+
+  controller.abort();
+  await running;
+
+  expect(restarts).toBe(0);
 });

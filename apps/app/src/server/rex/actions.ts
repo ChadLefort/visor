@@ -22,6 +22,7 @@ export const ProcessSchema = z.object({
       }),
     ),
   ),
+  home: z.optional(z.nullable(z.string())),
 });
 
 // Rex lists the new blocks, but an answer without them still made them, so it isn't a failure.

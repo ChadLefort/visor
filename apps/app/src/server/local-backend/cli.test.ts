@@ -334,7 +334,7 @@ test('sharing failures leave the backend running and report actionable recovery'
       runBackendCli(['start', '--share', '--root', '/private/profile'], dependencies),
     ).rejects.toThrow(
       failure === 'discovery'
-        ? /backend is running, but LAN sharing failed.*share --address/
+        ? /backend is running, but LAN sharing failed.*offline.*share --address/
         : /LAN sharing failed\. Disable the current LAN sharing resource.*owner password/,
     );
     expect(dependencies.ensure).toHaveBeenCalledTimes(1);

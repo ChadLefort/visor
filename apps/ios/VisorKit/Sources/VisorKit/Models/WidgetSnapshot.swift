@@ -115,8 +115,19 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
     )
   }
 
+  public static func fetch(
+    using client: VisorClient, previous: WidgetSnapshot? = nil, now: Date = .now
+  ) async -> (snapshot: WidgetSnapshot?, dashboard: Dashboard?) {
+    async let needs = try? client.needs()
+    async let dashboard = try? client.dashboard()
+    let (latestNeeds, latestDashboard) = await (needs, dashboard)
+
+    guard latestNeeds != nil || latestDashboard != nil else { return (nil, nil) }
+
+    return (from(needs: latestNeeds, dashboard: latestDashboard, previous: previous, now: now), latestDashboard)
+  }
+
   private static func need(_ row: NeedRow) -> Need {
-    let local = row.instance == nil
     let replies: [Need.Reply] =
       row.conversation == nil
       ? []
@@ -132,7 +143,7 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
       title: row.title,
       detail: row.subtitle,
       kind: row.need,
-      link: local ? row.link : nil,
+      link: row.localLink,
       approvalLabel: row.conversation != nil ? row.approval?.label : nil,
       replies: replies
     )

@@ -22,7 +22,7 @@ import {
   type ProviderUsageTransport,
 } from './provider-usage-transport';
 
-export type ProviderUsageSelection = { provider: string };
+export type ProviderUsageSelection = { provider: string; modelId?: string };
 
 export type ProviderUsageOptions = {
   /** Visor's CLI, or how to find it on each read. */
@@ -427,7 +427,7 @@ export const createProviderUsage = (options: ProviderUsageOptions) => {
 
   return {
     readSnapshot: (input?: ProviderUsageSelection) =>
-      providerUsageSnapshot(readUsage(context, input)),
+      providerUsageSnapshot(readUsage(context, input), input?.modelId),
     /** Reads each provider read before again, once its wait between reads is over. */
     readAgain: () => {
       for (const provider of [...context.cache.keys()]) readUsage(context, { provider });

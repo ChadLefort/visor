@@ -85,8 +85,11 @@ struct SettingsView: View {
 
       _ = await (settings, speech)
     }
-    .alert("Couldn't save", isPresented: .constant(store.failure != nil)) {
-      Button("OK") { store.failure = nil }
+    .alert(
+      "Couldn't save",
+      isPresented: Binding(get: { store.failure != nil }, set: { if !$0 { store.failure = nil } })
+    ) {
+      Button("OK", role: .cancel) {}
     } message: {
       Text(store.failure ?? "")
     }
@@ -113,7 +116,7 @@ struct SettingsView: View {
     [
       SettingsRow(
         "Action button", "iphone.gen3", tint: Palette.orange, value: "Talk to Visor",
-        terms: ["Speak replies", "Sentinel listens", "Siri"]
+        terms: ["Speak replies", "Visor listens", "Siri"]
       ) {
         ActionButtonView()
       },
@@ -281,10 +284,11 @@ struct ActionButtonView: View {
       Section {
         control(
           "Ask Visor",
-          "Listens and answers without opening the app. Sentinel's bars move in the Dynamic Island; tap it for the full voice view.",
+          "Listens and answers without opening the app. Visor's bars move in the Dynamic Island; tap it for the full voice view.",
           symbol: "waveform.badge.mic")
-        control("Talk to Visor", "Opens Sentinel and starts listening", mark: true)
+        control("Talk to Visor", "Opens voice mode and starts listening", mark: true)
         control("Needs you", "Opens what's waiting on you", symbol: "tray")
+        control("New chat", "Opens Visor to start a new chat", symbol: "plus.bubble")
       } header: {
         Text(
           "Visor adds these controls. Pick one for the Action button in iOS Settings, Action Button, Controls. The Action button runs it when you press and hold."
@@ -298,7 +302,7 @@ struct ActionButtonView: View {
 
       Section {
         Toggle("Speak replies", isOn: $speakReplies)
-        Picker("Sentinel listens", selection: $handsFree) {
+        Picker("Visor listens", selection: $handsFree) {
           Text("While I hold").tag(false)
           Text("Until I pause").tag(true)
         }
