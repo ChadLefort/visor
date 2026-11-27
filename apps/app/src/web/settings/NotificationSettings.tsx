@@ -25,9 +25,9 @@ const iphoneDescription = (data: PushSettingsView | undefined) => {
     return 'Disabled on this server because no push relay URL is configured.';
 
   if (data?.forward)
-    return `Managed on ${host(data.forward)}, which leads notifications. Alerts and Live Activities pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them — nothing is logged or stored.`;
+    return `Managed on ${host(data.forward)}, which leads notifications. Alerts and Live Activities pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them. Nothing is logged or stored.`;
 
-  return "Send alerts and Live Activities to the Visor iPhone app. Notification text and your device token pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them — nothing is logged or stored.";
+  return "Send alerts and Live Activities to the Visor iPhone app. Notification text and your device token pass through Visor's stateless Cloudflare Worker relay so Apple can deliver them. Nothing is logged or stored.";
 };
 
 const IphoneNotificationsSwitch: FC<{
