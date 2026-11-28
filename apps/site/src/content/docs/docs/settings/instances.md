@@ -61,7 +61,7 @@ Give each instance a distinct name and badge (a colored initial, a hardware icon
 
 The switcher shows online (green), offline (red) and checking (gray) states, rechecking whenever opened; unreachable instances can't be selected. In the desktop app, **This Mac** stays first, and the app loads the instance list at startup.
 
-Installed phone web apps display the selected instance full screen. Instances only allow framing from listed peers on the same site (such as two subdomains under one domain), and require signing in once.
+Installed phone web apps display the selected instance full screen. Instances only allow framing from listed peers on the same site (such as two subdomains under one domain), and require signing in once. An instance on another site, as two `.local` names are, opens in place of the app's page instead, signed in, the way a browser tab switches.
 
 Run any cron or Discord bot on only one instance to avoid duplicate replies.
 
@@ -69,7 +69,7 @@ Run any cron or Discord bot on only one instance to avoid duplicate replies.
 
 **Nearby** lists other Visors sharing on the same LAN that aren't already in your group. If none appear, enable **Share on this network** on the other machine.
 
-Any device on the network can announce itself under any name, so each row also shows its `.local` address and the start of its certificate fingerprint. Compare both with what that Visor shows under its own **Share on this network** before you link it. Two rows with the same name are two different announcements, and only one of them is yours. A Visor that shares through its own address instead of a `.local` name isn't listed; link it with an invite code.
+Any device on the network can announce itself under any name, so each row also shows its `.local` address and the start of its certificate fingerprint. Compare both with what that Visor shows under its own **Share on this network** before you link it. Two rows with the same name are two different announcements, and only one of them is yours. A Visor that shares through its own address is listed by that address, with its `.local` name beside it. Linking it reaches it at the `.local` name, where its certificate is checked against the fingerprint shown, and the group then knows it by its own address, so instances that all sit behind one proxy domain stay on it. The code only matches when that Visor goes by the address its row shows. Both Visors need this version; an older one behind its own address isn't listed, and links with an invite code.
 
 ## Link instances
 

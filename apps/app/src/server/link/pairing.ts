@@ -56,8 +56,11 @@ export type PairingOptions = {
   own: () => Promise<Omit<LinkMember, 'url'>>;
   /** Who holds the group's authority, when it isn't this instance. */
   holder: () => Promise<string | undefined>;
-  /** A Visor found nearby, by the id, authority and address its row in Nearby has. */
-  found: (row: NearbyRow) => Promise<{ url: string; ca: string } | undefined>;
+  /**
+   * A Visor found nearby, by the id, authority and address its row in Nearby has. `local` is where
+   * its certificate is from that authority, when its address is its owner's own.
+   */
+  found: (row: NearbyRow) => Promise<{ url: string; ca: string; local?: string } | undefined>;
   link: {
     view: () => { linked: boolean; members?: { url: string }[] };
     invite: (input: { origin: string }) => Promise<{ code: string }>;
@@ -154,7 +157,8 @@ type Incoming = PairingSide & {
   matched: boolean;
 };
 
-type Outgoing = PairingSide & { ca: string; until: number };
+/** `at` is where its steps go: its `.local` address, which its pinned authority vouches for. */
+type Outgoing = PairingSide & { ca: string; at: string; until: number };
 
 /** What another instance's step gets back. */
 type Answer = { status: 200 | 400 | 403 | 404 | 409 | 429; body: object };
@@ -254,10 +258,13 @@ const start = async (state: PairingState, row: NearbyRow) => {
   if (options.link.view().members?.some((member) => member.url === found.url))
     throw refuse("It's linked already.");
 
+  // The group will know it by the address it advertises, its owner's own included. The other side
+  // works the code out from the address it goes by itself, so one advertised falsely never matches.
+  const at = found.local ?? found.url;
   const mine = nonce();
 
   const answer = RequestAnswerSchema.parse(
-    await send(state, found.url, {
+    await send(state, at, {
       step: 'request',
       from: { url: self.url, ...own },
       ca: self.ca,
@@ -269,12 +276,13 @@ const start = async (state: PairingState, row: NearbyRow) => {
   if (plainFingerprint(certificateFingerprint(answer.ca)) !== found.ca)
     throw refuse("That Visor's certificate isn't the one it advertised.");
 
-  await send(state, found.url, { step: 'reveal', id: answer.id, nonce: mine }, answer.ca);
+  await send(state, at, { step: 'reveal', id: answer.id, nonce: mine }, answer.ca);
 
   state.outgoing = {
     id: answer.id,
     name: answer.name,
     url: found.url,
+    at,
     ca: answer.ca,
     code: matchingCode({
       responderCa: answer.ca,
@@ -302,7 +310,7 @@ const confirmOutgoing = async (state: PairingState, id: string) => {
     throw refuse('That link request has ended.');
 
   const { matched } = CheckAnswerSchema.parse(
-    await send(state, outgoing.url, { step: 'check', id }, outgoing.ca),
+    await send(state, outgoing.at, { step: 'check', id }, outgoing.ca),
   );
 
   if (!matched) throw refuse(`Type the code on ${outgoing.name} first, then link here.`);
@@ -310,7 +318,7 @@ const confirmOutgoing = async (state: PairingState, id: string) => {
   const { code } = await state.options.link.invite({ origin: self.url });
 
   await state.options.link.pin(outgoing.ca);
-  await send(state, outgoing.url, { step: 'confirm', id, invite: code }, outgoing.ca);
+  await send(state, outgoing.at, { step: 'confirm', id, invite: code }, outgoing.ca);
   outgoing.state = 'waiting';
 
   return view(state);
@@ -558,7 +566,7 @@ export const createPairing = (options: PairingOptions) => {
 
       if (outgoing?.id === id) {
         state.outgoing = undefined;
-        await send(state, outgoing.url, { step: 'cancel', id }, outgoing.ca).catch(() => undefined);
+        await send(state, outgoing.at, { step: 'cancel', id }, outgoing.ca).catch(() => undefined);
       }
 
       state.incoming = state.incoming.filter((item) => item.id !== id);

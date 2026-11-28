@@ -19,6 +19,7 @@ import { switchInstance } from './useInstances';
 
 const tower = 'https://visor-tower.example.com';
 const mac = 'https://pi-mac.example.com';
+const local = 'https://visor-mac.local:3141';
 const page = globalThis as { window?: unknown };
 
 type Stub = { location: { origin: string; assign: (url: string) => void }; parent?: unknown };
@@ -135,6 +136,30 @@ it('moves a browser tab to the other instance like a link', async () => {
   await switchInstance(mac);
   expect(stub.location.assign).toHaveBeenCalledWith(`${mac}/`);
   expect(render()).toBe('');
+});
+
+it('leaves the installed app for an instance on another site, which would refuse its frame', async () => {
+  const stub = stubWindow(true);
+
+  globalThis.fetch = (async (path) =>
+    String(path).startsWith('/api/instances/status')
+      ? Response.json({ online: true })
+      : Response.json({ url: `${local}/api/auth/linked?claim=abc` })) as typeof fetch;
+
+  // Two `.local` names are two sites, as two subdomains of one domain aren't.
+  expect(await switchInstance(local)).toBe(true);
+  expect(stub.location.assign).toHaveBeenCalledWith(`${local}/api/auth/linked?claim=abc`);
+  expect(render()).toBe('');
+
+  stub.location.origin = 'https://visor-tower.local:3141';
+  await switchInstance(local);
+  expect(stub.location.assign).toHaveBeenCalledTimes(2);
+  expect(render()).toBe('');
+
+  // The same address on another port is the same site.
+  stub.location.origin = 'https://10.0.1.20:3141';
+  await switchInstance('https://10.0.1.20:3142');
+  expect(render()).toContain('<iframe src="https://10.0.1.20:3142/"');
 });
 
 it("stays put when the instance doesn't answer right before switching", async () => {

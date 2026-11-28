@@ -132,7 +132,9 @@ export const NearbySettings: FC = () => {
               <span className="settings-member-name">
                 <strong>{instance.name}</strong>
                 <span>
-                  {hostnameOf(instance.url)} · certificate {shortFingerprint(instance.ca)}
+                  {hostnameOf(instance.url)}
+                  {instance.local && ` (${hostnameOf(instance.local)})`} · certificate{' '}
+                  {shortFingerprint(instance.ca)}
                 </span>
               </span>
               <div className="settings-member-actions">

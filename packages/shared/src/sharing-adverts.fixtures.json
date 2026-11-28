@@ -162,5 +162,36 @@
       "name": "visor-studio.local",
       "url": "https://visor-studio.local:3141"
     }
+  },
+  {
+    "name": "an owner's own address beside its .local name",
+    "service": "Studio",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://studio.home.example",
+      "local": "https://visor-studio.local:3141"
+    },
+    "found": {
+      "id": "4f1c2a9e7b3d5a60",
+      "name": "Studio",
+      "url": "https://studio.home.example",
+      "local": "https://visor-studio.local:3141"
+    }
+  },
+  {
+    "name": "a local address that is not a .local name is dropped",
+    "service": "Studio",
+    "txt": {
+      "id": "4f1c2a9e7b3d5a60",
+      "v": "1",
+      "url": "https://studio.home.example",
+      "local": "https://studio.example.com"
+    },
+    "found": {
+      "id": "4f1c2a9e7b3d5a60",
+      "name": "Studio",
+      "url": "https://studio.home.example"
+    }
   }
 ]

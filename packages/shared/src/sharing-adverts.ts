@@ -6,6 +6,7 @@ import {
   InstanceIconSchema,
   InstanceNameSchema,
 } from './instances';
+import { isLocalHostname } from './network-names';
 import { isOwnAddress } from './sharing';
 
 export type Found = {
@@ -16,6 +17,11 @@ export type Found = {
   icon?: InstanceIcon;
   /** Its certificate authority's SHA-256, which linking checks again over the wire. */
   ca?: string;
+  /**
+   * Its `.local` address, when `url` is its owner's own, like a reverse proxy's. Linking with a
+   * code reaches it here, where its certificate is from the authority it advertises.
+   */
+  local?: string;
 };
 
 const TxtSchema = z.object({
@@ -28,6 +34,12 @@ const TxtSchema = z.object({
   ca: z
     .string()
     .regex(/^[0-9a-f]{64}$/)
+    .optional()
+    .catch(undefined),
+  local: z
+    .string()
+    .max(2048)
+    .refine((url) => isOwnAddress(url) && isLocalHostname(new URL(url).hostname))
     .optional()
     .catch(undefined),
 });
@@ -45,7 +57,7 @@ export const foundFrom = (service: string, pairs: string[]): Found | undefined =
 
   if (!parsed.success) return undefined;
 
-  const { id, url, name, color, icon, ca } = parsed.data;
+  const { id, url, name, color, icon, ca, local } = parsed.data;
   const fallback = InstanceNameSchema.safeParse(service.slice(0, 40).trim());
 
   return {
@@ -55,5 +67,6 @@ export const foundFrom = (service: string, pairs: string[]): Found | undefined =
     ...(color ? { color } : {}),
     ...(icon ? { icon } : {}),
     ...(ca ? { ca } : {}),
+    ...(local && local !== url ? { local } : {}),
   };
 };

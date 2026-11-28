@@ -11,6 +11,7 @@ import { desktopBridge } from '@/web/shared/desktop-bridge';
 
 import {
   askFrameToSwitch,
+  framable,
   inInstanceFrame,
   installedApp,
   resumeInstance,
@@ -202,7 +203,8 @@ export const switchInstance = async (
   const desktop = desktopBridge();
 
   if (desktop) desktop.switchInstance(url, page === '/' ? undefined : page);
-  else if (installedApp()) {
+  // An instance on another site refuses the frame, so the app goes there as a browser tab does.
+  else if (installedApp() && framable(url)) {
     // An unanswered frame keeps recovery controls available, as when the app reopens.
     if (url === window.location.origin) {
       showInstance(null);

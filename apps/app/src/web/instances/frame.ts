@@ -78,6 +78,23 @@ export const installedApp = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   ('standalone' in navigator && navigator.standalone === true);
 
+// The last two labels of a name, and an address whole: what two hosts of one site share.
+const siteOf = (hostname: string) =>
+  /^[\d.]+$|:/.test(hostname) ? hostname : hostname.split('.').slice(-2).join('.');
+
+/**
+ * Whether an instance is on this page's site, like two subdomains of one domain, which is the only
+ * place an instance lets another frame it. Two `.local` names are two sites. The browser decides
+ * with its list of public suffixes, which this has none of, so two sites under a suffix like
+ * `co.uk` read as one here: that frame is refused and the recovery controls show.
+ */
+export const framable = (url: string) => {
+  const here = new URL(window.location.origin);
+  const there = new URL(url);
+
+  return here.protocol === there.protocol && siteOf(here.hostname) === siteOf(there.hostname);
+};
+
 /** Shown inside another instance's app, which then does the switching. */
 export const inInstanceFrame = () => typeof window !== 'undefined' && window.parent !== window;
 

@@ -48,11 +48,15 @@ export const avahiFound = (output: string) =>
 /** A Visor nearby that linking with a code can reach: where it is and its authority's SHA-256. */
 export type Linkable = Found & { ca: string };
 
+// Linking with a code pins the authority behind a `.local` name, so a Visor counts when it has
+// one: its address, or the one it names beside its owner's own address.
+const pinnable = (item: Found) => isLocalHostname(new URL(item.url).hostname) || item.local;
+
 /**
  * Visors advertising on this network now, asked for a moment, this one left out. Anyone on the
  * network can advertise anything, so each distinct id, authority and address is its own row: one
- * copying another's id never replaces it. Only a `.local` address with an authority counts, as
- * that's all linking with a code can pin.
+ * copying another's id never replaces it. Only one with an authority and a `.local` address to
+ * pin it at counts.
  */
 export const browseVisors = async (
   mdns: { browse: () => Promise<(Found | undefined)[]> },
@@ -61,7 +65,7 @@ export const browseVisors = async (
   const rows = new Map<string, Linkable>();
 
   for (const item of await mdns.browse()) {
-    if (!item?.ca || item.id === self || !isLocalHostname(new URL(item.url).hostname)) continue;
+    if (!item?.ca || item.id === self || !pinnable(item)) continue;
 
     rows.set(`${item.id} ${item.ca} ${item.url}`, { ...item, ca: item.ca });
   }

@@ -307,6 +307,8 @@ test('a linked instance the group knows by its proxy address can rename, and its
 
   expect(own.url).toBe('https://tower.home.example');
   expect(advertised()).toBe(own.url);
+  // Beside it goes the network name, where another Visor links it by code.
+  expect(spawned.at(-1)).toContain('local=https://visor-tower.local:3141');
   service.close();
 });
 

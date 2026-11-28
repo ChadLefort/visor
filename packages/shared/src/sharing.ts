@@ -78,6 +78,8 @@ export type Nearby = {
   url: string;
   /** Its certificate authority's SHA-256 as lowercase hex, which linking pins. */
   ca: string;
+  /** Its `.local` address, when `url` is its owner's own: where linking pins that authority. */
+  local?: string;
   color?: InstanceColor;
   icon?: InstanceIcon;
   /** Whether it's in this instance's linked group already. */

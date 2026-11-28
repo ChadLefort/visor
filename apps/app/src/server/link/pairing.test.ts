@@ -30,12 +30,16 @@ type Wire = {
   down?: boolean;
   /** Each step sent, with the TLS it was sent under. */
   sent?: { step: unknown; tls: BunFetchRequestInit['tls'] }[];
+  /** Where each step went. */
+  urls?: string[];
 };
 
 // Calls go straight to the other side's handler, as its keyed route would pass them on.
 const wired = (wire: Wire, client: string): typeof fetch =>
-  (async (_url: string, init?: BunFetchRequestInit) => {
+  (async (to: string, init?: BunFetchRequestInit) => {
     if (wire.down) throw new TypeError('fetch failed');
+
+    wire.urls?.push(new URL(to).origin);
 
     const step = JSON.parse(String(init?.body)) as Record<string, unknown>;
 
@@ -47,7 +51,14 @@ const wired = (wire: Wire, client: string): typeof fetch =>
     return Response.json(body, { status: answer?.status ?? 500 });
   }) as typeof fetch;
 
-const side = (url: string, ca: string, name: string, wire: Wire, linked = false) => {
+const side = (
+  url: string,
+  ca: string,
+  name: string,
+  wire: Wire,
+  linked = false,
+  local?: string,
+) => {
   const members: { url: string }[] = [];
 
   const calls = {
@@ -61,7 +72,7 @@ const side = (url: string, ca: string, name: string, wire: Wire, linked = false)
     self: async () => ({ url, ca }),
     own: async () => ({ name }),
     holder: async () => undefined,
-    found: async (row) => ({ url: row.url, ca: row.ca }),
+    found: async (row) => ({ url: row.url, ca: row.ca, ...(local ? { local } : {}) }),
     link: {
       view: () => ({ linked, members }),
       invite: async ({ origin }) => ({ code: inviteCode(origin, TOKEN) }),
@@ -98,6 +109,44 @@ const request = (from = LAB, name = 'Lab Mac') => ({
   from: { url: from, name },
   ca: labCa,
   commit: 'f'.repeat(64),
+});
+
+test("a Visor behind its owner's own address is asked at its .local name and joins by the address it goes by", async () => {
+  const PROXY = 'https://studio.home.example';
+  const row = { ...ROW, url: PROXY };
+
+  const linking = (studioGoesBy: string) => {
+    const toStudio: Wire = { sent: [], urls: [] };
+    const lab = side(LAB, labCa, 'Lab Mac', toStudio, false, STUDIO);
+    const studio = side(studioGoesBy, studioCa, 'Studio', {});
+
+    studio.pairing.ready();
+    toStudio.to = studio.pairing;
+
+    return { lab, studio, toStudio };
+  };
+
+  const { lab, studio, toStudio } = linking(PROXY);
+  const started = await lab.pairing.start(row);
+
+  expect(started.outgoing?.url).toBe(PROXY);
+  studio.pairing.enter(started.outgoing?.code ?? '');
+  await lab.pairing.confirm(started.outgoing?.id ?? '');
+
+  expect(studio.calls.joined).toEqual([[inviteCode(LAB, TOKEN), PROXY, labCa]]);
+  // Every step went to the name its authority vouches for, all but the first pinned to it.
+  expect(new Set(toStudio.urls)).toEqual(new Set([STUDIO]));
+  expect(toStudio.sent?.slice(1).map((step) => step.tls)).toEqual(
+    toStudio.sent?.slice(1).map(() => ({ ca: [studioCa] })),
+  );
+  lab.members.push({ url: PROXY });
+  expect(lab.pairing.view().outgoing?.state).toBe('linked');
+
+  // An advert naming an address the Visor doesn't go by shows a code that Visor never takes.
+  const forged = linking(STUDIO);
+  const shown = await forged.lab.pairing.start(row);
+
+  expect(() => forged.studio.pairing.enter(shown.outgoing?.code ?? '')).toThrow("isn't the code");
 });
 
 test('Studio joins Lab Mac once its owner types the code Lab Mac shows and Lab Mac links', async () => {

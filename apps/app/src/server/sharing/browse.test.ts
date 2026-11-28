@@ -70,7 +70,7 @@ test('Avahi browsing reads resolved rows', async () => {
   ]);
 });
 
-test('a row copying another id stays beside it, and only .local addresses with an authority count', async () => {
+test('a row copying another id stays beside it, and only one with an authority and a .local address to pin it at counts', async () => {
   const row = (name: string, pairs: string[]) =>
     `=;eth0;IPv4;${name};_visor._tcp;local;host.local;10.0.1.30;3141;${pairs.map((pair) => `"${pair}"`).join(' ')}`;
 
@@ -86,7 +86,15 @@ test('a row copying another id stays beside it, and only .local addresses with a
         // The same id under another authority, and under another address.
         row('Studio', [`ca=${'d'.repeat(64)}`, ...studio.slice(1)]),
         row('Studio', [`ca=${CA}`, 'url=https://visor-mallory.local:3141', 'v=1', `id=${STUDIO}`]),
-        // Nothing linking with a code could pin: a public address, and no authority.
+        // Its owner's own address, with the network name its authority vouches for.
+        row('Proxied', [
+          `ca=${CA}`,
+          'url=https://proxied.home.example',
+          'local=https://visor-proxied.local:3141',
+          'v=1',
+          `id=${'a'.repeat(15)}b`,
+        ]),
+        // Nothing linking with a code could pin: a public address alone, and no authority.
         row('Elsewhere', [
           `ca=${CA}`,
           'url=https://visor.example.com',
@@ -101,5 +109,7 @@ test('a row copying another id stays beside it, and only .local addresses with a
     [CA, 'https://visor-studio.local:3141'],
     ['d'.repeat(64), 'https://visor-studio.local:3141'],
     [CA, 'https://visor-mallory.local:3141'],
+    [CA, 'https://proxied.home.example'],
   ]);
+  expect((await browseVisors(mdns, SELF)).at(-1)?.local).toBe('https://visor-proxied.local:3141');
 });

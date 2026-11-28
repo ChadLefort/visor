@@ -268,6 +268,7 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
   const authority = (await parts.listener.ownFiles()) ? undefined : await trustedAuthority(parts);
 
   const name = own.name || localLabel(hostname);
+  const reached = reachedAt(parts, saved, url);
 
   return {
     id: saved.id,
@@ -277,7 +278,9 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
     port: Number(port || 443),
     txt: {
       v: ADVERT_VERSION,
-      url: reachedAt(parts, saved, url),
+      url: reached,
+      // Behind the owner's own address, linking with a code still reaches it by its network name.
+      ...(reached === url ? {} : { local: url }),
       ...(own.name ? { name: own.name } : {}),
       color: instanceColor({ name, color: own.color }),
       ...(own.icon ? { icon: own.icon } : {}),
