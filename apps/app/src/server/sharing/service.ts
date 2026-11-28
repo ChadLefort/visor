@@ -125,6 +125,7 @@ const createParts = (options: SharingServiceOptions) => {
       now: options.now ?? Date.now,
     }),
     linked: options.linked,
+    members: options.members,
     linkedAddress: options.linkedAddress,
     groupAuthority: options.groupAuthority,
     checkName: createNameCheck(mdns, () => listener.current()?.address),
@@ -429,13 +430,15 @@ const syncAfter = async <T>(parts: Parts, work: Promise<T>) => {
 
 /**
  * A linked instance the group knows by its network name keeps the name and address, or the others
- * would lose it. One the group knows by another address, like a reverse proxy's, may change them.
+ * would lose it. One the group knows by another address, like a reverse proxy's, may change them,
+ * and so may one left alone in its group, with no others to lose it.
  */
 const lockedByGroup = (parts: Parts, what: string) => {
   const self = parts.linkedAddress();
   const host = self && URL.canParse(self) ? new URL(self).hostname : undefined;
+  const others = parts.members().some((url) => url !== self);
 
-  if (host && isLocalHostname(host))
+  if (host && isLocalHostname(host) && others)
     throw refuse(
       `The linked group knows this instance as ${host}. Leave it before changing ${what}.`,
     );

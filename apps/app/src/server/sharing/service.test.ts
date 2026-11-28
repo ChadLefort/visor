@@ -44,6 +44,7 @@ const fixture = ({
   ownFiles = false,
   linked = false,
   linkedAddress = undefined as string | undefined,
+  members = ['https://visor-den.local:3141'],
   groupAuthority = undefined as GroupAuthority | undefined,
   control = fakeControl(),
   rows = createMemorySecretRows(),
@@ -85,7 +86,7 @@ const fixture = ({
       return true;
     },
     linked: () => linked,
-    members: () => ['https://visor-den.local:3141'],
+    members: () => members,
     linkedAddress: () => linkedAddress,
     groupAuthority: () => groupAuthority,
     memberHost: () => undefined,
@@ -236,6 +237,17 @@ test('renaming shares again under the new name, and a linked instance keeps its 
 
   await expect(named.service.setName('tower')).rejects.toThrow('knows this instance as');
   await expect(named.service.setOwnAddress('https://lab.home.example')).rejects.toThrow('Leave');
+});
+
+test('an instance left alone in its group can take its own address, with no others to lose it', async () => {
+  const self = 'https://visor-lab-mac.local:3141';
+  const { service } = fixture({ linked: true, linkedAddress: self, members: [self] });
+
+  await service.setEnabled(true);
+
+  expect((await service.setOwnAddress('https://lab.home.example')).ownAddress).toBe(
+    'https://lab.home.example',
+  );
 });
 
 test('a linked instance the group knows by its proxy address can rename, and its advert follows', async () => {
