@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 import Network
 import Observation
+import dnssd
 
 /// Another Visor sharing on this network, as its Bonjour advert describes it (`foundFrom` in
 /// `packages/shared/src/sharing-adverts.ts`). Nothing here is trusted: signing in checks the
@@ -128,6 +129,32 @@ extension NearbyVisor {
   }
 }
 
+/// Why a browse for nearby Visors stopped.
+enum BrowseTrouble: Equatable {
+  /// The connection to mDNSResponder died, as iOS does to an app left in the background. A new
+  /// browser gets a new one.
+  case defunct
+  /// Local Network access is off for the app.
+  case denied
+  case failed(String)
+
+  init(_ error: NWError) {
+    switch error {
+    case .dns(let code) where code == kDNSServiceErr_DefunctConnection: self = .defunct
+    case .dns(let code) where code == kDNSServiceErr_PolicyDenied || code == kDNSServiceErr_NoAuth: self = .denied
+    default: self = .failed(error.localizedDescription)
+    }
+  }
+
+  var problem: String {
+    switch self {
+    case .denied: "Visor can't look on this network. Allow Local Network for Visor in Settings."
+    case .defunct: "Visor lost its connection to this network's Bonjour."
+    case .failed(let description): "Visor can't look on this network (\(description))."
+    }
+  }
+}
+
 /// Browses for Visors sharing on this network while something shows them.
 @MainActor
 @Observable
@@ -138,6 +165,11 @@ public final class NearbyBrowser {
   /// Why browsing can't go on, like Local Network access turned off for the app.
   public private(set) var problem: String?
   private var browser: NWBrowser?
+  /// Whether the browser has stopped short, so waking looks again.
+  private var stuck = false
+  /// Whether this browser replaced one whose connection died, so one that dies too waits for a wake
+  /// rather than starting over and over.
+  private var recovering = false
 
   public init() {}
 
@@ -145,6 +177,7 @@ public final class NearbyBrowser {
     guard browser == nil else { return }
 
     let browser = NWBrowser(for: .bonjourWithTXTRecord(type: NearbyVisor.service, domain: "local."), using: .tcp)
+    let id = ObjectIdentifier(browser)
 
     browser.browseResultsChangedHandler = { [weak self] results, _ in
       let found = results.compactMap { result -> NearbyVisor? in
@@ -157,26 +190,66 @@ public final class NearbyBrowser {
       let grouped = NearbyVisor.grouped(found)
 
       Task { @MainActor in
-        self?.found = grouped.visors
-        self?.conflicts = grouped.conflicts
+        guard let self, self.browsing(id) else { return }
+
+        self.found = grouped.visors
+        self.conflicts = grouped.conflicts
       }
     }
     browser.stateUpdateHandler = { [weak self] state in
-      let problem: String? =
-        switch state {
-        case .failed(let error), .waiting(let error):
-          "Visor can't look on this network (\(error.localizedDescription)). Allow Local Network for Visor in Settings."
-        default: nil
-        }
+      Task { @MainActor in
+        guard let self, self.browsing(id) else { return }
 
-      Task { @MainActor in self?.problem = problem }
+        self.changed(state)
+      }
     }
     browser.start(queue: .main)
     self.browser = browser
   }
 
+  /// Looks again on coming back to the app when the browser had stopped short, as after Local
+  /// Network access is turned on in Settings.
+  public func wake() {
+    guard browser != nil, stuck else { return }
+
+    recovering = false
+    restart()
+  }
+
   public func stop() {
     browser?.cancel()
     browser = nil
+    stuck = false
+    recovering = false
+    problem = nil
+  }
+
+  private func browsing(_ id: ObjectIdentifier) -> Bool { browser.map(ObjectIdentifier.init) == id }
+
+  private func restart() {
+    browser?.cancel()
+    browser = nil
+    start()
+  }
+
+  private func changed(_ state: NWBrowser.State) {
+    switch state {
+    case .ready:
+      stuck = false
+      recovering = false
+      problem = nil
+    case .failed(let error), .waiting(let error):
+      let trouble = BrowseTrouble(error)
+
+      if trouble == .defunct, !recovering {
+        recovering = true
+
+        return restart()
+      }
+
+      stuck = true
+      problem = trouble.problem
+    default: break
+    }
   }
 }

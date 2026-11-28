@@ -55,6 +55,7 @@ struct SignInView: View {
     }
     .task(id: resolvedServer) { await probeAuthMethods(for: resolvedServer) }
     .onDisappear { nearby.stop() }
+    .onChange(of: app.wakes) { nearby.wake() }
     .onChange(of: app.pairing) { _, server in
       if let server { address = server.origin.absoluteString }
     }

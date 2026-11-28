@@ -57,6 +57,7 @@ final class AppModel {
   @ObservationIgnored private var ownURL: String?
   @ObservationIgnored private var loading: Task<Void, Never>?
   @ObservationIgnored private var connectingLimit: Task<Void, Never>?
+  @ObservationIgnored private var renewing: Task<Void, Never>?
 
   init() {
     connectivity.start { [weak self] in self?.wake() }
@@ -591,8 +592,22 @@ extension AppModel {
   }
 
   /// Sessions last 30 days; this signs in again with the saved password behind Face ID, sending the
-  /// saved `trust_device` cookie so 2FA stays silent until it expires.
+  /// saved `trust_device` cookie so 2FA stays silent until it expires. The sign-in runs in a task of
+  /// its own: what found the session gone, the dashboard stream or the startup loads, is cancelled
+  /// when the app comes back to the front (as it does after Face ID's prompt) or shows another Visor,
+  /// and a second finding while it runs waits on the same one.
   func renewSession() async {
+    if renewing == nil {
+      renewing = Task {
+        await signInAgain()
+        renewing = nil
+      }
+    }
+
+    await renewing?.value
+  }
+
+  private func signInAgain() async {
     guard let server else {
       signOut(reason: "Your session ended. Sign in again.")
 
@@ -606,7 +621,12 @@ extension AppModel {
     }
 
     do {
-      switch try await SavedSession.signIn(server: server, username: username, password: password) {
+      let result = try await SavedSession.signIn(server: server, username: username, password: password)
+
+      // The owner signed out or went to another Visor meanwhile, which this sign-in no longer belongs to.
+      guard self.server == server else { return }
+
+      switch result {
       case .signedIn(let cookie):
         connect(VisorClient(server: server, cookie: cookie, serverFailed: ErrorReporting.serverFailed))
       case .twoFactorRequired(let pending):
@@ -616,8 +636,12 @@ extension AppModel {
           rememberServer: server)
       }
     } catch {
+      // A sign-in cut short signs in again the next time the session is found gone, as on waking.
+      guard self.server == server, let problem = VisorError.reaching(server.origin.host() ?? "Visor", failed: error)
+      else { return }
+
       signOut(
-        reason: "Signing in again failed: \(error.localizedDescription)",
+        reason: "Signing in again failed: \(problem.message)",
         pendingTwoFactor: nil,
         rememberServer: server)
     }

@@ -1,4 +1,6 @@
+import Network
 import Testing
+import dnssd
 
 @testable import VisorKit
 
@@ -46,4 +48,17 @@ private struct AdvertCase: Decodable {
     #expect(found?.icon == item.found?.icon, "\(item.name)")
     #expect(found?.caHash == item.found?.ca, "\(item.name)")
   }
+}
+
+@Test func startsOverOnlyWhenBonjourDropsTheApp() {
+  #expect(BrowseTrouble(.dns(DNSServiceErrorType(kDNSServiceErr_DefunctConnection))) == .defunct)
+  #expect(BrowseTrouble(.dns(DNSServiceErrorType(kDNSServiceErr_PolicyDenied))) == .denied)
+  #expect(BrowseTrouble(.dns(DNSServiceErrorType(kDNSServiceErr_NoAuth))) == .denied)
+  #expect(BrowseTrouble(.posix(.ENETDOWN)) != .denied)
+  #expect(BrowseTrouble(.posix(.ENETDOWN)) != .defunct)
+}
+
+@Test func asksForLocalNetworkOnlyWhenItIsOff() {
+  #expect(BrowseTrouble.denied.problem.contains("Allow Local Network"))
+  #expect(!BrowseTrouble(.posix(.ENETDOWN)).problem.contains("Allow Local Network"))
 }
