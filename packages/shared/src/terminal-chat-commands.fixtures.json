@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "harness": "claude",
+      "modelId": " claude-opus-4-6 ",
+      "sessionId": "sess-1",
+      "modelPicker": "/model",
+      "modelSwitch": "/model claude-opus-4-6",
+      "resumePicker": "/resume",
+      "resume": "/resume sess-1"
+    },
+    {
+      "harness": "pi",
+      "modelId": "anthropic/claude-opus-4-6",
+      "sessionId": "sess-1",
+      "modelPicker": "/model",
+      "modelSwitch": "/model anthropic/claude-opus-4-6",
+      "resumePicker": "/resume",
+      "resume": null
+    },
+    {
+      "harness": "codex",
+      "modelId": "gpt-5.4",
+      "sessionId": "sess-1",
+      "modelPicker": "/model",
+      "modelSwitch": "/model gpt-5.4",
+      "resumePicker": "/resume",
+      "resume": null
+    },
+    {
+      "harness": "antigravity",
+      "modelId": "gemini-4-neon-high",
+      "sessionId": "sess-1",
+      "modelPicker": "/model",
+      "modelSwitch": "/model gemini-4-neon-high",
+      "resumePicker": "/resume",
+      "resume": null
+    },
+    {
+      "harness": "opencode",
+      "modelId": "openai/gpt-5.4",
+      "sessionId": "sess-1",
+      "modelPicker": "/models",
+      "modelSwitch": null,
+      "resumePicker": "/resume",
+      "resume": null
+    },
+    {
+      "harness": "claude",
+      "modelId": "   ",
+      "sessionId": "  ",
+      "modelPicker": "/model",
+      "modelSwitch": null,
+      "resumePicker": "/resume",
+      "resume": null
+    }
+  ]
+}

@@ -14,9 +14,9 @@
       },
       "answers": [{ "selectedIndices": [2] }],
       "steps": [
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": "\r" }
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "enter" }
       ]
     },
     {
@@ -33,8 +33,8 @@
       },
       "answers": [{ "selectedIndices": [9] }],
       "steps": [
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": "\r" }
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "enter" }
       ]
     },
     {
@@ -51,10 +51,10 @@
       },
       "answers": [{ "selectedIndices": [], "customText": "  DuckDB  " }],
       "steps": [
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "down" },
         { "kind": "paste", "text": "DuckDB" },
-        { "kind": "raw", "data": "\r" }
+        { "kind": "key", "key": "enter" }
       ]
     },
     {
@@ -72,13 +72,13 @@
       },
       "answers": [{ "selectedIndices": [2, 0, 2, -1, 5] }],
       "steps": [
-        { "kind": "raw", "data": " " },
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": " " },
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": "\r" }
+        { "kind": "key", "key": "space" },
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "space" },
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "enter" }
       ]
     },
     {
@@ -96,11 +96,11 @@
       },
       "answers": [{ "selectedIndices": [0], "customText": "Webhooks" }],
       "steps": [
-        { "kind": "raw", "data": " " },
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": "\u001b[B" },
+        { "kind": "key", "key": "space" },
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "down" },
         { "kind": "paste", "text": "Webhooks" },
-        { "kind": "raw", "data": "\r" }
+        { "kind": "key", "key": "enter" }
       ]
     },
     {
@@ -121,10 +121,10 @@
       },
       "answers": [{ "selectedIndices": [0] }, { "selectedIndices": [1] }],
       "steps": [
-        { "kind": "raw", "data": "\r" },
-        { "kind": "raw", "data": "\u001b[B" },
-        { "kind": "raw", "data": "\r" },
-        { "kind": "raw", "data": "\r" }
+        { "kind": "key", "key": "enter" },
+        { "kind": "key", "key": "down" },
+        { "kind": "key", "key": "enter" },
+        { "kind": "key", "key": "enter" }
       ]
     },
     {
@@ -147,7 +147,7 @@
       "answers": [{ "selectedIndices": [0, 1], "customText": "Extra" }, { "selectedIndices": [0] }],
       "steps": [
         { "kind": "paste", "text": "One, Two, Extra\nSkip" },
-        { "kind": "raw", "data": "\r" }
+        { "kind": "key", "key": "enter" }
       ]
     },
     {

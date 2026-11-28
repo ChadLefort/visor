@@ -21,6 +21,62 @@ const makeAdapter = (candidates: () => TranscriptCandidate[]): TranscriptAdapter
 });
 
 describe('createSessionMatcher', () => {
+  const NEW: TranscriptCandidate = {
+    id: 'sess-new',
+    filePath: '/tmp/home/.claude/projects/p/sess-new.jsonl',
+    updatedAt: 200,
+  };
+
+  const OLD: TranscriptCandidate = {
+    id: 'sess-old',
+    filePath: '/tmp/home/.claude/projects/p/sess-old.jsonl',
+    updatedAt: 100,
+  };
+
+  test('keeps a pane bound while any of its viewers is still open', async () => {
+    const matcher = createSessionMatcher({ openFiles: async () => [] });
+    const adapter = makeAdapter(() => [NEW, OLD]);
+    const pane = { paneKey: 'pane-1', adapter, home: '/tmp/home' };
+
+    matcher.retain('pane-1');
+    matcher.retain('pane-1');
+    await matcher.resolve({ ...pane, requestedSessionId: 'sess-old' });
+    matcher.release('pane-1');
+
+    expect((await matcher.resolve(pane)).selected?.id).toBe('sess-old');
+
+    matcher.release('pane-1');
+
+    expect((await matcher.resolve(pane)).selected?.id).toBe('sess-new');
+  });
+
+  test('a peek reads a binding but never claims a session', async () => {
+    const matcher = createSessionMatcher({ openFiles: async () => [] });
+    const adapter = makeAdapter(() => [NEW, OLD]);
+
+    const peeked = await matcher.resolve({
+      paneKey: 'pane-1',
+      adapter,
+      home: '/tmp/home',
+      claim: false,
+    });
+
+    expect(peeked.selected?.id).toBe('sess-new');
+
+    const other = await matcher.resolve({ paneKey: 'pane-2', adapter, home: '/tmp/home' });
+
+    expect(other.selected?.id).toBe('sess-new');
+
+    const bound = await matcher.resolve({
+      paneKey: 'pane-2',
+      adapter,
+      home: '/tmp/home',
+      claim: false,
+    });
+
+    expect(bound.selected?.id).toBe('sess-new');
+  });
+
   test('returns waiting when no candidates exist', async () => {
     const matcher = createSessionMatcher({ openFiles: async () => [] });
 

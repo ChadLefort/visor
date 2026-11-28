@@ -1,12 +1,14 @@
 import { dirname } from 'node:path';
 
+import { getLogger } from '@logtape/logtape';
+import type { ContextSnapshot } from '@visor/shared/conversation';
+import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type { RexStatus } from '@visor/shared/rex';
 import {
   chatHarnessForProgram,
   chatHarnessInfo,
   TERMINAL_CHAT_LIMITS,
-  type TerminalChatContext,
   type TerminalChatHarness,
   type TerminalChatModel,
   type TerminalChatSession,
@@ -32,8 +34,13 @@ import {
   type TerminalModelCatalogOptions,
 } from './models';
 import { clampMessageLimit } from './normalize';
+import { readPromptId } from './prompt';
 import { assertSafeTranscriptFile, DEFAULT_MAX_BYTES, readBoundedTail, readRange } from './safe-fs';
 import { watchTranscript } from './watcher';
+
+const logger = getLogger(['visor', 'terminal-chat']);
+
+const PEEK_LIMIT = 40;
 
 const ADAPTERS: Record<TerminalChatHarness, TranscriptAdapter> = {
   claude: claudeAdapter,
@@ -48,7 +55,8 @@ export type FollowPaneTarget = {
   program: string;
   cwd?: string;
   pid?: number;
-  status: () => RexStatus;
+  /** Rex says what its agents are doing; a Visor shell can't, so it passes none. */
+  status?: () => RexStatus;
   subscribeStatus?: (cb: (status: RexStatus) => void) => () => void;
   readScreen?: ScreenTextReader;
   sessionId?: string;
@@ -97,6 +105,7 @@ const toSessionList = (candidates: readonly TranscriptCandidate[]): TerminalChat
   candidates.map((candidate) => ({
     id: candidate.id,
     ...(candidate.title ? { title: candidate.title } : {}),
+    label: candidate.title?.trim() || candidate.id.slice(0, 12),
     updatedAt: new Date(candidate.updatedAt).toISOString(),
   }));
 
@@ -106,12 +115,12 @@ const emptyTranscript = (): ParsedTranscript => ({
   hasEarlier: false,
 });
 
-const unsupportedSnapshot = (program: string, status: RexStatus): TerminalChatSnapshot => ({
+const unsupportedSnapshot = (program: string, status?: RexStatus): TerminalChatSnapshot => ({
   harness: null,
   mark: '',
   name: program,
   interrupt: 'ctrl-c',
-  status,
+  ...(status ? { status } : {}),
   sessionId: null,
   messages: [],
   tools: [],
@@ -167,11 +176,13 @@ const readTranscriptText = async (root: string, filePath: string, tail: TailStat
 
 type SnapshotFields = {
   harness: TerminalChatHarness;
-  status: RexStatus;
+  status?: RexStatus;
+  promptId?: string;
+  error?: string;
   sessionId: string | null;
   parsed: ParsedTranscript;
   availableModels: TerminalChatModel[];
-  context?: TerminalChatContext;
+  context?: ContextSnapshot;
   providerUsage?: ProviderUsageSnapshot;
   candidates: TerminalChatSession[];
   state: TerminalChatState;
@@ -198,29 +209,10 @@ const defaultContextWindow = (harness: TerminalChatHarness, model?: string): num
   return null;
 };
 
-const usageProviderForHarness = (
-  harness: TerminalChatHarness,
-  model?: string,
-): string | undefined => {
-  if (harness === 'antigravity') return 'antigravity';
-
-  if (harness === 'claude') return 'claude-code';
-
-  if (harness === 'codex') return 'openai-codex';
-
-  if ((harness === 'pi' || harness === 'opencode') && model) {
-    const slash = model.indexOf('/');
-
-    if (slash > 0) return model.slice(0, slash);
-  }
-
-  return undefined;
-};
-
 const buildContext = (
   harness: TerminalChatHarness,
   parsed: ParsedTranscript,
-): TerminalChatContext | undefined => {
+): ContextSnapshot | undefined => {
   const windowSize = parsed.contextWindow ?? defaultContextWindow(harness, parsed.model);
 
   if (parsed.contextTokens === undefined && windowSize === null) return undefined;
@@ -240,7 +232,9 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
     mark: info.mark,
     name: info.name,
     interrupt: info.interrupt,
-    status: fields.status,
+    ...(fields.status ? { status: fields.status } : {}),
+    ...(fields.promptId ? { promptId: fields.promptId } : {}),
+    ...(fields.error ? { error: fields.error } : {}),
     sessionId: fields.sessionId,
     ...(fields.parsed.model ? { model: fields.parsed.model } : {}),
     ...(fields.availableModels.length > 0 ? { availableModels: fields.availableModels } : {}),
@@ -276,7 +270,10 @@ type FollowerContext = {
   onSnapshot: (snapshot: TerminalChatSnapshot) => void;
 };
 
-const createEmitter = (onSnapshot: (snapshot: TerminalChatSnapshot) => void) => {
+const createEmitter = (
+  harness: TerminalChatHarness,
+  onSnapshot: (snapshot: TerminalChatSnapshot) => void,
+) => {
   let revision = 0;
   let lastFingerprint = '';
   let lastFields: SnapshotFields | undefined;
@@ -295,10 +292,34 @@ const createEmitter = (onSnapshot: (snapshot: TerminalChatSnapshot) => void) => 
 
   return {
     emit,
-    updateStatus: (status: RexStatus) => {
-      if (lastFields) emit({ ...lastFields, status });
-    },
+    fail: (error: string, status?: RexStatus) =>
+      emit({
+        ...(lastFields ?? {
+          harness,
+          sessionId: null,
+          parsed: emptyTranscript(),
+          availableModels: [],
+          candidates: [],
+          state: 'waiting',
+        }),
+        status,
+        promptId: undefined,
+        error,
+      }),
   };
+};
+
+// The id of what a blocked pane asks, matching what respond reads for the same pane.
+const blockedPromptId = async (
+  state: PaneRefreshState,
+  parsed: Pick<ParsedTranscript, 'question' | 'tools'>,
+) => {
+  if (state.getStatus() !== 'blocked') return undefined;
+
+  const { target } = state.context;
+  const read = await readPromptId(target.paneKey, parsed, () => target.readScreen?.());
+
+  return read.promptId;
 };
 
 type PaneRefreshState = {
@@ -307,9 +328,20 @@ type PaneRefreshState = {
   tail: TailState;
   emitter: ReturnType<typeof createEmitter>;
   isClosed: () => boolean;
-  getStatus: () => RexStatus;
+  getStatus: () => RexStatus | undefined;
   rebindWatcher: (dir: string, filePath?: string, extraPaths?: readonly string[]) => void;
   scheduleRefresh: () => void;
+};
+
+const providerOf = (model?: string) => parseModelReferenceParts(model)?.provider;
+
+// Where each harness's account usage is filed.
+const USAGE_PROVIDERS: Record<TerminalChatHarness, (model?: string) => string | undefined> = {
+  claude: () => 'claude-code',
+  codex: () => 'openai-codex',
+  antigravity: () => 'antigravity',
+  pi: providerOf,
+  opencode: providerOf,
 };
 
 const resolveModelsAndUsage = (
@@ -325,7 +357,7 @@ const resolveModelsAndUsage = (
     onModelsLoaded,
   );
 
-  const usageProvider = usageProviderForHarness(context.harness, model);
+  const usageProvider = USAGE_PROVIDERS[context.harness](model);
 
   const providerUsage =
     usageProvider && context.providerUsage
@@ -359,11 +391,16 @@ const emitWaitingSnapshot = async (
     onModelsLoaded,
   );
 
+  const promptId = await blockedPromptId(state, enriched);
+
+  if (isClosed()) return;
+
   resetTail(tail);
   rebindWatcher(root, undefined, extraPaths);
   emitter.emit({
     harness: context.harness,
     status: getStatus(),
+    promptId,
     sessionId: null,
     parsed: model ? { ...enriched, model } : enriched,
     availableModels,
@@ -430,10 +467,14 @@ const emitSelectedSnapshot = async (
   );
 
   const parsed = model ? { ...enriched, model, messages } : { ...enriched, messages };
+  const promptId = await blockedPromptId(state, parsed);
+
+  if (isClosed()) return;
 
   emitter.emit({
     harness: context.harness,
     status: getStatus(),
+    promptId,
     sessionId: selected.id,
     parsed,
     availableModels,
@@ -490,10 +531,10 @@ const startPaneFollower = (context: FollowerContext) => {
   const limit = clampMessageLimit(target.limit);
   const serial = createSerial();
   const tail: TailState = { offset: 0, raw: '' };
-  const emitter = createEmitter(onSnapshot);
+  const emitter = createEmitter(context.harness, onSnapshot);
 
   let closed = false;
-  let status = target.status();
+  let status = target.status?.();
   let watchedTarget = '';
   let activeWatcher: ReturnType<typeof watchTranscript> | undefined;
 
@@ -514,7 +555,7 @@ const startPaneFollower = (context: FollowerContext) => {
     });
   };
 
-  const refresh = () =>
+  const refresh = (): Promise<void> =>
     serial(() =>
       refreshPane({
         context,
@@ -525,15 +566,24 @@ const startPaneFollower = (context: FollowerContext) => {
         getStatus: () => status,
         rebindWatcher,
         scheduleRefresh: () => void refresh(),
+      }).catch((error: unknown) => {
+        logger.warn('Could not read the transcript for {paneKey}: {error}', {
+          paneKey: target.paneKey,
+          error,
+        });
+
+        if (!closed) emitter.fail("Couldn't read this agent's transcript.", status);
       }),
     );
 
   const stopStatus = target.subscribeStatus?.((nextStatus) => {
     status = nextStatus;
 
-    if (!closed) emitter.updateStatus(status);
+    // A blocked pane's prompt id comes from its transcript or screen, so the status alone won't do.
+    if (!closed) void refresh();
   });
 
+  matcher.retain(target.paneKey);
   void refresh();
 
   return () => {
@@ -556,6 +606,69 @@ export type TerminalChatPeek = {
   name: string;
   question?: ParsedTranscript['question'];
   tools: ParsedTranscript['tools'];
+};
+
+// What a pane's agent last asked or wants to run, without holding its session as a viewer does.
+const peekTranscript = async (
+  matcher: ReturnType<typeof createSessionMatcher>,
+  currentHome: string,
+  target: PeekPaneTarget,
+): Promise<TerminalChatPeek | undefined> => {
+  const harness = chatHarnessForProgram(target.program);
+
+  if (!harness) return undefined;
+
+  const adapter = ADAPTERS[harness];
+  const root = adapter.rootDir(currentHome);
+
+  const match = await matcher.resolve({
+    paneKey: target.paneKey,
+    adapter,
+    cwd: target.cwd,
+    home: currentHome,
+    pid: target.pid,
+    claim: false,
+  });
+
+  const info = chatHarnessInfo(harness);
+
+  if (!match.selected) return { harness, name: info.name, tools: [] };
+
+  let parsed: ParsedTranscript;
+  let raw = '';
+
+  if (adapter.readSession) {
+    parsed = await adapter.readSession(match.selected.id, currentHome, PEEK_LIMIT);
+  } else {
+    const safe = await assertSafeTranscriptFile(root, match.selected.filePath).catch(
+      () => undefined,
+    );
+
+    if (!safe) return { harness, name: info.name, tools: [] };
+
+    const initial = await readBoundedTail(safe.path).catch(() => undefined);
+
+    if (!initial) return { harness, name: info.name, tools: [] };
+
+    raw = initial.text;
+    parsed = adapter.parse(raw, PEEK_LIMIT);
+  }
+
+  // The chat view reads the same enriched transcript, so both see the same prompt.
+  if (adapter.enrich)
+    parsed = await adapter.enrich(parsed, {
+      sessionId: match.selected.id,
+      raw,
+      home: currentHome,
+      limit: PEEK_LIMIT,
+    });
+
+  return {
+    harness,
+    name: info.name,
+    ...(parsed.question ? { question: parsed.question } : {}),
+    tools: parsed.tools,
+  };
 };
 
 export const createTerminalChatService = ({
@@ -584,7 +697,7 @@ export const createTerminalChatService = ({
     const harness = chatHarnessForProgram(target.program);
 
     if (!harness) {
-      onSnapshot(unsupportedSnapshot(target.program, target.status()));
+      onSnapshot(unsupportedSnapshot(target.program, target.status?.()));
 
       return () => {};
     }
@@ -604,52 +717,7 @@ export const createTerminalChatService = ({
     });
   };
 
-  const peekPane = async (target: PeekPaneTarget): Promise<TerminalChatPeek | undefined> => {
-    const harness = chatHarnessForProgram(target.program);
-
-    if (!harness) return undefined;
-
-    const adapter = ADAPTERS[harness];
-    const currentHome = home();
-    const root = adapter.rootDir(currentHome);
-
-    const match = await matcher.resolve({
-      paneKey: target.paneKey,
-      adapter,
-      cwd: target.cwd,
-      home: currentHome,
-      pid: target.pid,
-    });
-
-    const info = chatHarnessInfo(harness);
-
-    if (!match.selected) return { harness, name: info.name, tools: [] };
-
-    let parsed: ParsedTranscript;
-
-    if (adapter.readSession) {
-      parsed = await adapter.readSession(match.selected.id, currentHome, 40);
-    } else {
-      const safe = await assertSafeTranscriptFile(root, match.selected.filePath).catch(
-        () => undefined,
-      );
-
-      if (!safe) return { harness, name: info.name, tools: [] };
-
-      const initial = await readBoundedTail(safe.path).catch(() => undefined);
-
-      if (!initial) return { harness, name: info.name, tools: [] };
-
-      parsed = adapter.parse(initial.text, 40);
-    }
-
-    return {
-      harness,
-      name: info.name,
-      ...(parsed.question ? { question: parsed.question } : {}),
-      tools: parsed.tools,
-    };
-  };
+  const peekPane = (target: PeekPaneTarget) => peekTranscript(matcher, home(), target);
 
   return { followPane, peekPane };
 };

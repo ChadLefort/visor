@@ -135,7 +135,7 @@ In a linked group, every machine forwards its alerts to the leading instance, an
 
 Subscribed devices get alerts even when Visor is closed. Settings, Notifications lists the browsers and phones subscribed on the leader, each with **Remove**, or shows which leader a follower forwards to.
 
-Visor alerts you for ticket approvals and completions, chat replies, blocked Rex terminal panes asking a question or waiting for tool approval (in the iPhone app only, since the web has no page for a pane), model fallbacks, calendar reminders and due todos. See [where notifications show](/docs/using/planning/#where-notifications-show) for desktop and reminder details. Visor skips an alert when:
+Visor alerts you for ticket approvals and completions, chat replies, blocked Rex terminal panes asking a question or waiting for tool approval (in the iPhone app only, since the web has no page for a pane), model fallbacks, calendar reminders and due todos. A Rex alert's Allow, Deny, option and reply buttons answer only the prompt the alert showed: when the pane has moved on to another prompt, the iPhone says so and types nothing. An alert for a pane whose prompt Visor couldn't read only opens the pane. See [where notifications show](/docs/using/planning/#where-notifications-show) for desktop and reminder details. Visor skips an alert when:
 
 - Home Assistant already spoke the reply back to you.
 - The chat is linked to a Discord DM or thread while Discord is connected, including cron posts, heartbeats and autonomous turns, unless Discord failed to post the last reply.

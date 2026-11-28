@@ -14,8 +14,9 @@ import {
   TerminalChatSnapshotSchema,
   TerminalChatStateSchema,
 } from './terminal-chat';
+import commandFixtures from './terminal-chat-commands.fixtures.json';
 import questionFixtures from './terminal-chat-questions.fixtures.json';
-import { CHAT_HARNESS_IDS } from './terminals';
+import { CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
 
 describe('chatHarnessForProgram', () => {
   test.each([
@@ -71,6 +72,7 @@ describe('schemas', () => {
     const candidate = TerminalChatSessionSchema.parse({
       id: 'session-1',
       title: 'Fix tests',
+      label: 'Fix tests',
       updatedAt: '2026-11-26T00:00:00.000Z',
     });
 
@@ -97,17 +99,19 @@ describe('schemas', () => {
 });
 
 describe('slash commands and encodeQuestionAnswers', () => {
-  test('formats model and resume commands per harness', () => {
-    expect(modelPickerCommand('claude')).toBe('/model');
-    expect(modelPickerCommand('opencode')).toBe('/models');
-    expect(modelSwitchCommand(' gemini-4-neon-xhigh ')).toBe('/model gemini-4-neon-xhigh');
-    expect(modelSwitchCommand('openai/gpt-5.4', 'pi')).toBe('/model openai/gpt-5.4');
-    expect(modelSwitchCommand('openai/gpt-5.4', 'opencode')).toBeNull();
-    expect(modelSwitchCommand('   ', 'claude')).toBeNull();
-    expect(resumePickerCommand('claude')).toBe('/resume');
-    expect(resumeSessionCommand('claude', ' sess-1 ')).toBe('/resume sess-1');
-    expect(resumeSessionCommand('pi', 'sess-1')).toBeNull();
-  });
+  test.each(commandFixtures.cases)(
+    'shared fixture: $harness commands for "$modelId"',
+    ({ harness, modelId, sessionId, ...expected }) => {
+      const id = ChatHarnessSchema.parse(harness);
+
+      expect({
+        modelPicker: modelPickerCommand(id),
+        modelSwitch: modelSwitchCommand(modelId, id),
+        resumePicker: resumePickerCommand(id),
+        resume: resumeSessionCommand(id, sessionId),
+      }).toEqual(expected);
+    },
+  );
 
   test.each(questionFixtures.cases)('shared fixture: $name', ({ question, answers, steps }) => {
     expect(

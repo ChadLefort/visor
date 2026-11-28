@@ -18,9 +18,6 @@ import {
   SearchField,
 } from 'react-aria-components';
 
-const sessionLabel = (session: TerminalChatSession) =>
-  session.title?.trim() || session.id.slice(0, 12);
-
 const formatUpdatedAt = (iso: string) => {
   const date = new Date(iso);
 
@@ -39,10 +36,7 @@ const matchesSession = (session: TerminalChatSession, query: string) => {
 
   if (!needle) return true;
 
-  return (
-    sessionLabel(session).toLowerCase().includes(needle) ||
-    session.id.toLowerCase().includes(needle)
-  );
+  return session.label.toLowerCase().includes(needle) || session.id.toLowerCase().includes(needle);
 };
 
 type SessionSearchProps = {
@@ -129,7 +123,7 @@ const SessionList: FC<SessionListProps> = ({ items, query, selectedId, onSelect,
       }}
     >
       {(session) => {
-        const label = sessionLabel(session);
+        const label = session.label;
         const current = session.id === selectedId;
 
         return (
@@ -231,7 +225,7 @@ export const TerminalSessionPicker: FC<TerminalSessionPickerProps> = ({
 
   const active = selectedId ? candidates.find((session) => session.id === selectedId) : undefined;
 
-  const label = active ? sessionLabel(active) : 'Resume';
+  const label = active ? active.label : 'Resume';
 
   return (
     <div

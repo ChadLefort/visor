@@ -3,7 +3,6 @@ import { describe, expect, test } from 'bun:test';
 import {
   canonicalModelId,
   createTerminalModelCatalog,
-  mergeActiveModel,
   parseAgyModelsOutput,
   parseCodexModelsCache,
   parseOpenCodeModelsOutput,
@@ -64,20 +63,34 @@ describe('parseOpenCodeModelsOutput', () => {
   });
 });
 
-describe('mergeActiveModel and createTerminalModelCatalog', () => {
-  test('prepends active model when absent and refreshes cache in background', async () => {
-    expect(mergeActiveModel([{ id: 'sonnet', label: 'Claude Sonnet' }], 'claude-opus-4-6')).toEqual(
-      [
-        { id: 'claude-opus-4-6', label: 'Opus 4.6' },
-        { id: 'sonnet', label: 'Claude Sonnet' },
-      ],
-    );
+describe('createTerminalModelCatalog', () => {
+  test('lists the active model first when the CLI does not, and names it by its listed id', async () => {
+    const listed = Promise.withResolvers<void>();
 
-    const agyModels = [{ id: 'gemini-4-neon-xhigh', label: 'Gemini 4 Neon (XHigh)' }];
+    const catalog = createTerminalModelCatalog({
+      runAgyModels: async () => 'gemini-4-neon-xhigh   Gemini 4 Neon (XHigh)\n',
+    });
 
-    expect(canonicalModelId(agyModels, 'Gemini 4 Neon (XHigh)')).toBe('gemini-4-neon-xhigh');
-    expect(mergeActiveModel(agyModels, 'Gemini 4 Neon (XHigh)')).toEqual(agyModels);
+    catalog.peek('antigravity', '/tmp', undefined, listed.resolve);
+    await listed.promise;
 
+    expect(catalog.peek('antigravity', '/tmp', 'claude-opus-4-6').models).toEqual([
+      { id: 'claude-opus-4-6', label: 'Opus 4.6' },
+      { id: 'gemini-4-neon-xhigh', label: 'Gemini 4 Neon (XHigh)' },
+    ]);
+    expect(
+      canonicalModelId(
+        catalog.peek('antigravity', '/tmp', undefined).models,
+        'Gemini 4 Neon (XHigh)',
+      ),
+    ).toBe('gemini-4-neon-xhigh');
+    expect(catalog.peek('antigravity', '/tmp', 'Gemini 4 Neon (XHigh)')).toEqual({
+      models: [{ id: 'gemini-4-neon-xhigh', label: 'Gemini 4 Neon (XHigh)' }],
+      model: 'gemini-4-neon-xhigh',
+    });
+  });
+
+  test('refreshes the cache in the background', async () => {
     const loaded = Promise.withResolvers<void>();
 
     const catalog = createTerminalModelCatalog({

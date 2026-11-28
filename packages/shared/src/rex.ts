@@ -19,6 +19,8 @@ export type RexStatus = z.infer<typeof RexStatusSchema>;
 
 const RexPaneSchema = z.object({
   id: RexBlockIdSchema,
+  /** The pane as presence and notifications name it, from `rexPaneKey`. */
+  paneKey: z.string(),
   label: z.string(),
   program: z.string(),
   chatHarness: z.optional(z.nullable(ChatHarnessSchema)),
@@ -114,22 +116,34 @@ export const REX_EVENTS = {
   resize: 'resize',
   exit: 'exit',
   status: 'status',
+  program: 'program',
 } as const;
 
 export type RexStatusEvent = { block: string; status: RexStatus };
+
+/** A pane's program changed, so whether it has a chat view may have too. */
+export type RexProgramEvent = { block: string };
 
 export const RexScreenSchema = z.object({ columns: z.int(), rows: z.int(), vt: z.string() });
 
 export type RexScreen = z.infer<typeof RexScreenSchema>;
 
-/** An interactive response sent from a notification or quick action to a blocked Rex pane. */
+/** What a blocked pane is asking, as the server fingerprints it; respond refuses any other id. */
+export const RexPromptIdSchema = z.string().check(z.regex(/^[0-9a-f]{16}$/));
+
+/** An answer from a notification or the chat view to the prompt a blocked Rex pane showed. */
 export const RexRespondSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('allow') }),
-  z.strictObject({ kind: z.literal('deny') }),
-  z.strictObject({ kind: z.literal('option'), index: z.int().check(z.gte(0), z.lte(9)) }),
+  z.strictObject({ kind: z.literal('allow'), promptId: RexPromptIdSchema }),
+  z.strictObject({ kind: z.literal('deny'), promptId: RexPromptIdSchema }),
+  z.strictObject({
+    kind: z.literal('option'),
+    index: z.int().check(z.gte(0), z.lte(9)),
+    promptId: RexPromptIdSchema,
+  }),
   z.strictObject({
     kind: z.literal('reply'),
     text: z.string().check(z.trim(), z.minLength(1), z.maxLength(4000)),
+    promptId: RexPromptIdSchema,
   }),
 ]);
 

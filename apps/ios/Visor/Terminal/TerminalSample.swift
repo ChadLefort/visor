@@ -22,6 +22,16 @@
       screen.withLock { _ = $0?.yield(.data(Data((text == "\r" ? "\r\n" : text).utf8))) }
     }
 
+    func keys(_ steps: [TerminalChatKeyStep]) async throws {
+      for step in steps {
+        switch step {
+        case .paste(let text): try await input(text)
+        case .key(.enter): try await input("\r")
+        case .key: break
+        }
+      }
+    }
+
     func resize(_ size: TerminalSize) async throws {}
 
     private static let output =

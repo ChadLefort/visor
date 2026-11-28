@@ -2,7 +2,13 @@ import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import type { RexActionResult, RexScreen, RexSessions, RexStatus } from '@visor/shared/rex';
+import {
+  type RexActionResult,
+  rexPaneKey,
+  type RexScreen,
+  type RexSessions,
+  type RexStatus,
+} from '@visor/shared/rex';
 import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
 import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
@@ -29,7 +35,7 @@ import {
 import { openData } from './data';
 import { KeymapSchema, ownerKeys } from './keys';
 import { DATA, TERMINAL } from './protocol';
-import { reachableSocket, removeReachableSocket } from './socket';
+import { reachableSocket, removeReachableSocket, watchSocket } from './socket';
 import { followStatuses, statusOf } from './status';
 import { type RexPart, rexStreamParser } from './stream';
 import { ViewSchema, windowsOf } from './view';
@@ -109,6 +115,8 @@ export type RexListener = {
 
 export type RexStatusListener = {
   status: (block: string, status: RexStatus, session: string) => void;
+  /** A pane started or left a program, as when a shell runs an agent CLI. */
+  program?: (block: string, session: string) => void;
   ended: () => void;
 };
 
@@ -167,6 +175,20 @@ const paneLabel = (
 };
 
 // Prefer script over argv0/name so node-run CLIs read as themselves; strip leading '-' from login shells.
+const processOf = (control: RexControl, session: string, block: string) =>
+  callTerminal(control, TERMINAL.process, { session, block }, {}, ProcessSchema).then(
+    ({ foreground, home }) => ({
+      program: basename(foreground?.script ?? foreground?.argv0 ?? foreground?.name ?? '').replace(
+        /^-/,
+        '',
+      ),
+      cwd: foreground?.cwd,
+      home: home ?? undefined,
+      pid: foreground?.pid,
+    }),
+    () => ({ program: '', cwd: undefined, home: undefined, pid: undefined }),
+  );
+
 const detailsOf = async (
   control: RexControl,
   session: string,
@@ -177,17 +199,7 @@ const detailsOf = async (
       ({ title }) => title?.trim() ?? '',
       () => '',
     ),
-    callTerminal(control, TERMINAL.process, { session, block }, {}, ProcessSchema).then(
-      ({ foreground, home }) => ({
-        program: basename(
-          foreground?.script ?? foreground?.argv0 ?? foreground?.name ?? '',
-        ).replace(/^-/, ''),
-        cwd: foreground?.cwd,
-        home: home ?? undefined,
-        pid: foreground?.pid,
-      }),
-      () => ({ program: '', cwd: undefined, home: undefined, pid: undefined }),
-    ),
+    processOf(control, session, block),
     statusOf(control, session, block),
   ]);
 
@@ -231,6 +243,7 @@ const listSessions = async (control: RexControl) => {
 
                 return {
                   ...pane,
+                  paneKey: rexPaneKey(session_id, pane.id),
                   label: paneLabel(pane.label, details),
                   program: details.program,
                   chatHarness: chatHarnessForProgram(details.program),
@@ -385,7 +398,9 @@ const watchStatuses = (path: () => Promise<string>, listener: RexStatusListener)
 
     if (over) return stop();
 
-    await followStatuses(opened, listener.status, end);
+    await followStatuses(opened, listener, end, async (session, block) =>
+      opened ? (await processOf(opened, session, block)).program : '',
+    );
   };
 
   start().catch((error: unknown) => {
@@ -424,6 +439,7 @@ export const createRexBridge = (socket: string | undefined) => {
 
   return {
     hasSocket: () => Boolean(socket && existsSync(socket)),
+    watchSocket: (appeared: () => void) => watchSocket(socket, appeared),
     sessions: async (): Promise<RexSessions> => {
       if (!socket || !existsSync(socket)) return UNAVAILABLE;
 

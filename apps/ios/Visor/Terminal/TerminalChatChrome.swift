@@ -112,7 +112,7 @@ struct TerminalSessionPickerSheet: View {
               } label: {
                 HStack(spacing: 12) {
                   VStack(alignment: .leading, spacing: 2) {
-                    Text(session.displayTitle).foregroundStyle(Palette.text).lineLimit(2)
+                    Text(session.label).foregroundStyle(Palette.text).lineLimit(2)
                     Text(Self.shortDate(session.updatedAt))
                       .font(.mono(11))
                       .foregroundStyle(Palette.dim)
@@ -245,7 +245,7 @@ private struct TerminalModelPickerSheet: View {
   private var groups: [ModelGroup] {
     guard !snapshot.models.isEmpty else { return [] }
 
-    let hasProviderPrefix = snapshot.models.contains { $0.id.contains("/") }
+    let hasProviderPrefix = snapshot.models.contains { ModelReference(rawValue: $0.id) != nil }
 
     if !hasProviderPrefix {
       return [ModelGroup(header: harnessName, providerMark: snapshot.providerMarkId, models: snapshot.models)]
@@ -255,12 +255,7 @@ private struct TerminalModelPickerSheet: View {
     var byProvider: [String: [VisorKit.TerminalChatModel]] = [:]
 
     for choice in snapshot.models {
-      let provider: String =
-        if let slash = choice.id.firstIndex(of: "/"), slash > choice.id.startIndex {
-          String(choice.id[..<slash])
-        } else {
-          snapshot.providerMarkId
-        }
+      let provider = ModelReference(rawValue: choice.id)?.provider ?? snapshot.providerMarkId
 
       if byProvider[provider] == nil { order.append(provider) }
 

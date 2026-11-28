@@ -4,6 +4,8 @@ import {
   chatHarnessForProgram,
   chatHarnessInfo,
   TERMINAL_CHAT_EVENTS,
+  TerminalChatKeyStepsSchema,
+  type TerminalChatStatus,
 } from '@visor/shared/terminal-chat';
 import {
   AGENT_TERMINAL,
@@ -23,11 +25,15 @@ import {
   type TerminalChatService,
 } from '@/server/terminal-chat/service';
 import type { AgentLauncher } from '@/server/terminals/agents';
+import { writeKeySteps } from '@/server/terminals/key-steps';
 import { foregroundProcess, type Terminals } from '@/server/terminals/sessions';
 
 /** Output a slow client hasn't read yet; past this the stream ends and the client reconnects. */
 const MAX_BACKLOG_BYTES = 1024 * 1024;
 const MAX_CHAT_BACKLOG_BYTES = 4 * 1024 * 1024;
+
+// Named, because the page reopens a stream it hears nothing from.
+const PAGE_PING = `event: ${SSE_EVENTS.ping}\ndata:\n\n`;
 
 /** Where Code and conversation terminals start, as those features decide. */
 type TerminalFolders = {
@@ -83,7 +89,7 @@ export const terminalEvents = (
     }),
   );
 
-const TERMINAL = '/:id/:action{open|events|input|resize|close}';
+const TERMINAL = '/:id/:action{open|events|input|keys|resize|close}';
 const TERMINAL_CHAT = '/:id/chat/*';
 const unknownTerminal = { error: 'Unknown terminal.' };
 const sized = jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' });
@@ -106,21 +112,40 @@ const terminalChatEvents = (
   }: { cwd?: string; program: string; pid?: number; sessionId?: string; limit: number },
   hooks: StreamHooks,
 ) =>
-  ownedEventStream(request, hooks, { backlog: MAX_CHAT_BACKLOG_BYTES }, ({ send }) =>
-    terminalChat.followPane(
-      {
-        paneKey: `terminal:${id}`,
-        program,
-        cwd,
-        pid,
-        status: () => 'idle',
-        readScreen: () => terminals.replay(id),
-        sessionId,
-        limit,
-      },
-      (snapshot) => send(TERMINAL_CHAT_EVENTS.snapshot, JSON.stringify(snapshot)),
-    ),
+  ownedEventStream(
+    request,
+    hooks,
+    { backlog: MAX_CHAT_BACKLOG_BYTES, ping: PAGE_PING },
+    ({ send }) =>
+      terminalChat.followPane(
+        {
+          paneKey: `terminal:${id}`,
+          program,
+          cwd,
+          pid,
+          readScreen: () => terminals.replay(id),
+          sessionId,
+          limit,
+        },
+        (snapshot) => send(TERMINAL_CHAT_EVENTS.snapshot, JSON.stringify(snapshot)),
+      ),
   );
+
+const chatStatus = async (
+  terminals: Terminals,
+  detectProcess: ProcessDetector,
+  id: string,
+): Promise<TerminalChatStatus> => {
+  const pid = terminals.pid(id);
+  const active = pid ? await detectProcess(pid) : undefined;
+  const harness = active ? chatHarnessForProgram(active.program) : null;
+
+  if (!harness) return { harness: null };
+
+  const { mark, name, interrupt } = chatHarnessInfo(harness);
+
+  return { harness, mark, name, interrupt };
+};
 
 const guardKnownId = async (c: Context<ApiEnv>, next: () => Promise<void>) => {
   const id = c.req.param('id');
@@ -153,25 +178,9 @@ export const createTerminalRoutes = (
     )
     .use(TERMINAL, guardKnownId)
     .use(TERMINAL_CHAT, guardKnownId)
-    .get('/:id/chat/status', async (c) => {
-      const pid = terminals.pid(c.req.param('id'));
-
-      if (!pid) return c.json({ harness: null });
-
-      const active = await detectProcess(pid);
-      const harness = active ? chatHarnessForProgram(active.program) : null;
-
-      if (!harness) return c.json({ harness: null });
-
-      const info = chatHarnessInfo(harness);
-
-      return c.json({
-        harness,
-        mark: info.mark,
-        name: info.name,
-        interrupt: info.interrupt,
-      });
-    })
+    .get('/:id/chat/status', async (c) =>
+      c.json(await chatStatus(terminals, detectProcess, c.req.param('id'))),
+    )
     .get('/:id/chat/events', async (c) => {
       const parsed = parseChatStreamQuery(c.req.url);
 
@@ -208,6 +217,17 @@ export const createTerminalRoutes = (
       jsonBody(TerminalInputSchema, { message: 'Terminal input is text.' }),
       (c) => {
         terminals.write(c.req.param('id'), c.req.valid('json').data);
+
+        return c.json({ ok: true });
+      },
+    )
+    .post(
+      '/:id/keys',
+      jsonBody(TerminalChatKeyStepsSchema, { message: "Those aren't keys to type." }),
+      async (c) => {
+        const id = c.req.param('id');
+
+        await writeKeySteps((data) => terminals.write(id, data), c.req.valid('json').steps);
 
         return c.json({ ok: true });
       },

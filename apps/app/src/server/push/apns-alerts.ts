@@ -63,8 +63,8 @@ export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert =
     fields: {
       ...(conversation ? { key: conversation.key } : {}),
       ...(conversation && category === 'VISOR_APPROVAL' ? { stage: conversation.stage } : {}),
-      ...(notice.promptId ? { promptId: notice.promptId } : {}),
       path: notice.path,
+      ...(notice.promptId ? { promptId: notice.promptId } : {}),
     },
   };
 };

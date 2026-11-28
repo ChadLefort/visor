@@ -4,24 +4,18 @@ public enum TerminalChatInterrupt: String, Decodable, Sendable, Equatable, CaseI
   case escape
   case ctrlC = "ctrl-c"
 
-  public var bytes: [UInt8] {
+  public var key: TerminalChatKey {
     switch self {
-    case .escape: [0x1B]
-    case .ctrlC: [0x03]
+    case .escape: .escape
+    case .ctrlC: .ctrlC
     }
   }
 }
 
-public enum TerminalChatControl: Sendable, Equatable, CaseIterable {
-  case approve
-  case cancel
-
-  public var bytes: [UInt8] {
-    switch self {
-    case .approve: [0x0D]
-    case .cancel: TerminalChatInterrupt.escape.bytes
-    }
-  }
+/// A key the server types into an agent's terminal; it alone knows the bytes for each.
+public enum TerminalChatKey: String, Codable, Sendable, Equatable, CaseIterable {
+  case enter, escape, down, space
+  case ctrlC = "ctrl-c"
 }
 
 public enum TerminalChatState: String, Decodable, Sendable, Equatable, CaseIterable {
@@ -31,13 +25,9 @@ public enum TerminalChatState: String, Decodable, Sendable, Equatable, CaseItera
 public struct TerminalChatSession: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
   public let title: String?
+  /// What pickers call the session, as the server names it.
+  public let label: String
   public let updatedAt: String
-
-  public var displayTitle: String {
-    let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-
-    return trimmed.isEmpty ? String(id.prefix(12)) : trimmed
-  }
 }
 
 public struct TerminalChatModel: Identifiable, Hashable, Decodable, Sendable {
@@ -72,9 +62,25 @@ public struct TerminalChatQuestionAnswer: Hashable, Sendable {
   }
 }
 
-public enum TerminalChatKeyStep: Equatable, Sendable {
-  case raw(String)
+/// One write into an agent's terminal, sent to the server, which encodes and spaces the steps.
+public enum TerminalChatKeyStep: Equatable, Sendable, Encodable {
   case paste(String)
+  case key(TerminalChatKey)
+
+  private enum CodingKeys: String, CodingKey { case kind, text, key }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+
+    switch self {
+    case .paste(let text):
+      try container.encode("paste", forKey: .kind)
+      try container.encode(text, forKey: .text)
+    case .key(let key):
+      try container.encode("key", forKey: .kind)
+      try container.encode(key, forKey: .key)
+    }
+  }
 }
 
 public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable {
@@ -82,9 +88,7 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
   public let submitMode: TerminalChatQuestionSubmitMode
   public let questions: [TerminalChatQuestionItem]
 
-  private static let downArrow = "\u{1B}[B"
-
-  /// Encodes user answers into ordered PTY keystrokes and bracketed pastes matching `packages/shared/src/terminal-chat.ts`.
+  /// Turns answers into the key steps `packages/shared/src/terminal-chat.ts` makes for them.
   public func encodeAnswers(_ answers: [TerminalChatQuestionAnswer]) -> [TerminalChatKeyStep] {
     if submitMode == .prompt {
       let text = questions.enumerated().compactMap { index, item -> String? in
@@ -95,7 +99,7 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
       }
       .joined(separator: "\n")
 
-      return text.isEmpty ? [] : [.paste(text), .raw("\r")]
+      return text.isEmpty ? [] : [.paste(text), .key(.enter)]
     }
 
     var steps: [TerminalChatKeyStep] = []
@@ -106,7 +110,7 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
       steps.append(contentsOf: Self.encodeSingleMenuAnswer(item: item, answer: answer))
     }
 
-    if questions.count > 1 { steps.append(.raw("\r")) }
+    if questions.count > 1 { steps.append(.key(.enter)) }
 
     return steps
   }
@@ -138,31 +142,31 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
       var cursor = 0
 
       for index in indices {
-        for _ in cursor..<index { steps.append(.raw(downArrow)) }
+        for _ in cursor..<index { steps.append(.key(.down)) }
 
-        steps.append(.raw(" "))
+        steps.append(.key(.space))
         cursor = index
       }
 
       if !custom.isEmpty {
-        for _ in cursor..<item.options.count { steps.append(.raw(downArrow)) }
+        for _ in cursor..<item.options.count { steps.append(.key(.down)) }
 
         steps.append(.paste(custom))
-        steps.append(.raw("\r"))
+        steps.append(.key(.enter))
       } else {
-        for _ in cursor..<(item.options.count + 1) { steps.append(.raw(downArrow)) }
+        for _ in cursor..<(item.options.count + 1) { steps.append(.key(.down)) }
 
-        steps.append(.raw("\r"))
+        steps.append(.key(.enter))
       }
 
       return steps
     }
 
     if !custom.isEmpty {
-      for _ in 0..<item.options.count { steps.append(.raw(downArrow)) }
+      for _ in 0..<item.options.count { steps.append(.key(.down)) }
 
       steps.append(.paste(custom))
-      steps.append(.raw("\r"))
+      steps.append(.key(.enter))
 
       return steps
     }
@@ -170,9 +174,9 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
     let chosen = answer.selectedIndices.first ?? 0
     let clamped = min(max(chosen, 0), max(item.options.count - 1, 0))
 
-    for _ in 0..<clamped { steps.append(.raw(downArrow)) }
+    for _ in 0..<clamped { steps.append(.key(.down)) }
 
-    steps.append(.raw("\r"))
+    steps.append(.key(.enter))
 
     return steps
   }
@@ -183,7 +187,11 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let mark: String
   public let name: String
   public let interrupt: TerminalChatInterrupt
-  public let status: RexStatus
+  public let status: RexStatus?
+  /// What a blocked pane asks, which an answer to it carries so a newer prompt refuses it.
+  public let promptId: String?
+  /// Why the transcript couldn't be read, while the last one read stays shown.
+  public let error: String?
   public let sessionId: String?
   public let model: String?
   public let availableModels: [TerminalChatModel]?
@@ -209,9 +217,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public var providerMarkId: String {
     if let provider = providerUsage?.providerId, !provider.isEmpty { return provider }
 
-    if let model, let slash = model.firstIndex(of: "/"), slash > model.startIndex {
-      return String(model[..<slash])
-    }
+    if let provider = model.flatMap(ModelReference.init(rawValue:))?.provider { return provider }
 
     return mark.isEmpty ? (harness ?? "") : mark
   }
@@ -223,15 +229,14 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
       return match.label
     }
 
-    if let slash = model.lastIndex(of: "/") { return String(model[model.index(after: slash)...]) }
-
-    return model
+    return ModelReference(rawValue: model)?.modelId ?? model
   }
 
   /// Copy with `model` overridden while an in-TUI `/model` command takes effect.
   public func withModel(_ nextModel: String?) -> TerminalChatSnapshot {
     TerminalChatSnapshot(
-      harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, sessionId: sessionId,
+      harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, promptId: promptId,
+      error: error, sessionId: sessionId,
       model: nextModel, availableModels: availableModels, context: context, providerUsage: providerUsage,
       thinking: thinking, question: question, messages: messages, tools: tools, hasEarlier: hasEarlier,
       candidates: candidates, state: state, revision: revision)
@@ -279,7 +284,7 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
     let activeId = selectedSessionId ?? sessionId
 
     if let activeId, let match = candidates.first(where: { $0.id == activeId }) {
-      return match.displayTitle
+      return match.label
     }
 
     return "Resume"
@@ -287,10 +292,6 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
 }
 
 extension RexConnection {
-  public static func paneKey(session: String, block: String) -> String {
-    "rex:\(session):\(block)"
-  }
-
   public static func chatPath(session: String, block: String, sessionId: String? = nil, limit: Int? = nil) -> String {
     let base = "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/chat/events"
     var query: [String] = []

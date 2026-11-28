@@ -156,18 +156,20 @@ final class TerminalSession {
     Task { await input.type(text) }
   }
 
-  /// Sends each piece as a write of its own, a moment apart. An agent CLI reads a pasted path as an
-  /// image only when the paste arrives alone, not run together with what follows it.
-  func send(apart pieces: [[UInt8]], spacing: Duration = .milliseconds(150)) async {
+  /// Has the server type `steps`, after what was typed before them, and says whether they arrived.
+  @discardableResult
+  func send(steps: [TerminalChatKeyStep]) async -> Bool {
     problem = nil
+    await input.flushed()
 
-    for (index, piece) in pieces.enumerated() {
-      await input.type(String(decoding: piece, as: UTF8.self))
-      await input.flushed()
+    do {
+      try await transport.keys(steps)
 
-      if index + 1 < pieces.count {
-        try? await Task.sleep(for: spacing)
-      }
+      return true
+    } catch {
+      problem = "What you typed didn't arrive: \(error.localizedDescription)"
+
+      return false
     }
   }
 

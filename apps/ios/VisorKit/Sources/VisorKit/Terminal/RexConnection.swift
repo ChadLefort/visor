@@ -28,6 +28,8 @@ public struct RexSessions: Decodable, Sendable, Equatable {
   }
 
   public struct Pane: Decodable, Sendable, Equatable, Identifiable {
+    /// The pane as Visor's presence and notifications name it.
+    public let paneKey: String
     public let id: String
     public let label: String
     public let program: String?
@@ -95,18 +97,17 @@ public enum RexRespondAction: Sendable, Equatable {
 
   nonisolated struct Body: Encodable {
     let kind: String
+    let promptId: String
     var index: Int?
     var text: String?
-    /// Names the prompt being answered, so the server refuses once the pane asks something else.
-    var promptId: String?
   }
 
-  var body: Body {
+  func body(promptId: String) -> Body {
     switch self {
-    case .allow: Body(kind: "allow")
-    case .deny: Body(kind: "deny")
-    case .option(let index): Body(kind: "option", index: index)
-    case .reply(let text): Body(kind: "reply", text: text)
+    case .allow: Body(kind: "allow", promptId: promptId)
+    case .deny: Body(kind: "deny", promptId: promptId)
+    case .option(let index): Body(kind: "option", promptId: promptId, index: index)
+    case .reply(let text): Body(kind: "reply", promptId: promptId, text: text)
     }
   }
 }
@@ -367,17 +368,13 @@ public struct RexConnection: TerminalTransport {
     try await client.get("/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/screen")
   }
 
-  @discardableResult
+  /// Answers the prompt `promptId` names; `ok` is false once the pane shows another or none.
   public static func respond(
-    _ client: VisorClient, session: String, block: String, action: RexRespondAction, promptId: String? = nil
+    _ client: VisorClient, session: String, block: String, promptId: String, action: RexRespondAction
   ) async throws -> RexRespondResult {
-    var body = action.body
-
-    body.promptId = promptId
-
-    return try await client.post(
+    try await client.post(
       "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/respond",
-      body)
+      action.body(promptId: promptId))
   }
 
   private func path(_ action: String) -> String {
@@ -408,6 +405,10 @@ public struct RexConnection: TerminalTransport {
 
   public func input(_ text: String) async throws {
     try await client.send(path("input"), ["data": text])
+  }
+
+  public func keys(_ steps: [TerminalChatKeyStep]) async throws {
+    try await client.send(path("keys"), TerminalKeySteps(steps: steps))
   }
 
   /// Asks for the terminal at the phone's size while the phone reads it; the Mac gets it back after.

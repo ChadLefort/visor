@@ -6,33 +6,13 @@ import {
   type TerminalChatQuestionItem,
 } from '@visor/shared/terminal-chat';
 
+import { readPromptId } from '@/server/terminal-chat/prompt';
 import type { TerminalChatService } from '@/server/terminal-chat/service';
+import { type Pause, writeKeySteps } from '@/server/terminals/key-steps';
 
-import type { RexBridge } from './bridge';
+import type { RexBridge, RexPaneInfo } from './bridge';
 
-const BRACKETED_PASTE_START = '\x1b[200~';
-const BRACKETED_PASTE_END = '\x1b[201~';
-const DEFAULT_STEP_SPACING_MS = 60;
-
-const wait = (ms: number) =>
-  ms > 0 ? new Promise<void>((resolve) => setTimeout(resolve, ms)) : Promise.resolve();
-
-const encodeStep = (step: TerminalChatKeyStep) =>
-  step.kind === 'paste' ? `${BRACKETED_PASTE_START}${step.text}${BRACKETED_PASTE_END}` : step.data;
-
-const writeSteps = async (
-  rex: Pick<RexBridge, 'write'>,
-  session: string,
-  block: string,
-  steps: readonly TerminalChatKeyStep[],
-  spacingMs: number,
-) => {
-  for (const [index, step] of steps.entries()) {
-    if (index > 0) await wait(spacingMs);
-
-    await rex.write(session, block, encodeStep(step));
-  }
-};
+const STALE: RexRespondResult = { ok: false, stale: true };
 
 export const singleChoiceQuestion = (
   question: TerminalChatQuestion | undefined,
@@ -44,61 +24,76 @@ export const singleChoiceQuestion = (
     : undefined;
 };
 
+/** What a blocked pane asks: the agent's own words when its transcript has them, and the id of it. */
+export const readRexPrompt = async (
+  rex: Pick<RexBridge, 'screen'>,
+  terminalChat: Pick<TerminalChatService, 'peekPane'>,
+  session: string,
+  block: string,
+  info: RexPaneInfo,
+) => {
+  const paneKey = rexPaneKey(session, block);
+
+  const peek = await terminalChat
+    .peekPane({ paneKey, program: info.program, cwd: info.cwd, pid: info.pid })
+    .catch(() => undefined);
+
+  const { promptId, parsed } = await readPromptId(paneKey, peek, () =>
+    rex.screen(session, block).then(({ vt }) => vt),
+  );
+
+  return { peek, promptId, parsed };
+};
+
+const stepsFor = (
+  response: RexRespond,
+  question: TerminalChatQuestion | undefined,
+): TerminalChatKeyStep[] | undefined => {
+  const single = singleChoiceQuestion(question);
+
+  switch (response.kind) {
+    case 'allow':
+      return [{ kind: 'key', key: 'enter' }];
+    case 'deny':
+      return [{ kind: 'key', key: 'escape' }];
+    case 'option':
+      return question && single && response.index < single.options.length
+        ? encodeQuestionAnswers(question, [{ selectedIndices: [response.index] }])
+        : undefined;
+    case 'reply':
+      return question && single
+        ? encodeQuestionAnswers(question, [{ selectedIndices: [], customText: response.text }])
+        : [
+            { kind: 'paste', text: response.text },
+            { kind: 'key', key: 'enter' },
+          ];
+  }
+};
+
 /**
- * Applies a quick notification response (allow, deny, pick option, or reply) to a Rex pane,
- * refusing stale actions if the pane is no longer waiting in the `blocked` state.
+ * Answers a blocked Rex pane from a notification or the chat view, only while it still shows the
+ * prompt the caller saw.
  */
 export const respondToRexPane = async (
-  rex: Pick<RexBridge, 'paneInfo' | 'write'>,
+  rex: Pick<RexBridge, 'paneInfo' | 'write' | 'screen'>,
   terminalChat: Pick<TerminalChatService, 'peekPane'>,
   { session, block }: { session: string; block: string },
-  action: RexRespond,
-  { spacingMs = DEFAULT_STEP_SPACING_MS }: { spacingMs?: number } = {},
+  response: RexRespond,
+  pause?: Pause,
 ): Promise<RexRespondResult> => {
   const info = await rex.paneInfo(session, block);
 
-  if (info.status !== 'blocked') return { ok: false, stale: true };
+  if (info.status !== 'blocked') return STALE;
 
-  if (action.kind === 'allow') {
-    await rex.write(session, block, '\r');
+  const prompt = await readRexPrompt(rex, terminalChat, session, block, info);
 
-    return { ok: true };
-  }
+  if (!prompt.promptId || prompt.promptId !== response.promptId) return STALE;
 
-  if (action.kind === 'deny') {
-    await rex.write(session, block, '\x1b');
+  const steps = stepsFor(response, prompt.peek?.question);
 
-    return { ok: true };
-  }
+  if (!steps) return STALE;
 
-  const peek = await terminalChat.peekPane({
-    paneKey: rexPaneKey(session, block),
-    program: info.program,
-    cwd: info.cwd,
-    pid: info.pid,
-  });
-
-  const question = peek?.question;
-  const single = singleChoiceQuestion(question);
-
-  if (action.kind === 'option') {
-    if (!single || action.index >= single.options.length) return { ok: false, stale: true };
-
-    const steps = encodeQuestionAnswers(question!, [{ selectedIndices: [action.index] }]);
-
-    await writeSteps(rex, session, block, steps, spacingMs);
-
-    return { ok: true };
-  }
-
-  const steps: TerminalChatKeyStep[] = single
-    ? encodeQuestionAnswers(question!, [{ selectedIndices: [], customText: action.text }])
-    : [
-        { kind: 'paste', text: action.text },
-        { kind: 'raw', data: '\r' },
-      ];
-
-  await writeSteps(rex, session, block, steps, spacingMs);
+  await writeKeySteps((data) => rex.write(session, block, data), steps, pause);
 
   return { ok: true };
 };

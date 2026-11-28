@@ -184,11 +184,6 @@ const resolveActiveModels = (
   return { models, model };
 };
 
-export const mergeActiveModel = (
-  models: readonly TerminalChatModel[],
-  activeModel: string | undefined,
-): TerminalChatModel[] => resolveActiveModels(models, activeModel).models;
-
 export type TerminalModelCatalogOptions = {
   runAgyModels?: () => Promise<string>;
   runOpenCodeModels?: () => Promise<string>;

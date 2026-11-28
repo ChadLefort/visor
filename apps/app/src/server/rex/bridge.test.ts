@@ -26,6 +26,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
           panes: [
             {
               id: rex.block,
+              paneKey: `rex:${rex.session}:${rex.block}`,
               label: 'visor',
               program: 'zsh',
               chatHarness: null,
@@ -35,6 +36,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
             },
             {
               id: rex.beside,
+              paneKey: `rex:${rex.session}:${rex.beside}`,
               label: 'Tailing the build log',
               program: 'zsh',
               chatHarness: null,
@@ -52,6 +54,7 @@ test("lists each session's tabs and their panes with where they sit, leaving out
           panes: [
             {
               id: rex.tab,
+              paneKey: `rex:${rex.session}:${rex.tab}`,
               label: 'gemini · visor',
               program: 'gemini',
               chatHarness: null,

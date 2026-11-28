@@ -112,15 +112,18 @@ final class TerminalChatModel {
   }
 
   func interrupt(session: TerminalSession) {
-    session.send((snapshot?.interrupt ?? .escape).bytes)
+    let key = (snapshot?.interrupt ?? .escape).key
+
+    Task { await session.send(steps: [.key(key)]) }
   }
 
-  func approve(session: TerminalSession) {
-    session.send(TerminalChatControl.approve.bytes)
-  }
+  /// Answers the prompt the chat shows; false when the pane has since moved on from it.
+  func respond(_ action: RexRespondAction) async throws -> Bool {
+    guard let target, let promptId = serverSnapshot?.promptId else { return false }
 
-  func cancel(session: TerminalSession) {
-    session.send(TerminalChatControl.cancel.bytes)
+    return try await RexConnection.respond(
+      target.client, session: target.session, block: target.block, promptId: promptId, action: action
+    ).ok
   }
 
   private func connect(keepStatus: Bool = false) {
@@ -174,7 +177,7 @@ final class TerminalChatModel {
 
     serverSnapshot = next
     if nextItems != items { items = nextItems }
-    error = nil
+    error = next.error
     loadingEarlier = false
 
     if wasLoadingEarlier {

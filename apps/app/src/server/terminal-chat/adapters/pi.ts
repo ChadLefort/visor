@@ -20,6 +20,7 @@ import {
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
+  metaByModification,
   parseAssistantBlocks,
   positiveNumber,
   qualifyProviderModel,
@@ -67,12 +68,14 @@ const piCandidateMeta = async (filePath: string) => {
   return { id, cwd, title: sessionName ?? firstUser };
 };
 
+const piMeta = metaByModification(piCandidateMeta);
+
 const discoverPi = (cwd: string | undefined, home: string) =>
   discoverProjectJsonls({
     root: piRoot(home),
     cwd,
     encodeFolder: encodePiFolder,
-    readMeta: piCandidateMeta,
+    readMeta: piMeta,
   });
 
 // Pi transcripts are trees linked by `parentId`; walk from the latest entry back to its root.

@@ -3,10 +3,12 @@ import { expect, test } from 'bun:test';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { mountRoutes } from '@/lib/http/routes.fixture';
+import { createTerminalChatService } from '@/server/terminal-chat/service';
 import { createAgentLauncher } from '@/server/terminals/agents';
 
 import { createRexBridge } from './bridge';
 import { rexFixture } from './bridge.fixture';
+import { readRexPrompt } from './respond';
 import { createRexRoutes } from './route';
 
 const hooks = () => ({ streams: new Set<() => void>(), authorized: async () => true });
@@ -81,6 +83,28 @@ test("streams a pane's status as its program changes it, and lets go of Rex when
 
   expect(text).toContain(`event: status\ndata: {"block":"${rex.block}","status":"blocked"}`);
   await eventually(() => rex.controls().open === 0);
+});
+
+test('says when a pane starts another program, so the phone can offer its chat view', async () => {
+  await using rex = await rexFixture();
+  const response = await routes(rex.socket).request('/api/rex/events');
+  const reader = response.body?.getReader();
+  let text = '';
+
+  await eventually(() => rex.called('session.attach_all').length === 1);
+  rex.runs(rex.block, { cwd: '/work/visor', argv0: 'claude' });
+
+  while (!text.includes('event: program')) {
+    const chunk = await reader?.read();
+
+    if (!chunk || chunk.done) break;
+
+    text += new TextDecoder().decode(chunk.value);
+  }
+
+  await reader?.cancel();
+
+  expect(text).toContain(`event: program\ndata: {"block":"${rex.block}"}`);
 });
 
 test('ends the status stream when Rex cannot be reached', async () => {
@@ -167,34 +191,65 @@ test('responds to a blocked pane and refuses stale or invalid responses', async 
   await using rex = await rexFixture();
   const app = routes(rex.socket);
 
+  const bridge = createRexBridge(rex.socket);
+
+  const { promptId } = await readRexPrompt(
+    bridge,
+    createTerminalChatService(),
+    rex.session,
+    rex.beside,
+    await bridge.paneInfo(rex.session, rex.beside),
+  );
+
+  const respond = (block: string, body: object) =>
+    app.request(`/api/rex/blocks/${rex.session}/${block}/respond`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  const otherPrompt = await respond(rex.beside, { kind: 'allow', promptId: '0123456789abcdef' });
+
+  expect(await otherPrompt.json()).toEqual({ ok: false, stale: true });
+  expect(rex.written).toEqual([]);
+
   // BESIDE starts blocked in the fixture; BLOCK starts working.
-  const allowed = await app.request(`/api/rex/blocks/${rex.session}/${rex.beside}/respond`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind: 'allow' }),
-  });
+  const allowed = await respond(rex.beside, { kind: 'allow', promptId });
 
   expect(allowed.status).toBe(200);
   expect(await allowed.json()).toEqual({ ok: true });
   expect(rex.written).toEqual(['\r']);
 
-  const stale = await app.request(`/api/rex/blocks/${rex.session}/${rex.block}/respond`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind: 'allow' }),
-  });
+  const stale = await respond(rex.block, { kind: 'allow', promptId });
 
   expect(stale.status).toBe(200);
   expect(await stale.json()).toEqual({ ok: false, stale: true });
   expect(rex.written).toEqual(['\r']);
 
-  const bad = await app.request(`/api/rex/blocks/${rex.session}/${rex.beside}/respond`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ kind: 'explode' }),
-  });
+  expect((await respond(rex.beside, { kind: 'explode', promptId })).status).toBe(400);
+  expect((await respond(rex.beside, { kind: 'allow' })).status).toBe(400);
+});
 
-  expect(bad.status).toBe(400);
+test('types key steps into a pane, refusing raw bytes', async () => {
+  await using rex = await rexFixture();
+  const app = routes(rex.socket);
+
+  const keys = (steps: object[]) =>
+    app.request(`/api/rex/blocks/${rex.session}/${rex.block}/keys`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ steps }),
+    });
+
+  const typed = await keys([
+    { kind: 'paste', text: '/model opus' },
+    { kind: 'key', key: 'enter' },
+  ]);
+
+  expect(await typed.json()).toEqual({ ok: true });
+  expect(rex.written).toEqual(['\x1b[200~/model opus\x1b[201~', '\r']);
+  expect((await keys([{ kind: 'raw', data: '\x03' }])).status).toBe(400);
+  expect((await keys([])).status).toBe(400);
 });
 
 test('a new session can start an installed agent in one of the owner’s projects', async () => {

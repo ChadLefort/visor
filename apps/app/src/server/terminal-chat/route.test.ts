@@ -215,6 +215,72 @@ describe('Rex & Terminals terminal chat routes', () => {
     }
   });
 
+  test("answers a blocked pane with the prompt id its chat view shows, and not another's", async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-chat-prompt-'));
+    const cwd = join(home, 'repo');
+    const projectDir = join(home, '.claude', 'projects', encodePathSegment(cwd));
+
+    await mkdir(projectDir, { recursive: true });
+    await writeFile(
+      join(projectDir, 'sess-blocked.jsonl'),
+      `${JSON.stringify({
+        uuid: 'a1',
+        type: 'assistant',
+        cwd,
+        message: {
+          role: 'assistant',
+          model: 'claude-sonnet-4-5',
+          content: [{ type: 'tool_use', id: 'tu-9', name: 'Bash', input: { command: 'git push' } }],
+        },
+      })}\n`,
+    );
+
+    try {
+      await using rex = await rexFixture({
+        processes: {
+          'block:00000000-0000-4000-8000-000000000002': {
+            cwd,
+            name: 'node',
+            argv0: 'node',
+            script: '/usr/local/bin/claude',
+          },
+        },
+      });
+
+      const app = mountRoutes(
+        '/api',
+        createRexRoutes(
+          createRexBridge(rex.socket),
+          hooks,
+          agents,
+          createTerminalChatService({ home: () => home, openFiles: async () => [], pollMs: 80 }),
+        ),
+      );
+
+      rex.report(rex.block, [{ state: 'blocked' }]);
+
+      const stream = await app.request(`/api/rex/blocks/${rex.session}/${rex.block}/chat/events`);
+      const [snapshot] = await readSnapshots(stream, 1);
+
+      expect(snapshot?.status).toBe('blocked');
+      expect(snapshot?.promptId).toMatch(/^[0-9a-f]{16}$/);
+
+      const respond = (promptId: string) =>
+        app.request(`/api/rex/blocks/${rex.session}/${rex.block}/respond`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ kind: 'allow', promptId }),
+        });
+
+      expect(await (await respond('0123456789abcdef')).json()).toEqual({ ok: false, stale: true });
+      expect(rex.written).toEqual([]);
+      expect(await (await respond(snapshot?.promptId ?? '')).json()).toEqual({ ok: true });
+      expect(rex.written).toEqual(['\r']);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
   test('exposes /api/terminals/:id/chat/status and /chat/events for Web login shells', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-term-chat-'));
     const cwd = join(home, 'proj');

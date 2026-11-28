@@ -1,34 +1,60 @@
 import { expect, test } from 'bun:test';
 
-import type { RexStatus } from '@visor/shared/rex';
+import type { RexRespond, RexStatus } from '@visor/shared/rex';
 import type { TerminalChatQuestion } from '@visor/shared/terminal-chat';
+import type { LiveTool } from '@visor/shared/types';
 
 import type { RexPaneInfo } from './bridge';
-import { respondToRexPane } from './respond';
+import { readRexPrompt, respondToRexPane } from './respond';
 
 const SESSION = 'session:00000000-0000-4000-8000-000000000001';
 const BLOCK = 'block:00000000-0000-4000-8000-000000000002';
 
-const makeHarness = ({
-  status = 'blocked',
-  question,
-}: {
-  status?: RexStatus;
+const QUESTION: TerminalChatQuestion = {
+  id: 'q1',
+  submitMode: 'tui-menu',
+  questions: [
+    {
+      question: 'Choose one',
+      options: [{ label: 'First' }, { label: 'Second' }, { label: 'Third' }],
+    },
+  ],
+};
+
+const tool = (command: string): LiveTool => ({
+  id: `call-${command}`,
+  name: 'Bash',
+  arguments: JSON.stringify({ command }),
+  output: '',
+});
+
+type Pane = {
+  status: RexStatus;
   question?: TerminalChatQuestion;
-} = {}) => {
+  tools: LiveTool[];
+  screen?: string;
+};
+
+const makePane = (patch: Partial<Pane> = {}) => {
+  const pane: Pane = { status: 'blocked', tools: [], ...patch };
   const written: string[] = [];
 
-  const info: RexPaneInfo = {
+  const info = (): RexPaneInfo => ({
     title: 'visor',
     program: 'agy',
     cwd: '/work/visor',
-    status,
-  };
+    status: pane.status,
+  });
 
   const rex = {
-    paneInfo: async () => info,
+    paneInfo: async () => info(),
     write: async (_session: string, _block: string, data: string) => {
       written.push(data);
+    },
+    screen: async () => {
+      if (pane.screen === undefined) throw new Error('No screen.');
+
+      return { columns: 80, rows: 24, vt: pane.screen };
     },
   };
 
@@ -36,86 +62,117 @@ const makeHarness = ({
     peekPane: async () => ({
       harness: 'antigravity' as const,
       name: 'Antigravity',
-      ...(question ? { question } : {}),
-      tools: [],
+      ...(pane.question ? { question: pane.question } : {}),
+      tools: pane.tools,
     }),
   };
 
-  return { rex, terminalChat, written };
+  const promptId = async () =>
+    (await readRexPrompt(rex, terminalChat, SESSION, BLOCK, info())).promptId ?? '';
+
+  const respond = (response: RexRespond) =>
+    respondToRexPane(
+      rex,
+      terminalChat,
+      { session: SESSION, block: BLOCK },
+      response,
+      async () => {},
+    );
+
+  return { pane, written, promptId, respond };
 };
 
-test('sends Enter on allow and Escape on deny, and refuses stale actions when no longer blocked', async () => {
-  const active = makeHarness({ status: 'blocked' });
+test('allows and denies the prompt the caller saw', async () => {
+  const pane = makePane({ tools: [tool('ls')] });
+  const promptId = await pane.promptId();
 
-  expect(
-    await respondToRexPane(
-      active.rex,
-      active.terminalChat,
-      { session: SESSION, block: BLOCK },
-      { kind: 'allow' },
-      { spacingMs: 0 },
-    ),
-  ).toEqual({ ok: true });
-  expect(
-    await respondToRexPane(
-      active.rex,
-      active.terminalChat,
-      { session: SESSION, block: BLOCK },
-      { kind: 'deny' },
-      { spacingMs: 0 },
-    ),
-  ).toEqual({ ok: true });
-  expect(active.written).toEqual(['\r', '\x1b']);
-
-  const stale = makeHarness({ status: 'working' });
-
-  expect(
-    await respondToRexPane(
-      stale.rex,
-      stale.terminalChat,
-      { session: SESSION, block: BLOCK },
-      { kind: 'allow' },
-      { spacingMs: 0 },
-    ),
-  ).toEqual({ ok: false, stale: true });
-  expect(stale.written).toEqual([]);
+  expect(await pane.respond({ kind: 'allow', promptId })).toEqual({ ok: true });
+  expect(await pane.respond({ kind: 'deny', promptId })).toEqual({ ok: true });
+  expect(pane.written).toEqual(['\r', '\x1b']);
 });
 
-test('encodes option selection and custom reply for TUI menu questions and plain prompts', async () => {
-  const question: TerminalChatQuestion = {
-    id: 'q1',
-    submitMode: 'tui-menu',
-    questions: [
-      {
-        question: 'Choose one',
-        options: [{ label: 'First' }, { label: 'Second' }, { label: 'Third' }],
-      },
-    ],
-  };
+test('refuses an answer meant for an earlier prompt, writing nothing', async () => {
+  const pane = makePane({ tools: [tool('ls')] });
+  const seen = await pane.promptId();
 
-  const pick = makeHarness({ question });
+  pane.pane.tools = [tool('rm -rf build')];
 
-  expect(
-    await respondToRexPane(
-      pick.rex,
-      pick.terminalChat,
-      { session: SESSION, block: BLOCK },
-      { kind: 'option', index: 1 },
-      { spacingMs: 0 },
-    ),
-  ).toEqual({ ok: true });
+  expect(await pane.respond({ kind: 'allow', promptId: seen })).toEqual({ ok: false, stale: true });
+  expect(pane.written).toEqual([]);
+});
+
+test('refuses once the pane is no longer blocked', async () => {
+  const pane = makePane({ tools: [tool('ls')] });
+  const promptId = await pane.promptId();
+
+  pane.pane.status = 'working';
+
+  expect(await pane.respond({ kind: 'allow', promptId })).toEqual({ ok: false, stale: true });
+  expect(pane.written).toEqual([]);
+});
+
+test('binds an unparsed prompt to what the blocked screen shows', async () => {
+  const pane = makePane({ screen: 'Run the migration? (y/n)' });
+  const seen = await pane.promptId();
+
+  pane.pane.screen = 'Delete the database? (y/n)';
+
+  expect(await pane.respond({ kind: 'allow', promptId: seen })).toEqual({ ok: false, stale: true });
+
+  const current = await pane.promptId();
+
+  expect(await pane.respond({ kind: 'allow', promptId: current })).toEqual({ ok: true });
+  expect(pane.written).toEqual(['\r']);
+});
+
+test('refuses when neither the transcript nor the screen can be read', async () => {
+  const pane = makePane();
+
+  expect(await pane.promptId()).toBe('');
+  expect(await pane.respond({ kind: 'allow', promptId: '0123456789abcdef' })).toEqual({
+    ok: false,
+    stale: true,
+  });
+  expect(pane.written).toEqual([]);
+});
+
+test('ids differ between panes showing the same prompt', async () => {
+  const pane = makePane({ tools: [tool('ls')] });
+  const other = makePane({ tools: [tool('ls')] });
+
+  const id = await readRexPrompt(
+    { screen: async () => ({ columns: 1, rows: 1, vt: '' }) },
+    {
+      peekPane: async () => ({ harness: 'antigravity', name: 'Antigravity', tools: [tool('ls')] }),
+    },
+    SESSION,
+    'block:00000000-0000-4000-8000-000000000009',
+    { title: '', program: 'agy', status: 'blocked' },
+  );
+
+  expect(id.promptId).toMatch(/^[0-9a-f]{16}$/);
+  expect(id.promptId).not.toBe(await pane.promptId());
+  expect(await other.promptId()).toBe(await pane.promptId());
+});
+
+test('picks an option and types a custom reply for a menu question', async () => {
+  const pick = makePane({ question: QUESTION });
+
+  expect(await pick.respond({ kind: 'option', index: 1, promptId: await pick.promptId() })).toEqual(
+    {
+      ok: true,
+    },
+  );
   expect(pick.written).toEqual(['\x1b[B', '\r']);
 
-  const custom = makeHarness({ question });
+  const custom = makePane({ question: QUESTION });
 
   expect(
-    await respondToRexPane(
-      custom.rex,
-      custom.terminalChat,
-      { session: SESSION, block: BLOCK },
-      { kind: 'reply', text: 'Something else' },
-      { spacingMs: 0 },
-    ),
+    await custom.respond({
+      kind: 'reply',
+      text: 'Something else',
+      promptId: await custom.promptId(),
+    }),
   ).toEqual({ ok: true });
   expect(custom.written).toEqual([
     '\x1b[B',
@@ -125,29 +182,21 @@ test('encodes option selection and custom reply for TUI menu questions and plain
     '\r',
   ]);
 
-  const outOfRange = makeHarness({ question });
+  const outOfRange = makePane({ question: QUESTION });
 
   expect(
-    await respondToRexPane(
-      outOfRange.rex,
-      outOfRange.terminalChat,
-      { session: SESSION, block: BLOCK },
-      { kind: 'option', index: 5 },
-      { spacingMs: 0 },
-    ),
+    await outOfRange.respond({ kind: 'option', index: 5, promptId: await outOfRange.promptId() }),
   ).toEqual({ ok: false, stale: true });
   expect(outOfRange.written).toEqual([]);
+});
 
-  const plain = makeHarness();
+test('pastes a reply to an approval prompt and submits it', async () => {
+  const pane = makePane({ tools: [tool('ls')] });
 
   expect(
-    await respondToRexPane(
-      plain.rex,
-      plain.terminalChat,
-      { session: SESSION, block: BLOCK },
-      { kind: 'reply', text: 'yes' },
-      { spacingMs: 0 },
-    ),
-  ).toEqual({ ok: true });
-  expect(plain.written).toEqual(['\x1b[200~yes\x1b[201~', '\r']);
+    await pane.respond({ kind: 'reply', text: 'yes', promptId: await pane.promptId() }),
+  ).toEqual({
+    ok: true,
+  });
+  expect(pane.written).toEqual(['\x1b[200~yes\x1b[201~', '\r']);
 });

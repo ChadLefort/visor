@@ -6,13 +6,14 @@ import {
   type RexNewSession,
   RexNewSessionSchema,
   rexPaneKey,
+  type RexProgramEvent,
   type RexRespond,
   RexRespondSchema,
   RexSessionIdSchema,
   type RexStatus,
   type RexStatusEvent,
 } from '@visor/shared/rex';
-import { TERMINAL_CHAT_EVENTS } from '@visor/shared/terminal-chat';
+import { TERMINAL_CHAT_EVENTS, TerminalChatKeyStepsSchema } from '@visor/shared/terminal-chat';
 import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
 import { type Context, Hono } from 'hono';
 
@@ -24,6 +25,7 @@ import {
   type TerminalChatService,
 } from '@/server/terminal-chat/service';
 import type { AgentLaunch, AgentLauncher } from '@/server/terminals/agents';
+import { writeKeySteps } from '@/server/terminals/key-steps';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
 import { rexFailure } from './control';
@@ -87,6 +89,8 @@ const statusEvents = (rex: RexBridge, request: Request, hooks: StreamHooks) =>
       rex.watch({
         status: (block, status) =>
           send(REX_EVENTS.status, JSON.stringify({ block, status } satisfies RexStatusEvent)),
+        program: (block) =>
+          send(REX_EVENTS.program, JSON.stringify({ block } satisfies RexProgramEvent)),
         ended: close,
       }),
   );
@@ -208,14 +212,9 @@ const handleRexRespond = async (
   }
 };
 
-const handleRexInput = async (
-  c: Context<ApiEnv>,
-  rex: RexBridge,
-  target: { session: string; block: string },
-  data: string,
-) => {
+const handleRexInput = async (c: Context<ApiEnv>, typing: () => Promise<unknown>) => {
   try {
-    await rex.write(target.session, target.block, data);
+    await typing();
   } catch (error) {
     return rexFailed(c, error);
   }
@@ -266,12 +265,20 @@ const createBlockRoutes = (
       '/:session/:block/input',
       jsonBody(TerminalInputSchema, { message: 'Terminal input is text.' }),
       (c) =>
-        handleRexInput(
-          c,
-          rex,
-          { session: c.req.param('session'), block: c.req.param('block') },
-          c.req.valid('json').data,
+        handleRexInput(c, () =>
+          rex.write(c.req.param('session'), c.req.param('block'), c.req.valid('json').data),
         ),
+    )
+    .post(
+      '/:session/:block/keys',
+      jsonBody(TerminalChatKeyStepsSchema, { message: "Those aren't keys to type." }),
+      (c) => {
+        const { session, block } = c.req.param();
+
+        return handleRexInput(c, () =>
+          writeKeySteps((data) => rex.write(session, block, data), c.req.valid('json').steps),
+        );
+      },
     )
     .post(
       '/:session/:block/respond',

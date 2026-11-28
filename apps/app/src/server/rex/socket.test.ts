@@ -1,9 +1,11 @@
 import { expect, test } from 'bun:test';
-import { mkdtemp, readlink, rm } from 'node:fs/promises';
+import { mkdtemp, readlink, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { reachableSocket, rexSocket } from './socket';
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import { reachableSocket, rexSocket, watchSocket } from './socket';
 
 test('finds the socket REX_SERVER names, and none for a network server', () => {
   expect(rexSocket({ REX_SERVER: 'unix:///tmp/rex%20one/server.sock' }, '/home/owner')).toBe(
@@ -37,6 +39,23 @@ test('links a socket whose path has a space from one without', async () => {
       await rm(dirname(link), { recursive: true, force: true });
     }
   } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test('says when Rex opens its socket', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'visor-rex-watch-'));
+  const socket = join(folder, 'server.sock');
+  let appeared = 0;
+
+  const stop = watchSocket(socket, () => (appeared += 1));
+
+  try {
+    await writeFile(join(folder, 'other.log'), '');
+    await writeFile(socket, '');
+    await eventually(() => appeared > 0);
+  } finally {
+    stop();
     await rm(folder, { recursive: true, force: true });
   }
 });

@@ -155,21 +155,6 @@ private struct TerminalContent: View {
         showingChat = true
       }
     }
-    // Newly spawned agent panes start as a shell before exec'ing the CLI; re-check Rex briefly
-    // (and whenever the terminal title changes) so the harness icon and Chat View appear at once.
-    .task(id: "\(currentPaneKey):\(chatAvailable):\(session.title)") {
-      guard let workspace, !chatAvailable else { return }
-
-      for delay in [400, 800, 1_500, 2_500, 4_000] {
-        try? await Task.sleep(for: .milliseconds(delay))
-
-        guard !Task.isCancelled else { return }
-
-        await workspace.load()
-
-        if workspace.current?.pane.chatHarness != nil { return }
-      }
-    }
     .animation(.snappy, value: keyboard.panelOpen)
     .animation(.snappy, value: keyboard.composing)
     .animation(.snappy, value: footShown)
@@ -218,10 +203,9 @@ private struct TerminalContent: View {
     .onChange(of: app.wakes) {
       if session.status == .reconnecting { session.reconnect() }
     }
-    .task(id: currentPaneKey) {
-      guard let workspace, !currentPaneKey.isEmpty else { return }
+    .task(id: workspace?.current?.pane.paneKey) {
+      guard let key = workspace?.current?.pane.paneKey else { return }
 
-      let key = RexConnection.paneKey(session: workspace.session, block: workspace.block)
       var every: Duration = .seconds(20)
 
       while !Task.isCancelled {

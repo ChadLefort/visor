@@ -4852,6 +4852,7 @@
     "exit",
     "resize",
     "status",
+    "program",
     "chat_snapshot",
     "needs"
   ],
@@ -4949,30 +4950,35 @@
     ],
     "chatCommands": {
       "claude": {
+        "interrupt": "escape",
         "modelPicker": "/model",
         "directModelSwitch": true,
         "resumePicker": "/resume",
         "directResume": true
       },
       "pi": {
+        "interrupt": "escape",
         "modelPicker": "/model",
         "directModelSwitch": true,
         "resumePicker": "/resume",
         "directResume": false
       },
       "codex": {
+        "interrupt": "ctrl-c",
         "modelPicker": "/model",
         "directModelSwitch": true,
         "resumePicker": "/resume",
         "directResume": false
       },
       "antigravity": {
+        "interrupt": "escape",
         "modelPicker": "/model",
         "directModelSwitch": true,
         "resumePicker": "/resume",
         "directResume": false
       },
       "opencode": {
+        "interrupt": "escape",
         "modelPicker": "/models",
         "directModelSwitch": false,
         "resumePicker": "/resume",
@@ -4980,6 +4986,7 @@
       }
     },
     "chatDefaultCommands": {
+      "interrupt": "escape",
       "modelPicker": "/model",
       "directModelSwitch": true,
       "resumePicker": "/resume",

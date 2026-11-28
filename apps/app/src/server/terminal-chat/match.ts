@@ -106,6 +106,8 @@ export type MatchRequest = {
   pid?: number;
   requestedSessionId?: string;
   readScreen?: ScreenTextReader;
+  /** False for a one-off look, as a notification takes, which must not hold the session. */
+  claim?: boolean;
 };
 
 export type MatchResult = {
@@ -184,7 +186,11 @@ export const extractScreenSnippets = (text: string): string[] => {
   return snippets;
 };
 
-const candidateSnippets = async (
+type SnippetCache = Map<string, { updatedAt: number; snippets: string[] }>;
+
+const SNIPPET_CACHE_LIMIT = 256;
+
+const readCandidateSnippets = async (
   adapter: TranscriptAdapter,
   candidate: TranscriptCandidate,
   home: string,
@@ -222,7 +228,31 @@ const candidateSnippets = async (
   return snippets;
 };
 
+// A candidate's recent messages change only when its transcript does, and a waiting pane asks each second.
+const candidateSnippets = async (
+  cache: SnippetCache,
+  adapter: TranscriptAdapter,
+  candidate: TranscriptCandidate,
+  home: string,
+) => {
+  const cached = cache.get(candidate.filePath);
+
+  if (cached?.updatedAt === candidate.updatedAt) return cached.snippets;
+
+  const snippets = await readCandidateSnippets(adapter, candidate, home);
+
+  cache.delete(candidate.filePath);
+  cache.set(candidate.filePath, { updatedAt: candidate.updatedAt, snippets });
+
+  const [oldest] = cache.keys();
+
+  if (cache.size > SNIPPET_CACHE_LIMIT && oldest !== undefined) cache.delete(oldest);
+
+  return snippets;
+};
+
 const matchScreenContent = async (
+  cache: SnippetCache,
   adapter: TranscriptAdapter,
   candidates: readonly TranscriptCandidate[],
   claimed: ReadonlySet<string>,
@@ -246,7 +276,7 @@ const matchScreenContent = async (
   let best: { candidate: TranscriptCandidate; hits: number } | undefined;
 
   for (const candidate of pool) {
-    const snippets = await candidateSnippets(adapter, candidate, home);
+    const snippets = await candidateSnippets(cache, adapter, candidate, home);
     const hits = snippets.filter((snippet) => screen.includes(snippet)).length;
 
     if (hits > 0 && (!best || hits > best.hits)) best = { candidate, hits };
@@ -289,16 +319,11 @@ const matchResumedActivity = (
   return undefined;
 };
 
-/** Layered transcript matcher with sticky per-pane bindings and cross-pane collision avoidance. */
-export const createSessionMatcher = ({
-  openFiles = lsofOpenFiles,
-  processLaunch = psProcessLaunch,
-}: { openFiles?: OpenFilesReader; processLaunch?: ProcessLaunchReader } = {}) => {
-  const bindings = new Map<string, string>();
+// A process's launch never changes, so each pid's is read once.
+const launchReader = (processLaunch: ProcessLaunchReader) => {
   const launchCache = new Map<number, ProcessLaunchInfo | null>();
-  const waitingSeen = new Map<string, Map<string, number>>();
 
-  const readLaunch = async (pid: number | undefined): Promise<ProcessLaunchInfo | undefined> => {
+  return async (pid: number | undefined): Promise<ProcessLaunchInfo | undefined> => {
     if (!pid) return undefined;
 
     if (launchCache.has(pid)) return launchCache.get(pid) ?? undefined;
@@ -311,18 +336,65 @@ export const createSessionMatcher = ({
 
     return info;
   };
+};
 
-  const bind = (
-    paneKey: string,
-    selected: TranscriptCandidate,
-    candidates: TranscriptCandidate[],
-    state: 'ready' | 'ambiguous' = 'ready',
-  ): MatchResult => {
-    waitingSeen.delete(paneKey);
-    bindings.set(paneKey, selected.id);
+type MatcherState = {
+  bindings: ReadonlyMap<string, string>;
+  waitingSeen: Map<string, Map<string, number>>;
+  snippets: SnippetCache;
+  readLaunch: (pid: number | undefined) => Promise<ProcessLaunchInfo | undefined>;
+};
 
-    return { state, selected, candidates };
-  };
+// A pane with no binding of its own: the newest transcript nobody else holds that its CLI could
+// have written, or one it resumed inside the TUI.
+const pickUnbound = async (
+  { bindings, waitingSeen, snippets, readLaunch }: MatcherState,
+  {
+    paneKey,
+    adapter,
+    home,
+    pid,
+    readScreen,
+    claim,
+  }: Pick<MatchRequest, 'paneKey' | 'adapter' | 'home' | 'pid' | 'readScreen' | 'claim'>,
+  candidates: TranscriptCandidate[],
+): Promise<{ selected: TranscriptCandidate; state: 'ready' | 'ambiguous' } | undefined> => {
+  const claimed = claimedByOthers(bindings, paneKey);
+  const launch = await readLaunch(pid);
+
+  // A newly launched agent without a resume flag shouldn't hijack an older transcript from the
+  // same directory; wait until it writes a new file, updates an interactively resumed one, or
+  // displays a prior transcript on screen.
+  const eligible =
+    launch && !launch.resumed
+      ? candidates.filter((candidate) => createdAfterLaunch(candidate, launch.startedAtMs))
+      : candidates;
+
+  if (eligible.length === 0) {
+    const resumedInTui =
+      (claim ? matchResumedActivity(waitingSeen, paneKey, candidates, claimed) : undefined) ??
+      (await matchScreenContent(snippets, adapter, candidates, claimed, home, readScreen));
+
+    return resumedInTui && { selected: resumedInTui, state: 'ready' };
+  }
+
+  const unclaimed = eligible.filter((candidate) => !claimed.has(candidate.id));
+  const pool = unclaimed.length > 0 ? unclaimed : eligible;
+  const newest = pool[0]!;
+
+  return { selected: newest, state: unclaimed.length > 1 ? 'ambiguous' : 'ready' };
+};
+
+/** Layered transcript matcher with sticky per-pane bindings and cross-pane collision avoidance. */
+export const createSessionMatcher = ({
+  openFiles = lsofOpenFiles,
+  processLaunch = psProcessLaunch,
+}: { openFiles?: OpenFilesReader; processLaunch?: ProcessLaunchReader } = {}) => {
+  const bindings = new Map<string, string>();
+  const owners = new Map<string, number>();
+  const waitingSeen = new Map<string, Map<string, number>>();
+  const snippets: SnippetCache = new Map();
+  const readLaunch = launchReader(processLaunch);
 
   return {
     resolve: async ({
@@ -333,12 +405,28 @@ export const createSessionMatcher = ({
       pid,
       requestedSessionId,
       readScreen,
+      claim = true,
     }: MatchRequest): Promise<MatchResult> => {
+      const bind = (
+        selected: TranscriptCandidate,
+        candidates: TranscriptCandidate[],
+        state: 'ready' | 'ambiguous' = 'ready',
+      ): MatchResult => {
+        if (claim) {
+          waitingSeen.delete(paneKey);
+          bindings.set(paneKey, selected.id);
+        }
+
+        return { state, selected, candidates };
+      };
+
       const candidates = await adapter.discover(cwd, home);
 
       if (candidates.length === 0) {
-        bindings.delete(paneKey);
-        waitingSeen.delete(paneKey);
+        if (claim) {
+          bindings.delete(paneKey);
+          waitingSeen.delete(paneKey);
+        }
 
         return { state: 'waiting', candidates: [] };
       }
@@ -346,7 +434,7 @@ export const createSessionMatcher = ({
       if (requestedSessionId) {
         const requested = candidates.find((candidate) => candidate.id === requestedSessionId);
 
-        if (requested) return bind(paneKey, requested, candidates);
+        if (requested) return bind(requested, candidates);
       }
 
       // Harnesses backed by a single shared SQLite database cannot distinguish sessions by open FD.
@@ -354,7 +442,7 @@ export const createSessionMatcher = ({
         ? undefined
         : await matchOpenFile(openFiles, pid, adapter.rootDir(home), candidates);
 
-      if (byPid) return bind(paneKey, byPid, candidates);
+      if (byPid) return bind(byPid, candidates);
 
       const stickyId = bindings.get(paneKey);
 
@@ -362,36 +450,32 @@ export const createSessionMatcher = ({
         ? candidates.find((candidate) => candidate.id === stickyId)
         : undefined;
 
-      if (sticky) return bind(paneKey, sticky, candidates);
+      if (sticky) return bind(sticky, candidates);
 
-      const claimed = claimedByOthers(bindings, paneKey);
-      const launch = await readLaunch(pid);
+      const unbound = await pickUnbound(
+        { bindings, waitingSeen, snippets, readLaunch },
+        { paneKey, adapter, home, pid, readScreen, claim },
+        candidates,
+      );
 
-      // A newly launched agent without a resume flag shouldn't hijack an older transcript from the
-      // same directory; wait until it writes a new file, updates an interactively resumed one, or
-      // displays a prior transcript on screen.
-      const eligible =
-        launch && !launch.resumed
-          ? candidates.filter((candidate) => createdAfterLaunch(candidate, launch.startedAtMs))
-          : candidates;
-
-      if (eligible.length === 0) {
-        const resumedInTui =
-          matchResumedActivity(waitingSeen, paneKey, candidates, claimed) ??
-          (await matchScreenContent(adapter, candidates, claimed, home, readScreen));
-
-        if (resumedInTui) return bind(paneKey, resumedInTui, candidates);
-
-        return { state: 'waiting', candidates };
-      }
-
-      const unclaimed = eligible.filter((candidate) => !claimed.has(candidate.id));
-      const pool = unclaimed.length > 0 ? unclaimed : eligible;
-      const newest = pool[0]!;
-
-      return bind(paneKey, newest, candidates, unclaimed.length > 1 ? 'ambiguous' : 'ready');
+      return unbound
+        ? bind(unbound.selected, candidates, unbound.state)
+        : { state: 'waiting', candidates };
+    },
+    /** Holds a pane's binding for one viewer, until that viewer's `release`. */
+    retain: (paneKey: string) => {
+      owners.set(paneKey, (owners.get(paneKey) ?? 0) + 1);
     },
     release: (paneKey: string) => {
+      const left = (owners.get(paneKey) ?? 1) - 1;
+
+      if (left > 0) {
+        owners.set(paneKey, left);
+
+        return;
+      }
+
+      owners.delete(paneKey);
       bindings.delete(paneKey);
       waitingSeen.delete(paneKey);
     },

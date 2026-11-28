@@ -11,10 +11,11 @@ import { clip } from '@/server/chats/text';
 import type { TerminalChatPeek, TerminalChatService } from '@/server/terminal-chat/service';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
-import { singleChoiceQuestion } from './respond';
+import { readRexPrompt, singleChoiceQuestion } from './respond';
 
 const logger = getLogger(['visor', 'rex', 'notifications']);
 
+// Agents that approve on their own block for a moment, so a pane has to stay blocked this long.
 const DEFAULT_DEBOUNCE_MS = 250;
 const DEFAULT_RECONNECT_MS = 10_000;
 
@@ -100,11 +101,13 @@ export const buildRexBlockedNotice = ({
   block,
   info,
   peek,
+  promptId,
 }: {
   session: string;
   block: string;
   info: RexPaneInfo;
   peek?: TerminalChatPeek;
+  promptId?: string;
 }): PushNotice => {
   const folder = info.cwd ? basename(info.cwd) : undefined;
   const label = peek?.name || info.program || info.title || 'Terminal';
@@ -120,7 +123,7 @@ export const buildRexBlockedNotice = ({
       body: clip(questionBody(peek.question), 300),
       path,
       tag,
-      ...(category ? { category } : {}),
+      ...(category && promptId ? { category, promptId } : {}),
     };
   }
 
@@ -134,7 +137,7 @@ export const buildRexBlockedNotice = ({
       body: clip(toolPreview(openTool), 300),
       path,
       tag,
-      category: 'VISOR_REX_APPROVAL',
+      ...(promptId ? { category: 'VISOR_REX_APPROVAL', promptId } : {}),
     };
   }
 
@@ -143,17 +146,12 @@ export const buildRexBlockedNotice = ({
   const detail =
     info.title && info.title !== label ? info.title : 'Waiting for approval or input in Rex';
 
-  return {
-    title: clip(title, 120),
-    body: clip(detail, 300),
-    path,
-    tag,
-    category: 'VISOR_REX_APPROVAL',
-  };
+  // Visor can't say what this pane asks, so the notice only opens it.
+  return { title: clip(title, 120), body: clip(detail, 300), path, tag };
 };
 
 type RexNotifierOptions = {
-  rex: Pick<RexBridge, 'hasSocket' | 'sessions' | 'watch' | 'paneInfo'>;
+  rex: Pick<RexBridge, 'hasSocket' | 'watchSocket' | 'sessions' | 'watch' | 'paneInfo' | 'screen'>;
   terminalChat: Pick<TerminalChatService, 'peekPane'>;
   announce: (notice: PushNotice) => void;
   isViewing?: (target: string) => boolean;
@@ -194,18 +192,25 @@ const inspectAndAnnounce = async (
 
     if (isClosed() || info.status !== 'blocked' || knownStatus.get(block) !== 'blocked') return;
 
-    const peek = await options.terminalChat
-      .peekPane({
-        paneKey,
-        program: info.program,
-        cwd: info.cwd,
-        pid: info.pid,
-      })
-      .catch(() => undefined);
+    const { peek, promptId, parsed } = await readRexPrompt(
+      options.rex,
+      options.terminalChat,
+      session,
+      block,
+      info,
+    );
 
     if (isClosed() || knownStatus.get(block) !== 'blocked') return;
 
-    options.announce(buildRexBlockedNotice({ session, block, info, peek }));
+    options.announce(
+      buildRexBlockedNotice({
+        session,
+        block,
+        info,
+        peek,
+        promptId: parsed ? promptId : undefined,
+      }),
+    );
   } catch (error) {
     logger.debug('Could not inspect blocked Rex pane {block}: {error}', { block, error });
   }
@@ -213,7 +218,8 @@ const inspectAndAnnounce = async (
 
 /**
  * Follows Rex's pane status stream and pushes a notification whenever a pane transitions into the
- * `blocked` state, enriched with the active agent's pending question or approval details.
+ * `blocked` state, enriched with the active agent's pending question or approval details. It
+ * connects when Rex's socket is there or appears, and retries only while the socket stays.
  */
 export const createRexBlockedNotifier = (options: RexNotifierOptions) => {
   const { rex, debounceMs = DEFAULT_DEBOUNCE_MS, reconnectMs = DEFAULT_RECONNECT_MS } = options;
@@ -222,6 +228,7 @@ export const createRexBlockedNotifier = (options: RexNotifierOptions) => {
 
   let closed = false;
   let stopWatch: (() => void) | undefined;
+  let stopSocketWatch: (() => void) | undefined;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   const clearPending = (block: string) => {
@@ -251,8 +258,8 @@ export const createRexBlockedNotifier = (options: RexNotifierOptions) => {
     pending.set(block, timer);
   };
 
-  const scheduleConnect = () => {
-    if (closed || retryTimer) return;
+  const retry = () => {
+    if (closed || retryTimer || !rex.hasSocket()) return;
 
     retryTimer = setTimeout(() => {
       retryTimer = undefined;
@@ -262,9 +269,7 @@ export const createRexBlockedNotifier = (options: RexNotifierOptions) => {
   };
 
   const connect = async () => {
-    if (closed || stopWatch) return;
-
-    if (!rex.hasSocket()) return scheduleConnect();
+    if (closed || stopWatch || !rex.hasSocket()) return;
 
     await seedPaneStatuses(rex, knownStatus);
 
@@ -274,17 +279,19 @@ export const createRexBlockedNotifier = (options: RexNotifierOptions) => {
       status: handleStatus,
       ended: () => {
         stopWatch = undefined;
-        scheduleConnect();
+        retry();
       },
     });
   };
 
   return {
     start: () => {
+      stopSocketWatch ??= rex.watchSocket(() => void connect());
       void connect();
     },
     close: () => {
       closed = true;
+      stopSocketWatch?.();
 
       if (retryTimer) {
         clearTimeout(retryTimer);

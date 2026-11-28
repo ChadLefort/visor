@@ -190,6 +190,13 @@ final class RexList {
       // Changes made while the stream was down only show in a fresh read.
       onOpen: { [weak self] in await self?.load(client) },
       handle: { [weak self] event in
+        // A pane that starts or leaves an agent CLI gains or loses its chat view, which a read shows.
+        if event.kind == .program {
+          await self?.load(client)
+
+          return
+        }
+
         guard let change = RexConnection.status(from: event) else { return }
 
         await MainActor.run { self?.streamed(change.block, change.status) }

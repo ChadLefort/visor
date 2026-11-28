@@ -252,8 +252,14 @@ enum Notifications {
     do {
       guard let target = try await rexTarget(from: push, app: app) else { return }
 
+      guard let promptId = push.promptId else {
+        app.failure = "That alert can't answer the terminal. Open it to answer there."
+
+        return
+      }
+
       let result = try await RexConnection.respond(
-        target.client, session: target.session, block: target.block, action: action, promptId: push.promptId)
+        target.client, session: target.session, block: target.block, promptId: promptId, action: action)
 
       if result.stale == true {
         app.failure = "The terminal has moved on from that prompt. Open it to answer what it asks now."

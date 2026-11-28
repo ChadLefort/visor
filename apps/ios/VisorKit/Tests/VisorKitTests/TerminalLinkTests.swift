@@ -38,6 +38,8 @@ private final class ScriptedTransport: TerminalTransport {
 
   func input(_ text: String) async throws {}
 
+  func keys(_ steps: [TerminalChatKeyStep]) async throws {}
+
   func resize(_ size: TerminalSize) async throws {}
 }
 

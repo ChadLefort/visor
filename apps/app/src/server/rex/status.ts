@@ -1,6 +1,7 @@
 import { REX_STATUSES, type RexStatus } from '@visor/shared/rex';
 import * as z from 'zod/mini';
 
+import type { RexStatusListener } from './bridge';
 import { callTerminal, type RexControl } from './control';
 import { TERMINAL } from './protocol';
 
@@ -38,16 +39,15 @@ const BlockEventSchema = z.object({
 
 const STATUS_EVENTS = new Set(['program_status_changed', 'program_status_removed']);
 
-/** Tells `report` each pane's status as it changes, once `control` is attached to every session. */
-export const followStatuses = async (
-  control: RexControl,
-  report: (block: string, status: RexStatus, session: string) => void,
-  ended: () => void,
+// Reads one pane's value again for each event, one read at a time, and says when it changed.
+const changes = <T>(
+  read: (session: string, block: string) => Promise<T>,
+  changed: (block: string, value: T, session: string) => void,
 ) => {
-  const sent = new Map<string, RexStatus>();
+  const sent = new Map<string, T>();
   const reading = new Map<string, { again: boolean }>();
 
-  const read = async (session: string, block: string) => {
+  return async (session: string, block: string) => {
     const running = reading.get(block);
 
     if (running) {
@@ -63,25 +63,47 @@ export const followStatuses = async (
     while (turn.again) {
       turn.again = false;
 
-      // Rex's event holds one record of several, so the pane is read again, one read at a time.
-      const status = await statusOf(control, session, block);
+      const value = await read(session, block);
 
-      if (sent.get(block) !== status) {
-        sent.set(block, status);
-        report(block, status, session);
+      if (sent.get(block) !== value) {
+        sent.set(block, value);
+        changed(block, value, session);
       }
     }
 
     reading.delete(block);
   };
+};
+
+/**
+ * Tells `listener` each pane's status as it changes, and that its program changed, once `control`
+ * is attached to every session. Any event of a pane's may mean a new program, so each is checked.
+ */
+export const followStatuses = async (
+  control: RexControl,
+  listener: Pick<RexStatusListener, 'status' | 'program'>,
+  ended: () => void,
+  programOf: (session: string, block: string) => Promise<string>,
+) => {
+  // Rex's event holds one record of several, so the pane is read again.
+  const status = changes((session, block) => statusOf(control, session, block), listener.status);
+  const { program } = listener;
+
+  const programs =
+    program && changes(programOf, (block, _value, session) => program(block, session));
 
   control.listen({
     event: (message) => {
       const event = BlockEventSchema.safeParse(message);
 
-      if (!event.success || !STATUS_EVENTS.has(event.data.payload.event.payload.name)) return;
+      if (!event.success) return;
 
-      void read(event.data.payload.session_id, event.data.payload.event.payload.block_id);
+      const { session_id: session } = event.data.payload;
+      const { block_id: block, name } = event.data.payload.event.payload;
+
+      if (STATUS_EVENTS.has(name)) void status(session, block);
+
+      void programs?.(session, block);
     },
     closed: ended,
   });

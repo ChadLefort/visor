@@ -317,6 +317,31 @@ const data = (socket: Socket, raw: Uint8Array) => {
   );
 };
 
+const blockEvent = (watchers: Set<Socket>, block: string, name: string) => {
+  for (const watcher of watchers)
+    watcher.send(
+      JSON.stringify({
+        type: 'event',
+        seq: 1,
+        payload: {
+          type: 'session_event',
+          payload: {
+            session_id: SESSION,
+            event: {
+              type: 'block_event',
+              payload: {
+                block_id: block,
+                creator_name: TERMINAL.creator,
+                name,
+                payload: { reason: 'report' },
+              },
+            },
+          },
+        },
+      }),
+    );
+};
+
 export const rexFixture = async ({
   sparse = false,
   failing,
@@ -392,29 +417,12 @@ export const rexFixture = async ({
     },
     report: (block: string, records: StatusRecords) => {
       statuses.records.set(block, records);
-
-      for (const watcher of watchers)
-        watcher.send(
-          JSON.stringify({
-            type: 'event',
-            seq: 1,
-            payload: {
-              type: 'session_event',
-              payload: {
-                session_id: SESSION,
-                event: {
-                  type: 'block_event',
-                  payload: {
-                    block_id: block,
-                    creator_name: TERMINAL.creator,
-                    name: 'program_status_changed',
-                    payload: { reason: 'report' },
-                  },
-                },
-              },
-            },
-          }),
-        );
+      blockEvent(watchers, block, 'program_status_changed');
+    },
+    /** The pane now runs `foreground`, and Rex says something about the pane, as a new title. */
+    runs: (block: string, foreground: ForegroundOverride) => {
+      processes[block] = foreground;
+      blockEvent(watchers, block, 'title_changed');
     },
     /** The calls to one method, in order. */
     called: (method: string) =>

@@ -257,14 +257,43 @@ type CandidateMeta = {
   title?: string;
 };
 
+type CandidateMetaReader = (filePath: string, mtimeMs: number) => Promise<CandidateMeta>;
+
 const readDirSafe = (dir: string) => readdir(dir, { withFileTypes: true }).catch(() => []);
+
+const META_CACHE_LIMIT = 2_048;
+
+/**
+ * Reads a transcript's metadata again only once the file has changed, since discovery runs on
+ * every refresh and a waiting pane refreshes each second.
+ */
+export const metaByModification = <T>(read: (filePath: string) => Promise<T>) => {
+  const cache = new Map<string, { mtimeMs: number; meta: T }>();
+
+  return async (filePath: string, mtimeMs: number) => {
+    const cached = cache.get(filePath);
+
+    if (cached?.mtimeMs === mtimeMs) return cached.meta;
+
+    const meta = await read(filePath);
+
+    cache.delete(filePath);
+    cache.set(filePath, { mtimeMs, meta });
+
+    const [oldest] = cache.keys();
+
+    if (cache.size > META_CACHE_LIMIT && oldest !== undefined) cache.delete(oldest);
+
+    return meta;
+  };
+};
 
 const scanProjectFolder = async (
   root: string,
   folder: string,
   expectedCwd: string | undefined,
   trustFolderMatch: boolean,
-  readMeta: (filePath: string) => Promise<CandidateMeta>,
+  readMeta: CandidateMetaReader,
 ): Promise<TranscriptCandidate[]> => {
   const entries = await readDirSafe(folder);
   const found: TranscriptCandidate[] = [];
@@ -278,7 +307,7 @@ const scanProjectFolder = async (
 
     if (!safe) continue;
 
-    const meta = await readMeta(safe.path).catch((): CandidateMeta => ({}));
+    const meta = await readMeta(safe.path, safe.mtimeMs).catch((): CandidateMeta => ({}));
     const id = meta.id ?? sanitizeSessionId(basename(entry.name, '.jsonl'));
 
     if (!id) continue;
@@ -304,7 +333,8 @@ type ProjectDiscoveryOptions = {
   root: string;
   cwd: string | undefined;
   encodeFolder: (normalizedCwd: string) => string;
-  readMeta: (filePath: string) => Promise<CandidateMeta>;
+  /** From `metaByModification`, so unchanged transcripts aren't read again. */
+  readMeta: CandidateMetaReader;
 };
 
 export const selectCandidatesForCwd = (

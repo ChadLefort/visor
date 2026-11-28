@@ -1,10 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
+import { skipToken, useQuery } from '@tanstack/react-query';
 import {
   TERMINAL_CHAT_EVENTS,
   type TerminalChatSnapshot,
   TerminalChatSnapshotSchema,
 } from '@visor/shared/terminal-chat';
-import { useEffect, useState } from 'react';
+
+import { useEventStream } from '@/web/data/event-stream';
 
 import { type ActiveTerminalChatHarness, terminalChatEventsUrl, terminalChatStatus } from './api';
 
@@ -29,97 +30,29 @@ export const useTerminalChatHarness = (
   return data && data.harness !== null ? data : null;
 };
 
-type StreamState = {
-  terminalId: string | null;
-  url: string | null;
-  snapshot?: TerminalChatSnapshot;
-  error?: string;
-};
-
-const parseSnapshotEvent = (event: Event) => {
-  if (!(event instanceof MessageEvent) || typeof event.data !== 'string') return undefined;
-
-  let value: unknown;
-
-  try {
-    value = JSON.parse(event.data);
-  } catch {
-    return { error: 'Received malformed chat update from server.' } as const;
-  }
-
-  const parsed = TerminalChatSnapshotSchema.safeParse(value);
-
-  return parsed.success
-    ? ({ snapshot: parsed.data } as const)
-    : ({ error: 'Received unexpected chat update from server.' } as const);
-};
-
-const connectChatStream = (
-  terminalId: string,
-  url: string,
-  update: (updater: (previous: StreamState) => StreamState) => void,
-) => {
-  const source = new EventSource(url, { withCredentials: true });
-
-  const onOpen = () => {
-    update((previous) => ({
-      terminalId,
-      url,
-      snapshot: previous.terminalId === terminalId ? previous.snapshot : undefined,
-    }));
-  };
-
-  const onSnapshot = (event: Event) => {
-    const result = parseSnapshotEvent(event);
-
-    if (!result) return;
-
-    if ('error' in result) {
-      update((previous) => ({ ...previous, terminalId, url, error: result.error }));
-
-      return;
-    }
-
-    update(() => ({ terminalId, url, snapshot: result.snapshot }));
-  };
-
-  const onError = () => {
-    update((previous) => ({
-      ...previous,
-      terminalId,
-      url,
-      error:
-        source.readyState === EventSource.CLOSED
-          ? 'Disconnected from terminal chat stream.'
-          : previous.error,
-    }));
-  };
-
-  source.addEventListener('open', onOpen);
-  source.addEventListener(TERMINAL_CHAT_EVENTS.snapshot, onSnapshot);
-  source.addEventListener('error', onError);
-
-  return () => {
-    source.removeEventListener('open', onOpen);
-    source.removeEventListener(TERMINAL_CHAT_EVENTS.snapshot, onSnapshot);
-    source.removeEventListener('error', onError);
-    source.close();
-  };
-};
+/** Each stream's snapshots, which only its events write. */
+const chatSnapshotKey = (terminalId: string, url: string) => [
+  'terminal-chat',
+  'snapshot',
+  terminalId,
+  url,
+];
 
 export const useTerminalChatStream = (terminalId: string, sessionId?: string, limit?: number) => {
   const url = terminalChatEventsUrl(terminalId, { sessionId, limit });
 
-  const [state, setState] = useState<StreamState>({
-    terminalId: null,
-    url: null,
+  const key = chatSnapshotKey(terminalId, url);
+
+  useEventStream(url, TERMINAL_CHAT_EVENTS.snapshot, key, TerminalChatSnapshotSchema);
+
+  // Another session or a longer page of the same terminal stays shown until its own stream answers.
+  const { data, isPlaceholderData } = useQuery<TerminalChatSnapshot>({
+    queryKey: key,
+    queryFn: skipToken,
+    staleTime: Infinity,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === terminalId ? previous : undefined,
   });
 
-  useEffect(() => connectChatStream(terminalId, url, setState), [terminalId, url]);
-
-  return {
-    snapshot: state.terminalId === terminalId ? state.snapshot : undefined,
-    error: state.url === url ? state.error : undefined,
-    syncing: state.url !== url,
-  };
+  return { snapshot: data, syncing: isPlaceholderData };
 };

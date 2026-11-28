@@ -4,14 +4,11 @@ import {
   resumePickerCommand,
   resumeSessionCommand,
   type TerminalChatHarness,
-  type TerminalChatInterrupt,
-  TerminalChatInterruptSchema,
   type TerminalChatKeyStep,
+  type TerminalChatStatus,
 } from '@visor/shared/terminal-chat';
-import { ChatHarnessSchema } from '@visor/shared/terminals';
-import { call, request } from '@visor/ui/api';
+import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
-import * as z from 'zod/mini';
 
 import type { TerminalsApp } from '@/server/terminals/route';
 
@@ -23,29 +20,18 @@ export const shellRoutes = (id: string) => {
   return {
     open: (size: { cols: number; rows: number }) => routes.open.$post({ param, json: size }),
     input: (data: string) => routes.input.$post({ param, json: { data } }),
+    keys: (steps: TerminalChatKeyStep[]) => routes.keys.$post({ param, json: { steps } }),
     resize: (size: { cols: number; rows: number }) => routes.resize.$post({ param, json: size }),
     close: () => routes.close.$post({ param }),
+    chatStatus: () => routes.chat.status.$get({ param }),
   };
 };
 
 export type ShellRoutes = ReturnType<typeof shellRoutes>;
 
-const TerminalChatStatusSchema = z.union([
-  z.object({ harness: z.null() }),
-  z.object({
-    harness: ChatHarnessSchema,
-    mark: z.string(),
-    name: z.string(),
-    interrupt: TerminalChatInterruptSchema,
-  }),
-]);
-
-type TerminalChatStatus = z.infer<typeof TerminalChatStatusSchema>;
-
 export type ActiveTerminalChatHarness = Exclude<TerminalChatStatus, { harness: null }>;
 
-export const terminalChatStatus = (id: string) =>
-  request(`/api/terminals/${encodeURIComponent(id)}/chat/status`, TerminalChatStatusSchema);
+export const terminalChatStatus = (id: string) => call(shellRoutes(id).chatStatus());
 
 export const terminalChatEventsUrl = (
   id: string,
@@ -63,30 +49,14 @@ export const terminalChatEventsUrl = (
   return query ? `${base}?${query}` : base;
 };
 
-export const sendTerminalRawInput = (id: string, data: string) => call(shellRoutes(id).input(data));
-
-const PASTE_START = '\x1b[200~';
-const PASTE_END = '\x1b[201~';
-// Ink/Claude TUIs drop a trailing Return sent in the same paste chunk, so submit arrives after.
-const STEP_DELAY_MS = 50;
-
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-export const sendTerminalKeySteps = async (id: string, steps: readonly TerminalChatKeyStep[]) => {
-  for (let index = 0; index < steps.length; index += 1) {
-    if (index > 0) await wait(STEP_DELAY_MS);
-
-    const step = steps[index]!;
-    const data = step.kind === 'paste' ? `${PASTE_START}${step.text}${PASTE_END}` : step.data;
-
-    await sendTerminalRawInput(id, data);
-  }
+export const sendTerminalKeySteps = async (id: string, steps: TerminalChatKeyStep[]) => {
+  await call(shellRoutes(id).keys(steps));
 };
 
 export const sendTerminalPrompt = (id: string, text: string) =>
   sendTerminalKeySteps(id, [
     { kind: 'paste', text },
-    { kind: 'raw', data: '\r' },
+    { kind: 'key', key: 'enter' },
   ]);
 
 export const sendTerminalModelSwitch = (
@@ -100,7 +70,7 @@ export const sendTerminalModelSwitch = (
 };
 
 export const sendTerminalOpenModelPicker = (id: string, harness: TerminalChatHarness | null) =>
-  sendTerminalRawInput(id, `${modelPickerCommand(harness)}\r`);
+  sendTerminalPrompt(id, modelPickerCommand(harness));
 
 export const sendTerminalResumeSession = (
   id: string,
@@ -113,7 +83,4 @@ export const sendTerminalResumeSession = (
 };
 
 export const sendTerminalOpenResume = (id: string, harness: TerminalChatHarness | null = null) =>
-  sendTerminalRawInput(id, `${resumePickerCommand(harness)}\r`);
-
-export const sendTerminalInterrupt = (id: string, interrupt: TerminalChatInterrupt) =>
-  sendTerminalRawInput(id, interrupt === 'escape' ? '\x1b' : '\x03');
+  sendTerminalPrompt(id, resumePickerCommand(harness));

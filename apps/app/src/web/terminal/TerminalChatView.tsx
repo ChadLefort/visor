@@ -1,11 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { ContextSnapshot } from '@visor/shared/conversation';
+import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import {
   modelPickerCommand,
   modelSwitchCommand,
+  resumeSessionCommand,
   TERMINAL_CHAT_LIMITS,
-  type TerminalChatContext,
   type TerminalChatHarness,
-  type TerminalChatInterrupt,
   type TerminalChatModel,
   type TerminalChatSnapshot,
 } from '@visor/shared/terminal-chat';
@@ -14,7 +15,7 @@ import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
-import { AlertTriangle, ArrowDown, Gauge } from 'lucide-react';
+import { ArrowDown, Gauge } from 'lucide-react';
 import {
   type FC,
   type FormEvent,
@@ -28,7 +29,6 @@ import {
 import { ComposerForm } from '@/web/conversation/composer/ComposerForm';
 import { MessageItem } from '@/web/conversation/messages/MessageItem';
 import { TimelineItems } from '@/web/conversation/TimelineItems';
-import { WorkingMessage } from '@/web/conversation/WorkingMessage';
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
 import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
 import { contextColor, contextPercent } from '@/web/runs/statusline/color';
@@ -39,12 +39,10 @@ import '@/web/runs/assets/statusline.css';
 
 import {
   type ActiveTerminalChatHarness,
-  sendTerminalInterrupt,
   sendTerminalModelSwitch,
   sendTerminalOpenModelPicker,
   sendTerminalOpenResume,
   sendTerminalPrompt,
-  sendTerminalRawInput,
   sendTerminalResumeSession,
 } from './api';
 import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
@@ -55,12 +53,11 @@ const BOTTOM_SLACK_PX = 24;
 const TOP_LOAD_THRESHOLD_PX = 160;
 
 const toModelOption = (mark: string, entry: TerminalChatModel): ModelOption => {
-  const slash = entry.id.indexOf('/');
-  const provider = slash > 0 ? entry.id.slice(0, slash) : mark;
-  const id = slash > 0 ? entry.id.slice(slash + 1) : entry.id;
+  const reference = parseModelReferenceParts(entry.id);
+  const id = reference?.modelId ?? entry.id;
 
   return {
-    provider,
+    provider: reference?.provider ?? mark,
     id,
     name: entry.label || id,
     contextWindow: null,
@@ -183,7 +180,7 @@ const useChatScroll = ({
   return { viewport, atBottom, onScroll, jumpToBottom };
 };
 
-type ContextMeterProps = { context: TerminalChatContext };
+type ContextMeterProps = { context: ContextSnapshot };
 
 const ContextMeter: FC<ContextMeterProps> = ({ context }) => {
   const label = contextText(context);
@@ -266,35 +263,6 @@ const ChatStatusline: FC<ChatStatuslineProps> = ({
   );
 };
 
-type BlockedBannerProps = {
-  toolName?: string;
-  cancelling: boolean;
-  onCancel: () => void;
-  onSwitchToTerminal: () => void;
-};
-
-const BlockedBanner: FC<BlockedBannerProps> = ({
-  toolName,
-  cancelling,
-  onCancel,
-  onSwitchToTerminal,
-}) => (
-  <div className="terminal-chat-blocked" role="status">
-    <AlertTriangle size={15} aria-hidden="true" />
-    <span>
-      {toolName ? `${toolName} needs input in terminal` : 'Waiting for input in terminal'}
-    </span>
-    <div className="terminal-chat-actions">
-      <Button className="button button-quiet" isDisabled={cancelling} onPress={onCancel}>
-        Cancel
-      </Button>
-      <Button className="button button-quiet" onPress={onSwitchToTerminal}>
-        Switch to terminal
-      </Button>
-    </div>
-  </div>
-);
-
 type ChatEmptyStateProps = {
   mark: string;
   name: string;
@@ -349,37 +317,33 @@ const ChatEmptyState: FC<ChatEmptyStateProps> = ({
 };
 
 type ChatTranscriptProps = {
-  terminalId: string;
   mark: string;
   name: string;
   snapshot?: TerminalChatSnapshot;
   error?: string;
-  working: boolean;
   loadingEarlier: boolean;
   viewport: RefObject<HTMLDivElement | null>;
   onScroll: () => void;
   onSwitchToTerminal: () => void;
 };
 
-const hasTranscriptContent = (snapshot: TerminalChatSnapshot | undefined, working: boolean) => {
+const hasTranscriptContent = (snapshot: TerminalChatSnapshot | undefined) => {
   if (!snapshot || snapshot.state === 'waiting' || snapshot.state === 'unsupported') return false;
 
-  return snapshot.messages.length > 0 || snapshot.tools.length > 0 || working;
+  return snapshot.messages.length > 0 || snapshot.tools.length > 0;
 };
 
 const ChatTranscript: FC<ChatTranscriptProps> = ({
-  terminalId,
   mark,
   name,
   snapshot,
   error,
-  working,
   loadingEarlier,
   viewport,
   onScroll,
   onSwitchToTerminal,
 }) => {
-  const showTranscript = hasTranscriptContent(snapshot, working);
+  const showTranscript = hasTranscriptContent(snapshot);
 
   return (
     <div className="terminal-chat-scroll-wrap">
@@ -400,7 +364,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
             <TimelineItems
               messages={snapshot.messages}
               tools={snapshot.tools}
-              running={working}
+              running={false}
               streaming={false}
               renderMessage={(item) => (
                 <MessageItem
@@ -410,12 +374,6 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
                 />
               )}
             />
-            {working && (
-              <WorkingMessage
-                activity={{ id: `terminal-chat-${snapshot.sessionId ?? terminalId}` }}
-                assistant={{ name, avatar: <ProviderIcon provider={mark} size={18} /> }}
-              />
-            )}
           </div>
         ) : (
           <ChatEmptyState
@@ -432,16 +390,9 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
   );
 };
 
-const useChatComposer = (
-  terminalId: string,
-  interrupt: TerminalChatInterrupt,
-  onSent: () => void,
-) => {
+const useChatComposer = (terminalId: string, onSent: () => void) => {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState('');
-
-  const refreshStatus = () =>
-    void queryClient.invalidateQueries({ queryKey: terminalChatStatusKey(terminalId) });
 
   const send = useMutation({
     retry: false,
@@ -450,13 +401,8 @@ const useChatComposer = (
     onError: (_error, sent) => {
       setDraft((current) => (current ? current : sent));
     },
-    onSettled: refreshStatus,
-  });
-
-  const stop = useMutation({
-    retry: false,
-    mutationFn: () => sendTerminalInterrupt(terminalId, interrupt),
-    onSettled: refreshStatus,
+    onSettled: () =>
+      void queryClient.invalidateQueries({ queryKey: terminalChatStatusKey(terminalId) }),
   });
 
   const submitPrompt = () => {
@@ -476,14 +422,12 @@ const useChatComposer = (
     send.mutate(text);
   };
 
-  return { draft, setDraft, send, stop, submitPrompt, sendVoice };
+  return { draft, setDraft, send, submitPrompt, sendVoice };
 };
 
 type ChatFooterProps = {
   terminalId: string;
   name: string;
-  interrupt: TerminalChatInterrupt;
-  working: boolean;
   question?: TerminalChatSnapshot['question'];
   showJumpToLatest: boolean;
   onJumpToLatest: () => void;
@@ -494,19 +438,13 @@ type ChatFooterProps = {
 const ChatFooter: FC<ChatFooterProps> = ({
   terminalId,
   name,
-  interrupt,
-  working,
   question,
   showJumpToLatest,
   onJumpToLatest,
   statusline,
   onSent,
 }) => {
-  const { draft, setDraft, send, stop, submitPrompt, sendVoice } = useChatComposer(
-    terminalId,
-    interrupt,
-    onSent,
-  );
+  const { draft, setDraft, send, submitPrompt, sendVoice } = useChatComposer(terminalId, onSent);
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -539,15 +477,10 @@ const ChatFooter: FC<ChatFooterProps> = ({
           authenticated
           pending={send.isPending}
           sendDisabled={!draft.trim() || send.isPending}
-          error={send.error ?? stop.error}
+          error={send.error}
           label={`Message ${name}`}
           placeholder={`Message ${name}...`}
           onVoice={sendVoice}
-          working={
-            working
-              ? { onStop: () => stop.mutate(), stopLabel: 'Stop', isStopping: stop.isPending }
-              : undefined
-          }
         >
           {statusline}
         </ComposerForm>
@@ -571,9 +504,6 @@ const useTerminalChatActions = (
   const queryClient = useQueryClient();
   const [pendingModel, setPendingModel] = useState<PendingModel>();
 
-  const refreshStatus = () =>
-    void queryClient.invalidateQueries({ queryKey: terminalChatStatusKey(terminalId) });
-
   const switchModel = useMutation({
     retry: false,
     mutationFn: (modelId: string) => sendTerminalModelSwitch(terminalId, activeHarness, modelId),
@@ -581,13 +511,8 @@ const useTerminalChatActions = (
       setPendingModel(undefined);
       toast.error("Couldn't switch model", { error });
     },
-    onSettled: refreshStatus,
-  });
-
-  const cancelBlocked = useMutation({
-    retry: false,
-    mutationFn: () => sendTerminalRawInput(terminalId, '\x1b'),
-    onSettled: refreshStatus,
+    onSettled: () =>
+      void queryClient.invalidateQueries({ queryKey: terminalChatStatusKey(terminalId) }),
   });
 
   const activeSessionId = snapshot?.sessionId ?? null;
@@ -621,30 +546,20 @@ const useTerminalChatActions = (
     switchModel.mutate(modelId);
   };
 
-  const openTerminalResume = () => {
-    void sendTerminalOpenResume(terminalId, activeHarness).catch((error) =>
-      toast.error("Couldn't open session picker in terminal", { error }),
-    );
-    onSwitchToTerminal();
-  };
-
-  return {
-    activeModel,
-    selectModel,
-    modelSwitching: switchModel.isPending,
-    cancelBlocked,
-    openTerminalModel,
-    openTerminalResume,
-  };
+  return { activeModel, selectModel, modelSwitching: switchModel.isPending, openTerminalModel };
 };
 
-const useTerminalChatSession = (terminalId: string, harness: ActiveTerminalChatHarness) => {
+const useTerminalChatSession = (
+  terminalId: string,
+  status: ActiveTerminalChatHarness,
+  onSwitchToTerminal: () => void,
+) => {
   const [selectedSession, setSelectedSession] = useState<string>();
   const [limit, setLimit] = useState<number>();
 
-  const { snapshot, error, syncing } = useTerminalChatStream(terminalId, selectedSession, limit);
+  const { snapshot, syncing } = useTerminalChatStream(terminalId, selectedSession, limit);
+  const harness = snapshot?.harness ?? status.harness;
 
-  const working = snapshot?.status === 'working';
   const currentLimit = limit ?? TERMINAL_CHAT_LIMITS.default;
   const canLoadEarlier = Boolean(snapshot?.hasEarlier) && currentLimit < TERMINAL_CHAT_LIMITS.max;
   const loadingEarlier = Boolean(limit) && syncing;
@@ -652,27 +567,40 @@ const useTerminalChatSession = (terminalId: string, harness: ActiveTerminalChatH
   const loadEarlier = () =>
     setLimit(Math.min(currentLimit + TERMINAL_CHAT_LIMITS.step, TERMINAL_CHAT_LIMITS.max));
 
+  const openTerminalResume = () => {
+    void sendTerminalOpenResume(terminalId, harness).catch((error) =>
+      toast.error("Couldn't open session picker in terminal", { error }),
+    );
+    onSwitchToTerminal();
+  };
+
+  // The chat follows the session the terminal runs, so it switches only when the terminal can.
   const selectSession = (nextId: string) => {
+    if (nextId === snapshot?.sessionId) return;
+
+    if (!resumeSessionCommand(harness, nextId)) {
+      openTerminalResume();
+
+      return;
+    }
+
     setSelectedSession(nextId);
     setLimit(undefined);
-
-    if (!working && nextId !== snapshot?.sessionId)
-      void sendTerminalResumeSession(
-        terminalId,
-        snapshot?.harness ?? harness.harness,
-        nextId,
-      ).catch((err) => toast.error("Couldn't resume session in terminal", { error: err }));
+    void sendTerminalResumeSession(terminalId, harness, nextId).catch((err) =>
+      toast.error("Couldn't resume session in terminal", { error: err }),
+    );
   };
 
   return {
     snapshot,
-    error,
-    working,
+    harness,
+    error: snapshot?.error,
     sessionId: selectedSession ?? snapshot?.sessionId ?? null,
     canLoadEarlier,
     loadingEarlier,
     loadEarlier,
     selectSession,
+    openTerminalResume,
   };
 };
 
@@ -687,49 +615,28 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
   harness,
   onSwitchToTerminal,
 }) => {
-  const {
-    snapshot,
-    error,
-    working,
-    sessionId,
-    canLoadEarlier,
-    loadingEarlier,
-    loadEarlier,
-    selectSession,
-  } = useTerminalChatSession(terminalId, harness);
-
-  const activeHarness = snapshot?.harness ?? harness.harness;
+  const session = useTerminalChatSession(terminalId, harness, onSwitchToTerminal);
+  const { snapshot, harness: activeHarness } = session;
   const actions = useTerminalChatActions(terminalId, activeHarness, snapshot, onSwitchToTerminal);
 
   const mark = snapshot?.mark || harness.mark;
   const name = snapshot?.name || harness.name;
-  const interrupt = snapshot?.interrupt ?? harness.interrupt;
 
   const { viewport, atBottom, onScroll, jumpToBottom } = useChatScroll({
     revision: snapshot?.revision ?? 0,
-    canLoadEarlier,
-    loadingEarlier,
-    onLoadEarlier: loadEarlier,
+    canLoadEarlier: session.canLoadEarlier,
+    loadingEarlier: session.loadingEarlier,
+    onLoadEarlier: session.loadEarlier,
   });
 
   return (
     <div className="terminal-chat" data-terminal-chat>
-      {snapshot?.status === 'blocked' && !snapshot.question && (
-        <BlockedBanner
-          toolName={snapshot.tools.at(-1)?.name}
-          cancelling={actions.cancelBlocked.isPending}
-          onCancel={() => actions.cancelBlocked.mutate()}
-          onSwitchToTerminal={onSwitchToTerminal}
-        />
-      )}
       <ChatTranscript
-        terminalId={terminalId}
         mark={mark}
         name={name}
         snapshot={snapshot}
-        error={error}
-        working={working}
-        loadingEarlier={loadingEarlier}
+        error={session.error}
+        loadingEarlier={session.loadingEarlier}
         viewport={viewport}
         onScroll={onScroll}
         onSwitchToTerminal={onSwitchToTerminal}
@@ -737,10 +644,8 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
       <ChatFooter
         terminalId={terminalId}
         name={name}
-        interrupt={interrupt}
-        working={working}
         question={snapshot?.question}
-        showJumpToLatest={!atBottom && hasTranscriptContent(snapshot, working)}
+        showJumpToLatest={!atBottom && hasTranscriptContent(snapshot)}
         onJumpToLatest={jumpToBottom}
         onSent={jumpToBottom}
         statusline={
@@ -751,11 +656,11 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
             snapshot={snapshot}
             activeModel={actions.activeModel}
             modelSwitching={actions.modelSwitching}
-            sessionId={sessionId}
+            sessionId={session.sessionId}
             onSelectModel={actions.selectModel}
             onOpenTerminalModel={actions.openTerminalModel}
-            onSelectSession={selectSession}
-            onOpenTerminalResume={actions.openTerminalResume}
+            onSelectSession={session.selectSession}
+            onOpenTerminalResume={session.openTerminalResume}
           />
         }
       />

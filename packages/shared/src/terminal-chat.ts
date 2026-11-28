@@ -2,15 +2,31 @@ import * as z from 'zod/mini';
 
 import { ContextSnapshotSchema } from './conversation';
 import { ProviderUsageSnapshotSchema } from './models/provider-usage';
-import { RexStatusSchema } from './rex';
+import { RexPromptIdSchema, RexStatusSchema } from './rex';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
 import { LiveToolSchema, MessageSchema } from './types';
 
 export type TerminalChatHarness = z.infer<typeof ChatHarnessSchema>;
 
+export const TerminalChatKeySchema = z.enum(['enter', 'escape', 'ctrl-c', 'down', 'space']);
+
+export type TerminalChatKey = z.infer<typeof TerminalChatKeySchema>;
+
 export const TerminalChatInterruptSchema = z.enum(['escape', 'ctrl-c']);
 
 export type TerminalChatInterrupt = z.infer<typeof TerminalChatInterruptSchema>;
+
+/** One write into an agent's terminal; the server turns each into bytes and spaces them out. */
+export const TerminalChatKeyStepSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('paste'), text: z.string().check(z.maxLength(100_000)) }),
+  z.strictObject({ kind: z.literal('key'), key: TerminalChatKeySchema }),
+]);
+
+export type TerminalChatKeyStep = z.infer<typeof TerminalChatKeyStepSchema>;
+
+export const TerminalChatKeyStepsSchema = z.strictObject({
+  steps: z.array(TerminalChatKeyStepSchema).check(z.minLength(1), z.maxLength(512)),
+});
 
 export const TerminalChatModelSchema = z.strictObject({
   id: z.string(),
@@ -76,9 +92,12 @@ export const chatHarnessInfo = (harness: TerminalChatHarness) => {
 
   if (!cli) throw new Error(`Unknown terminal chat harness: ${harness}`);
 
-  const interrupt: TerminalChatInterrupt = harness === 'codex' ? 'ctrl-c' : 'escape';
-
-  return { id: harness, name: cli.name, mark: cli.mark, interrupt };
+  return {
+    id: harness,
+    name: cli.name,
+    mark: cli.mark,
+    interrupt: harnessCommands(harness).interrupt,
+  };
 };
 
 export const TERMINAL_CHAT_LIMITS = {
@@ -92,6 +111,8 @@ export const TERMINAL_CHAT_LIMITS = {
 export const COMPACT_COMMAND = '/compact';
 
 export type TerminalChatHarnessCommands = {
+  /** The key that stops the agent mid-turn. */
+  interrupt: TerminalChatInterrupt;
   modelPicker: string;
   directModelSwitch: boolean;
   resumePicker: string;
@@ -99,6 +120,7 @@ export type TerminalChatHarnessCommands = {
 };
 
 export const DEFAULT_HARNESS_COMMANDS: TerminalChatHarnessCommands = {
+  interrupt: 'escape',
   modelPicker: '/model',
   directModelSwitch: true,
   resumePicker: '/resume',
@@ -109,7 +131,7 @@ export const DEFAULT_HARNESS_COMMANDS: TerminalChatHarnessCommands = {
 export const TERMINAL_CHAT_COMMANDS: Record<TerminalChatHarness, TerminalChatHarnessCommands> = {
   claude: { ...DEFAULT_HARNESS_COMMANDS, directResume: true },
   pi: { ...DEFAULT_HARNESS_COMMANDS },
-  codex: { ...DEFAULT_HARNESS_COMMANDS },
+  codex: { ...DEFAULT_HARNESS_COMMANDS, interrupt: 'ctrl-c' },
   antigravity: { ...DEFAULT_HARNESS_COMMANDS },
   opencode: { ...DEFAULT_HARNESS_COMMANDS, modelPicker: '/models', directModelSwitch: false },
 };
@@ -156,9 +178,8 @@ export type TerminalChatQuestionAnswer = {
   customText?: string;
 };
 
-export type TerminalChatKeyStep = { kind: 'raw'; data: string } | { kind: 'paste'; text: string };
-
-const DOWN_ARROW = '\x1b[B';
+const DOWN: TerminalChatKeyStep = { kind: 'key', key: 'down' };
+const ENTER: TerminalChatKeyStep = { kind: 'key', key: 'enter' };
 
 const formatPromptAnswer = (
   item: TerminalChatQuestionItem,
@@ -176,14 +197,14 @@ const formatPromptAnswer = (
 };
 
 const pushDownMoves = (steps: TerminalChatKeyStep[], count: number) => {
-  for (let move = 0; move < count; move += 1) steps.push({ kind: 'raw', data: DOWN_ARROW });
+  for (let move = 0; move < count; move += 1) steps.push(DOWN);
 };
 
 const pushCustomAnswer = (steps: TerminalChatKeyStep[], moves: number, custom: string) => {
   pushDownMoves(steps, moves);
   // Focusing "Type something." / "Other" activates inline input directly; a preceding Enter
   // submits an empty answer in Pi `ask_user_question` and Claude `AskUserQuestion`.
-  steps.push({ kind: 'paste', text: custom }, { kind: 'raw', data: '\r' });
+  steps.push({ kind: 'paste', text: custom }, ENTER);
 };
 
 const encodeSingleMenuAnswer = (
@@ -202,7 +223,7 @@ const encodeSingleMenuAnswer = (
 
     for (const index of indices) {
       pushDownMoves(steps, index - cursor);
-      steps.push({ kind: 'raw', data: ' ' });
+      steps.push({ kind: 'key', key: 'space' });
       cursor = index;
     }
 
@@ -212,7 +233,7 @@ const encodeSingleMenuAnswer = (
       // Multi-select lists append "Type something." at N and "Next"/"Submit" at N+1; Enter on an
       // option row only toggles it, so advance to the Next/Submit sentinel row to confirm.
       pushDownMoves(steps, item.options.length + 1 - cursor);
-      steps.push({ kind: 'raw', data: '\r' });
+      steps.push(ENTER);
     }
 
     return steps;
@@ -228,7 +249,7 @@ const encodeSingleMenuAnswer = (
   const clamped = Math.min(Math.max(chosen, 0), Math.max(item.options.length - 1, 0));
 
   pushDownMoves(steps, clamped);
-  steps.push({ kind: 'raw', data: '\r' });
+  steps.push(ENTER);
 
   return steps;
 };
@@ -244,12 +265,7 @@ export const encodeQuestionAnswers = (
       .filter(Boolean)
       .join('\n');
 
-    return text
-      ? [
-          { kind: 'paste', text },
-          { kind: 'raw', data: '\r' },
-        ]
-      : [];
+    return text ? [{ kind: 'paste', text }, ENTER] : [];
   }
 
   const steps: TerminalChatKeyStep[] = [];
@@ -258,7 +274,7 @@ export const encodeQuestionAnswers = (
     steps.push(...encodeSingleMenuAnswer(item, answers[index] ?? { selectedIndices: [] }));
   });
 
-  if (question.questions.length > 1) steps.push({ kind: 'raw', data: '\r' });
+  if (question.questions.length > 1) steps.push(ENTER);
 
   return steps;
 };
@@ -266,6 +282,8 @@ export const encodeQuestionAnswers = (
 export const TerminalChatSessionSchema = z.strictObject({
   id: z.string(),
   title: z.optional(z.string()),
+  /** What pickers call the session: its title, else the start of its id. */
+  label: z.string(),
   updatedAt: z.string(),
 });
 
@@ -275,20 +293,20 @@ export const TerminalChatStateSchema = z.enum(['ready', 'waiting', 'unsupported'
 
 export type TerminalChatState = z.infer<typeof TerminalChatStateSchema>;
 
-export const TerminalChatContextSchema = ContextSnapshotSchema;
-
-export type TerminalChatContext = z.infer<typeof TerminalChatContextSchema>;
-
 export const TerminalChatSnapshotSchema = z.strictObject({
   harness: z.nullable(ChatHarnessSchema),
   mark: z.string(),
   name: z.string(),
   interrupt: TerminalChatInterruptSchema,
-  status: RexStatusSchema,
+  /** Only Rex reports what an agent is doing; a Visor shell has no status to send. */
+  status: z.optional(RexStatusSchema),
+  promptId: z.optional(RexPromptIdSchema),
+  /** Why the transcript couldn't be read, while the last good one stays shown. */
+  error: z.optional(z.string()),
   sessionId: z.nullable(z.string()),
   model: z.optional(z.string()),
   availableModels: z.optional(z.array(TerminalChatModelSchema)),
-  context: z.optional(TerminalChatContextSchema),
+  context: z.optional(ContextSnapshotSchema),
   providerUsage: z.optional(z.catch(z.optional(ProviderUsageSnapshotSchema), undefined)),
   thinking: z.optional(z.string()),
   question: z.optional(TerminalChatQuestionSchema),
@@ -301,6 +319,11 @@ export const TerminalChatSnapshotSchema = z.strictObject({
 });
 
 export type TerminalChatSnapshot = z.infer<typeof TerminalChatSnapshotSchema>;
+
+/** Whether a Visor shell runs an agent the chat view can follow, and which. */
+export type TerminalChatStatus =
+  | { harness: null }
+  | { harness: TerminalChatHarness; mark: string; name: string; interrupt: TerminalChatInterrupt };
 
 export const TERMINAL_CHAT_EVENTS = {
   snapshot: 'chat_snapshot',

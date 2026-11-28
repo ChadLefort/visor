@@ -21,6 +21,7 @@ import {
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
+  metaByModification,
   parseAssistantBlocks,
   positiveNumber,
   readJsonModelFile,
@@ -102,12 +103,14 @@ const candidateMeta = async (filePath: string) => {
   return { cwd, title };
 };
 
+const claudeMeta = metaByModification(candidateMeta);
+
 const discoverClaude = (cwd: string | undefined, home: string) =>
   discoverProjectJsonls({
     root: claudeRoot(home),
     cwd,
     encodeFolder: encodePathSegment,
-    readMeta: candidateMeta,
+    readMeta: claudeMeta,
   });
 
 const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) => {

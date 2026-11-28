@@ -33,9 +33,16 @@ public protocol TerminalTransport: Sendable {
 
   func input(_ text: String) async throws
 
+  /// Types steps into the terminal, as the server encodes and spaces them for agent TUIs.
+  func keys(_ steps: [TerminalChatKeyStep]) async throws
+
   /// Asks for the terminal at the phone's size, once `connect`'s stream has said something: a Rex
   /// pane fits only the stream the phone has open.
   func resize(_ size: TerminalSize) async throws
+}
+
+struct TerminalKeySteps: Encodable {
+  let steps: [TerminalChatKeyStep]
 }
 
 /// A terminal's size in cells, kept within what the server takes.

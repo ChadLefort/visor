@@ -148,34 +148,11 @@
   background: var(--bg);
 }
 
-.terminal-chat-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
 .terminal-chat-loading-earlier {
   padding: var(--space-2) 0;
   color: var(--muted);
   font-size: var(--text-xs);
   text-align: center;
-}
-
-.terminal-chat-blocked {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  border-bottom: 1px solid var(--warning-border);
-  background: var(--warning-soft);
-  color: var(--warning);
-  font-size: var(--text-sm);
-}
-
-.terminal-chat-blocked .terminal-chat-actions {
-  margin-left: auto;
 }
 
 .terminal-chat-scroll-wrap {

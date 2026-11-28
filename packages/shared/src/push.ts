@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { RexPromptIdSchema } from './rex';
 import type { ChatOrigin } from './types';
 
 /** A linked instance posts its notices here, to the one that leads, with its link key. */
@@ -85,8 +86,8 @@ export const PushNoticeSchema = z.strictObject({
   ),
   tag: z.string().check(z.maxLength(200)),
   category: z.optional(ApnsCategorySchema),
-  /** Names the terminal prompt the notice shows, so an answer to it can't land on a later one. */
-  promptId: z.optional(z.string().check(z.regex(/^[\da-f]{16}$/))),
+  /** The blocked Rex prompt this notice shows, which its actions answer. */
+  promptId: z.optional(RexPromptIdSchema),
 });
 
 export type PushNotice = z.infer<typeof PushNoticeSchema>;

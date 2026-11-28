@@ -1,6 +1,7 @@
+import { existsSync, watch } from 'node:fs';
 import { mkdtemp, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 export const rexSocket = (
   environment: Record<string, string | undefined>,
@@ -20,6 +21,22 @@ export const rexSocket = (
     environment.XDG_RUNTIME_DIR ?? (uid === undefined ? undefined : `/run/user/${uid}`);
 
   return runtime ? join(runtime, 'rex/server.sock') : undefined;
+};
+
+/**
+ * Calls `appeared` each time Rex creates its socket, for as long as Rex's folder exists. Without
+ * the folder Rex isn't installed, so nothing is watched until Visor starts again.
+ */
+export const watchSocket = (socket: string | undefined, appeared: () => void) => {
+  if (!socket || !existsSync(dirname(socket))) return () => {};
+
+  const watcher = watch(dirname(socket), (_event, name) => {
+    if (name === basename(socket) && existsSync(socket)) appeared();
+  });
+
+  watcher.on('error', () => watcher.close());
+
+  return () => watcher.close();
 };
 
 // Bun's ws+unix:// URL parser rejects spaces (e.g. macOS Application Support), so symlink from tmpdir.

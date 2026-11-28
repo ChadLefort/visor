@@ -31,6 +31,7 @@
   "packages/shared/src/snapshot-patch.fixtures.json",
   "packages/shared/src/snooze.fixtures.json",
   "packages/shared/src/status-lines.fixtures.json",
+  "packages/shared/src/terminal-chat-commands.fixtures.json",
   "packages/shared/src/terminal-chat-questions.fixtures.json",
   "packages/shared/src/ticket-description.fixtures.json",
   "packages/shared/src/todo-groups.fixtures.json",

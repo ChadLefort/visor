@@ -197,7 +197,7 @@ const useQuestionPromptState = (
 
   const submit = useMutation({
     retry: false,
-    mutationFn: (steps: readonly TerminalChatKeyStep[]) => sendTerminalKeySteps(terminalId, steps),
+    mutationFn: (steps: TerminalChatKeyStep[]) => sendTerminalKeySteps(terminalId, steps),
     onSuccess: onSent,
     onSettled: () =>
       void queryClient.invalidateQueries({ queryKey: terminalChatStatusKey(terminalId) }),

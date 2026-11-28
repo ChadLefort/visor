@@ -27,10 +27,10 @@ import Testing
     {"available":true,"keys":{"split-right":["ctrl+b","shift+5"]},"popups":["lazygit"],
      "sessions":[{"id":"session:1","label":"work","active":"window:2","windows":[
        {"id":"window:1","label":"code","focused":"block:a","zoomed":null,"panes":[
-         {"id":"block:a","label":"shell","status":"idle","rect":[0,0,0.5,1],"floating":false},
-         {"id":"block:b","label":"logs","status":"blocked","rect":[0.5,0,0.5,1],"floating":false}]},
+         {"id":"block:a","paneKey":"rex:session:1:block:a","label":"shell","status":"idle","rect":[0,0,0.5,1],"floating":false},
+         {"id":"block:b","paneKey":"rex:session:1:block:b","label":"logs","status":"blocked","rect":[0.5,0,0.5,1],"floating":false}]},
        {"id":"window:2","label":"","focused":"block:c","zoomed":null,"panes":[
-         {"id":"block:c","label":"shell","status":"idle","rect":[0,0,1,1],"floating":false}]}]}]}
+         {"id":"block:c","paneKey":"rex:session:1:block:c","label":"shell","status":"idle","rect":[0,0,1,1],"floating":false}]}]}]}
     """
   let rex = try JSONDecoder().decode(RexSessions.self, from: Data(json.utf8))
 

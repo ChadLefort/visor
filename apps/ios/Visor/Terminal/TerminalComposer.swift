@@ -205,14 +205,14 @@ private struct TerminalDraftSync: ViewModifier {
   }
 }
 
-/// Uploads terminal attachments and sends them with the prompt using bracketed paste spaced 150 ms apart.
+/// Uploads terminal attachments, then has the server paste each path and the prompt and press Return.
 enum TerminalPromptSender {
   static func send(
     text: String, attachments: [TerminalAttachment], to session: TerminalSession, app: AppModel,
     onUploaded: (UUID) -> Void = { _ in }
   ) async -> Bool {
     let message = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    var paths: [String] = []
+    var steps: [TerminalChatKeyStep] = []
 
     for (index, attachment) in attachments.enumerated() {
       guard
@@ -221,36 +221,18 @@ enum TerminalPromptSender {
       else { return false }
 
       onUploaded(attachment.id)
-      paths.append(file.path)
+      steps += [.paste(file.path), .key(.space)]
     }
 
-    let terminal = session.terminal
-    var pieces = paths.flatMap { [terminal.paste($0), Array(" ".utf8)] }
+    if !message.isEmpty { steps.append(.paste(message)) }
 
-    if !message.isEmpty { pieces.append(terminal.paste(message)) }
+    steps.append(.key(.enter))
 
-    pieces.append(terminal.encode(.enter, modifiers: []))
-
-    await session.send(apart: pieces)
+    guard await session.send(steps: steps) else { return false }
 
     for attachment in attachments { attachment.discard() }
 
     return true
-  }
-
-  /// Sends encoded question answer steps to the terminal, spaced ~60 ms apart so TUIs never drop arrows or Enter.
-  static func send(steps: [TerminalChatKeyStep], to session: TerminalSession) async {
-    guard !steps.isEmpty else { return }
-
-    let terminal = session.terminal
-    let pieces: [[UInt8]] = steps.map { step in
-      switch step {
-      case .raw(let data): Array(data.utf8)
-      case .paste(let text): terminal.paste(text)
-      }
-    }
-
-    await session.send(apart: pieces, spacing: .milliseconds(60))
   }
 }
 

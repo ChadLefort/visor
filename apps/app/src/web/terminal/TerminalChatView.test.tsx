@@ -3,7 +3,11 @@ import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 
 import { EditorView } from '@codemirror/view';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { TERMINAL_CHAT_EVENTS, type TerminalChatSnapshot } from '@visor/shared/terminal-chat';
+import {
+  TERMINAL_CHAT_EVENTS,
+  TerminalChatKeyStepsSchema,
+  type TerminalChatSnapshot,
+} from '@visor/shared/terminal-chat';
 import { toastViews } from '@visor/ui/toast';
 
 import { renderWebComponent } from '@/web/testing/render.fixture';
@@ -87,7 +91,9 @@ const claudeSnapshot = (overrides: Partial<TerminalChatSnapshot> = {}): Terminal
     },
   ],
   hasEarlier: false,
-  candidates: [{ id: 'sess-1', title: 'Build check', updatedAt: '2026-11-26T08:00:00Z' }],
+  candidates: [
+    { id: 'sess-1', title: 'Build check', label: 'Build check', updatedAt: '2026-11-26T08:00:00Z' },
+  ],
   state: 'ready',
   revision: 1,
   ...overrides,
@@ -98,6 +104,15 @@ const jsonResponse = (data: unknown) =>
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   });
+
+// Each step as `paste:<text>` or the key's name, in the order the page sent them.
+const recordKeys = async (request: Request, inputs: string[]) => {
+  const { steps } = TerminalChatKeyStepsSchema.parse(await request.json());
+
+  for (const step of steps) inputs.push(step.kind === 'paste' ? `paste:${step.text}` : step.key);
+
+  return jsonResponse({ ok: true });
+};
 
 test('hides the harness toggle button for a plain shell', async () => {
   await renderWebComponent(
@@ -121,7 +136,7 @@ test('hides the harness toggle button for a plain shell', async () => {
   expect(FakeEventSource.instances).toHaveLength(0);
 });
 
-test('toggles into chat view, streams messages and tools, sends prompts and Stop, and switches back', async () => {
+test('toggles into chat view, streams messages and tools, sends prompts, and switches back', async () => {
   const inputs: string[] = [];
 
   let statusPayload: Record<string, unknown> = {
@@ -145,13 +160,8 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
 
         if (url.pathname === '/api/terminals/home/chat/status') return jsonResponse(statusPayload);
 
-        if (url.pathname === '/api/terminals/home/input' && request.method === 'POST') {
-          const body = (await request.json()) as { data: string };
-
-          inputs.push(body.data);
-
-          return jsonResponse({ ok: true });
-        }
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
+          return recordKeys(request, inputs);
       },
     },
   );
@@ -211,38 +221,17 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
   });
   await view.user.click(screen.getByRole('button', { name: 'Send message' }));
 
-  await waitFor(() => expect(inputs).toEqual(['\x1b[200~Fix the failing test\x1b[201~', '\r']));
-
-  act(() => {
-    latestStream()?.pushSnapshot(claudeSnapshot({ status: 'working', revision: 3 }));
-  });
-
-  const stopButton = await screen.findByRole('button', { name: 'Stop' });
-
-  fireEvent.click(stopButton);
-  await waitFor(() => expect(inputs.at(-1)).toBe('\x1b'));
+  await waitFor(() => expect(inputs).toEqual(['paste:Fix the failing test', 'enter']));
 
   const openBeforeSwitch = latestStream();
 
   act(() => {
     openBeforeSwitch?.pushSnapshot(
-      claudeSnapshot({
-        status: 'blocked',
-        tools: [{ id: 'tool-2', name: 'bash', arguments: '{"cmd":"rm"}', output: '' }],
-        revision: 4,
-      }),
+      claudeSnapshot({ messages: [], tools: [], state: 'unsupported', revision: 3 }),
     );
   });
 
-  await screen.findByText('bash needs input in terminal');
-  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-  await waitFor(() => expect(inputs.at(-1)).toBe('\x1b'));
-
-  act(() => {
-    openBeforeSwitch?.pushSnapshot(claudeSnapshot({ status: 'blocked', tools: [], revision: 5 }));
-  });
-
-  await screen.findByText('Waiting for input in terminal');
+  await screen.findByText('This terminal is not running a supported chat harness.');
   fireEvent.click(screen.getByRole('button', { name: 'Switch to terminal' }));
 
   await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
@@ -259,60 +248,6 @@ test('toggles into chat view, streams messages and tools, sends prompts and Stop
 
   await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
   expect(screen.queryByRole('button', { name: /chat view/i })).toBeNull();
-});
-
-test('sends Ctrl-C for Codex interrupts', async () => {
-  const inputs: string[] = [];
-
-  await renderWebComponent(
-    <TerminalPanel
-      id="home"
-      folder="/workspace"
-      full={false}
-      onFullChange={() => {}}
-      onClose={() => {}}
-    />,
-    {
-      handleRequest: async (request) => {
-        const url = new URL(request.url);
-
-        if (url.pathname === '/api/terminals/home/chat/status')
-          return jsonResponse({
-            harness: 'codex',
-            mark: 'openai',
-            name: 'Codex',
-            interrupt: 'ctrl-c',
-          });
-
-        if (url.pathname === '/api/terminals/home/input' && request.method === 'POST') {
-          const body = (await request.json()) as { data: string };
-
-          inputs.push(body.data);
-
-          return jsonResponse({ ok: true });
-        }
-      },
-    },
-  );
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Open Codex chat view' }));
-  await waitFor(() => expect(latestStream()).toBeDefined());
-
-  act(() => {
-    latestStream()?.pushSnapshot(
-      claudeSnapshot({
-        harness: 'codex',
-        mark: 'openai',
-        name: 'Codex',
-        interrupt: 'ctrl-c',
-        status: 'working',
-        revision: 1,
-      }),
-    );
-  });
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Stop' }));
-  await waitFor(() => expect(inputs).toEqual(['\x03']));
 });
 
 const openClaudeChat = async () => {
@@ -338,13 +273,8 @@ const openClaudeChat = async () => {
             interrupt: 'escape',
           });
 
-        if (url.pathname === '/api/terminals/home/input' && request.method === 'POST') {
-          const body = (await request.json()) as { data: string };
-
-          inputs.push(body.data);
-
-          return jsonResponse({ ok: true });
-        }
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
+          return recordKeys(request, inputs);
       },
     },
   );
@@ -383,13 +313,13 @@ test('lists available models in the shared ModelPicker and sends /model commands
   expect(screen.getByRole('button', { name: 'Open /model in terminal' })).toBeTruthy();
   fireEvent.click(opusRow);
 
-  await waitFor(() => expect(inputs).toEqual(['\x1b[200~/model claude-opus-4-6\x1b[201~', '\r']));
+  await waitFor(() => expect(inputs).toEqual(['paste:/model claude-opus-4-6', 'enter']));
   expect(screen.getByRole('button', { name: /Model/i }).textContent).toContain('Opus 4.6');
 
   fireEvent.click(screen.getByRole('button', { name: /Model/i }));
   fireEvent.click(await screen.findByRole('button', { name: 'Open /model in terminal' }));
 
-  await waitFor(() => expect(inputs.at(-1)).toBe('/model\r'));
+  await waitFor(() => expect(inputs.slice(-2)).toEqual(['paste:/model', 'enter']));
   await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
 });
 
@@ -416,13 +346,8 @@ test('opens /models in terminal for OpenCode instead of sending an unsupported /
             interrupt: 'escape',
           });
 
-        if (url.pathname === '/api/terminals/home/input' && request.method === 'POST') {
-          const body = (await request.json()) as { data: string };
-
-          inputs.push(body.data);
-
-          return jsonResponse({ ok: true });
-        }
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
+          return recordKeys(request, inputs);
       },
     },
   );
@@ -451,7 +376,7 @@ test('opens /models in terminal for OpenCode instead of sending an unsupported /
 
   fireEvent.click(await screen.findByRole('row', { name: /claude-opus-5\.5/ }));
 
-  await waitFor(() => expect(inputs).toEqual(['/models\r']));
+  await waitFor(() => expect(inputs).toEqual(['paste:/models', 'enter']));
   await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
 });
 
@@ -469,11 +394,13 @@ test('searches prior sessions in the toolbar picker, resumes Claude sessions, an
           {
             id: 'sess-mail',
             title: 'Fix email filters',
+            label: 'Fix email filters',
             updatedAt: '2026-11-26T07:00:00Z',
           },
           {
             id: 'sess-prev',
             title: 'Make Claude dotfiles portable',
+            label: 'Make Claude dotfiles portable',
             updatedAt: '2026-11-26T08:00:00Z',
           },
         ],
@@ -500,13 +427,76 @@ test('searches prior sessions in the toolbar picker, resumes Claude sessions, an
   await waitFor(() =>
     expect(latestStream()?.url).toBe('/api/terminals/home/chat/events?sessionId=sess-prev'),
   );
-  await waitFor(() => expect(inputs).toEqual(['\x1b[200~/resume sess-prev\x1b[201~', '\r']));
+  await waitFor(() => expect(inputs).toEqual(['paste:/resume sess-prev', 'enter']));
 
   fireEvent.click(screen.getByRole('button', { name: /Session/i }));
   fireEvent.click(await screen.findByRole('button', { name: 'Open /resume in terminal' }));
 
-  await waitFor(() => expect(inputs.at(-1)).toBe('/resume\r'));
+  await waitFor(() => expect(inputs.slice(-2)).toEqual(['paste:/resume', 'enter']));
   await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
+});
+
+test('opens the terminal picker for a harness that cannot resume a session directly', async () => {
+  const inputs: string[] = [];
+
+  await renderWebComponent(
+    <TerminalPanel
+      id="home"
+      folder="/workspace"
+      full={false}
+      onFullChange={() => {}}
+      onClose={() => {}}
+    />,
+    {
+      handleRequest: async (request) => {
+        const url = new URL(request.url);
+
+        if (url.pathname === '/api/terminals/home/chat/status')
+          return jsonResponse({ harness: 'pi', mark: 'pi', name: 'Pi', interrupt: 'escape' });
+
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
+          return recordKeys(request, inputs);
+      },
+    },
+  );
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Open Pi chat view' }));
+  await waitFor(() => expect(latestStream()).toBeDefined());
+
+  const stream = latestStream();
+
+  act(() => {
+    stream?.pushSnapshot(
+      claudeSnapshot({
+        harness: 'pi',
+        mark: 'pi',
+        name: 'Pi',
+        candidates: [
+          {
+            id: 'sess-1',
+            title: 'Build check',
+            label: 'Build check',
+            updatedAt: '2026-11-26T08:00:00Z',
+          },
+          {
+            id: 'sess-old',
+            title: 'Older work',
+            label: 'Older work',
+            updatedAt: '2026-11-25T08:00:00Z',
+          },
+        ],
+        revision: 1,
+      }),
+    );
+  });
+
+  fireEvent.click(await screen.findByRole('button', { name: /Session/i }));
+  fireEvent.click(await screen.findByRole('option', { name: /Older work/ }));
+
+  await waitFor(() => expect(inputs).toEqual(['paste:/resume', 'enter']));
+  await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
+  expect(stream?.url).toBe('/api/terminals/home/chat/events');
+  expect(FakeEventSource.instances.some((source) => source.url.includes('sess-old'))).toBe(false);
 });
 
 test('renders single-select question prompts for tui-menu and prompt modes and sends encoded keystrokes', async () => {
@@ -540,7 +530,7 @@ test('renders single-select question prompts for tui-menu and prompt modes and s
   expect(screen.queryByRole('textbox', { name: 'Message Claude Code' })).toBeNull();
 
   fireEvent.click(screen.getByRole('option', { name: /Postgres/i }));
-  await waitFor(() => expect(inputs).toEqual(['\x1b[B', '\r']));
+  await waitFor(() => expect(inputs).toEqual(['down', 'enter']));
 
   inputs.length = 0;
 
@@ -566,7 +556,7 @@ test('renders single-select question prompts for tui-menu and prompt modes and s
   const heading = await screen.findByText('Pick a package manager');
 
   fireEvent.keyDown(heading, { key: '1' });
-  await waitFor(() => expect(inputs).toEqual(['\x1b[200~Bun\x1b[201~', '\r']));
+  await waitFor(() => expect(inputs).toEqual(['paste:Bun', 'enter']));
 });
 
 test('toggles multi-select question checkboxes, steps through multi-question prompts, and submits encoded steps', async () => {
@@ -614,17 +604,17 @@ test('toggles multi-select question checkboxes, steps through multi-question pro
 
   await waitFor(() =>
     expect(inputs).toEqual([
-      ' ',
-      '\x1b[B',
-      '\x1b[B',
-      ' ',
-      '\x1b[B',
-      '\x1b[B',
-      '\r',
-      '\x1b[B',
-      '\x1b[200~Skip slow tests\x1b[201~',
-      '\r',
-      '\r',
+      'space',
+      'down',
+      'down',
+      'space',
+      'down',
+      'down',
+      'enter',
+      'down',
+      'paste:Skip slow tests',
+      'enter',
+      'enter',
     ]),
   );
 });
@@ -677,7 +667,7 @@ test('restores the composer draft when sending a prompt fails and toasts termina
             interrupt: 'escape',
           });
 
-        if (url.pathname === '/api/terminals/home/input' && request.method === 'POST')
+        if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
           return new Response(JSON.stringify({ error: 'Terminal unavailable.' }), {
             status: 502,
             headers: { 'Content-Type': 'application/json' },

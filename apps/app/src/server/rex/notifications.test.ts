@@ -10,6 +10,7 @@ import { buildRexBlockedNotice, createRexBlockedNotifier } from './notifications
 const SESSION = 'session:00000000-0000-4000-8000-000000000001';
 const BLOCK = 'block:00000000-0000-4000-8000-000000000002';
 const SENTINEL_BLOCK = 'block:00000000-0000-4000-8000-000000000003';
+const PROMPT_ID = '0123456789abcdef';
 
 const baseInfo = (patch: Partial<RexPaneInfo> = {}): RexPaneInfo => ({
   title: 'visor',
@@ -25,6 +26,7 @@ test('formats a 2-option and 3-option single-choice question with direct action 
     session: SESSION,
     block: BLOCK,
     info: baseInfo(),
+    promptId: PROMPT_ID,
     peek: {
       harness: 'antigravity',
       name: 'Antigravity',
@@ -48,12 +50,14 @@ test('formats a 2-option and 3-option single-choice question with direct action 
     path: `/rex/${encodeURIComponent(SESSION)}/${encodeURIComponent(BLOCK)}`,
     tag: `rex:${BLOCK}`,
     category: 'VISOR_REX_QUESTION_2',
+    promptId: PROMPT_ID,
   });
 
   const three = buildRexBlockedNotice({
     session: SESSION,
     block: BLOCK,
     info: baseInfo({ program: 'claude' }),
+    promptId: PROMPT_ID,
     peek: {
       harness: 'claude',
       name: 'Claude',
@@ -80,6 +84,7 @@ test('falls back to reply-only for 4+ options and omits inline actions for multi
     session: SESSION,
     block: BLOCK,
     info: baseInfo(),
+    promptId: PROMPT_ID,
     peek: {
       harness: 'antigravity',
       name: 'Antigravity',
@@ -103,6 +108,7 @@ test('falls back to reply-only for 4+ options and omits inline actions for multi
     session: SESSION,
     block: BLOCK,
     info: baseInfo(),
+    promptId: PROMPT_ID,
     peek: {
       harness: 'antigravity',
       name: 'Antigravity',
@@ -129,6 +135,7 @@ test('formats tool approvals with command or path preview and generic blocked pa
     session: SESSION,
     block: BLOCK,
     info: baseInfo(),
+    promptId: PROMPT_ID,
     peek: {
       harness: 'antigravity',
       name: 'Antigravity',
@@ -149,6 +156,7 @@ test('formats tool approvals with command or path preview and generic blocked pa
     path: `/rex/${encodeURIComponent(SESSION)}/${encodeURIComponent(BLOCK)}`,
     tag: `rex:${BLOCK}`,
     category: 'VISOR_REX_APPROVAL',
+    promptId: PROMPT_ID,
   });
 
   const generic = buildRexBlockedNotice({
@@ -162,7 +170,6 @@ test('formats tool approvals with command or path preview and generic blocked pa
     body: 'Deploy script',
     path: `/rex/${encodeURIComponent(SESSION)}/${encodeURIComponent(BLOCK)}`,
     tag: `rex:${BLOCK}`,
-    category: 'VISOR_REX_APPROVAL',
   });
 });
 
@@ -189,6 +196,7 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
             panes: [
               {
                 id: BLOCK,
+                paneKey: rexPaneKey(SESSION, BLOCK),
                 label: 'agy',
                 program: 'agy',
                 chatHarness: 'antigravity',
@@ -208,6 +216,7 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
   const notifier = createRexBlockedNotifier({
     rex: {
       hasSocket: () => true,
+      watchSocket: () => () => {},
       sessions: async () => sessions,
       watch: (next) => {
         listener = next;
@@ -218,6 +227,7 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
       },
       paneInfo: async (_session, block) =>
         baseInfo({ status: paneStatuses.get(block) ?? 'blocked' }),
+      screen: async () => ({ columns: 80, rows: 24, vt: '' }),
     },
     terminalChat: {
       peekPane: async () => ({
@@ -292,7 +302,49 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
 
   expect(blockNotice?.body).toBe('$ git push');
   expect(blockNotice?.category).toBe('VISOR_REX_APPROVAL');
+  expect(blockNotice?.promptId).toMatch(/^[0-9a-f]{16}$/);
 
   notifier.close();
   expect(listener).toBeUndefined();
+});
+
+test('waits for Rex to open its socket instead of retrying on a timer', async () => {
+  let socketOpen = false;
+  let appeared: (() => void) | undefined;
+  let socketWatchStopped = false;
+  let watched = 0;
+
+  const notifier = createRexBlockedNotifier({
+    rex: {
+      hasSocket: () => socketOpen,
+      watchSocket: (next) => {
+        appeared = next;
+
+        return () => {
+          socketWatchStopped = true;
+        };
+      },
+      sessions: async () => ({ available: true, sessions: [], keys: {}, popups: [] }),
+      watch: () => {
+        watched += 1;
+
+        return () => {};
+      },
+      paneInfo: async () => baseInfo(),
+      screen: async () => ({ columns: 80, rows: 24, vt: '' }),
+    },
+    terminalChat: { peekPane: async () => undefined },
+    announce: () => {},
+    reconnectMs: 0,
+  });
+
+  notifier.start();
+  expect(watched).toBe(0);
+
+  socketOpen = true;
+  appeared?.();
+  await eventually(() => watched === 1);
+
+  notifier.close();
+  expect(socketWatchStopped).toBe(true);
 });

@@ -3,21 +3,24 @@ import Testing
 
 @testable import VisorKit
 
-@Test func encodesInterruptAndControlBytesForEachHarness() {
-  #expect(TerminalChatInterrupt.escape.bytes == [0x1B])
-  #expect(TerminalChatInterrupt.ctrlC.bytes == [0x03])
-  #expect(TerminalChatControl.approve.bytes == [0x0D])
-  #expect(TerminalChatControl.cancel.bytes == [0x1B])
+@Test func sendsKeyStepsInTheShapeTheServerReads() throws {
+  let steps: [TerminalChatKeyStep] = [.paste("/model opus"), .key(.enter), .key(TerminalChatInterrupt.ctrlC.key)]
+  let sent = try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(steps))
+  let expected = try JSONDecoder().decode(
+    JSONValue.self,
+    from: Data(
+      #"[{"kind":"paste","text":"/model opus"},{"kind":"key","key":"enter"},{"kind":"key","key":"ctrl-c"}]"#.utf8))
+
+  #expect(sent == expected)
 }
 
-@Test func exposesContractDefaultsAndPaneKey() {
+@Test func exposesContractDefaults() {
   #expect(TerminalChatSnapshot.compactCommand == "/compact")
   #expect(TerminalChatSnapshot.supportedHarnessNames.contains("Claude Code"))
   #expect(TerminalChatSnapshot.supportedHarnessNames.contains("OpenCode"))
   #expect(TerminalChatLimits.server.default > 0)
   #expect(TerminalChatLimits.server.step > 0)
   #expect(TerminalChatLimits.server.max >= TerminalChatLimits.server.default)
-  #expect(RexConnection.paneKey(session: "session:1", block: "block:a") == "rex:session:1:block:a")
 }
 
 @Test func decodesTerminalChatSnapshotAndCandidates() throws {
@@ -40,9 +43,8 @@ import Testing
       ],
       "hasEarlier": true,
       "candidates": [
-        {"id": "session-abc", "title": "  Fix bug  ", "updatedAt": "2026-11-26T08:00:00.000Z"},
-        {"id": "session-1234567890-extra", "updatedAt": "2026-11-25T08:00:00.000Z"},
-        {"id": "session-blank", "title": "   ", "updatedAt": "2026-11-24T08:00:00.000Z"}
+        {"id": "session-abc", "title": "  Fix bug  ", "label": "Fix bug", "updatedAt": "2026-11-26T08:00:00.000Z"},
+        {"id": "session-1234567890-extra", "label": "session-1234", "updatedAt": "2026-11-25T08:00:00.000Z"}
       ],
       "state": "ready",
       "revision": 4
@@ -61,12 +63,9 @@ import Testing
   #expect(snapshot.messages.count == 2)
   #expect(snapshot.tools.count == 1)
   #expect(snapshot.hasEarlier)
-  #expect(snapshot.candidates.count == 3)
+  #expect(snapshot.candidates.count == 2)
   #expect(snapshot.candidates[0].title == "  Fix bug  ")
-  #expect(snapshot.candidates[0].displayTitle == "Fix bug")
   #expect(snapshot.candidates[1].title == nil)
-  #expect(snapshot.candidates[1].displayTitle == "session-1234")
-  #expect(snapshot.candidates[2].displayTitle == "session-blan")
   #expect(snapshot.sessionChipLabel(selectedSessionId: nil) == "Fix bug")
   #expect(snapshot.sessionChipLabel(selectedSessionId: "session-1234567890-extra") == "session-1234")
   #expect(snapshot.sessionChipLabel(selectedSessionId: "unknown-session") == "Resume")
@@ -140,9 +139,9 @@ import Testing
     {"available":true,"keys":{},"popups":[],
      "sessions":[{"id":"session:1","label":"work","active":"window:1","windows":[
        {"id":"window:1","label":"code","focused":"block:a","panes":[
-         {"id":"block:a","label":"claude","program":"claude","chatHarness":"claude","status":"working","rect":[0,0,0.5,1],"floating":false},
-         {"id":"block:b","label":"shell","program":"zsh","chatHarness":null,"status":"idle","rect":[0.5,0,0.5,1],"floating":false},
-         {"id":"block:c","label":"legacy","program":"zsh","status":"idle","rect":[0,0,1,1],"floating":false}]}]}]}
+         {"id":"block:a","paneKey":"rex:session:1:block:a","label":"claude","program":"claude","chatHarness":"claude","status":"working","rect":[0,0,0.5,1],"floating":false},
+         {"id":"block:b","paneKey":"rex:session:1:block:b","label":"shell","program":"zsh","chatHarness":null,"status":"idle","rect":[0.5,0,0.5,1],"floating":false},
+         {"id":"block:c","paneKey":"rex:session:1:block:c","label":"legacy","program":"zsh","status":"idle","rect":[0,0,1,1],"floating":false}]}]}]}
     """
   let rex = try JSONDecoder().decode(RexSessions.self, from: Data(json.utf8))
 
@@ -271,11 +270,11 @@ private struct TerminalChatQuestionFixtures: Decodable {
 
   struct Step: Decodable {
     let kind: String
-    let data: String?
+    let key: TerminalChatKey?
     let text: String?
 
-    var keyStep: TerminalChatKeyStep {
-      kind == "paste" ? .paste(text ?? "") : .raw(data ?? "")
+    var keyStep: TerminalChatKeyStep? {
+      kind == "paste" ? text.map { .paste($0) } : key.map { .key($0) }
     }
   }
 
@@ -289,6 +288,38 @@ private struct TerminalChatQuestionFixtures: Decodable {
   let cases: [Case]
 }
 
+private struct TerminalChatCommandFixtures: Decodable {
+  struct Case: Decodable {
+    let harness: String
+    let modelId: String
+    let sessionId: String
+    let modelPicker: String
+    let modelSwitch: String?
+    let resumePicker: String
+    let resume: String?
+  }
+
+  let cases: [Case]
+}
+
+@Test func composesHarnessCommandsMatchingSharedFixtures() throws {
+  let fixtures: TerminalChatCommandFixtures = try sharedFixture(
+    "packages/shared/src/terminal-chat-commands.fixtures.json")
+
+  try #require(!fixtures.cases.isEmpty)
+
+  for item in fixtures.cases {
+    #expect(TerminalChatSnapshot.modelPickerCommand(harness: item.harness) == item.modelPicker, "\(item.harness)")
+    #expect(
+      TerminalChatSnapshot.modelSwitchCommand(item.modelId, harness: item.harness) == item.modelSwitch,
+      "\(item.harness) \(item.modelId)")
+    #expect(TerminalChatSnapshot.resumePickerCommand(harness: item.harness) == item.resumePicker, "\(item.harness)")
+    #expect(
+      TerminalChatSnapshot.resumeSessionCommand(harness: item.harness, sessionId: item.sessionId) == item.resume,
+      "\(item.harness) \(item.sessionId)")
+  }
+}
+
 @Test func encodesQuestionAnswersMatchingSharedFixtures() throws {
   let fixtures: TerminalChatQuestionFixtures = try sharedFixture(
     "packages/shared/src/terminal-chat-questions.fixtures.json")
@@ -299,7 +330,9 @@ private struct TerminalChatQuestionFixtures: Decodable {
     let answers = item.answers.map {
       TerminalChatQuestionAnswer(selectedIndices: $0.selectedIndices, customText: $0.customText)
     }
-    let expected = item.steps.map(\.keyStep)
+    let expected = item.steps.compactMap(\.keyStep)
+
+    try #require(expected.count == item.steps.count, "\(item.name)")
 
     #expect(item.question.encodeAnswers(answers) == expected, "\(item.name)")
   }

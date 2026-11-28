@@ -21,6 +21,7 @@ import {
   applyLiveModelOverride,
   createParseState,
   finishParsedTranscript,
+  metaByModification,
   positiveNumber,
   readLiveModelFile,
   recordModel,
@@ -131,6 +132,8 @@ const codexCandidateMeta = async (filePath: string) => {
   return { id, cwd, title };
 };
 
+const codexMeta = metaByModification(codexCandidateMeta);
+
 const discoverCodex = async (
   cwd: string | undefined,
   home: string,
@@ -145,7 +148,7 @@ const discoverCodex = async (
 
     if (!safe) continue;
 
-    const meta = await codexCandidateMeta(safe.path).catch(() => ({
+    const meta = await codexMeta(safe.path, safe.mtimeMs).catch(() => ({
       id: undefined,
       cwd: undefined,
       title: undefined,

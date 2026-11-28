@@ -215,8 +215,8 @@ struct TerminalChatView: View {
           TerminalChatBlockedBar(
             tool: snapshot.tools.last,
             revision: snapshot.revision,
-            onAllow: { model.approve(session: host.session) },
-            onCancel: { model.cancel(session: host.session) },
+            onAllow: { answerBlocked(.allow) },
+            onCancel: { answerBlocked(.deny) },
             onOpenTerminal: onOpenTerminal
           )
           .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -305,14 +305,17 @@ struct TerminalChatView: View {
     onOpenTerminal()
   }
 
+  // The chat follows the session the terminal runs, so it switches only when the terminal can.
   private func selectSession(_ sessionId: String) {
     let snapshot = model.snapshot
 
-    model.selectSession(sessionId)
+    guard snapshot?.sessionId != sessionId else { return }
 
-    guard snapshot?.status != .working, snapshot?.sessionId != sessionId,
+    guard snapshot?.status != .working,
       let command = TerminalChatSnapshot.resumeSessionCommand(harness: snapshot?.harness, sessionId: sessionId)
-    else { return }
+    else { return openResumePicker() }
+
+    model.selectSession(sessionId)
 
     Task {
       _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
@@ -347,9 +350,21 @@ struct TerminalChatView: View {
     answeringQuestion = question.id
 
     Task {
-      await TerminalPromptSender.send(steps: steps, to: host.session)
+      await host.session.send(steps: steps)
 
       if answeringQuestion == question.id { answeringQuestion = nil }
+    }
+  }
+
+  private func answerBlocked(_ action: RexRespondAction) {
+    Task {
+      do {
+        if try await !model.respond(action) {
+          app.failure = "The terminal is asking something else now. Check it there."
+        }
+      } catch {
+        app.failure = "Couldn't answer the terminal: \(error.localizedDescription)"
+      }
     }
   }
 
