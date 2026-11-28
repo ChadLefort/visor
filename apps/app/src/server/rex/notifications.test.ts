@@ -76,7 +76,7 @@ test('formats a 2-option and 3-option single-choice question with direct action 
   });
 
   expect(three.category).toBe('VISOR_REX_QUESTION_3');
-  expect(three.body).toBe('Pick a voice\n1. Baritone\n2. HAL\n3. Sentinel');
+  expect(three.body).toBe('Pick a voice\n1. Baritone\n2. HAL\n3. Mascot');
 });
 
 test('falls back to reply-only for 4+ options and omits inline actions for multi-select questions', () => {

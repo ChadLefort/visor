@@ -115,7 +115,7 @@ struct SignInView: View {
       .buttonStyle(.glass)
       .disabled(working || oidcWorking)
 
-      if app.pairing != nil {
+      if app.pairing?.authority != nil {
         Label("Paired with Visor's certificate. Sign in to finish.", systemImage: "checkmark.shield")
           .font(.footnote).foregroundStyle(Palette.accent)
       }

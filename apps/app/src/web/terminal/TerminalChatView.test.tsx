@@ -75,7 +75,6 @@ const claudeSnapshot = (overrides: Partial<TerminalChatSnapshot> = {}): Terminal
   mark: 'claude-code',
   name: 'Claude Code',
   interrupt: 'escape',
-  status: 'idle',
   sessionId: 'sess-1',
   model: 'claude-sonnet-4-6',
   messages: [
@@ -551,7 +550,6 @@ test('renders single-select question prompts for tui-menu and prompt modes and s
   act(() => {
     latestStream()?.pushSnapshot(
       claudeSnapshot({
-        status: 'blocked',
         question: {
           id: 'q-menu',
           submitMode: 'tui-menu',
@@ -583,7 +581,6 @@ test('renders single-select question prompts for tui-menu and prompt modes and s
   act(() => {
     latestStream()?.pushSnapshot(
       claudeSnapshot({
-        status: 'blocked',
         question: {
           id: 'q-prompt',
           submitMode: 'prompt',
@@ -611,7 +608,6 @@ test('toggles multi-select question checkboxes, steps through multi-question pro
   act(() => {
     latestStream()?.pushSnapshot(
       claudeSnapshot({
-        status: 'blocked',
         question: {
           id: 'q-multi',
           submitMode: 'tui-menu',

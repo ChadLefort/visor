@@ -335,8 +335,10 @@ struct TerminalChatView: View {
 
     guard snapshot?.sessionId != sessionId else { return }
 
-    guard snapshot?.status != .working,
-      let command = TerminalChatSnapshot.resumeSessionCommand(harness: snapshot?.harness, sessionId: sessionId)
+    // A working agent would take the picker's keys as input.
+    guard snapshot?.status != .working else { return }
+
+    guard let command = TerminalChatSnapshot.resumeSessionCommand(harness: snapshot?.harness, sessionId: sessionId)
     else { return openResumePicker() }
 
     model.selectSession(sessionId)
