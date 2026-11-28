@@ -150,6 +150,7 @@ public struct TerminalChatLimits: Decodable, Sendable {
   public let min: Int
   public let streamMin: Int
   public let max: Int
+  public let loadAheadScreens: Int
 
   public static var server: TerminalChatLimits { Contract.shared.terminal.chatLimits }
 }

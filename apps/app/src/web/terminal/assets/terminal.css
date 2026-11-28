@@ -148,11 +148,21 @@
   background: var(--bg);
 }
 
+/* Over the messages rather than among them, so it never moves what the reader is reading. */
 .terminal-chat-loading-earlier {
-  padding: var(--space-2) 0;
+  position: absolute;
+  z-index: 1;
+  top: var(--space-2);
+  left: 50%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
   color: var(--muted);
   font-size: var(--text-xs);
-  text-align: center;
+  box-shadow: var(--shadow-popover);
+  pointer-events: none;
+  translate: -50% 0;
 }
 
 .terminal-chat-scroll-wrap {
@@ -167,6 +177,8 @@
   min-height: 0;
   padding: var(--space-4);
   overflow-y: auto;
+  /* useChatScroll keeps the reader's place as a page lands; the browser's own anchoring would move them twice. */
+  overflow-anchor: none;
 }
 
 .terminal-chat-messages .timeline-content {

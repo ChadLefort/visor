@@ -378,8 +378,8 @@ struct TerminalChatEmpty: View {
       case .waiting:
         Text(
           snapshot.candidates.isEmpty
-            ? "New \(name) session — send a message below to start."
-            : "New \(name) session — send a message below, or resume an existing session."
+            ? "New \(name) session. Send a message below to start."
+            : "New \(name) session. Send a message below, or resume an existing session."
         )
         .font(.subheadline)
         .foregroundStyle(Palette.muted)

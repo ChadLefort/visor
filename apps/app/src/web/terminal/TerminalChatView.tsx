@@ -24,7 +24,7 @@ import {
   type FormEvent,
   type ReactNode,
   type RefObject,
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -56,7 +56,6 @@ import { TerminalSessionPicker } from './TerminalSessionPicker';
 import { useTerminalChatStream } from './useTerminalChat';
 
 const BOTTOM_SLACK_PX = 24;
-const TOP_LOAD_THRESHOLD_PX = 160;
 
 const toModelOption = (mark: string, entry: TerminalChatModel): ModelOption => {
   const reference = parseModelReferenceParts(entry.id);
@@ -116,42 +115,35 @@ const terminalModelPickerData = (
 };
 
 type ChatScrollOptions = {
-  revision: number;
   canLoadEarlier: boolean;
   loadingEarlier: boolean;
   onLoadEarlier: () => void;
 };
 
-const useChatScroll = ({
-  revision,
-  canLoadEarlier,
-  loadingEarlier,
-  onLoadEarlier,
-}: ChatScrollOptions) => {
+const useChatScroll = ({ canLoadEarlier, loadingEarlier, onLoadEarlier }: ChatScrollOptions) => {
   const viewport = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
   const following = useRef(true);
-  const prependAnchor = useRef<{ top: number; height: number } | null>(null);
+  // The first rows where the last render left them, so rows a page puts above them move the reader
+  // with them. Two, as a page that ends in tool calls folds into the first batch and replaces it.
+  const leadRows = useRef<{ row: HTMLElement; top: number }[]>([]);
   const [atBottom, setAtBottom] = useState(true);
 
-  useEffect(() => {
+  // Before paint, so neither following the end nor a page landing shows a frame out of place.
+  useLayoutEffect(() => {
     const element = viewport.current;
+    const kept = leadRows.current.find(({ row }) => row.isConnected);
+
+    leadRows.current = [...(content.current?.children ?? [])]
+      .slice(0, 2)
+      .filter((row) => row instanceof HTMLElement)
+      .map((row) => ({ row, top: row.offsetTop }));
 
     if (!element) return;
 
-    if (prependAnchor.current) {
-      // The page lands with its own stream's first snapshot, whose revision may match the last one's.
-      if (loadingEarlier) return;
-
-      const anchor = prependAnchor.current;
-
-      prependAnchor.current = null;
-      element.scrollTop = anchor.top + (element.scrollHeight - anchor.height);
-
-      return;
-    }
-
     if (following.current) element.scrollTop = element.scrollHeight;
-  }, [revision, loadingEarlier]);
+    else if (kept) element.scrollTop += kept.row.offsetTop - kept.top;
+  });
 
   const onScroll = () => {
     const element = viewport.current;
@@ -167,26 +159,21 @@ const useChatScroll = ({
     if (
       canLoadEarlier &&
       !loadingEarlier &&
-      !nearBottom &&
-      element.scrollHeight > element.clientHeight + 40 &&
-      element.scrollTop <= TOP_LOAD_THRESHOLD_PX
-    ) {
-      prependAnchor.current = { top: element.scrollTop, height: element.scrollHeight };
+      element.scrollTop <= element.clientHeight * TERMINAL_CHAT_LIMITS.loadAheadScreens
+    )
       onLoadEarlier();
-    }
   };
 
   const jumpToBottom = () => {
     const element = viewport.current;
 
-    prependAnchor.current = null;
     following.current = true;
     setAtBottom(true);
 
     if (element) element.scrollTop = element.scrollHeight;
   };
 
-  return { viewport, atBottom, onScroll, jumpToBottom };
+  return { viewport, content, atBottom, onScroll, jumpToBottom };
 };
 
 type ContextMeterProps = { context: ContextSnapshot };
@@ -363,8 +350,8 @@ const ChatEmptyState: FC<ChatEmptyStateProps> = ({
   const message =
     state === 'waiting'
       ? hasCandidates
-        ? `New ${name} session — send a message below, or pick an existing session.`
-        : `New ${name} session — send a message below to start.`
+        ? `New ${name} session. Send a message below, or pick an existing session.`
+        : `New ${name} session. Send a message below to start.`
       : !state
         ? `Waiting for ${name}...`
         : `Send a message to ${name}.`;
@@ -384,6 +371,7 @@ type ChatTranscriptProps = {
   error?: string;
   loadingEarlier: boolean;
   viewport: RefObject<HTMLDivElement | null>;
+  content: RefObject<HTMLDivElement | null>;
   onScroll: () => void;
   onSwitchToTerminal: () => void;
 };
@@ -401,6 +389,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
   error,
   loadingEarlier,
   viewport,
+  content,
   onScroll,
   onSwitchToTerminal,
 }) => {
@@ -408,6 +397,11 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
 
   return (
     <div className="terminal-chat-scroll-wrap">
+      {loadingEarlier && (
+        <div className="terminal-chat-loading-earlier" role="status">
+          Loading earlier…
+        </div>
+      )}
       <div
         ref={viewport}
         className="terminal-chat-messages"
@@ -416,12 +410,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
         onScroll={onScroll}
       >
         {showTranscript && snapshot ? (
-          <div className="timeline-content">
-            {loadingEarlier && (
-              <div className="terminal-chat-loading-earlier" role="status">
-                Loading earlier…
-              </div>
-            )}
+          <div ref={content} className="timeline-content">
             <TimelineItems
               messages={snapshot.messages}
               tools={snapshot.tools}
@@ -727,8 +716,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
   const mark = snapshot?.mark || harness.mark;
   const name = snapshot?.name || harness.name;
 
-  const { viewport, atBottom, onScroll, jumpToBottom } = useChatScroll({
-    revision: snapshot?.revision ?? 0,
+  const { viewport, content, atBottom, onScroll, jumpToBottom } = useChatScroll({
     canLoadEarlier: session.canLoadEarlier,
     loadingEarlier: session.loadingEarlier,
     onLoadEarlier: session.loadEarlier,
@@ -743,6 +731,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         error={session.error}
         loadingEarlier={session.loadingEarlier}
         viewport={viewport}
+        content={content}
         onScroll={onScroll}
         onSwitchToTerminal={onSwitchToTerminal}
       />

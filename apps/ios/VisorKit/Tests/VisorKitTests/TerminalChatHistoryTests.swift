@@ -35,7 +35,7 @@ private func cases() throws -> ChatHistoryCases {
 }
 
 private func limits(first: Int = 60, step: Int = 60, max: Int) -> TerminalChatLimits {
-  TerminalChatLimits(default: first, step: step, min: 1, streamMin: 1, max: max)
+  TerminalChatLimits(default: first, step: step, min: 1, streamMin: 1, max: max, loadAheadScreens: 3)
 }
 
 private func snapshot(_ window: ChatWindow, hasEarlier: Bool = false) throws -> TerminalChatSnapshot {
@@ -67,4 +67,27 @@ private func asksForEarlierPagesAsTheWebDoes(_ test: EarlierCase) throws {
 
   #expect(history.askEarlier() == (test.next != nil), "\(test.name)")
   #expect(history.limit == test.next ?? test.limit, "\(test.name)")
+}
+
+@Test func saysWhenAPageOfEarlierMessagesLandsBeforeThoseShown() throws {
+  var history = TerminalChatHistory(limits: limits(max: 1000))
+
+  history.receive(try snapshot(ChatWindow(sessionId: "s1", ids: ["c", "d"]), hasEarlier: true))
+  history.receive(try snapshot(ChatWindow(sessionId: "s1", ids: ["a", "b", "c", "d"])))
+
+  #expect(history.addedEarlier)
+}
+
+@Test(arguments: [
+  ChatWindow(sessionId: "s1", ids: ["c", "d", "e"]),
+  ChatWindow(sessionId: "s1", ids: ["x", "y"]),
+  ChatWindow(sessionId: "s2", ids: ["a", "b", "c", "d"]),
+])
+private func addsNothingEarlierWhenTheWindowMovesOnOrStartsOver(_ next: ChatWindow) throws {
+  var history = TerminalChatHistory(limits: limits(max: 1000))
+
+  history.receive(try snapshot(ChatWindow(sessionId: "s1", ids: ["c", "d"]), hasEarlier: true))
+  history.receive(try snapshot(next))
+
+  #expect(!history.addedEarlier)
 }

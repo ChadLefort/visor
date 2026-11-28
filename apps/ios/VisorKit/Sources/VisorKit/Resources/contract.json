@@ -5025,11 +5025,12 @@
     },
     "chatCompactCommand": "/compact",
     "chatLimits": {
-      "default": 60,
-      "step": 60,
+      "default": 150,
+      "step": 200,
       "min": 1,
       "streamMin": 10,
-      "max": 1000
+      "max": 1000,
+      "loadAheadScreens": 3
     },
     "chatEvents": {
       "snapshot": "chat_snapshot"

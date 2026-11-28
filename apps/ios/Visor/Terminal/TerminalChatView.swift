@@ -11,23 +11,9 @@ struct TerminalChatView: View {
 
   @State private var draft = TerminalDraftState()
   @State private var answeringQuestion: String?
-  @State private var position = ScrollPosition()
-  @State private var scrollMetrics = TerminalChatScrollMetrics()
-  @State private var userScrolling = false
   @State private var dictation = Dictation()
   @State private var pickingSession = false
   @FocusState private var composerFocused: Bool
-
-  private let latest = "terminal-chat-latest"
-
-  private var atLatest: Bool { scrollMetrics.atBottom }
-
-  private var tailSignature: String {
-    let lastId = model.items.last?.id ?? ""
-    let working = model.snapshot?.status == .working && !hasRunningTool
-
-    return "\(model.items.count):\(lastId):\(working)"
-  }
 
   private var draftKey: String {
     TerminalDraftKey.rex(
@@ -35,38 +21,14 @@ struct TerminalChatView: View {
   }
 
   var body: some View {
-    @Bindable var draft = draft
-
-    ScrollViewReader { proxy in
-      transcript
-        .onChange(of: tailSignature) { _, _ in
-          if atLatest && !userScrolling && !model.loadingEarlier {
-            proxy.scrollTo(latest, anchor: .bottom)
-          }
-        }
-        .overlay(alignment: .bottomTrailing) {
-          if !atLatest {
-            Button {
-              withAnimation(.snappy) { proxy.scrollTo(latest, anchor: .bottom) }
-            } label: {
-              Image(systemName: "arrow.down")
-                .font(.system(size: 17, weight: .medium))
-                .frame(width: 44, height: 44)
-            }
-            .foregroundStyle(Palette.text)
-            .glassEffect(Palette.glass.interactive(), in: .circle)
-            .padding(.trailing, 16)
-            .padding(.bottom, 12)
-            .accessibilityLabel("Jump to latest")
-            .transition(.scale.combined(with: .opacity))
-          }
-        }
-        .safeAreaInset(edge: .bottom) {
-          footer
-        }
+    TerminalChatTranscript(
+      model: model, program: pane.program, assistantName: model.snapshot.map(agentName) ?? "Agent", onAsk: askAboutTool,
+      onOpenTerminal: onOpenTerminal, onPickSession: { pickingSession = true }, onTap: { composerFocused = false }
+    )
+    .safeAreaInset(edge: .bottom) {
+      footer
     }
     .screenBackground()
-    .animation(.snappy, value: atLatest)
     .animation(.snappy, value: model.snapshot?.status == .blocked)
     .animation(.snappy, value: model.snapshot?.question?.id)
     .terminalDrafts(key: draftKey, draft: draft)
@@ -85,100 +47,6 @@ struct TerminalChatView: View {
           selectedSessionId: model.selectedSessionId,
           onSelectSession: selectSession,
           onOpenResumePicker: openResumePicker)
-      }
-    }
-  }
-
-  private var transcript: some View {
-    ScrollView {
-      // Eager VStack avoids SwiftUI's LazyVStack blank-viewport bug when images, keyboards, or
-      // attachment trays resize the safe area while new messages arrive, and keeps scrollTo exact.
-      VStack(alignment: .leading, spacing: 18) {
-        transcriptContent
-
-        Color.clear.frame(height: 1).id(latest)
-      }
-      .padding(.horizontal, 16)
-      .padding(.vertical, 12)
-    }
-    .id(model.snapshot == nil)
-    .scrollPosition($position)
-    .defaultScrollAnchor(.bottom, for: .initialOffset)
-    .defaultScrollAnchor(.bottom, for: .alignment)
-    // Pinned to the end only while following it, so output arriving doesn't move a reader further up.
-    .defaultScrollAnchor(atLatest ? .bottom : .top, for: .sizeChanges)
-    .scrollDismissesKeyboard(.immediately)
-    .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
-    .onScrollPhaseChange { _, phase in
-      if phase == .interacting {
-        userScrolling = true
-      } else if phase == .idle {
-        userScrolling = false
-      }
-    }
-    .onScrollGeometryChange(for: TerminalChatScrollMetrics.self) { geometry in
-      TerminalChatScrollMetrics(geometry)
-    } action: { old, next in
-      scrollMetrics = next
-
-      if model.addedEarlier && next.contentHeight != old.contentHeight {
-        // Kept from the top while reading, so the rows a page put above would push the reader down.
-        model.keptReaderInPlace()
-        position.scrollTo(y: old.offset + next.contentHeight - old.contentHeight)
-      } else if userScrolling && next.nearTop {
-        model.loadEarlier()
-      }
-    }
-    .pinnedBar(.top, inset: false) {
-      ConnectionBanner(trouble: model.status.trouble) { model.reconnect() }
-    }
-  }
-
-  @ViewBuilder
-  private var transcriptContent: some View {
-    if model.connecting {
-      TranscriptGhost()
-    } else if let error = model.error, model.snapshot == nil {
-      ContentUnavailableView {
-        Label("Chat view unavailable", systemImage: "exclamationmark.triangle")
-      } description: {
-        Text(error)
-      } actions: {
-        Button("Try again") { model.reconnect() }.buttonStyle(.glassProminent)
-      }
-      .padding(.top, 40)
-    } else if let snapshot = model.snapshot {
-      if model.canLoadEarlier || model.loadingEarlier {
-        // As tall loading or not, so the rows under it stay put as a page starts and stops loading.
-        Color.clear
-          .frame(height: 20)
-          .overlay {
-            if model.loadingEarlier {
-              MascotDashes(color: Palette.muted).accessibilityLabel("Loading earlier messages")
-            }
-          }
-      }
-
-      if model.items.isEmpty {
-        TerminalChatEmpty(
-          snapshot: snapshot,
-          program: pane.program,
-          onOpenTerminal: onOpenTerminal,
-          onPickSession: { pickingSession = true })
-      } else {
-        ForEach(model.items) { item in
-          TerminalChatRow(
-            item: item, snapshot: snapshot, program: pane.program, lastBatch: isLastBatch(item),
-            onAsk: askAboutTool
-          )
-          .id(item.id)
-        }
-      }
-
-      if snapshot.status == .working && !hasRunningTool {
-        ThinkingRow(assistantName: agentName(snapshot), detail: snapshot.thinking) {
-          RexProgramMark(program: pane.program, size: 18)
-        }
       }
     }
   }
@@ -248,26 +116,8 @@ struct TerminalChatView: View {
     return "Message \(name)"
   }
 
-  private var hasRunningTool: Bool {
-    if !(model.snapshot?.tools.isEmpty ?? true) { return true }
-
-    return model.items.contains { item in
-      switch item {
-      case .batch(_, let calls): calls.contains(where: \.running)
-      case .tool(let call): call.running
-      case .message: false
-      }
-    }
-  }
-
   private func agentName(_ snapshot: TerminalChatSnapshot) -> String {
     snapshot.name.isEmpty ? (pane.program ?? "Agent") : snapshot.name
-  }
-
-  private func isLastBatch(_ item: TimelineItem) -> Bool {
-    guard case .batch = item else { return false }
-
-    return model.items.last?.id == item.id
   }
 
   private func askAboutTool(_ prompt: String) {
@@ -391,69 +241,5 @@ struct TerminalChatView: View {
     }
 
     draft.send(key: draftKey, dictation: dictation, to: host.session, app: app)
-  }
-}
-
-private struct TerminalChatScrollMetrics: Equatable {
-  private(set) var offset: CGFloat = 0
-  private(set) var contentHeight: CGFloat = 0
-  private var visible = CGRect.zero
-
-  init() {}
-
-  init(_ geometry: ScrollGeometry) {
-    offset = geometry.contentOffset.y
-    contentHeight = geometry.contentSize.height
-    visible = geometry.visibleRect
-  }
-
-  var atBottom: Bool { contentHeight <= visible.height + 24 || contentHeight - visible.maxY <= 80 }
-
-  /// Within a screen of the start, so the page before it has loaded by the time the reader gets there.
-  var nearTop: Bool { !atBottom && visible.minY <= visible.height }
-}
-
-private struct TerminalChatRow: View {
-  let item: TimelineItem
-  let snapshot: TerminalChatSnapshot
-  let program: String?
-  let lastBatch: Bool
-  let onAsk: (String) -> Void
-
-  var body: some View {
-    switch item {
-    case .batch(_, let calls):
-      ToolBatchView(calls: calls, working: lastBatch && snapshot.status == .working, onAsk: onAsk)
-    case .tool(let call):
-      StandaloneTool(call: call, onAsk: onAsk)
-    case .message(let message):
-      switch message.role {
-      case .user:
-        if let shell = message.shell {
-          ShellMessage(shell: shell)
-        } else if message.isReport {
-          NoteMessage(message: message)
-        } else {
-          UserBubble(message: message)
-        }
-      case .assistant:
-        if let thinking = message.thinking {
-          ThinkingTrace(text: thinking)
-        } else if !message.text.isEmpty || !(message.images ?? []).isEmpty {
-          AssistantMessage(
-            text: message.text, images: message.images ?? [],
-            assistantName: snapshot.name.isEmpty ? (program ?? "Agent") : snapshot.name
-          ) {
-            RexProgramMark(program: program, size: 18)
-          }
-        }
-      case .system:
-        NoteMessage(message: message)
-      case .tool:
-        if message.isToolCall {
-          ToolBatchView(calls: [ToolCall(message: message, live: nil, result: nil)], working: false, onAsk: onAsk)
-        }
-      }
-    }
   }
 }

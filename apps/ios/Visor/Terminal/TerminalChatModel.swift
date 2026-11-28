@@ -12,9 +12,9 @@ final class TerminalChatModel {
   private(set) var error: String?
   private(set) var status: StreamStatus = .connecting
   private(set) var loadingEarlier = false
-  /// Set once a page of earlier messages adds rows above the reader, until the view has kept the
-  /// reader where they were.
-  private(set) var addedEarlier = false
+  /// How many pages of earlier messages have landed above the reader, which the transcript counts
+  /// to keep its place as each one does.
+  private(set) var earlierPages = 0
   private(set) var selectedSessionId: String?
   private var history = TerminalChatHistory()
 
@@ -42,7 +42,6 @@ final class TerminalChatModel {
       error = nil
       history = TerminalChatHistory()
       loadingEarlier = false
-      addedEarlier = false
       selectedSessionId = nil
     } else if stream != nil {
       return
@@ -56,7 +55,6 @@ final class TerminalChatModel {
     stream?.stop()
     stream = nil
     loadingEarlier = false
-    addedEarlier = false
   }
 
   func reconnect() {
@@ -84,7 +82,6 @@ final class TerminalChatModel {
     pendingModelFrom = nil
     history = TerminalChatHistory()
     loadingEarlier = false
-    addedEarlier = false
     connect(keepStatus: true)
   }
 
@@ -101,10 +98,6 @@ final class TerminalChatModel {
       pendingModelFrom = serverSnapshot?.model
       pendingModel = trimmed
     }
-  }
-
-  func keptReaderInPlace() {
-    addedEarlier = false
   }
 
   func interrupt(session: TerminalSession) {
@@ -174,7 +167,6 @@ final class TerminalChatModel {
   }
 
   private func apply(_ next: TerminalChatSnapshot) {
-    let wasLoadingEarlier = loadingEarlier
     let sessionChanged = serverSnapshot?.sessionId != next.sessionId
 
     history.receive(next)
@@ -187,7 +179,7 @@ final class TerminalChatModel {
     }
 
     serverSnapshot = next
-    if wasLoadingEarlier && nextItems.first?.id != items.first?.id { addedEarlier = true }
+    if history.addedEarlier && nextItems.first?.id != items.first?.id { earlierPages += 1 }
     if nextItems != items { items = nextItems }
     error = next.error
     loadingEarlier = false

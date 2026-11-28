@@ -104,11 +104,13 @@ export const chatHarnessInfo = (harness: TerminalChatHarness) => {
 };
 
 export const TERMINAL_CHAT_LIMITS = {
-  default: 60,
-  step: 60,
+  default: 150,
+  step: 200,
   min: 1,
   streamMin: 10,
   max: 1000,
+  /** How many screens from the start a reader gets before the chat asks for the page before. */
+  loadAheadScreens: 3,
 } as const;
 
 export const COMPACT_COMMAND = '/compact';

@@ -5,6 +5,7 @@ import { EditorView } from '@codemirror/view';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import {
   TERMINAL_CHAT_EVENTS,
+  TERMINAL_CHAT_LIMITS,
   TerminalChatKeyStepsSchema,
   type TerminalChatSnapshot,
   type TerminalChatStatus,
@@ -114,6 +115,8 @@ const claudeSnapshot = (overrides: Partial<TerminalChatSnapshot> = {}): Terminal
   ...overrides,
 });
 
+const reply = (id: string, text: string) => ({ id, role: 'assistant' as const, text });
+
 const jsonResponse = (data: unknown) =>
   new Response(JSON.stringify(data), {
     status: 200,
@@ -198,7 +201,7 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
     );
   });
 
-  await screen.findByText('New Claude Code session — send a message below to start.');
+  await screen.findByText('New Claude Code session. Send a message below to start.');
 
   act(() => {
     latestStream()?.pushSnapshot(
@@ -207,7 +210,7 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   });
 
   await screen.findByText(
-    'New Claude Code session — send a message below, or pick an existing session.',
+    'New Claude Code session. Send a message below, or pick an existing session.',
   );
   expect(screen.getByRole('button', { name: /Session/i })).toBeTruthy();
 
@@ -664,8 +667,6 @@ test('toggles multi-select question checkboxes, steps through multi-question pro
 test('keeps the messages newer ones push out of the window until the session changes', async () => {
   await openClaudeChat();
 
-  const reply = (id: string, text: string) => ({ id, role: 'assistant' as const, text });
-
   act(() => {
     latestStream()?.pushSnapshot(
       claudeSnapshot({
@@ -727,7 +728,68 @@ test('automatically loads earlier messages when scrolling near the top without a
 
   fireEvent.scroll(region);
 
-  await waitFor(() => expect(latestStream()?.url).toContain('limit=120'));
+  await waitFor(() =>
+    expect(latestStream()?.url).toContain(
+      `limit=${TERMINAL_CHAT_LIMITS.default + TERMINAL_CHAT_LIMITS.step}`,
+    ),
+  );
+});
+
+test('keeps the reader on the same messages when a page of earlier ones lands above them', async () => {
+  const call = (id: string) => ({
+    id,
+    role: 'tool' as const,
+    text: '',
+    toolName: 'bash',
+    toolCallId: id,
+    toolPhase: 'call' as const,
+    toolArguments: '{"command":"ls"}',
+  });
+
+  await openClaudeChat();
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        hasEarlier: true,
+        messages: [call('t3'), reply('m4', 'Fourth reply')],
+        tools: [],
+        revision: 1,
+      }),
+    );
+  });
+
+  await screen.findByText('Fourth reply');
+
+  const region = screen.getByRole('region', { name: 'Claude Code chat messages' });
+  const reply4 = region.querySelector('.timeline-content')?.children[1];
+  let reply4Top = 120;
+
+  Object.defineProperty(reply4, 'offsetTop', { get: () => reply4Top, configurable: true });
+  Object.defineProperty(region, 'clientHeight', { value: 400, configurable: true });
+  Object.defineProperty(region, 'scrollHeight', { value: 3000, configurable: true });
+  Object.defineProperty(region, 'scrollTop', { value: 900, writable: true, configurable: true });
+  fireEvent.scroll(region);
+  await waitFor(() =>
+    expect(latestStream()?.url).toContain(
+      `limit=${TERMINAL_CHAT_LIMITS.default + TERMINAL_CHAT_LIMITS.step}`,
+    ),
+  );
+
+  act(() => {
+    // The page ends in a call that joins the first batch, and pushes the reply down by its height.
+    reply4Top = 760;
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        messages: [reply('m1', 'First reply'), call('t2'), call('t3'), reply('m4', 'Fourth reply')],
+        tools: [],
+        revision: 1,
+      }),
+    );
+  });
+
+  await screen.findByText('First reply');
+  expect(region.scrollTop).toBe(900 + 760 - 120);
 });
 
 test('restores the composer draft when sending a prompt fails and toasts terminal shortcut errors', async () => {

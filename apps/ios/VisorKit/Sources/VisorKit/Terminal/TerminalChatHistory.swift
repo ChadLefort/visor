@@ -9,6 +9,8 @@ public struct TerminalChatHistory: Sendable {
   public private(set) var messages: [Message] = []
   /// How many of the latest messages the stream asks for.
   public private(set) var limit: Int
+  /// Whether the last window put messages before the ones shown, as a page of earlier ones does.
+  public private(set) var addedEarlier = false
   private var sessionId: String?
   private var hasEarlier = false
   private let limits: TerminalChatLimits
@@ -21,9 +23,16 @@ public struct TerminalChatHistory: Sendable {
   public var canLoadEarlier: Bool { hasEarlier && messages.count < limits.max }
 
   public mutating func receive(_ snapshot: TerminalChatSnapshot) {
-    messages =
-      snapshot.sessionId == sessionId
-      ? Self.joined(messages, snapshot.messages, max: limits.max) : snapshot.messages
+    let first = messages.first?.id
+
+    if snapshot.sessionId == sessionId {
+      messages = Self.joined(messages, snapshot.messages, max: limits.max)
+      addedEarlier = (messages.firstIndex { $0.id == first } ?? 0) > 0
+    } else {
+      messages = snapshot.messages
+      addedEarlier = false
+    }
+
     sessionId = snapshot.sessionId
     hasEarlier = snapshot.hasEarlier
   }
