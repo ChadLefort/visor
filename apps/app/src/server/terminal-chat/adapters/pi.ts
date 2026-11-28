@@ -20,12 +20,14 @@ import {
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
+  jsonField,
   metaByModification,
   parseAssistantBlocks,
   positiveNumber,
   qualifyProviderModel,
   readLiveModelFile,
   recordThinkingLevel,
+  seedThinkingLevel,
   type TranscriptParseState,
 } from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
@@ -225,16 +227,15 @@ const enrichPi = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> => {
+  const settings = piSettingsPath(context.home);
+
   // Pi `/model` writes `model_change` directly to the JSONL without persisting to settings.json,
   // so settings.json only seeds sessions that have not recorded a model yet.
-  if (parsed.model) return parsed;
+  const modelled = parsed.model
+    ? parsed
+    : applyLiveModelOverride(parsed, await readLiveModelFile(settings, extractPiDefaultModel));
 
-  const settingsModel = await readLiveModelFile(
-    piSettingsPath(context.home),
-    extractPiDefaultModel,
-  );
-
-  return applyLiveModelOverride(parsed, settingsModel);
+  return seedThinkingLevel(modelled, settings, jsonField('defaultThinkingLevel'));
 };
 
 export const piAdapter: TranscriptAdapter = {

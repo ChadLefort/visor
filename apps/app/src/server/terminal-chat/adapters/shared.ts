@@ -129,6 +129,35 @@ export const applyLiveModelOverride = (
   return parsed;
 };
 
+/**
+ * The level the harness's own settings start a session at, for a transcript that names none: the
+ * agent runs at it until it's changed there.
+ */
+export const seedThinkingLevel = async (
+  parsed: ParsedTranscript,
+  filePath: string,
+  extract: (raw: string) => unknown,
+): Promise<ParsedTranscript> => {
+  if (parsed.thinkingLevel) return parsed;
+
+  try {
+    const level = ThinkingLevelSchema.safeParse(extract(await readFile(filePath, 'utf8'))).data;
+
+    return level ? { ...parsed, thinkingLevel: level } : parsed;
+  } catch {
+    return parsed;
+  }
+};
+
+/** A top-level field of a JSON settings file. */
+export const jsonField =
+  (field: string) =>
+  (raw: string): unknown => {
+    const parsed: unknown = JSON.parse(raw);
+
+    return isRecord(parsed) ? parsed[field] : undefined;
+  };
+
 /** A thought the agent showed, kept in its place in the transcript and as its latest. */
 export const recordThought = (state: TranscriptParseState, id: string, thought: string) => {
   state.thinking = thought;

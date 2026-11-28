@@ -25,7 +25,9 @@ import {
   positiveNumber,
   readLiveModelFile,
   recordModel,
+  recordThinkingLevel,
   recordThought,
+  seedThinkingLevel,
   type TranscriptParseState,
 } from './shared';
 import type {
@@ -43,10 +45,10 @@ const codexDir = (home: string) => join(home, '.codex');
 const codexRoot = (home: string) => join(codexDir(home), 'sessions');
 const codexConfigPath = (home: string) => join(codexDir(home), 'config.toml');
 
-const CODEX_MODEL_LINE = /^model\s*=\s*(?:"([^"]+)"|'([^']+)')/;
+/** A top-level `key = "..."` setting from Codex's `config.toml`, before any section table. */
+const codexConfigValue = (raw: string, key: string): string | undefined => {
+  const setting = new RegExp(`^${key}\\s*=\\s*(?:"([^"]+)"|'([^']+)')`);
 
-/** Extracts the top-level `model = "..."` setting from Codex's `config.toml` before any section table. */
-export const parseCodexConfigModel = (raw: string): string | undefined => {
   for (const rawLine of raw.split('\n')) {
     const line = rawLine.trim();
 
@@ -54,14 +56,16 @@ export const parseCodexConfigModel = (raw: string): string | undefined => {
 
     if (line.startsWith('[')) break;
 
-    const match = CODEX_MODEL_LINE.exec(line);
-    const model = (match?.[1] ?? match?.[2])?.trim();
+    const match = setting.exec(line);
+    const value = (match?.[1] ?? match?.[2])?.trim();
 
-    if (model) return model;
+    if (value) return value;
   }
 
   return undefined;
 };
+
+export const parseCodexConfigModel = (raw: string) => codexConfigValue(raw, 'model');
 
 const sortedSubdirs = async (dir: string, max: number) =>
   (await readdir(dir, { withFileTypes: true }).catch(() => []))
@@ -357,6 +361,8 @@ export const parseCodexTranscript = (raw: string, limit: number): ParsedTranscri
 
     if (entry.type === 'session_meta' || entry.type === 'turn_context') {
       recordModel(state, text(payload.model), entry.timestamp);
+      // Each turn names the reasoning effort it ran at.
+      recordThinkingLevel(state, payload.effort);
 
       return;
     }
@@ -375,9 +381,12 @@ const enrichCodex = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> => {
-  const configModel = await readLiveModelFile(codexConfigPath(context.home), parseCodexConfigModel);
+  const config = codexConfigPath(context.home);
+  const configModel = await readLiveModelFile(config, parseCodexConfigModel);
 
-  return applyLiveModelOverride(parsed, configModel);
+  return seedThinkingLevel(applyLiveModelOverride(parsed, configModel), config, (raw) =>
+    codexConfigValue(raw, 'model_reasoning_effort'),
+  );
 };
 
 export const codexAdapter: TranscriptAdapter = {

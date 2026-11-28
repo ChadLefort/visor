@@ -280,6 +280,28 @@ describe('parseClaudeTranscript', () => {
       await rm(home, { recursive: true, force: true });
     }
   });
+
+  test('starts at the effort Claude saves as its default until the transcript sets one', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-claude-effort-'));
+
+    try {
+      await mkdir(join(home, '.claude'), { recursive: true });
+      await writeFile(
+        join(home, '.claude', 'settings.json'),
+        JSON.stringify({ effortLevel: 'xhigh' }),
+      );
+
+      const context = { sessionId: 's1', raw: '', home, limit: 60 };
+      const empty = { messages: [], tools: [], hasEarlier: false };
+
+      expect((await claudeAdapter.enrich?.(empty, context))?.thinkingLevel).toBe('xhigh');
+      expect(
+        (await claudeAdapter.enrich?.({ ...empty, thinkingLevel: 'low' }, context))?.thinkingLevel,
+      ).toBe('low');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('claudeAdapter.discover', () => {

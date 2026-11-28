@@ -306,6 +306,28 @@ describe('parsePiTranscript', () => {
       await rm(home, { recursive: true, force: true });
     }
   });
+
+  test('starts at Pi settings.json defaultThinkingLevel until the session changes it', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-pi-thinking-'));
+
+    try {
+      await mkdir(join(home, '.pi', 'agent'), { recursive: true });
+      await writeFile(
+        join(home, '.pi', 'agent', 'settings.json'),
+        JSON.stringify({ defaultThinkingLevel: 'low' }),
+      );
+
+      const context = { sessionId: null, raw: '', home, limit: 60 };
+      const empty = { messages: [], tools: [], hasEarlier: false };
+
+      expect((await piAdapter.enrich?.(empty, context))?.thinkingLevel).toBe('low');
+      expect(
+        (await piAdapter.enrich?.({ ...empty, thinkingLevel: 'high' }, context))?.thinkingLevel,
+      ).toBe('high');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('piAdapter.discover', () => {

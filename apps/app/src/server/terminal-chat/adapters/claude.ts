@@ -22,12 +22,14 @@ import {
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
+  jsonField,
   metaByModification,
   parseAssistantBlocks,
   positiveNumber,
   readJsonModelFile,
   recordModel,
   recordThinkingLevel,
+  seedThinkingLevel,
   type TranscriptParseState,
 } from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
@@ -250,8 +252,16 @@ export const parseClaudeTranscript = (raw: string, limit: number): ParsedTranscr
 const enrichClaude = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
-): Promise<ParsedTranscript> =>
-  applyLiveModelOverride(parsed, await readJsonModelFile(claudeSettingsPath(context.home)));
+): Promise<ParsedTranscript> => {
+  const settings = claudeSettingsPath(context.home);
+
+  // `/effort` saves its level as `effortLevel`, which every session then starts at.
+  return seedThinkingLevel(
+    applyLiveModelOverride(parsed, await readJsonModelFile(settings)),
+    settings,
+    jsonField('effortLevel'),
+  );
+};
 
 export const claudeAdapter: TranscriptAdapter = {
   harness: 'claude',

@@ -228,6 +228,43 @@ describe('parseCodexTranscript', () => {
       await rm(home, { recursive: true, force: true });
     }
   });
+
+  test('reads the effort each turn ran at, or else the one config.toml sets', async () => {
+    const turn = parseCodexTranscript(
+      jsonl({
+        type: 'turn_context',
+        timestamp: '2026-11-27T10:00:00Z',
+        payload: { model: 'gpt-5.4', effort: 'high' },
+      }),
+      60,
+    );
+
+    expect(turn.thinkingLevel).toBe('high');
+
+    const home = await mkdtemp(join(tmpdir(), 'visor-codex-effort-'));
+
+    try {
+      await mkdir(join(home, '.codex'), { recursive: true });
+      await writeFile(
+        join(home, '.codex', 'config.toml'),
+        [
+          'model_reasoning_effort = "medium"',
+          '[profiles.fast]',
+          'model_reasoning_effort = "low"',
+        ].join('\n'),
+      );
+
+      const context = { sessionId: 'cx-1', raw: '', home, limit: 60 };
+
+      expect(
+        (await codexAdapter.enrich?.({ messages: [], tools: [], hasEarlier: false }, context))
+          ?.thinkingLevel,
+      ).toBe('medium');
+      expect((await codexAdapter.enrich?.(turn, context))?.thinkingLevel).toBe('high');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('codexAdapter.discover', () => {
