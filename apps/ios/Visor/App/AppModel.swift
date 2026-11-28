@@ -595,7 +595,7 @@ extension AppModel {
   /// saved `trust_device` cookie so 2FA stays silent until it expires. The sign-in runs in a task of
   /// its own: what found the session gone, the dashboard stream or the startup loads, is cancelled
   /// when the app comes back to the front (as it does after Face ID's prompt) or shows another Visor,
-  /// and a second finding while it runs waits on the same one.
+  /// and a second finding while it runs waits on the same one. Only a refusal or 2FA signs out.
   func renewSession() async {
     if renewing == nil {
       renewing = Task {
@@ -636,9 +636,17 @@ extension AppModel {
           rememberServer: server)
       }
     } catch {
-      // A sign-in cut short signs in again the next time the session is found gone, as on waking.
+      // Only Visor turning the password down, or the account being gone, ends the sign-in. One cut
+      // short, or that couldn't reach Visor, keeps the saved password and signs in again the next
+      // time the session is found gone, as on waking or reconnecting.
       guard self.server == server, let problem = VisorError.reaching(server.origin.host() ?? "Visor", failed: error)
       else { return }
+
+      guard problem.refused else {
+        failure = "Couldn't sign in again: \(problem.message)"
+
+        return
+      }
 
       signOut(
         reason: "Signing in again failed: \(problem.message)",

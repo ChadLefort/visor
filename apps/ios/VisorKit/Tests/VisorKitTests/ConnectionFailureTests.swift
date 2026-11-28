@@ -67,6 +67,17 @@ private func words(_ code: URLError.Code, host: String = "visor.example.com") ->
   #expect(VisorError.reaching("visor.example.com", failed: CancellationError()) == nil)
 }
 
+@Test func refusesOnlyWhatVisorTurnedDown() {
+  for code in [URLError.Code.notConnectedToInternet, .timedOut, .cannotFindHost, .serverCertificateUntrusted] {
+    #expect(words(code)?.refused == false, "\(code)")
+  }
+
+  #expect(VisorError.answered(503, message: nil, host: "mac.local").refused == false)
+  #expect(VisorError.answered(429, message: nil, host: "mac.local").refused == false)
+  #expect(VisorError.answered(401, message: "Invalid username or password.", host: "mac.local").refused)
+  #expect(VisorError.answered(404, message: nil, host: "mac.local").refused)
+}
+
 @Test func keepsWhatVisorSaid() {
   let refused = VisorError(status: 404, message: "No such chat.")
 
