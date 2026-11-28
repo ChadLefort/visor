@@ -9,12 +9,11 @@ import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createApiHandler } from '@/server/api';
-import { hashKey } from '@/server/auth/key-hash';
 import { createLocalFixture } from '@/server/auth/local.fixture';
 import { fakeChrome, stopFakeChromes } from '@/server/browser/context.fixture';
 import { createDesktopBrowsers } from '@/server/browser/desktop';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { newKey } from '@/server/link/config';
+import { savedLinks } from '@/server/link/link-state.fixture';
 import type { Application } from '@/server/runtime/application';
 import {
   createFixtureModels,
@@ -28,16 +27,11 @@ import { CAKE, MAC } from './link.fixture';
 import { fakePane } from './pane.fixture';
 
 const SITE = 'https://example.com/form';
-const KEYS: Record<string, string> = { [MAC]: newKey(), [CAKE]: newKey() };
 
-const GROUP = {
-  master: MAC,
-  members: [
-    { url: MAC, name: 'Mac', keyHash: hashKey(KEYS[MAC] ?? '') },
-    { url: CAKE, name: 'Cake', keyHash: hashKey(KEYS[CAKE] ?? '') },
-  ],
-  at: 1,
-};
+const LINKS = savedLinks([
+  { url: MAC, name: 'Mac' },
+  { url: CAKE, name: 'Cake' },
+]);
 
 const cleanups: (() => Promise<unknown> | unknown)[] = [];
 
@@ -150,7 +144,12 @@ const openInstance = async (
 
   await settings.update({
     revision: current.revision,
-    settings: { ...current.settings, ...change },
+    // Named as the group knows it, so its name is the same before and after they first trade.
+    settings: {
+      ...current.settings,
+      ...change,
+      instanceName: LINKS.group.members.find((member) => member.url === self)?.name,
+    },
   });
 
   const config = {
@@ -170,7 +169,7 @@ const openInstance = async (
     owner: local.owner,
     settings,
     secrets: createMemorySecretRows({
-      link: { self, key: KEYS[self] ?? '', group: GROUP, shared: {}, invites: [] },
+      link: LINKS.row(self),
     }),
     jiraReader: async () => [],
     desktopBrowsers: createDesktopBrowsers(desktop(config.origin)),

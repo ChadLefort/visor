@@ -82,18 +82,12 @@ const fixture = () => {
                 sync: { todos: false, calendar: false },
               }
             : { linked: false },
-        sender: (headers) => {
-          const sender = headers.get('x-fixture-sender');
-
-          return state.linked && sender && [LOCAL, REMOTE].includes(sender) && sender !== origin
-            ? sender
-            : undefined;
-        },
+        current: ({ url }) => state.linked && [LOCAL, REMOTE].includes(url) && url !== origin,
         extensionRequest: async (url, path, body, signal) => {
           calls.push({ url, path, body });
 
           const target = services.get(url);
-          const headers = new Headers({ 'x-fixture-sender': origin });
+          const headers = { url: origin, name: 'Fixture', key: 'fixture' };
 
           if (!state.linked || !target || url === origin)
             throw new Error('Unlinked fixture target');
@@ -284,11 +278,14 @@ test('linked control binds the exact destination and conversation and checks aut
     ).rejects.toThrow();
     await expect(f.remote.control.execute('wrong', { type: 'snapshot' })).rejects.toThrow();
     await expect(
-      f.local.control.linkedExecute(new Headers(), {
-        grantId: grant.grantId,
-        key: generalTicket.key,
-        action: { type: 'snapshot' },
-      }),
+      f.local.control.linkedExecute(
+        { url: 'https://stranger.example', name: 'Stranger', key: 'fixture' },
+        {
+          grantId: grant.grantId,
+          key: generalTicket.key,
+          action: { type: 'snapshot' },
+        },
+      ),
     ).rejects.toThrow();
 
     const response = f.remote.control.execute(generalTicket.key, { type: 'click', node: 'e1' });

@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 
 import {
   LINK_ACCEPT_PATH,
-  LINK_INSTANCE_HEADER,
+  LINK_MEMBERSHIP_PATH,
   LINK_RECORDS_PATH,
   LINK_SYNC_PATH,
   LINK_VERSION,
@@ -12,6 +12,8 @@ import {
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 
+import type { LinkCaller } from './group-document';
+import { receivedCall } from './link-state.fixture';
 import type { RecordKind, RecordStore, SyncRecord } from './record-store';
 import { isNewerRecord } from './records';
 import { createLinkService } from './service';
@@ -51,8 +53,6 @@ type Node = {
 
 const group = () => {
   const nodes = new Map<string, Node>();
-  // The headers each instance last signed a records request with, by its url.
-  const signed = new Map<string, Headers>();
   // What the records route answers with, as a newer leader might change it.
   const replies = { rewrite: (reply: unknown) => reply };
   let clock = 1_000;
@@ -63,19 +63,18 @@ const group = () => {
 
     if (!node?.online) throw new TypeError('fetch failed');
 
-    const headers = new Headers(init?.headers);
-    const body: unknown = JSON.parse(String(init?.body ?? '{}'));
+    if (url.pathname === LINK_ACCEPT_PATH)
+      return Response.json(await node.service.accept(JSON.parse(String(init?.body))));
 
-    if (url.pathname === LINK_RECORDS_PATH)
-      signed.set(headers.get(LINK_INSTANCE_HEADER) ?? '', headers);
+    const { caller, body } = receivedCall(node.service, input, init);
 
-    const routes: Record<string, () => Promise<unknown>> = {
-      [LINK_ACCEPT_PATH]: () => node.service.accept(body),
-      [LINK_SYNC_PATH]: () => node.service.receive(headers, body),
-      [LINK_RECORDS_PATH]: () => node.service.records(headers, body),
+    const routes: Record<string, (from: LinkCaller) => Promise<unknown>> = {
+      [LINK_SYNC_PATH]: (from) => node.service.receive(from, body),
+      [LINK_MEMBERSHIP_PATH]: (from) => node.service.change(from, body),
+      [LINK_RECORDS_PATH]: () => node.service.records(body),
     };
 
-    const answered = await routes[url.pathname]?.();
+    const answered = caller ? await routes[url.pathname]?.(caller) : undefined;
     const reply = url.pathname === LINK_RECORDS_PATH ? replies.rewrite(answered) : answered;
 
     return reply ? Response.json(reply) : Response.json({ error: 'No.' }, { status: 401 });
@@ -105,7 +104,7 @@ const group = () => {
     return node;
   };
 
-  return { add, signed, replies };
+  return { add, replies };
 };
 
 const towerUrl = 'https://visor-tower.example.com';
@@ -124,7 +123,7 @@ const linkedTrio = async () => {
     await node.service.join({ code, origin: node.url });
   }
 
-  return { tower, macbook, imac, signed: net.signed, replies: net.replies };
+  return { tower, macbook, imac, replies: net.replies };
 };
 
 const todo = (id: string, at: number, title: string): SyncRecord => ({
@@ -243,16 +242,11 @@ test('only the leader fires synced reminders, held here while it’s away, until
   await macbook.service.fire();
   expect(macbook.service.heldReminders()).toEqual({ todos: true, events: false, away: true });
 
+  // Only the leader hands the lead on, so it has to be back to do it.
+  await expect(macbook.service.setMaster({ url: macbookUrl })).rejects.toThrow('isn’t answering');
+  tower.online = true;
   await macbook.service.setMaster({ url: macbookUrl });
   expect(macbook.service.heldReminders()).toEqual(none);
-});
-
-test('records from an instance outside the group are refused', async () => {
-  const { tower } = await linkedTrio();
-
-  await tower.service.setSync({ todos: true });
-
-  expect(await tower.service.records(new Headers(), { offer: { todos: {} } })).toBeUndefined();
 });
 
 test('records the other side refuses are skipped, so they never hold up the rest', async () => {
@@ -297,21 +291,14 @@ test('large records travel a few at a time, each message within its size', async
 });
 
 test('records from a newer link version are refused with a reason', async () => {
-  const { tower, macbook, signed } = await linkedTrio();
+  const { tower } = await linkedTrio();
 
   await tower.service.setSync({ todos: true });
-  await macbook.service.fire();
-
-  const headers = signed.get(macbookUrl);
-
-  if (!headers) throw new Error('MacBook never sent its records.');
 
   await expect(
-    tower.service.records(headers, { version: LINK_VERSION + 1, offer: { todos: {} } }),
+    tower.service.records({ version: LINK_VERSION + 1, offer: { todos: {} } }),
   ).rejects.toThrow('newer');
-  expect(
-    await tower.service.records(headers, { version: LINK_VERSION, offer: { todos: {} } }),
-  ).toEqual({
+  expect(await tower.service.records({ version: LINK_VERSION, offer: { todos: {} } })).toEqual({
     version: LINK_VERSION,
     kinds: { todos: { records: [], want: [], refused: [] } },
   });
@@ -330,4 +317,16 @@ test('a follower takes nothing from a leader on a newer link version, and gives 
 
   expect(titles(macbook)).toEqual({ 'todo-macbook': 'Water the plants' });
   expect(titles(tower)).toEqual({ 'todo-tower': 'Renew the domain' });
+});
+
+test('a record stamped far ahead is kept as of now, here and on the instance it goes on to', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  macbook.copies.todos.set('todo-ahead', todo('todo-ahead', 8.64e15, 'Pinned'));
+  await settle(macbook, imac);
+
+  // The clock these instances share counts up from a second past the epoch.
+  for (const node of [tower, imac])
+    expect(node.copies.todos.get('todo-ahead')?.at).toBeLessThan(10 * 60_000);
 });

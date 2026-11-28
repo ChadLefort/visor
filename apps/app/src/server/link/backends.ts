@@ -7,7 +7,7 @@ import {
 } from '@visor/shared/link';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
-import { call, callerOf, type LinkState } from './trade';
+import { call, type LinkState } from './trade';
 
 const unavailable: BackendStatus = { bootId: '', available: false, restarting: false };
 const own = (state: LinkState) => state.options.backendRestart?.status() ?? unavailable;
@@ -63,9 +63,7 @@ const restart = async (state: LinkState, { url, bootId }: { url?: string; bootId
   return response.data;
 };
 
-const receive = async (state: LinkState, headers: Headers, input: unknown) => {
-  if (!callerOf(state, headers)) return undefined;
-
+const receive = async (state: LinkState, input: unknown) => {
   const { action, bootId } = parseRequest(BackendActionSchema, input, 'Choose status or restart.');
 
   return action === 'status'
@@ -94,5 +92,5 @@ export const createLinkedBackends = (state: LinkState) => ({
     ),
   restart: (input: { url?: string; bootId?: string }) => restart(state, input),
   status: (url: string) => statusOf(state, url),
-  receive: (headers: Headers, input: unknown) => receive(state, headers, input),
+  receive: (input: unknown) => receive(state, input),
 });

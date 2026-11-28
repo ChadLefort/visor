@@ -6,7 +6,7 @@ import type { HeldReminders } from '@visor/shared/needs-you-calendar';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { type LinkConfig, memberFrom } from './config';
+import { type LinkConfig, STAMP_SKEW_MS } from './config';
 import { RECORD_KINDS, type RecordKind, type RecordStore, type SyncRecord } from './record-store';
 import { call, type LinkState, save } from './trade';
 
@@ -119,21 +119,20 @@ export const answerOffer = (
   return { records: batch(records), want: want.slice(0, RECORD_BATCH) };
 };
 
-const keep = async (
-  store: RecordStore,
-  memory: Map<string, string>,
-  records: SyncRecord[],
-  self: string,
-) => {
-  const refused = await store.write(records, self);
-  const byId = new Map(records.map((record) => [record.id, record]));
+/**
+ * Another instance's records, each stamped no later than a little past this instance's clock, so
+ * one stamped far ahead can't hold its place against every later edit.
+ */
+export const clampStamps = (records: SyncRecord[], now: number) =>
+  records.map((record) =>
+    record.at > now + STAMP_SKEW_MS ? { ...record, at: now + STAMP_SKEW_MS } : record,
+  );
 
-  for (const id of refused) {
-    const record = byId.get(id);
-
-    memory.delete(id);
-
-    if (record) memory.set(id, recordStamp(record));
+/** Remembers the versions just refused, newest last, forgetting the oldest past the limit. */
+export const rememberRefused = (memory: Map<string, string>, refused: SyncRecord[]) => {
+  for (const record of refused) {
+    memory.delete(record.id);
+    memory.set(record.id, recordStamp(record));
   }
 
   for (const id of memory.keys()) {
@@ -141,8 +140,20 @@ const keep = async (
 
     memory.delete(id);
   }
+};
 
-  return refused;
+type Keeping = { store: RecordStore; memory: Map<string, string>; self: string; now: number };
+
+const keep = async ({ store, memory, self, now }: Keeping, given: SyncRecord[]) => {
+  const records = clampStamps(given, now);
+  const refused = new Set(await store.write(records, self));
+
+  rememberRefused(
+    memory,
+    records.filter((record) => refused.has(record.id)),
+  );
+
+  return [...refused];
 };
 
 /** The group's sync switches, each off until someone turns it on. */
@@ -163,14 +174,15 @@ const syncedKinds = (state: LinkState, config: LinkConfig) => {
   });
 };
 
-const RecordSchema = z.object({
+export const RecordSchema = z.object({
   id: z.string().max(100),
   at: z.number().int().min(-MAX_AT).max(MAX_AT),
   value: z.unknown().optional(),
   deleted: z.literal(true).optional(),
 });
 
-const ManifestSchema = z.record(z.string().max(100), z.string().max(100));
+/** Each record's version by its id, which is all a side needs to say what it has. */
+export const ManifestSchema = z.record(z.string().max(100), z.string().max(100));
 
 const IdsSchema = z.array(z.string().max(100)).max(RECORD_BATCH);
 
@@ -197,24 +209,28 @@ const RecordsReplySchema = z.object({
 
 const NEWER = 'A linked instance is newer. Update this one.';
 
+type Kept = { state: LinkState; current: LinkConfig; refused: Refused };
+
+const keeping = ({ state, current, refused }: Kept, kind: RecordKind, store: RecordStore) => ({
+  store,
+  memory: refused[kind],
+  self: current.self,
+  now: state.now(),
+});
+
 type RecordsReply = z.infer<typeof RecordsReplySchema>;
 
-const manifest = (records: SyncRecord[]) =>
+export const manifest = (records: SyncRecord[]) =>
   Object.fromEntries(records.map((record) => [record.id, recordStamp(record)]));
 
 /**
  * Another linked instance offers what it has and gives what was asked for. This one keeps what's
  * newer and answers with what the other is missing. Only kinds both have switched on are traded.
  */
-const receiveRecords = async (
-  state: LinkState,
-  refused: Refused,
-  headers: Headers,
-  input: unknown,
-) => {
+const receiveRecords = async (state: LinkState, refused: Refused, input: unknown) => {
   const current = state.config;
 
-  if (!current || !memberFrom(current.group, headers)) return undefined;
+  if (!current) return undefined;
 
   const request = RecordsRequestSchema.safeParse(input);
 
@@ -231,7 +247,9 @@ const receiveRecords = async (
 
     if (!given && !offered) continue;
 
-    const kept = given?.length ? await keep(store, refused[kind], given, current.self) : [];
+    const kept = given?.length
+      ? await keep(keeping({ state, current, refused }, kind, store), given)
+      : [];
 
     const answer = offered
       ? answerOffer(await store.read(current.self), offered, {
@@ -310,7 +328,8 @@ const syncRecords = async (state: LinkState, refused: Refused, current: LinkConf
 
     if (!answer) continue;
 
-    if (answer.records.length) await keep(store, refused[kind], answer.records, current.self);
+    if (answer.records.length)
+      await keep(keeping({ state, current, refused }, kind, store), answer.records);
 
     const wanted = new Set(answer.want);
     const asked = batch(records.filter((record) => wanted.has(record.id)));
@@ -373,7 +392,9 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
 
       if (choice.calendar !== undefined) value.calendar = choice.calendar;
 
-      current.shared = { ...current.shared, sync: { value, at: state.now() } };
+      const at = Math.max(state.now(), (current.shared.sync?.at ?? 0) + 1);
+
+      current.shared = { ...current.shared, sync: { value, at } };
       await save(state);
     });
 
@@ -386,7 +407,7 @@ export const createRecordSync = (state: LinkState, settle: () => Promise<void>) 
       await round();
     },
     /** Synced todos and events another linked instance offers or gives. */
-    receive: (headers: Headers, input: unknown) => receiveRecords(state, refused, headers, input),
+    receive: (input: unknown) => receiveRecords(state, refused, input),
     /**
      * Which synced reminders this instance holds back, since only the leader fires them, and
      * whether the leader is away, so they wait here until another instance is made lead.

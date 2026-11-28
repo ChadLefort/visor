@@ -11,10 +11,9 @@ import {
 } from '@visor/shared/push';
 import { Hono } from 'hono';
 
-import type { PublicEnv } from '@/lib/http/middleware.server';
 import { type ApiEnv, jsonBody, parsedBody } from '@/lib/http/middleware.server';
 import { readBody } from '@/lib/http/response.server';
-import { linked, UNKNOWN_INSTANCE } from '@/server/link/middleware';
+import { linked, type LinkedEnv, UNKNOWN_INSTANCE } from '@/server/link/middleware';
 import { parseSubscription, UnsubscribeSchema } from '@/server/push/config';
 
 import type { createPushService } from './service';
@@ -65,8 +64,8 @@ export const createPushRelayRoutes = (
   app: ReturnType<typeof createPushService>,
   link: Parameters<typeof linked>[0],
 ) =>
-  new Hono<PublicEnv>().post(PUSH_RELAY_PATH, linked(link), async (c) =>
-    (await app.relay(c.req.raw.headers, await readBody(c.req.raw)))
+  new Hono<LinkedEnv>().post(PUSH_RELAY_PATH, linked(link), async (c) =>
+    (await app.relay(c.var.caller.url, await readBody(c.req.raw)))
       ? c.json({ sent: true })
       : c.json(UNKNOWN_INSTANCE, 401),
   );

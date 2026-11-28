@@ -1,9 +1,13 @@
 import { expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
 
-import { createAuthority } from '@/server/sharing/authority';
+import { plainFingerprint } from '@visor/shared/certificates';
+
+import { certificateFingerprint, createAuthority } from '@/server/sharing/authority';
 
 import { inviteCode } from './config';
 import { createPairing, matchingCode, type PairingOptions } from './pairing';
+import { UNCONSTRAINED_AUTHORITY } from './unconstrained-authority.fixture';
 
 const LAB = 'https://visor-lab.local:3141';
 const STUDIO = 'https://visor-studio.local:3141';
@@ -12,18 +16,27 @@ const studioCa = createAuthority('Visor on Studio').certificate;
 const otherCa = createAuthority('Visor on Mallory').certificate;
 const TOKEN = `pil_${'a'.repeat(43)}`;
 
+const ROW = {
+  id: '0123456789abcdef',
+  ca: plainFingerprint(certificateFingerprint(studioCa)),
+  url: STUDIO,
+};
+
 type Wire = {
   to?: ReturnType<typeof createPairing>;
+  /** Changes a step on its way there, as a device in between could. */
+  rewrite?: (step: Record<string, unknown>) => unknown;
   tamper?: (body: unknown) => unknown;
   down?: boolean;
 };
 
 // Calls go straight to the other side's handler, as its keyed route would pass them on.
-const wired = (wire: Wire): typeof fetch =>
+const wired = (wire: Wire, client: string): typeof fetch =>
   (async (_url: string, init?: RequestInit) => {
     if (wire.down) throw new TypeError('fetch failed');
 
-    const answer = await wire.to?.receive(JSON.parse(String(init?.body)));
+    const step = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    const answer = await wire.to?.receive(wire.rewrite ? wire.rewrite(step) : step, client);
     const body = wire.tamper ? wire.tamper(answer?.body) : answer?.body;
 
     return Response.json(body, { status: answer?.status ?? 500 });
@@ -36,14 +49,14 @@ const side = (url: string, ca: string, name: string, wire: Wire, linked = false)
     joined: [] as unknown[][],
     pinned: [] as string[],
     adopted: [] as string[],
-    notes: [] as string[],
+    notes: [] as { body: string; tag: string }[],
   };
 
   const options: PairingOptions = {
     self: async () => ({ url, ca }),
     own: async () => ({ name }),
     holder: async () => undefined,
-    found: async () => ({ url: STUDIO }),
+    found: async (row) => ({ url: row.url, ca: row.ca }),
     link: {
       view: () => ({ linked, members }),
       invite: async ({ origin }) => ({ code: inviteCode(origin, TOKEN) }),
@@ -57,8 +70,8 @@ const side = (url: string, ca: string, name: string, wire: Wire, linked = false)
     adoptGroup: async (holder) => {
       calls.adopted.push(holder);
     },
-    notify: (notice) => calls.notes.push(notice.body),
-    fetch: wired(wire),
+    notify: ({ body, tag }) => calls.notes.push({ body, tag }),
+    fetch: wired(wire, url),
   };
 
   return { pairing: createPairing(options), calls, members };
@@ -69,121 +82,300 @@ const pair = () => {
   const lab = side(LAB, labCa, 'Lab Mac', toStudio);
   const studio = side(STUDIO, studioCa, 'Studio', {});
 
+  studio.pairing.ready();
   toStudio.to = studio.pairing;
 
   return { lab, studio, toStudio };
 };
 
-test('both sides show the same code, and Studio joins Lab Mac once both owners confirm', async () => {
+const request = (from = LAB, name = 'Lab Mac') => ({
+  step: 'request',
+  from: { url: from, name },
+  ca: labCa,
+  commit: 'f'.repeat(64),
+});
+
+test('Studio joins Lab Mac once its owner types the code Lab Mac shows and Lab Mac links', async () => {
   const { lab, studio } = pair();
-  const started = await lab.pairing.start('0123456789abcdef');
-  const prompt = studio.pairing.view().incoming;
+  const started = await lab.pairing.start(ROW);
+  const code = started.outgoing?.code ?? '';
 
-  expect(started.outgoing?.code).toMatch(/^\d{6}$/);
-  expect(prompt).toMatchObject({ name: 'Lab Mac', url: LAB, state: 'confirm' });
-  expect(prompt?.code).toBe(started.outgoing?.code);
-  expect(studio.calls.notes[0]).toContain(prompt?.code?.slice(0, 3) ?? 'no code');
+  expect(code).toMatch(/^\d{6}$/);
+  expect(studio.pairing.view().incoming).toEqual([
+    { id: started.outgoing?.id ?? '', name: 'Lab Mac', url: LAB, state: 'confirm' },
+  ]);
+  expect(studio.calls.notes).toEqual([
+    { body: 'Type the code Lab Mac shows, in Settings, Instances.', tag: 'link request' },
+  ]);
 
-  await studio.pairing.confirm(prompt?.id ?? '');
+  await expect(lab.pairing.confirm(started.outgoing?.id ?? '')).rejects.toThrow(
+    'Type the code on Studio first, then link here.',
+  );
+  expect(lab.calls.pinned).toHaveLength(0);
+
+  expect(studio.pairing.enter(code).incoming[0]?.state).toBe('waiting');
   expect(studio.calls.joined).toHaveLength(0);
 
   expect((await lab.pairing.confirm(started.outgoing?.id ?? '')).outgoing?.state).toBe('waiting');
   expect(lab.calls.pinned).toEqual([studioCa]);
   expect(studio.calls.joined).toEqual([[inviteCode(LAB, TOKEN), STUDIO, labCa]]);
   expect(studio.calls.adopted).toEqual([LAB]);
-  expect(studio.pairing.view().incoming?.state).toBe('linked');
+  expect(studio.pairing.view().incoming[0]?.state).toBe('linked');
 
   lab.members.push({ url: STUDIO });
   expect(lab.pairing.view().outgoing?.state).toBe('linked');
 });
 
 test("the other side's refusal reaches the owner, or why it couldn't be asked", async () => {
-  const toLinked: Wire = { to: side(STUDIO, studioCa, 'Studio', {}, true).pairing };
+  const linked = side(STUDIO, studioCa, 'Studio', {}, true).pairing;
 
+  linked.ready();
+
+  const toLinked: Wire = { to: linked };
+
+  await expect(side(LAB, labCa, 'Lab Mac', toLinked).pairing.start(ROW)).rejects.toThrow(
+    'It is linked to a group already. Remove it from that group first.',
+  );
   await expect(
-    side(LAB, labCa, 'Lab Mac', toLinked).pairing.start('0123456789abcdef'),
-  ).rejects.toThrow('It is linked to a group already. Remove it from that group first.');
-  await expect(
-    side(LAB, labCa, 'Lab Mac', { ...toLinked, tamper: () => 'unreadable' }).pairing.start(
-      '0123456789abcdef',
-    ),
+    side(LAB, labCa, 'Lab Mac', { ...toLinked, tamper: () => 'unreadable' }).pairing.start(ROW),
   ).rejects.toThrow("visor-studio.local:3141 didn't take the link request.");
 
-  await expect(
-    side(LAB, labCa, 'Lab Mac', { down: true }).pairing.start('0123456789abcdef'),
-  ).rejects.toThrow("visor-studio.local:3141 isn't answering.");
+  await expect(side(LAB, labCa, 'Lab Mac', { down: true }).pairing.start(ROW)).rejects.toThrow(
+    "visor-studio.local:3141 isn't answering.",
+  );
 });
 
-test("a device in between can't make the codes match", async () => {
+test('a request is taken only while the owner has Settings, Instances open', async () => {
+  let clock = 1_000;
+  const studio = createPairing({ ...optionsOf(STUDIO, studioCa), now: () => clock });
+
+  expect(await studio.receive(request(), 'lab')).toMatchObject({
+    status: 409,
+    body: { error: 'Open Settings, Instances on that Visor, then link again.' },
+  });
+
+  studio.ready();
+  expect((await studio.receive(request(), 'lab')).status).toBe(200);
+
+  clock += 3 * 60_000;
+  expect((await studio.receive(request(), 'lab')).status).toBe(409);
+});
+
+const optionsOf = (url: string, ca: string): PairingOptions => ({
+  self: async () => ({ url, ca }),
+  own: async () => ({ name: 'Studio' }),
+  holder: async () => undefined,
+  found: async () => undefined,
+  link: {
+    view: () => ({ linked: false }),
+    invite: async () => ({ code: '' }),
+    joinPinned: async () => {},
+    pin: async () => {},
+  },
+  adoptGroup: async () => {},
+  notify: () => {},
+});
+
+test("a device in between that swaps an authority can't make the code match", async () => {
   const { lab, studio, toStudio } = pair();
 
-  toStudio.tamper = (body) =>
-    body && typeof body === 'object' && 'ca' in body ? { ...body, ca: otherCa } : body;
+  toStudio.rewrite = (step) => (step.step === 'request' ? { ...step, ca: otherCa } : step);
 
-  const started = await lab.pairing.start('0123456789abcdef');
+  const started = await lab.pairing.start(ROW);
 
-  expect(started.outgoing?.code).not.toBe(studio.pairing.view().incoming?.code);
+  expect(() => studio.pairing.enter(started.outgoing?.code ?? '')).toThrow(
+    "That isn't the code it shows. Try again.",
+  );
 });
 
-test('the code mixes both authorities and both nonces', () => {
-  const code = matchingCode(studioCa, labCa, 'a'.repeat(32), 'b'.repeat(32));
+test('a request whose from.url was rewritten yields a different code on each side', async () => {
+  const { lab, studio, toStudio } = pair();
+
+  toStudio.rewrite = (step) =>
+    step.step === 'request'
+      ? { ...step, from: { url: 'https://mallory.example.com', name: 'Lab Mac' } }
+      : step;
+
+  const started = await lab.pairing.start(ROW);
+
+  expect(studio.pairing.view().incoming[0]?.url).toBe('https://mallory.example.com');
+  expect(() => studio.pairing.enter(started.outgoing?.code ?? '')).toThrow(
+    "That isn't the code it shows. Try again.",
+  );
+  await expect(lab.pairing.confirm(started.outgoing?.id ?? '')).rejects.toThrow(
+    'Type the code on Studio first, then link here.',
+  );
+  expect(studio.calls.joined).toHaveLength(0);
+});
+
+test('the code mixes both authorities, both nonces, both addresses and the holder', () => {
+  const transcript = {
+    responderCa: studioCa,
+    initiatorCa: labCa,
+    initiatorNonce: 'a'.repeat(32),
+    responderNonce: 'b'.repeat(32),
+    initiator: LAB,
+    responder: STUDIO,
+  };
+
+  const code = matchingCode(transcript);
+
+  const changed = [
+    { responderCa: otherCa },
+    { initiatorCa: otherCa },
+    { initiatorNonce: 'c'.repeat(32) },
+    { responderNonce: 'c'.repeat(32) },
+    { initiator: 'https://mallory.example.com' },
+    { responder: 'https://mallory.example.com' },
+    { holder: 'https://mallory.example.com' },
+  ].map((change) => matchingCode({ ...transcript, ...change }));
 
   expect(code).toMatch(/^\d{6}$/);
-  expect(matchingCode(otherCa, labCa, 'a'.repeat(32), 'b'.repeat(32))).not.toBe(code);
-  expect(matchingCode(studioCa, labCa, 'c'.repeat(32), 'b'.repeat(32))).not.toBe(code);
+  expect(changed).not.toContain(code);
 });
 
 test("a reveal that doesn't match its commitment ends the request", async () => {
   const studio = side(STUDIO, studioCa, 'Studio', {}).pairing;
 
-  const answer = await studio.receive({
-    step: 'request',
-    from: { url: LAB, name: 'Lab Mac' },
-    ca: labCa,
-    commit: 'f'.repeat(64),
-  });
+  studio.ready();
 
+  const answer = await studio.receive(request(), 'lab');
   const { id } = answer.body as { id: string };
 
-  expect((await studio.receive({ step: 'reveal', id, nonce: 'a'.repeat(32) })).status).toBe(403);
-  expect(studio.view().incoming).toBeUndefined();
+  expect((await studio.receive({ step: 'reveal', id, nonce: 'a'.repeat(32) }, 'lab')).status).toBe(
+    403,
+  );
+  expect(studio.view().incoming).toEqual([]);
 });
 
-test('a linked instance, an unreadable step and a flood are refused', async () => {
+test('a linked instance, an unreadable step and an authority that could vouch for any site are refused', async () => {
   const linked = side(STUDIO, studioCa, 'Studio', {}, true).pairing;
 
-  const request = {
-    step: 'request',
-    from: { url: LAB, name: 'Lab Mac' },
-    ca: labCa,
-    commit: 'f'.repeat(64),
-  };
+  linked.ready();
 
-  expect((await linked.receive(request)).status).toBe(409);
-  expect((await linked.receive({ step: 'request', ca: 'not a certificate' })).status).toBe(400);
-
-  const flooded = side(STUDIO, studioCa, 'Studio', {}).pairing;
-
-  const answers = await Promise.all(
-    Array.from({ length: 25 }, () => flooded.receive({ step: 'cancel', id: 'a'.repeat(32) })),
+  expect((await linked.receive(request(), 'lab')).status).toBe(409);
+  expect((await linked.receive({ step: 'request', ca: 'not a certificate' }, 'lab')).status).toBe(
+    400,
   );
 
-  expect(answers.filter((answer) => answer.status === 429)).toHaveLength(5);
+  const studio = side(STUDIO, studioCa, 'Studio', {}).pairing;
+
+  studio.ready();
+  expect((await studio.receive({ ...request(), ca: UNCONSTRAINED_AUTHORITY }, 'lab')).status).toBe(
+    400,
+  );
+});
+
+test('one client flooding is turned away without costing another its turn', async () => {
+  const studio = side(STUDIO, studioCa, 'Studio', {}).pairing;
+  const cancel = { step: 'cancel', id: 'a'.repeat(32) };
+
+  const answers = await Promise.all(
+    Array.from({ length: 25 }, () => studio.receive(cancel, '10.0.1.66')),
+  );
+
+  expect(answers.filter((answer) => answer.status === 429)).toHaveLength(15);
+  expect((await studio.receive(cancel, '10.0.1.20')).status).toBe(404);
+});
+
+test("a stranger's request neither holds the only place nor is taken for the real one", async () => {
+  const { lab, studio } = pair();
+
+  const nonce = 'a'.repeat(32);
+  const commit = createHash('sha256').update(nonce).digest('hex');
+
+  for (const [client, host] of [
+    ['10.0.1.66', 'visor-one'],
+    ['10.0.1.66', 'visor-two'],
+    ['10.0.1.67', 'visor-three'],
+  ]) {
+    const answer = await studio.pairing.receive(
+      { ...request(`https://${host}.local:3141`, 'Lab Mac'), commit },
+      client ?? '',
+    );
+
+    await studio.pairing.receive(
+      { step: 'reveal', id: (answer.body as { id: string }).id, nonce },
+      client ?? '',
+    );
+  }
+
+  const started = await lab.pairing.start(ROW);
+
+  // A stranger naming Lab Mac's own address takes a place of its own, never Lab Mac's.
+  await studio.pairing.receive({ ...request(LAB), commit }, '10.0.1.68');
+
+  // One place per client, so the first stranger's second request took its own first one's.
+  expect(studio.pairing.view().incoming.map((item) => item.url)).toEqual([
+    'https://visor-two.local:3141',
+    'https://visor-three.local:3141',
+    LAB,
+  ]);
+  expect(studio.pairing.enter(started.outgoing?.code ?? '').incoming).toMatchObject([
+    { url: LAB, state: 'waiting' },
+  ]);
+  // However many asked, the owner was told once a minute at most, under one tag.
+  expect(new Set(studio.calls.notes.map((note) => note.tag))).toEqual(new Set(['link request']));
+});
+
+test('too many wrong codes end every request until Settings is opened again', async () => {
+  const { lab, studio } = pair();
+  const started = await lab.pairing.start(ROW);
+  const wrong = started.outgoing?.code === '000000' ? '111111' : '000000';
+
+  for (let attempt = 0; attempt < 4; attempt += 1)
+    expect(() => studio.pairing.enter(wrong)).toThrow("That isn't the code it shows. Try again.");
+
+  expect(() => studio.pairing.enter(wrong)).toThrow(
+    'Too many wrong codes. Start linking again from the other Visor.',
+  );
+  expect(studio.pairing.view().incoming).toEqual([]);
+  expect((await studio.pairing.receive(request(), 'lab')).status).toBe(409);
 });
 
 test("an invite to anywhere but the instance that asked isn't followed", async () => {
   const { lab, studio } = pair();
-  const started = await lab.pairing.start('0123456789abcdef');
-  const prompt = studio.pairing.view().incoming;
+  const started = await lab.pairing.start(ROW);
 
-  await studio.pairing.confirm(prompt?.id ?? '');
-  await studio.pairing.receive({
-    step: 'confirm',
-    id: started.outgoing?.id,
-    invite: inviteCode('https://elsewhere.local:3141', TOKEN),
-    holder: LAB,
-  });
+  studio.pairing.enter(started.outgoing?.code ?? '');
+  await studio.pairing.receive(
+    {
+      step: 'confirm',
+      id: started.outgoing?.id,
+      invite: inviteCode('https://elsewhere.local:3141', TOKEN),
+    },
+    'lab',
+  );
 
   expect(studio.calls.joined).toHaveLength(0);
-  expect(studio.pairing.view().incoming).toMatchObject({ state: 'failed' });
+  expect(studio.pairing.view().incoming[0]).toMatchObject({ state: 'failed' });
+});
+
+test("the holder of the initiator's group is the one asked for the group's certificate", async () => {
+  const toStudio: Wire = {};
+  const HOLDER = 'https://visor-tower.local:3141';
+  const studio = side(STUDIO, studioCa, 'Studio', {});
+
+  const lab = createPairing({
+    ...optionsOf(LAB, labCa),
+    holder: async () => HOLDER,
+    found: async (row) => ({ url: row.url, ca: row.ca }),
+    link: {
+      view: () => ({ linked: true, members: [] }),
+      invite: async ({ origin }) => ({ code: inviteCode(origin, TOKEN) }),
+      joinPinned: async () => {},
+      pin: async () => {},
+    },
+    fetch: wired(toStudio, LAB),
+  });
+
+  studio.pairing.ready();
+  toStudio.to = studio.pairing;
+
+  const started = await lab.start(ROW);
+
+  studio.pairing.enter(started.outgoing?.code ?? '');
+  await lab.confirm(started.outgoing?.id ?? '');
+
+  expect(studio.calls.adopted).toEqual([HOLDER]);
 });

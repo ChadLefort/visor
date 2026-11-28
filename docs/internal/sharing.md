@@ -4,13 +4,15 @@ How Visor shares itself on a LAN without a reverse proxy, covering `.local` nami
 
 ## Where it lives
 
-| Path                                       | Role                                                      |
-| ------------------------------------------ | --------------------------------------------------------- |
-| `apps/app/src/server/sharing/`             | LAN HTTPS proxy, Host/Origin policy, runtime, and service |
-| `apps/app/src/server/sharing/authority.ts` | Internal CA and server cert generation in raw DER         |
-| `apps/app/src/server/link/pairing.ts`      | Code-matched instance linking                             |
-| `apps/app/src/web/settings/instances/`     | Sharing, Nearby, pairing dialogs, and Add a phone UI      |
-| `packages/shared/src/sharing.ts`           | Wire schemas and network name validation                  |
+| Path                                         | Role                                                      |
+| -------------------------------------------- | --------------------------------------------------------- |
+| `apps/app/src/server/sharing/`               | LAN HTTPS proxy, Host/Origin policy, runtime, and service |
+| `apps/app/src/server/sharing/authority.ts`   | Internal CA and server cert generation in raw DER         |
+| `apps/app/src/server/link/pairing.ts`        | Code-matched instance linking                             |
+| `apps/app/src/server/link/signing.ts`        | Ed25519 keys, signed calls and the nonce memory           |
+| `apps/app/src/server/link/group-document.ts` | The leader-signed group and how a member checks one       |
+| `apps/app/src/web/settings/instances/`       | Sharing, Nearby, pairing dialogs, and Add a phone UI      |
+| `packages/shared/src/sharing.ts`             | Wire schemas and network name validation                  |
 
 Only the real backend runs the LAN listener; dev servers, tests, and the demo report sharing unavailable.
 
@@ -47,31 +49,51 @@ Migrating from custom TLS files to Visor's CA without re-pairing a frame:
 - Publishes `_visor._tcp` (`dns-sd -R` or `avahi-publish`) alongside `_https._tcp` with TXT fields `id`, `url`, `name`, look, and `ca`.
 - Re-checks the LAN IP every 30 s and restarts sharing if it changed.
 - Nearby browses briefly, Zod-validates TXT records, and caches for 5 s. Linking treats TXT data as untrusted and re-verifies it.
+- Anything on the LAN can advertise any id, name or badge, so a Nearby row is keyed by id, CA fingerprint and address together: a copied id shows as a second row and never replaces the first. Only rows with a `.local` address and a CA fingerprint are listed, since that is all code-matched linking can pin, and Settings shows each row's hostname and the start of its fingerprint.
+- The check that the address matches the host the service resolved to is not made: on macOS `dns-sd -R` registers `_visor._tcp` under the machine's own Bonjour name, not `visor-<name>.local`.
 
 ## Linking with a matching code
 
-Unauthenticated `LINK_PAIR_PATH` rate-limits to 20 requests/minute, allows one pending request (3-minute TTL), and rejects already-linked instances:
+Unauthenticated `LINK_PAIR_PATH` takes steps only while the owner has Settings, Instances open on the responder (the page re-arms a two-minute window each minute), limits each client address to 10 steps a minute and all clients to 40, and refuses instances that are already linked. Up to four requests wait at once, one per client address, each for three minutes:
 
-1. Initiator sends address, name, CA, and `sha256(nonceI)` over unverified TLS.
-2. Responder returns its CA and `nonceR`; initiator verifies against the advertised `ca` and pins it.
+1. Initiator sends its address, name, CA, `sha256(nonceI)` and, when it is in a group whose authority another member holds, that holder's address, over unverified TLS.
+2. Responder returns its CA and `nonceR`; initiator checks the CA against the advertised fingerprint and pins it.
 3. Initiator reveals `nonceI`; responder verifies the commitment.
-4. Both display six digits derived from `sha256("visor-link-1" | fp(responder CA) | fp(initiator CA) | nonceI | nonceR)`.
-5. After both owners confirm, initiator sends a normal pinned invite and responder accepts only from that verified instance.
+4. Both derive six digits from `sha256("visor-link-2" | fp(responder CA) | fp(initiator CA) | nonceI | nonceR | initiator URL | responder URL | holder or empty)`. Only the initiator shows them.
+5. The responder's owner types the digits. The server compares them in constant time against every waiting request, so a stranger's request beside the real one changes nothing; five wrong codes end every request and close the window.
+6. The initiator's owner presses Link once the responder says the code matched. The initiator asks the responder whether it did (`check`), then sends a normal pinned invite, which the responder follows only to the address in the transcript.
 
-The commitment prevents an active MITM from choosing a CA or nonce after seeing the peer's. Keys and membership transfer only after confirmation; members pin each other's CAs and sync them with membership.
+The commitment prevents an active MITM from choosing a CA or nonce after seeing the peer's, and a rewritten address, CA or holder changes the code on one side only. The human channel runs one way, from the initiator's screen to the responder's keyboard, so it assures the responder; the initiator relies on its owner seeing the match on the responder before pressing Link. The notification for a request carries no digits, uses one tag, and is sent at most twice a minute.
+
+## The group and who may change it
+
+- Each instance makes an Ed25519 pair when it starts or joins a group. The private half stays in its `link` secrets row; the public half (raw 32 bytes, base64url) is in its member entry.
+- The group is a document the leader signs: canonical JSON of `master`, `members`, `version` and `handoffs`, kept and passed on byte for byte with its signature. Only the leader edits it, raising `version` each time.
+- An instance takes a group only when its version is higher than the one held and it is signed by the leader that instance already knows, or by one the lead was handed to since. Each handoff is signed by the leader handing on, and the last eight ride in the document, so a member that was away follows them. Who delivers the document does not matter.
+- A member asks the leader for changes over `LINK_MEMBERSHIP_PATH`: adding an instance it accepted an invite from, removing one, or handing the lead on. Members report their own name, badge, CA and `.local` name with each sync, and the leader writes them into the group.
+- Removing a member sends it the new group in a signed call and ignores the answer, then trades with everyone else at once. From then its calls are refused everywhere: it is no longer a member, so no signature of its checks out.
+- An instance joining has no leader yet, so it takes the group in the accept response on the strength of the invite, after checking that the leader it names signed it and that it lists the joiner under the key it just made.
+- A stored link from before calls were signed cannot be carried over. At startup it is cleared, the instance list is emptied, the owner is told once, and Settings shows a note until the instance links again.
 
 ## One authority for a group
 
-- The CA holder stores the group CA in its member entry as `holds`. The leader claims it if unheld and retains it across leadership changes (ties break by lowest address).
+- The CA holder's member entry carries the group CA as `holds`. Only the leader writes it: it takes the authority itself while nobody holds it, and keeps a member's for as long as that member reports holding the same one. No member can name itself holder or swap the CA.
+- Every CA taken from another instance (a member's, the group's, one pinned by pairing, one an issued certificate claims) must be a CA with exactly Visor's critical name constraints, or it is dropped or refused. One that could vouch for any site never reaches a pin, a served list, a keychain or a phone profile.
 - Members sharing with built-in certs request signing from `LINK_CERTIFICATE_PATH` on the 30 s sharing watch (2-minute retry on failure) when missing a group-signed cert or nearing expiry.
-- The holder signs only the member's `.local` address, or for reverse-proxied members any `.local` name not owned by itself or another `.local` member.
-- Phone setup, mDNS `ca`, and **Trust on this Mac** always use the CA behind the currently served cert.
+- The holder signs one name per member: the host of its `.local` address, or for a member the group knows by another address the one `.local` name it registered. Registration is first come; a name that is another member's address or registration is not given out.
+- A first group certificate, taken as the owner links, needs no second word. If the group's CA changes after that, nothing from the new one is asked for or served until the owner confirms it in Settings, which shows the holder and both fingerprints.
+- Phone setup, mDNS `ca`, and **Trust on this Mac** always use the CA behind the currently served cert. Trusting a new one takes every authority this Mac trusted before back out of the login keychain, and turning sharing off takes out all of them.
 
 ## Calls between instances
 
 - Inter-instance calls go through `post` (`link/trade.ts`), `pairing.ts`, push forwarding, or instance status checks.
+- Every call but `accept` and `pair` is signed. It carries `X-Visor-Instance`, `X-Visor-Timestamp` (Unix ms), `X-Visor-Nonce` (32 hex) and `X-Visor-Signature` (Ed25519, base64url) over these lines joined with `\n`: `visor-link-sig-2`, the method, the callee's origin as the caller addressed it, the path with its query, the timestamp, the nonce, and the SHA-256 hex of the exact body bytes.
+- The `linked` middleware (`link/middleware.ts`) is the one place a call is verified, once: the member named must be current, the time within 60 s of this clock, the signed origin this instance's own address, the signature good for that member's key, and the nonce unseen in the last 120 s (a bounded memory that refuses new calls rather than forget early). Every failure is a bare 401. It reads the body before the route does and hands the same bytes on.
+- Handlers receive the verified member, never headers. After an await they ask `link.current(caller)`, which fails once that member is gone or has a new key.
+- The LAN proxy forwards the four headers only to `KEYED_PATHS`.
 - `.local` addresses trust group, member, and system CAs; public addresses trust system CAs only.
-- Signed calls never follow redirects. A 404 or sign-in redirect usually indicates an older peer.
+- Signed calls never follow redirects. A 404 or sign-in redirect usually indicates an older peer; a clock more than a minute off shows as a bare 401.
+- Shared settings and synced records are last-writer-wins by timestamp. Another instance's stamp counts for no later than five minutes past this clock, a stamp alone on an unchanged value is no change, and a local edit is stamped past the value it replaces.
 - Inspect all members without printing keys using `bun run instances:check` (checkout) or `visor durable instances` (Mac app).
 
 ## Add a phone
@@ -82,15 +104,20 @@ When sharing with built-in certs, Visor serves plain HTTP on port 3140 (`GET` on
 - `/phone/visor.mobileconfig` for an unsigned profile with the CA and web clip
 - `/phone/ca.der` and `/phone/ca.pem` for the raw CA
 
-The iPhone page links `visor://pair?origin=...&ca=...&code=...&caUrl=...` for the native app, which accepts the downloaded CA only if its hash matches `ca`. Codes gate public setup assets only; login still requires the owner password.
+The QR itself carries `ca`, the CA's SHA-256, beside the code, and **Add a phone** shows the start of it. The QR is read off the owner's screen, so that fingerprint is one the network cannot change; anything the plain HTTP page says, including the `ca` in its `visor://pair?origin=...&ca=...&code=...&caUrl=...` link, is not. An app that scans the QR should pin by the QR's `ca`, and the owner can compare the fingerprint the phone shows with the one in Settings. Codes gate public setup assets only; login still requires the owner password.
 
 ## Known gaps
 
-- Port 3140 setup is plain HTTP, so a LAN attacker can tamper with the delivered CA.
+- Port 3140 setup is plain HTTP, so a LAN attacker can tamper with the delivered CA and page. Only the QR's own `ca` and the fingerprint shown in Settings are out of its reach, and a phone set up through Safari checks neither unless the owner compares them.
 - A crashed backend leaves orphaned `dns-sd`/`avahi-publish` processes until sharing restarts and kills stale publishers.
-- If the CA holder leaves, the leader mints a new CA and phones/Macs must re-trust it.
+- If the CA holder leaves, the leader's own CA becomes the group's. Each member waits for its owner to confirm the new fingerprint, and phones and Macs must re-trust it. The old CA stays trusted on phones until the owner removes its profile, and its former holder still has its key; a Mac drops it the next time **Trust on this Mac** is pressed or sharing is turned off.
+- Only the leader changes the group. With the leader gone for good, nobody can be removed or made lead: each remaining instance has to leave and link again.
+- A member removed while it was offline never hears of it. It shows as linked there, with every call refused, until its owner leaves the group on it.
+- A member is trusted as the owner: it can sign the owner in on another member, start chats there and change shared settings, the password hash included. Removal ends that for the future only, so change the password after removing an instance you no longer control.
+- Answers to signed calls are not themselves signed; they are trusted as far as the TLS connection they came over.
+- A member with a clock more than a minute off is refused by the others. One more than five minutes fast holds its own changes to shared settings and synced records against later ones until the others' clocks reach its stamps.
+- Nearby stops at 20 advertised names, so a host flooding `_visor._tcp` can crowd real ones out of the list.
 - A `.local` member using custom certs (like `mkcert`) fails Bun TLS trust; link it via its reverse proxy URL instead.
-- A reverse-proxied member can request signing for another member's `.local` name if that member isn't linked at its `.local` address (limited to already-linked members).
 - Invite codes to a `.local` leader require prior CA trust; use code-matched linking instead.
 - Home Assistant pins the leaf cert fingerprint and requires re-setup after yearly renewal.
 - Frames that haven't polled since linking must re-pair once the instance switches to the group CA.

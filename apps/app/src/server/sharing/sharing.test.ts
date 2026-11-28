@@ -17,14 +17,13 @@ import {
 } from '@visor/shared/browser-extension-control';
 import { FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
-import { LINK_BACKEND_PATH, LINK_INSTANCE_HEADER } from '@visor/shared/link';
+import { LINK_BACKEND_PATH, LINK_INSTANCE_HEADER, LINK_SIGNED_HEADERS } from '@visor/shared/link';
 import { Hono } from 'hono';
 
-import { hashKey } from '@/server/auth/key-hash';
 import { createExtensionLinkedRoutes } from '@/server/browser-extension/linked-route';
 import { createBrowserExtension } from '@/server/browser-extension/service';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { newKey } from '@/server/link/config';
+import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
 import { createLinkService } from '@/server/link/service';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
@@ -748,29 +747,23 @@ it("passes another instance's notification key through, with or without a proxy'
   ]);
 });
 
-it('passes linked instances their key and name, and opens a linked sign-in in a same-site frame', async () => {
+// What a linked instance's call carries, as the proxy sees it: it passes these on, and checks none.
+const LINK_SIGNED = Object.fromEntries(LINK_SIGNED_HEADERS.map((name) => [name, `sent ${name}`]));
+
+it('passes on what signs a linked instance’s call, and opens a linked sign-in in a same-site frame', async () => {
   const f = await fixture();
 
   await f.start();
 
-  const signed = {
-    authorization: 'Bearer pil_fixture',
-    'x-visor-instance': 'https://pi-mac.example.com',
-  };
+  const paths = ['/api/link/peer/accept', '/api/link/peer/sync', '/api/link/peer/claim'];
 
-  for (const path of ['/api/link/peer/accept', '/api/link/peer/sync', '/api/link/peer/claim'])
-    await f.request(path, { method: 'POST', headers: signed, body: '{}' });
+  for (const path of paths)
+    await f.request(path, { method: 'POST', headers: LINK_SIGNED, body: '{}' });
 
-  expect(f.requests.map((request) => request.headers.get('x-visor-instance'))).toEqual([
-    'https://pi-mac.example.com',
-    'https://pi-mac.example.com',
-    'https://pi-mac.example.com',
-  ]);
-  expect(f.requests.map((request) => request.headers.get('authorization'))).toEqual([
-    'Bearer pil_fixture',
-    'Bearer pil_fixture',
-    'Bearer pil_fixture',
-  ]);
+  for (const name of LINK_SIGNED_HEADERS)
+    expect(f.requests.map((request) => request.headers.get(name))).toEqual(
+      paths.map(() => `sent ${name}`),
+    );
 
   const framed = {
     'sec-fetch-mode': 'navigate',
@@ -787,27 +780,15 @@ it('passes linked instances their key and name, and opens a linked sign-in in a 
 const linkedBackendService = () => {
   const self = 'https://visor-tower.example.test';
   const peer = 'https://pi-mac.example.test';
-  const key = newKey();
-  const peerKey = newKey();
   const backend = { bootId: 'fixture-boot', available: true, restarting: false };
 
+  const links = savedLinks([
+    { url: self, name: 'Tower' },
+    { url: peer, name: 'Mac' },
+  ]);
+
   const service = createLinkService({
-    row: createMemorySecretRows({
-      link: {
-        self,
-        key,
-        group: {
-          master: self,
-          members: [
-            { url: self, name: 'Tower', keyHash: hashKey(key) },
-            { url: peer, name: 'Mac', keyHash: hashKey(peerKey) },
-          ],
-          at: 1,
-        },
-        shared: {},
-        invites: [],
-      },
-    })('link'),
+    row: createMemorySecretRows({ link: links.row(self) })('link'),
     fields: {},
     own: async () => ({ name: 'Tower' }),
     setInstances: async () => {},
@@ -817,9 +798,13 @@ const linkedBackendService = () => {
     }),
   });
 
-  const signed = { authorization: `Bearer ${peerKey}`, [LINK_INSTANCE_HEADER]: peer };
+  // What Mac signs a call to Tower with, and what a stranger using Mac's name would.
+  const signed = (path: string, body: string) => signedPost(links.signer(peer), self, path, body);
 
-  return { service, backend, signed };
+  const forged = (path: string, body: string) =>
+    signedPost({ ...savedLinks([{ url: peer, name: 'Mac' }]).signer(peer) }, self, path, body);
+
+  return { service, backend, signed, forged };
 };
 
 const EXTENSION_PATHS = [
@@ -835,10 +820,7 @@ it('forwards linked extension credentials with and without a reverse proxy Origi
 
   await f.start();
 
-  const signed = {
-    authorization: 'Bearer pil_fixture',
-    [LINK_INSTANCE_HEADER]: 'https://pi-mac.example.test',
-  };
+  const signed = LINK_SIGNED;
 
   for (const path of EXTENSION_PATHS) {
     for (const headers of [signed, { ...signed, origin: 'https://visor.local:3141' }]) {
@@ -849,8 +831,8 @@ it('forwards linked extension credentials with and without a reverse proxy Origi
   expect(f.requests).toHaveLength(EXTENSION_PATHS.length * 2);
 
   for (const request of f.requests) {
-    expect(request.headers.get('authorization')).toBe(signed.authorization);
-    expect(request.headers.get(LINK_INSTANCE_HEADER)).toBe(signed[LINK_INSTANCE_HEADER]);
+    for (const name of LINK_SIGNED_HEADERS) expect(request.headers.get(name)).toBe(`sent ${name}`);
+
     expect(request.headers.get('origin')).toBe('http://127.0.0.1:3141');
   }
 });
@@ -860,10 +842,7 @@ it('keeps linked extension forwarding limited to exact routes, methods and trust
 
   await f.start();
 
-  const signed = {
-    authorization: 'Bearer pil_fixture',
-    [LINK_INSTANCE_HEADER]: 'https://pi-mac.example.test',
-  };
+  const signed = LINK_SIGNED;
 
   for (const path of EXTENSION_PATHS) {
     for (const headers of [
@@ -899,15 +878,13 @@ it('keeps linked extension forwarding limited to exact routes, methods and trust
 
   expect(f.requests).toHaveLength(3 + EXTENSION_PATHS.length);
 
-  for (const request of f.requests) {
-    expect(request.headers.get('authorization')).toBeNull();
-    expect(request.headers.get(LINK_INSTANCE_HEADER)).toBeNull();
-  }
+  for (const request of f.requests)
+    for (const name of LINK_SIGNED_HEADERS) expect(request.headers.get(name)).toBeNull();
 });
 
 it('lists remote conversations through LAN sharing with real linked authentication and no desktop receiver', async () => {
   const f = await fixture();
-  const { service, signed } = linkedBackendService();
+  const { service, signed, forged } = linkedBackendService();
 
   await service.start();
   cleanup.push(async () => service.close());
@@ -924,15 +901,19 @@ it('lists remote conversations through LAN sharing with real linked authenticati
 
   const routes = new Hono().route(
     '/api/link/browser-extension',
-    createExtensionLinkedRoutes(extension, (headers) => Boolean(service.sender(headers))),
+    createExtensionLinkedRoutes(extension, service),
   );
 
   await f.start({}, { fetch: async (request) => routes.fetch(request) });
 
-  for (const headers of [signed, { ...signed, origin: 'https://visor.local:3141' }]) {
+  for (const origin of [{}, { origin: 'https://visor.local:3141' }] as Record<string, string>[]) {
     const response = await f.request(LINK_EXTENSION_CONVERSATIONS, {
       method: 'POST',
-      headers: { ...headers, 'content-type': 'application/json' },
+      headers: {
+        ...signed(LINK_EXTENSION_CONVERSATIONS, '{}'),
+        ...origin,
+        'content-type': 'application/json',
+      },
       body: '{}',
     });
 
@@ -945,8 +926,11 @@ it('lists remote conversations through LAN sharing with real linked authenticati
 
   for (const headers of [
     {},
-    { ...signed, authorization: `Bearer ${newKey()}` },
-    { ...signed, [LINK_INSTANCE_HEADER]: 'https://stranger.example.test' },
+    forged(LINK_EXTENSION_CONVERSATIONS, '{}'),
+    {
+      ...signed(LINK_EXTENSION_CONVERSATIONS, '{}'),
+      [LINK_INSTANCE_HEADER]: 'https://stranger.example.test',
+    },
   ]) {
     const response = await f.request(LINK_EXTENSION_CONVERSATIONS, {
       method: 'POST',
@@ -961,7 +945,7 @@ it('lists remote conversations through LAN sharing with real linked authenticati
 
 const linkedBackendFixture = async () => {
   const f = await fixture();
-  const { service, backend, signed } = linkedBackendService();
+  const { service, backend, signed, forged } = linkedBackendService();
 
   await service.start();
   cleanup.push(async () => service.close());
@@ -971,10 +955,19 @@ const linkedBackendFixture = async () => {
       fetch: async (request) => {
         f.requests.push(request);
 
-        const status =
-          new URL(request.url).pathname === LINK_BACKEND_PATH && request.method === 'POST'
-            ? await service.backendFor(request.headers, await request.json())
-            : undefined;
+        const { pathname } = new URL(request.url);
+        const body = new Uint8Array(await request.arrayBuffer());
+
+        // As the keyed route's check does: who it names first, then its signature over the body.
+        const caller =
+          pathname === LINK_BACKEND_PATH &&
+          request.method === 'POST' &&
+          service.claimed(request.headers) &&
+          service.verified({ method: 'POST', path: pathname, headers: request.headers, body });
+
+        const status = caller
+          ? await service.backendFor(JSON.parse(new TextDecoder().decode(body)))
+          : undefined;
 
         return Response.json(status ?? { error: 'Unknown linked instance.' }, {
           status: status ? 200 : 401,
@@ -985,26 +978,34 @@ const linkedBackendFixture = async () => {
 
   const backendInput = { method: 'POST', body: JSON.stringify({ action: 'status' }) };
 
-  return { ...f, backend, signed, backendInput };
+  return {
+    ...f,
+    backend,
+    backendInput,
+    signed: () => signed(LINK_BACKEND_PATH, backendInput.body),
+    forged: () => forged(LINK_BACKEND_PATH, backendInput.body),
+  };
 };
 
 it('forwards linked backend credentials and returns the authenticated backend status', async () => {
   const f = await linkedBackendFixture();
-  const response = await f.request(LINK_BACKEND_PATH, { ...f.backendInput, headers: f.signed });
+  const signed = f.signed();
+  const response = await f.request(LINK_BACKEND_PATH, { ...f.backendInput, headers: signed });
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(f.backend);
-  expect(f.requests[0]?.headers.get('authorization')).toBe(f.signed.authorization);
-  expect(f.requests[0]?.headers.get(LINK_INSTANCE_HEADER)).toBe(f.signed[LINK_INSTANCE_HEADER]);
+
+  for (const name of LINK_SIGNED_HEADERS)
+    expect(f.requests[0]?.headers.get(name)).toBe(signed[name as keyof typeof signed]);
 });
 
-it('rejects linked backend status requests without the matching peer key and instance', async () => {
+it("rejects linked backend status requests a member didn't sign", async () => {
   const f = await linkedBackendFixture();
 
   for (const headers of [
     {},
-    { ...f.signed, authorization: `Bearer ${newKey()}` },
-    { ...f.signed, [LINK_INSTANCE_HEADER]: 'https://stranger.example.test' },
+    f.forged(),
+    { ...f.signed(), [LINK_INSTANCE_HEADER]: 'https://stranger.example.test' },
   ]) {
     expect((await f.request(LINK_BACKEND_PATH, { ...f.backendInput, headers })).status).toBe(401);
   }
@@ -1014,9 +1015,9 @@ it('strips linked backend credentials from other methods and unrelated routes', 
   const f = await linkedBackendFixture();
 
   for (const path of [LINK_BACKEND_PATH, '/api/dashboard']) {
-    expect((await f.request(path, { headers: f.signed })).status).toBe(401);
-    expect(f.requests.at(-1)?.headers.get('authorization')).toBeNull();
-    expect(f.requests.at(-1)?.headers.get(LINK_INSTANCE_HEADER)).toBeNull();
+    expect((await f.request(path, { headers: f.signed() })).status).toBe(401);
+
+    for (const name of LINK_SIGNED_HEADERS) expect(f.requests.at(-1)?.headers.get(name)).toBeNull();
   }
 });
 
@@ -1028,7 +1029,7 @@ it('rejects a foreign-origin backend control request before forwarding its crede
     (
       await f.request(LINK_BACKEND_PATH, {
         ...f.backendInput,
-        headers: { ...f.signed, origin: 'https://evil.example.test' },
+        headers: { ...f.signed(), origin: 'https://evil.example.test' },
       })
     ).status,
   ).toBe(403);

@@ -202,6 +202,12 @@
   overflow-wrap: anywhere;
 }
 
+/* On its own line under the address, as the thing to compare on another device. */
+.settings-share-fingerprint {
+  flex-basis: 100%;
+  font-family: var(--mono);
+}
+
 .settings-share-disclosure {
   display: flex;
   flex-wrap: wrap;

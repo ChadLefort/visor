@@ -161,7 +161,6 @@ const createReceiver = (options: OrchestrationOptions, dependencies: SplitDepend
 
   return createPeerRuns({
     ...dependencies,
-    caller: (headers) => late.link().caller(headers),
     projectFor: async (repository) =>
       checkoutOf(await projectFolders(late.harness(), late.root(), context), repository),
     readRun: runReader(late),

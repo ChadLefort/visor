@@ -37,7 +37,11 @@ export type LinkSync = z.infer<typeof LinkSyncSchema>;
 
 /** This instance's place in the group as Settings shows it; keys never leave the server. */
 export const LinkViewSchema = z.discriminatedUnion('linked', [
-  z.object({ linked: z.literal(false) }),
+  z.object({
+    linked: z.literal(false),
+    /** Its group ended with an update to how instances link, so it has to be linked again. */
+    relink: z.optional(z.literal(true)),
+  }),
   z.object({
     linked: z.literal(true),
     self: z.string(),
@@ -50,11 +54,13 @@ export const LinkViewSchema = z.discriminatedUnion('linked', [
 export type LinkView = z.infer<typeof LinkViewSchema>;
 
 /** Sent with every trade, so an older instance can say it needs updating rather than misread one. */
-export const LINK_VERSION = 1;
+export const LINK_VERSION = 2;
 
-/** Where linked instances call each other, with their link key rather than a session. */
+/** Where linked instances call each other, each call signed rather than carrying a session. */
 export const LINK_ACCEPT_PATH = '/api/link/peer/accept';
 export const LINK_SYNC_PATH = '/api/link/peer/sync';
+/** A member asks the leader, which alone changes the group, to add, remove or hand on the lead. */
+export const LINK_MEMBERSHIP_PATH = '/api/link/peer/membership';
 export const LINK_CLAIM_PATH = '/api/link/peer/claim';
 export const LINK_NOW_PATH = '/api/link/peer/now';
 export const LINK_BACKEND_PATH = '/api/link/peer/backend';
@@ -174,8 +180,18 @@ export const LinkedNowSchema = z.array(
 
 export type LinkedNow = z.infer<typeof LinkedNowSchema>;
 
-/** Says which linked instance a call comes from, beside its key. */
+/** Which linked instance a call comes from, when it was signed, its one-time nonce and signature. */
 export const LINK_INSTANCE_HEADER = 'x-visor-instance';
+export const LINK_TIMESTAMP_HEADER = 'x-visor-timestamp';
+export const LINK_NONCE_HEADER = 'x-visor-nonce';
+export const LINK_SIGNATURE_HEADER = 'x-visor-signature';
+
+export const LINK_SIGNED_HEADERS = [
+  LINK_INSTANCE_HEADER,
+  LINK_TIMESTAMP_HEADER,
+  LINK_NONCE_HEADER,
+  LINK_SIGNATURE_HEADER,
+];
 
 export const BackendStatusSchema = z.object({
   bootId: z.string(),
@@ -321,7 +337,7 @@ export type PairingSide = {
   url: string;
   color?: InstanceColor;
   icon?: InstanceIcon;
-  /** The six digits both sides show, once both have them. */
+  /** The six digits to type on the other Visor; only the side that started the link shows them. */
   code?: string;
   state: 'confirm' | 'waiting' | 'linked' | 'failed';
   error?: string;
@@ -330,13 +346,19 @@ export type PairingSide = {
 export type PairingView = {
   /** One this instance started, from Nearby. */
   outgoing?: PairingSide;
-  /** One another instance started with this one. */
-  incoming?: PairingSide;
+  /** Those other instances started with this one, each waiting for the digits it shows. */
+  incoming: PairingSide[];
 };
 
+/** A Visor found nearby: its id, authority's SHA-256 and address, as its Nearby row has them. */
 export const PairingStartSchema = z.strictObject({
   id: z.string().check(z.regex(/^[0-9a-f]{16}$/)),
+  ca: z.string().check(z.regex(/^[0-9a-f]{64}$/)),
+  url: z.string().check(z.maxLength(2048)),
 });
+
+/** The six digits another Visor shows, typed here. */
+export const PairingCodeSchema = z.strictObject({ code: z.string().check(z.regex(/^\d{6}$/)) });
 
 export const PairingIdSchema = z.string().check(z.regex(/^[0-9a-f]{32}$/));
 

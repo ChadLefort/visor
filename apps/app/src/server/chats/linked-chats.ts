@@ -198,7 +198,6 @@ export type LinkedReportTask = ReturnType<typeof createLinkedReportTask>;
 
 /** What the link service does for linked chats: who's calling, who's named, and calling them. */
 type LinkAccess = {
-  caller: (headers: Headers) => LinkMember | undefined;
   other: (name: string) => LinkMember | undefined;
   ask: (url: string, path: typeof LINK_CHAT_PATH, body: unknown) => Promise<unknown>;
 };
@@ -333,15 +332,8 @@ export const createLinkedChats = ({
 }: LinkedChatsOptions) => {
   const startOn = startOnWith(link, remote);
 
-  /**
-   * Starts a chat another linked instance's agent asked for, or carries on one it started before;
-   * undefined for an unknown caller.
-   */
-  const chatFor = async (headers: Headers, input: unknown): Promise<LinkedChat | undefined> => {
-    const caller = link().caller(headers);
-
-    if (!caller) return undefined;
-
+  /** Starts a chat another linked instance's agent asked for, or carries on one it started before. */
+  const chatFor = async (caller: LinkMember, input: unknown): Promise<LinkedChat> => {
     const request = parseRequest(
       LinkedChatRequestSchema,
       input,
@@ -390,19 +382,13 @@ export const createLinkedChats = ({
     return { key: chat.key, summary: chat.summary };
   };
 
-  /** How the chats a linked instance's conversation started here are; undefined for an unknown caller. */
-  const chatsFor = async (headers: Headers, input: unknown) => {
-    const caller = link().caller(headers);
+  /** How the chats a linked instance's conversation started here are. */
+  const chatsFor = async (caller: LinkMember, input: unknown) => ({
+    chats: await from.states(caller, input),
+  });
 
-    return caller ? { chats: await from.states(caller, input) } : undefined;
-  };
-
-  /** Puts a linked instance's report into the conversation that asked; undefined for an unknown caller. */
-  const reportFor = async (headers: Headers, input: unknown) => {
-    const caller = link().caller(headers);
-
-    if (!caller) return undefined;
-
+  /** Puts a linked instance's report into the conversation that asked. */
+  const reportFor = async (caller: LinkMember, input: unknown) => {
     const report = parseRequest(LinkedReportSchema, input, 'Send the chat and its report.');
 
     const round = await remote.note(caller, report);

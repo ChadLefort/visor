@@ -37,7 +37,7 @@ const createBackend = (origin: string) =>
     }),
     link: {
       view: () => ({ linked: false }),
-      sender: () => undefined,
+      current: () => false,
       extensionRequest: async () => {
         throw new Error('This fixture has no linked backend.');
       },

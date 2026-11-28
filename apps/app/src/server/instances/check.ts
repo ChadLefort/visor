@@ -17,7 +17,7 @@ export type InstancesCheckOptions = {
     view: () => LinkView;
     groupAuthority: () => { holder: string; certificate: string } | undefined;
     peerTls: (url: string) => Trust;
-    /** Another linked instance's status, asked with this one's link key. */
+    /** Another linked instance's status, asked in a call this one signed. */
     peerStatus: (url: string) => Promise<BackendStatus>;
   };
   sharing: { describe: () => Promise<string>; nearby: () => Promise<Nearby[]> };
@@ -125,8 +125,8 @@ const nearbyOf = async (options: InstancesCheckOptions) => {
 
 /**
  * Checks this instance and every linked one from here, the way calls between them go: whether
- * each answers, what its certificate checks out against, whether it takes this instance's link
- * key, and which build it runs. It reads and asks, and changes nothing. No key or secret is in it.
+ * each answers, what its certificate checks out against, whether it takes a call this instance
+ * signed, and which build it runs. It reads and asks, and changes nothing. No key or secret is in it.
  */
 export const checkInstances = async (options: InstancesCheckOptions): Promise<InstancesReport> => {
   const view = options.link.view();

@@ -1,18 +1,98 @@
-import { hashKey } from '@/server/auth/key-hash';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { createSerial } from '@/server/runtime/serialize';
 
-import { newKey } from './config';
+import { savedConfig } from './config';
+import { sealGroup } from './group-document';
+import type { LinkService } from './service';
+import { createNonces, newSigningKeys, signedHeaders, type SigningKeys } from './signing';
 import type { LinkState } from './trade';
 
 export const LOCAL = 'https://local.example';
 export const REMOTE = 'https://remote.example';
 
+/** A group of instances by name, the first leading, each with keys made here, sealed as version 1. */
+export const sealedGroup = (members: { url: string; name: string }[]) => {
+  const keys = new Map(members.map((member) => [member.url, newSigningKeys()]));
+  const [leader] = members;
+
+  if (!leader) throw new Error('A group needs a leader.');
+
+  const signing = (url: string) => {
+    const pair = keys.get(url);
+
+    if (!pair) throw new Error(`${url} is not in the group.`);
+
+    return pair;
+  };
+
+  return {
+    signing,
+    group: sealGroup(signing(leader.url), {
+      master: leader.url,
+      members: members.map((member) => ({ ...member, key: signing(member.url).publicKey })),
+      version: 1,
+      handoffs: [],
+    }),
+  };
+};
+
+/**
+ * One sealed group, and each member's link as its row keeps it, for instances that open already
+ * linked to each other.
+ */
+export const savedLinks = (members: { url: string; name: string }[]) => {
+  const { group, signing } = sealedGroup(members);
+  const signer = (self: string) => ({ self, signing: signing(self) });
+
+  return {
+    group,
+    signer,
+    row: (self: string) => savedConfig({ ...signer(self), group, shared: {}, invites: [] }),
+  };
+};
+
+/** The headers `self` signs a POST of `body` to `origin` with, at `now`. */
+export const signedPost = (
+  signer: { self: string; signing: SigningKeys },
+  origin: string,
+  path: string,
+  body: string,
+  now = Date.now(),
+) => signedHeaders(signer, { method: 'POST', origin, path, body }, now);
+
+/**
+ * A call as a keyed route takes it: its signature checked once against the body's exact bytes, then
+ * the body read, with the member it came from when it checks out.
+ */
+export const receivedCall = (
+  service: Pick<LinkService, 'claimed' | 'verified'>,
+  input: string | URL | Request,
+  init?: RequestInit,
+) => {
+  const url = new URL(String(input));
+  const headers = new Headers(init?.headers);
+  const text = typeof init?.body === 'string' ? init.body : '';
+
+  const caller = service.claimed(headers)
+    ? service.verified({
+        method: init?.method ?? 'POST',
+        path: `${url.pathname}${url.search}`,
+        headers,
+        body: new TextEncoder().encode(text),
+      })
+    : undefined;
+
+  return { url, caller, body: JSON.parse(text || '{}') as unknown };
+};
+
 export const linkedState = (
   answer: () => Response = () => Response.json({ conversations: [], receivers: [] }),
 ) => {
-  const key = newKey();
-  const remoteKey = newKey();
+  const { group, signing } = sealedGroup([
+    { name: 'Local', url: LOCAL },
+    { name: 'Remote', url: REMOTE },
+  ]);
+
   const requests: { url: string; init?: RequestInit }[] = [];
   const response = { value: answer, before: () => {} };
 
@@ -28,6 +108,7 @@ export const linkedState = (
 
   const state: LinkState = {
     now: Date.now,
+    nonces: createNonces(Date.now),
     rejected: new Map(),
     serial: createSerial(),
     options: {
@@ -37,21 +118,8 @@ export const linkedState = (
       setInstances: async () => {},
       fetch: fakeFetch,
     },
-    config: {
-      self: LOCAL,
-      key,
-      shared: {},
-      invites: [],
-      group: {
-        master: LOCAL,
-        at: 1,
-        members: [
-          { name: 'Local', url: LOCAL, keyHash: hashKey(key) },
-          { name: 'Remote', url: REMOTE, keyHash: hashKey(remoteKey) },
-        ],
-      },
-    },
+    config: { self: LOCAL, signing: signing(LOCAL), shared: {}, invites: [], group },
   };
 
-  return { state, requests, response, key };
+  return { state, requests, response, remote: { self: REMOTE, signing: signing(REMOTE) } };
 };

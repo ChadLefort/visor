@@ -37,7 +37,7 @@ test('only a current member is asked, signed and never redirected', async () => 
     init: {
       method: 'POST',
       redirect: 'error',
-      headers: { Authorization: `Bearer ${f.key}`, [LINK_INSTANCE_HEADER]: LOCAL },
+      headers: { [LINK_INSTANCE_HEADER]: LOCAL },
     },
   });
 });

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
 
 import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
 
@@ -32,16 +33,13 @@ const group = (names: string[], start = Date.parse('2026-11-20T15:00:00.000Z')) 
         send: (to, trade) => {
           const sent = cut.has(between(url, to))
             ? Promise.reject(new Error(`${to} isn't answering.`))
-            : Promise.resolve().then(() =>
-                instances.get(to)?.sync.receive(new Headers({ from: url }), structuredClone(trade)),
-              );
+            : Promise.resolve().then(() => instances.get(to)?.sync.receive(structuredClone(trade)));
 
           going.add(sent);
           void sent.finally(() => going.delete(sent)).catch(() => {});
 
           return sent;
         },
-        linked: (headers) => instances.has(headers.get('from') ?? ''),
       },
       () => clock.now,
     );
@@ -150,13 +148,15 @@ test("a restore made while another instance was away isn't undone by its older c
   expect(await held(lab)).toEqual([]);
 });
 
-test('dismissing again after a restore wins, even when the restoring clock ran ahead', async () => {
+// Past five minutes ahead, another instance's stamp counts as five, so a clock further out than
+// that holds its own change until the others' clocks reach it.
+test('dismissing again after a restore wins, even when the restoring clock ran minutes ahead', async () => {
   const { at, settle } = group(['studio', 'lab']);
   const [studio, lab] = [at(0), at(1)];
 
   await studio.sync.change({ add: [mute('PROJ-1')] });
   await settle();
-  studio.clock.now += 60 * 60_000;
+  studio.clock.now += 4 * 60_000;
   await studio.sync.change({ remove: [mute('PROJ-1').key] });
   await settle();
   lab.clock.now += 60_000;
@@ -217,14 +217,17 @@ test('past 500 dismissals the oldest are restored, here and everywhere', async (
   }
 });
 
-test("an instance outside the group can't trade", async () => {
-  const { at } = group(['studio']);
+test("a dismissal stamped far ahead is kept as of now, so it can't outlast every later change", async () => {
+  const start = Date.parse('2026-11-20T15:00:00.000Z');
+  const { at } = group(['studio'], start);
+  const { key, ...rest } = mute('PROJ-9');
+  const id = createHash('sha256').update(key).digest('hex').slice(0, 32);
 
-  expect(
-    await at(0).sync.receive(new Headers({ from: 'https://elsewhere.local' }), {
-      give: [],
-    }),
-  ).toBeUndefined();
+  await at(0).sync.receive({ give: [{ id, at: 8.64e15, value: { key, ...rest } }] });
+
+  expect((await at(0).sync.read()).map((kept) => [kept.key, kept.at])).toEqual([
+    [key, new Date(start + 5 * 60_000).toISOString()],
+  ]);
 });
 
 type Step =

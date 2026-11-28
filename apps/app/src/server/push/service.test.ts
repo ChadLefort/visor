@@ -146,12 +146,9 @@ it('pushes nothing about a chat someone has in view, and nothing while the deskt
 });
 
 it('keeps notices off the phone while this instance’s desktop is in front, and sends them once it isn’t', async () => {
-  const forwarded = { url: 'https://visor-tower.example.com', headers: {} };
+  const forwarded = { url: 'https://visor-tower.example.com', headers: () => ({}) };
 
-  const { push, posted, set } = setup(undefined, {
-    forward: () => forwarded,
-    sender: () => undefined,
-  });
+  const { push, posted, set } = setup(undefined, { forward: () => forwarded });
 
   await push.start();
   push.presence({ page: 'desk-page-01', desktopFocused: true });
@@ -182,17 +179,14 @@ it("refuses subscriptions that don't point at a browser push service", async () 
 });
 
 it('sends notices to the leading linked instance, which sends them on for linked senders only', async () => {
-  const signed = { Authorization: 'Bearer key', 'x-visor-instance': 'https://pi-mac.example.com' };
+  const hub = setup(undefined, { forward: () => undefined });
 
-  const hub = setup(undefined, {
-    forward: () => undefined,
-    sender: (headers) =>
-      headers.get('authorization') === 'Bearer key' ? 'https://pi-mac.example.com' : undefined,
-  });
-
+  // What signs a notice covers where it goes and the bytes sent, so each is signed as it leaves.
   const mac = setup([], {
-    forward: () => ({ url: 'https://visor-tower.example.com', headers: signed }),
-    sender: () => undefined,
+    forward: () => ({
+      url: 'https://visor-tower.example.com',
+      headers: (path, body) => ({ 'x-fixture-signed': `${path} ${body}` }),
+    }),
   });
 
   await hub.push.start();
@@ -205,7 +199,7 @@ it('sends notices to the leading linked instance, which sends them on for linked
   const sent = mac.posted[0];
 
   expect(sent?.url).toBe('https://visor-tower.example.com/api/push/relay');
-  expect(sent?.headers.get('x-visor-instance')).toBe('https://pi-mac.example.com');
+  expect(sent?.headers.get('x-fixture-signed')).toBe(`/api/push/relay ${sent?.body ?? ''}`);
 
   const notice: unknown = JSON.parse(sent?.body ?? '{}');
 
@@ -214,8 +208,8 @@ it('sends notices to the leading linked instance, which sends them on for linked
     origin: 'https://visor-tower.example.com',
   });
 
-  expect(await hub.push.relay(new Headers({ Authorization: 'Bearer wrong' }), notice)).toBe(false);
-  expect(await hub.push.relay(new Headers(signed), notice)).toBe(true);
+  expect(await hub.push.relay('https://stranger.example.com', notice)).toBe(false);
+  expect(await hub.push.relay('https://pi-mac.example.com', notice)).toBe(true);
   expect(hub.posted.map((request) => request.url)).toEqual([
     'https://fcm.googleapis.com/fcm/send/phone',
   ]);
@@ -228,8 +222,7 @@ it('stops polling when closed while still starting, and says why a start failed'
     row: createMemorySecretRows()('push'),
     // Forwarding to the leading linked instance, so there's someone to poll for.
     link: {
-      forward: () => ({ url: 'https://visor-tower.example.com', headers: {} }),
-      sender: () => undefined,
+      forward: () => ({ url: 'https://visor-tower.example.com', headers: () => ({}) }),
     },
     fetch: (async () => new Response(null, { status: 201 })) as unknown as typeof fetch,
     dashboard: async () => {
@@ -315,7 +308,7 @@ it('reads the dashboard again only after a commit or once a snooze ends', async 
     quietChats: async () => new Set(),
     instances: async () => [],
     // Forwarding to a leading instance, so there's someone listening.
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: {} }), sender: () => '' },
+    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
     fetch: (async (_url: string | URL | Request, _init?: RequestInit) =>
       new Response(null, { status: 202 })) as typeof fetch,
   });
@@ -365,7 +358,7 @@ it('reads the dashboard again every couple of minutes while another calendar is 
     // Google's calendars alone, with no Home Assistant on the dashboard.
     externalCalendars: async () => external,
     instances: async () => [],
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: {} }), sender: () => '' },
+    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
     fetch: (async (_url: string | URL | Request, _init?: RequestInit) =>
       new Response(null, { status: 202 })) as typeof fetch,
   });
@@ -406,7 +399,7 @@ it('still sends a notice whose snooze ends while a poll looks at it', async () =
     commits: () => commits,
     quietChats: async () => new Set(),
     instances: async () => [],
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: {} }), sender: () => '' },
+    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
     fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
       forwarded.push(String(init?.body));
 
@@ -495,7 +488,7 @@ it('notifies once as an event’s lead time comes and a todo comes due, with no 
     commits: () => 0,
     quietChats: async () => new Set(),
     instances: async () => [],
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: {} }), sender: () => '' },
+    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
     fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
       forwarded.push(String(init?.body));
 
@@ -558,7 +551,7 @@ it('leaves a reminder to the desktop app while it’s in front, and pushes the n
     commits: () => 0,
     quietChats: async () => new Set(),
     instances: async () => [],
-    link: { forward: () => ({ url: 'https://lead.example.com', headers: {} }), sender: () => '' },
+    link: { forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }) },
     fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
       forwarded.push(JSON.parse(String(init?.body)).title);
 
@@ -616,8 +609,7 @@ it('a reminder held while the leader is away fires late once this instance is ma
     quietChats: async () => new Set(),
     instances: async () => [],
     link: {
-      forward: () => ({ url: 'https://lead.example.com', headers: {} }),
-      sender: () => '',
+      forward: () => ({ url: 'https://lead.example.com', headers: () => ({}) }),
       held: () => held,
     },
     fetch: (async (_url: string | URL | Request, init?: RequestInit) => {
@@ -845,12 +837,11 @@ it('forgets a phone stored before alerts were signed, which has no key to sign w
 });
 
 it('masks what looks like a secret in a notice on its way to phones, here and from a linked instance', async () => {
-  const signed = new Headers({ 'x-visor-instance': 'https://pi-mac.example.com' });
+  const signed = 'https://pi-mac.example.com';
   const secret = 'ghp_0123456789abcdefghijABCDEFGHIJ';
 
   const { push, apns } = await phones([], [chat('running')], {
     forward: () => undefined,
-    sender: (headers) => headers.get('x-visor-instance') ?? undefined,
   });
 
   await push.registerPhone({ token: phoneToken, environment: 'production' });
@@ -884,8 +875,7 @@ it('masks what looks like a secret in a notice on its way to phones, here and fr
 
 it('masks what looks like a secret in a notice it forwards to the instance that leads', async () => {
   const mac = setup([], {
-    forward: () => ({ url: 'https://visor-tower.example.com', headers: {} }),
-    sender: () => undefined,
+    forward: () => ({ url: 'https://visor-tower.example.com', headers: () => ({}) }),
   });
 
   await mac.push.start();
@@ -905,11 +895,10 @@ it('masks what looks like a secret in a notice it forwards to the instance that 
 });
 
 it('sends a terminal notice to phones only, since no browser has a page for it', async () => {
-  const signed = new Headers({ 'x-visor-instance': 'https://pi-mac.example.com' });
+  const signed = 'https://pi-mac.example.com';
 
   const { push, apns } = await phones([], [chat('running')], {
     forward: () => undefined,
-    sender: (headers) => headers.get('x-visor-instance') ?? undefined,
   });
 
   await push.registerPhone({ token: phoneToken, environment: 'production' });
@@ -966,8 +955,8 @@ it('keeps a notice of Visor’s own off phones and browsers while the desktop ap
 });
 
 it('limits how many notices one linked instance has sent on each minute', async () => {
-  const mac = new Headers({ 'x-visor-instance': 'https://pi-mac.example.com' });
-  const tower = new Headers({ 'x-visor-instance': 'https://tower.example.com' });
+  const mac = 'https://pi-mac.example.com';
+  const tower = 'https://tower.example.com';
   const apns = fakeApnsRelay();
 
   const push = fakePush({
@@ -987,7 +976,6 @@ it('limits how many notices one linked instance has sent on each minute', async 
     ],
     link: {
       forward: () => undefined,
-      sender: (headers) => headers.get('x-visor-instance') ?? undefined,
     },
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: apns.fetch,

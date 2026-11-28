@@ -31,15 +31,27 @@ Timestamp     A/R    Flags  if Domain               Service Type         Instanc
 
       return `Lookup ${command[2]}._visor._tcp.local
 12:00:00.000  x._visor._tcp.local. can be reached at y.local.:3141 (interface 6)
- id=${id} v=1 url=https://visor-${id}.local:3141 name=${command[2]?.replace(' ', '\\ ')} icon=laptop`;
+ id=${id} v=1 url=https://visor-${id}.local:3141 name=${command[2]?.replace(' ', '\\ ')} icon=laptop ca=${CA}`;
     },
   });
 
   expect(await browseVisors(mdns, SELF)).toEqual([
-    { id: STUDIO, name: 'Studio', url: `https://visor-${STUDIO}.local:3141`, icon: 'laptop' },
+    {
+      id: STUDIO,
+      name: 'Studio',
+      url: `https://visor-${STUDIO}.local:3141`,
+      icon: 'laptop',
+      ca: CA,
+    },
   ]);
   expect(await browseVisors(mdns, STUDIO)).toEqual([
-    { id: SELF, name: 'Lab Mac', url: `https://visor-${SELF}.local:3141`, icon: 'laptop' },
+    {
+      id: SELF,
+      name: 'Lab Mac',
+      url: `https://visor-${SELF}.local:3141`,
+      icon: 'laptop',
+      ca: CA,
+    },
   ]);
   expect(asked.filter((command) => command[1] === '-L')).toHaveLength(4);
 });
@@ -55,5 +67,39 @@ test('Avahi browsing reads resolved rows', async () => {
 
   expect(await browseVisors(mdns, SELF)).toEqual([
     { id: STUDIO, name: 'Studio', url: 'https://visor-studio.local:3141', ca: CA },
+  ]);
+});
+
+test('a row copying another id stays beside it, and only .local addresses with an authority count', async () => {
+  const row = (name: string, pairs: string[]) =>
+    `=;eth0;IPv4;${name};_visor._tcp;local;host.local;10.0.1.30;3141;${pairs.map((pair) => `"${pair}"`).join(' ')}`;
+
+  const studio = [`ca=${CA}`, 'url=https://visor-studio.local:3141', 'v=1', `id=${STUDIO}`];
+
+  const mdns = mdnsFor({
+    platform: 'linux',
+    which: (name) => `/usr/bin/${name}`,
+    stopMatching: () => {},
+    run: async () =>
+      [
+        row('Studio', studio),
+        // The same id under another authority, and under another address.
+        row('Studio', [`ca=${'d'.repeat(64)}`, ...studio.slice(1)]),
+        row('Studio', [`ca=${CA}`, 'url=https://visor-mallory.local:3141', 'v=1', `id=${STUDIO}`]),
+        // Nothing linking with a code could pin: a public address, and no authority.
+        row('Elsewhere', [
+          `ca=${CA}`,
+          'url=https://visor.example.com',
+          'v=1',
+          `id=${'e'.repeat(16)}`,
+        ]),
+        row('Bare', ['url=https://visor-bare.local:3141', 'v=1', `id=${'f'.repeat(16)}`]),
+      ].join('\n'),
+  });
+
+  expect((await browseVisors(mdns, SELF)).map(({ ca, url }) => [ca, url])).toEqual([
+    [CA, 'https://visor-studio.local:3141'],
+    ['d'.repeat(64), 'https://visor-studio.local:3141'],
+    [CA, 'https://visor-mallory.local:3141'],
   ]);
 });

@@ -1,11 +1,25 @@
 import { expect, test } from 'bun:test';
 
-import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
+import {
+  LINK_INSTANCE_HEADER,
+  LINK_NONCE_HEADER,
+  LINK_SIGNATURE_HEADER,
+  LINK_TIMESTAMP_HEADER,
+} from '@visor/shared/link';
 
 import { createSerial } from '@/server/runtime/serialize';
 import { createAuthority } from '@/server/sharing/authority';
 
-import { call, callToFile, type LinkOptions, type LinkState, pinnedTls } from './trade';
+import { linkedState, LOCAL, REMOTE, signedPost } from './link-state.fixture';
+import { createNonces } from './signing';
+import {
+  call,
+  callToFile,
+  type LinkOptions,
+  type LinkState,
+  pinnedTls,
+  verifiedCaller,
+} from './trade';
 
 // An unlinked state whose calls all get `status` back with a plain error.
 const answering = (status: number): LinkState => ({
@@ -13,6 +27,7 @@ const answering = (status: number): LinkState => ({
     fetch: (async () => Response.json({ error: `Status ${status}.` }, { status })) as unknown,
   } as LinkOptions,
   now: Date.now,
+  nonces: createNonces(Date.now),
   rejected: new Map(),
   serial: createSerial(),
 });
@@ -79,47 +94,73 @@ test('an older Visor that lacks a request says to update it, as a certificate pr
   ).toBe("mac.example.test isn't answering.");
 });
 
-test('signed calls send the link key and never follow a redirect; joining sends no key', async () => {
-  const sent: RequestInit[] = [];
+test('signed calls carry their own signature and never follow a redirect; joining sends none', async () => {
+  const f = linkedState(() => new Response(null, { status: 204 }));
 
-  const state: LinkState = {
-    ...answering(204),
-    options: {
-      fetch: (async (_url: string, init: RequestInit) => {
-        sent.push(init);
-
-        return new Response(null, { status: 204 });
-      }) as unknown,
-    } as LinkOptions,
-    config: {
-      self: 'https://imac.example.test',
-      key: 'k'.repeat(43),
-      group: { master: 'https://imac.example.test', members: [], at: 1 },
-      shared: {},
-      invites: [],
-    },
-  };
-
-  const signed = {
-    redirect: 'error',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${'k'.repeat(43)}`,
-      [LINK_INSTANCE_HEADER]: 'https://imac.example.test',
-    },
-  };
-
-  await call(state, 'https://mac.example.test', '/api/x', {});
-  await callToFile(state, 'https://mac.example.test', '/api/x', {}, '/nonexistent/file', {
+  await call(f.state, REMOTE, '/api/x', {});
+  await callToFile(f.state, REMOTE, '/api/x', {}, '/nonexistent/file', {
     limit: 1024,
     timeoutMs: 1000,
   });
-  await call(state, 'https://mac.example.test', '/api/x', {}, { signed: false });
+  await call(f.state, REMOTE, '/api/x', {}, { signed: false });
 
-  expect(sent[0]).toMatchObject(signed);
-  expect(sent[1]).toMatchObject(signed);
-  expect(sent[2]?.headers).toEqual({ 'Content-Type': 'application/json' });
+  const sent = f.requests.map(({ init }) => ({
+    redirect: init?.redirect,
+    headers: new Headers(init?.headers),
+  }));
+
+  for (const { redirect, headers } of sent.slice(0, 2)) {
+    expect(redirect).toBe('error');
+    expect(headers.get(LINK_INSTANCE_HEADER)).toBe(LOCAL);
+    expect(headers.get(LINK_SIGNATURE_HEADER)).toMatch(/^[\w-]{86}$/);
+  }
+
+  expect(sent[0]?.headers.get(LINK_NONCE_HEADER)).not.toBe(sent[1]?.headers.get(LINK_NONCE_HEADER));
+  expect([...(sent[2]?.headers.keys() ?? [])]).toEqual(['content-type']);
   expect(sent[2]?.redirect).toBeUndefined();
+});
+
+// What Remote sends Local, as Local's route receives it.
+const fromRemote = (f: ReturnType<typeof linkedState>, change: Partial<Sent> = {}) => {
+  const sent: Sent = { origin: LOCAL, path: '/api/x', body: '{"a":1}', at: Date.now(), ...change };
+  const headers = new Headers(signedPost(f.remote, sent.origin, sent.path, sent.body, sent.at));
+
+  return { method: 'POST', path: '/api/x', headers, body: new TextEncoder().encode('{"a":1}') };
+};
+
+type Sent = { origin: string; path: string; body: string; at: number };
+
+test('a call counts only as its member signed it: for this instance, these bytes, now and once', () => {
+  const f = linkedState();
+  const good = fromRemote(f);
+
+  expect(verifiedCaller(f.state, good)?.url).toBe(REMOTE);
+  // The same call again is a replay.
+  expect(verifiedCaller(f.state, good)).toBeUndefined();
+
+  // Signed for another instance, another path or other bytes.
+  expect(
+    verifiedCaller(f.state, fromRemote(f, { origin: 'https://third.example' })),
+  ).toBeUndefined();
+  expect(verifiedCaller(f.state, fromRemote(f, { path: '/api/y' }))).toBeUndefined();
+  expect(verifiedCaller(f.state, fromRemote(f, { body: '{"a":2}' }))).toBeUndefined();
+
+  // Signed too long ago, or too far ahead.
+  expect(verifiedCaller(f.state, fromRemote(f, { at: Date.now() - 61_000 }))).toBeUndefined();
+  expect(verifiedCaller(f.state, fromRemote(f, { at: Date.now() + 61_000 }))).toBeUndefined();
+
+  // A header changed after signing.
+  const moved = fromRemote(f);
+
+  moved.headers.set(LINK_TIMESTAMP_HEADER, String(Date.now() + 1));
+  expect(verifiedCaller(f.state, moved)).toBeUndefined();
+
+  // Signed with a key the group doesn't have for that member.
+  const stranger = linkedState();
+
+  expect(verifiedCaller(f.state, { ...fromRemote(stranger), path: '/api/x' })).toBeUndefined();
+
+  expect(verifiedCaller(f.state, fromRemote(f))?.url).toBe(REMOTE);
 });
 
 test('pinned authorities count only for .local names', () => {
@@ -128,8 +169,7 @@ test('pinned authorities count only for .local names', () => {
   const state = {
     config: {
       self: 'https://visor-lab.local:3141',
-      key: `pil_${'a'.repeat(43)}`,
-      group: { master: 'https://visor-lab.local:3141', members: [], at: 0 },
+      group: { master: 'https://visor-lab.local:3141', members: [] },
       shared: {},
       invites: [],
       cas: [ca],

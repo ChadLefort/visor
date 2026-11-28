@@ -1,15 +1,35 @@
 import { createMiddleware } from 'hono/factory';
 
 import type { PublicEnv } from '@/lib/http/middleware.server';
-import type { createApplicationLink } from '@/server/link/application-link';
+import { readBodyBytes } from '@/lib/http/response.server';
+
+import type { LinkCaller } from './group-document';
+import type { LinkService } from './service';
 
 export const UNKNOWN_INSTANCE = { error: 'Unknown linked instance.' };
 
-// A key in the headers is checked before the body is read, so a caller without one can't hold a
-// request open by sending its body slowly. The route's method checks it again with the body.
-export const linked = (app: Pick<ReturnType<typeof createApplicationLink>, 'fromLinkedInstance'>) =>
-  createMiddleware<PublicEnv>(async (c, next) => {
-    if (!app.fromLinkedInstance(c.req.raw.headers)) return c.json(UNKNOWN_INSTANCE, 401);
+export type LinkedEnv = PublicEnv & { Variables: { caller: LinkCaller } };
+
+/**
+ * Lets a call through only from a linked instance that signed it. Who it names and when are
+ * checked before the body is read, so a stranger can't hold a request open by sending slowly. The
+ * signature covers the body's exact bytes, so they're read here, once, and handed on unchanged
+ * with the member they came from. Every failure answers alike.
+ */
+export const linked = (link: Pick<LinkService, 'claimed' | 'verified'>, limit?: number) =>
+  createMiddleware<LinkedEnv>(async (c, next) => {
+    const { method, headers, signal } = c.req.raw;
+    const url = new URL(c.req.url);
+
+    if (!link.claimed(headers)) return c.json(UNKNOWN_INSTANCE, 401);
+
+    const body = await readBodyBytes(c.req.raw, limit);
+    const caller = link.verified({ method, path: `${url.pathname}${url.search}`, headers, body });
+
+    if (!caller) return c.json(UNKNOWN_INSTANCE, 401);
+
+    c.set('caller', caller);
+    c.req.raw = new Request(c.req.raw.url, { method, headers, body: new Uint8Array(body), signal });
 
     await next();
   });

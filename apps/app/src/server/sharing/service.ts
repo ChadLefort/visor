@@ -11,15 +11,15 @@ import {
 } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type Nearby, type SharingAuthority, type SharingView } from '@visor/shared/sharing';
-import type { Found } from '@visor/shared/sharing-adverts';
 import { renderSVG } from 'uqr';
 
 import type { SecretRow } from '@/server/database/secret-rows';
 import { createSerial } from '@/server/runtime/serialize';
 
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
+import { certificateFingerprint } from './authority';
 import { createBootstrap } from './bootstrap';
-import { browseVisors } from './browse';
+import { browseVisors, type Linkable } from './browse';
 import { createCertificates, publicAuthority } from './certificates';
 import { createGroupCertificates, type GroupAuthority } from './group';
 import { runSecurity, type Security, trustOnMac, untrustOnMac } from './keychain';
@@ -49,11 +49,13 @@ export type SharingServiceOptions = ListenerOptions & {
   linkedAddress: () => string | undefined;
   /** The linked group's certificate authority and the instance holding it. */
   groupAuthority: () => GroupAuthority | undefined;
+  /** The one `.local` name a member the group knows by another address registered with it. */
+  memberHost: (url: string) => string | undefined;
   tools?: MdnsTools;
   security?: Security;
   /** Starts a long-running mDNS publisher; tests pass a fake. */
   spawn?: Parameters<typeof createAdvertiser>[1];
-  /** Calls the instance holding the linked group's authority, signed with this one's link key. */
+  /** Calls the instance holding the linked group's authority, in a call this one signs. */
   ask?: (holder: string, body: unknown) => Promise<unknown>;
   /** Starts the phone setup server; tests pass a fake. */
   listenBootstrap?: Parameters<typeof createBootstrap>[0]['listen'];
@@ -117,7 +119,8 @@ const createParts = (options: SharingServiceOptions) => {
       ask: options.ask,
       authority: options.groupAuthority,
       self: options.linkedAddress,
-      members: options.members,
+      memberHost: options.memberHost,
+      confirmed: async () => (await prefs.read()).confirmedAuthority,
       now: options.now ?? Date.now,
     }),
     linked: options.linked,
@@ -171,8 +174,12 @@ const viewOf = async (parts: Parts): Promise<SharingView> => {
   const name = await parts.shortName(saved);
   const problem = parts.listener.problem();
   const url = reachedAt(parts, saved, status.url);
-  const own = await parts.listener.ownFiles();
-  const authority = await trustedAuthority(parts);
+
+  const [own, authority, change] = await Promise.all([
+    parts.listener.ownFiles(),
+    trustedAuthority(parts),
+    parts.group.awaitingOwner(),
+  ]);
 
   const macTrust =
     parts.platform !== 'darwin' || own
@@ -194,6 +201,16 @@ const viewOf = async (parts: Parts): Promise<SharingView> => {
     publishing: parts.mdns.publishing(),
     macTrust,
     ...(problem ? { problem } : {}),
+    ...(authority && !own ? { authority: plainFingerprint(authority.fingerprint) } : {}),
+    ...(change
+      ? {
+          authorityChange: {
+            holder: change.holder,
+            fingerprint: plainFingerprint(change.fingerprint),
+            previous: plainFingerprint(change.previous),
+          },
+        }
+      : {}),
   };
 };
 
@@ -319,7 +336,7 @@ const sync = async (parts: Parts) => {
 
 /** Other Visors sharing on this network, asked once for everyone looking in the next few seconds. */
 const createNearby = (parts: Parts, members: () => string[]) => {
-  let found: Promise<Found[]> | undefined;
+  let found: Promise<Linkable[]> | undefined;
 
   const browse = () => {
     found ??= parts.prefs
@@ -334,14 +351,28 @@ const createNearby = (parts: Parts, members: () => string[]) => {
     nearby: async (): Promise<Nearby[]> => {
       const linked = new Set(members());
 
-      return (await browse()).map(({ ca: _ca, ...item }) => ({
-        ...item,
-        linked: linked.has(item.url),
-      }));
+      return (await browse()).map((item) => ({ ...item, linked: linked.has(item.url) }));
     },
-    /** One of the Visors found nearby, by its id, for linking with it. */
-    found: async (id: string) => (await browse()).find((item) => item.id === id),
+    /** One of the Visors found nearby, by all that tells its row apart, for linking with it. */
+    found: async (row: Pick<Linkable, 'id' | 'ca' | 'url'>) =>
+      (await browse()).find(
+        (item) => item.id === row.id && item.ca === row.ca && item.url === row.url,
+      ),
   };
+};
+
+// Takes each authority out of the keychain, and gives back those macOS wouldn't let go of.
+const removeFromKeychain = async (certificates: string[], security: Security) => {
+  const left: string[] = [];
+
+  for (const certificate of certificates) {
+    if (await untrustOnMac(publicAuthority(certificate).der, security)) continue;
+
+    logger.warning("One of Visor's certificate authorities couldn't be taken out of the keychain.");
+    left.push(certificate);
+  }
+
+  return left;
 };
 
 /** This Mac's login keychain, trusting Visor's authority as the owner allows. */
@@ -356,23 +387,34 @@ const createMacTrust = (parts: Parts, security: Security) => ({
     if (!(await trustOnMac(authority.der, security)))
       throw refuse("macOS didn't add Visor's certificates. Try again, and allow it when asked.");
 
-    await parts.prefs.save({ macTrusted: authority.fingerprint });
+    // An authority trusted before, like the group's last one, comes out as the new one goes in.
+    const saved = await parts.prefs.read();
+    const stale = saved.macAuthorities.filter((kept) => kept !== authority.certificate);
+    const left = await removeFromKeychain(stale, security);
+
+    await parts.prefs.save({
+      macTrusted: authority.fingerprint,
+      macAuthorities: [...left, authority.certificate],
+    });
   },
-  // Turning sharing off takes Visor's authority back out of the keychain, as Settings says.
+  // Turning sharing off takes every authority Visor put in the keychain back out, as Settings says.
   untrust: async (saved: Prefs) => {
     const held = await parts.certificates.held();
 
-    const authority = [
-      await parts.certificates.existing(),
-      held ? publicAuthority(held.authority) : undefined,
-    ].find((candidate) => candidate && candidate.fingerprint === saved.macTrusted);
+    // One trusted before each was remembered is found by the fingerprint that was.
+    const known = [(await parts.certificates.existing())?.certificate, held?.authority].flatMap(
+      (certificate) =>
+        certificate && certificateFingerprint(certificate) === saved.macTrusted
+          ? [certificate]
+          : [],
+    );
 
-    if (!saved.macTrusted || !authority) return;
+    const left = await removeFromKeychain(
+      [...new Set([...saved.macAuthorities, ...known])],
+      security,
+    );
 
-    if (!(await untrustOnMac(authority.der, security)))
-      logger.warning("Visor's certificate authority couldn't be taken out of the keychain.");
-
-    await parts.prefs.save({ macTrusted: undefined });
+    await parts.prefs.save({ macTrusted: undefined, macAuthorities: left });
   },
 });
 
@@ -421,6 +463,22 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
      * open its address without a warning. macOS asks the owner first.
      */
     trustOnThisMac: () => serial(() => mac.trust().then(view)),
+    /**
+     * The owner compared the changed group authority's SHA-256 and takes it, so this instance
+     * asks its holder for a certificate.
+     */
+    confirmAuthority: (fingerprint: string) =>
+      serial(async () => {
+        const change = await parts.group.awaitingOwner();
+
+        if (!change || plainFingerprint(change.fingerprint) !== fingerprint)
+          throw refuse("That isn't the authority waiting to be confirmed. Look again.");
+
+        await prefs.save({ confirmedAuthority: change.fingerprint });
+        await sync(parts).catch(warn('Checking what is advertised'));
+
+        return view();
+      }),
     setName: (short: string) =>
       serial(async () => {
         lockedByGroup(parts, 'the network name');
@@ -526,6 +584,8 @@ export const createSharingService = (options: SharingServiceOptions) => {
       };
     },
     describe: () => describeSharing(parts),
+    /** The `.local` name this instance shares under now, which a linked one registers. */
+    hostname: () => listener.current()?.hostname,
     checkName: parts.checkName,
     ...createNearby(parts, options.members),
     ...createSettings(options, parts),

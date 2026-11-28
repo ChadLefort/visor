@@ -1,8 +1,9 @@
 import { PANE_CHECK_PATH, type PaneSeen } from '@visor/shared/browser-pane-check';
-import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 
-import { hashKey } from '@/server/auth/key-hash';
 import { desktopBrowserMarker } from '@/server/browser/desktop';
+import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
+import { createLinkService } from '@/server/link/service';
 
 import { CAKE, MAC, PNG, STUDIO } from './link.fixture';
 
@@ -131,41 +132,44 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
   };
 };
 
-export const fakeLink = () => {
-  const keys = new Map([
-    [CAKE, `pil_${'c'.repeat(43)}`],
-    [STUDIO, `pil_${'s'.repeat(43)}`],
-  ]);
+const offline = (async () => {
+  throw new TypeError('That instance is offline.');
+}) as unknown as typeof fetch;
 
-  const members = [MAC, CAKE, STUDIO];
+/**
+ * The Mac's own link to Cake and Studio, which never answer. Calls are signed and checked as real
+ * ones are; only the network is missing.
+ */
+export const fakeLink = async () => {
+  const links = savedLinks(
+    [MAC, CAKE, STUDIO].map((url) => ({ url, name: new URL(url).hostname })),
+  );
 
-  const caller = (headers: Headers) => {
-    const url = headers.get(LINK_INSTANCE_HEADER) ?? '';
-    const key = keys.get(url);
+  const link = createLinkService({
+    row: createMemorySecretRows({ link: links.row(MAC) })('link'),
+    fields: {},
+    own: async () => ({ name: new URL(MAC).hostname }),
+    setInstances: async () => {},
+    fetch: offline,
+  });
 
-    return members.includes(url) && key && headers.get('authorization') === `Bearer ${key}`
-      ? { url, keyHash: hashKey(key) }
-      : undefined;
-  };
+  await link.start();
 
   return {
-    members,
-    headers: (url: string) =>
-      new Headers({
-        authorization: `Bearer ${keys.get(url) ?? 'pil_unknown'}`,
-        [LINK_INSTANCE_HEADER]: url,
-      }),
-    link: {
-      view: () =>
-        ({
-          linked: true,
-          self: MAC,
-          master: MAC,
-          members: members.map((url) => ({ url, name: new URL(url).hostname })),
-          sync: { todos: false, calendar: false },
-        }) as const,
-      keyedCaller: caller,
-      fromLinkedInstance: (headers: Headers) => caller(headers) !== undefined,
+    link,
+    /** A member as the pane routes hand it to the host: its address and the key it signs with. */
+    caller: (url: string) => ({ url, signer: links.signer(url).signing.publicKey }),
+    /** The headers a member signs a call to the Mac with. */
+    signed: (url: string, path: string, body: string) =>
+      new Headers(signedPost(links.signer(url), MAC, path, body)),
+    remove: (url: string) => link.remove({ url }),
+    /** A member that was removed links again, under the key it had. */
+    rejoin: async (url: string) => {
+      const { code } = await link.invite({ origin: MAC });
+      const { token } = JSON.parse(Buffer.from(code, 'base64url').toString()) as { token: string };
+      const member = { url, name: new URL(url).hostname, key: links.signer(url).signing.publicKey };
+
+      await link.accept({ token, member });
     },
   };
 };

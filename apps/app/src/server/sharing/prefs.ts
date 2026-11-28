@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
+import { PEM_MAX } from '@visor/shared/certificates';
 import { SHORT_NAME } from '@visor/shared/network-names';
 import * as z from 'zod';
 
@@ -15,6 +16,10 @@ const PrefsSchema = z.object({
   phones: z.number().int().nonnegative().catch(0),
   /** The SHA-256 of the authority this Mac's login keychain was asked to trust. */
   macTrusted: z.string().optional().catch(undefined),
+  /** Every authority put in this Mac's keychain and not yet taken out, so each one can be. */
+  macAuthorities: z.array(z.string().max(PEM_MAX)).max(16).catch([]),
+  /** The SHA-256 of a changed group authority the owner confirmed. */
+  confirmedAuthority: z.string().optional().catch(undefined),
 });
 
 export type Prefs = z.infer<typeof PrefsSchema>;
@@ -26,7 +31,13 @@ export const createPrefs = (row: SecretRow) => {
 
   const make = async (saved: unknown) => {
     const kept = typeof saved === 'object' && saved !== null ? saved : {};
-    const made = PrefsSchema.parse({ phones: 0, ...kept, id: randomBytes(8).toString('hex') });
+
+    const made = PrefsSchema.parse({
+      phones: 0,
+      macAuthorities: [],
+      ...kept,
+      id: randomBytes(8).toString('hex'),
+    });
 
     await row.write(made);
 

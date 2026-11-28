@@ -404,7 +404,10 @@ test('linked capture failures keep the strict delivery envelope', async () => {
 
   const routes = new Hono().onError(failure).route(
     '/linked',
-    createExtensionLinkedRoutes(f.app.browserExtension, () => true),
+    createExtensionLinkedRoutes(f.app.browserExtension, {
+      claimed: () => true,
+      verified: () => ({ url: 'https://peer.example', name: 'Peer', key: 'fixture' }),
+    }),
   );
 
   const capture = {

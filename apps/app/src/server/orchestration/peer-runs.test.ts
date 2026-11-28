@@ -24,7 +24,10 @@ import {
   peers,
   settle,
   TOWER,
+  towerSigned,
 } from './peer-runs.fixture';
+
+const pathOf = ({ url }: Request) => new URL(url).pathname;
 
 afterEach(closePeers);
 
@@ -415,8 +418,15 @@ test('an instance on an older version only releases its run, and the removal say
     if (!body || typeof body !== 'object' || !('remove' in body)) return serve(request);
 
     const { remove: _, ...older } = body;
+    const text = JSON.stringify(older);
 
-    return serve(new Request(request, { body: JSON.stringify(older) }));
+    // Signed again as Tower would have signed the shorter request.
+    return serve(
+      new Request(request, {
+        headers: { 'content-type': 'application/json', ...towerSigned(pathOf(request), text) },
+        body: text,
+      }),
+    );
   });
 
   const tower = await openTower(home);
@@ -440,13 +450,13 @@ test('a released run never starts again as a run, nor goes with a later remove',
   if (!serve) throw new Error('Mac is not open.');
 
   // What Tower asked Mac to start, to ask it again once Mac has let the run go.
-  let first: { url: string; headers: Headers; body: Record<string, unknown> } | undefined;
+  let first: { url: string; body: Record<string, unknown> } | undefined;
 
   peers.set(MAC, async (request) => {
     const body: unknown = request.method === 'POST' ? await request.clone().json() : undefined;
 
     if (!first && body && typeof body === 'object' && 'action' in body && body.action === 'start')
-      first = { url: request.url, headers: new Headers(request.headers), body: { ...body } };
+      first = { url: request.url, body: { ...body } };
 
     return serve(request);
   });
@@ -461,10 +471,15 @@ test('a released run never starts again as a run, nor goes with a later remove',
   if (!first) throw new Error('Tower never asked Mac to start the run.');
 
   const ask = async (body: Record<string, unknown>): Promise<unknown> => {
+    const text = JSON.stringify(body);
+
     const request = new Request(first?.url ?? '', {
       method: 'POST',
-      headers: first?.headers,
-      body: JSON.stringify(body),
+      headers: {
+        'content-type': 'application/json',
+        ...towerSigned(pathOf(new Request(first?.url ?? '')), text),
+      },
+      body: text,
     });
 
     return (await serve(request)).json();

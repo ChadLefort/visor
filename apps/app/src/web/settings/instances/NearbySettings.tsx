@@ -1,3 +1,4 @@
+import { shortFingerprint } from '@visor/shared/certificates';
 import { hostnameOf } from '@visor/shared/network-names';
 import type { Nearby } from '@visor/shared/sharing';
 import { errorText } from '@visor/ui/api';
@@ -11,7 +12,7 @@ import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { TextBones } from '../SettingsBones';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { MemberBones } from './LinkSkeleton';
-import { usePairing, useStartPairing } from './pairing-hooks';
+import { usePairing, useReadyToLink, useStartPairing } from './pairing-hooks';
 import { PairingDialog } from './PairingDialog';
 import { useNearby } from './sharing-hooks';
 
@@ -23,6 +24,9 @@ const NONE_NEARBY_HELP =
   'Turn on Share on this network on the other one. For a Visor somewhere else, use an invite code in Linked instances.';
 
 const ALL_LINKED = 'Every Visor on this network is linked.';
+
+// Anything on the network can advertise any name or id, so a row is told apart by all three.
+const rowKey = ({ id, ca, url }: Nearby) => `${id} ${ca} ${url}`;
 
 const NearbyBones: FC = () => {
   const count = useRememberedCount(INSTANCE_COUNT_KEYS.nearby, USUAL_NEARBY);
@@ -85,6 +89,9 @@ export const NearbySettings: FC = () => {
   const [linking, setLinking] = useState<Nearby>();
   const start = useStartPairing();
   const nearby = useNearby();
+
+  useReadyToLink();
+
   const unlinked = nearby.data?.filter((instance) => !instance.linked);
   const allLinked = Boolean(nearby.data?.length) && unlinked?.length === 0;
 
@@ -105,7 +112,8 @@ export const NearbySettings: FC = () => {
     >
       <h3 id={title}>Nearby</h3>
       <p className="settings-section-description">
-        Visors sharing on this network. Linking one shares your profile and preferences with it.
+        Visors sharing on this network. Linking one shares your profile and preferences with it, so
+        check its address and certificate against what that Visor shows under Share on this network.
       </p>
       {nearby.isPending && <NearbyBones />}
       {nearby.error && <ErrorNotice>{errorText(nearby.error)}</ErrorNotice>}
@@ -119,11 +127,13 @@ export const NearbySettings: FC = () => {
       {Boolean(unlinked?.length) && (
         <ul className="settings-members" data-vim-list>
           {unlinked?.map((instance) => (
-            <li key={instance.id} className="settings-member">
+            <li key={rowKey(instance)} className="settings-member">
               <InstanceBadge {...instance} />
               <span className="settings-member-name">
                 <strong>{instance.name}</strong>
-                <span>{hostnameOf(instance.url)}</span>
+                <span>
+                  {hostnameOf(instance.url)} · certificate {shortFingerprint(instance.ca)}
+                </span>
               </span>
               <div className="settings-member-actions">
                 <Button
@@ -131,7 +141,7 @@ export const NearbySettings: FC = () => {
                   onPress={() => {
                     setLinking(instance);
                     start.reset();
-                    start.mutate(instance.id);
+                    start.mutate(instance);
                   }}
                   aria-label={`Link ${instance.name}`}
                 >
@@ -144,7 +154,7 @@ export const NearbySettings: FC = () => {
       )}
       {linking && (
         <Linking
-          key={linking.id}
+          key={rowKey(linking)}
           instance={linking}
           start={start}
           onClose={() => setLinking(undefined)}

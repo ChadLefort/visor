@@ -1,7 +1,7 @@
 import { spyOn } from 'bun:test';
 
 // Capture a service's real timer callback while keeping interval control in the test.
-export const fakeInterval = <T extends { start: () => Promise<void>; close: () => void }>(
+export const fakeInterval = <T extends { start: () => Promise<unknown>; close: () => void }>(
   service: T,
 ) => {
   let callback: (() => Promise<void>) | undefined;

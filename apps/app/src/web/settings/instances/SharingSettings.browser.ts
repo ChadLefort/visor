@@ -16,7 +16,10 @@ const sharing: SharingView = {
   phones: 3,
   publishing: 'bonjour',
   macTrust: 'trusted',
+  authority: `1a2b3c4d5e6f7a8b${'0'.repeat(48)}`,
 };
+
+const ANNEX_CA = `9f8e7d6c5b4a3210${'0'.repeat(48)}`;
 
 const nearby = [
   {
@@ -24,9 +27,16 @@ const nearby = [
     name: 'Annex',
     url: 'https://visor-annex.local:3141',
     icon: 'server',
+    ca: ANNEX_CA,
     linked: false,
   },
-  { id: 'bbbbbbbbbbbbbbbb', name: 'Studio', url: 'https://visor-studio.local:3141', linked: true },
+  {
+    id: 'bbbbbbbbbbbbbbbb',
+    name: 'Studio',
+    url: 'https://visor-studio.local:3141',
+    ca: 'b'.repeat(64),
+    linked: true,
+  },
 ];
 
 const outgoing = {
@@ -40,7 +50,7 @@ const outgoing = {
 
 const openInstances = async (page: Page, openFixture: OpenFixture, sent: [string, unknown][]) => {
   let view = sharing;
-  let pairing: object = {};
+  let pairing: object = { incoming: [] };
 
   await fakeBackend(page, async (request) => {
     const { pathname, searchParams } = new URL(request.url);
@@ -71,7 +81,8 @@ const openInstances = async (page: Page, openFixture: OpenFixture, sent: [string
 
     if (pathname === '/api/sharing/phone')
       return Response.json({
-        url: 'http://visor-loft.local:3140/phone?code=abcdefghijklmnop',
+        url: `http://visor-loft.local:3140/phone?code=abcdefghijklmnop&ca=${sharing.authority}`,
+        fingerprint: sharing.authority,
         until: Date.now() + 600_000,
         svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="5" height="5"/></svg>',
       });
@@ -79,13 +90,17 @@ const openInstances = async (page: Page, openFixture: OpenFixture, sent: [string
     if (pathname === '/api/link') return Response.json({ linked: false });
 
     if (pathname === '/api/link/pairing') {
-      if (request.method === 'POST') pairing = { outgoing };
+      if (request.method === 'POST') pairing = { outgoing, incoming: [] };
 
       return Response.json(pairing);
     }
 
+    if (pathname === '/api/link/pairing/ready') return Response.json(pairing);
+
     if (pathname === '/api/link/pairing/confirm')
-      return Response.json((pairing = { outgoing: { ...outgoing, state: 'waiting' } }));
+      return Response.json(
+        (pairing = { outgoing: { ...outgoing, state: 'waiting' }, incoming: [] }),
+      );
 
     return undefined;
   });
@@ -107,6 +122,7 @@ test('sharing shows its network name, checks a new one and offers the next free 
   await expect(share.getByRole('textbox', { name: 'Network name' })).toHaveValue('loft');
   await expect(share.getByText('Available')).toHaveCount(0);
   await expect(share.getByRole('link', { name: 'https://visor-loft.local:3141' })).toBeVisible();
+  await expect(share.getByText('Certificate 1a2b 3c4d 5e6f 7a8b')).toBeVisible();
   await expect(share.getByText('3 trusted devices')).toBeVisible();
 
   await share.getByRole('textbox', { name: 'Network name' }).fill('tower');
@@ -118,24 +134,27 @@ test('sharing shows its network name, checks a new one and offers the next free 
   await expect(share.getByRole('link', { name: 'https://visor-tower-2.local:3141' })).toBeVisible();
 });
 
-test('Nearby links a Visor with a code both sides compare', async ({ page, openFixture }) => {
+test('Nearby links a Visor with a code to type on it', async ({ page, openFixture }) => {
   const sent: [string, unknown][] = [];
 
   await openInstances(page, openFixture, sent);
 
   const list = page.locator('#nearby');
 
-  await expect(list.getByText('visor-annex.local')).toBeVisible();
+  await expect(list.getByText('visor-annex.local · certificate 9f8e 7d6c 5b4a 3210')).toBeVisible();
   await expect(list.getByText('Studio')).toHaveCount(0);
   await list.getByRole('button', { name: 'Link Annex' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Link Annex?' });
 
   await expect(dialog.getByText('482 913')).toBeVisible();
-  await expect(dialog.getByText('Check this code matches on Annex:')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Confirm' }).click();
-  await expect(dialog.getByText('Waiting for Annex to confirm…')).toBeVisible();
-  expect(sent).toContainEqual(['/api/link/pairing', { id: 'aaaaaaaaaaaaaaaa' }]);
+  await expect(dialog.getByText('Type this code on Annex, in Settings, Instances:')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Link' }).click();
+  await expect(dialog.getByText('Waiting for Annex to join…')).toBeVisible();
+  expect(sent).toContainEqual([
+    '/api/link/pairing',
+    { id: 'aaaaaaaaaaaaaaaa', ca: ANNEX_CA, url: 'https://visor-annex.local:3141' },
+  ]);
   expect(sent).toContainEqual(['/api/link/pairing/confirm', { id: outgoing.id }]);
 });
 
@@ -156,5 +175,6 @@ test('Add a phone shows a QR code, and the hint follows the phone', async ({
   ).toBeVisible();
   await dialog.getByRole('radio', { name: 'Android or other' }).click({ force: true });
   await expect(dialog.getByText('Open it in Chrome.')).toBeVisible();
+  await expect(dialog.getByText(/Certificate 1a2b 3c4d 5e6f 7a8b\./)).toBeVisible();
   await expect(dialog.getByText('Works once, for 10 minutes.')).toBeVisible();
 });

@@ -1,3 +1,4 @@
+import { isLocalHostname } from '@visor/shared/network-names';
 import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
 
 // "12:00:00.000  Add  3  6 local.  _visor._tcp.  Lab Mac": the name is the rest of the row.
@@ -44,14 +45,26 @@ export const avahiFound = (output: string) =>
     return found ? [found] : [];
   });
 
-/** Visors advertising on this network now, asked for a moment, this one left out. */
+/** A Visor nearby that linking with a code can reach: where it is and its authority's SHA-256. */
+export type Linkable = Found & { ca: string };
+
+/**
+ * Visors advertising on this network now, asked for a moment, this one left out. Anyone on the
+ * network can advertise anything, so each distinct id, authority and address is its own row: one
+ * copying another's id never replaces it. Only a `.local` address with an authority counts, as
+ * that's all linking with a code can pin.
+ */
 export const browseVisors = async (
   mdns: { browse: () => Promise<(Found | undefined)[]> },
   self: string,
 ) => {
-  const byId = new Map<string, Found>();
+  const rows = new Map<string, Linkable>();
 
-  for (const item of await mdns.browse()) if (item && item.id !== self) byId.set(item.id, item);
+  for (const item of await mdns.browse()) {
+    if (!item?.ca || item.id === self || !isLocalHostname(new URL(item.url).hostname)) continue;
 
-  return [...byId.values()];
+    rows.set(`${item.id} ${item.ca} ${item.url}`, { ...item, ca: item.ca });
+  }
+
+  return [...rows.values()];
 };

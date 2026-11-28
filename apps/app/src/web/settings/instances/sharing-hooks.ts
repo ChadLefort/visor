@@ -57,6 +57,13 @@ export const useSetOwnAddress = () =>
 export const useTrustOnThisMac = () =>
   useSharingChange(() => call(sharing.trust.$post()), "Couldn't trust Visor on this Mac");
 
+/** The owner compared the changed group authority's SHA-256 and takes it. */
+export const useConfirmAuthority = () =>
+  useSharingChange(
+    (json: { fingerprint: string }) => call(sharing.authority.confirm.$post({ json })),
+    "Couldn't take the group's new certificates",
+  );
+
 export const useNearby = () =>
   useQuery({
     queryKey: [...SHARING_KEY, 'nearby'],

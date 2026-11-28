@@ -6,7 +6,7 @@ import { isLocalHostname } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { newServerKey } from './authority';
+import { certificateFingerprint, isVisorAuthority, newServerKey } from './authority';
 import type { createCertificates } from './certificates';
 import type { createListener } from './listener';
 import { LOCAL_HOSTNAME } from './rules';
@@ -40,14 +40,16 @@ export type GroupAuthority = { holder: string; certificate: string };
 type GroupOptions = {
   certificates: Certificates;
   listener: ReturnType<typeof createListener>;
-  /** Calls the instance holding the group's authority, signed with this one's link key. */
+  /** Calls the instance holding the group's authority, in a call this one signs. */
   ask?: (holder: string, body: unknown) => Promise<unknown>;
   /** The linked group's authority and the instance holding it, while this one is linked. */
   authority: () => GroupAuthority | undefined;
   /** The address the group knows this instance by. */
   self: () => string | undefined;
-  /** Every linked instance's address, this one's included. */
-  members: () => string[];
+  /** The one `.local` name a member the group knows by another address registered with it. */
+  memberHost: (url: string) => string | undefined;
+  /** The SHA-256 of the changed group authority the owner confirmed, if they did. */
+  confirmed: () => Promise<string | undefined>;
   now: () => number;
 };
 
@@ -56,21 +58,32 @@ const hostnameOf = (listener: GroupOptions['listener']) => listener.current()?.h
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname : undefined);
 
 /**
- * The names a member may have a certificate for: the one in its own address when that's a
- * `.local` one, or else any `.local` name that isn't another instance's, as a member the group
+ * The one name a member may have a certificate for: the one in its own address when that's a
+ * `.local` one, or else the `.local` name it registered with the group, as a member the group
  * reaches through a reverse proxy shares under a name of its own.
  */
 const nameFor = (options: GroupOptions, member: string, hostname: string) => {
   const own = hostOf(member);
 
-  if (own && isLocalHostname(own)) return hostname === own;
+  return hostname === (own && isLocalHostname(own) ? own : options.memberHost(member));
+};
 
-  const taken = [
-    ...options.members().flatMap((url) => (url === member ? [] : [hostOf(url)])),
-    hostnameOf(options.listener),
-  ];
+/**
+ * The group's authority when it isn't the one this instance took its certificate from, and the
+ * owner hasn't confirmed the new one. A first certificate, taken as the owner links, needs no
+ * second word; a change after that waits for them, since whoever leads the group picks it.
+ */
+const awaitingOwner = async ({ certificates, authority, confirmed }: GroupOptions) => {
+  const group = authority();
+  const held = await certificates.held();
 
-  return !taken.includes(hostname);
+  if (!group || !held || held.authority === group.certificate) return undefined;
+
+  const fingerprint = certificateFingerprint(group.certificate);
+
+  return (await confirmed()) === fingerprint
+    ? undefined
+    : { holder: group.holder, fingerprint, previous: certificateFingerprint(held.authority) };
 };
 
 /**
@@ -78,11 +91,18 @@ const nameFor = (options: GroupOptions, member: string, hostname: string) => {
  * group with an authority, and has none from that authority yet, one from another, or one nearing
  * its end. Undefined when there's nothing to ask, or whom to ask otherwise.
  */
-const wanted = async ({ certificates, listener, authority, self }: GroupOptions) => {
+const wanted = async (options: GroupOptions) => {
+  const { certificates, listener, authority, self } = options;
   const group = authority();
   const hostname = hostnameOf(listener);
 
-  if (!group || !hostname || group.holder === self() || (await listener.ownFiles()))
+  if (
+    !group ||
+    !hostname ||
+    group.holder === self() ||
+    (await listener.ownFiles()) ||
+    (await awaitingOwner(options))
+  )
     return undefined;
 
   const held = await certificates.held();
@@ -98,7 +118,7 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
 
   const hostname = hostnameOf(listener);
 
-  if (!hostname || !ask || (await listener.ownFiles())) return;
+  if (!hostname || !ask || (await listener.ownFiles()) || (await awaitingOwner(options))) return;
 
   const key = newServerKey();
   const expected = options.authority()?.certificate;
@@ -109,6 +129,7 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
 
   if (
     (expected !== undefined && issued.authority !== expected) ||
+    !isVisorAuthority(issued.authority) ||
     !new X509Certificate(issued.certificate).checkIssued(new X509Certificate(issued.authority))
   )
     throw new WorkflowControlError('unavailable', "The group's certificate didn't check out.");
@@ -164,6 +185,8 @@ export const createGroupCertificates = (options: GroupOptions) => {
       );
     },
     adopt,
+    /** A changed group authority the owner has yet to confirm, with both SHA-256s to compare. */
+    awaitingOwner: () => awaitingOwner(options),
     /**
      * Takes or renews this instance's certificate from the group's authority when it should. One
      * the holder couldn't give is asked for again two minutes later.

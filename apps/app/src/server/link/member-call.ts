@@ -33,7 +33,7 @@ export const memberCall = async (
 
   const current = () =>
     state.config === config &&
-    state.config.group.members.some((item) => item.url === url && item.keyHash === member.keyHash);
+    state.config.group.members.some((item) => item.url === url && item.key === member.key);
 
   const combined = AbortSignal.any([
     AbortSignal.timeout(call.deadlineMs),

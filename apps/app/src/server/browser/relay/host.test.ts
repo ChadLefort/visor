@@ -20,13 +20,13 @@ afterEach(() => {
 
 const SITE = 'https://example.com/form';
 
-const setup = ({ on = true } = {}) => {
-  const links = fakeLink();
+const setup = async ({ on = true } = {}) => {
+  const links = await fakeLink();
   const settings = { linkedBrowserPane: on };
   let seen = (_report: PaneSeen) => {};
   const pane = fakePane(MAC, (report) => seen(report));
 
-  stops.push(pane.stop);
+  stops.push(pane.stop, links.link.close);
 
   const host = createLentPanes({
     endpoint: pane.endpoint,
@@ -41,15 +41,7 @@ const setup = ({ on = true } = {}) => {
 
   const signal = () => AbortSignal.timeout(20_000);
 
-  const callerOf = (url: string) => {
-    const caller = links.link.keyedCaller(links.headers(url));
-
-    if (!caller) throw new Error(`${url} isn't a member.`);
-
-    return caller;
-  };
-
-  const cake = callerOf(CAKE);
+  const cake = links.caller(CAKE);
 
   const opened = async (
     partition: string | null = linkedPartition(CAKE, 'chat-a'),
@@ -73,7 +65,7 @@ const setup = ({ on = true } = {}) => {
     return { answer: await opening, view };
   };
 
-  return { host, pane, links, settings, cake, callerOf, signal, opened };
+  return { host, pane, links, settings, cake, callerOf: links.caller, signal, opened };
 };
 
 const reply = <T>(answer: { reply: T } | { refusal: unknown } | undefined) => {
@@ -84,7 +76,7 @@ const reply = <T>(answer: { reply: T } | { refusal: unknown } | undefined) => {
 };
 
 test("a view in the chat's own partition is admitted once, and every page operation works on it", async () => {
-  const { host, pane, cake, signal, opened } = setup();
+  const { host, pane, cake, signal, opened } = await setup();
   const { answer, view } = await opened();
   const { browser, screen } = reply(answer);
 
@@ -125,7 +117,7 @@ test("a view in the chat's own partition is admitted once, and every page operat
 });
 
 test('a marked view the host never reports is left untouched, and open ends in pane-missing', async () => {
-  const { pane, opened } = setup();
+  const { pane, opened } = await setup();
 
   pane.behaviour.report = () => {};
 
@@ -147,7 +139,7 @@ test('a view made in any other partition is never admitted, whatever its title s
     'persist:visor-ap-1234',
     null,
   ]) {
-    const { opened } = setup();
+    const { opened } = await setup();
     const { answer, view } = await opened(partition);
 
     expect(answer).toEqual({ refusal: { code: 'pane-missing' } });
@@ -156,7 +148,7 @@ test('a view made in any other partition is never admitted, whatever its title s
 });
 
 test('only the first report for a nonce, made while the backend waits, counts', async () => {
-  const late = setup();
+  const late = await setup();
 
   late.pane.behaviour.report = (view, nonce) => {
     setTimeout(() => late.host.seen({ nonce, view: view.view, partition: view.partition }), 600);
@@ -164,7 +156,7 @@ test('only the first report for a nonce, made while the backend waits, counts', 
 
   expect((await late.opened()).answer).toEqual({ refusal: { code: 'pane-missing' } });
 
-  const twice = setup();
+  const twice = await setup();
 
   twice.pane.behaviour.report = (view, nonce) => {
     twice.host.seen({ nonce, view: view.view, partition: 'persist:visor-_general' });
@@ -177,7 +169,7 @@ test('only the first report for a nonce, made while the backend waits, counts', 
 });
 
 test('the report alone decides, even when the check navigation itself fails', async () => {
-  const { pane, opened } = setup();
+  const { pane, opened } = await setup();
 
   pane.behaviour.checkAnswer = 'error';
 
@@ -185,7 +177,7 @@ test('the report alone decides, even when the check navigation itself fails', as
 });
 
 test("another pane's screen is not this chat's", async () => {
-  const { host, pane, cake, callerOf, signal, opened } = setup();
+  const { host, pane, cake, callerOf, signal, opened } = await setup();
   const { view } = await opened();
   const own = pane.mount('mac-tab', 'persist:visor-_general');
 
@@ -209,7 +201,7 @@ test("another pane's screen is not this chat's", async () => {
 });
 
 test('local addresses never open, and a page that moved to loopback is out of reach', async () => {
-  const { host, cake, signal, opened } = setup();
+  const { host, cake, signal, opened } = await setup();
   const { view } = await opened();
 
   for (const url of [
@@ -243,7 +235,7 @@ test('local addresses never open, and a page that moved to loopback is out of re
 });
 
 test("the page's refusals and stale numbers come back as reasons", async () => {
-  const { host, pane, cake, signal, opened } = setup();
+  const { host, pane, cake, signal, opened } = await setup();
   const { view } = await opened();
   const page = { conversation: 'chat-a', screen: view.id };
 
@@ -266,7 +258,7 @@ test("the page's refusals and stale numbers come back as reasons", async () => {
 });
 
 test("a tab that isn't the chat's is not found", async () => {
-  const { host, cake, signal, opened } = setup();
+  const { host, cake, signal, opened } = await setup();
 
   await opened();
 
@@ -281,7 +273,7 @@ test("a tab that isn't the chat's is not found", async () => {
 });
 
 test("a screenshot past Chrome's limit comes back as too large", async () => {
-  const { host, pane, cake, signal, opened } = setup();
+  const { host, pane, cake, signal, opened } = await setup();
   const { view } = await opened();
 
   pane.behaviour.screenshot = 'A'.repeat(SCREENSHOT_BYTES);
@@ -292,7 +284,7 @@ test("a screenshot past Chrome's limit comes back as too large", async () => {
 });
 
 test('with the setting off every operation answers off', async () => {
-  const { host, cake, signal } = setup({ on: false });
+  const { host, cake, signal } = await setup({ on: false });
   const page = { conversation: 'chat-a', screen: 'view-1' };
 
   const answers = await Promise.all([
@@ -312,7 +304,7 @@ test('with the setting off every operation answers off', async () => {
 });
 
 test('the address is where this instance is in the link, only while it lends its pane', async () => {
-  const { host, settings } = setup();
+  const { host, settings } = await setup();
 
   expect(await host.address()).toBe(MAC);
 
@@ -331,12 +323,12 @@ test('the address is where this instance is in the link, only while it lends its
 });
 
 test('a member that leaves the link loses its panes on the next call', async () => {
-  const { host, links, cake, callerOf, signal, opened } = setup();
+  const { host, links, cake, callerOf, signal, opened } = await setup();
 
   await opened();
-  links.members.splice(links.members.indexOf(CAKE), 1);
+  await links.remove(CAKE);
   reply(await host.serve('list', callerOf(STUDIO), { conversation: 'chat-a' }, signal()));
-  links.members.push(CAKE);
+  await links.rejoin(CAKE);
 
   expect(reply(await host.serve('list', cake, { conversation: 'chat-a' }, signal()))).toEqual({
     pages: [],
@@ -344,7 +336,7 @@ test('a member that leaves the link loses its panes on the next call', async () 
 });
 
 test("a tab the window adds is admitted only in the chat's partition", async () => {
-  const { host, pane, cake, signal, opened } = setup();
+  const { host, pane, cake, signal, opened } = await setup();
   const { answer, view } = await opened();
   const { browser } = reply(answer);
 
@@ -372,7 +364,7 @@ test("a tab the window adds is admitted only in the chat's partition", async () 
 });
 
 test("a tab that moved to this computer's own pages shows no address or title", async () => {
-  const { host, cake, signal, opened } = setup();
+  const { host, cake, signal, opened } = await setup();
   const { view } = await opened();
 
   view.url = 'http://127.0.0.1:3141/settings';
@@ -388,7 +380,7 @@ test("a tab that moved to this computer's own pages shows no address or title", 
 });
 
 test('a navigate turned down for its address still makes the earlier numbers stale', async () => {
-  const { host, cake, signal, opened } = setup();
+  const { host, cake, signal, opened } = await setup();
   const { view } = await opened();
   const page = { conversation: 'chat-a', screen: view.id };
 
@@ -405,7 +397,7 @@ test('a navigate turned down for its address still makes the earlier numbers sta
 });
 
 test('a page whose PNG fits a transcript but not the link comes back as a JPEG that does', async () => {
-  const { host, pane, cake, signal, opened } = setup();
+  const { host, pane, cake, signal, opened } = await setup();
   const { view } = await opened();
 
   pane.behaviour.screenshot = noisyPng(700);

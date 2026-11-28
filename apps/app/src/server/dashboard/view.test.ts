@@ -7,9 +7,8 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { PANE_LINK_PATH } from '@visor/shared/browser-pane-relay';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { hashKey } from '@/server/auth/key-hash';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { type LinkConfig, newKey } from '@/server/link/config';
+import { savedLinks } from '@/server/link/link-state.fixture';
 import {
   createFixtureModels,
   openFixtureApplication,
@@ -26,24 +25,17 @@ afterEach(async () => {
 });
 
 // This instance, Mac, follows Tower in a group that syncs todos but not the calendar.
-const following = (): LinkConfig => {
-  const key = newKey();
+const following = () => {
   const self = 'https://pi-mac.example.test';
-  const leader = 'https://visor-tower.example.test';
+
+  const links = savedLinks([
+    { url: 'https://visor-tower.example.test', name: 'Tower' },
+    { url: self, name: 'Mac' },
+  ]);
 
   return {
-    self,
-    key,
-    group: {
-      master: leader,
-      members: [
-        { url: leader, name: 'Tower', keyHash: hashKey(newKey()) },
-        { url: self, name: 'Mac', keyHash: hashKey(key) },
-      ],
-      at: 1,
-    },
+    ...links.row(self),
     shared: { sync: { value: { todos: true, calendar: false }, at: 1 } },
-    invites: [],
   };
 };
 

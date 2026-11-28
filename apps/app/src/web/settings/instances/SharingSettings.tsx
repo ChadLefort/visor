@@ -1,3 +1,4 @@
+import { shortFingerprint } from '@visor/shared/certificates';
 import { isLoopbackHost } from '@visor/shared/network';
 import {
   hostnameOf,
@@ -6,7 +7,7 @@ import {
   networkHostname,
   SHORT_NAME,
 } from '@visor/shared/network-names';
-import { type SharingView } from '@visor/shared/sharing';
+import { type AuthorityChange, type SharingView } from '@visor/shared/sharing';
 import { errorText } from '@visor/ui/api';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -21,7 +22,13 @@ import { AddPhoneDialog } from './AddPhoneDialog';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { SharedBones } from './LinkSkeleton';
 import { type NameStatus, useNetworkName } from './network-name';
-import { useSetOwnAddress, useSetSharing, useSharing, useTrustOnThisMac } from './sharing-hooks';
+import {
+  useConfirmAuthority,
+  useSetOwnAddress,
+  useSetSharing,
+  useSharing,
+  useTrustOnThisMac,
+} from './sharing-hooks';
 import { TrustMacDialog } from './TrustMacDialog';
 
 const DEFAULT_PORT = '3141';
@@ -168,7 +175,41 @@ const Advertising: FC<{ view: SharingView }> = ({ view }) => {
       <IconButton label={copied ? 'Copied' : 'Copy address'} onPress={() => copy(view.url ?? '')}>
         {copied ? <Check size={14} /> : <Copy size={14} />}
       </IconButton>
+      {view.authority && (
+        <span className="settings-share-fingerprint">
+          Certificate {shortFingerprint(view.authority)}
+        </span>
+      )}
     </p>
+  );
+};
+
+const AuthorityChangeNotice: FC<{ change: AuthorityChange }> = ({ change }) => {
+  const confirm = useConfirmAuthority();
+
+  return (
+    <div className="notice notice-warning settings-trust-notice" role="note">
+      <ShieldAlert size={18} aria-hidden="true" />
+      <div>
+        <p>
+          The linked group's certificates now come from {hostnameOf(change.holder)}, as{' '}
+          <strong>{shortFingerprint(change.fingerprint)}</strong> in place of{' '}
+          {shortFingerprint(change.previous)}.
+        </p>
+        <p>
+          Take them only if that matches the certificate {hostnameOf(change.holder)} shows here in
+          its own Settings. Phones and Macs that trusted the old ones need setting up again, and
+          should have the old profile removed.
+        </p>
+      </div>
+      <Button
+        className="button"
+        isDisabled={confirm.isPending}
+        onPress={() => confirm.mutate({ fingerprint: change.fingerprint })}
+      >
+        Take the new certificates
+      </Button>
+    </div>
   );
 };
 
@@ -257,6 +298,7 @@ const Phones: FC<{ view: SharingView }> = ({ view }) => {
 
 const Shared: FC<{ view: SharingView }> = ({ view }) => (
   <>
+    {view.authorityChange && <AuthorityChangeNotice change={view.authorityChange} />}
     <NetworkName view={view} />
     {view.certificate === 'visor' && view.state === 'advertising' && <Phones view={view} />}
     {view.problem && view.state !== 'advertising' && <ErrorNotice>{view.problem}</ErrorNotice>}

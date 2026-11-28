@@ -2,7 +2,7 @@ import { FrameChatSchema } from '@visor/shared/frame';
 import { FrameChatAskSchema, LINK_FRAME_CHAT_PATH } from '@visor/shared/link';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
-import { call, callerOf, type LinkState, others } from './trade';
+import { call, type LinkState, others } from './trade';
 
 /**
  * Chats between linked instances' wall frames: this one answering with a chat as its own frame
@@ -10,12 +10,11 @@ import { call, callerOf, type LinkState, others } from './trade';
  */
 export const createLinkedFrameChats = (state: LinkState) => ({
   /** A chat for a linked instance's wall frame, or none when this one's wouldn't show it. */
-  frameChatFor: async (headers: Headers, input: unknown) => {
+  frameChatFor: async (input: unknown) => {
     const { frameChat } = state.options;
 
-    if (!frameChat || !callerOf(state, headers)) return undefined;
+    if (!frameChat) return undefined;
 
-    // Parsed only once the caller is known to be linked.
     const { key } = parseRequest(FrameChatAskSchema, input, 'Name a chat.');
 
     return { chat: await frameChat(key) };

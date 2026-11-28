@@ -1,4 +1,5 @@
 import {
+  AuthorityConfirmSchema,
   SharingAddressSchema,
   SharingNameSchema,
   SharingSwitchSchema,
@@ -26,6 +27,9 @@ export const createSharingRoutes = (sharing: SharingService) =>
     .get('/sharing/authority', async (c) => c.json(await sharing.authority()))
     .post('/sharing/phone', async (c) => c.json(await sharing.addPhone()))
     .post('/sharing/trust', async (c) => c.json(await sharing.trustOnThisMac()))
+    .post('/sharing/authority/confirm', jsonBody(AuthorityConfirmSchema), async (c) =>
+      c.json(await sharing.confirmAuthority(c.req.valid('json').fingerprint)),
+    )
     .post('/sharing/address', jsonBody(SharingAddressSchema), async (c) =>
       c.json(await sharing.setOwnAddress(c.req.valid('json').address)),
     );

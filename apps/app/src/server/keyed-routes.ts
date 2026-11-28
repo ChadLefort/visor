@@ -12,15 +12,12 @@ import { createPushRelayRoutes } from '@/server/push/route';
 import type { Application } from '@/server/runtime/application.ts';
 
 /**
- * Servers bring a key, not a session cookie, and send no Origin, so their writes need none. The LAN
- * proxy forwards a key only to the paths in `KEYED_PATHS` (keyed-paths.ts).
+ * Servers bring a key or a signature, not a session cookie, and send no Origin, so their writes
+ * need none. The LAN proxy forwards either only to the paths in `KEYED_PATHS` (keyed-paths.ts).
  */
 export const createKeyedRoutes = (app: Application) =>
   new Hono<ApiEnv>()
-    .route(
-      EXTENSION_LINK_PATH,
-      createExtensionLinkedRoutes(app.browserExtension, app.link.fromLinkedInstance),
-    )
+    .route(EXTENSION_LINK_PATH, createExtensionLinkedRoutes(app.browserExtension, app.link))
     .route(PANE_LINK_PATH, createPaneLinkedRoutes(app.lentPanes, app.link))
     .route('/', createHomepageStatusRoutes(app.homepage))
     .route('/', createVoiceRoutes(app.homeAssistant))

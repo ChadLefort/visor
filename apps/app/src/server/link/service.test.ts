@@ -1,13 +1,12 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
-import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import type { FrameChat } from '@visor/shared/frame';
 import {
   LINK_ACCEPT_PATH,
   LINK_BACKEND_PATH,
   LINK_CLAIM_PATH,
   LINK_FRAME_CHAT_PATH,
-  LINK_INSTANCE_HEADER,
+  LINK_MEMBERSHIP_PATH,
   LINK_NOW_PATH,
   LINK_SYNC_PATH,
   type LinkedItem,
@@ -16,21 +15,30 @@ import {
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { hashKey } from '@/server/auth/key-hash';
 import { AWAY_RETRY_MS } from '@/server/cache/away';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows, type SecretRow } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
+import { createAuthority } from '@/server/sharing/authority';
 
-import { newKey, parseGroup, parseShared } from './config';
+import { parseShared, RELINK } from './config';
+import { type LinkCaller, readGroup, sealGroup } from './group-document';
+import { receivedCall, sealedGroup, signedPost } from './link-state.fixture';
 import { BRIEF_CALL_MS } from './peer-call';
 import { createLinkService, type LinkService } from './service';
+import { newSigningKeys, type SigningKeys } from './signing';
+import { UNCONSTRAINED_AUTHORITY } from './unconstrained-authority.fixture';
 
 type Node = {
   failing?: Set<string>;
   invalid?: Set<string>;
   rejections: number;
+  /** How many shared values were written here. */
+  writes: number;
   hold?: Promise<void>;
   url: string;
+  row: SecretRow;
+  /** The `.local` name it shares under, when it registers one. */
+  host?: string;
   service: LinkService;
   tick: () => Promise<void>;
   values: Record<string, unknown>;
@@ -43,6 +51,8 @@ type Node = {
   chats: Record<string, FrameChat>;
   reads: number;
   restarts: number;
+  /** The signed calls that reached it, as sent. */
+  received: { input: string; init?: RequestInit }[];
   /** What it sends besides its name, like its short name; older instances send none. */
   badge?: Partial<Pick<LinkMember, 'color' | 'icon'>> & { shortName?: string };
 };
@@ -82,19 +92,23 @@ const fetchFrom = (nodes: Map<string, Node>) =>
 
     if (!node?.online) throw new TypeError('fetch failed');
 
-    const headers = new Headers(init?.headers);
-    const body: unknown = JSON.parse(String(init?.body ?? '{}'));
+    if (url.pathname === LINK_ACCEPT_PATH)
+      return answer(() => node.service.accept(JSON.parse(String(init?.body))));
 
-    const routes: Record<string, () => Promise<unknown> | unknown> = {
-      [LINK_ACCEPT_PATH]: () => node.service.accept(body),
-      [LINK_SYNC_PATH]: () => node.service.receive(headers, body),
-      [LINK_CLAIM_PATH]: () => node.service.claim(headers),
-      [LINK_NOW_PATH]: () => node.service.nowFor(headers),
-      [LINK_BACKEND_PATH]: () => node.service.backendFor(headers, body),
-      [LINK_FRAME_CHAT_PATH]: async () => (await node.service.frameChatFor(headers, body))?.chat,
+    node.received.push({ input: String(input), init });
+
+    const { caller, body } = receivedCall(node.service, input, init);
+
+    const routes: Record<string, (from: LinkCaller) => Promise<unknown> | unknown> = {
+      [LINK_SYNC_PATH]: (from) => node.service.receive(from, body),
+      [LINK_MEMBERSHIP_PATH]: (from) => node.service.change(from, body),
+      [LINK_CLAIM_PATH]: () => node.service.claim(),
+      [LINK_NOW_PATH]: () => node.service.nowFor(),
+      [LINK_BACKEND_PATH]: () => node.service.backendFor(body),
+      [LINK_FRAME_CHAT_PATH]: async () => (await node.service.frameChatFor(body))?.chat,
     };
 
-    return answer(() => routes[url.pathname]?.());
+    return answer(() => (caller ? routes[url.pathname]?.(caller) : undefined));
   }) as typeof fetch;
 
 const network = () => {
@@ -113,7 +127,10 @@ const network = () => {
       chats: {},
       reads: 0,
       rejections: 0,
+      writes: 0,
       restarts: 0,
+      received: [],
+      row: createMemorySecretRows()('link'),
     } as unknown as Node;
 
     const store = (field: string) => ({
@@ -127,6 +144,8 @@ const network = () => {
           throw new WorkflowControlError('invalid-request', 'Not a value this takes.');
         }
 
+        node.writes += 1;
+
         if (value === null) delete node.values[field];
         else node.values[field] = value;
       },
@@ -134,7 +153,8 @@ const network = () => {
 
     const service = fakeInterval(
       createLinkService({
-        row: createMemorySecretRows()('link'),
+        row: node.row,
+        host: async () => node.host,
         fields: {
           name: store('name'),
           keybindings: store('keybindings'),
@@ -191,125 +211,80 @@ test('GitHub repository scope is not accepted as a shared preference', () => {
 });
 
 test('a group with a member that doesn’t read is refused whole', () => {
-  const master = {
-    url: 'https://visor-tower.example.com',
-    name: 'Tower',
-    keyHash: hashKey(newKey()),
-  };
+  const { group, signing } = sealedGroup([
+    { url: 'https://visor-tower.example.com', name: 'Tower' },
+    { url: 'https://pi-macbook.example.com', name: 'MacBook' },
+  ]);
 
-  const other = {
-    url: 'https://pi-macbook.example.com',
-    name: 'MacBook',
-    keyHash: hashKey(newKey()),
-  };
+  const [tower, macbook] = group.members;
 
-  expect(parseGroup({ master: master.url, members: [master, other], at: 1 })).toEqual({
-    master: master.url,
-    members: [master, other],
-    at: 1,
+  const broken = JSON.stringify({
+    ...JSON.parse(group.signed.body),
+    members: [tower, { ...macbook, key: 'x' }],
   });
-  expect(
-    parseGroup({ master: master.url, members: [master, { ...other, keyHash: 'x' }], at: 1 }),
-  ).toBeUndefined();
+
+  // An authority that could vouch for any site is left out of the member that claims it.
+  const loose = JSON.stringify({
+    ...JSON.parse(group.signed.body),
+    members: [tower, { ...macbook, ca: UNCONSTRAINED_AUTHORITY }],
+  });
+
+  expect(readGroup({ ...group.signed, body: loose })?.members[1]).toEqual(macbook);
+  expect(readGroup(group.signed)).toEqual(group);
+  expect(readGroup({ ...group.signed, body: broken })).toBeUndefined();
+  expect(signing(group.master).publicKey).toBe(tower?.key ?? '');
 });
 
-test('a saved member that doesn’t read is dropped and logged, and the rest stay linked', async () => {
-  const key = newKey();
-  const self = { url: 'https://visor-tower.example.com', name: 'Tower', keyHash: hashKey(key) };
-
-  const other = {
-    url: 'https://pi-macbook.example.com',
-    name: 'MacBook',
-    keyHash: hashKey(newKey()),
+test('a group from before calls were signed ends at startup, with a note to link again until it is', async () => {
+  const legacy = {
+    self: 'https://visor-tower.example.com',
+    key: `pil_${'a'.repeat(43)}`,
+    group: {
+      master: 'https://visor-tower.example.com',
+      members: [
+        { url: 'https://visor-tower.example.com', name: 'Tower', keyHash: 'a'.repeat(64) },
+        { url: 'https://pi-macbook.example.com', name: 'MacBook', keyHash: 'b'.repeat(64) },
+      ],
+      at: 1,
+    },
+    shared: {},
+    invites: [],
   };
 
-  const broken = { url: 'https://pi-imac.example.com', name: 'iMac', keyHash: 'x' };
-  const group = { master: self.url, members: [self, other, broken], at: 1 };
+  const row = createMemorySecretRows({ link: legacy })('link');
+  let instances: LinkMember[] | undefined;
 
-  const row = createMemorySecretRows({
-    link: { self: self.url, key, group, shared: {}, invites: [] },
-  });
-
-  const logging = getConfig();
-  const records: LogRecord[] = [];
-
-  await configure({
-    sinks: { capture: (record) => void records.push(record) },
-    loggers: [
-      { category: ['visor', 'link'], sinks: ['capture'], lowestLevel: 'warning' },
-      { category: ['logtape', 'meta'], lowestLevel: 'warning' },
-    ],
-    reset: true,
-  });
-
-  try {
+  const start = async () => {
     const service = createLinkService({
-      row: row('link'),
+      row,
       fields: {},
       own: async () => ({ name: 'Tower' }),
-      setInstances: async () => {},
-      fetch: (async () =>
-        Response.json({ error: 'Away.' }, { status: 503 })) as unknown as typeof fetch,
+      setInstances: async (members) => {
+        instances = members;
+      },
     });
 
     cleanups.push(service.close);
-    await service.start();
 
-    expect(service.view()).toMatchObject({
-      linked: true,
-      members: [
-        { url: self.url, name: 'Tower' },
-        { url: other.url, name: 'MacBook' },
-      ],
-    });
-    expect(records.map((record) => record.properties)).toEqual([{ url: broken.url }]);
-  } finally {
-    if (logging) await configure({ ...logging, reset: true });
-    else await configure({ sinks: {}, loggers: [], reset: true });
-  }
-});
-
-test('a keyed caller is the member whose own key the call brought, with that key hashed', async () => {
-  const key = newKey();
-  const self = { url: 'https://visor-tower.example.com', name: 'Tower', keyHash: hashKey(key) };
-  const otherKey = newKey();
-
-  const other = {
-    url: 'https://pi-macbook.example.com',
-    name: 'MacBook',
-    keyHash: hashKey(otherKey),
+    return { service, started: await service.start() };
   };
 
-  const group = { master: self.url, members: [self, other], at: 1 };
+  const { service, started } = await start();
 
-  const service = createLinkService({
-    row: createMemorySecretRows({
-      link: { self: self.url, key, group, shared: {}, invites: [] },
-    })('link'),
-    fields: {},
-    own: async () => ({ name: 'Tower' }),
-    setInstances: async () => {},
-    fetch: (async () =>
-      Response.json({ error: 'Away.' }, { status: 503 })) as unknown as typeof fetch,
-  });
+  expect(started).toEqual({ ended: true });
+  expect(service.view()).toEqual({ linked: false, relink: true });
+  expect(instances).toEqual([]);
+  expect(await row.read()).toEqual(RELINK);
 
-  cleanups.push(service.close);
-  await service.start();
+  // The note in Settings outlasts a restart, which tells the owner nothing twice, and goes once
+  // they link again.
+  const again = await start();
 
-  const headers = (url: string, bearer: string) =>
-    new Headers({ authorization: `Bearer ${bearer}`, [LINK_INSTANCE_HEADER]: url });
+  expect(again.started).toEqual({ ended: false });
+  expect(again.service.view()).toEqual({ linked: false, relink: true });
 
-  expect(service.keyedCaller(headers(other.url, otherKey))).toEqual({
-    url: other.url,
-    keyHash: hashKey(otherKey),
-  });
-  expect(service.keyedCaller(headers(other.url, newKey()))).toBeUndefined();
-  expect(service.keyedCaller(headers(self.url, otherKey))).toBeUndefined();
-  expect(service.keyedCaller(headers('https://stranger.example.com', otherKey))).toBeUndefined();
-
-  await service.remove({ url: other.url });
-
-  expect(service.keyedCaller(headers(other.url, otherKey))).toBeUndefined();
+  await service.invite({ origin: 'https://visor-tower.example.com' });
+  expect(service.view()).toMatchObject({ linked: true });
 });
 
 const towerUrl = 'https://visor-tower.example.com';
@@ -345,10 +320,6 @@ test('backend control requires linked identity and targets only current members'
   const towerBoot = initial.find(({ url }) => url === towerUrl)?.backend?.bootId;
 
   expect(initial).toHaveLength(3);
-  expect(
-    await tower.service.backendFor(new Headers(), { action: 'restart', bootId: towerBoot }),
-  ).toBeUndefined();
-  expect(tower.restarts).toBe(0);
   await expect(
     macbook.service.restartBackend({ url: 'https://stranger.example.test', bootId: towerBoot }),
   ).rejects.toThrow('linked instance');
@@ -507,8 +478,8 @@ test('any instance can be made the leader, and a removed one stands alone again'
   expect(imac.instances.map((member) => member.url)).toEqual([macbookUrl]);
 });
 
-test('a linked instance signs the owner in on another, and nothing else can', async () => {
-  const { tower, macbook } = await linkedTrio();
+test('a linked instance signs the owner in on another', async () => {
+  const { macbook } = await linkedTrio();
 
   expect(await macbook.service.signIn({ url: towerUrl })).toEqual({
     url: `${towerUrl}/api/auth/linked?claim=claim-for-Tower`,
@@ -519,8 +490,6 @@ test('a linked instance signs the owner in on another, and nothing else can', as
   expect(await macbook.service.signIn({ url: towerUrl, next: '//evil' })).toEqual({
     url: `${towerUrl}/api/auth/linked?claim=claim-for-Tower`,
   });
-  expect(tower.service.claim(new Headers())).toBeUndefined();
-  expect(tower.service.sender(new Headers())).toBeUndefined();
 });
 
 const active: LinkedItem = {
@@ -531,13 +500,11 @@ const active: LinkedItem = {
   updatedAt: '2026-10-29T12:00:00Z',
 };
 
-test('only linked peers read sessions, with shared reads and offline peers saying so', async () => {
+test('linked peers read sessions, with shared reads and offline peers saying so', async () => {
   const { tower, macbook, imac, advance } = await linkedTrio();
 
   tower.items = [active];
   imac.items = [{ ...active, summary: 'Other chat' }];
-  expect(await tower.service.nowFor(new Headers())).toBeUndefined();
-  expect(tower.reads).toBe(0);
 
   const [first, second] = await Promise.all([
     macbook.service.linkedNow(),
@@ -713,18 +680,17 @@ test('a peer that comes and goes is shown as it is, and a poll never waits on it
   expect(found.at(-1)?.summary).toBe('Running chat');
 });
 
-test('a linked peer reads a chat as its frame would show it, and nobody else does', async () => {
+test('a linked peer reads a chat as its frame would show it', async () => {
   const { tower, macbook } = await linkedTrio();
   const chat: FrameChat = { title: 'Porch lights', running: true, messages: [] };
 
   tower.chats = { 'chat-1': chat };
   expect(await macbook.service.frameChatOn(towerUrl, 'chat-1')).toEqual(chat);
-  // One its frame wouldn't show, an instance that isn't linked and a caller without its key.
+  // One its frame wouldn't show, and an instance that isn't linked.
   expect(await macbook.service.frameChatOn(towerUrl, 'chat-2')).toBeUndefined();
   expect(
     await macbook.service.frameChatOn('https://stranger.example.com', 'chat-1'),
   ).toBeUndefined();
-  expect(await tower.service.frameChatFor(new Headers(), { key: 'chat-1' })).toBeUndefined();
 });
 
 test('removing a peer invalidates cached sessions immediately', async () => {
@@ -790,7 +756,11 @@ test('a bad address doesn’t use up an invite', async () => {
   expect(
     await tower.service.accept({
       token,
-      member: { url: 'https://pi-other.example.com', name: 'Other', key: 'k'.repeat(64) },
+      member: {
+        url: 'https://pi-other.example.com',
+        name: 'Other',
+        key: newSigningKeys().publicKey,
+      },
     }),
   ).toBeDefined();
 });
@@ -809,4 +779,176 @@ test('a peer that hangs doesn’t hold up anything else on this instance', async
   expect(await macbook.service.invite({ origin: macbookUrl })).toBeDefined();
   release();
   await round;
+});
+
+// An instance's own keys and its copy of the group, as its row keeps them.
+const saved = async (node: Node) => {
+  const row = (await node.row.read()) as { signing: SigningKeys; group: unknown };
+  const group = readGroup(row.group);
+
+  if (!group) throw new Error('Not linked.');
+
+  return { signing: row.signing, group, self: { self: node.url, signing: row.signing } };
+};
+
+const callerOf = async (node: Node, name: string): Promise<LinkCaller> => ({
+  url: node.url,
+  name,
+  key: (await saved(node)).signing.publicKey,
+});
+
+const members = (node: Node) => {
+  const view = node.service.view();
+
+  return view.linked ? view.members.map((member) => member.url) : [];
+};
+
+test("a removed member's calls are refused, replayed or signed afresh, and it can't put itself back", async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+  const imacKeys = await saved(imac);
+  const before = await saved(tower);
+
+  await imac.tick();
+
+  const replayed = tower.received.findLast(({ init }) =>
+    String(new Headers(init?.headers).get('x-visor-instance')).includes('imac'),
+  );
+
+  const kept = imac.writes;
+
+  tower.values.password = 'hash-after-removal';
+  await tower.service.remove({ url: imacUrl });
+  expect(imac.service.view()).toEqual({ linked: false });
+  // It's told it is out, and nothing of what the rest share goes with the telling.
+  expect(imac.writes).toBe(kept);
+
+  // What it sent while it was a member, sent again.
+  expect(receivedCall(tower.service, replayed?.input ?? '', replayed?.init).caller).toBeUndefined();
+
+  // A new call under the key it still holds, carrying a group with itself back in it, to the
+  // leader and to another member.
+  const forged = sealGroup(imacKeys.signing, { ...before.group, version: 99 });
+  const body = JSON.stringify({ group: forged.signed, shared: {} });
+
+  for (const node of [tower, macbook]) {
+    const init = {
+      method: 'POST',
+      headers: signedPost(imacKeys.self, node.url, LINK_SYNC_PATH, body, 5_000),
+      body,
+    };
+
+    expect(receivedCall(node.service, `${node.url}${LINK_SYNC_PATH}`, init).caller).toBeUndefined();
+  }
+
+  await macbook.tick();
+  expect(members(tower)).toEqual([towerUrl, macbookUrl]);
+  expect(members(macbook)).toEqual([towerUrl, macbookUrl]);
+});
+
+test('a group the leader did not sign is not taken, even from a member, whatever its version', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+  const mine = await saved(imac);
+
+  const forged = sealGroup(mine.signing, {
+    ...mine.group,
+    master: imacUrl,
+    members: mine.group.members.filter((member) => member.url !== towerUrl),
+    version: Number.MAX_SAFE_INTEGER,
+  });
+
+  for (const node of [macbook, tower])
+    await node.service.receive(await callerOf(imac, 'iMac'), { group: forged.signed, shared: {} });
+
+  expect(macbook.service.view()).toMatchObject({ master: towerUrl });
+  expect(members(macbook)).toEqual([towerUrl, macbookUrl, imacUrl]);
+  expect(members(tower)).toEqual([towerUrl, macbookUrl, imacUrl]);
+});
+
+test('only the leader changes the group: with it away the others wait, but can still leave', async () => {
+  const { tower, imac } = await linkedTrio();
+
+  tower.online = false;
+  await expect(imac.service.setMaster({ url: macbookUrl })).rejects.toThrow(
+    'Only the leading instance changes the group',
+  );
+  await expect(imac.service.remove({ url: macbookUrl })).rejects.toThrow(
+    'Only the leading instance changes the group',
+  );
+  expect(members(imac)).toEqual([towerUrl, macbookUrl, imacUrl]);
+
+  await imac.service.remove({ url: imacUrl });
+  expect(imac.service.view()).toEqual({ linked: false });
+});
+
+test('a member away while the lead changed hands twice follows both, each signed by the last', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+
+  imac.online = false;
+  await tower.service.setMaster({ url: macbookUrl });
+  await macbook.service.setMaster({ url: towerUrl });
+  await tower.service.setMaster({ url: macbookUrl });
+  expect(imac.service.view()).toMatchObject({ master: towerUrl });
+
+  imac.online = true;
+  await imac.tick();
+  expect(imac.service.view()).toMatchObject({ master: macbookUrl });
+});
+
+test('an instance joins through any member, which asks the leader to add it', async () => {
+  const { tower, macbook } = await linkedTrio();
+  const { code } = await macbook.service.invite({ origin: macbookUrl });
+  const { token } = JSON.parse(Buffer.from(code, 'base64url').toString()) as { token: string };
+
+  const other = {
+    url: 'https://pi-other.example.com',
+    name: 'Other',
+    key: newSigningKeys().publicKey,
+  };
+
+  expect(await macbook.service.accept({ token, member: other })).toBeDefined();
+  expect(members(tower)).toContain(other.url);
+  expect(members(macbook)).toContain(other.url);
+});
+
+test("a stamp far ahead of this clock can't hold a setting against later changes, and counts once", async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+  const from = await callerOf(imac, 'iMac');
+  const { group } = await saved(tower);
+  const ahead = { name: { value: 'Pinned', at: Number.MAX_SAFE_INTEGER } };
+  const written = tower.writes;
+
+  await tower.service.receive(from, { group: group.signed, shared: ahead });
+  await tower.service.receive(from, { group: group.signed, shared: ahead });
+  expect(tower.values.name).toBe('Pinned');
+  expect(tower.writes).toBe(written + 1);
+
+  tower.values.name = 'Chell';
+  await tower.tick();
+  await macbook.tick();
+  expect([tower.values.name, macbook.values.name]).toEqual(['Chell', 'Chell']);
+});
+
+test('a member behind another address registers one .local name, first come, and none it was not given', async () => {
+  const { tower, macbook, imac } = await linkedTrio();
+
+  macbook.host = 'visor-macbook.local';
+  imac.host = 'visor-macbook.local';
+  await macbook.tick();
+  await imac.tick();
+
+  expect(tower.service.memberHost(macbookUrl)).toBe('visor-macbook.local');
+  expect(tower.service.memberHost(imacUrl)).toBeUndefined();
+});
+
+test("no member names itself the holder of the group's authority, or swaps it", async () => {
+  const { tower, macbook } = await linkedTrio();
+  const { group } = await saved(tower);
+
+  await tower.service.receive(await callerOf(macbook, 'MacBook'), {
+    group: group.signed,
+    shared: {},
+    member: { name: 'MacBook', holding: createAuthority('Visor on MacBook').certificate },
+  });
+
+  expect(tower.service.groupAuthority()).toBeUndefined();
 });

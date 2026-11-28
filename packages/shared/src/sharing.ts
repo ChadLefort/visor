@@ -34,7 +34,21 @@ export type SharingView = {
   macTrust: 'trusted' | 'untrusted' | 'unavailable';
   /** Why sharing isn't on, when it failed to start. */
   problem?: string;
+  /** The SHA-256 of the authority behind Visor's own certificate here, to compare on other devices. */
+  authority?: string;
+  /**
+   * The linked group's certificate authority changed since this instance took its certificate
+   * from it. Nothing from the new one is served or trusted until the owner confirms it here.
+   */
+  authorityChange?: AuthorityChange;
 };
+
+/** A new group authority waiting on the owner: who holds it, and both SHA-256s to compare. */
+export type AuthorityChange = { holder: string; fingerprint: string; previous: string };
+
+export const AuthorityConfirmSchema = z.strictObject({
+  fingerprint: z.string().check(z.regex(/^[0-9a-f]{64}$/)),
+});
 
 /**
  * The certificate authority behind this instance's and its linked group's LAN certificates, for the
@@ -54,11 +68,16 @@ export const SharingAddressSchema = z.strictObject({
   address: z.nullable(z.string().check(z.maxLength(2048), z.refine(isOwnAddress))),
 });
 
-/** Another Visor sharing on this network, as Settings, Nearby lists it. */
+/**
+ * Another Visor sharing on this network, as Settings, Nearby lists it. What it advertises is
+ * unverified, so two rows may share an id; its address and authority tell them apart.
+ */
 export type Nearby = {
   id: string;
   name: string;
   url: string;
+  /** Its certificate authority's SHA-256 as lowercase hex, which linking pins. */
+  ca: string;
   color?: InstanceColor;
   icon?: InstanceIcon;
   /** Whether it's in this instance's linked group already. */

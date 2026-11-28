@@ -4,38 +4,39 @@ import { LINK_EXTENSION_CONTROL_LIST } from '@visor/shared/browser-extension-con
 import {
   LINK_CHAT_PATH,
   LINK_CHATS_PATH,
-  LINK_INSTANCE_HEADER,
   LINK_REPORT_PATH,
   type LinkedChat,
   LinkedChatRequestSchema,
   LinkedChatsRequestSchema,
 } from '@visor/shared/link';
 
-import { hashKey } from '@/server/auth/key-hash';
 import { createSecretRows, type SecretRows } from '@/server/database/secret-rows';
-import { type LinkConfig, newKey } from '@/server/link/config';
+import { type LinkConfig, savedConfig } from '@/server/link/config';
+import { sealGroup } from '@/server/link/group-document';
+import { newSigningKeys, signedHeaders } from '@/server/link/signing';
 
 // The demo's Visor is linked to one more, GLaDOS, a lab machine that exists only as answers here:
 // it takes the chats handed to it and reports back a few seconds later, so a hand-off shows its
 // whole round trip without a second instance.
 
 const SELF = 'https://chell.aperture.example';
-export const PEER = { url: 'https://glados.aperture.example', name: 'GLaDOS' };
-const SELF_KEY = newKey();
-const PEER_KEY = newKey();
+export const PEER = { url: 'https://visor-glados.local:3141', name: 'GLaDOS' };
+const SELF_KEYS = newSigningKeys();
+const PEER_KEYS = newSigningKeys();
 const REPORT_DELAY = 4_000;
 
 const LINK: LinkConfig = {
   self: SELF,
-  key: SELF_KEY,
-  group: {
+  signing: SELF_KEYS,
+  group: sealGroup(SELF_KEYS, {
     master: SELF,
     members: [
-      { url: SELF, name: 'Chell’s MacBook', keyHash: hashKey(SELF_KEY) },
-      { url: PEER.url, name: PEER.name, keyHash: hashKey(PEER_KEY) },
+      { url: SELF, name: 'Chell’s MacBook', key: SELF_KEYS.publicKey },
+      { url: PEER.url, name: PEER.name, key: PEER_KEYS.publicKey },
     ],
-    at: 1,
-  },
+    version: 1,
+    handoffs: [],
+  }),
   shared: {},
   invites: [],
 };
@@ -51,7 +52,7 @@ const REPORT = [
 /** The profile's secrets, with the link to GLaDOS in place of the profile's own. */
 export const demoLinkedSecrets = (store: Parameters<typeof createSecretRows>[0]): SecretRows => {
   const rows = createSecretRows(store);
-  let link: unknown = LINK;
+  let link: unknown = savedConfig(LINK);
 
   return (name) =>
     name === 'link'
@@ -81,23 +82,29 @@ const handOff = async (request: Request, origin: string) => {
   chats.set(chat.key, { ...chat, updatedAt: new Date().toISOString() });
 
   setTimeout(() => {
+    // Each answer is new, so one to a chat carried on lands too.
+    const body = JSON.stringify({
+      origin: asked.origin.key,
+      chat,
+      state: `done:${randomUUID()}`,
+      report: REPORT,
+    });
+
     void fetch(`${origin}${LINK_REPORT_PATH}`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${PEER_KEY}`,
-        [LINK_INSTANCE_HEADER]: PEER.url,
+        // Signed for the address the demo's Visor knows itself by, wherever it's served from.
+        ...signedHeaders(
+          { self: PEER.url, signing: PEER_KEYS },
+          { method: 'POST', origin: SELF, path: LINK_REPORT_PATH, body },
+          Date.now(),
+        ),
         'Content-Type': 'application/json',
         // The demo's development server refuses a write that names no Origin, which a real peer's
         // server-to-server call to a built backend never meets.
         Origin: origin,
       },
-      // Each answer is new, so one to a chat carried on lands too.
-      body: JSON.stringify({
-        origin: asked.origin.key,
-        chat,
-        state: `done:${randomUUID()}`,
-        report: REPORT,
-      }),
+      body,
     }).catch(() => {
       // The demo may be stopping.
     });

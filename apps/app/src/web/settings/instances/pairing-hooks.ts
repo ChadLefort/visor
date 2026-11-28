@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { PairingView } from '@visor/shared/link';
+import type { Nearby } from '@visor/shared/sharing';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -18,7 +19,7 @@ export const usePairing = () =>
     refetchInterval: (query) => {
       const view = query.state.data;
 
-      const going = [view?.outgoing, view?.incoming].some(
+      const going = [view?.outgoing, ...(view?.incoming ?? [])].some(
         (side) => side && side.state !== 'linked' && side.state !== 'failed',
       );
 
@@ -27,7 +28,20 @@ export const usePairing = () =>
     retry: false,
   });
 
-const usePairingChange = (send: (id: string) => Promise<PairingView>) => {
+/**
+ * Tells this instance the owner has Settings, Instances open, again each minute while it stays
+ * open. Only then does it take another Visor's request to link.
+ */
+export const useReadyToLink = () =>
+  useQuery({
+    queryKey: [...PAIRING_KEY, 'ready'],
+    queryFn: () => call(pairing.ready.$post()),
+    refetchInterval: 60_000,
+    gcTime: 0,
+    retry: false,
+  });
+
+const usePairingChange = <Input>(send: (input: Input) => Promise<PairingView>) => {
   const client = useQueryClient();
 
   return useMutation({
@@ -41,10 +55,14 @@ const usePairingChange = (send: (id: string) => Promise<PairingView>) => {
 };
 
 export const useStartPairing = () =>
-  usePairingChange((id) => call(pairing.$post({ json: { id } })));
+  usePairingChange(({ id, ca, url }: Nearby) => call(pairing.$post({ json: { id, ca, url } })));
+
+/** The owner typed the six digits another Visor shows. */
+export const useEnterPairingCode = () =>
+  usePairingChange((code: string) => call(pairing.code.$post({ json: { code } })));
 
 export const useConfirmPairing = () =>
-  usePairingChange((id) => call(pairing.confirm.$post({ json: { id } })));
+  usePairingChange((id: string) => call(pairing.confirm.$post({ json: { id } })));
 
 export const useCancelPairing = () =>
-  usePairingChange((id) => call(pairing.cancel.$post({ json: { id } })));
+  usePairingChange((id: string) => call(pairing.cancel.$post({ json: { id } })));

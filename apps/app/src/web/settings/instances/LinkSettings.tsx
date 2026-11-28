@@ -379,6 +379,12 @@ export const LinkSettings: FC = () => {
       </p>
       {link.error && <ErrorNotice>{errorText(link.error)}</ErrorNotice>}
       {!link.error && !view && <LinkBones />}
+      {view?.linked === false && view.relink && (
+        <p className="notice notice-warning" role="note">
+          Visor changed how instances prove themselves to each other, so this one left its group.
+          Link it again from Nearby or with an invite code.
+        </p>
+      )}
       {view?.linked === false && <Unlinked />}
       {view?.linked && <LinkedGroup view={view} />}
     </section>

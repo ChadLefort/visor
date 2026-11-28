@@ -10,7 +10,7 @@ const MemberCheckSchema = z.object({
   reachable: z.boolean(),
   /** What its certificate checked out against, or why it didn't. */
   trust: text,
-  /** Whether it took this instance's link key, or why not. */
+  /** Whether it took a call this instance signed, or why not. */
   link: text,
   build: z.optional(text),
   sharing: z.optional(text),
@@ -38,7 +38,7 @@ const memberLines = (member: MemberCheck) => [
   `${member.name}  ${member.url}${member.roles.length ? `  (${member.roles.join(', ')})` : ''}`,
   `  reachable:        ${member.reachable ? 'yes' : 'no'}`,
   `  TLS verified by:  ${member.trust}`,
-  `  link key:         ${member.link}`,
+  `  signed call:      ${member.link}`,
   ...(member.build ? [`  build:            ${member.build}`] : []),
   ...(member.sharing ? [`  sharing:          ${member.sharing}`] : []),
   '',

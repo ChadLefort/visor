@@ -9,13 +9,14 @@ import {
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser-extension-control';
 
+import type { LinkCaller } from '@/server/link/group-document';
 import type { LinkService } from '@/server/link/service';
 
 import { createExtensionControl } from './control';
 
 type Options = {
   origin: string;
-  link: Pick<LinkService, 'view' | 'sender' | 'extensionRequest'>;
+  link: Pick<LinkService, 'view' | 'current' | 'extensionRequest'>;
   known: (origin: string, key: string, authorized: () => Promise<boolean>) => Promise<boolean>;
 };
 
@@ -115,29 +116,21 @@ export const createExtensionControlService = (options: Options) => {
       return () => listeners.delete(listener);
     },
     close: broker.close,
-    linkedList: async (headers: Headers, input: unknown) => {
+    linkedList: async (sender: LinkCaller, input: unknown) => {
       const { key } = ExtensionControlLookupSchema.parse(input);
-      const sender = link.sender(headers);
+      const result = await broker.list(sender.url, key);
 
-      if (!sender) throw unavailable();
-
-      const result = await broker.list(sender, key);
-
-      if (link.sender(headers) !== sender) throw unavailable();
+      if (!link.current(sender)) throw unavailable();
 
       return result;
     },
-    linkedExecute: async (headers: Headers, input: unknown, signal?: AbortSignal) => {
+    linkedExecute: async (sender: LinkCaller, input: unknown, signal?: AbortSignal) => {
       const { key, grantId, action } = ExtensionControlExecuteSchema.parse(input);
-      const sender = link.sender(headers);
-
-      if (!sender) throw unavailable();
-
-      const result = await broker.execute(sender, key, grantId, action, signal);
+      const result = await broker.execute(sender.url, key, grantId, action, signal);
 
       if (result.type === 'error' && result.code === 'refused') return result;
 
-      if (link.sender(headers) !== sender) return { type: 'error', code: 'uncertain' } as const;
+      if (!link.current(sender)) return { type: 'error', code: 'uncertain' } as const;
 
       return result;
     },

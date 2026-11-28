@@ -28,8 +28,6 @@ export type TodoPeers = {
   members: () => string[];
   /** Another linked instance, by its address. */
   other: (url: string) => { name: string } | undefined;
-  /** The linked instance a call comes from, by its link key. */
-  caller: (headers: Headers) => LinkMember | undefined;
   /** Asks another linked instance, waiting `ms` for it, or the usual while for a start. */
   ask: (url: string, request: LinkedTodoRequest, ms?: number) => Promise<unknown>;
   /** A project's repository by its origin remote, which another instance finds its checkout by. */
@@ -454,7 +452,6 @@ export const startThere = async (
 };
 
 type PeerDependencies = {
-  caller: (headers: Headers) => LinkMember | undefined;
   hasOwner: boolean;
   /** The owner's todo here by its id, if this instance has it. */
   read: (id: string) => Promise<Todo | undefined>;
@@ -588,16 +585,12 @@ const answer = async (
 
 /**
  * Another linked instance's ask about a todo both hold: start it here, by this instance's own
- * rules, as the owner pressed Start there, or say how its work here stands. Nothing for a caller
- * that isn't a member; every refusal is an answer, with its reason.
+ * rules, as the owner pressed Start there, or say how its work here stands. Every refusal is an
+ * answer, with its reason.
  */
 export const createTodoPeer =
   (dependencies: PeerDependencies) =>
-  async (headers: Headers, input: unknown): Promise<LinkedTodoReply | undefined> => {
-    const caller = dependencies.caller(headers);
-
-    if (!caller) return undefined;
-
+  async (caller: LinkMember, input: unknown): Promise<LinkedTodoReply> => {
     const request = parseRequest(LinkedTodoRequestSchema, input, 'Name the todo and the action.');
 
     // The screens look often, so only a start is worth noting.

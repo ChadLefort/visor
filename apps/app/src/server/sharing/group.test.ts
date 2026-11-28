@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 
 import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { UNCONSTRAINED_AUTHORITY } from '@/server/link/unconstrained-authority.fixture';
 
 import { createCertificates } from './certificates';
 import { createGroupCertificates, type GroupAuthority } from './group';
@@ -23,6 +24,8 @@ const instance = async ({
   ownFiles = false,
   authority = () => undefined,
   ask,
+  hosts = {},
+  confirmed = () => undefined,
   now = () => Date.now(),
 }: {
   hostname: string;
@@ -31,6 +34,9 @@ const instance = async ({
   ownFiles?: boolean;
   authority?: () => GroupAuthority | undefined;
   ask?: (holder: string, body: unknown) => Promise<unknown>;
+  /** The `.local` name each member behind another address registered with the group. */
+  hosts?: Record<string, string>;
+  confirmed?: () => string | undefined;
   now?: () => number;
 }): Promise<Instance> => {
   const restarts: string[] = [];
@@ -57,7 +63,8 @@ const instance = async ({
       ask,
       authority,
       self: () => self,
-      members: () => [STUDIO, LAB, DEN],
+      memberHost: (url) => hosts[url],
+      confirmed: async () => confirmed(),
       now,
     }),
   };
@@ -75,6 +82,7 @@ const studioHolding = async () => {
     self: STUDIO,
     ownFiles: true,
     authority: () => ref.held,
+    hosts: { [LAB]: 'visor-lab.local' },
   });
 
   ref.held = {
@@ -118,11 +126,14 @@ test('the holder signs only names that are the member’s own', async () => {
   const ask = (hostname: string, member = LAB) =>
     studio.group.sign(member, { publicKey: 'AAAA', hostname });
 
-  // Another member's address, the holder's own name, or another name for a .local member.
+  // Another member's address, the holder's own name, another name for a .local member, and any
+  // name but the one a member behind another address registered, like a NAS on the same network.
   await expect(ask('visor-den.local')).rejects.toThrow('your own');
   await expect(ask('visor-studio.local')).rejects.toThrow('your own');
   await expect(ask('visor-other.local', DEN)).rejects.toThrow('your own');
   await expect(ask('lab.home.example')).rejects.toThrow('your own');
+  await expect(ask('nas.local')).rejects.toThrow('your own');
+  await expect(ask('visor-lab.local', 'https://den.home.example')).rejects.toThrow('your own');
 });
 
 test("an instance that doesn't hold the group's authority signs nothing", async () => {
@@ -187,5 +198,67 @@ test("leaving goes back to the instance's own authority", async () => {
   await lab.certificates.leave();
 
   expect((await lab.group.issuing())?.holder).toBeUndefined();
+  expect(await lab.certificates.held()).toBeUndefined();
+});
+
+test('a changed group authority is neither asked for nor served until the owner confirms its fingerprint', async () => {
+  const { studio, authority } = await studioHolding();
+  const next = await instance({ hostname: 'visor-next.local', label: 'Visor on Next', self: DEN });
+  const nextAuthority = (await next.certificates.existing())?.certificate ?? '';
+  const group: { now: GroupAuthority | undefined; confirmed?: string } = { now: authority() };
+  let asked = 0;
+
+  const lab = await instance({
+    hostname: 'visor-lab.local',
+    label: 'Visor on Lab Mac',
+    self: LAB,
+    authority: () => group.now,
+    confirmed: () => group.confirmed,
+    ask: async (holder, body) => {
+      asked += 1;
+
+      return holder === STUDIO
+        ? studio.group.sign(LAB, body)
+        : next.certificates.sign(
+            Buffer.from((body as { publicKey: string }).publicKey, 'base64'),
+            'visor-lab.local',
+          );
+    },
+  });
+
+  // The first certificate, taken as the owner links, waits on nobody.
+  await lab.group.keep();
+  expect(await lab.group.awaitingOwner()).toBeUndefined();
+  expect(asked).toBe(1);
+
+  group.now = { holder: DEN, certificate: nextAuthority };
+  await lab.group.keep();
+  await lab.group.adopt(DEN);
+
+  const waiting = await lab.group.awaitingOwner();
+
+  expect(asked).toBe(1);
+  expect(waiting).toEqual({
+    holder: DEN,
+    fingerprint: new X509Certificate(nextAuthority).fingerprint256,
+    previous: new X509Certificate(authority()?.certificate ?? '').fingerprint256,
+  });
+  expect((await lab.group.issuing())?.holder).toBe(STUDIO);
+
+  group.confirmed = waiting?.fingerprint;
+  await lab.group.keep();
+  expect((await lab.group.issuing())?.holder).toBe(DEN);
+  expect(await lab.group.awaitingOwner()).toBeUndefined();
+});
+
+test('a certificate under an authority that could vouch for any site is refused', async () => {
+  const lab = await instance({
+    hostname: 'visor-lab.local',
+    label: 'Visor on Lab Mac',
+    self: LAB,
+    ask: async () => ({ certificate: UNCONSTRAINED_AUTHORITY, authority: UNCONSTRAINED_AUTHORITY }),
+  });
+
+  await expect(lab.group.adopt(STUDIO)).rejects.toThrow("didn't check out");
   expect(await lab.certificates.held()).toBeUndefined();
 });

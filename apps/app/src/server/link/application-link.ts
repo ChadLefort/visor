@@ -36,6 +36,7 @@ type ApplicationLinkInput = FeatureContext &
     | 'records'
     | 'authority'
     | 'holdAuthority'
+    | 'host'
     | 'about'
   > & {
     folder: string;
@@ -120,7 +121,7 @@ export const linkIdentity = (settings: Identity) => ({
  * address the group knows it by, and the group's authority to take a certificate from.
  */
 export const linkForSharing = (
-  link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate'>,
+  link: Pick<LinkService, 'view' | 'groupAuthority' | 'askCertificate' | 'memberHost'>,
 ) => ({
   linked: () => link.view().linked,
   members: () => {
@@ -134,6 +135,7 @@ export const linkForSharing = (
     return view.linked ? view.self : undefined;
   },
   groupAuthority: () => link.groupAuthority(),
+  memberHost: (url: string) => link.memberHost(url),
   ask: (holder: string, body: unknown) => link.askCertificate(holder, body),
 });
 
@@ -148,6 +150,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     records,
     authority,
     holdAuthority,
+    host,
     about,
   } = input;
 
@@ -162,6 +165,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
     records,
     authority,
     holdAuthority,
+    host,
     about,
     fields: { ...appFields(input), ...input.profile?.fields },
     own: async () => linkIdentity((await input.settings.read()).settings),
@@ -176,13 +180,12 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
   return {
     ...link,
     start: async () => {
-      await link.start();
-
+      const started = await link.start();
       const view = link.view();
 
       announce(view.linked ? view.members.filter((member) => member.url !== view.self) : []);
+
+      return started;
     },
-    /** Whether a request carries a linked instance's key, checked before its body is read. */
-    fromLinkedInstance: (headers: Headers) => link.sender(headers) !== undefined,
   };
 };

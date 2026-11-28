@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 
 import {
   answerOffer,
+  clampStamps,
   isNewerRecord,
   RECORD_BATCH,
   RECORD_BATCH_BYTES,
@@ -103,4 +104,15 @@ test('a version either side refused is neither sent nor asked for again, but a n
       },
     ).want,
   ).toEqual(['todo-a']);
+});
+
+test("another instance's stamp counts for no later than five minutes past this clock", () => {
+  const now = Date.parse('2026-11-20T15:00:00.000Z');
+  const ahead = { ...todo(8.64e15, 'Pinned'), deleted: undefined };
+
+  expect(clampStamps([todo(now - 1, 'Past'), todo(now + 60_000, 'Soon'), ahead], now)).toEqual([
+    todo(now - 1, 'Past'),
+    todo(now + 60_000, 'Soon'),
+    { ...ahead, at: now + 5 * 60_000 },
+  ]);
 });

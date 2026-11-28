@@ -52,7 +52,7 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
   --theme     Choose that theme first, as Settings, Appearance does.
   instances   Check this instance and each linked one from the running backend:
               address, whether it answers, what its certificate checks out
-              against, whether it takes the link key, its build and sharing,
+              against, whether it takes a signed call, its build and sharing,
               and the Visors nearby. Changes nothing and prints no secrets.
   usage       Print each signed-in account's usage as JSON, as the Usage page reads
               it, from the verified backend. Changes nothing.

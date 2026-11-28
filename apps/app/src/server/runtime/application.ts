@@ -104,7 +104,7 @@ import {
 } from '@/server/link/application-link';
 import { linkedItems } from '@/server/link/items';
 import { createPairing } from '@/server/link/pairing';
-import type { LinkService } from '@/server/link/service';
+import { type LinkService, RELINK_NOTICE } from '@/server/link/service';
 import { localTaskActions } from '@/server/local-tasks/runtime';
 import { createAgentMcp } from '@/server/mcp/agent-mcp';
 import { createMcpChats } from '@/server/mcp/chats';
@@ -911,13 +911,13 @@ const createInstanceServices = (
     },
     members: otherMembers(core.late.link),
     send: (url, trade) => core.late.link().tradeDismissals(url, trade),
-    linked: (headers) => Boolean(core.late.link().caller(headers)),
   });
 
   const link = createApplicationLink({
     row: core.secrets('link'),
     authority: async () => later.sharing?.issuingAuthority(),
     holdAuthority: async () => later.sharing?.holdAuthority(),
+    host: async () => later.sharing?.hostname(),
     about: async () => ({
       ...(startupBuild() ? { build: startupBuild() } : {}),
       ...(later.sharing ? { sharing: await later.sharing.describe() } : {}),
@@ -973,7 +973,7 @@ const createInstanceServices = (
     quietChats: () => core.discord.chats(),
     externalCalendars: core.calendarSources.external,
     instances: async () => (await core.readSettings()).instances ?? [],
-    link: { forward: link.forward, sender: link.sender, held: link.heldReminders },
+    link: { forward: link.forward, held: link.heldReminders },
     apnsRelayUrl: resolveApnsRelayUrl(core.options.apnsRelayUrl),
   });
 
@@ -1341,7 +1341,6 @@ const todoPeers = (core: ApplicationCore, parts: ApplicationParts): TodoPeers =>
   },
   members: otherMembers(() => parts.link),
   other: (url) => core.late.link().other(url),
-  caller: (headers) => core.late.link().caller(headers),
   ask: (url, request, ms) => core.late.link().askTodo(url, request, ms),
   identity: repositoryIdentity,
   record: async (id) => {
@@ -1519,7 +1518,9 @@ const startApplicationServices = async (
   parts: ApplicationParts,
 ) => {
   await timeStartupAsync('projects', () => checkProjects(options, core, parts));
-  await timeStartupAsync('link', () => parts.link.start());
+
+  const link = await timeStartupAsync('link', () => parts.link.start());
+
   await timeStartupAsync('revive', () =>
     reviveCutOffTasks(core.harness, async () => {
       await core.crons.reviveCrons();
@@ -1544,9 +1545,14 @@ const startApplicationServices = async (
   void core.homeAssistant.start();
   void core.vault.start();
   core.beszel.start();
-  void parts.push.start().catch((error) => {
-    logger.warning('Push notifications could not start: {error}', { error });
-  });
+  void parts.push
+    .start()
+    .then(() => {
+      if (link.ended) parts.push.announce(RELINK_NOTICE);
+    })
+    .catch((error) => {
+      logger.warning('Push notifications could not start: {error}', { error });
+    });
   parts.rexNotifications.start();
 };
 

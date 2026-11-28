@@ -240,6 +240,41 @@ const tbsFields = (certificate: string) => {
   return children(tbs?.body ?? new Uint8Array());
 };
 
+const sameBytes = (left: Uint8Array, right: Uint8Array) =>
+  left.length === right.length && left.every((byte, index) => byte === right[index]);
+
+const CONSTRAINTS_OID = oid(EXTENSION.nameConstraints);
+
+/**
+ * Whether a certificate is an authority held, critically, to exactly the names Visor's own may
+ * vouch for. Another instance's authority is pinned, served and trusted only when it is, so one
+ * that could vouch for any site never reaches a keychain or a phone.
+ */
+export const isVisorAuthority = (certificate: string) => {
+  try {
+    if (!new X509Certificate(certificate).ca) return false;
+
+    const [extensions] = children(
+      tbsFields(certificate).find((field) => field.tag === 0xa3)?.body ?? new Uint8Array(),
+    );
+
+    return children(extensions?.body ?? new Uint8Array()).some((item) => {
+      const [id, critical, value] = children(item.body);
+
+      return (
+        id !== undefined &&
+        sameBytes(id.whole, CONSTRAINTS_OID) &&
+        critical?.tag === 0x01 &&
+        critical.body[0] === 0xff &&
+        value !== undefined &&
+        sameBytes(value.body, nameConstraints())
+      );
+    });
+  } catch {
+    return false;
+  }
+};
+
 /**
  * A server certificate for `hostname`, signed by `authority` without checking the name, which
  * `issueLeaf` does first. Tests sign past it to prove the authority's constraints hold.

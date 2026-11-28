@@ -364,7 +364,7 @@ test('several approved tabs guide the agent to list and select an existing grant
     known: async () => true,
     link: {
       view: () => ({ linked: false }),
-      sender: () => undefined,
+      current: () => false,
       extensionRequest: async () => {
         throw new Error('No linked peers');
       },

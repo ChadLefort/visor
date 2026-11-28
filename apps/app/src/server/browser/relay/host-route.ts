@@ -3,27 +3,28 @@ import { PANE_OPERATIONS, type PaneOperation } from '@visor/shared/browser-pane-
 import { Hono } from 'hono';
 import type * as z from 'zod/mini';
 
-import { jsonBody, noQuery, type PublicEnv } from '@/lib/http/middleware.server';
-import { linked, UNKNOWN_INSTANCE } from '@/server/link/middleware';
-import type { LinkService } from '@/server/link/service';
+import { jsonBody, noQuery } from '@/lib/http/middleware.server';
+import { linked, type LinkedEnv } from '@/server/link/middleware';
 
 import type { LentPanes } from './host';
 
-type Link = Parameters<typeof linked>[0] & Pick<LinkService, 'keyedCaller'>;
+/** The largest body any pane operation takes, which the signature check reads before its route. */
+const BODY_LIMIT = Math.max(...Object.values(PANE_OPERATIONS).map((operation) => operation.limit));
 
-export const createPaneLinkedRoutes = (lent: Pick<LentPanes, 'serve'>, link: Link) => {
-  const app = new Hono<PublicEnv>()
+export const createPaneLinkedRoutes = (
+  lent: Pick<LentPanes, 'serve'>,
+  link: Parameters<typeof linked>[0],
+) => {
+  const app = new Hono<LinkedEnv>()
     .use('*', noQuery('Linked pane operations take no URL parameters.'))
-    .use('*', linked(link));
+    .use('*', linked(link, BODY_LIMIT));
 
   const post = <O extends PaneOperation>(operation: O) => {
     const { suffix, limit } = PANE_OPERATIONS[operation];
     const request: (typeof PANE_OPERATIONS)[O]['request'] = PANE_OPERATIONS[operation].request;
 
     app.post(suffix, jsonBody(request, { limit }), async (c) => {
-      const caller = link.keyedCaller(c.req.raw.headers);
-
-      if (!caller) return c.json(UNKNOWN_INSTANCE, 401);
+      const caller = { url: c.var.caller.url, signer: c.var.caller.key };
 
       // jsonBody parsed it with this operation's schema, which the generic loses.
       const input = c.req.valid('json') as z.output<typeof request>;

@@ -6,7 +6,6 @@ import { getLogger } from '@logtape/logtape';
 import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
 import type { FrameChat } from '@visor/shared/frame';
 import {
-  LINK_INSTANCE_HEADER,
   LINK_SYNC_PATH,
   LINK_VERSION,
   type LinkedItems,
@@ -25,18 +24,27 @@ import type { createSerial } from '@/server/runtime/serialize';
 import {
   type Field,
   FIELDS,
-  type Group,
-  groupAuthority,
   type LinkConfig,
-  memberFrom,
   mergeShared,
-  newerGroup,
-  parseGroup,
   parseShared,
+  RELINK,
+  savedConfig,
   type Shared,
 } from './config';
+import {
+  type Descriptor,
+  DescriptorSchema,
+  type Group,
+  groupAuthority,
+  type Member,
+  publicMember,
+  readGroup,
+  sealGroup,
+  succeeds,
+} from './group-document';
 import { PEER_CALL_MS, PeerErrorSchema, peerRefusal, unreachable } from './peer-call';
 import type { RecordKind, RecordStore } from './record-store';
+import { callClaim, callSigned, type createNonces, signedHeaders } from './signing';
 
 const logger = getLogger(['visor', 'link', 'trade']);
 
@@ -55,6 +63,8 @@ export type LinkOptions = {
   authority?: () => Promise<string | undefined>;
   /** This instance's own authority, made when first needed, for holding the group's. */
   holdAuthority?: () => Promise<string | undefined>;
+  /** The `.local` name this instance shares under, which it registers with the group. */
+  host?: () => Promise<string | undefined>;
   setInstances: (members: LinkMember[]) => Promise<void>;
   /** A one-time sign-in for another linked instance to open this one with. */
   issueClaim?: () => string;
@@ -78,6 +88,10 @@ export type LinkState = {
   options: LinkOptions;
   now: () => number;
   config?: LinkConfig;
+  /** Its group ended with an update to how instances link, which Settings says until it links again. */
+  relink?: boolean;
+  /** The nonces of calls taken lately, so none is taken twice. */
+  nonces: ReturnType<typeof createNonces>;
   /** When each field's value was turned down here as invalid, so the same one isn't tried again. */
   rejected: Map<Field, number>;
   serial: ReturnType<typeof createSerial>;
@@ -91,13 +105,6 @@ export type LinkState = {
  * group and shared preferences. Every reply from another instance is held to it.
  */
 export const LINK_BODY_BYTES = Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 65_536;
-
-export const publicMember = ({
-  keyHash: _hash,
-  ca: _ca,
-  holds: _holds,
-  ...member
-}: Group['members'][number]): LinkMember => member;
 
 /**
  * The authorities other instances' certificates may come from: those pinned when linking with a
@@ -122,21 +129,26 @@ export const pinnedTls = ({ config }: LinkState, url: string, pin?: string) => {
 export const others = (group: Group, self: string) =>
   group.members.filter((member) => member.url !== self).map(publicMember);
 
+export const leads = (config: LinkConfig) => config.group.master === config.self;
+
+/** What two instances trade: the group as its leader signed it, what they share, and the sender. */
 export const exchangeBody = (config: LinkConfig) => ({
   version: LINK_VERSION,
-  group: config.group,
+  group: config.group.signed,
   shared: config.shared,
+  ...(config.own ? { member: config.own } : {}),
 });
 
 const ExchangeSchema = z.object({
   version: z.number().optional().catch(undefined),
   group: z.unknown(),
   shared: z.unknown().optional(),
+  member: DescriptorSchema.optional().catch(undefined),
 });
 
 export const parseExchange = (value: unknown) => {
   const parsed = ExchangeSchema.safeParse(value);
-  const group = parsed.success ? parseGroup(parsed.data.group) : undefined;
+  const group = parsed.success ? readGroup(parsed.data.group) : undefined;
 
   if (!parsed.success || !group)
     throw new WorkflowControlError('invalid-request', 'Send the linked group and shared settings.');
@@ -144,31 +156,71 @@ export const parseExchange = (value: unknown) => {
   if (parsed.data.version !== undefined && parsed.data.version > LINK_VERSION)
     throw new WorkflowControlError('unavailable', 'A linked instance is newer. Update this one.');
 
-  return { group, shared: parseShared(parsed.data.shared) };
+  return { group, shared: parseShared(parsed.data.shared), member: parsed.data.member };
 };
 
 export const save = async (state: LinkState) => {
-  const value = JSON.stringify(state.config) ?? '';
+  const row = state.config ? savedConfig(state.config) : state.relink ? RELINK : undefined;
+  const value = JSON.stringify(row) ?? '';
 
   if (value === state.saved) return;
 
-  await state.options.row.write(state.config);
+  await state.options.row.write(row);
   state.saved = value;
 };
 
-/** The link key and address that sign a call from this instance. */
-export const signature = (config: LinkConfig) => ({
-  Authorization: `Bearer ${config.key}`,
-  [LINK_INSTANCE_HEADER]: config.self,
-});
+/** A call to this instance as its route received it: what the caller signed. */
+export type ReceivedCall = { method: string; path: string; headers: Headers; body: Uint8Array };
 
-/** The linked instance a call comes from, while this one is linked. */
-export const callerOf = (state: LinkState, headers: Headers) =>
-  state.config ? memberFrom(state.config.group, headers) : undefined;
+const claimOf = (state: LinkState, headers: Headers) => {
+  const claim = callClaim(headers, state.now());
+  const member = claim && state.config?.group.members.find((item) => item.url === claim.url);
+
+  return claim && member ? { claim, member } : undefined;
+};
 
 /**
- * Posts to another instance, signed when given this one's config. A signed call never follows a
- * redirect, so the key only ever reaches the address it was meant for.
+ * Whether a call names a current member, a time near this instance's clock and a well-formed
+ * nonce and signature. Asked before the body is read, so a stranger can't hold a request open.
+ */
+export const claimed = (state: LinkState, headers: Headers) =>
+  claimOf(state, headers) !== undefined;
+
+/**
+ * The member a call comes from, once its signature over the call and its exact bytes checks out
+ * against that member's key, for this instance's own address, with a nonce not seen before. Asked
+ * once per call: a second look at the same call is a replay.
+ */
+export const verifiedCaller = (state: LinkState, call: ReceivedCall) => {
+  const { config } = state;
+  const found = claimOf(state, call.headers);
+
+  if (!config || !found) return undefined;
+
+  const signed = callSigned(found.member.key, found.claim, {
+    method: call.method,
+    origin: config.self,
+    path: call.path,
+    body: call.body,
+  });
+
+  return signed && state.nonces.take(found.member.url, found.claim.nonce)
+    ? found.member
+    : undefined;
+};
+
+/** Whether a member a call came from is in the group still, under the key it signed with. */
+export const stillMember = (state: LinkState, caller: Pick<Member, 'url' | 'key'>) =>
+  Boolean(
+    state.config?.group.members.some(
+      (member) => member.url === caller.url && member.key === caller.key,
+    ),
+  );
+
+/**
+ * Posts to another instance, signed when given this one's config: each call with its own time and
+ * nonce, over the address it's sent to and the bytes it carries. A signed call never follows a
+ * redirect, as its signature holds for that address alone.
  */
 export const post = (
   state: LinkState,
@@ -176,15 +228,23 @@ export const post = (
   path: string,
   body: unknown,
   { signal, signedBy, pin }: { signal: AbortSignal; signedBy?: LinkConfig; pin?: string },
-) =>
-  (state.options.fetch ?? fetch)(`${url}${path}`, {
+) => {
+  const text = JSON.stringify(body);
+
+  return (state.options.fetch ?? fetch)(`${url}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(signedBy ? signature(signedBy) : {}) },
-    body: JSON.stringify(body),
+    headers: {
+      'Content-Type': 'application/json',
+      ...(signedBy
+        ? signedHeaders(signedBy, { method: 'POST', origin: url, path, body: text }, state.now())
+        : {}),
+    },
+    body: text,
     ...(signedBy ? { redirect: 'error' as const } : {}),
     ...pinnedTls(state, url, pin),
     signal,
   });
+};
 
 /** What an instance answers a path it has no keyed route for, past its public ones. */
 const SIGN_IN_ERROR = 'Sign in to control agents.';
@@ -216,7 +276,7 @@ const send = (
   });
 
 type CallOptions = {
-  /** Signed with this instance's link key, as every call is but joining. */
+  /** Signed by this instance, as every call is but joining. */
   signed?: boolean;
   limit?: number;
   /** How long the other instance has to answer; a poll waits less than a trade. */
@@ -225,7 +285,7 @@ type CallOptions = {
   pin?: string;
 };
 
-/** Calls another instance, signed with this one's link key unless it's joining. */
+/** Calls another instance, signed by this one unless it's joining. */
 export const call = async (
   state: LinkState,
   url: string,
@@ -259,7 +319,8 @@ export const call = async (
   );
 };
 
-// A default nobody has changed isn't shared, so it never overrides what another one set.
+// A default nobody has changed isn't shared, so it never overrides what another one set. A change
+// here is stamped past the value it replaces, so it wins over one stamped ahead of this clock.
 const noticeFields = async (state: LinkState, current: LinkConfig) => {
   for (const field of FIELDS) {
     const store = state.options.fields[field];
@@ -270,7 +331,7 @@ const noticeFields = async (state: LinkState, current: LinkConfig) => {
     const entry = current.shared[field];
 
     if ((entry || value !== null) && !Bun.deepEquals(value, entry?.value))
-      current.shared[field] = { value, at: state.now() };
+      current.shared[field] = { value, at: Math.max(state.now(), (entry?.at ?? 0) + 1) };
   }
 };
 
@@ -279,41 +340,80 @@ const noticeFields = async (state: LinkState, current: LinkConfig) => {
 const holding = async (state: LinkState, current: LinkConfig) => {
   const holder = groupAuthority(current.group)?.holder;
 
-  return holder === current.self || (!holder && current.group.master === current.self)
+  return holder === current.self || (!holder && leads(current))
     ? state.options.holdAuthority?.()
     : undefined;
 };
 
-const trusted = ({ ca, holds }: Group['members'][number]) => ({
-  ...(ca ? { ca } : {}),
-  ...(holds ? { holds } : {}),
-});
+// A member the group knows by its `.local` address shares under that name and registers no other.
+const registeredHost = async (state: LinkState, self: string) =>
+  isLocalHostname(new URL(self).hostname) ? undefined : state.options.host?.();
+
+/** What this instance says of itself: to the group it's in, or to one it's about to start or join. */
+export const describe = async (
+  state: LinkState,
+  self: string,
+  current?: LinkConfig,
+): Promise<Descriptor> =>
+  DescriptorSchema.parse({
+    ...(await state.options.own()),
+    ca: await state.options.authority?.(),
+    host: await registeredHost(state, self),
+    holding: current && (await holding(state, current)),
+  });
+
+const hostOf = (url: string) => new URL(url).hostname;
+
+/** One `.local` name each, first come: never another member's address or the name it registered. */
+export const freeHost = (group: Group, url: string, host: string | undefined) =>
+  host !== undefined &&
+  !group.members.some(
+    (member) => member.url !== url && (hostOf(member.url) === host || member.host === host),
+  )
+    ? host
+    : undefined;
+
+/**
+ * The leader writes what a member says of itself into the group. The group's authority stays with
+ * the member the leader gave it to for as long as that member still holds the same one; no member
+ * can name itself the holder or swap the authority, and only the leader takes it up when it's free.
+ */
+export const describeMember = (
+  state: LinkState,
+  current: LinkConfig,
+  url: string,
+  { holding: held, host, ...said }: Descriptor,
+) => {
+  const entry = current.group.members.find((member) => member.url === url);
+
+  if (!entry || !leads(current)) return;
+
+  const holds = url === current.self || entry.holds === held ? held : undefined;
+  const registered = freeHost(current.group, url, host);
+
+  const next: Member = {
+    url,
+    key: entry.key,
+    ...said,
+    ...(holds ? { holds } : {}),
+    ...(registered ? { host: registered } : {}),
+  };
+
+  if (Bun.deepEquals(next, entry)) return;
+
+  current.group = sealGroup(current.signing, {
+    ...current.group,
+    members: current.group.members.map((member) => (member.url === url ? next : member)),
+    version: current.group.version + 1,
+  });
+};
 
 /** Picks up what changed here since the last look, including this instance's own name and badge. */
 export const notice = async (state: LinkState, current: LinkConfig) => {
   await noticeFields(state, current);
 
-  const ca = await state.options.authority?.();
-  const holds = await holding(state, current);
-
-  const own = {
-    url: current.self,
-    ...(await state.options.own()),
-    ...(ca ? { ca } : {}),
-    ...(holds ? { holds } : {}),
-  };
-
-  const entry = current.group.members.find((member) => member.url === current.self);
-
-  if (!entry || Bun.deepEquals({ ...publicMember(entry), ...trusted(entry) }, own)) return;
-
-  current.group = {
-    ...current.group,
-    members: current.group.members.map((member) =>
-      member.url === current.self ? { ...own, keyHash: member.keyHash } : member,
-    ),
-    at: state.now(),
-  };
+  current.own = await describe(state, current.self, current);
+  describeMember(state, current, current.self, current.own);
 };
 
 /** Back to standing alone, as when it's removed from the group elsewhere. */
@@ -346,15 +446,18 @@ const install = async (state: LinkState, field: Field, entry: { value: unknown; 
   }
 };
 
-/** Takes what's newer from the other side and writes it where it lives here. */
+/**
+ * Takes the group when it's the leader's own and newer than the one held, whoever passed it on,
+ * and what's newer of the shared settings, written where each lives here.
+ */
 export const adopt = async (
   state: LinkState,
   current: LinkConfig,
   remote: { group: Group; shared: Shared },
 ) => {
-  current.group = newerGroup(current.group, remote.group);
+  if (succeeds(current.group, remote.group)) current.group = remote.group;
 
-  const { merged, changed } = mergeShared(current.shared, remote.shared);
+  const { merged, changed } = mergeShared(current.shared, remote.shared, state.now());
   const previous = current.shared;
 
   current.shared = merged;
@@ -399,10 +502,9 @@ const tradeRound = async (state: LinkState) => {
 
   await state.serial(() => notice(state, current));
 
-  const targets =
-    current.group.master === current.self
-      ? others(current.group, current.self).map((member) => member.url)
-      : [current.group.master];
+  const targets = leads(current)
+    ? others(current.group, current.self).map((member) => member.url)
+    : [current.group.master];
 
   for (const url of targets) {
     if (state.config !== current) break;

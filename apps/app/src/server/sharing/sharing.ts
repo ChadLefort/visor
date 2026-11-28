@@ -6,7 +6,7 @@ import { getLogger } from '@logtape/logtape';
 import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
-import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
+import { LINK_SIGNED_HEADERS } from '@visor/shared/link';
 
 import { compressResponse } from '@/lib/compression.server';
 import { killWithGrace } from '@/lib/process-termination.server';
@@ -234,12 +234,12 @@ const upstreamHeaders = (request: Request, url: URL, privateOrigin: string, clie
     }
   }
 
-  const authorization = request.headers.get('authorization');
-  const instance = request.headers.get(LINK_INSTANCE_HEADER);
+  // A key, or what signs a linked instance's call, goes on only to the paths that check one.
+  for (const name of keyed ? ['authorization', ...LINK_SIGNED_HEADERS] : []) {
+    const value = request.headers.get(name);
 
-  if (keyed && authorization) headers.set('authorization', authorization);
-
-  if (keyed && instance) headers.set(LINK_INSTANCE_HEADER, instance);
+    if (value !== null) headers.set(name, value);
+  }
 
   headers.set('host', new URL(privateOrigin).host);
   headers.set('origin', privateOrigin);

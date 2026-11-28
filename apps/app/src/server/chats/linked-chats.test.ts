@@ -32,12 +32,11 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createApiHandler } from '@/server/api';
 import { setArchived } from '@/server/archive/archive';
-import { hashKey } from '@/server/auth/key-hash';
 import { createLocalFixture } from '@/server/auth/local.fixture';
 import { SHELL_ENTRY } from '@/server/conversation-shell/documents';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { frameChatView } from '@/server/frame/chat';
-import { type LinkConfig, newKey } from '@/server/link/config';
+import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
 import {
   createFixtureModels,
   openFixtureApplication,
@@ -89,31 +88,17 @@ const said = (message: Transcript['messages'][number] | undefined) => {
 
 // Tower is this instance; Mac and Studio are linked ones, answered by `answer` as fakes.
 const linkedGroup = () => {
-  const key = newKey();
-  const macKey = newKey();
-  const studioKey = newKey();
+  const links = savedLinks([
+    { url: TOWER, name: 'Tower' },
+    { url: MAC, name: 'Mac' },
+    { url: STUDIO, name: 'Studio' },
+  ]);
 
-  const saved: LinkConfig = {
-    self: TOWER,
-    key,
-    group: {
-      master: TOWER,
-      members: [
-        { url: TOWER, name: 'Tower', keyHash: hashKey(key) },
-        { url: MAC, name: 'Mac', keyHash: hashKey(macKey) },
-        { url: STUDIO, name: 'Studio', keyHash: hashKey(studioKey) },
-      ],
-      at: 1,
-    },
-    shared: {},
-    invites: [],
-  };
+  // What each of the others signs a call to Tower with.
+  const signing = (from: string) => (path: string, body: string) =>
+    signedPost(links.signer(from), TOWER, path, body);
 
-  return {
-    saved,
-    signed: { authorization: `Bearer ${macKey}`, [LINK_INSTANCE_HEADER]: MAC },
-    studio: { authorization: `Bearer ${studioKey}`, [LINK_INSTANCE_HEADER]: STUDIO },
-  };
+  return { saved: links.row(TOWER), signed: signing(MAC), studio: signing(STUDIO) };
 };
 
 type Sent = { url: string; headers: Headers; body: unknown };
@@ -267,19 +252,27 @@ const fixture = async (answer: (url: string, body: unknown) => unknown, remote?:
 
   cleanups.push(api.close);
 
-  const request = (path: string, body: unknown, headers: Record<string, string> = signed) =>
-    api.fetch(
+  // From Mac, signed as it signs, unless another member or the owner's own headers are given.
+  const request = (
+    path: string,
+    body: unknown,
+    from: typeof signed | Record<string, string> = signed,
+  ) => {
+    const text = JSON.stringify(body);
+
+    return api.fetch(
       new Request(`${config.origin}${path}`, {
         method: 'POST',
         headers: {
           host: new URL(config.origin).host,
           'content-type': 'application/json',
-          ...headers,
+          ...(typeof from === 'function' ? from(path, text) : from),
         },
-        body: JSON.stringify(body),
+        body: text,
       }),
       '127.0.0.1',
     );
+  };
 
   // As the owner, signed in, for the conversation's own routes.
   const owned = async (path: string, body: unknown) =>
@@ -619,7 +612,7 @@ test('start_chat hands work to a linked instance by name, with the mentioned mod
     origin: { key: chat.key, summary: 'Hand it to mac', path: `/chat/${chat.key}` },
   });
   expect(asked?.headers.get(LINK_INSTANCE_HEADER)).toBe(TOWER);
-  expect(asked?.headers.get('authorization')).toStartWith('Bearer ');
+  expect(asked?.headers.get('authorization')).toBeNull();
 
   await app.conversations.message(chat.key, 'Hand it to nowhere', 'followUp', 'request-nowhere');
   await settleChat(app, chat.key);

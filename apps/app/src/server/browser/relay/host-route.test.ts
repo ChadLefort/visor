@@ -63,12 +63,12 @@ test('the check address answers a cross-site navigation with no session', async 
   expect(answer.status).toBe(204);
 });
 
-const routes = () => {
-  const links = fakeLink();
+const routes = async () => {
+  const links = await fakeLink();
   let seen = (_report: PaneSeen) => {};
   const pane = fakePane(MAC, (report) => seen(report));
 
-  cleanups.push(pane.stop);
+  cleanups.push(pane.stop, links.link.close);
 
   const host = createLentPanes({
     endpoint: pane.endpoint,
@@ -85,26 +85,35 @@ const routes = () => {
     .onError(failure)
     .route(PANE_LINK_PATH, createPaneLinkedRoutes(host, links.link));
 
+  // Signed by Cake as it would sign it, unless the test brings headers of its own.
   const call = (
     operation: PaneOperation | string,
     body: unknown,
-    headers = links.headers(CAKE),
+    headers?: Headers,
     query = '',
-  ) =>
-    app.request(
-      `${PANE_LINK_PATH}${operation.startsWith('/') ? operation : PANE_OPERATIONS[operation as PaneOperation].suffix}${query}`,
-      {
-        method: 'POST',
-        headers: { ...Object.fromEntries(headers), 'content-type': 'application/json' },
-        body: typeof body === 'string' ? body : JSON.stringify(body),
+  ) => {
+    const suffix = operation.startsWith('/')
+      ? operation
+      : PANE_OPERATIONS[operation as PaneOperation].suffix;
+
+    const path = `${PANE_LINK_PATH}${suffix}${query}`;
+    const text = typeof body === 'string' ? body : JSON.stringify(body);
+
+    return app.request(`${MAC}${path}`, {
+      method: 'POST',
+      headers: {
+        ...Object.fromEntries(headers ?? links.signed(CAKE, path, text)),
+        'content-type': 'application/json',
       },
-    );
+      body: text,
+    });
+  };
 
   return { pane, links, call };
 };
 
 test('a member drives its pane through every route, and each reply parses with its schema', async () => {
-  const { pane, call } = routes();
+  const { pane, call } = await routes();
 
   const parsed = async <S extends z.core.$ZodType>(
     contract: { suffix: string; response: S },
@@ -151,9 +160,9 @@ test('a member drives its pane through every route, and each reply parses with i
 });
 
 test('an unknown key, a query, an unknown path and a body past its limit are refused', async () => {
-  const { call } = routes();
+  const { call } = await routes();
 
-  // Not JSON at all, so a 401 means the key was checked before the body was read.
+  // Not JSON at all, so a 401 means who it names was checked before the body was read.
   const stranger = await call('list', '{', new Headers({ authorization: 'Bearer pil_nobody' }));
 
   expect(stranger.status).toBe(401);
@@ -171,10 +180,23 @@ test('an unknown key, a query, an unknown path and a body past its limit are ref
   expect((await call('snapshot', { conversation: 'chat-a', screen: 'a/b' })).status).toBe(400);
 });
 
-test('a member that leaves is turned away', async () => {
-  const { links, call } = routes();
+test('a call counts only as signed: once, with the body it was signed over', async () => {
+  const { links, call } = await routes();
+  const path = `${PANE_LINK_PATH}${PANE_OPERATIONS.list.suffix}`;
+  const body = JSON.stringify({ conversation: 'chat-a' });
+  const signed = links.signed(CAKE, path, body);
 
-  links.members.splice(links.members.indexOf(CAKE), 1);
+  expect((await call('list', body, signed)).status).toBe(200);
+  expect((await call('list', body, signed)).status).toBe(401);
+  expect(
+    (await call('list', { conversation: 'chat-b' }, links.signed(CAKE, path, body))).status,
+  ).toBe(401);
+});
+
+test('a member that leaves is turned away', async () => {
+  const { links, call } = await routes();
+
+  await links.remove(CAKE);
 
   const removed = await call('list', { conversation: 'chat-a' });
 

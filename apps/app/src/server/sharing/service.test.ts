@@ -88,6 +88,7 @@ const fixture = ({
     members: () => ['https://visor-den.local:3141'],
     linkedAddress: () => linkedAddress,
     groupAuthority: () => groupAuthority,
+    memberHost: () => undefined,
     tools,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => ownFiles,
@@ -315,6 +316,7 @@ test('without a backend, sharing is unavailable', async () => {
     members: () => [],
     linkedAddress: () => undefined,
     groupAuthority: () => undefined,
+    memberHost: () => undefined,
     discoverAddress: async () => '10.0.1.20',
     exists: async () => false,
   });
@@ -376,6 +378,7 @@ test('a new LAN address shares again there', async () => {
     members: () => [],
     linkedAddress: () => undefined,
     groupAuthority: () => undefined,
+    memberHost: () => undefined,
     tools: {
       platform: 'linux',
       which: () => undefined,
@@ -417,6 +420,29 @@ test("this Mac trusts Visor's authority when asked, until sharing is turned off"
   expect((await service.view()).macTrust).toBe('untrusted');
 });
 
+test('an authority this Mac trusted before comes out of the keychain when another goes in', async () => {
+  const rows = createMemorySecretRows();
+  const stale = createAuthority('Visor on Tower').certificate;
+
+  await rows('sharing').write({ id: 'a'.repeat(16), phones: 0, macAuthorities: [stale] });
+
+  const { service, security } = fixture({ rows });
+
+  await service.setEnabled(true);
+  await service.trustOnThisMac();
+  expect(security.map((args) => args[0])).toEqual([
+    'add-trusted-cert',
+    'remove-trusted-cert',
+    'delete-certificate',
+  ]);
+
+  await service.setEnabled(false);
+  expect(security.map((args) => args[0]).slice(3)).toEqual([
+    'remove-trusted-cert',
+    'delete-certificate',
+  ]);
+});
+
 test('Add a phone makes a QR code for a one-time setup address once sharing is on', async () => {
   const { service } = fixture();
 
@@ -427,7 +453,14 @@ test('Add a phone makes a QR code for a one-time setup address once sharing is o
 
   const phone = await service.addPhone();
 
-  expect(phone.url).toMatch(/^http:\/\/visor-lab-mac\.local:3140\/phone\?code=/);
+  const { authority } = await service.authority();
+
+  // The fingerprint rides in the QR, read off this screen, not only on the plain HTTP page.
+  expect(phone.url).toMatch(
+    /^http:\/\/visor-lab-mac\.local:3140\/phone\?code=[\w-]+&ca=[0-9a-f]{64}$/,
+  );
+  expect(new URL(phone.url).searchParams.get('ca')).toBe(authority?.sha256 ?? '');
+  expect(phone.fingerprint).toBe(authority?.sha256 ?? '');
   expect(phone.svg).toStartWith('<svg');
   service.close();
 });

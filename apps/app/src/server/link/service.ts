@@ -12,12 +12,15 @@ import {
   LINK_CHATS_PATH,
   LINK_CLAIM_PATH,
   LINK_DISMISSALS_PATH,
+  LINK_MEMBERSHIP_PATH,
   LINK_NOW_PATH,
   LINK_REPORT_PATH,
   LINK_REPOSITORY_PATH,
   LINK_RUN_BUNDLE_PATH,
   LINK_RUN_PATH,
+  LINK_SYNC_PATH,
   LINK_TODO_PATH,
+  LINK_VERSION,
   LinkClaimSchema,
   LinkedItemsSchema,
   linkedSignInPage,
@@ -28,7 +31,7 @@ import { type LinkedNeedsNow, SharedNeedsSchema } from '@visor/shared/linked-nee
 import type { LinkedRunBundleRequest, LinkedRunRequest } from '@visor/shared/linked-runs';
 import type { LinkedTodoRequest } from '@visor/shared/linked-todos';
 import { instanceHandle } from '@visor/shared/mentions';
-import { WorkflowControlError } from '@visor/shared/responses';
+import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { hashKey } from '@/server/auth/key-hash';
@@ -39,44 +42,65 @@ import { createSerial } from '@/server/runtime/serialize';
 import { createLinkedBackends } from './backends';
 import { extensionRequest } from './browser-extension';
 import {
-  type Group,
-  groupAuthority,
   inviteCode,
-  isAuthority,
-  linkOrigin,
+  type LinkConfig,
   MAX_PINNED,
-  memberFrom,
-  newKey,
+  newToken,
   parseInviteCode,
-  parseLinkConfig,
-  parseMember,
+  readLinkRow,
   takeInvite,
 } from './config';
 import { createLinkedFrameChats } from './frame-chats';
+import {
+  type Group,
+  groupAuthority,
+  handOff,
+  type LinkCaller,
+  linkOrigin,
+  type Member,
+  parseJoining,
+  publicMember,
+  sealGroup,
+  signedByItsLeader,
+} from './group-document';
 import { paneRequest } from './pane';
 import { BRIEF_CALL_MS } from './peer-call';
 import { createRecordSync, linkSync, RECORDS_BODY_BYTES } from './records';
+import { createNonces, newSigningKeys, signedHeaders } from './signing';
 import {
   adopt,
   call,
-  callerOf,
   callToFile,
+  claimed,
+  describe,
+  describeMember,
   exchangeBody,
+  freeHost,
+  leads,
   type LinkOptions,
   type LinkState,
   notice,
   others,
   parseExchange,
   pinnedTls,
-  publicMember,
+  type ReceivedCall,
   save,
-  signature,
+  stillMember,
   tick,
   trade,
   unlink,
+  verifiedCaller,
 } from './trade';
 
 const logger = getLogger(['visor', 'link', 'service']);
+
+/** Told to the owner once, when a group from before calls were signed ends at startup. */
+export const RELINK_NOTICE = {
+  title: 'Link this Visor again',
+  body: 'Visor changed how linked instances prove themselves to each other, so this one left its group.',
+  path: '/settings/instances',
+  tag: 'link ended',
+};
 
 const INVITE_MS = 10 * 60_000;
 
@@ -87,7 +111,7 @@ const linked = (state: LinkState) => {
   return state.config;
 };
 
-const view = ({ config }: LinkState): LinkView =>
+const view = ({ config, relink }: LinkState): LinkView =>
   config
     ? {
         linked: true,
@@ -96,7 +120,7 @@ const view = ({ config }: LinkState): LinkView =>
         members: config.group.members.map(publicMember),
         sync: linkSync(config),
       }
-    : { linked: false };
+    : { linked: false, ...(relink ? { relink: true } : {}) };
 
 const httpsAddress = (address: string | undefined, message: string) => {
   const self = linkOrigin(address);
@@ -112,16 +136,18 @@ const startGroup = async (state: LinkState, address: string | undefined) => {
     'Open this instance at its HTTPS address to link others to it.',
   );
 
-  const key = newKey();
+  const signing = newSigningKeys();
 
+  state.relink = false;
   state.config = {
     self,
-    key,
-    group: {
+    signing,
+    group: sealGroup(signing, {
       master: self,
-      members: [{ url: self, ...(await state.options.own()), keyHash: hashKey(key) }],
-      at: state.now(),
-    },
+      members: [{ url: self, key: signing.publicKey, ...(await describe(state, self)) }],
+      version: 1,
+      handoffs: [],
+    }),
     shared: {},
     invites: [],
   };
@@ -133,7 +159,7 @@ const startGroup = async (state: LinkState, address: string | undefined) => {
 const invite = (state: LinkState, address: string | undefined) =>
   state.serial(async () => {
     const config = state.config ?? (await startGroup(state, address));
-    const token = newKey();
+    const token = newToken();
 
     config.invites = [
       ...config.invites.filter((item) => item.until > state.now()),
@@ -144,58 +170,197 @@ const invite = (state: LinkState, address: string | undefined) =>
     return { code: inviteCode(config.self, token) };
   });
 
-// Anything missing or malformed reads as not sent, so a bad invite answers as a used-up one.
-const JoiningSchema = z
-  .object({
-    token: z.string().optional().catch(undefined),
-    member: z
-      .looseObject({ key: z.string().optional().catch(undefined) })
-      .optional()
-      .catch(undefined),
-  })
-  .catch({});
-
-// Another instance joins with a token from an invite here and the key it made for itself.
-const joiningMember = (input: unknown) => {
-  const { token, member } = JoiningSchema.parse(input);
-
-  const ca = typeof member?.ca === 'string' && isAuthority(member.ca) ? member.ca : undefined;
-
-  return { token, member: parseMember(member), key: member?.key, ca };
+const setGroup = async (state: LinkState, current: LinkConfig, group: Group) => {
+  current.group = group;
+  await save(state);
+  await state.options.setInstances(others(group, current.self));
 };
+
+const LEADER_AWAY =
+  'Only the leading instance changes the group, and it isn’t answering. Try again once it’s back.';
+
+/** A change to the group a member asks its leader for, as the leader alone makes them. */
+const ChangeSchema = z.discriminatedUnion('change', [
+  z.object({ change: z.literal('add'), member: z.unknown() }),
+  z.object({ change: z.literal('remove'), url: z.string() }),
+  z.object({ change: z.literal('lead'), url: z.string() }),
+]);
+
+type Change = z.infer<typeof ChangeSchema>;
+
+// The leader answers with the group as it now stands, which the asking member takes as any other.
+const askLeader = async (state: LinkState, current: LinkConfig, change: Change) => {
+  const answer = await call(state, current.group.master, LINK_MEMBERSHIP_PATH, change).catch(
+    (error: unknown) => {
+      throw error instanceof RequestError && error.code === 'unavailable'
+        ? new WorkflowControlError('unavailable', LEADER_AWAY)
+        : error;
+    },
+  );
+
+  await adopt(state, current, { group: parseExchange(answer).group, shared: {} });
+
+  if (state.config) await save(state);
+};
+
+const added = (
+  group: Group,
+  { host, ...joining }: NonNullable<ReturnType<typeof parseJoining>>,
+) => {
+  const registered = freeHost(group, joining.url, host);
+
+  return {
+    ...group,
+    members: [
+      ...group.members.filter((item) => item.url !== joining.url),
+      { ...joining, ...(registered ? { host: registered } : {}) },
+    ],
+    version: group.version + 1,
+  };
+};
+
+// The removed one hears it straight away, so it stops calling. Whatever it answers is ignored:
+// nothing is taken from an instance on its way out. Its authority left the group with it, so it's
+// pinned for this one last call.
+const tellRemoved = (state: LinkState, current: LinkConfig, removed: Member) =>
+  call(
+    state,
+    removed.url,
+    LINK_SYNC_PATH,
+    // The group alone: what the rest share is no longer its to have.
+    { version: LINK_VERSION, group: current.group.signed },
+    { pin: removed.ca },
+  ).then(
+    () => undefined,
+    (error: unknown) => {
+      logger.debug('The removed link member could not be notified: {error}', { error });
+    },
+  );
+
+const NOT_LEADER = 'Choose another instance to lead before removing this one.';
+
+// What the leader does to its own group, for its owner or for the member that asked.
+const lead = async (state: LinkState, current: LinkConfig, change: Change, asker?: string) => {
+  const { group } = current;
+
+  if (change.change === 'add') {
+    const joining = parseJoining(change.member);
+
+    if (!joining || joining.url === current.self)
+      throw new WorkflowControlError('invalid-request', 'Send the joining instance’s address.');
+
+    return setGroup(state, current, sealGroup(current.signing, added(group, joining)));
+  }
+
+  const target = group.members.find((item) => item.url === change.url);
+
+  if (!target)
+    throw new WorkflowControlError('invalid-request', 'Choose one of the linked instances.');
+
+  if (change.change === 'lead') {
+    if (target.url !== current.self)
+      await setGroup(state, current, handOff(current.signing, group, target));
+
+    return;
+  }
+
+  if (target.url === current.self) throw new WorkflowControlError('invalid-request', NOT_LEADER);
+
+  await setGroup(
+    state,
+    current,
+    sealGroup(current.signing, {
+      ...group,
+      members: group.members.filter((item) => item.url !== target.url),
+      version: group.version + 1,
+    }),
+  );
+
+  // A member that asked to leave waits on this answer, and hears it there.
+  if (target.url !== asker) await tellRemoved(state, current, target);
+};
+
+// A member's call is taken one at a time, and only while that member is in the group still.
+const fromMember = <T>(
+  state: LinkState,
+  caller: LinkCaller,
+  take: (current: LinkConfig) => Promise<T>,
+) =>
+  state.serial(async () => {
+    const current = state.config;
+
+    return current && stillMember(state, caller) ? take(current) : undefined;
+  });
+
+const changeAsked = (state: LinkState, caller: LinkCaller, input: unknown) =>
+  fromMember(state, caller, async (current) => {
+    if (!leads(current))
+      throw new WorkflowControlError('invalid-request', 'This instance doesn’t lead the group.');
+
+    const asked = ChangeSchema.safeParse(input);
+
+    if (!asked.success)
+      throw new WorkflowControlError('invalid-request', 'Send a change to the group.');
+
+    await notice(state, current);
+    await lead(state, current, asked.data, caller.url);
+
+    return exchangeBody(current);
+  });
+
+/** The leader makes a change a member asked for, and tells the rest; any other instance refuses. */
+const change = async (state: LinkState, caller: LinkCaller, input: unknown) => {
+  const answer = await changeAsked(state, caller, input);
+
+  void tick(state).catch((error: unknown) => {
+    logger.warning('The linked group could not be told of a change: {error}', { error });
+  });
+
+  return answer;
+};
+
+const changeGroup = async (state: LinkState, asked: Change) => {
+  const current = linked(state);
+
+  await notice(state, current);
+
+  if (leads(current)) await lead(state, current, asked);
+  else await askLeader(state, current, asked);
+
+  return current;
+};
+
+// Anything missing or malformed reads as not sent, so a bad invite answers as a used-up one.
+const AcceptSchema = z
+  .object({ token: z.string().optional().catch(undefined), member: z.unknown() })
+  .catch({ member: undefined });
 
 const accept = (state: LinkState, input: unknown) =>
   state.serial(async () => {
     const current = state.config;
-    const { token, member, key, ca } = joiningMember(input);
+    const { token, member } = AcceptSchema.parse(input);
+    const joining = parseJoining(member);
 
     // Checked first, so a bad address doesn't use up the invite.
-    if (current && (!member || !key || member.url === current.self))
+    if (current && (!joining || joining.url === current.self))
       throw new WorkflowControlError('invalid-request', 'Send the joining instance’s address.');
 
-    if (!current || !member || !key || !takeInvite(current, token, state.now())) {
+    if (!current || !joining || !takeInvite(current, token, state.now())) {
       await save(state);
 
       return undefined;
     }
 
-    await notice(state, current);
-    current.group = {
-      ...current.group,
-      members: [
-        ...current.group.members.filter((item) => item.url !== member.url),
-        { ...member, keyHash: hashKey(key), ...(ca ? { ca } : {}) },
-      ],
-      at: state.now(),
-    };
     await save(state);
-    await state.options.setInstances(others(current.group, current.self));
+    await changeGroup(state, { change: 'add', member: joining });
 
     return exchangeBody(current);
   });
 
-// Joining takes the group's settings, and keeps this instance's own where the group has none.
-// Linking with a matching code pins the other instance's authority for the call and after it.
+// Joining takes the group's settings, and keeps this instance's own where the group has none. The
+// group is taken on the word of the invite: signed by the leader it names, with this instance in it
+// under the key it just made. Linking with a matching code pins the other instance's authority for
+// the call and after it.
 const join = (
   state: LinkState,
   code: string | undefined,
@@ -208,9 +373,10 @@ const join = (
 
     const self = httpsAddress(address, 'Open this instance at its HTTPS address to link it.');
     const { url, token } = parseInviteCode(code);
-    const key = newKey();
-    const ca = await state.options.authority?.();
-    const member = { url: self, ...(await state.options.own()), ...(ca ? { ca } : {}), key };
+    const signing = newSigningKeys();
+
+    const { holding: _holding, ...said } = await describe(state, self);
+    const member = { url: self, key: signing.publicKey, ...said };
 
     const remote = await call(
       state,
@@ -220,13 +386,20 @@ const join = (
       { signed: false, pin },
     ).then(parseExchange);
 
+    if (
+      !signedByItsLeader(remote.group) ||
+      !remote.group.members.some((item) => item.url === self && item.key === signing.publicKey)
+    )
+      throw new WorkflowControlError('unavailable', 'The group it sent didn’t check out.');
+
     const set = Object.fromEntries(
       Object.entries(remote.shared).filter(([, entry]) => entry?.value !== null),
     );
 
+    state.relink = false;
     state.config = {
       self,
-      key,
+      signing,
       group: remote.group,
       shared: {},
       invites: [],
@@ -248,29 +421,20 @@ const pin = (state: LinkState, ca: string) =>
     await save(state);
   });
 
-const receive = (state: LinkState, headers: Headers, input: unknown) =>
-  state.serial(async () => {
-    const current = state.config;
-
-    if (!current || !memberFrom(current.group, headers)) return undefined;
+const receive = (state: LinkState, caller: LinkCaller, input: unknown) =>
+  fromMember(state, caller, async (current) => {
+    const remote = parseExchange(input);
 
     await notice(state, current);
-    await adopt(state, current, parseExchange(input));
+
+    if (remote.member) describeMember(state, current, caller.url, remote.member);
+
+    await adopt(state, current, remote);
 
     if (state.config) await save(state);
 
     return state.config ? exchangeBody(state.config) : undefined;
   });
-
-const changeGroup = async (state: LinkState, change: (group: Group) => Group) => {
-  const current = linked(state);
-
-  current.group = { ...change(current.group), at: state.now() };
-  await save(state);
-  await state.options.setInstances(others(current.group, current.self));
-
-  return current;
-};
 
 const member = (state: LinkState, url: string | undefined) => {
   const found = linked(state).group.members.find((item) => item.url === url);
@@ -284,13 +448,12 @@ const member = (state: LinkState, url: string | undefined) => {
 const setMaster = async (state: LinkState, url: string | undefined) => {
   await state.serial(async () => {
     const next = member(state, url).url;
-    const previous = linked(state).group.master;
-    const current = await changeGroup(state, (group) => ({ ...group, master: next }));
+    const current = await changeGroup(state, { change: 'lead', url: next });
 
-    // The one that led hears it now, so it stops trading with everyone as if it still did.
-    if (previous !== next && previous !== current.self)
-      await trade(state, current, previous).catch((error: unknown) => {
-        logger.debug('The former link leader could not be notified: {error}', { error });
+    // The one that leads now hears it straight away, so it starts trading with everyone.
+    if (next !== current.self)
+      await trade(state, current, next).catch((error: unknown) => {
+        logger.debug('The new link leader could not be notified: {error}', { error });
       });
   });
   await tick(state);
@@ -298,37 +461,30 @@ const setMaster = async (state: LinkState, url: string | undefined) => {
   return view(state);
 };
 
-const remove = (state: LinkState, url: string | undefined) =>
-  state.serial(async () => {
+const remove = async (state: LinkState, url: string | undefined) => {
+  await state.serial(async () => {
     const removed = member(state, url).url;
+    const current = linked(state);
 
-    if (removed === linked(state).group.master)
-      throw new WorkflowControlError(
-        'invalid-request',
-        'Choose another instance to lead before removing this one.',
+    if (removed === current.group.master)
+      throw new WorkflowControlError('invalid-request', NOT_LEADER);
+
+    // Leaving never waits on the leader: it's told, and this instance forgets the group either way.
+    if (removed === current.self) {
+      await askLeader(state, current, { change: 'remove', url: removed }).catch(
+        (error: unknown) => {
+          logger.debug('The link leader could not be told this instance left: {error}', { error });
+        },
       );
 
-    const current = await changeGroup(state, (group) => ({
-      ...group,
-      members: group.members.filter((item) => item.url !== removed),
-    }));
-
-    // The removed one hears it straight away, so it stops calling, and the leader hears too so the
-    // rest learn from it. Leaving here then forgets the group.
-    if (removed !== current.self)
-      await trade(state, current, removed).catch((error: unknown) => {
-        logger.debug('The removed link member could not be notified: {error}', { error });
-      });
-
-    if (current.self !== current.group.master)
-      await trade(state, current, current.group.master).catch((error: unknown) => {
-        logger.debug('The link leader could not be notified of a removal: {error}', { error });
-      });
-
-    if (removed === current.self) await unlink(state);
-
-    return view(state);
+      if (state.config) await unlink(state);
+    } else await changeGroup(state, { change: 'remove', url: removed });
   });
+  // The rest hear of it now, not at their next round, so the one removed is refused everywhere.
+  await tick(state);
+
+  return view(state);
+};
 
 const landing = (next: string | undefined) => (next && isSafeNext(next) ? next : undefined);
 
@@ -509,20 +665,27 @@ const membership = (state: LinkState) => ({
   /** Asks the instance holding the group's authority to issue this one's certificate. */
   askCertificate: (holder: string, body: unknown) =>
     call(state, member(state, holder).url, LINK_CERTIFICATE_PATH, body),
-  receive: (headers: Headers, input: unknown) => receive(state, headers, input),
+  receive: (caller: LinkCaller, input: unknown) => receive(state, caller, input),
+  /** A member asks this instance, as leader, to change the group. */
+  change: (caller: LinkCaller, input: unknown) => change(state, caller, input),
   setMaster: ({ url }: { url?: string }) => setMaster(state, url),
   remove: ({ url }: { url?: string }) => remove(state, url),
 });
 
 const peerIdentity = (state: LinkState) => ({
-  /** Where this instance's notices go: the leader, unless this is it. */
+  /** Where this instance's notices go: the leader, unless this is it, and what signs each. */
   forward: () => {
     const { config } = state;
 
-    return config && config.group.master !== config.self
+    return config && !leads(config)
       ? {
           url: config.group.master,
-          headers: signature(config),
+          headers: (path: string, body: string) =>
+            signedHeaders(
+              config,
+              { method: 'POST', origin: config.group.master, path, body },
+              state.now(),
+            ),
           ...pinnedTls(state, config.group.master),
         }
       : undefined;
@@ -531,17 +694,18 @@ const peerIdentity = (state: LinkState) => ({
   peerTls: (url: string) => pinnedTls(state, url),
   /** The group's certificate authority and the instance holding it, once one does. */
   groupAuthority: () => (state.config ? groupAuthority(state.config.group) : undefined),
-  sender: (headers: Headers) => callerOf(state, headers)?.url,
-  caller: (headers: Headers) => {
-    const found = callerOf(state, headers);
+  /** Whether a call names a member and a fresh time, asked before its body is read. */
+  claimed: (headers: Headers) => claimed(state, headers),
+  /** The member a call comes from, once its signature checks out; asked once per call. */
+  verified: (received: ReceivedCall): LinkCaller | undefined => {
+    const found = verifiedCaller(state, received);
 
-    return found ? publicMember(found) : undefined;
+    return found ? { ...publicMember(found), key: found.key } : undefined;
   },
-  keyedCaller: (headers: Headers) => {
-    const found = callerOf(state, headers);
-
-    return found ? { url: found.url, keyHash: found.keyHash } : undefined;
-  },
+  /** Whether the member a call came from is in the group still, under the same key. */
+  current: (caller: Pick<LinkCaller, 'url' | 'key'>) => stillMember(state, caller),
+  /** The `.local` name a member registered with the group, when it's known by another address. */
+  memberHost: (url: string) => state.config?.group.members.find((item) => item.url === url)?.host,
   /** Another linked instance, by its address or its name as the owner mentions it. */
   other: (name: string) => {
     const { config } = state;
@@ -563,6 +727,7 @@ export const createLinkService = (options: LinkOptions) => {
   const state: LinkState = {
     options,
     now: options.now ?? Date.now,
+    nonces: createNonces(options.now ?? Date.now),
     rejected: new Map(),
     serial: createSerial(),
   };
@@ -573,11 +738,24 @@ export const createLinkService = (options: LinkOptions) => {
   const onNow = cachedNow(state);
 
   return {
+    /** Loads this instance's link, and says whether its group just ended and has to be made again. */
     start: async () => {
-      state.config = parseLinkConfig(await options.row.read());
+      const row = readLinkRow(await options.row.read());
+
+      state.config = row.config;
+      state.relink = row.relink;
+
+      if (row.ended) {
+        logger.warning('The linked group here ended with an update. Link this instance again.');
+        await save(state);
+        await options.setInstances([]);
+      }
+
       void records.round();
       timer = setInterval(records.round, RECORD_ROUND_MS);
       timer.unref?.();
+
+      return { ended: row.ended === true };
     },
     close: () => {
       clearInterval(timer);
@@ -606,12 +784,10 @@ export const createLinkService = (options: LinkOptions) => {
     records: records.receive,
     heldReminders: records.held,
     /** A one-time sign-in here, for a linked instance the owner is switching from. */
-    claim: (headers: Headers) =>
-      options.issueClaim && callerOf(state, headers) ? { claim: options.issueClaim() } : undefined,
+    claim: () => (options.issueClaim ? { claim: options.issueClaim() } : undefined),
     signIn: ({ url, next }: { url?: string; next?: string }) => signIn(state, url, next),
     /** This instance's items on now and its own Needs you rows, for a linked instance asking. */
-    nowFor: async (headers: Headers) =>
-      options.nowItems && callerOf(state, headers) ? await options.nowItems() : undefined,
+    nowFor: async () => (options.nowItems ? await options.nowItems() : undefined),
     ...createLinkedFrameChats(state),
     /** The other linked instances' items on now, asked again every few seconds at most. */
     linkedNow: onNow.read,

@@ -19,5 +19,9 @@ test("a damaged id gets a new one and keeps the owner's choices", async () => {
 test('a new profile starts with an id and no phones', async () => {
   const prefs = await createPrefs(createMemorySecretRows()('sharing')).read();
 
-  expect(prefs).toEqual({ id: expect.stringMatching(/^[0-9a-f]{16}$/), phones: 0 });
+  expect(prefs).toEqual({
+    id: expect.stringMatching(/^[0-9a-f]{16}$/),
+    phones: 0,
+    macAuthorities: [],
+  });
 });

@@ -1,3 +1,4 @@
+import { shortFingerprint } from '@visor/shared/certificates';
 import { errorText } from '@visor/ui/api';
 import { Button, Segment } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -42,6 +43,10 @@ export const AddPhoneDialog: FC<AddPhoneDialogProps> = ({ onClose }) => {
             height={200}
           />
           <figcaption>{phone.data.url}</figcaption>
+          <figcaption>
+            Certificate {shortFingerprint(phone.data.fingerprint)}. The phone should show the same
+            when it asks to trust Visor.
+          </figcaption>
         </figure>
       ) : (
         !phone.error && <p>Making a code…</p>

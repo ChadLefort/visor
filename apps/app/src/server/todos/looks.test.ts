@@ -25,7 +25,6 @@ const peersOf = (
     self: () => A,
     members: () => members,
     other: (url) => ({ name: url === B ? 'B' : 'C' }),
-    caller: () => undefined,
     ask: async (url, request, ms) => {
       asked.push({ url, request, ms });
 

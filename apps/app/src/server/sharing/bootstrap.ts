@@ -229,8 +229,14 @@ export const createBootstrap = ({ listen, now = Date.now, onSetUp }: BootstrapOp
 
       state.codes.set(code, { until, counted: false });
 
+      const { hostname, authority } = state.running.material;
+      const fingerprint = plainFingerprint(authority.fingerprint);
+
+      // The QR is read off this screen, so the fingerprint in it is one the network can't change,
+      // unlike anything the plain HTTP page says. An app that scans it pins by this.
       return {
-        url: `http://${state.running.material.hostname}:${BOOTSTRAP_PORT}/phone?code=${code}`,
+        url: `http://${hostname}:${BOOTSTRAP_PORT}/phone?code=${code}&ca=${fingerprint}`,
+        fingerprint,
         until,
       };
     },

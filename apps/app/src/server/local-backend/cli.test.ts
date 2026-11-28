@@ -176,7 +176,7 @@ test('instances prints the check of each linked instance from the running backen
 
   expect(printed).toContain('This instance: Studio  https://studio.home.example');
   expect(printed).toContain("TLS verified by:  the group's certificate authority");
-  expect(printed).toContain('link key:         accepted');
+  expect(printed).toContain('signed call:      accepted');
   expect(printed).toContain('Mac Mini  https://visor-mini.local:3141  (linked)');
 
   await expect(

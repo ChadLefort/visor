@@ -638,7 +638,6 @@ const peerProgress = async (options: TodoStartOptions, ids: string[], onward: bo
 
 // What another linked instance's ask reads and starts here, by this instance's own rules.
 const peerDependencies = (options: TodoStartOptions) => ({
-  caller: (headers: Headers) => options.peers?.caller(headers),
   hasOwner: Boolean(options.owner),
   read: async (id: string) =>
     (await ownersTodos(options, options.owner, (todo) => todo.id === id))[0],

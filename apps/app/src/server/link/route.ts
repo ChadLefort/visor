@@ -6,6 +6,7 @@ import {
   LinkRestartSchema,
   LinkSyncChoiceSchema,
   PairingChoiceSchema,
+  PairingCodeSchema,
   PairingStartSchema,
 } from '@visor/shared/link';
 import { Hono } from 'hono';
@@ -23,7 +24,12 @@ export const createLinkRoutes = (
     // Linking with a Visor nearby by a code both owners compare.
     .get('/link/pairing', (c) => c.json(pairing.view()))
     .post('/link/pairing', jsonBody(PairingStartSchema), async (c) =>
-      c.json(await pairing.start(c.req.valid('json').id)),
+      c.json(await pairing.start(c.req.valid('json'))),
+    )
+    // Settings, Instances is open, so this instance takes link requests for a while.
+    .post('/link/pairing/ready', (c) => c.json(pairing.ready()))
+    .post('/link/pairing/code', jsonBody(PairingCodeSchema), (c) =>
+      c.json(pairing.enter(c.req.valid('json').code)),
     )
     .post('/link/pairing/confirm', jsonBody(PairingChoiceSchema), async (c) =>
       c.json(await pairing.confirm(c.req.valid('json').id)),

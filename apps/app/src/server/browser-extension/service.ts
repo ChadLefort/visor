@@ -13,6 +13,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 
 import type { SecretRow } from '@/server/database/secret-rows';
+import type { LinkCaller } from '@/server/link/group-document';
 import type { LinkService } from '@/server/link/service';
 
 import { createExtensionControlService } from './control-service';
@@ -25,7 +26,7 @@ type ExtensionOptions = {
   settings: () => Promise<SettingsValues>;
   dashboard: () => Promise<Dashboard>;
   instanceStatus?: () => Promise<Record<string, boolean>>;
-  link: Pick<LinkService, 'view' | 'sender' | 'extensionRequest'>;
+  link: Pick<LinkService, 'view' | 'current' | 'extensionRequest'>;
 };
 
 type ExtensionState = {
@@ -193,62 +194,56 @@ const capture = async (
   }
 };
 
-const linkedConversations = async (state: ExtensionState, headers: Headers) => {
-  const { link } = state.options;
-  const sender = link.sender(headers);
-
-  if (!sender) throw unavailable();
-
+const linkedConversations = async (state: ExtensionState, sender: LinkCaller) => {
   const response = await localConversations(state);
 
-  if (link.sender(headers) !== sender) throw unavailable();
+  if (!state.options.link.current(sender)) throw unavailable();
 
   return response;
 };
 
-const linkedAuthorize = async (state: ExtensionState, headers: Headers, authorization: string) => {
-  const { link } = state.options;
-  const sender = link.sender(headers);
+const linkedAuthorize = async (
+  state: ExtensionState,
+  sender: LinkCaller,
+  authorization: string,
+) => {
   const relay = state.relays.get(authorization);
-  const authorized = Boolean(sender && relay?.url === sender && (await relay.authorized()));
+  const authorized = Boolean(relay?.url === sender.url && (await relay.authorized()));
 
   return {
     authorized:
-      authorized && state.relays.get(authorization) === relay && link.sender(headers) === sender,
+      authorized && state.relays.get(authorization) === relay && state.options.link.current(sender),
   };
 };
 
 const linkedCapture = async (
   state: ExtensionState,
-  headers: Headers,
+  sender: LinkCaller,
   authorization: string,
   delivery: ExtensionDelivery,
   signal?: AbortSignal,
 ) => {
   const { link } = state.options;
-  const sender = link.sender(headers);
-
-  if (!sender) throw unavailable();
 
   const response = await localDelivery(
     state,
     delivery,
     async () => {
-      if (link.sender(headers) !== sender) return false;
+      if (!link.current(sender)) return false;
 
       const permission = await link.extensionRequest(
-        sender,
+        sender.url,
         LINK_EXTENSION_AUTHORIZE,
         { authorization },
         signal,
       );
 
-      return permission.authorized && link.sender(headers) === sender;
+      return permission.authorized && link.current(sender);
     },
     signal,
   );
 
-  if (link.sender(headers) !== sender) throw unavailable();
+  if (!link.current(sender)) throw unavailable();
 
   return response;
 };

@@ -11,10 +11,9 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
 
 import { createApiHandler } from '@/server/api';
-import { hashKey } from '@/server/auth/key-hash';
 import { createLocalFixture } from '@/server/auth/local.fixture';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { newKey } from '@/server/link/config';
+import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
 import type { Application } from '@/server/runtime/application';
 import {
   createFixtureModels,
@@ -178,16 +177,14 @@ const towerAgent = (transcript: Transcript, lines: readonly JsonObject[] = LINES
   return fauxAssistantMessage('Later.');
 };
 
-const KEYS: Record<string, string> = { [TOWER]: newKey(), [MAC]: newKey() };
+const LINKS = savedLinks([
+  { url: TOWER, name: 'Tower' },
+  { url: MAC, name: 'Mac' },
+]);
 
-const GROUP = {
-  master: TOWER,
-  members: [
-    { url: TOWER, name: 'Tower', keyHash: hashKey(KEYS[TOWER] ?? '') },
-    { url: MAC, name: 'Mac', keyHash: hashKey(KEYS[MAC] ?? '') },
-  ],
-  at: 1,
-};
+/** What Tower signs a call to Mac with, for a test that sends Mac one of its own making. */
+export const towerSigned = (path: string, body: string) =>
+  signedPost(LINKS.signer(TOWER), MAC, path, body);
 
 // Each instance's API by its link address; one left out, or answering for itself, is offline.
 /** What a test may set on an instance beyond its settings. */
@@ -258,7 +255,7 @@ const openInstance = async (
     owner: local.owner,
     settings,
     secrets: createMemorySecretRows({
-      link: { self, key: KEYS[self] ?? '', group: GROUP, shared: {}, invites: [] },
+      link: LINKS.row(self),
     }),
     jiraReader: async () => [],
     runPollMs: 50,

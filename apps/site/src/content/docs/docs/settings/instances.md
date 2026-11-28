@@ -11,19 +11,21 @@ Turn on **Share on this network** in Settings, Instances so phones, browsers and
 
 The **Network name** defaults from your instance name (Mac M3 becomes `visor-m3.local`). You can edit the part between `visor-` and `.local` using up to 57 lowercase letters, numbers and hyphens; if another device already uses that name, Visor suggests the next free one (`visor-m3-2`). Linked instances known to their group by this name must leave the group to change it; instances known by another address (like a reverse proxy) can change it freely.
 
-Below the name, Settings displays and copies the active address (your custom address, the group address or the `.local` name). macOS advertises via Bonjour, and Linux uses Avahi when `avahi-publish` is installed (`sudo apt install avahi-utils` on Debian/Ubuntu); without Avahi, use local DNS. When the machine switches networks, Visor re-advertises within 30 seconds. Sharing persists across restarts.
+Below the name, Settings displays and copies the active address (your custom address, the group address or the `.local` name), with the start of the fingerprint of the certificate authority behind it, for comparing on another device. macOS advertises via Bonjour, and Linux uses Avahi when `avahi-publish` is installed (`sudo apt install avahi-utils` on Debian/Ubuntu); without Avahi, use local DNS. When the machine switches networks, Visor re-advertises within 30 seconds. Sharing persists across restarts.
 
 ### Certificates
 
 On first share, Visor generates a local certificate authority scoped strictly to `.local` names and private LAN addresses, keeping its private key inside your profile. Certificates auto-renew on name changes and 30 days before expiry, and [wall frames](/docs/frame/overview/) trust the authority automatically.
 
-In the Mac app, enabling sharing prompts for your password or Touch ID to add the authority to your login keychain so Safari and Chrome trust it without warnings. Choose **Not now** to share anyway, and use **Trust on this Mac** later (available only inside the Mac app). Disabling sharing removes the authority from the keychain. Firefox maintains its own trust store and still warns once.
+In the Mac app, enabling sharing prompts for your password or Touch ID to add the authority to your login keychain so Safari and Chrome trust it without warnings. Choose **Not now** to share anyway, and use **Trust on this Mac** later (available only inside the Mac app). Trusting a new authority removes any earlier one Visor added, and disabling sharing removes them all. Firefox maintains its own trust store and still warns once.
 
 To use your own certificate (such as mkcert or a custom CA), place `visor.pem` and `visor-key.pem` in `~/.config/visor/credentials/tls/`. Visor uses that certificate's hostname, locks the network name field and skips the keychain trust prompt.
 
 ### Add a phone
 
 With sharing on and Visor's own certificates active, **Add a phone** displays a one-time QR code valid for 10 minutes on the first device that scans it. The QR opens a plain HTTP setup page on port 3140 that serves only Visor's public CA certificate.
+
+That page travels unencrypted, so another device on the network could swap what it serves. The dialog shows the start of the certificate's fingerprint under the QR code: when the phone asks you to trust the certificate, check that it shows the same one.
 
 - **iPhone and iPad (Safari).** Tap **Download the profile** (also adds Visor to your Home Screen), install it under Settings › General › VPN & Device Management, then enable full trust under Settings › General › About › Certificate Trust Settings. Once trusted, the setup page enables **Open Visor**.
 - **Android.** Download the certificate and install it as a CA certificate (usually Settings › Security › Install a certificate › CA certificate), then use Chrome's **Add to home screen**. Chrome trusts user CAs; Firefox for Android does not by default.
@@ -67,13 +69,28 @@ Run any cron or Discord bot on only one instance to avoid duplicate replies.
 
 **Nearby** lists other Visors sharing on the same LAN that aren't already in your group. If none appear, enable **Share on this network** on the other machine.
 
+Any device on the network can announce itself under any name, so each row also shows its `.local` address and the start of its certificate fingerprint. Compare both with what that Visor shows under its own **Share on this network** before you link it. Two rows with the same name are two different announcements, and only one of them is yours. A Visor that shares through its own address instead of a `.local` name isn't listed; link it with an invite code.
+
 ## Link instances
 
-Linking syncs your name and photo, password, keybindings, Vim mode, theme, Mac window appearance and instance list. Each instance writes synced themes and sidebar layouts into the `appearance` section of its [`config.json`](/docs/install/data/#settings-in-your-dotfiles). Chats, crons, projects, workflows, models, connectors and the [clone folder](/docs/using/orchestration/#the-clone-folder) stay local to each instance.
+Linking syncs your name and photo, password, keybindings, Vim mode, theme, Mac window appearance and instance list. Each instance writes synced themes and sidebar layouts into the `appearance` section of its [`config.json`](/docs/install/data/#settings-in-your-dotfiles). Chats, crons, projects, workflows, models, connectors and the [clone folder](/docs/using/orchestration/#the-clone-folder) are stored on each instance and aren't copied to the others.
+
+:::caution[Link only machines that are yours]
+A linked instance acts as you. It can sign you in on any other instance in the group without your password, start and continue chats there, start runs, restart backends, send notifications to your devices and change the settings above, your password included. Link only Visors you run yourself, and treat one linked machine being compromised as all of them being compromised.
+:::
+
+:::note[Linked before this version?]
+Linked instances now sign every call to each other, and groups made by earlier versions can't be carried over. After updating, each instance leaves its group, tells you once, and shows a note in Settings, Instances. Update every machine, then link them again. Phones and Macs that trusted the old group's certificate may need to trust the new one.
+:::
 
 ### With a matching code
 
-On the instance that should lead, click **Link** beside a peer under Nearby. Both instances display a six-digit verification code derived from both certificate authorities and random nonces, preventing man-in-the-middle spoofing. Confirm that both codes match to add the peer to the group.
+1. On the Visor you want to add, open Settings, Instances and leave it open. A Visor takes link requests only while that page is open on it.
+2. On the instance that should lead, click **Link** beside the peer under Nearby. It shows a six-digit code.
+3. On the peer, type that code into the prompt and press **Link**. The peer never shows the code itself: typing it is what proves you are reading it off the Visor you meant to link.
+4. Back on the first instance, once the peer says the code matches, press **Link**.
+
+The code is worked out from both certificate authorities, both addresses and random numbers each side picked, so a device in between that changes any of them makes the code wrong. Five wrong codes end the request; start again from Nearby.
 
 Linked instances trust each other's certificates automatically, and the joining instance adopts the group's CA so phones trusting one instance trust all of them. An instance already in a group must leave it before linking this way.
 
@@ -85,19 +102,27 @@ For instances on different networks or behind reverse proxies:
 2. On the leader, choose **Or start a group here** and copy the one-time invite code (expires after 10 minutes).
 3. Paste the code on each joining instance and choose **Join**.
 
-Joining instances adopt the group's settings and keep local values where the group has none.
+Joining instances adopt the group's settings and keep local values where the group has none. An invite made on any member works: that member asks the leader to add the new instance, so the leader has to be reachable.
 
 ### The group's certificate authority
 
 The instance that starts a group holds the group's CA (even if it uses custom certificate files). All peers sharing with Visor's own certificates adopt certificates from that CA, migrating automatically within minutes of running a compatible version. Devices or Home Assistant pairings that trusted a peer's previous standalone CA must re-trust it via **Add a phone**, **Trust on this Mac** or re-pairing.
 
-The CA stays with its holder if leadership moves. If the holder leaves the group, the current leader creates a new CA and remaining peers migrate to it.
+The CA stays with its holder if leadership moves. If the holder leaves the group, the leader's own CA becomes the group's. Each remaining peer then shows a notice in Settings, Instances with the new holder and both fingerprints, and takes certificates from the new CA only once you choose **Take the new certificates** there. Check the fingerprint against the one the holder shows under its own **Share on this network** first. Phones and Macs keep trusting the old CA until you remove its profile or trust the new one, so remove the old profile from phones when the instance that held it is no longer yours.
+
+An instance reached through its own address gets a group certificate for one `.local` name, the network name it shares under, and no other.
 
 ### Check linked instances
 
-Run `bun run instances:check` from a checkout (or `visor durable instances` with the Mac app) to inspect every linked peer without modifying state or printing keys. It reports each peer's address, reachability, certificate status, link-key acceptance, version, sharing mode and nearby Visors. Run it on each machine when troubleshooting connectivity; update any peer flagged as running an older Visor.
+Run `bun run instances:check` from a checkout (or `visor durable instances` with the Mac app) to inspect every linked peer without modifying state or printing keys. It reports each peer's address, reachability, certificate status, whether it accepts this instance's signed calls, version, sharing mode and nearby Visors. Run it on each machine when troubleshooting connectivity; update any peer flagged as running an older Visor.
 
-Offline peers keep working on their local copies and reconcile when the leader returns (newest change wins per setting). Use **Make it lead** to transfer leadership, or **Leave** / **Remove** to exit a group. Switching to a linked instance from the sidebar signs you in automatically. Restart the Mac app after changing window appearance or the instance list.
+Offline peers keep working on their local copies and reconcile when the leader returns (newest change wins per setting). Use **Make it lead** to transfer leadership, or **Leave** / **Remove** to exit a group.
+
+Only the leader changes who is in the group and who leads, so **Make it lead** and **Remove** need the leader online, from whichever instance you press them on. **Leave** always works. If the leader is gone for good, leave the group on each remaining instance and link them again.
+
+A removed instance is refused by every other instance from that moment. If it was offline when you removed it, it still shows the group until you choose **Leave** on it. It keeps what it already synced, including your password hash, so change your password after removing a machine you no longer control.
+
+Keep the clocks of linked machines set automatically. An instance more than a minute off is refused by the others. Switching to a linked instance from the sidebar signs you in automatically. Restart the Mac app after changing window appearance or the instance list.
 
 ## Sync todos and the calendar
 
@@ -105,7 +130,7 @@ Settings, Instances provides two group-wide switches, **Sync todos** and **Sync 
 
 When enabled, peers keep full copies of group todos or Visor calendar events and sync through the leader every ~30 seconds. Newest edits win, deletions stay deleted, and offline instances merge changes on reconnect. Enabling sync merges existing lists without deleting duplicates; disabling it leaves each instance with its current copy. Google Calendar and Home Assistant calendars aren't synced here.
 
-- **Reminders.** Only the leader sends notifications for synced todos and events. If the leader goes offline, peers queue due reminders and fire them if promoted via **Make it lead** or if sync is turned off (while a todo remains open, or up to 5 minutes past an event's start). When the original leader recovers, peers drop their queued reminders; a powered-off leader doesn't backfill missed reminders.
+- **Reminders.** Only the leader sends notifications for synced todos and events. If the leader goes offline, peers queue due reminders and fire them once the leader is back and hands the lead on via **Make it lead**, or if sync is turned off (while a todo remains open, or up to 5 minutes past an event's start). When the original leader recovers, peers drop their queued reminders; a powered-off leader doesn't backfill missed reminders.
 - **Versions.** Peers reject unreadable records from newer Visor versions without blocking older ones, and reject records from newer link protocol versions outright. Keep all instances on the same version.
 - **Linked work.** Moving a synced event updates one-time schedules attached to it across every peer. A todo [started as a workflow](/docs/using/planning/#start-a-todo) syncs across peers, while its staged work stays on the originating instance (linked via an instance chip).
 

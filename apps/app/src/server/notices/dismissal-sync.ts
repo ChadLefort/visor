@@ -12,7 +12,17 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import type { SyncRecord } from '@/server/link/record-store';
-import { answerOffer, isNewerRecord, RECORD_BATCH, recordStamp } from '@/server/link/records';
+import {
+  answerOffer,
+  clampStamps,
+  isNewerRecord,
+  manifest,
+  ManifestSchema,
+  RECORD_BATCH,
+  RecordSchema,
+  recordStamp,
+  rememberRefused,
+} from '@/server/link/records';
 
 const logger = getLogger(['visor', 'notices', 'dismissals']);
 
@@ -29,13 +39,10 @@ export type DismissalPeers = {
   self: () => string | undefined;
   members: () => string[];
   send: (url: string, trade: DismissalTrade) => Promise<unknown>;
-  linked: (headers: Headers) => boolean;
 };
 
 const MAX_DISMISSALS = 500;
 const GONE_KEEP_MS = 90 * 24 * 60 * 60_000;
-const REFUSED_LIMIT = 1000;
-
 const dismissalId = (key: string) => createHash('sha256').update(key).digest('hex').slice(0, 32);
 
 const lapsed = (until: string | undefined, now: number) =>
@@ -181,15 +188,6 @@ const changeRecords = (
   ...remove.flatMap((key) => takeBack(state, key, now)),
 ];
 
-const RecordSchema = z.object({
-  id: z.string().max(100),
-  at: z.number().int().min(-8.64e15).max(8.64e15),
-  value: z.unknown().optional(),
-  deleted: z.literal(true).optional(),
-});
-
-const ManifestSchema = z.record(z.string().max(100), z.string().max(100));
-
 const DismissalTradeSchema = z.object({
   offer: ManifestSchema.optional(),
   refused: ManifestSchema.optional(),
@@ -204,9 +202,6 @@ const DismissalAnswerSchema = z.object({
 });
 
 const NowFieldsSchema = z.object({ dismissals: z.string().max(64) });
-
-const manifest = (records: SyncRecord[]) =>
-  Object.fromEntries(records.map((record) => [record.id, recordStamp(record)]));
 
 type Local = {
   records: () => Promise<SyncRecord[]>;
@@ -294,16 +289,7 @@ export const createDismissalSync = (
     store.update((state) => {
       const now = clock();
 
-      for (const record of mergeDismissals(state, given, now)) {
-        refused.delete(record.id);
-        refused.set(record.id, recordStamp(record));
-      }
-
-      for (const id of refused.keys()) {
-        if (refused.size <= REFUSED_LIMIT) break;
-
-        refused.delete(id);
-      }
+      rememberRefused(refused, mergeDismissals(state, clampStamps(given, now), now));
 
       return tidy(state, now);
     });
@@ -333,9 +319,7 @@ export const createDismissalSync = (
     },
     nowFields: async () => ({ dismissals: dismissalDigest(await records()) }),
     heard,
-    receive: async (headers: Headers, input: unknown) => {
-      if (!peers.linked(headers)) return undefined;
-
+    receive: async (input: unknown) => {
       const request = DismissalTradeSchema.safeParse(input);
 
       if (!request.success)

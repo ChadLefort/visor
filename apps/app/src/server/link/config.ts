@@ -1,20 +1,19 @@
-import { randomBytes, X509Certificate } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
-import { getLogger } from '@logtape/logtape';
-import { PEM_MAX } from '@visor/shared/certificates';
-import {
-  InstanceColorSchema,
-  InstanceIconSchema,
-  InstanceNameSchema,
-  instanceOrigin,
-} from '@visor/shared/instances';
-import { LINK_INSTANCE_HEADER, type LinkMember } from '@visor/shared/link';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { bearerKey, keyMatches } from '@/server/auth/key-hash';
+import { keyMatches } from '@/server/auth/key-hash';
 
-const logger = getLogger(['visor', 'link', 'config']);
+import {
+  AuthoritySchema,
+  type Descriptor,
+  DescriptorSchema,
+  type Group,
+  linkOrigin,
+  readGroup,
+} from './group-document';
+import { type SigningKeys, SigningKeysSchema } from './signing';
 
 /**
  * What every linked instance shares, newest change winning field by field. `sync`, whether the group
@@ -36,104 +35,29 @@ export type Field = (typeof FIELDS)[number];
 export type Shared = Partial<Record<Field, { value: unknown; at: number }>>;
 
 /**
- * A member as the group keeps it: its key's hash, the authority its certificate is from and, on the
- * one member holding it, the group's authority, which signs the others' certificates.
- */
-export type Member = LinkMember & { keyHash: string; ca?: string; holds?: string };
-
-/** Who's linked and which one leads; it changes as a whole, newest winning. */
-export type Group = { master: string; members: Member[]; at: number };
-
-/**
- * This instance's link, kept in its secrets: its own key, the invites it has open, and the
- * certificate authorities it pinned when it linked with a matching code.
+ * This instance's link, kept in its secrets: its signing keys, the group as the leader signed it,
+ * what it last said of itself, the invites it has open, and the certificate authorities it pinned
+ * when it linked with a matching code.
  */
 export type LinkConfig = {
   self: string;
-  key: string;
+  signing: SigningKeys;
   group: Group;
+  own?: Descriptor;
   shared: Shared;
   invites: { hash: string; until: number }[];
   cas?: string[];
 };
 
-export const isAuthority = (pem: string) => {
-  try {
-    return new X509Certificate(pem).ca;
-  } catch {
-    return false;
-  }
-};
-
-export const AuthoritySchema = z.string().max(PEM_MAX).refine(isAuthority);
-
 /** How many authorities pinned by linking with a code an instance keeps, newest last. */
 export const MAX_PINNED = 16;
 
-const KEY = /^pil_[\w-]{43}$/;
+const TOKEN = /^pil_[\w-]{43}$/;
 
-export const newKey = () => `pil_${randomBytes(32).toString('base64url')}`;
+export const newToken = () => `pil_${randomBytes(32).toString('base64url')}`;
 
-/** An instance's own address: HTTPS, so the key never crosses the network in the clear. */
-export const linkOrigin = (url: unknown) => {
-  const origin = typeof url === 'string' ? instanceOrigin(url) : undefined;
-
-  return origin === url && origin?.startsWith('https:') ? origin : undefined;
-};
-
-// A color or badge that isn't one is left out rather than costing the instance its place.
-const MemberSchema = z.object({
-  url: z.string().refine((url) => linkOrigin(url) !== undefined),
-  name: InstanceNameSchema,
-  color: z.optional(InstanceColorSchema).catch(undefined),
-  icon: z.optional(InstanceIconSchema).catch(undefined),
-});
-
-const StoredMemberSchema = MemberSchema.extend({
-  keyHash: z.string().regex(/^[0-9a-f]{64}$/),
-  ca: AuthoritySchema.optional().catch(undefined),
-  holds: AuthoritySchema.optional().catch(undefined),
-});
-
-const memberOf = ({ url, name, color, icon }: z.infer<typeof MemberSchema>): LinkMember => ({
-  url,
-  name,
-  ...(color ? { color } : {}),
-  ...(icon ? { icon } : {}),
-});
-
-export const parseMember = (value: unknown): LinkMember | undefined => {
-  const parsed = MemberSchema.safeParse(value);
-
-  return parsed.success ? memberOf(parsed.data) : undefined;
-};
-
-// Membership from another instance is taken whole, so a member that doesn't read never turns into a
-// removal.
-const GroupSchema = z.object({
-  members: z.array(StoredMemberSchema),
-  at: z.number(),
-  master: z.unknown(),
-});
-
-export const parseGroup = (value: unknown): Group | undefined => {
-  const parsed = GroupSchema.safeParse(value);
-
-  if (!parsed.success) return undefined;
-
-  const members = parsed.data.members.map((member) => ({
-    ...memberOf(member),
-    keyHash: member.keyHash,
-    ...(member.ca ? { ca: member.ca } : {}),
-    ...(member.holds ? { holds: member.holds } : {}),
-  }));
-
-  const master = linkOrigin(parsed.data.master);
-
-  if (!master || !members.some((member) => member.url === master)) return undefined;
-
-  return { master, members, at: parsed.data.at };
-};
+/** How far ahead of this instance's clock another's change may be stamped. */
+export const STAMP_SKEW_MS = 5 * 60_000;
 
 const SharedEntrySchema = z.object({ value: z.unknown(), at: z.number() });
 
@@ -154,45 +78,22 @@ export const parseShared = (value: unknown): Shared => {
 const InviteSchema = z.object({ hash: z.string(), until: z.number() });
 
 const LinkConfigSchema = z.object({
-  key: z.string().regex(KEY),
+  signing: SigningKeysSchema,
   self: z.unknown(),
   group: z.unknown(),
+  own: DescriptorSchema.optional().catch(undefined),
   shared: z.unknown(),
   invites: z.unknown(),
   cas: z.array(AuthoritySchema).max(MAX_PINNED).optional().catch(undefined),
 });
 
-const SavedGroupSchema = z.looseObject({ members: z.array(z.unknown()) });
-const NamedSchema = z.looseObject({ url: z.string() });
-
-// A saved member that no longer reads is dropped, so this instance stays linked to the rest.
-const savedGroup = (value: unknown) => {
-  const parsed = SavedGroupSchema.safeParse(value);
-
-  if (!parsed.success) return undefined;
-
-  const members = parsed.data.members.filter((member) => {
-    if (StoredMemberSchema.safeParse(member).success) return true;
-
-    const named = NamedSchema.safeParse(member);
-
-    logger.warning('Dropped saved linked member {url}, which no longer reads.', {
-      url: named.success ? named.data.url : 'without an address',
-    });
-
-    return false;
-  });
-
-  return parseGroup({ ...parsed.data, members });
-};
-
-export const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
+const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
   const parsed = LinkConfigSchema.safeParse(value);
 
   if (!parsed.success) return undefined;
 
   const self = linkOrigin(parsed.data.self);
-  const group = savedGroup(parsed.data.group);
+  const group = readGroup(parsed.data.group);
 
   if (!self || !group) return undefined;
 
@@ -200,8 +101,9 @@ export const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
 
   return {
     self,
-    key: parsed.data.key,
+    signing: parsed.data.signing,
     group,
+    ...(parsed.data.own ? { own: parsed.data.own } : {}),
     shared: parseShared(parsed.data.shared),
     invites: (invites.success ? invites.data : []).flatMap((item) => {
       const invite = InviteSchema.safeParse(item);
@@ -212,26 +114,28 @@ export const parseLinkConfig = (value: unknown): LinkConfig | undefined => {
   };
 };
 
+/** Left in place of a link Visor ended, until the owner links again or reads the notice. */
+export const RELINK = { relink: true } as const;
+
+const RelinkSchema = z.object({ relink: z.literal(true) });
+
 /**
- * The instance holding the group's authority and its certificate. Should two claim it, as when
- * each led while the other was away, the first by address keeps it and the other lets it go.
+ * What the link's row holds: this instance's link, the note that its group ended, or nothing. A
+ * row that reads as neither is a group from before calls were signed, or one damaged since; it
+ * can't be carried over, so it reads as `ended` for the caller to clear.
  */
-export const groupAuthority = (group: Group) => {
-  const holder = group.members
-    .filter((member) => member.holds)
-    .toSorted((left, right) => left.url.localeCompare(right.url))[0];
+export const readLinkRow = (value: unknown) => {
+  if (value === undefined || value === null) return {};
 
-  return holder?.holds ? { holder: holder.url, certificate: holder.holds } : undefined;
+  if (RelinkSchema.safeParse(value).success) return { relink: true as const };
+
+  const config = parseLinkConfig(value);
+
+  return config ? { config } : { relink: true as const, ended: true as const };
 };
 
-/** The linked instance a call comes from, by its address and key. */
-export const memberFrom = (group: Group, headers: Headers) => {
-  const key = bearerKey(headers.get('authorization'));
-  const url = headers.get(LINK_INSTANCE_HEADER);
-  const member = group.members.find((item) => item.url === url);
-
-  return key && KEY.test(key) && member && keyMatches(member.keyHash, key) ? member : undefined;
-};
+/** The link as its row keeps it: the group as signed, without the copy read from it. */
+export const savedConfig = (config: LinkConfig) => ({ ...config, group: config.group.signed });
 
 export const takeInvite = (config: LinkConfig, token: string | undefined, now: number) => {
   const open = config.invites.filter((invite) => invite.until > now);
@@ -250,7 +154,7 @@ export const inviteCode = (url: string, token: string) =>
 
 const InviteCodeSchema = z.object({
   url: z.string().refine((url) => linkOrigin(url) !== undefined),
-  token: z.string().regex(KEY),
+  token: z.string().regex(TOKEN),
 });
 
 export const parseInviteCode = (code: string | undefined) => {
@@ -269,19 +173,23 @@ export const parseInviteCode = (code: string | undefined) => {
   );
 };
 
-export const newerGroup = (local: Group, remote: Group) => (remote.at > local.at ? remote : local);
-
-/** Takes each field from whichever side changed it last, and says which came from the other side. */
-export const mergeShared = (local: Shared, remote: Shared) => {
+/**
+ * Takes each field from whichever side changed it last, and says which came from the other side.
+ * Another instance's stamp counts for no later than a little past this one's clock, so one set far
+ * ahead can't hold a field against every later change. A stamp alone, on a value already here, is
+ * no change.
+ */
+export const mergeShared = (local: Shared, remote: Shared, now: number) => {
   const merged: Shared = { ...local };
   const changed: Field[] = [];
 
   for (const field of FIELDS) {
     const theirs = remote[field];
     const ours = local[field];
+    const at = theirs ? Math.min(theirs.at, now + STAMP_SKEW_MS) : 0;
 
-    if (theirs && (!ours || theirs.at > ours.at)) {
-      merged[field] = theirs;
+    if (theirs && (!ours || (at > ours.at && !Bun.deepEquals(theirs.value, ours.value)))) {
+      merged[field] = { value: theirs.value, at };
       changed.push(field);
     }
   }

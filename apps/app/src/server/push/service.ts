@@ -65,8 +65,12 @@ type PushOptions = {
   /** Linked instances: where this one's notices go, and which one sent a notice here. */
   link?: {
     forward: () =>
-      { url: string; headers: Record<string, string>; tls?: { ca: string[] } } | undefined;
-    sender: (headers: Headers) => string | undefined;
+      | {
+          url: string;
+          headers: (path: string, body: string) => Record<string, string>;
+          tls?: { ca: string[] };
+        }
+      | undefined;
     /**
      * Synced reminders this instance leaves to the leader. The dashboard carries them; a change
      * here, as when another instance is made lead, reads it again.
@@ -237,13 +241,14 @@ const forward = async ({ options }: PushState, notice: PushNotice) => {
   if (!target) return;
 
   const send = options.fetch ?? fetch;
+  const body = JSON.stringify(notice);
 
   const failed = await send(`${target.url}${PUSH_RELAY_PATH}`, {
     ...(target.tls ? { tls: target.tls } : {}),
     method: 'POST',
-    headers: { ...target.headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify(notice),
-    // Signed with the link key, so it goes only where it was meant to.
+    headers: { ...target.headers(PUSH_RELAY_PATH, body), 'Content-Type': 'application/json' },
+    body,
+    // Signed for the leader's address alone, so it goes only where it was meant to.
     redirect: 'error',
     signal: AbortSignal.timeout(PEER_CALL_MS),
   })
@@ -443,8 +448,7 @@ const unsubscribe = async (state: PushState, { endpoint }: { endpoint?: string }
   return view(state);
 };
 
-const relay = async (state: PushState, headers: Headers, input: unknown) => {
-  const url = state.options.link?.sender(headers);
+const relay = async (state: PushState, url: string, input: unknown) => {
   const instance = (await state.options.instances()).find((item) => item.url === url);
 
   if (!instance) return false;
@@ -641,6 +645,6 @@ export const createPushService = (options: PushOptions) => {
     /** A notice of Visor's own, like another instance asking to link. */
     announce: (notice: PushNotice) => void notify(state, notice),
     /** A notice from a linked instance, sent on with its name and a link back to it. */
-    relay: (headers: Headers, input: unknown) => relay(state, headers, input),
+    relay: (sender: string, input: unknown) => relay(state, sender, input),
   };
 };

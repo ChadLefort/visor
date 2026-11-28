@@ -14,6 +14,7 @@ import { failure, type PublicEnv } from '@/lib/http/middleware.server';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 import { linkForSharing } from '@/server/link/application-link';
+import type { LinkCaller } from '@/server/link/group-document';
 import { createLinkedServerRoutes } from '@/server/link/keyed-route';
 import { createPairing } from '@/server/link/pairing';
 import { createLinkService } from '@/server/link/service';
@@ -104,22 +105,15 @@ const transport = (async (input: string | URL | Request, init?: BunFetchRequestI
   return fetch(url, { ...init, unix, tls: init?.tls ?? { ca: world.publicRoots } });
 }) as typeof fetch;
 
-const heard = (node: Node, path: string) => (headers: Headers, body: unknown) => {
-  const from = node.link.caller(headers)?.url;
-
-  if (!from) return undefined;
-
-  node.heard.push({ path, from, body });
+const heard = (node: Node, path: string) => (caller: LinkCaller, body: unknown) => {
+  node.heard.push({ path, from: caller.url, body });
 
   return path === LINK_CHAT_PATH ? { key: `chat-on-${node.name}` } : { ok: true };
 };
 
 const handle = (node: Node) => {
   const app = {
-    link: {
-      ...node.link,
-      fromLinkedInstance: (headers: Headers) => Boolean(node.link.sender(headers)),
-    },
+    link: node.link,
     pairing: node.pairing,
     sharing: node.sharing,
     linkedChats: { chatFor: heard(node, LINK_CHAT_PATH), reportFor: heard(node, LINK_REPORT_PATH) },
@@ -189,6 +183,7 @@ const linkFor = (node: Node) =>
       own: async () => ({ name: node.name }),
       authority: () => node.sharing.issuingAuthority(),
       holdAuthority: () => node.sharing.holdAuthority(),
+      host: async () => node.sharing.hostname(),
       about: async () => ({ build: '0.1.0 (fixture)', sharing: await node.sharing.describe() }),
       setInstances: async () => undefined,
       issueClaim: () => 'c'.repeat(43),
@@ -283,7 +278,6 @@ const instance = async (name: string, url: string, hostname: string) => {
     self: () => node.url,
     members: () => [],
     send: (to, trade) => node.link.tradeDismissals(to, trade),
-    linked: (headers) => Boolean(node.link.caller(headers)),
   });
   await node.link.start();
   world.nodes.set(name, node);
@@ -378,11 +372,17 @@ test("Lab Mac joins Studio's group by invite and takes its certificate from Stud
 
 test('Mac Mini links with Lab Mac by a matching code and joins the same authority', async () => {
   const { lab, mini, studio } = nodes;
-  const started = await lab.pairing.start('mini');
-  const incoming = mini.pairing.view().incoming;
 
-  expect(incoming?.code).toBe(started.outgoing?.code);
-  await mini.pairing.confirm(incoming?.id ?? '');
+  mini.pairing.ready();
+
+  const started = await lab.pairing.start({
+    id: 'a'.repeat(16),
+    ca: 'a'.repeat(64),
+    url: mini.url,
+  });
+
+  expect(mini.pairing.view().incoming).toMatchObject([{ url: lab.url, state: 'confirm' }]);
+  mini.pairing.enter(started.outgoing?.code ?? '');
   await lab.pairing.confirm(started.outgoing?.id ?? '');
   await lab.link.fire();
   await mini.sharing.resume();

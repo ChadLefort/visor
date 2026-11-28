@@ -49,7 +49,8 @@ type Options = {
   resolve?: ResolveHost;
 };
 
-type Caller = { url: string; keyHash: string };
+/** A linked instance and the key it signs with, which changes should it leave and link again. */
+type Caller = { url: string; signer: string };
 
 type Owner = Caller & { key: string; conversation: string };
 
@@ -72,7 +73,7 @@ const partitionOf = (owner: Owner) =>
 // Keyed by the caller's own key, so nothing a request names reaches another member's panes.
 const ownerOf = (caller: Caller, conversation: string): Owner => ({
   ...caller,
-  key: `${caller.keyHash}:${conversation}`,
+  key: `${caller.signer}:${conversation}`,
   conversation,
 });
 

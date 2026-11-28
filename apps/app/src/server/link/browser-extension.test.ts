@@ -56,7 +56,7 @@ test('only current linked members receive requests, with link credentials and re
     init: {
       redirect: 'error',
       method: 'POST',
-      headers: { Authorization: `Bearer ${f.key}`, [LINK_INSTANCE_HEADER]: LOCAL },
+      headers: { [LINK_INSTANCE_HEADER]: LOCAL },
     },
   });
   expect(new Headers(f.requests[0]?.init?.headers).get('cookie')).toBeNull();
@@ -110,6 +110,7 @@ test('removal while a linked request is in flight prevents accepting its respons
 
 test('linked delivery errors preserve only allowlisted messages at their intended status', async () => {
   const f = fixture();
+  const SECRET = crypto.randomUUID();
 
   for (const [status, deliveryCode, code] of [
     [409, 'full', 'stale'],
@@ -124,9 +125,9 @@ test('linked delivery errors preserve only allowlisted messages at their intende
   }
 
   for (const [status, value] of [
-    [409, { error: `Private key ${f.key}` }],
-    [503, { error: `${EXTENSION_DELIVERY_ERRORS.receiverMissing} ${f.key}` }],
-    [409, { code: 'full', token: f.key }],
+    [409, { error: `Private key ${SECRET}` }],
+    [503, { error: `${EXTENSION_DELIVERY_ERRORS.receiverMissing} ${SECRET}` }],
+    [409, { code: 'full', token: SECRET }],
     [503, { code: 'full' }],
     [409, { code: 'receiverMissing' }],
     [401, { code: 'full' }],

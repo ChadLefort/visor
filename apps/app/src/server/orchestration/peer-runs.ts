@@ -56,8 +56,6 @@ export type PeerRunDependencies = {
   root: () => Conversation;
   context: Context;
   readSettings: () => Promise<SettingsValues>;
-  /** The linked instance a call comes from. */
-  caller: (headers: Headers) => LinkMember | undefined;
   /** This instance's checkout of a repository, by its origin remote. */
   projectFor: (repository: string) => Promise<string | undefined>;
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
@@ -471,12 +469,8 @@ export const createPeerRuns = (dependencies: CloneDependencies) => {
   return {
     /** The task that gets a run ready here, cloning or bringing its branch, and starts it. */
     cloneTask: starts.task,
-    /** Answers a run request; undefined for an unknown caller. */
-    runFor: async (headers: Headers, input: unknown) => {
-      const caller = dependencies.caller(headers);
-
-      if (!caller) return undefined;
-
+    /** Answers a linked instance's run request. */
+    runFor: async (caller: LinkMember, input: unknown) => {
       const request = parseRequest(LinkedRunRequestSchema, input, 'Name the run and what to do.');
 
       const reply = await (request.action === 'start'
@@ -490,25 +484,18 @@ export const createPeerRuns = (dependencies: CloneDependencies) => {
 
       return withPage(reply, request);
     },
-    /** A run's branch as a Git bundle; undefined for an unknown caller. */
-    bundleFor: async (headers: Headers, input: unknown) => {
-      const caller = dependencies.caller(headers);
-
-      return caller
-        ? bundleFor(
-            dependencies,
-            caller,
-            parseRequest(LinkedRunBundleRequestSchema, input, 'Name the run and its repository.'),
-          )
-        : undefined;
-    },
-    /** Whether this instance has a repository, or could clone it; undefined for an unknown caller. */
-    repositoryFor: async (headers: Headers, input: unknown) =>
-      dependencies.caller(headers)
-        ? repositoryAnswer(
-            dependencies,
-            parseRequest(LinkedRepositoryRequestSchema, input, 'Name the repository.').repository,
-          )
-        : undefined,
+    /** A run's branch as a Git bundle, for the linked instance it ran for. */
+    bundleFor: async (caller: LinkMember, input: unknown) =>
+      bundleFor(
+        dependencies,
+        caller,
+        parseRequest(LinkedRunBundleRequestSchema, input, 'Name the run and its repository.'),
+      ),
+    /** Whether this instance has a repository, or could clone it. */
+    repositoryFor: async (input: unknown) =>
+      repositoryAnswer(
+        dependencies,
+        parseRequest(LinkedRepositoryRequestSchema, input, 'Name the repository.').repository,
+      ),
   };
 };
