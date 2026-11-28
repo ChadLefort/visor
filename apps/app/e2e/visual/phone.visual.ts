@@ -98,7 +98,7 @@ test.describe('on a phone', () => {
   test('a ticket in Development', async ({ page }) => {
     await visit(page, '/development/TEST-428');
 
-    await expect(page.getByRole('button', { name: 'Start Branch' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start Publish' })).toBeVisible();
     await capture(page, 'phone-development-ticket.png');
   });
 
@@ -226,7 +226,7 @@ test.describe('on a phone', () => {
   for (const [section, choice] of [
     ['appearance', 'One Dark'],
     ['models', '1 hour'],
-    ['workflow', 'Manual'],
+    ['workflow', 'Auto'],
   ] as const)
     test(`Settings, ${section}`, async ({ page }) => {
       await visit(page, `/settings/${section}`);

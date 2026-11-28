@@ -27,9 +27,9 @@ Workflows define stage order, instructions, verification commands and rules (suc
 ## Manual and Auto
 
 - **Manual.** Pauses after each stage until you approve.
-- **Auto.** Advances to the next stage automatically.
+- **Auto.** Advances to the next stage automatically, pausing only on stages you mark **Wait for approval in Auto**.
 
-Both pause when the agent reports a blocker. Opening a pull request needs no extra confirmation beyond approving Publish in Manual mode (Auto publishes directly). Set the default under **Default mode for new tasks** in setup or Settings, Workflow.
+Both pause when the agent reports a blocker. Opening a pull request needs no extra confirmation beyond approving Publish in Manual mode (or enabling **Wait for approval in Auto** on Publish). Set the default under **Default mode for new tasks** in setup or Settings, Workflow.
 
 ## Blocked means "talk to me"
 

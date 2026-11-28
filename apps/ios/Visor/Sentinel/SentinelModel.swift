@@ -45,6 +45,18 @@ final class SentinelModel {
   }
 
   func start(_ app: AppModel, handsFree: Bool, opening: Opening = .waiting) {
+    #if DEBUG
+      if let demo = DemoMode.sentinel {
+        stop()
+        heard = "What needs me this morning?"
+        reply = "TEST-428 passed review and is ready to publish. PR #124 is approved and ready to merge."
+        phase = demo == "listening" ? .listening : demo == "thinking" ? .thinking : .speaking
+        levels = demo == "thinking" ? VoiceLevels.thinking : DemoMode.demoVoiceLevels
+
+        return
+      }
+    #endif
+
     self.app = app
     self.handsFree = handsFree
     self.opening = opening

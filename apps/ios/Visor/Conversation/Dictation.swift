@@ -40,6 +40,17 @@ final class Dictation {
   func start(done: @escaping @MainActor (String) -> Void) {
     guard !active else { return }
 
+    #if DEBUG
+      if DemoMode.dictating {
+        failure = nil
+        self.done = done
+        phase = .recording
+        levels = DemoMode.demoVoiceLevels
+
+        return
+      }
+    #endif
+
     let whisper = WhisperStore.shared
     let chosen = whisper.engine
 

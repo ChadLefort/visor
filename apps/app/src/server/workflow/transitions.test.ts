@@ -676,3 +676,45 @@ test('a run never publishes, unless its chat sends it past publishing', () => {
   );
   expect(publishing).not.toContain("Don't publish it");
 });
+
+test('auto mode pauses before a stage with requiresApproval, both advancing and going back', () => {
+  const advancing = ticket('review', {
+    mode: 'auto',
+    stagePlan: DEFAULT_IDS,
+    stageOutline: DEFAULT_IDS,
+  });
+
+  const paused = report(advancing, changed({ publish: { requiresApproval: true } }));
+
+  expect(paused.ends).toBe(true);
+  expect(paused.reply).toContain('approves the publish stage');
+  expect(stageOf(advancing)).toBe('publish');
+  expect(statusOf(advancing)).toBe('approval');
+
+  const unblocked = ticket('review', {
+    mode: 'auto',
+    stagePlan: DEFAULT_IDS,
+    stageOutline: DEFAULT_IDS,
+  });
+
+  expect(report(unblocked, DEFAULT_WORKFLOW).ends).toBe(false);
+  expect(stageOf(unblocked)).toBe('publish');
+  expect(statusOf(unblocked)).toBe('running');
+
+  const returning = ticket('review', {
+    mode: 'auto',
+    workspace: '/work/PROJ-1',
+    stagePlan: DEFAULT_IDS,
+    stageOutline: DEFAULT_IDS,
+  });
+
+  const back = returnToStage(
+    returning,
+    { stage: 'implement', reason: 'Try another angle.' },
+    changed({ implement: { requiresApproval: true } }),
+  );
+
+  expect(back.ends).toBe(true);
+  expect(stageOf(returning)).toBe('implement');
+  expect(statusOf(returning)).toBe('approval');
+});

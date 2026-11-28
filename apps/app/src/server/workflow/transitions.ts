@@ -16,6 +16,7 @@ import {
   findStage,
   firstStage,
   splitStage,
+  stageNeedsApproval,
   stageOutline,
   type WorkflowChoice,
   type WorkflowConfig,
@@ -421,7 +422,9 @@ const advanceStage = (
 
   item.stage = next;
 
-  if (item.mode === 'manual') {
+  const nextStage = findStage(workflow, next);
+
+  if (stageNeedsApproval(item.mode, nextStage)) {
     item.status = 'approval';
 
     return {
@@ -432,11 +435,11 @@ const advanceStage = (
 
   item.status = 'running';
 
-  // In Auto the next stage begins at once.
+  // In Auto the next stage begins at once unless the stage itself waits for approval.
   return {
     reply: `Recorded. Continue straight into the next stage.\n\n${stageInstructions(next, workflow, pullRequestsOf(item))}`,
     ends: false,
-    began: findStage(workflow, next),
+    began: nextStage,
   };
 };
 
@@ -621,7 +624,9 @@ export const returnToStage = (
   item.updatedAt = now;
   delete item.blocker;
 
-  if (item.mode === 'manual') {
+  const targetStage = findStage(workflow, args.stage);
+
+  if (stageNeedsApproval(item.mode, targetStage)) {
     item.status = 'approval';
 
     return {
@@ -632,10 +637,10 @@ export const returnToStage = (
 
   item.status = 'running';
 
-  // In Auto the stage it went back to begins again at once.
+  // In Auto the stage it went back to begins again at once unless it waits for approval.
   return {
     reply: `Recorded. Back to ${args.stage}.${plan ? ` ${plan}` : ''}\n\n${stageInstructions(args.stage, workflow)}`,
     ends: false,
-    began: findStage(workflow, args.stage),
+    began: targetStage,
   };
 };

@@ -198,6 +198,7 @@ const STAGE_FIELDS: Record<string, string> = {
   readOnly: '"Read-only"',
   skippable: '"The first stage can leave it out"',
   requiresPullRequest: '"Needs a pull request to finish"',
+  requiresApproval: '"Wait for approval in Auto"',
   movesJira: '"Jira tickets can move here"',
   returnsTo: '"Can go back to"',
   position: 'place on the canvas',
@@ -585,13 +586,29 @@ export const setStageCouncil = (
     return council ? { ...rest, council } : rest;
   });
 
+export type StageRule =
+  'enabled' | 'readOnly' | 'skippable' | 'requiresPullRequest' | 'requiresApproval' | 'movesJira';
+
 /** The stage's rules: a read-only one stops being somewhere others can go back to. */
 export const setStageRule = (
   stages: readonly StageDraft[],
   id: string,
-  rule: 'enabled' | 'readOnly' | 'skippable' | 'requiresPullRequest' | 'movesJira',
+  rule: StageRule,
   value: boolean,
-) => keepReturns(stages.map((stage) => (stage.id === id ? { ...stage, [rule]: value } : stage)));
+) =>
+  keepReturns(
+    stages.map((stage) => {
+      if (stage.id !== id) return stage;
+
+      if (rule === 'requiresApproval' && !value) {
+        const { requiresApproval: _requiresApproval, ...rest } = stage;
+
+        return rest;
+      }
+
+      return { ...stage, [rule]: value };
+    }),
+  );
 
 /** Earlier stages that can change files, which the stage at `index` may go back to. */
 export const returnChoices = (stages: readonly StageDraft[], index: number) =>
@@ -653,6 +670,7 @@ const KIND_TAGS = { split: 'Waits for Start', runs: 'Starts runs' } as const;
 const RULE_TAGS = [
   ['readOnly', 'Read-only'],
   ['skippable', 'Can skip'],
+  ['requiresApproval', 'Approval'],
   ['requiresPullRequest', 'Needs PR'],
   ['movesJira', 'Jira'],
 ] as const;

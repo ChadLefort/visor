@@ -58,8 +58,8 @@ struct MarkdownText: View {
           .padding(.leading, CGFloat(item.depth) * 20 + 4)
         }
       }
-    case .code(let code):
-      CodeBlock(code: code, cursor: cursor)
+    case .code(let code, let language):
+      CodeBlock(code: code, language: language, cursor: cursor)
     case .table(let rows):
       MarkdownTable(rows: rows, cursor: cursor)
     case .quote(let quoted):
@@ -171,19 +171,27 @@ enum Caret {
 
 struct CodeBlock: View {
   let code: String
+  var language: String?
   var cursor: Bool?
 
   var body: some View {
     ScrollView(.horizontal, showsIndicators: false) {
-      text
-        .font(.mono(13))
-        .foregroundStyle(Palette.text)
+      content
         .textSelection(.enabled)
         .padding(12)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(Palette.panelDark, in: .rect(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
+  }
+
+  @ViewBuilder
+  private var content: some View {
+    if let language, !code.contains(TypingUnits.cursorMark) {
+      ShikiCodeText(text: code, language: language, fontSize: 13)
+    } else {
+      text.font(.mono(13)).foregroundStyle(Palette.text)
+    }
   }
 
   // A typing reply's cursor goes after the code it has typed, never inside it as a character.

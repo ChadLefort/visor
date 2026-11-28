@@ -169,7 +169,42 @@ const loginRedirectScenario = (): Scenario => ({
   summary: 'Fix the login redirect loop',
   description:
     'After signing in, users land back on the login page instead of where they started. `redirectAfterLogin` falls back to `/login`.',
-  mode: 'manual',
+  mode: 'auto',
+  steps: {
+    reproduce: [
+      prepare('TEST-428-fix-login-redirect-loop'),
+      step('Reading the login redirect helper.', 'read', { path: 'src/login.ts' }),
+      step('Writing a test for the missing next fallback.', 'write', {
+        path: 'src/login.test.ts',
+        content: [
+          "import { expect, it } from 'bun:test';",
+          '',
+          "import { redirectAfterLogin } from './login';",
+          '',
+          "it('falls back to / when next is missing', () => {",
+          "  expect(redirectAfterLogin(null)).toBe('/');",
+          '});',
+          '',
+          "it('keeps an explicit next path', () => {",
+          "  expect(redirectAfterLogin('/chambers')).toBe('/chambers');",
+          '});',
+          '',
+        ].join('\n'),
+      }),
+      step('Running the new test to reproduce the loop.', 'bash', {
+        command: 'bun test src/login.test.ts || true',
+      }),
+    ],
+    implement: [
+      step('Changing the fallback to `/`.', 'edit', {
+        path: 'src/login.ts',
+        edits: [{ oldText: "next ?? '/login'", newText: "next ?? '/'" }],
+      }),
+    ],
+    validate: [step('Running the test suite.', 'bash', { command: 'bun test' })],
+    review: [step('Reviewing the diff.', 'bash', { command: 'git diff --stat' })],
+    publish: publishSteps(128),
+  },
   reports: {
     research: research(
       [
@@ -184,6 +219,13 @@ const loginRedirectScenario = (): Scenario => ({
         'I will reproduce it with a unit test before changing the code.',
       ].join('\n'),
     ),
+    reproduce: research('Reproduced: `redirectAfterLogin(null)` returned `/login` instead of `/`.'),
+    implement: research('Updated `redirectAfterLogin` in `src/login.ts` to fall back to `/`.'),
+    validate: research('All tests pass, including the new login redirect cases.'),
+    review: research(
+      'Diff is focused and clean. Ready to open the pull request once you approve Publish.',
+    ),
+    publish: research(`Opened ${WEB}/pull/128.`),
   },
 });
 
@@ -398,8 +440,8 @@ const footerYearScenario = (): Scenario => ({
 });
 
 export const demoScenarios = (siteOrigin: string): Scenario[] => [
-  greetingBannerScenario(),
   loginRedirectScenario(),
+  greetingBannerScenario(),
   signInCopyScenario(siteOrigin),
   chamberBoardScenario(),
   footerYearScenario(),

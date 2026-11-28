@@ -234,6 +234,17 @@ try {
 
   if (desktop) await writeFile(join(home, DEMO_MARKER), '');
 
+  const defaults = defaultSettings();
+
+  const demoWorkflow = fresh
+    ? defaults.workflow
+    : {
+        ...defaults.workflow,
+        stages: defaults.workflow.stages.map((stage) =>
+          stage.id === 'publish' ? { ...stage, requiresApproval: true } : stage,
+        ),
+      };
+
   const profile = await prepareLocalProfile({
     database,
     freshOwner: { username: 'cjohnson', name: 'Chell Johnson' },
@@ -242,7 +253,7 @@ try {
       identity: async () => ({ uid: process.getuid?.() ?? 0, device: hashKey('visor demo') }),
     },
     initialSettings: {
-      ...defaultSettings(),
+      ...defaults,
       port: PORT,
       origin,
       provider: 'anthropic',
@@ -253,7 +264,8 @@ try {
       jiraEnabled: jira && !fresh,
       jiraIntervalMs: 15_000,
       jiraBoard: DEMO_JIRA_BOARD,
-      workflowDefaultMode: 'manual',
+      workflowDefaultMode: 'auto',
+      workflow: demoWorkflow,
       // A fresh demo has no projects yet, so Jira tickets have nowhere to start.
       ...(fresh
         ? {}
@@ -442,7 +454,11 @@ try {
       }
     }
 
-    await setDefaultMode('manual');
+    // TEST-429 is the demo's completed ticket, so approve its Publish gate to finish the pipeline.
+    await app.conversations.approve('TEST-429');
+    await demoIdle(app);
+
+    await setDefaultMode('auto');
 
     // A chat about TEST-428 in the project links the ticket and a pull request while working in
     // the checkout, and a chat stays busy for a minute. A general chat sits in Chat.

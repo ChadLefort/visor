@@ -273,7 +273,7 @@ test('the prompt is written in the Markdown editor, and Preview shows its code a
   await write(page);
   await expect(told(page)).toContainText('list_agents');
   // The box fills its column beside the side column, and stops at the form's cap.
-  expect(await toldScroller(page).evaluate((node) => node.clientHeight)).toBeLessThanOrEqual(470);
+  expect(await toldScroller(page).evaluate((node) => node.clientHeight)).toBeLessThanOrEqual(600);
   await stageForm(page).evaluate((form) => form.scrollIntoView({ block: 'start' }));
   await settingsScreenshot(page, 'stage-form-desktop');
 

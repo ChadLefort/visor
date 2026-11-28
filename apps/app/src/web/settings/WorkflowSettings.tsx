@@ -224,7 +224,8 @@ export const DefaultModeField: FC<SettingsGroupProps> = ({ value, onChange, disa
       <Segment value="auto">Auto</Segment>
     </div>
     <Text slot="description">
-      Manual pauses after each stage. Auto keeps going until Visor needs you.
+      Manual pauses after each stage. Auto keeps going until Visor needs you or a stage waits for
+      approval.
     </Text>
   </RadioGroup>
 );

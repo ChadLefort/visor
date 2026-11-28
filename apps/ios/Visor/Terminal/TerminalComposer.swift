@@ -2,6 +2,7 @@ import Observation
 import PhotosUI
 import SwiftUI
 import TerminalCore
+import UIKit
 import VisorKit
 
 enum TerminalDraftKey {
@@ -34,6 +35,15 @@ final class TerminalDraftState {
     loadedKey = key
     text = DraftStore.shared.draft(for: key)
     attachments = TerminalAttachmentStore.shared.attachments(for: key)
+
+    #if DEBUG
+      if attachments.isEmpty, let path = DemoMode.terminalPhoto,
+        let image = UIImage(contentsOfFile: path),
+        let attachment = ImageAttachments.attachment(image)
+      {
+        attachments = [TerminalAttachment(image: attachment)]
+      }
+    #endif
   }
 
   func tray(onDismiss: (() -> Void)? = nil) -> AttachmentTray? {

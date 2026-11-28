@@ -444,7 +444,14 @@ struct WorkflowView: View {
             Text("\(index + 1)").font(.footnote).foregroundStyle(Palette.dim).frame(width: 22, alignment: .leading)
             Text(stage["name"]?.string ?? "")
             Spacer()
-            if stage["readOnly"]?.bool == true { Text("Read-only").font(.footnote).foregroundStyle(Palette.muted) }
+            let badges = [
+              stage["readOnly"]?.bool == true ? "Read-only" : nil,
+              stage["requiresApproval"]?.bool == true ? "Approval" : nil,
+            ].compactMap(\.self)
+
+            if !badges.isEmpty {
+              Text(badges.joined(separator: " · ")).font(.footnote).foregroundStyle(Palette.muted)
+            }
           }
         }
       }

@@ -119,6 +119,17 @@ const demoUsage =
       };
     }
 
+    if (request.family === 'claude-code') {
+      return account(
+        'Claude Code',
+        [
+          ['5-hour limit', 300, 42, 165],
+          ['Weekly limit', 10_080, 64, 4 * 24 * 60],
+        ],
+        'claude-code',
+      );
+    }
+
     if (request.family === 'openai-codex') return demoCodex();
 
     return null;

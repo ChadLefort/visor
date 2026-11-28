@@ -15,6 +15,7 @@ import {
   runStages,
   splitStage,
   STAGE_LIMIT,
+  stageNeedsApproval,
   stageOutline,
   startingWorkflow,
   withSplitLane,
@@ -83,6 +84,7 @@ test('the default workflow is valid, is what settings start with, and is the fix
 
   expect(flagged('readOnly')).toEqual(['research', 'branch']);
   expect(flagged('skippable')).toEqual(['reproduce']);
+  expect(flagged('requiresApproval')).toEqual([]);
   expect(flagged('requiresPullRequest')).toEqual(['publish']);
   expect(flagged('movesJira')).toEqual(['publish', 'babysit']);
   expect(flagged('enabled')).toEqual(ids(DEFAULT_WORKFLOW.stages));
@@ -642,4 +644,19 @@ test('any stage can name a council by its file name, except the split lane’s o
   });
   expect(named('split')?.path).toEqual(['stages', at('split'), 'council']);
   expect(named('combine')).toBeUndefined();
+});
+
+test('manual mode pauses before every stage, and auto pauses only before stages that ask for approval', () => {
+  const gatedPublish = { ...stageAt('publish'), requiresApproval: true };
+
+  expect(stageNeedsApproval('manual', stageAt('branch'))).toBe(true);
+  expect(stageNeedsApproval('manual', stageAt('publish'))).toBe(true);
+  expect(stageNeedsApproval('auto', stageAt('branch'))).toBe(false);
+  expect(stageNeedsApproval('auto', stageAt('publish'))).toBe(false);
+  expect(stageNeedsApproval('auto', gatedPublish)).toBe(true);
+  expect(stageNeedsApproval('auto', undefined)).toBe(false);
+
+  const withApproval = changed({ publish: { requiresApproval: true } });
+
+  expect(parse(withApproval).success).toBe(true);
 });

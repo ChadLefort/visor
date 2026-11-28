@@ -84,6 +84,8 @@ export const WorkflowStageSchema = z.strictObject({
   skippable: z.boolean(),
   /** It can't be reported done until a pull request is linked. */
   requiresPullRequest: z.boolean(),
+  /** Pauses for the owner's approval before starting this stage, even in Auto mode. */
+  requiresApproval: z.optional(z.boolean()),
   /** The agent may move the item's Jira ticket here. */
   movesJira: z.boolean(),
   /** Earlier stages that can change files, which the agent may go back to from here. */
@@ -632,6 +634,12 @@ export const fallbackStageName = (id: string) =>
 /** The stage with this id in the workflow, if it still has one. */
 export const findStage = (workflow: WorkflowConfig, id: string) =>
   workflow.stages.find((stage) => stage.id === id);
+
+/** Whether entering `stage` pauses for the owner's approval in `mode`. */
+export const stageNeedsApproval = (
+  mode: 'manual' | 'auto',
+  stage: Pick<WorkflowStage, 'requiresApproval'> | undefined,
+) => mode === 'manual' || stage?.requiresApproval === true;
 
 /**
  * The lane each stage runs in: the split lane's own stages are marked, the stages between the

@@ -157,6 +157,19 @@ export const canonicalModelId = (
   return matched ? matched.id : trimmed;
 };
 
+const formatActiveModelLabel = (model: string): string => {
+  const claude = /^claude-(opus|sonnet|haiku)-(\d+)[.-](\d+)(?:-\d{8})?$/i.exec(model);
+
+  if (claude) {
+    const [, family, major, minor] = claude;
+
+    if (family)
+      return `${family[0]?.toUpperCase()}${family.slice(1).toLowerCase()} ${major}.${minor}`;
+  }
+
+  return model;
+};
+
 const resolveActiveModels = (
   base: readonly TerminalChatModel[],
   activeModel: string | undefined,
@@ -166,7 +179,7 @@ const resolveActiveModels = (
   const models =
     !model || base.some((entry) => entry.id === model)
       ? [...base]
-      : [{ id: model, label: model }, ...base];
+      : [{ id: model, label: formatActiveModelLabel(model) }, ...base];
 
   return { models, model };
 };

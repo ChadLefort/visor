@@ -79,7 +79,7 @@ inEachTheme((shot) => {
 test('a ticket in Development', async ({ page }) => {
   await visit(page, '/development/TEST-428');
 
-  await expect(page.getByRole('button', { name: 'Start Branch' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start Publish' })).toBeVisible();
   await capture(page, 'one-dark-development-ticket.png');
 });
 

@@ -234,6 +234,7 @@ it('saves a changed stage, its commands and its rules', async () => {
   await tell('Ask the `house-review` agent.');
   // A line for each command; an empty line between them isn't one.
   write(await commandsEditor(), 'bun run check\n  \nbun test\nbun run lint # fast');
+  await page.user.click(rule(page, 'Wait for approval in Auto'));
   await page.user.click(rule(page, 'Jira tickets can move here'));
   await page.user.click(page.byText('[data-setting-id="stages.returns"] button', 'Validate'));
 
@@ -245,6 +246,7 @@ it('saves a changed stage, its commands and its rules', async () => {
       review: {
         instructions: 'Ask the `house-review` agent.',
         commands: ['bun run check', 'bun test', 'bun run lint # fast'],
+        requiresApproval: true,
         movesJira: true,
         returnsTo: ['implement'],
       },

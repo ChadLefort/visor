@@ -255,6 +255,15 @@ it('tags each stage with its rules, and the first that can change files with the
   expect(tags(stages, 2)).toEqual(['Can skip', 'Worktree']);
   expect(tags(stages, 6)).toEqual(['Needs PR', 'Jira']);
 
+  const approved = setStageRule(stages, 'publish', 'requiresApproval', true);
+
+  expect(tags(approved, 6)).toEqual(['Approval', 'Needs PR', 'Jira']);
+
+  const unapproved = setStageRule(approved, 'publish', 'requiresApproval', false);
+
+  expect(unapproved[6]).not.toHaveProperty('requiresApproval');
+  expect(tags(unapproved, 6)).toEqual(['Needs PR', 'Jira']);
+
   const changed = setStageRule(stages, 'reproduce', 'enabled', false).map((stage) =>
     stage.id === 'validate' ? { ...stage, commands: 'bun test\nbun run lint' } : stage,
   );

@@ -6,6 +6,14 @@ import Testing
   #expect(MarkdownBlocks.read("~~~\nlet a = 1\n~~~\nAfter") == [.code("let a = 1"), .paragraph("After")])
 }
 
+@Test func keepsTheLanguageFromAFencedCodeBlock() {
+  #expect(
+    MarkdownBlocks.read("```ts title=\"login.ts\"\nconst x = 1;\n```") == [
+      .code("const x = 1;", language: "ts")
+    ])
+  #expect(MarkdownBlocks.read("~~~swift\nlet y = 2\n~~~") == [.code("let y = 2", language: "swift")])
+}
+
 @Test func keepsAFenceOpenUntilABareCloserAsLongAsItsOpener() {
   let text = "````\n```swift\n```\n````"
 

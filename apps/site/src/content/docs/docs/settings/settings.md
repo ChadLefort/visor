@@ -136,7 +136,7 @@ Jira tickets follow their project key's workflow in [Settings, Jira](/docs/conne
 
 ### Stages
 
-The canvas renders stages in order with tags for their rules (**Off**, **Read-only**, **Can skip**, **Needs PR**, **Jira**, **Council**, check count and **Worktree** on the first writable stage). Narrow windows switch to a vertical list (and phones open stages in a sheet).
+The canvas renders stages in order with tags for their rules (**Off**, **Read-only**, **Can skip**, **Approval**, **Needs PR**, **Jira**, **Council**, check count and **Worktree** on the first writable stage). Narrow windows switch to a vertical list (and phones open stages in a sheet).
 
 On the canvas, drag a stage's right handle onto another stage to change order, drag its top handle onto an earlier writable stage to allow returning there (press Delete on a return arc to remove it), drag stages to reposition them, and use **Tidy up** or **Fit to view** to reset the layout. All changes are also available in the stage form.
 
@@ -148,6 +148,7 @@ Each stage configures:
 - **Run this stage.** Turn off to skip the stage without deleting it.
 - **Read-only.** Blocks file edits, mutating commands, worktree creation and starting chats.
 - **The first stage can leave it out.** Allows the first stage to skip this stage when unneeded (for example, Reproduce).
+- **Wait for approval in Auto.** Pauses for your approval before starting this stage even in Auto mode.
 - **Needs a pull request to finish.** Requires a linked PR before the stage can complete (used by Publish).
 - **Jira tickets can move here.** Allows transitioning the Jira ticket during this stage (Publish and Babysit by default).
 - **Council.** Assigns a [council](/docs/using/councils/#a-council-on-a-workflow-stage) to propose on entry (or start automatically in Auto). Unavailable on split lane Split and Run stages. If a project lacks the named council, the agent runs the stage alone.

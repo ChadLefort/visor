@@ -4,7 +4,7 @@ public enum MarkdownBlock: Hashable, Sendable {
   case paragraph(String)
   case heading(Int, String)
   case list([MarkdownListItem])
-  case code(String)
+  case code(String, language: String? = nil)
   case table([[String]])
   case quote(String)
   case rule
@@ -32,14 +32,14 @@ public enum MarkdownBlocks {
 private struct BlockReader {
   private(set) var blocks: [MarkdownBlock] = []
   private var paragraph: [String] = []
-  private var code: (fence: TypingUnits.Fence, lines: [String])?
+  private var code: (fence: TypingUnits.Fence, language: String?, lines: [String])?
   // A line right after a list item, unless a blank line came between, carries on that item.
   private var inItem = false
 
   mutating func read(_ line: String) {
     if let open = code {
       if TypingUnits.closes(line, open.fence) {
-        blocks.append(.code(open.lines.joined(separator: "\n")))
+        blocks.append(.code(open.lines.joined(separator: "\n"), language: open.language))
         code = nil
       } else {
         code?.lines.append(line)
@@ -50,7 +50,7 @@ private struct BlockReader {
 
     if let fence = TypingUnits.fenceAt(line) {
       flush()
-      code = (fence, [])
+      code = (fence, Self.fenceLanguage(line, fence), [])
 
       return
     }
@@ -92,11 +92,19 @@ private struct BlockReader {
 
   mutating func finish() -> [MarkdownBlock] {
     // A fence still open while a reply streams shows as code so far.
-    if let open = code { blocks.append(.code(open.lines.joined(separator: "\n"))) }
+    if let open = code { blocks.append(.code(open.lines.joined(separator: "\n"), language: open.language)) }
 
     flush()
 
     return blocks
+  }
+
+  private static func fenceLanguage(_ line: String, _ fence: TypingUnits.Fence) -> String? {
+    let trimmed = line.trimmingCharacters(in: .whitespaces)
+    let info = trimmed.dropFirst(fence.marker.count).trimmingCharacters(in: .whitespaces)
+    let token = info.split(whereSeparator: \.isWhitespace).first.map(String.init)
+
+    return token?.isEmpty == false ? token : nil
   }
 
   private mutating func flush() {

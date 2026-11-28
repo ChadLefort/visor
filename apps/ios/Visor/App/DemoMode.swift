@@ -15,6 +15,22 @@
     /// `chat`, `many`, `crowd` or `needs`.
     static var activity: String? { defaults.string(forKey: "VisorActivityDemo") }
 
+    /// Shows Sentinel mid-answer without a microphone, which the simulator lacks:
+    /// `-VisorSentinelDemo speaking`, `listening` or `thinking`.
+    static var sentinel: String? { defaults.string(forKey: "VisorSentinelDemo") }
+
+    /// Holds dictation in its recording state with live levels on the simulator, which has no
+    /// microphone: `-VisorDictatingDemo YES`.
+    static var dictating: Bool { defaults.bool(forKey: "VisorDictatingDemo") }
+
+    /// Pre-attaches an image from disk into the terminal composer on launch:
+    /// `-VisorTerminalPhoto /path/to/image.png`.
+    static var terminalPhoto: String? { defaults.string(forKey: "VisorTerminalPhoto") }
+
+    static var demoVoiceLevels: [Float] {
+      (0..<VoiceLevels.count).map { Float(0.22 + 0.68 * abs(sin(Double($0) * 0.85 + 0.4))) }
+    }
+
     /// Draws the runs' StandBy layout full screen, which the simulator can't show itself:
     /// `-VisorStandByDemo YES`.
     static var standBy: Bool { defaults.bool(forKey: "VisorStandByDemo") }

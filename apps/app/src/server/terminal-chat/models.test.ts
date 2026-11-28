@@ -68,7 +68,7 @@ describe('mergeActiveModel and createTerminalModelCatalog', () => {
   test('prepends active model when absent and refreshes cache in background', async () => {
     expect(mergeActiveModel([{ id: 'sonnet', label: 'Claude Sonnet' }], 'claude-opus-4-6')).toEqual(
       [
-        { id: 'claude-opus-4-6', label: 'claude-opus-4-6' },
+        { id: 'claude-opus-4-6', label: 'Opus 4.6' },
         { id: 'sonnet', label: 'Claude Sonnet' },
       ],
     );

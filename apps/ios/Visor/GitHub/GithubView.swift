@@ -64,7 +64,6 @@ struct GithubView: View {
     }
     .listScreen()
     .navigationTitle("GitHub")
-    .navigationSubtitle(pulls.map { "@\($0.login)" } ?? "")
     .toolbarTitleDisplayMode(.large)
     .searchable(
       text: $filter, placement: .navigationBarDrawer(displayMode: .always),

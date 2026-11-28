@@ -335,7 +335,7 @@ describe('stage workflow', () => {
     expect(stages(ticket)).toEqual(['research:blocked', 'research:completed']);
   });
 
-  test('auto mode runs every stage and records the pull request', async () => {
+  test('auto mode runs every stage without pausing and records the pull request', async () => {
     const { app } = await openScriptedApp();
 
     await start(app, 'PROJ-3');
@@ -350,6 +350,35 @@ describe('stage workflow', () => {
       url: 'https://github.com/example/site/pull/7',
     });
     expect(stages(ticket)).toEqual(EVERY_STAGE_COMPLETED);
+  });
+
+  test('switching to auto mode keeps waiting on a stage that requires approval', async () => {
+    const [research, , , implement] = DEFAULT_WORKFLOW.stages;
+
+    if (!research || !implement) throw new Error('No default stages.');
+
+    const { app } = await openScriptedApp(
+      {},
+      {
+        workflow: {
+          ...DEFAULT_WORKFLOW,
+          stages: [research, { ...implement, requiresApproval: true }],
+        },
+      },
+    );
+
+    await start(app, 'PROJ-4');
+    expect(await settle(app, 'PROJ-4')).toMatchObject({ status: 'approval', stage: 'implement' });
+
+    await app.conversations.setMode('PROJ-4', 'auto');
+    expect(await settle(app, 'PROJ-4')).toMatchObject({
+      mode: 'auto',
+      status: 'approval',
+      stage: 'implement',
+    });
+
+    await app.conversations.approve('PROJ-4');
+    expect(await settle(app, 'PROJ-4')).toMatchObject({ status: 'completed' });
   });
 });
 

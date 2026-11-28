@@ -154,7 +154,7 @@ const SHOTS: Shot[] = [
     name: 'conversation',
     demo: 'seeded',
     path: () => '/development/TEST-428',
-    prepare: (page) => page.getByRole('button', { name: 'Start Branch' }).waitFor(),
+    prepare: (page) => page.getByRole('button', { name: 'Start Publish' }).waitFor(),
   },
   {
     name: 'projects',

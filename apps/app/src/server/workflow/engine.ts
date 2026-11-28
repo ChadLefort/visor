@@ -39,6 +39,7 @@ import {
 import {
   findStage,
   firstStage,
+  stageNeedsApproval,
   type WorkflowChoice,
   type WorkflowStage,
 } from '@visor/shared/workflow-config';
@@ -827,7 +828,11 @@ const setMode = async (options: EngineOptions, key: string, mode: WorkflowMode) 
     item.mode = mode;
   });
 
-  if (mode === 'auto' && ticket.status === 'approval') await approve(options, key);
+  if (mode !== 'auto' || ticket.status !== 'approval') return;
+
+  const workflow = itemWorkflow(await options.workflows(), ticket);
+
+  if (!stageNeedsApproval(mode, findStage(workflow, ticket.stage))) await approve(options, key);
 };
 
 /**

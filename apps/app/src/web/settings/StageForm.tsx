@@ -29,6 +29,7 @@ import {
   setStageRule,
   type StageDraft,
   stageLabel,
+  type StageRule,
   stagesBase,
   stagesOf,
   type WorkflowSlot,
@@ -55,10 +56,8 @@ type StagePartProps = Omit<StageFormProps, 'onPick' | 'inSheet'>;
 const useStages = (form: WorkflowForm, at: WorkflowSlot) =>
   useSelector(form.store, ({ values }) => stagesOf(values, at));
 
-type Rule = 'enabled' | 'readOnly' | 'skippable' | 'requiresPullRequest' | 'movesJira';
-
 // The switches, as the owner reads them, for what Visor enforces in the stage.
-const RULES: { rule: Rule; label: string; hint: string }[] = [
+const RULES: { rule: StageRule; label: string; hint: string }[] = [
   {
     rule: 'enabled',
     label: 'Run this stage',
@@ -73,6 +72,11 @@ const RULES: { rule: Rule; label: string; hint: string }[] = [
     rule: 'skippable',
     label: 'The first stage can leave it out',
     hint: 'For work that does not need it, like a fix with nothing to reproduce.',
+  },
+  {
+    rule: 'requiresApproval',
+    label: 'Wait for approval in Auto',
+    hint: 'Pause for your approval before this stage starts, even in Auto mode.',
   },
   {
     rule: 'requiresPullRequest',
@@ -273,7 +277,7 @@ const StageRules: FC<StagePartProps> = ({ form, setStages, at, index, disabled }
 
   if (!stage) return null;
 
-  const errors: Partial<Record<Rule, string>> = {
+  const errors: Partial<Record<StageRule, string>> = {
     skippable,
     requiresPullRequest: pullRequest,
     movesJira: jira,
@@ -291,7 +295,7 @@ const StageRules: FC<StagePartProps> = ({ form, setStages, at, index, disabled }
         <div key={rule} className="stage-form-rule">
           <Switch
             className="switch"
-            isSelected={stage[rule]}
+            isSelected={Boolean(stage[rule])}
             isDisabled={disabled}
             onChange={(on) => setStages(setStageRule(stages, stage.id, rule, on))}
             data-setting-field
