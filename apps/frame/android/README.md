@@ -6,8 +6,8 @@ The app supports Android 6 (API 23) and later and targets API 28. It uses Kotlin
 
 ## Security and runtime behavior
 
-- **Certificate pinning and CA trust.** Setup codes carry SHA-256 fingerprints for Visor's LAN certificate and CA. Once connected, the app fetches `/api/frame/authorities` (group CA when linked, then Visor's own) and stores them if the code's CA matches (legacy frames accept the first fetch). `Trust.kt` trusts the pinned cert and any cert signed by those CAs without checking dates (so clock resets after power loss still connect). The app refreshes authorities on launch and every six hours, sending `x-visor-frame-ca`, and uses OkHttp's disk cache for photos.
-- **No hostname verification.** Android 6 cannot resolve `.local` names, so the frame connects by IP while Visor certs only list `visor-<name>.local` (Bun rejects IPs under CA name constraints). The app skips hostname checks; any cert signed by a trusted CA is accepted.
+- **Certificate pinning and CA trust.** Setup codes carry SHA-256 fingerprints for Visor's LAN certificate and CA. Once connected, the app fetches `/api/frame/authorities`: the CAs (group CA when linked, then Visor's own) and the SHA-256 of the server key every Visor cert for its origin is for. It stores them if the code's CA matches (legacy frames accept the first fetch) and at least one key is named. `Trust.kt` trusts the pinned cert, and a cert one of those CAs signed for a listed key, without checking dates (so clock resets after power loss still connect). Visor keeps that key through renewals, renames and linking, so those need no new setup code, while another cert from the same CA, like a removed group member's, is refused. A frame that kept CAs before Visor named keys trusts them as before until its next fetch. The app refreshes both on launch and every six hours, sending `x-visor-frame-ca`, and uses OkHttp's disk cache for photos.
+- **No hostname verification.** Android 6 cannot resolve `.local` names, so the frame connects by IP while Visor certs only list `visor-<name>.local` (Bun rejects IPs under CA name constraints). The app skips hostname checks; the CA's signature and the listed key stand in for them.
 - **Origin lock.** Native requests reject cross-origin URLs and never follow redirects; WebView blocks cross-origin navigation and requests. Plain HTTP is allowed only for `127.0.0.1` and `localhost` during development. No JS bridge, file access, or pop-up windows exist.
 - **ADB-only setup.** Pairing, URL changes, remote debugging, Home toggle, and web-mode switches go through `.Setup`, protected by `android.permission.DUMP` (held by `adb shell`, unavailable to normal apps). Launcher and Home activities ignore extras.
 - **Reconnects.** SSE reconnects with exponential backoff (1 s to 60 s) and treats 70 s of silence after a ping as dead. While offline, the frame shows cached data with its age. HTTP 401 opens the pair screen; untrusted certificates show "Visor's certificate changed" with a **Try again** action.
@@ -68,7 +68,7 @@ To point an existing frame at a new URL with the same certificate:
 adb shell am start -n com.visor.frame/.Setup --es url https://192.0.2.30:8443
 ```
 
-Because cookies are origin-scoped, generate a new setup code when prompted. Renewed certs signed by a trusted CA need no action; any other cert requires a new setup code.
+Because cookies are origin-scoped, generate a new setup code when prompted. Renewed certs from a trusted CA for Visor's listed key need no action; any other cert requires a new setup code.
 
 ## Updates from Visor
 

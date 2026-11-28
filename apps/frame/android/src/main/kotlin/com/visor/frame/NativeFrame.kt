@@ -87,7 +87,7 @@ class NativeFrame(
   private val formats = Formats(is24 = android.text.format.DateFormat.is24HourFormat(activity))
   private val build = appBuild(activity)
   private val api: VisorApi? = if (origin != null && pin != null) {
-    VisorApi(origin, VisorHttp.shared(origin, pin, cookies, File(activity.cacheDir, "visor"), build, prefs::authorities))
+    VisorApi(origin, VisorHttp.shared(origin, pin, cookies, File(activity.cacheDir, "visor"), build, prefs::trusted))
   } else null
   private val actions: Actions? = api?.let { Actions(it, store, io) }
   private val gate = VoiceGate()
@@ -112,7 +112,7 @@ class NativeFrame(
 
   /** Plays cameras in their cards and the doorbell's view, only while one is on screen. */
   private val cameras: CameraWebHost? =
-    if (origin != null && pin != null) CameraWebHost(activity, origin, pin, cookies, prefs::authorities) else null
+    if (origin != null && pin != null) CameraWebHost(activity, origin, pin, cookies, prefs::trusted) else null
   private var showingActive = false
   private var started = false
   private var pairCode: String? = null

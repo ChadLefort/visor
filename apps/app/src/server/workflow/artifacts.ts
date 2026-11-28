@@ -5,6 +5,7 @@ import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import { ARTIFACT_ID, ARTIFACT_KINDS, type ArtifactKind } from '@visor/shared/artifacts';
 import { toolRegistration } from '@visor/shared/tool-catalog';
+import mermaidScript from 'mermaid/dist/mermaid.min.js' with { type: 'text' };
 
 import type { SandboxRule } from '@/server/sandbox/rules';
 
@@ -153,10 +154,10 @@ const WEB = 'https: data: blob:';
 // anything from the web and talk to https servers, which never carries the owner's session. Frame
 // ancestors are checked all the way up, so the instances whose installed app shows this one inside
 // it may frame it too.
-const artifactPolicy = (instances: readonly string[]) =>
+const artifactPolicy = (instances: readonly string[], scripts?: string) =>
   [
     "default-src 'none'",
-    `script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' ${WEB}`,
+    `script-src ${scripts ? `${scripts} ` : ''}'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' ${WEB}`,
     `style-src 'unsafe-inline' ${WEB}`,
     `font-src ${WEB}`,
     `img-src ${WEB}`,
@@ -169,6 +170,19 @@ const artifactPolicy = (instances: readonly string[]) =>
     `frame-ancestors ${["'self'", ...instances].join(' ')}`,
     'sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads',
   ].join('; ');
+
+/** A page's body and type, and any script sources it needs beside the web's. */
+type Body = { body: string; type: string; scripts?: string };
+
+const artifactHeaders = (
+  { type, scripts }: Pick<Body, 'type' | 'scripts'>,
+  instances: readonly string[],
+) => ({
+  'Content-Type': type,
+  'Content-Security-Policy': artifactPolicy(instances, scripts),
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+});
 
 const escapeHtml = (text: string) =>
   text.replace(/[&<>"]/g, (character) => `&#${character.charCodeAt(0)};`);
@@ -183,18 +197,24 @@ const mermaidPage = (title: string, source: string) => `<!doctype html>
 </head>
 <body>
 <pre class="mermaid">${escapeHtml(source)}</pre>
-<script type="module">
-import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
-mermaid.initialize({ startOnLoad: true, theme: 'dark' });
-</script>
+<script src="${MERMAID_SCRIPT_PATH}"></script>
+<script>mermaid.initialize({ startOnLoad: true, theme: 'dark' });</script>
 </body>
 </html>`;
 
-const BODIES: Record<ArtifactKind, (title: string, content: string) => [string, string]> = {
-  html: (_title, content) => [content, 'text/html; charset=utf-8'],
-  svg: (_title, content) => [content, 'image/svg+xml; charset=utf-8'],
-  mermaid: (title, content) => [mermaidPage(title, content), 'text/html; charset=utf-8'],
-  markdown: (_title, content) => [content, 'text/markdown; charset=utf-8'],
+/** Where Visor serves its own copy of Mermaid, the pinned package's self-contained build, to diagrams. */
+export const MERMAID_SCRIPT_PATH = '/api/artifacts/mermaid.min.js';
+
+const BODIES: Record<ArtifactKind, (title: string, content: string) => Body> = {
+  html: (_title, content) => ({ body: content, type: 'text/html; charset=utf-8' }),
+  svg: (_title, content) => ({ body: content, type: 'image/svg+xml; charset=utf-8' }),
+  // `'self'` is Visor's address, though the page's origin is opaque: its own copy of Mermaid.
+  mermaid: (title, content) => ({
+    body: mermaidPage(title, content),
+    type: 'text/html; charset=utf-8',
+    scripts: "'self'",
+  }),
+  markdown: (_title, content) => ({ body: content, type: 'text/markdown; charset=utf-8' }),
 };
 
 /**
@@ -205,16 +225,26 @@ export const artifactResponse = (
   artifact: { kind: ArtifactKind; title: string; content: string },
   instances: readonly string[],
 ) => {
-  const [body, type] = BODIES[artifact.kind](artifact.title, artifact.content);
+  const page = BODIES[artifact.kind](artifact.title, artifact.content);
 
-  return new Response(body, {
+  return new Response(page.body, {
     headers: {
-      'Content-Type': type,
-      'Content-Security-Policy': artifactPolicy(instances),
-      'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
+      ...artifactHeaders(page, instances),
       'Cross-Origin-Resource-Policy': 'same-origin',
       'Cache-Control': 'private, no-store',
     },
   });
 };
+
+/**
+ * Mermaid for diagrams, built into Visor, under the artifacts' own rules. Public: a diagram's
+ * opaque origin carries no session, and `same-origin` would refuse it.
+ */
+export const mermaidScriptResponse = () =>
+  new Response(mermaidScript, {
+    headers: {
+      ...artifactHeaders({ type: 'text/javascript; charset=utf-8' }, []),
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });

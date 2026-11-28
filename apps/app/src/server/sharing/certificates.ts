@@ -11,6 +11,7 @@ import {
   issueLeaf,
   issueOwnLeaf,
   leafServes,
+  newServerKey,
   type ServerCertificate,
 } from './authority';
 
@@ -28,6 +29,11 @@ const StoredSchema = z.object({
     .object({ authority: z.string(), holder: z.string(), leaf: LeafSchema })
     .optional()
     .catch(undefined),
+  /**
+   * The private key every certificate this server holds is for, its own and the group's, kept
+   * through renewals, renames and linking, so a wall frame pins the key and nothing else passes.
+   */
+  key: z.string().optional(),
 });
 
 type Stored = z.infer<typeof StoredSchema>;
@@ -59,6 +65,10 @@ const groupServes = (stored: Stored | undefined, hostname: string, now: number) 
     ? stored.group
     : undefined;
 
+// A profile from before the key was kept goes on with the key it serves with now.
+const serverKeyOf = (stored: Stored) =>
+  stored.key ?? stored.group?.leaf.privateKey ?? stored.leaf?.privateKey;
+
 const ownAuthority = async ({ row, read, now }: Store, label: string) => {
   const stored = await read();
 
@@ -82,15 +92,31 @@ const serverFor = async (
   if (group) return group.leaf;
 
   const request = { hostname, now: now() };
+  const key = serverKeyOf(stored) ?? newServerKey().privateKey;
 
-  if (stored.leaf && leafServes(stored.leaf, stored.authority.certificate, request))
+  if (
+    stored.leaf?.privateKey === key &&
+    leafServes(stored.leaf, stored.authority.certificate, request)
+  )
     return stored.leaf;
 
-  const leaf = { ...issueOwnLeaf(stored.authority, request), hostname };
+  const leaf = { ...issueOwnLeaf(stored.authority, request, key), hostname };
 
-  await row.write({ ...stored, leaf });
+  await row.write({ ...stored, key, leaf });
 
   return leaf;
+};
+
+const keepKey = async ({ row, read }: Store) => {
+  const stored = await read();
+
+  if (!stored) throw new Error('This instance has no certificate authority.');
+
+  const key = serverKeyOf(stored) ?? newServerKey().privateKey;
+
+  if (stored.key !== key) await row.write({ ...stored, key });
+
+  return key;
 };
 
 const adoptGroup = async (
@@ -187,6 +213,8 @@ export const createCertificates = (
     groupDue: async (hostname: string) => !groupServes(await peek(), hostname, now()),
     /** A certificate for `hostname`, the group's if it serves, else issued here as needed. */
     server: (hostname: string, label: string) => serial(() => serverFor(store, hostname, label)),
+    /** The key this server's certificates are for, made now if there's none yet. */
+    serverKey: () => serial(() => keepKey(store)),
     /** Signs another linked instance's certificate with this instance's own authority. */
     sign: (publicKey: Uint8Array, hostname: string) =>
       serial(() => signMember(store, publicKey, hostname)),

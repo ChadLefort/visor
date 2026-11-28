@@ -52,7 +52,7 @@ test('editor bridge rejects forged tokens, unlisted origins and home/remote toke
   receive({ token: tokens.switching, kind: 'editor-open', payload });
   await tick();
   expect(opened).toEqual([{ origin: away, target: payload.value }]);
-  expect(scripts[0]).toContain(`location.origin === "${away}"`);
+  expect(scripts[0]).toContain(`self.origin === "${away}"`);
   expect(scripts[0]).toContain(client);
   owned = false;
   receive({ token: tokens.switching, kind: 'editor-open', payload });
@@ -76,7 +76,8 @@ test('both trusted instance pages share one native preference store; saves seria
     origins: [away],
     tokens,
     isOwnedView: () => true,
-    execute: (script) => runInNewContext(script, { window, location: { origin: away } }),
+    execute: (script) =>
+      runInNewContext(script, { window, location: { origin: away }, self: { origin: away } }),
     installed: async () => ['system', 'zed'],
     preferences: () => preferences,
     save: async (value) => {
@@ -131,6 +132,7 @@ const preload = (origin = away, fetcher: typeof fetch = fetch) => {
   runInNewContext(desktopEditorPreload(home, tokens, [away]), {
     window,
     location: { origin },
+    self: { origin },
     navigator: { userActivation: activation },
     fetch: fetcher,
     URLSearchParams,
@@ -231,9 +233,27 @@ test('preload rejects backend resolution failures without asking native to launc
     },
   };
 
+  for (const at of [home, away]) {
+    const sandboxed: TestWindow = {
+      __electrobunSendToHost: () => {
+        throw new Error('Unexpected sandboxed request');
+      },
+    };
+
+    sandboxed.top = sandboxed;
+    // An artifact's CSP sandbox gives it an opaque origin at the instance's own address.
+    runInNewContext(desktopEditorPreload(home, tokens, [away]), {
+      window: sandboxed,
+      location: { origin: at },
+      self: { origin: 'null' },
+    });
+    expect(sandboxed.visorEditor).toBeUndefined();
+  }
+
   runInNewContext(desktopEditorPreload(home, tokens, [away]), {
     window: frame,
     location: { origin: away },
+    self: { origin: away },
   });
   expect(frame.visorEditor).toBeUndefined();
 });

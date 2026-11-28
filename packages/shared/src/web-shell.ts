@@ -58,6 +58,12 @@ export const WORKER_MESSAGE = {
 
 export const INSTANCE_QUERY = 'instance';
 
+/**
+ * API paths, which the API checks itself, so servers bringing a key can reach it with no Origin. The
+ * API is never a page: artifacts and uploads it serves are their own sandboxed documents.
+ */
+export const isApiPath = (path: string) => path.startsWith('/api/');
+
 /** Where the app serves its icon at a size. */
 export const pwaIconPath = (size: number) => `/pwa/icon-${size}.png`;
 

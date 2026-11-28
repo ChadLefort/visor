@@ -6,6 +6,7 @@ import {
   FRAME_LIMITS,
   FRAME_RECENT_PHOTOS_NAME,
   type FrameAlbum,
+  type FrameAuthorities,
   type FrameBrightness,
   type FrameCallResult,
   type FrameChat,
@@ -475,8 +476,11 @@ const createSources = (parts: Parts): FrameSources => {
   };
 };
 
-const frameAuthorities = async ({ lan, authorities }: FrameDependencies) =>
-  lan() ? authorities() : [];
+const frameAuthorities = async ({
+  lan,
+  authorities,
+}: FrameDependencies): Promise<FrameAuthorities> =>
+  lan() ? authorities() : { authorities: [], keys: [] };
 
 const settingsView = async (
   parts: Parts,
@@ -489,11 +493,14 @@ const settingsView = async (
     pairings.list(),
     parts.dependencies.photos?.configured().catch(() => false) ?? false,
     appUpdates.held(),
-    frameAuthorities(parts.dependencies).catch((error: unknown) => {
-      logger.warning('Reading the authorities frames trust failed: {error}', { error });
+    frameAuthorities(parts.dependencies).then(
+      ({ authorities }) => authorities,
+      (error: unknown) => {
+        logger.warning('Reading the authorities frames trust failed: {error}', { error });
 
-      return [];
-    }),
+        return [];
+      },
+    ),
   ]);
 
   const { photos } = parts.dependencies;
@@ -549,7 +556,7 @@ const ownerActions = (
       if (!lan)
         throw unavailable('Turn on Share on this network first, so the frame can reach Visor.');
 
-      const [authority] = await frameAuthorities(dependencies);
+      const [authority] = (await frameAuthorities(dependencies)).authorities;
 
       return pairings.create(lan, authority && authorityFingerprint(authority));
     },
@@ -837,7 +844,7 @@ export const createFrame = (dependencies: FrameDependencies) => {
     ...photoActions(dependencies.photos, parts.settings, parts.photos),
     owner: ownerActions(parts, pairings, presence, appUpdates),
     appUpdates,
-    /** The certificate authorities a frame fetches to trust beside its pinned certificate. */
+    /** What a frame fetches to trust beside its pinned certificate. */
     authorities: () => frameAuthorities(dependencies),
     close: () => {
       hub.close();

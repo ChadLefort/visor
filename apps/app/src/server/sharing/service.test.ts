@@ -3,7 +3,7 @@ import { X509Certificate } from 'node:crypto';
 
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 
-import { createAuthority, issueOwnLeaf } from './authority';
+import { createAuthority, issueOwnLeaf, keyFingerprint } from './authority';
 import { createCertificates } from './certificates';
 import type { GroupAuthority } from './group';
 import type { SharingControl } from './listener';
@@ -168,13 +168,22 @@ test("a frame trusts Visor's own authority even while the owner's own files serv
 
   await service.setEnabled(true);
 
-  const [own, ...rest] = await service.frameAuthorities();
-  const stored = (await rows('sharing-tls').read()) as { authority: { certificate: string } };
+  const {
+    authorities: [own, ...rest],
+    keys,
+  } = await service.frameAuthorities();
+
+  const stored = (await rows('sharing-tls').read()) as {
+    authority: { certificate: string };
+    key: string;
+  };
 
   expect(rest).toEqual([]);
   expect(own).toBe(stored.authority.certificate);
   expect(new X509Certificate(own ?? '').ca).toBe(true);
-  expect(await service.frameAuthorities()).toEqual([own ?? '']);
+  // The key Visor's own certificate will be for, made before it serves one.
+  expect(keys).toEqual([keyFingerprint(stored.key)]);
+  expect(await service.frameAuthorities()).toEqual({ authorities: [own ?? ''], keys });
 
   // A certificate from the group's authority puts that one first; this one's own stays trusted.
   const group = createAuthority('Visor on Den');
@@ -189,7 +198,10 @@ test("a frame trusts Visor's own authority even while the owner's own files serv
     holder: 'https://visor-den.local:3141',
     leaf,
   });
-  expect(await service.frameAuthorities()).toEqual([group.certificate, own ?? '']);
+  expect(await service.frameAuthorities()).toEqual({
+    authorities: [group.certificate, own ?? ''],
+    keys,
+  });
 });
 
 test('a name another device answers for is taken, and the next free one is offered', async () => {

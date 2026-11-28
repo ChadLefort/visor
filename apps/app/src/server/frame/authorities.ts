@@ -1,15 +1,12 @@
 import { plainFingerprint } from '@visor/shared/certificates';
-import type { FrameDevice } from '@visor/shared/frame';
+import type { FrameAuthorities, FrameDevice } from '@visor/shared/frame';
 
 import { certificateFingerprint } from '@/server/sharing/authority';
 
 import type { FrameAppReport } from './presence';
 
-/**
- * The certificate authorities a frame trusts beside its pinned certificate, PEM, the one behind
- * Visor's certificate first (sharing/service.ts).
- */
-export type FrameAuthoritiesSource = () => Promise<string[]>;
+/** What a frame trusts beside its pinned certificate (sharing/service.ts). */
+export type FrameAuthoritiesSource = () => Promise<FrameAuthorities>;
 
 /** SHA-256 of a certificate's DER bytes, lowercase hex without separators, as the frame has it. */
 export const authorityFingerprint = (pem: string) => plainFingerprint(certificateFingerprint(pem));

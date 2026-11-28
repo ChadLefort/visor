@@ -14,6 +14,7 @@ type FakeView = {
 };
 
 const events = new Map<string, ((event: unknown) => void)[]>();
+const external: string[] = [];
 
 const windows: {
   options: Record<string, unknown>;
@@ -86,7 +87,11 @@ mock.module('electrobun/main', () => ({
     },
   },
   Session: { fromPartition: () => ({ clearStorageData: () => {} }) },
-  Utils: { quit: () => true, openExternal: () => true, showMessageBox: async () => ({}) },
+  Utils: {
+    quit: () => true,
+    openExternal: (url: string) => external.push(url) > 0,
+    showMessageBox: async () => ({}),
+  },
 }));
 
 const { createElectrobunHost } = await import('./electrobun-host');
@@ -174,6 +179,42 @@ test.each(Object.entries(launches))(
     ]);
   },
 );
+
+test("a new window for this Mac's or an instance's page loads here, and what the API serves or another site opens in the browser", async () => {
+  attachDesktopHost(
+    { setup: { origin, instances: [tower] }, application: Promise.resolve(application()) },
+    createElectrobunHost(),
+  );
+
+  const webview = windows.at(-1)?.webview;
+
+  if (!webview) throw new Error('No window opened.');
+
+  await Promise.resolve();
+
+  const before = webview.loads.length;
+  const artifact = `${origin}/api/tickets/PROJ-1/artifacts/report`;
+
+  external.length = 0;
+
+  for (const url of [
+    `${origin}/chat/abc`,
+    `${tower.url}/settings`,
+    artifact,
+    `${origin}/api/uploads/upload-1`,
+    `${tower.url}/api/tickets/PROJ-1/artifacts/report`,
+    'https://example.com/page',
+  ])
+    emit(events, `new-window-open-${webview.id}`, { data: { detail: { url } } });
+
+  expect(webview.loads.slice(before)).toEqual([`${origin}/chat/abc`, `${tower.url}/settings`]);
+  expect(external).toEqual([
+    artifact,
+    `${origin}/api/uploads/upload-1`,
+    `${tower.url}/api/tickets/PROJ-1/artifacts/report`,
+    'https://example.com/page',
+  ]);
+});
 
 const checkDetail = (nonce: string) =>
   JSON.stringify({ url: `${origin}/api/pane-check/${nonce}`, allowed: true });

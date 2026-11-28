@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
-import { X509Certificate } from 'node:crypto';
+import { createHash, X509Certificate } from 'node:crypto';
 import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -502,18 +502,27 @@ test("a .local server with a certificate from outside the group isn't trusted", 
   );
 });
 
-// The frame checks only who issued the certificate and its signature, since it reaches Visor by address.
-const frameAccepts = (certificate: string, authority: string) => {
+// The frame checks who issued the certificate, its signature and its key, never its name, since it
+// reaches Visor by address.
+const frameAccepts = (certificate: string, authority: string, keys: readonly string[]) => {
   const leaf = new X509Certificate(certificate);
   const issuer = new X509Certificate(authority);
+  const spki = leaf.publicKey.export({ type: 'spki', format: 'der' });
 
-  return leaf.checkIssued(issuer) && leaf.verify(issuer.publicKey);
+  return (
+    leaf.checkIssued(issuer) &&
+    leaf.verify(issuer.publicKey) &&
+    keys.includes(createHash('sha256').update(spki).digest('hex'))
+  );
 };
 
 test("a frame pinned to the group's authority accepts Studio's certificate once its files move aside", async () => {
   const { studio } = nodes;
   const group = studio.link.groupAuthority()?.certificate ?? '';
-  const [handedOut] = await studio.sharing.frameAuthorities();
+  const {
+    authorities: [handedOut],
+    keys,
+  } = await studio.sharing.frameAuthorities();
 
   expect((await studio.sharing.view()).certificate).toBe('own');
   expect(handedOut).toBe(group);
@@ -526,6 +535,13 @@ test("a frame pinned to the group's authority accepts Studio's certificate once 
   const served = await studio.sharing.serverCertificate('visor-studio.local');
 
   expect((await studio.sharing.view()).certificate).toBe('visor');
-  expect(frameAccepts(served.cert, group)).toBe(true);
+  // Listed while the owner's files still served, before Visor issued it.
+  expect(frameAccepts(served.cert, group, keys)).toBe(true);
   expect(await servedCertificate('visor-studio.local', group)).toBe(true);
+
+  // A member's, from the same authority, never passes for Studio, as a removed member's wouldn't.
+  const member = await nodes.mini.sharing.serverCertificate('visor-mini.local');
+
+  expect(new X509Certificate(member.cert).checkIssued(new X509Certificate(group))).toBe(true);
+  expect(frameAccepts(member.cert, group, keys)).toBe(false);
 });

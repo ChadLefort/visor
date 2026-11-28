@@ -11,7 +11,7 @@ import { MemoryStorage, type ToolExecutionApi } from '@earendil-works/pi-durable
 import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 
-import { createArtifactTool } from './artifacts';
+import { artifactResponse, createArtifactTool, MERMAID_SCRIPT_PATH } from './artifacts';
 import { ArtifactContentDoc, ArtifactsDoc, ArtifactVersionDoc, BoardDoc } from './documents';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -129,6 +129,20 @@ test('an agent publishes and revises an artifact the owner opens as a sandboxed 
   expect(first).toContain(`<img src="data:image/png;base64,${btoa('png bytes')}">`);
   expect(await app.conversations.artifact('PROJ-9', 'research-report', 7)).toBeUndefined();
   expect(await app.conversations.artifact('PROJ-9', 'missing')).toBeUndefined();
+});
+
+test("a diagram loads Visor's own copy of Mermaid, never a CDN's", async () => {
+  const page = artifactResponse({ kind: 'mermaid', title: 'Flow', content: 'graph TD; A-->B' }, []);
+
+  const html = await page.text();
+
+  expect(html).toContain(`<script src="${MERMAID_SCRIPT_PATH}"></script>`);
+  expect(html).not.toContain('jsdelivr');
+  expect(html).toContain('<pre class="mermaid">graph TD; A--&#62;B</pre>');
+  // Visor's own address, though the page's origin is opaque and carries no session. Only a
+  // diagram's page may load scripts from it.
+  expect(page.headers.get('content-security-policy')).toContain("script-src 'self' ");
+  expect(page.headers.get('content-security-policy')).toContain('sandbox allow-scripts');
 });
 
 test('a conversation keeps any number of artifacts and every version of each', async () => {

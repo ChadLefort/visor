@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { ViewId } from '@visor/shared/views';
+import { isApiPath } from '@visor/shared/web-shell';
 import Electrobun, {
   ApplicationMenu,
   BrowserView,
@@ -389,6 +390,8 @@ const bridgeTokens = (): DesktopBridgeTokens => ({
 
 // There are no other windows, so another site opens in the browser and an instance's page loads
 // here. Electrobun turns a ⌘-click on a link into a new-window event, and the page sends the rest.
+// What the API serves, like an artifact or an upload, opens in the browser too: shown here, it would
+// be the window's page, where the preloads run.
 const linkOpener =
   ({ origin, instances }: WindowOptions, load: (url: string) => void) =>
   (url: unknown) => {
@@ -397,7 +400,7 @@ const linkOpener =
     const target = new URL(url);
     const listed = [origin, ...instances.map((instance) => instance.url)];
 
-    if (listed.includes(target.origin)) load(url);
+    if (listed.includes(target.origin) && !isApiPath(target.pathname)) load(url);
     else Utils.openExternal(url);
   };
 

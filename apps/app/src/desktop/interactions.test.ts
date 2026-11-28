@@ -86,7 +86,7 @@ test('the Mac permission bridge returns action results and read-only notificatio
       windowLook: true,
       frame: true,
     }),
-    { window, location: { origin }, setTimeout, clearTimeout },
+    { window, location: { origin }, self: { origin }, setTimeout, clearTimeout },
   );
   expect(messages).toEqual([]);
 
@@ -218,6 +218,7 @@ test('the bridge installs only in the exact top-level origin and signs its messa
       {
         window,
         location: { origin: pageOrigin },
+        self: { origin: pageOrigin },
       },
     );
 
@@ -267,6 +268,7 @@ test('another instance gets the bridge to switch back, but no notifications', as
     {
       window,
       location: { origin: tower },
+      self: { origin: tower },
     },
   );
 
@@ -516,6 +518,7 @@ test("the bridge removes Electrobun's history overrides, which drop changes made
       history,
       document: { addEventListener: () => {} },
       location: { origin },
+      self: { origin },
     },
   );
 
@@ -645,7 +648,7 @@ test("a window that can't be see-through, like Linux's, offers no window look", 
       windowLook: false,
       frame: false,
     }),
-    { window, location: { origin } },
+    { window, location: { origin }, self: { origin } },
   );
 
   expect(window.visorDesktop?.capabilities.windowLook).toBe(false);
@@ -653,6 +656,32 @@ test("a window that can't be see-through, like Linux's, offers no window look", 
   expect(window.visorDesktop?.capabilities.frame).toBe(false);
   expect(window.visorDesktop?.setWindowLook).toBeUndefined();
   expect(window.visorDesktop?.restartBackend).toBeDefined();
+});
+
+test("an opaque, sandboxed document at this Mac's address, like an artifact, gets no bridge", () => {
+  const messages: unknown[] = [];
+  const window: Record<string, unknown> = {
+    __electrobunSendToHost: (message: unknown) => messages.push(message),
+  };
+
+  window.top = window;
+  runInNewContext(
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      { notifications: true, windowLook: true, frame: true },
+      [{ name: 'Tower', url: 'https://tower.example.com:3443' }],
+    ),
+    {
+      window,
+      location: { origin, href: `${origin}/api/tickets/PROJ-1/artifacts/report` },
+      self: { origin: 'null' },
+    },
+  );
+
+  expect(window.visorDesktop).toBeUndefined();
+  expect(window.__durableDesktopReceive).toBeUndefined();
+  expect(messages).toEqual([]);
 });
 
 test("only this Mac's page can ask to restart or stop its backend", () => {
@@ -674,6 +703,7 @@ test("only this Mac's page can ask to restart or stop its backend", () => {
     {
       window,
       location: { origin },
+      self: { origin },
     },
   );
   window.visorDesktop?.restartBackend?.();
@@ -743,6 +773,7 @@ test('links to other sites go to the host, from a click or window.open, and Viso
       window,
       URL,
       location: { origin, href: `${origin}/chats` },
+      self: { origin },
     },
   );
 
@@ -845,6 +876,7 @@ test("this Mac's place in the link reaches only the instance page that asked for
   const page = createContext({
     window,
     location,
+    self: location,
     setTimeout: (fallback: () => void) => fallbacks.push(fallback),
     clearTimeout: () => {},
   });
@@ -920,7 +952,7 @@ test("this Mac's own page has no pane host to ask for", () => {
       windowLook: true,
       frame: true,
     }),
-    { window, location: { origin } },
+    { window, location: { origin }, self: { origin } },
   );
   expect(window.visorDesktop?.paneHost).toBeUndefined();
 });
@@ -934,7 +966,7 @@ test("this Mac's answers reach only a page still at this Mac's origin", async ()
   window.__durableDesktopReceive = (message: unknown) =>
     heard.push({ origin: location.origin, message });
 
-  const page = createContext({ window, location });
+  const page = createContext({ window, location, self: location });
 
   const host = createDesktopInteractions({
     origin,

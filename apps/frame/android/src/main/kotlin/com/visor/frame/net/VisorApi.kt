@@ -1,5 +1,6 @@
 package com.visor.frame.net
 
+import com.visor.frame.Handed
 import com.visor.frame.data.HomeCall
 import com.visor.frame.data.JsonFields
 import com.visor.frame.generated.FramePaths
@@ -12,6 +13,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.sse.EventSource
 import okhttp3.sse.EventSourceListener
 import okhttp3.sse.EventSources
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Visor refused a request (its status), or it never answered (no status). */
@@ -58,15 +60,18 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
     post(FramePaths.pair(), body)
   }
 
-  /** Visor's certificate authorities, PEM, as Visor answers them; see [com.visor.frame.Trust]. */
-  fun authorities(): List<String> {
-    val list = try {
-      JSONObject(get(FramePaths.authorities())).getJSONArray("authorities")
-    } catch (e: org.json.JSONException) {
-      throw VisorError(200)
-    }
-    return (0 until list.length()).map { list.optString(it) }
+  /**
+   * Visor's certificate authorities, PEM, and the keys it serves with, as Visor answers them, the keys
+   * null from a Visor that names none; see [com.visor.frame.Trust].
+   */
+  fun authorities(): Handed = try {
+    val answer = JSONObject(get(FramePaths.authorities()))
+    Handed(strings(answer.getJSONArray("authorities")), answer.optJSONArray("keys")?.let(::strings))
+  } catch (e: org.json.JSONException) {
+    throw VisorError(200)
   }
+
+  private fun strings(list: JSONArray) = (0 until list.length()).map { list.optString(it) }
 
   /** Tells Visor what the frame shows now: `idle`, `night`, a tab's id or `voice`. */
   fun showing(screen: String) {

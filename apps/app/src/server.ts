@@ -1,17 +1,19 @@
 import { randomBytes } from 'node:crypto';
 
 import handler, { createServerEntry } from '@tanstack/react-start/server-entry';
+import { isApiPath } from '@visor/shared/web-shell';
 
 import { compressResponse } from '@/lib/compression.server';
 import { pageHeaders } from '@/lib/http/response.server';
 import { withNonce } from '@/lib/nonce.server';
 import { getRuntime, getRuntimeConfig } from '@/lib/runtime.server';
-import { isApiPath, rejectUntrustedRequest } from '@/server/auth/request-policy';
+import { rejectUntrustedRequest } from '@/server/auth/request-policy';
 import { framePageResponse } from '@/server/frame/page';
 import { FRAME_PAGE_ROOT } from '@/server/frame/page-root';
 import { pwaResponse } from '@/web/pwa/routes.server';
 
-export { isApiPath, rejectUntrustedRequest } from '@/server/auth/request-policy';
+export { rejectUntrustedRequest } from '@/server/auth/request-policy';
+export { isApiPath } from '@visor/shared/web-shell';
 export { clientAssetResponse } from '@/lib/http/client-assets.server';
 export { framePageResponse } from '@/server/frame/page';
 export { securityHeaders } from '@/lib/http/response.server';

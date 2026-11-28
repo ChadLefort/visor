@@ -1,8 +1,9 @@
 import { join } from 'node:path';
 
+import { isApiPath } from '@visor/shared/web-shell';
+
 import { clientAssetResponse } from '@/lib/http/client-assets.server';
 import { getRuntimeConfig, onRuntimeClose } from '@/lib/runtime.server';
-import { isApiPath } from '@/server/auth/request-policy';
 
 import { BUILD } from './build';
 

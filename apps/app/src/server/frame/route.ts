@@ -225,7 +225,7 @@ const pairedOnly = (frame: Frame, ownerSession: FrameOwnerSession) =>
 
 /**
  * What a frame reaches before it has a cookie: pairing, which trades a setup code for it, and the
- * certificate authorities it trusts, public material it fetches over the connection its pin
+ * authorities and server keys it trusts, public material it fetches over the connection it
  * already trusts.
  */
 const createFramePublicRoutes = (frame: Frame) =>
@@ -238,7 +238,7 @@ const createFramePublicRoutes = (frame: Frame) =>
         'Set-Cookie': frameCookie(paired.token),
       });
     })
-    .get(FRAME_ROUTES.authorities, async (c) => c.json({ authorities: await frame.authorities() }));
+    .get(FRAME_ROUTES.authorities, async (c) => c.json(await frame.authorities()));
 
 /**
  * The frame's own API at `/api/frame`, for a paired frame's cookie or the signed-in owner's

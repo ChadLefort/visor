@@ -13,6 +13,7 @@ import { type FC, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useAppearance } from '@/web/themes/apply';
 
 import { type ShellRoutes, shellRoutes } from './api';
+import { openWebLinksOnly } from './terminal-links';
 import { TERMINAL_RESET } from './terminal-reset';
 
 // An installed Nerd Font draws prompt icons and powerline glyphs; the bundled font covers the rest.
@@ -56,6 +57,7 @@ const createTerminal = (ghostty: Ghostty, element: HTMLElement) => {
 
   terminal.loadAddon(fit);
   terminal.open(element);
+  openWebLinksOnly(terminal);
   // Where Ctrl+J lands in the terminal's pane, not on its header's buttons.
   terminal.textarea?.setAttribute(VIM_ATTRIBUTE.paneFocus, '');
   fit.fit();

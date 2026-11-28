@@ -18,6 +18,7 @@ import {
   FRAME_IDLE_AFTER,
   FRAME_IDLE_AFTER_DEFAULT,
   FRAME_IDLE_KINDS,
+  FRAME_KEYS_MAX,
   FRAME_LIGHT_STEPS,
   FRAME_PAGE_CARDS_MAX,
   FRAME_PAGE_PATH,
@@ -574,6 +575,9 @@ ${FRAME_PHOTO_ORDERS.map(({ id }) => `  const val PHOTO_ORDER_${id.toUpperCase()
   /** The most authorities Visor hands out, and the longest one, \`FRAME_AUTHORITIES_MAX\` and \`PEM_MAX\`. */
   const val AUTHORITIES_MAX = ${FRAME_AUTHORITIES_MAX}
   const val PEM_MAX = ${PEM_MAX}
+
+  /** The most server keys Visor hands out, \`FRAME_KEYS_MAX\`. */
+  const val KEYS_MAX = ${FRAME_KEYS_MAX}
 
   /** The stream's section event names, \`FrameEventNames\` plus \`FRAME_SERVERS_EVENT\`. */
 ${sectionNames.map((name) => `  const val SECTION_${name.toUpperCase()} = ${kotlinString(name)}`).join('\n')}

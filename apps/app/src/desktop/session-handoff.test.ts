@@ -10,7 +10,7 @@ import {
 const origin = 'http://127.0.0.1:54231';
 const claim = 'a'.repeat(64);
 
-const page = (url = origin, topFrame = true) => {
+const page = (url = origin, topFrame = true, own = url) => {
   const window: {
     top?: unknown;
     __durableLocalLaunch?: { ready: Promise<void>; complete: () => void; waited?: boolean };
@@ -23,6 +23,7 @@ const page = (url = origin, topFrame = true) => {
 
   const context = {
     window,
+    self: { origin: own },
     location: {
       origin: url,
       reload: () => {
@@ -95,6 +96,15 @@ test.each([
   [origin, false],
 ])('native delivery refuses a different origin or child frame (%s, %s)', async (url, topFrame) => {
   const f = page(String(url), Boolean(topFrame));
+
+  f.run(desktopSessionPreload(origin));
+  await f.run(desktopSessionDelivery(origin, claim));
+  expect(f.window.__durableLocalLaunch).toBeUndefined();
+  expect(f.calls).toEqual([]);
+});
+
+test('an opaque, sandboxed document at this address gets no session gate and no claim', async () => {
+  const f = page(origin, true, 'null');
 
   f.run(desktopSessionPreload(origin));
   await f.run(desktopSessionDelivery(origin, claim));

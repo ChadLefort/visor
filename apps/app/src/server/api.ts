@@ -3,6 +3,7 @@ import { EDITOR_API_ROOT } from '@visor/shared/code/paths';
 import { linkedPullUrls } from '@visor/shared/dashboard';
 import { GIT_API_ROOT } from '@visor/shared/git';
 import { isLoopbackAddress } from '@visor/shared/network';
+import { isApiPath } from '@visor/shared/web-shell';
 import { type Context, Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
@@ -17,7 +18,7 @@ import {
   LOCAL_LAUNCH_PATH,
 } from '@/server/auth/launch/local-launch-route';
 import type { OwnerSession } from '@/server/auth/principal';
-import { isApiPath, requestPolicy, transportHeaders } from '@/server/auth/request-policy';
+import { requestPolicy, transportHeaders } from '@/server/auth/request-policy';
 import { createAuthRoutes } from '@/server/auth/route';
 import type { ProfileAuthentication } from '@/server/auth/service';
 import { createBackupRoutes } from '@/server/backups/route';
@@ -98,6 +99,7 @@ import { createTerminalRoutes } from '@/server/terminals/route';
 import { createTodoRoutes } from '@/server/todos/route';
 import { createUploadRoutes } from '@/server/uploads/route';
 import { createVaultRoutes } from '@/server/vault/route';
+import { MERMAID_SCRIPT_PATH, mermaidScriptResponse } from '@/server/workflow/artifacts';
 import { createTicketRoutes } from '@/server/workflow/route';
 import { createWorkspaceRoutes } from '@/server/workspaces/route';
 
@@ -335,6 +337,8 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   api.route('/', createPaneCheckRoutes());
   // OIDC callbacks and mobile handoff arrive from the identity provider with sec-fetch-site: cross-site.
   api.route('/', context.authRoutes.crossSiteApp);
+  // A diagram artifact's opaque origin loads this cross-site, with no session.
+  api.get(MERMAID_SCRIPT_PATH, () => mermaidScriptResponse());
   api.use(gate(requestPolicy.foreignOrigin, config));
 
   api.route('/', createKeyedRoutes(app));

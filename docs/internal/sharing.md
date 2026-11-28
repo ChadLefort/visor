@@ -25,7 +25,7 @@ Only the real backend runs the LAN listener; dev servers, tests, and the demo re
 ## Certificates
 
 - `authority.ts` generates DER certificates using Node's `crypto` with no extra libraries. CA name constraints allow only `.local`, private, and loopback ranges.
-- Server certs expire in 397 days (under Apple's 825-day cap for custom CAs) and renew on rename or 1 month before expiry.
+- Server certs expire in 397 days (under Apple's 825-day cap for custom CAs) and renew on rename or 1 month before expiry. Every cert an instance serves, its own or the group's, is for one server key kept in `sharing-tls` (`key`), through renewals, renames and linking; a profile from before it was kept goes on with the key it served with.
 - **No IP SANs.** Bun's BoringSSL rejects IP SANs under CAs with IP constraints, so IP-addressed callers cannot verify hostnames.
 - **Never overwrite an unreadable `sharing-tls` row.** Replacing the CA breaks every paired phone, keychain, frame, and member; signing fails with `UnreadableCertificatesError` for Settings to display.
 - User-provided files in `credentials/tls` override built-in certs, preserving reverse proxy and `mkcert` setups.
@@ -34,8 +34,10 @@ Only the real backend runs the LAN listener; dev servers, tests, and the demo re
 ## Wall frames
 
 - A frame setup code carries the server cert's SHA-256 and `ca` (the CA fingerprint) via `frame/pairing.ts`.
-- Public `GET /api/frame/authorities` returns the group CA when linked, then this instance's CA, even while serving custom TLS files so frames learn the CA ahead of migration.
-- `Trust.kt` (`apps/frame/android`) fetches the list on startup and every 6 hours over its trusted connection, storing it only if its setup code's `ca` is present. It verifies issuer and signature only (no dates or hostnames, since frames connect by IP), accepting any cert signed by that CA including group members.
+- Public `GET /api/frame/authorities` (`FrameAuthoritiesSchema`) returns `authorities`, the group CA when linked, then this instance's CA, and `keys`, the SHA-256 of the server key's SPKI DER. Both come even while serving custom TLS files, and the key is made then if there's none, so frames learn them ahead of migration.
+- `Trust.kt` (`apps/frame/android`) fetches both on startup and every 6 hours over its trusted connection, storing them only if its setup code's `ca` is present and `keys` names at least one. Besides its pin, it accepts a cert only if a listed CA signed it **and** its key is listed. No dates or hostnames, since frames connect by IP. Another cert from the same CA, like a removed member's of the group, fails the key check.
+- **Renewal.** Visor lists the key, not each cert, and keeps the key, so a renewed or renamed cert, or the group's cert once the instance links, is for a key the frame already holds. That's simpler than listing each next cert before it serves, and it doesn't need the frame to poll inside a window. Replacing the key means pairing frames again.
+- **Upgrading.** A frame that kept authorities before Visor named keys trusts them as it did until its next fetch, on launch, and keeps the keys from then on. A Visor that names no keys leaves it that way. Until that fetch, a removed member on the path still passes, and can answer the fetch itself with its own key or none; a new setup code closes that.
 
 Migrating from custom TLS files to Visor's CA without re-pairing a frame:
 

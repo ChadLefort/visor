@@ -6,7 +6,7 @@ import { isLocalHostname } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { AuthoritySchema, certificateFingerprint, newServerKey } from './authority';
+import { AuthoritySchema, certificateFingerprint, publicKeyOf } from './authority';
 import type { createCertificates } from './certificates';
 import type { createListener } from './listener';
 import { LOCAL_HOSTNAME } from './rules';
@@ -120,11 +120,15 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
 
   if (!hostname || !ask || (await listener.ownFiles()) || (await awaitingOwner(options))) return;
 
-  const key = newServerKey();
+  // The key this server already serves with, so a frame that pinned it still reaches this one.
+  const privateKey = await certificates.serverKey();
   const expected = options.authority()?.certificate;
 
   const answer = IssuedSchema.safeParse(
-    await ask(holder, { publicKey: Buffer.from(key.publicKey).toString('base64'), hostname }),
+    await ask(holder, {
+      publicKey: Buffer.from(publicKeyOf(privateKey)).toString('base64'),
+      hostname,
+    }),
   );
 
   const issued = answer.data;
@@ -139,7 +143,7 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
   await certificates.adopt({
     authority: issued.authority,
     holder,
-    leaf: { certificate: issued.certificate, privateKey: key.privateKey, hostname },
+    leaf: { certificate: issued.certificate, privateKey, hostname },
   });
   logger.info("This instance now shares with the group's certificate.");
 };

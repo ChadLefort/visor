@@ -4,13 +4,13 @@ import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
 import { type Connect, defineConfig, type Plugin, type UserConfig } from 'vite';
 
-import { cssText } from './src/build/css-text.ts';
 import { cssOptions } from './src/build/css.ts';
 import { diffJavaScriptHighlighter, diffWorkerSingleCopy } from './src/build/diff-highlighter.ts';
 import { ghosttyWebFixes } from './src/build/ghostty-web.ts';
 import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
 import { sqlText } from './src/build/sql-text.ts';
+import { textImports } from './src/build/text-imports.ts';
 import { isLocalLaunchPath } from './src/server/auth/launch/local-launch-route.ts';
 import { rejectUntrustedRequest } from './src/server/auth/request-policy.ts';
 
@@ -241,7 +241,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
       diffWorkerSingleCopy(),
       ghosttyWebFixes(),
       sqlText(),
-      cssText(),
+      textImports(),
       externalizeServerPackages(RESOURCE_PACKAGES),
       lifecyclePlugin(runtime, config),
     ],

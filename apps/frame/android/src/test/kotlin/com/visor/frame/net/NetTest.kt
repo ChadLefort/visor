@@ -1,6 +1,7 @@
 package com.visor.frame.net
 
 import com.visor.frame.Pin
+import com.visor.frame.Trusted
 import com.visor.frame.data.Connection
 import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Section
@@ -301,7 +302,7 @@ class NetTest {
   }
 
   @Test
-  fun trustsWhatVisorsAuthoritySignedForAnyName() {
+  fun trustsWhatVisorsAuthoritySignedForItsKeyUnderAnyName() {
     val authority = HeldCertificate.Builder().certificateAuthority(0).build()
     // Like Visor's, it names a .local name and not the address the frame reaches it by.
     val visor = HeldCertificate.Builder().signedBy(authority).addSubjectAlternativeName("visor-cake.local").build()
@@ -309,26 +310,40 @@ class NetTest {
     server.enqueue(MockResponse().setBody("ok"))
     val url = server.url("/api/frame/photos/a")
     val origin = "https://${url.host}:${url.port}"
-    val trusted = VisorHttp.client(origin, "1".repeat(64), FrameCookies(MemoryText()), null) { listOf(authority.certificate) }
+    val key = Pin.fingerprint(visor.certificate.publicKey.encoded)
+    val trusted = VisorHttp.client(origin, "1".repeat(64), FrameCookies(MemoryText()), null) {
+      Trusted(listOf(authority.certificate), listOf(key))
+    }
     assertEquals("ok", trusted.newCall(Request.Builder().url(url).build()).execute().body?.string())
     // Each request says which authorities the frame trusts, for Visor's Settings, Frame.
     assertEquals(Pin.fingerprint(authority.certificate.encoded), server.takeRequest().getHeader("x-visor-frame-ca"))
+    // The same authority's signature on a key Visor doesn't serve with, like a removed member's.
+    val otherKey = VisorHttp.client(origin, "1".repeat(64), FrameCookies(MemoryText()), null) {
+      Trusted(listOf(authority.certificate), listOf("2".repeat(64)))
+    }
     val untrusted = VisorHttp.client(origin, "1".repeat(64), FrameCookies(MemoryText()), null)
-    try {
-      untrusted.newCall(Request.Builder().url(url).build()).execute()
-      fail("trusted a certificate with neither the pin nor an authority")
-    } catch (e: java.io.IOException) {
-      assertTrue(e.isPinMismatch())
+    for (client in listOf(otherKey, untrusted)) {
+      try {
+        client.newCall(Request.Builder().url(url).build()).execute()
+        fail("trusted a certificate with neither the pin nor a listed key")
+      } catch (e: java.io.IOException) {
+        assertTrue(e.isPinMismatch())
+      }
     }
   }
 
   @Test
-  fun readsVisorsAuthorities() {
-    server.enqueue(MockResponse().setBody("""{"authorities":["one","two"]}"""))
+  fun readsVisorsAuthoritiesAndKeys() {
+    server.enqueue(MockResponse().setBody("""{"authorities":["one","two"],"keys":["k"]}"""))
+    server.enqueue(MockResponse().setBody("""{"authorities":["one"]}"""))
     server.enqueue(MockResponse().setBody("""{"authorities":"one"}"""))
     val api = VisorApi(origin(), client())
-    assertEquals(listOf("one", "two"), api.authorities())
+    val handed = api.authorities()
+    assertEquals(listOf("one", "two"), handed.authorities)
+    assertEquals(listOf("k"), handed.keys)
     assertEquals("/api/frame/authorities", server.takeRequest().path)
+    // A Visor from before it named its keys.
+    assertNull(api.authorities().keys)
     try {
       api.authorities()
       fail("read an answer that isn't a list")

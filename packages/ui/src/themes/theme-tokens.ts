@@ -7,7 +7,7 @@ import defaults from '../assets/styles/tokens.css' with { type: 'text' };
 
 let variables: Map<string, string> | undefined;
 
-// Bun reads these as text, and so does the app's Vite build (cssText); the ambient `*.css` module
+// Bun reads these as text, and so does the app's Vite build (textImports); the ambient `*.css` module
 // type doesn't know that.
 const text = (stylesheet: unknown) => String(stylesheet);
 

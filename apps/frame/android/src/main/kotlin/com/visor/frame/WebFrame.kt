@@ -28,7 +28,6 @@ import com.visor.frame.ui.MessageView
 import com.visor.frame.ui.Ui
 import java.io.ByteArrayInputStream
 import java.security.cert.CertificateEncodingException
-import java.security.cert.X509Certificate
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -43,7 +42,7 @@ class WebFrame(
   private val cookies: FrameCookies,
   private val origin: () -> String?,
   private val fingerprint: () -> String?,
-  private val authorities: () -> List<X509Certificate>,
+  private val trusted: () -> Trusted,
 ) {
   private val handler = Handler(Looper.getMainLooper())
   private val ui = Ui(activity)
@@ -271,9 +270,10 @@ class WebFrame(
     @SuppressLint("WebViewClientOnReceivedSslError")
     override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
       // Visor's LAN certificate is its own, so every load lands here: proceed only for the pinned
-      // certificate, or one Visor's authorities signed, on Visor's origin. Neither checks dates, so
-      // a frame whose clock is wrong after a power cut still reaches Visor.
-      if (onOrigin(error.url) && Trust(fingerprint(), authorities()).accepts(der(error.certificate))) {
+      // certificate, or one Visor's authorities signed for a key Visor serves with, on Visor's
+      // origin. Neither checks dates, so a frame whose clock is wrong after a power cut still
+      // reaches Visor.
+      if (onOrigin(error.url) && Trust(fingerprint(), trusted()).accepts(der(error.certificate))) {
         handler.proceed()
         return
       }

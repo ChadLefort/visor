@@ -27,6 +27,7 @@ import {
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 import { sharingClientHeader } from '@/server/sharing/sharing';
+import { MERMAID_SCRIPT_PATH } from '@/server/workflow/artifacts';
 import { BoardDoc, TodosDoc } from '@/server/workflow/documents';
 
 import { createApiHandler } from './api';
@@ -112,6 +113,29 @@ const start = async (
 
   return { ...fixture, app, api, request, config, login, expire, jiraReader };
 };
+
+it("serves its own Mermaid to a diagram's opaque origin, with no session, under the artifacts' rules", async () => {
+  const f = await start();
+
+  // As a sandboxed artifact's script tag asks: cross-site, no Origin and no cookie.
+  const headers = { origin: '', 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'script' };
+  const response = await f.request(MERMAID_SCRIPT_PATH, { headers });
+
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toBe('text/javascript; charset=utf-8');
+  expect(response.headers.get('cross-origin-resource-policy')).toBe('cross-origin');
+  expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+  expect(response.headers.get('content-security-policy')).toContain(
+    'sandbox allow-scripts allow-popups',
+  );
+  expect(await response.text()).toContain('globalThis["mermaid"]');
+
+  const elsewhere = await f.request(MERMAID_SCRIPT_PATH, {
+    headers: { ...headers, host: 'evil.test' },
+  });
+
+  expect(elsewhere.status).toBe(403);
+});
 
 it('private pull images require an owner session and reject cross-origin reads before resolution', async () => {
   const f = await start();

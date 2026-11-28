@@ -283,9 +283,11 @@ describe('the frame API', () => {
     const f = await start();
     const { created, setup } = await newSetup(f, await f.signIn());
     const answer = await f.request('/api/frame/authorities');
-    const [authority = '', ...rest] = FrameAuthoritiesSchema.parse(await answer.json()).authorities;
+    const { authorities, keys } = FrameAuthoritiesSchema.parse(await answer.json());
+    const [authority = '', ...rest] = authorities;
 
     expect(rest).toEqual([]);
+    expect(keys).toHaveLength(1);
     expect(new X509Certificate(authority).ca).toBe(true);
     expect(setup.ca).toBe(authorityFingerprint(authority));
     expect(created.ca).toBe(setup.ca);
@@ -295,7 +297,7 @@ describe('the frame API', () => {
     const f = await start();
     const owner = await f.signIn();
     const { cookie } = await pair(f, owner);
-    const [authority = ''] = await f.app.frame.authorities();
+    const [authority = ''] = (await f.app.frame.authorities()).authorities;
     const trust = (ca?: string) => shownTrust(f, owner, cookie, ca);
 
     expect(await trust()).toBe('certificate');
@@ -304,11 +306,11 @@ describe('the frame API', () => {
     expect(await trust('not-a-fingerprint')).toBe('certificate');
   });
 
-  test('hands out no certificate authority without LAN sharing', async () => {
+  test('hands out no certificate authority or key without LAN sharing', async () => {
     const f = await start({ lan: false });
     const answer = await f.request('/api/frame/authorities');
 
-    expect(await answer.json()).toEqual({ authorities: [] });
+    expect(await answer.json()).toEqual({ authorities: [], keys: [] });
   });
 
   test("a frame's quick controls set the brightness Settings shows, and every frame hears it", async () => {

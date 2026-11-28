@@ -346,18 +346,23 @@ export const issueLeaf = (authority: KeyedCertificate, request: LeafRequest) => 
   return signServerCertificate(authority, request);
 };
 
-/** A key and certificate for this server, made and signed here. */
+/** A server key's public half as SPKI DER, as a certificate request carries it. */
+export const publicKeyOf = (privateKey: string) =>
+  spkiOf(createPublicKey(createPrivateKey(privateKey)));
+
+/** SHA-256 of a server key's SPKI DER, lowercase hex: what a wall frame pins across renewals. */
+export const keyFingerprint = (privateKey: string) =>
+  createHash('sha256').update(publicKeyOf(privateKey)).digest('hex');
+
+/** A certificate for this server, signed here, for `privateKey` or a new key. */
 export const issueOwnLeaf = (
   authority: KeyedCertificate,
   request: Omit<LeafRequest, 'publicKey'>,
-): KeyedCertificate => {
-  const key = newServerKey();
-
-  return {
-    certificate: issueLeaf(authority, { ...request, publicKey: key.publicKey }),
-    privateKey: key.privateKey,
-  };
-};
+  privateKey = newServerKey().privateKey,
+): KeyedCertificate => ({
+  certificate: issueLeaf(authority, { ...request, publicKey: publicKeyOf(privateKey) }),
+  privateKey,
+});
 
 /** A server certificate Visor holds, with the name it was issued for. */
 export type ServerCertificate = KeyedCertificate & { hostname: string };

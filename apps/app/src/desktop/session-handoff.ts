@@ -9,8 +9,9 @@ import { ownedOrigin } from './navigation';
 export const desktopSessionPreload = (origin: string, launchShown?: number) => {
   const exact = ownedOrigin(`${origin}/`);
 
+  // `self.origin` is the document's own, "null" for an opaque, CSP-sandboxed page at this address.
   return `(() => {
-    if (window !== window.top || location.origin !== ${JSON.stringify(exact)}) return;
+    if (window !== window.top || self.origin !== ${JSON.stringify(exact)}) return;
     ${launchShown === undefined ? '' : launchShownScript(launchShown)}
     let finish;
     const ready = new Promise(resolve => { finish = resolve; });
@@ -31,7 +32,7 @@ export const desktopSessionDelivery = (origin: string, claim?: string) => {
   // A page that read its session before this script could hold it back (Linux injects it late)
   // reloads once signed in, to show the signed-in app.
   return `void (async () => {
-    if (window !== window.top || location.origin !== ${JSON.stringify(exact)}) return;
+    if (window !== window.top || self.origin !== ${JSON.stringify(exact)}) return;
     let signedIn = false;
     try {
       ${

@@ -54,7 +54,8 @@ import kotlin.math.hypot
 /**
  * Visor's frame: the native screens by default, or the web version (the WebView kiosk) when the
  * owner picks it from the owner menu. Either way it trusts only the certificate the setup code
- * pinned and those Visor's certificate authorities sign, and talks only to Visor's origin.
+ * pinned and those Visor's certificate authorities sign for its listed keys, and talks only to
+ * Visor's origin.
  *
  * Launch extras are read only through the `.Setup` entry, which needs android.permission.DUMP:
  * the adb shell holds it and other apps can't (signature, privileged or development). There,
@@ -145,7 +146,7 @@ class MainActivity : Activity() {
   private fun openMode() {
     closeMode()
     if (prefs.web) {
-      val frame = WebFrame(this, cookies, { prefs.origin }, { prefs.fingerprint }, prefs::authorities)
+      val frame = WebFrame(this, cookies, { prefs.origin }, { prefs.fingerprint }, prefs::trusted)
       WebView.setWebContentsDebuggingEnabled(debugging)
       web = frame
       container.addView(frame.root, FrameLayout.LayoutParams(-1, -1))
@@ -262,9 +263,10 @@ class MainActivity : Activity() {
   }
 
   /**
-   * Asks Visor for its certificate authorities, over the connection the frame already trusts, and
-   * keeps them, so a renewed or reissued certificate keeps working without pairing again. Then again
-   * every six hours, or in five minutes when Visor didn't answer. Off the main thread; nothing waits.
+   * Asks Visor for its certificate authorities and the keys it serves with, over the connection the
+   * frame already trusts, and keeps them, so a renewed or reissued certificate keeps working without
+   * pairing again. Then again every six hours, or in five minutes when Visor didn't answer. Off the
+   * main thread; nothing waits.
    */
   private fun refreshTrust() {
     handler.removeCallbacks(refreshTrust)
@@ -272,7 +274,7 @@ class MainActivity : Activity() {
     val pin = prefs.fingerprint ?: return
     if (!origin.startsWith("https:")) return
     Thread {
-      val client = VisorHttp.client(origin, pin, cookies, null, null, prefs::authorities)
+      val client = VisorHttp.client(origin, pin, cookies, null, null, prefs::trusted)
       val answer = try {
         VisorApi(origin, client).authorities()
       } catch (e: VisorError) {
@@ -284,15 +286,15 @@ class MainActivity : Activity() {
     }.start()
   }
 
-  private fun keepTrust(origin: String, pin: String, answer: List<String>?) {
+  private fun keepTrust(origin: String, pin: String, answer: Handed?) {
     if (!started || origin != prefs.origin || pin != prefs.fingerprint) return
     val kept = answer?.let { Trust.keep(it, prefs.ca) }
-    if (kept != null && kept != prefs.authoritiesPem) {
-      prefs.saveAuthorities(kept)
-      Log.i(TAG, "Trusting Visor's certificate authority")
+    if (kept != null && kept != prefs.kept) {
+      prefs.saveTrust(kept)
+      Log.i(TAG, "Trusting Visor's certificate authority for the keys it serves with")
       // The stream says what the frame trusts as it connects, so Settings sees it at once.
       native?.reload()
-    } else if (!answer.isNullOrEmpty() && kept == null) Log.w(TAG, "Kept the trust the frame had: Visor's authorities didn't check out")
+    } else if (answer != null && answer.authorities.isNotEmpty() && kept == null) Log.w(TAG, "Kept the trust the frame had: Visor's authorities or keys didn't check out")
     handler.postDelayed(refreshTrust, if (answer != null) TRUST_EVERY_MS else TRUST_RETRY_MS)
   }
 

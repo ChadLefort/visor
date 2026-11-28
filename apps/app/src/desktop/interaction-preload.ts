@@ -28,8 +28,11 @@ export const desktopInteractionPreload = (
       document.addEventListener('DOMContentLoaded', restoreHistory, { once: true });
     }
     const instances = Object.freeze(${JSON.stringify(instances)}.map(item => Object.freeze(item)));
-    const home = location.origin === ${exact};
-    if (window !== window.top || (!home && !instances.some(item => item.url === location.origin)) ||
+    // The document's own origin: an opaque, CSP-sandboxed page (an artifact) reads "null" here
+    // though its address is this Mac's, so it never gets the bridge.
+    const here = self.origin;
+    const home = here === ${exact};
+    if (window !== window.top || (!home && !instances.some(item => item.url === here)) ||
         typeof window.__electrobunSendToHost !== 'function') return;
     const sendToHost = window.__electrobunSendToHost;
     const token = home ? ${JSON.stringify(tokens.home)} : ${JSON.stringify(tokens.switching)};
@@ -56,7 +59,7 @@ export const desktopInteractionPreload = (
     };
     // Links to other sites open in the default browser instead of this window, whether the page
     // follows them or calls window.open. Visor's own pages and the instances still load here.
-    const listed = [location.origin, ...instances.map(item => item.url)];
+    const listed = [here, ...instances.map(item => item.url)];
     const elsewhere = value => {
       try {
         const url = new URL(String(value), location.href);
@@ -79,7 +82,7 @@ export const desktopInteractionPreload = (
       capabilities: Object.freeze({ notifications, windowLook, frame }),
       instances,
       switchInstance: (url, page) => {
-        if (url !== location.origin && instances.some(item => item.url === url))
+        if (url !== here && instances.some(item => item.url === url))
           send('switch', page ? { url, page } : url);
       },
       dismissNotification: id => { send('dismiss', id); },
@@ -147,7 +150,7 @@ export const desktopInteractionPreload = (
           };
           const timer = setTimeout(() => finish(undefined), 5000);
           paneHosts.set(id, finish);
-          if (!send('pane-host', {id, origin: location.origin})) finish(undefined);
+          if (!send('pane-host', {id, origin: here})) finish(undefined);
         }),
       }),
       ...(windowLook ? { setWindowLook: look => { send('look', look); } } : {})
@@ -174,4 +177,4 @@ export const desktopLookDelivery = (look: WindowLook) =>
   `(() => { if (window === window.top) window.__durableDesktopReceive?.(${JSON.stringify({ kind: 'look', look })}); })();`;
 
 export const desktopInteractionDelivery = (origin: string, message: unknown) =>
-  `(() => { if (window === window.top && location.origin === ${JSON.stringify(origin)}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;
+  `(() => { if (window === window.top && self.origin === ${JSON.stringify(origin)}) window.__durableDesktopReceive?.(${JSON.stringify(message)}); })();`;

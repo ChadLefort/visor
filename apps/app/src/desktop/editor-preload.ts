@@ -21,7 +21,7 @@ const editorApi = (origins: readonly string[]) => `{
         credentials: 'same-origin', redirect: 'error', cache: 'no-store',
         signal: AbortSignal.timeout(10000),
       });
-      if (location.origin !== origin) throw new Error('The instance changed. Try opening the file again.');
+      if (self.origin !== origin) throw new Error('The instance changed. Try opening the file again.');
       const value = await response.json();
       if (!response.ok) throw new Error(typeof value?.error === 'string' ? value.error : 'Could not resolve this project or file.');
       await call('editor-open', value);
@@ -34,7 +34,8 @@ export const desktopEditorPreload = (
   origins: readonly string[],
 ) => `(() => {
   const home = ${JSON.stringify(home)};
-  const origin = location.origin;
+  // The document's own origin, "null" for an opaque, CSP-sandboxed page at one of these addresses.
+  const origin = self.origin;
   if (window !== window.top || !${JSON.stringify([home, ...origins])}.includes(origin) ||
       typeof window.__electrobunSendToHost !== 'function') return;
   const token = origin === home ? ${JSON.stringify(tokens.home)} : ${JSON.stringify(tokens.switching)};
@@ -67,4 +68,4 @@ export const desktopEditorPreload = (
 })();`;
 
 export const desktopEditorDelivery = (origin: string, message: unknown) =>
-  `(() => { if (window === window.top && location.origin === ${JSON.stringify(origin)}) window.__durableEditorReceive?.(${JSON.stringify(message)}); })();`;
+  `(() => { if (window === window.top && self.origin === ${JSON.stringify(origin)}) window.__durableEditorReceive?.(${JSON.stringify(message)}); })();`;

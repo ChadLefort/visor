@@ -1,12 +1,9 @@
 import { AUTH_ENDPOINTS, OIDC_CALLBACK_PATH } from '@visor/shared/auth';
 import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
 import { isLoopbackAddress } from '@visor/shared/network';
-import { APP_ICON } from '@visor/shared/web-shell';
+import { APP_ICON, isApiPath } from '@visor/shared/web-shell';
 
 import { json } from '@/lib/http/response.server';
-
-/** API paths, which the API checks itself, so servers bringing a key can reach it with no Origin. */
-export const isApiPath = (path: string) => path.startsWith('/api/');
 
 // Chromium and WebKitGTK can send a null Origin with same-origin fetch metadata that pages cannot forge.
 export const requestOrigin = (request: Request, own: string) => {

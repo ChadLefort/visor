@@ -106,10 +106,16 @@ test('a member behind a proxy takes its certificate from the holder, which serve
 
   // Its first certificate is from its own authority, until it asks the group's.
   expect((await lab.group.issuing())?.holder).toBeUndefined();
+
+  const own = await lab.certificates.server('visor-lab.local', 'Visor on Lab Mac');
+
   await lab.group.keep();
 
   const issuing = await lab.group.issuing();
   const served = await lab.certificates.server('visor-lab.local', 'Visor on Lab Mac');
+
+  // For the key it served with, so a frame that pinned it still reaches it.
+  expect(served.privateKey).toBe(own.privateKey);
 
   expect(issuing).toEqual({ certificate: authority()?.certificate ?? '', holder: STUDIO });
   expect(issuedBy(served.certificate, issuing?.certificate ?? '')).toBe(true);

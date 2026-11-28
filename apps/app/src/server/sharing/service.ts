@@ -2,6 +2,7 @@ import { hostname as machineName } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
 import { plainFingerprint } from '@visor/shared/certificates';
+import type { FrameAuthorities } from '@visor/shared/frame';
 import { instanceColor } from '@visor/shared/instances';
 import {
   isLocalHostname,
@@ -17,7 +18,7 @@ import type { SecretRow } from '@/server/database/secret-rows';
 import { createSerial } from '@/server/runtime/serialize';
 
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
-import { certificateFingerprint } from './authority';
+import { certificateFingerprint, keyFingerprint } from './authority';
 import { createBootstrap } from './bootstrap';
 import { browseVisors, type Linkable } from './browse';
 import { createCertificates, publicAuthority } from './certificates';
@@ -527,18 +528,23 @@ const createIssuing = (parts: Parts) => ({
   /** This instance's own authority, made now if there isn't one, for holding the group's. */
   holdAuthority: async () => (await parts.certificates.authority(await parts.label())).certificate,
   /**
-   * The authorities a wall frame trusts beside the certificate it pinned, the one behind Visor's
-   * certificate first: the group's while linked, which the holder makes even while the owner's
-   * own certificate files serve, and this instance's own, made now if there's none yet. A frame
+   * What a wall frame trusts beside the certificate it pinned. The authorities, the one behind
+   * Visor's certificate first: the group's while linked, which the holder makes even while the
+   * owner's own certificate files serve, and this instance's own, made now if there's none yet.
+   * And the key every certificate Visor serves this origin with is for, made now too, so a frame
    * paired to the owner's files keeps working once Visor issues the certificate.
    */
-  frameAuthorities: async () => {
+  frameAuthorities: async (): Promise<FrameAuthorities> => {
     const own = await parts.certificates.authority(await parts.label());
 
     const group =
       parts.groupAuthority()?.certificate ?? (await parts.certificates.held())?.authority;
 
-    return group && group !== own.certificate ? [group, own.certificate] : [own.certificate];
+    return {
+      authorities:
+        group && group !== own.certificate ? [group, own.certificate] : [own.certificate],
+      keys: [keyFingerprint(await parts.certificates.serverKey())],
+    };
   },
   signForMember: parts.group.sign,
   adoptGroup: (holder: string) => parts.serial(() => parts.group.adopt(holder)),
