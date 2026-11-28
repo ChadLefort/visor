@@ -11,6 +11,7 @@
     "./**/*.ts",
     "../src/desktop/*.ts",
     "../src/server/database/migrations/sql.d.ts",
+    "../src/server/workflow/mermaid.d.ts",
     "../electrobun.config.ts",
     "../hutch.config.ts"
   ]
