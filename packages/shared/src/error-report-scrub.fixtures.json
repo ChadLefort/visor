@@ -68,7 +68,7 @@
     "output": "Signed in as <email>"
   },
   {
-    "input": "AP-1234 has no transitions; the body is UTF-8 and SHA-256 hashed",
+    "input": "TEST-1234 has no transitions; the body is UTF-8 and SHA-256 hashed",
     "output": "<ticket> has no transitions; the body is UTF-8 and SHA-256 hashed"
   },
   {
