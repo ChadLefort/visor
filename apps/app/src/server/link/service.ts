@@ -498,8 +498,9 @@ const landing = (next: string | undefined) => (next && isSafeNext(next) ? next :
 // Where to open another linked instance so the owner arrives signed in.
 const signIn = async (state: LinkState, url: string | undefined, next?: string) => {
   const target = member(state, url);
+  const { self } = linked(state);
 
-  if (target.url === linked(state).self)
+  if (target.url === self)
     throw new WorkflowControlError('invalid-request', 'Choose one of the other linked instances.');
 
   const value = LinkClaimSchema.safeParse(await call(state, target.url, LINK_CLAIM_PATH, {}));
@@ -509,9 +510,7 @@ const signIn = async (state: LinkState, url: string | undefined, next?: string) 
 
   const page = landing(next);
 
-  return {
-    url: `${target.url}${linkedSignInPage(value.data.claim, page)}`,
-  };
+  return { url: `${target.url}${linkedSignInPage(value.data.claim, page)}`, from: self };
 };
 
 const NOW_MS = 10_000;

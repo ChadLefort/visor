@@ -144,7 +144,10 @@ it('leaves the installed app for an instance on another site, which would refuse
   globalThis.fetch = (async (path) =>
     String(path).startsWith('/api/instances/status')
       ? Response.json({ online: true })
-      : Response.json({ url: `${local}/api/auth/linked?claim=abc` })) as typeof fetch;
+      : Response.json({
+          url: `${local}/api/auth/linked?claim=abc`,
+          from: stub.location.origin,
+        })) as typeof fetch;
 
   // Two `.local` names are two sites, as two subdomains of one domain aren't.
   expect(await switchInstance(local)).toBe(true);
@@ -160,6 +163,52 @@ it('leaves the installed app for an instance on another site, which would refuse
   stub.location.origin = 'https://10.0.1.20:3141';
   await switchInstance('https://10.0.1.20:3142');
   expect(render()).toContain('<iframe src="https://10.0.1.20:3142/"');
+});
+
+const cake = 'https://visor-cake.local.home.example';
+const m3 = 'https://visor-mac-m3.local.home.example';
+const m1 = 'https://visor-mac-m1.local:3141';
+
+// Every instance answers, and signs the owner in for the one the group knows by `from`.
+const signsInFrom = (from: string) => {
+  globalThis.fetch = (async (path, init) =>
+    String(path).startsWith('/api/instances/status')
+      ? Response.json({ online: true })
+      : Response.json({
+          url: `${(JSON.parse(String(init?.body)) as { url: string }).url}/api/auth/linked?claim=abc`,
+          from,
+        })) as typeof fetch;
+};
+
+it('frames an instance beside it on the proxy domain, and leaves the app between a proxy and a .local name', async () => {
+  const stub = stubWindow(true);
+
+  stub.location.origin = cake;
+  signsInFrom(cake);
+  await switchInstance(m3);
+  expect(render()).toContain(`<iframe src="${m3}/api/auth/linked?claim=abc"`);
+  expect(stub.location.assign).not.toHaveBeenCalled();
+
+  await switchInstance(m1);
+  expect(stub.location.assign).toHaveBeenCalledWith(`${m1}/api/auth/linked?claim=abc`);
+
+  showInstance(null);
+  stub.location.origin = m1;
+  signsInFrom(m1);
+  await switchInstance(cake);
+  expect(stub.location.assign).toHaveBeenLastCalledWith(`${cake}/api/auth/linked?claim=abc`);
+  expect(render()).toBe('');
+});
+
+it('leaves the app from a proxy address the group does not know this instance by, which the others would not let frame them', async () => {
+  const stub = stubWindow(true);
+
+  stub.location.origin = cake;
+  signsInFrom('https://visor-cake.local:3141');
+  await switchInstance(m3);
+
+  expect(stub.location.assign).toHaveBeenCalledWith(`${m3}/api/auth/linked?claim=abc`);
+  expect(render()).toBe('');
 });
 
 it("stays put when the instance doesn't answer right before switching", async () => {
@@ -202,7 +251,10 @@ it('requests a sign-in that lands on the remote conversation', async () => {
 
     bodies.push(JSON.parse(String(init?.body)));
 
-    return Response.json({ url: `${mac}/api/auth/linked?claim=abc&next=%2Fchat%2Fchat-1` });
+    return Response.json({
+      url: `${mac}/api/auth/linked?claim=abc&next=%2Fchat%2Fchat-1`,
+      from: tower,
+    });
   }) as typeof fetch;
 
   expect(await switchInstance(mac, '/chat/chat-1')).toBe(true);

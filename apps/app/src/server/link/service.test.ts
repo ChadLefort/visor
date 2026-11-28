@@ -557,13 +557,15 @@ test('a leader left alone in its group can leave it, though not while others rem
 test('a linked instance signs the owner in on another', async () => {
   const { macbook } = await linkedTrio();
 
+  // With the address the group knows it by, the one Tower lets frame it.
   expect(await macbook.service.signIn({ url: towerUrl })).toEqual({
     url: `${towerUrl}/api/auth/linked?claim=claim-for-Tower`,
+    from: macbook.url,
   });
-  expect(await macbook.service.signIn({ url: towerUrl, next: '/chat/chat-1' })).toEqual({
+  expect(await macbook.service.signIn({ url: towerUrl, next: '/chat/chat-1' })).toMatchObject({
     url: `${towerUrl}/api/auth/linked?claim=claim-for-Tower&next=%2Fchat%2Fchat-1`,
   });
-  expect(await macbook.service.signIn({ url: towerUrl, next: '//evil' })).toEqual({
+  expect(await macbook.service.signIn({ url: towerUrl, next: '//evil' })).toMatchObject({
     url: `${towerUrl}/api/auth/linked?claim=claim-for-Tower`,
   });
 });

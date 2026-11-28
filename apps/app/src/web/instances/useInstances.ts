@@ -143,16 +143,25 @@ const answers = async (url: string) => {
   }
 };
 
-// A linked instance opens signed in, at a one-time page this one asks it for.
-const openingPage = async (url: string, next: string) => {
-  if (url === window.location.origin || isLoopbackHost(new URL(url).hostname)) return next;
+// A linked instance opens signed in, at a one-time page this one asks it for. `elsewhere` is a
+// page open at another address than the group knows its instance by, like a reverse proxy's set
+// after linking: the others list only that address in their CSP, so they refuse this page's frame.
+const opening = async (url: string, next: string) => {
+  const here = window.location.origin;
+
+  if (url === here || isLoopbackHost(new URL(url).hostname))
+    return { page: next, elsewhere: false };
 
   try {
-    const signed = new URL((await post('/api/link/sign-in', LinkSignInSchema, { url, next })).url);
+    const { url: page, from } = await post('/api/link/sign-in', LinkSignInSchema, { url, next });
+    const signed = new URL(page);
 
-    return signed.origin === url ? `${signed.pathname}${signed.search}` : next;
+    return {
+      page: signed.origin === url ? `${signed.pathname}${signed.search}` : next,
+      elsewhere: from !== here,
+    };
   } catch {
-    return next;
+    return { page: next, elsewhere: false };
   }
 };
 
@@ -199,12 +208,13 @@ export const switchInstance = async (
     return true;
   }
 
-  const page = await openingPage(url, next);
+  const { page, elsewhere } = await opening(url, next);
   const desktop = desktopBridge();
 
   if (desktop) desktop.switchInstance(url, page === '/' ? undefined : page);
-  // An instance on another site refuses the frame, so the app goes there as a browser tab does.
-  else if (installedApp() && framable(url)) {
+  // An instance that would refuse the frame is gone to as a browser tab goes: one on another site,
+  // or any while this page is open elsewhere.
+  else if (installedApp() && framable(url) && !elsewhere) {
     // An unanswered frame keeps recovery controls available, as when the app reopens.
     if (url === window.location.origin) {
       showInstance(null);

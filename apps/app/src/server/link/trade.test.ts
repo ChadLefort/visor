@@ -180,6 +180,8 @@ test('pinned authorities count only for .local names', () => {
     tls: { ca: expect.arrayContaining([ca]) },
   });
   expect(pinnedTls(state, 'https://visor.example.com')).toEqual({});
+  // A proxy's name may hold `.local` without being one.
+  expect(pinnedTls(state, 'https://visor-studio.local.home.example')).toEqual({});
 
   const oneOff = createAuthority('Visor on Annex').certificate;
 

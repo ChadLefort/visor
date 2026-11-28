@@ -46,7 +46,7 @@ const instanceRequest = (url: URL, state: FixtureState) => {
   }
 
   if (url.pathname === '/api/link/sign-in')
-    return Response.json({ url: 'https://online.example.com/' });
+    return Response.json({ url: 'https://online.example.com/', from: url.origin });
 
   if (url.pathname === '/api/link/now')
     return Response.json(

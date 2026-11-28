@@ -218,8 +218,11 @@ export const LinkedBackendsSchema = z.array(LinkedBackendSchema);
 /** A one-time sign-in another linked instance hands over. */
 export const LinkClaimSchema = z.object({ claim: z.string() });
 
-/** Where to open another linked instance signed in. */
-export const LinkSignInSchema = z.object({ url: z.string() });
+/**
+ * Where to open another linked instance signed in, and the address the group knows the asking one
+ * by, the only one another instance lets frame it.
+ */
+export const LinkSignInSchema = z.object({ url: z.string(), from: z.string() });
 
 // The owner's link actions read a field that isn't text as missing, which each action refuses with
 // its own message.

@@ -101,6 +101,7 @@ import {
   createApplicationLink,
   linkForSharing,
   linkIdentity,
+  pairingSelf,
 } from '@/server/link/application-link';
 import { linkedItems } from '@/server/link/items';
 import { createPairing } from '@/server/link/pairing';
@@ -875,14 +876,7 @@ const createPairingParts = (
   announce: ReturnType<typeof createPushService>['announce'],
 ) =>
   createPairing({
-    self: async () => {
-      const [view, ca] = await Promise.all([shared.view(), shared.issuingAuthority()]);
-      const linked = link.view();
-      // A linked instance is known to its group by the address it linked with.
-      const url = linked.linked ? linked.self : view.url;
-
-      return url && ca && view.certificate === 'visor' ? { url, ca } : undefined;
-    },
+    self: pairingSelf(link, shared),
     own: async () => linkIdentity(await core.readSettings()),
     holder: async () => link.groupAuthority()?.holder,
     found: shared.found,

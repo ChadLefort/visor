@@ -14,6 +14,7 @@ import {
 } from '@/server/keybindings/keybindings';
 import type { FeatureContext } from '@/server/runtime/feature-context';
 import type { SettingsRepository } from '@/server/settings/repository';
+import type { SharingService } from '@/server/sharing/service';
 
 import type { Field } from './config';
 import { createLinkService, type LinkService } from './service';
@@ -138,6 +139,21 @@ export const linkForSharing = (
   memberHost: (url: string) => link.memberHost(url),
   ask: (holder: string, body: unknown) => link.askCertificate(holder, body),
 });
+
+/**
+ * This instance as linking with a code names it: the address others reach it at, which is the one
+ * its group knows once it's linked, and the authority behind its certificate. None while it shares
+ * with the owner's own certificate files or not at all.
+ */
+export const pairingSelf =
+  (link: Pick<LinkService, 'view'>, sharing: Pick<SharingService, 'view' | 'issuingAuthority'>) =>
+  async () => {
+    const [view, ca] = await Promise.all([sharing.view(), sharing.issuingAuthority()]);
+    const linked = link.view();
+    const url = linked.linked ? linked.self : view.url;
+
+    return url && ca && view.certificate === 'visor' ? { url, ca } : undefined;
+  };
 
 /** This instance's side of linking: what it shares, and where that lives here. */
 export const createApplicationLink = (input: ApplicationLinkInput) => {

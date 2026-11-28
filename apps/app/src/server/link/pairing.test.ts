@@ -171,6 +171,34 @@ test("a Visor behind its owner's own address is asked at its .local name and joi
   expect(forged.studio.pairing.view().incoming[0]?.code).not.toBe(shown.outgoing?.code);
 });
 
+test('two Visors behind their own addresses link by those, and the asker hears of the approval at its own', async () => {
+  const LAB_PROXY = 'https://visor-lab.local.home.example';
+  const STUDIO_PROXY = 'https://visor-studio.local.home.example';
+  const toStudio: Wire = { urls: [] };
+  const toLab: Wire = { sent: [], urls: [] };
+  const lab = side(LAB_PROXY, labCa, 'Lab Mac', toStudio, false, STUDIO);
+  const studio = side(STUDIO_PROXY, studioCa, 'Studio', toLab);
+
+  toStudio.to = studio.pairing;
+  toLab.to = lab.pairing;
+
+  const started = await lab.pairing.start({ ...ROW, url: STUDIO_PROXY });
+  const id = started.outgoing?.id ?? '';
+
+  expect(studio.pairing.view().incoming).toMatchObject([
+    { url: LAB_PROXY, code: started.outgoing?.code },
+  ]);
+  await studio.pairing.approve(id);
+  await lab.pairing.match(id);
+  await settled(() => studio.calls.joined.length > 0);
+
+  expect(studio.calls.joined).toEqual([[inviteCode(LAB_PROXY, TOKEN), STUDIO_PROXY, labCa]]);
+  expect(new Set(toStudio.urls)).toEqual(new Set([STUDIO]));
+  // A proxy's certificate is from no authority of Visor's, so the note to it can't be pinned.
+  expect(toLab.urls).toEqual([LAB_PROXY]);
+  expect(toLab.sent).toEqual([{ step: 'answered', tls: { rejectUnauthorized: false } }]);
+});
+
 test('Studio joins Lab Mac once its owner confirms the code both show on both, Studio first', async () => {
   const { lab, studio, toStudio, toLab } = pair();
   const started = await lab.pairing.start(ROW);

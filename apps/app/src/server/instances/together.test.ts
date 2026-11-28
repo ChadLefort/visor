@@ -5,15 +5,15 @@ import { mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { plainFingerprint } from '@visor/shared/certificates';
 import { LINK_CHAT_PATH, LINK_REPORT_PATH } from '@visor/shared/link';
 import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
+import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { Hono } from 'hono';
 
 import { failure, type PublicEnv } from '@/lib/http/middleware.server';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
-import { linkForSharing } from '@/server/link/application-link';
+import { linkForSharing, pairingSelf } from '@/server/link/application-link';
 import type { LinkCaller } from '@/server/link/group-document';
 import { createLinkedServerRoutes } from '@/server/link/keyed-route';
 import { createPairing } from '@/server/link/pairing';
@@ -27,10 +27,12 @@ import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-run
 
 import { checkInstances } from './check';
 
-// Three backends in this process, each behind real TLS on a Unix socket of its own, so every call
-// between them is checked as on a home network: Studio leads, holds the group's authority and
-// serves the owner's own certificate files, reached through a stand-in for its reverse proxy's
-// public address; the two Macs share as visor-<name>.local with Visor's own certificates.
+// Five backends in this process, each behind real TLS on a Unix socket of its own, so every call
+// between them is checked as on a home network. Studio leads, holds the group's authority and
+// serves the owner's own certificate files; Studio, Lab Mac and Den are reached through a stand-in
+// for a reverse proxy's public address, set as their own; Mac Mini and Annex go by their
+// visor-<name>.local names. All but Studio share with Visor's own certificates and find each
+// other by what they advertise.
 
 type Node = {
   name: string;
@@ -57,7 +59,26 @@ const world = {
   /** Stand-ins for the public authorities reverse proxies' certificates are from. */
   publicRoots: [] as string[],
   nodes: new Map<string, Node>(),
+  /** What each instance advertises as `_visor._tcp` now: its Avahi publisher's arguments. */
+  adverts: new Map<string, string[]>(),
 };
+
+// What `avahi-browse -rpt` prints for the adverts on the network, one resolved row each.
+const browsed = () =>
+  [...world.adverts.values()]
+    .map(([, , , hostname, name, , port, ...txt]) =>
+      [
+        '=;eth0;IPv4',
+        name,
+        VISOR_SERVICE,
+        'local',
+        hostname,
+        '10.0.1.20',
+        port,
+        txt.map((pair) => `"${pair}"`).join(' '),
+      ].join(';'),
+    )
+    .join('\n');
 
 const openssl = (args: string[]) => execFileSync('openssl', args, { stdio: 'ignore' });
 
@@ -217,11 +238,19 @@ const sharingFor = (node: Node) =>
     ...linkForSharing(node.link),
     tools: {
       platform: 'linux',
-      which: () => undefined,
-      run: async () => '',
+      which: (name) => `/usr/bin/${name}`,
+      run: async ([tool]) => (tool?.endsWith('avahi-browse') ? browsed() : ''),
       stopMatching: () => {},
     },
-    spawn: () => ({ kill: () => undefined }),
+    spawn: (command) => {
+      if (command.includes(VISOR_SERVICE)) world.adverts.set(node.name, command);
+
+      return {
+        kill: () => {
+          if (world.adverts.get(node.name) === command) world.adverts.delete(node.name);
+        },
+      };
+    },
     listenBootstrap: () => ({ stop: () => undefined }),
     discoverAddress: async () => '10.0.1.20',
     watchMs: 3_600_000,
@@ -229,25 +258,10 @@ const sharingFor = (node: Node) =>
 
 const pairingFor = (node: Node) =>
   createPairing({
-    self: async () => {
-      const [view, ca] = await Promise.all([node.sharing.view(), node.sharing.issuingAuthority()]);
-
-      return ca && view.certificate === 'visor' ? { url: node.url, ca } : undefined;
-    },
+    self: pairingSelf(node.link, node.sharing),
     own: async () => ({ name: node.name }),
     holder: async () => node.link.groupAuthority()?.holder,
-    // Nearby, as the other Mac advertises itself.
-    found: async () => {
-      const other = world.nodes.get('Mac Mini');
-      const ca = await other?.sharing.issuingAuthority();
-
-      return other && ca
-        ? {
-            url: other.url,
-            ca: plainFingerprint(new X509Certificate(ca).fingerprint256),
-          }
-        : undefined;
-    },
+    found: node.sharing.found,
     link: node.link,
     adoptGroup: node.sharing.adoptGroup,
     notify: () => undefined,
@@ -285,7 +299,8 @@ const instance = async (name: string, url: string, hostname: string) => {
   return node;
 };
 
-// A reverse proxy's public address for an instance, with a certificate the system trusts.
+// A reverse proxy's public address for an instance, with a certificate the system trusts, which
+// its owner set as its own.
 const publicAddress = async (node: Node, host: string) => {
   const folder = join(world.dir, host);
 
@@ -296,6 +311,7 @@ const publicAddress = async (node: Node, host: string) => {
 
   world.publicRoots.push(cert);
   await serve(node, host, { cert, key: await Bun.file(made.key).text() });
+  await node.sharing.setOwnAddress(node.url);
 };
 
 const studioInstance = async () => {
@@ -309,25 +325,30 @@ const studioInstance = async () => {
   return studio;
 };
 
-const labInstance = async () => {
-  const lab = await instance('Lab Mac', 'https://lab.example.test', 'visor-lab-mac.local');
+const proxiedInstance = async (name: string, host: string, hostname: string) => {
+  const node = await instance(name, `https://${host}`, hostname);
 
-  await publicAddress(lab, 'lab.example.test');
+  await publicAddress(node, host);
 
-  return lab;
+  return node;
 };
 
 const nodes = {
   studio: undefined as unknown as Node,
   lab: undefined as unknown as Node,
   mini: undefined as unknown as Node,
+  annex: undefined as unknown as Node,
+  den: undefined as unknown as Node,
 };
 
 beforeAll(async () => {
   world.dir = await mkdtemp(join(tmpdir(), 'visor-together-'));
   nodes.studio = await studioInstance();
-  nodes.lab = await labInstance();
+  nodes.lab = await proxiedInstance('Lab Mac', 'lab.example.test', 'visor-lab-mac.local');
   nodes.mini = await instance('Mac Mini', 'https://visor-mini.local:3141', 'visor-mini.local');
+  nodes.annex = await instance('Annex', 'https://visor-annex.local:3141', 'visor-annex.local');
+  // A proxy's name may hold `.local` without being a network name.
+  nodes.den = await proxiedInstance('Den', 'visor-den.local.example.test', 'visor-den.local');
 
   for (const node of Object.values(nodes)) await node.sharing.setEnabled(true);
 });
@@ -352,6 +373,31 @@ const servedCertificate = async (host: string, ca: string) => {
   );
 };
 
+const nearby = async (from: Node, name: string) =>
+  (await from.sharing.nearby()).find((item) => item.name === name);
+
+// The owner picks `other` from Nearby on `from`, and confirms on both the code they show.
+const linkFromNearby = async (from: Node, other: Node) => {
+  const row = await nearby(from, other.name);
+
+  if (!row) throw new Error(`${other.name} isn't nearby.`);
+
+  const started = await from.pairing.start(row);
+  const id = started.outgoing?.id ?? '';
+
+  expect(other.pairing.view().incoming).toMatchObject([
+    { url: from.url, code: started.outgoing?.code, state: 'confirm' },
+  ]);
+  await other.pairing.approve(id);
+  await from.pairing.match(id);
+
+  // `from` answers the note that it was approved at once and finishes linking it after.
+  for (let turn = 0; turn < 200 && other.pairing.view().incoming[0]?.state === 'waiting'; turn += 1)
+    await Bun.sleep(5);
+
+  expect(other.pairing.view().incoming[0]).toMatchObject({ state: 'linked' });
+};
+
 test("Lab Mac joins Studio's group by invite and takes its certificate from Studio's authority", async () => {
   const { studio, lab } = nodes;
   const { code } = await studio.link.invite({ origin: studio.url });
@@ -373,22 +419,7 @@ test("Lab Mac joins Studio's group by invite and takes its certificate from Stud
 test('Mac Mini links with Lab Mac once its owner approves the matching code, and joins the whole group', async () => {
   const { lab, mini, studio } = nodes;
 
-  const started = await lab.pairing.start({
-    id: 'a'.repeat(16),
-    ca: 'a'.repeat(64),
-    url: mini.url,
-  });
-
-  expect(mini.pairing.view().incoming).toMatchObject([
-    { url: lab.url, code: started.outgoing?.code, state: 'confirm' },
-  ]);
-  await mini.pairing.approve(started.outgoing?.id ?? '');
-  await lab.pairing.match(started.outgoing?.id ?? '');
-
-  // Lab Mac answers Mac Mini's note at once and finishes linking it after.
-  for (let turn = 0; turn < 200 && mini.pairing.view().incoming[0]?.state === 'waiting'; turn += 1)
-    await Bun.sleep(5);
-
+  await linkFromNearby(lab, mini);
   await lab.link.fire();
   await mini.sharing.resume();
 
@@ -474,6 +505,60 @@ test('reading what another instance has on now trades Needs you dismissals with 
   expect(await held()).toEqual([]);
 });
 
+test('Mac Mini links a .local Visor and one behind its own address from Nearby, and every instance signs the owner in on every other', async () => {
+  const { studio, lab, mini, annex, den } = nodes;
+
+  // Den is listed by its own address, with the network name linking pins its authority at.
+  expect(await nearby(mini, 'Den')).toMatchObject({
+    url: den.url,
+    local: 'https://visor-den.local:3141',
+    linked: false,
+  });
+  // Studio's own certificate is from no authority linking with a code could pin.
+  expect(await nearby(mini, 'Studio')).toBeUndefined();
+
+  await linkFromNearby(mini, annex);
+  await linkFromNearby(mini, den);
+  await studio.link.fire();
+  await annex.sharing.resume();
+  await den.sharing.resume();
+
+  const all = [studio, lab, mini, annex, den];
+  const group = studio.link.groupAuthority()?.certificate ?? '';
+  const view = den.link.view();
+
+  // The group knows each by the address it goes by, a proxy's or its network name.
+  expect(view.linked && view.members.map((member) => member.url)).toEqual(
+    all.map((node) => node.url),
+  );
+  expect(view).toMatchObject({ self: den.url, master: studio.url });
+  // Den's network name still gets the group's certificate, for phones and the next one linking it.
+  expect(await servedCertificate('visor-den.local', group)).toBe(true);
+  expect(await servedCertificate('visor-annex.local', group)).toBe(true);
+
+  // Each signed call goes to the address the group has, trusted as that address is: a network
+  // name by the group's authority, a proxy's by the system's.
+  for (const from of all)
+    for (const to of all.filter((node) => node !== from))
+      expect(await from.link.signIn({ url: to.url })).toMatchObject({
+        url: expect.stringContaining(`${to.url}/api/auth/linked?claim=`),
+        from: from.url,
+      });
+
+  expect(await nearby(mini, 'Den')).toMatchObject({ linked: true });
+  expect(await nearby(den, 'Lab Mac')).toMatchObject({ url: lab.url, linked: true });
+  expect(await nearby(den, 'Mac Mini')).toMatchObject({ url: mini.url, linked: true });
+
+  // Its own address set once linked, Mac Mini is still the member its network name says it is.
+  await mini.sharing.setOwnAddress('https://visor-mini.local.example.test');
+  expect(await nearby(annex, 'Mac Mini')).toMatchObject({
+    url: 'https://visor-mini.local.example.test',
+    local: mini.url,
+    linked: true,
+  });
+  await mini.sharing.setOwnAddress(null);
+});
+
 test('the check says how each instance is reached and trusted, and prints no secrets', async () => {
   const { studio } = nodes;
 
@@ -490,6 +575,8 @@ test('the check says how each instance is reached and trusted, and prints no sec
     ['Studio', true, "the system's certificate authorities", 'accepted'],
     ['Lab Mac', true, "the system's certificate authorities", 'accepted'],
     ['Mac Mini', true, "the group's certificate authority", 'accepted'],
+    ['Annex', true, "the group's certificate authority", 'accepted'],
+    ['Den', true, "the system's certificate authorities", 'accepted'],
   ]);
   expect(report.self.group).toContain('held by this instance');
   expect(JSON.stringify(report)).not.toMatch(/PRIVATE KEY|pil_/);
