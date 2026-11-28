@@ -115,6 +115,7 @@ describe('Needs you on the server', () => {
       id: 'approve',
       label: 'Start Implement',
       primary: true,
+      stage: 'implement',
     });
     expect(byId.get('TEST-1')?.detail).toBe('Needs a token');
     expect(byId.get('https://studio.example.test:chat-studio')).toMatchObject({

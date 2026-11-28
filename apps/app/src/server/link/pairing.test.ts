@@ -28,14 +28,18 @@ type Wire = {
   rewrite?: (step: Record<string, unknown>) => unknown;
   tamper?: (body: unknown) => unknown;
   down?: boolean;
+  /** Each step sent, with the TLS it was sent under. */
+  sent?: { step: unknown; tls: BunFetchRequestInit['tls'] }[];
 };
 
 // Calls go straight to the other side's handler, as its keyed route would pass them on.
 const wired = (wire: Wire, client: string): typeof fetch =>
-  (async (_url: string, init?: RequestInit) => {
+  (async (_url: string, init?: BunFetchRequestInit) => {
     if (wire.down) throw new TypeError('fetch failed');
 
     const step = JSON.parse(String(init?.body)) as Record<string, unknown>;
+
+    wire.sent?.push({ step: step.step, tls: init?.tls });
     const answer = await wire.to?.receive(wire.rewrite ? wire.rewrite(step) : step, client);
     const body = wire.tamper ? wire.tamper(answer?.body) : answer?.body;
 
@@ -78,7 +82,7 @@ const side = (url: string, ca: string, name: string, wire: Wire, linked = false)
 };
 
 const pair = () => {
-  const toStudio: Wire = {};
+  const toStudio: Wire = { sent: [] };
   const lab = side(LAB, labCa, 'Lab Mac', toStudio);
   const studio = side(STUDIO, studioCa, 'Studio', {});
 
@@ -96,7 +100,7 @@ const request = (from = LAB, name = 'Lab Mac') => ({
 });
 
 test('Studio joins Lab Mac once its owner types the code Lab Mac shows and Lab Mac links', async () => {
-  const { lab, studio } = pair();
+  const { lab, studio, toStudio } = pair();
   const started = await lab.pairing.start(ROW);
   const code = started.outgoing?.code ?? '';
 
@@ -124,6 +128,28 @@ test('Studio joins Lab Mac once its owner types the code Lab Mac shows and Lab M
 
   lab.members.push({ url: STUDIO });
   expect(lab.pairing.view().outgoing?.state).toBe('linked');
+
+  // Only the first step goes out unpinned; every later one trusts only the authority it answered.
+  expect(toStudio.sent).toEqual([
+    { step: 'request', tls: { rejectUnauthorized: false } },
+    { step: 'reveal', tls: { ca: [studioCa] } },
+    { step: 'check', tls: { ca: [studioCa] } },
+    { step: 'check', tls: { ca: [studioCa] } },
+    { step: 'confirm', tls: { ca: [studioCa] } },
+  ]);
+});
+
+test('an authority with a second certificate after it is refused, in a request or its answer', async () => {
+  const { lab, studio, toStudio } = pair();
+
+  toStudio.tamper = (body) => ({ ...(body as object), ca: `${studioCa}${otherCa}` });
+
+  await expect(lab.pairing.start(ROW)).rejects.toThrow();
+  expect(toStudio.sent?.map(({ step }) => step)).toEqual(['request']);
+
+  expect(
+    (await studio.pairing.receive({ ...request(), ca: `${labCa}${otherCa}` }, 'lab')).status,
+  ).toBe(400);
 });
 
 test("the other side's refusal reaches the owner, or why it couldn't be asked", async () => {
@@ -316,6 +342,38 @@ test("a stranger's request neither holds the only place nor is taken for the rea
   ]);
   // However many asked, the owner was told once a minute at most, under one tag.
   expect(new Set(studio.calls.notes.map((note) => note.tag))).toEqual(new Set(['link request']));
+});
+
+test("strangers asking without revealing can't hold every place against the real request", async () => {
+  const { lab, studio } = pair();
+  const nonce = 'a'.repeat(32);
+  const commit = createHash('sha256').update(nonce).digest('hex');
+  const ids: string[] = [];
+
+  for (const index of [1, 2, 3, 4]) {
+    const answer = await studio.pairing.receive(
+      { ...request(`https://visor-${index}.local:3141`), commit },
+      `10.0.1.6${index}`,
+    );
+
+    ids.push((answer.body as { id: string }).id);
+  }
+
+  const started = await lab.pairing.start(ROW);
+  const reveal = (index: number) =>
+    studio.pairing.receive({ step: 'reveal', id: ids[index], nonce }, `10.0.1.6${index + 1}`);
+
+  // The oldest gave up its place; the rest still hold theirs.
+  expect((await reveal(0)).status).toBe(404);
+  expect((await reveal(1)).status).toBe(200);
+
+  // Every place is held by one that revealed now, so the next is refused, and the real one stays.
+  for (const index of [2, 3]) await reveal(index);
+
+  expect((await studio.pairing.receive({ ...request(), commit }, '10.0.1.69')).status).toBe(409);
+  expect(studio.pairing.enter(started.outgoing?.code ?? '').incoming).toContainEqual(
+    expect.objectContaining({ url: LAB, state: 'waiting' }),
+  );
 });
 
 test('too many wrong codes end every request until Settings is opened again', async () => {

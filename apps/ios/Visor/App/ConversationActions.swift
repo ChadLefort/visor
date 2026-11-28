@@ -6,7 +6,7 @@ extension AppModel {
   func act(_ action: NeedRow.Action, on row: NeedRow) {
     switch action.id {
     case NeedRow.Action.approve:
-      if let key = row.conversation { approve(key) }
+      if let key = row.conversation, let stage = action.stage { approve(key, stage: stage) }
     case NeedRow.Action.snooze:
       if let key = row.conversation {
         perform("Couldn't snooze") {
@@ -22,13 +22,14 @@ extension AppModel {
     }
   }
 
-  func approve(_ key: String) {
-    perform("Couldn't approve") { try await self.approve(key, on: $0) }
+  func approve(_ key: String, stage: String) {
+    perform("Couldn't approve") { try await self.approve(key, stage: stage, on: $0) }
   }
 
-  /// Starts the stage a conversation waits on. Every Approve comes here: Needs you, the
-  /// conversation, the Live Activity, Siri and notifications.
-  func approve(_ key: String, stage: String? = nil, on client: VisorClient) async throws {
+  /// Starts the stage a conversation waits on, named as the owner saw it, so one that came after
+  /// isn't started in its place. Every Approve comes here: Needs you, the conversation, the Live
+  /// Activity, widgets, Siri and notifications.
+  func approve(_ key: String, stage: String, on client: VisorClient) async throws {
     try await client.approve(key, stage: stage)
     NeedsSnippetIntent.reload()
   }

@@ -1,0 +1,49 @@
+---
+import '@visor/ui/assets/styles/base.css';
+import '@visor/ui/assets/styles/tokens.css';
+import '@visor/ui/assets/styles/components.css';
+import '../../site.css';
+
+import { siteThemeScript } from '@visor/ui/themes/site-theme';
+
+import Footer from '../../static/Footer.astro';
+import Nav from '../../static/Nav.astro';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Back to the Visor app</title>
+    <!-- Where single sign-on hands back to the iPhone app, which opens it in place of this page. -->
+    <meta name="robots" content="noindex" />
+    <!-- Its address carries a sign-in claim, which no link from here passes on. -->
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#1b1f24" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline set:html={siteThemeScript} />
+  </head>
+  <body>
+    <div id="top">
+      <Nav away />
+      <main class="policy-page">
+        <article class="policy">
+          <h1>Finish signing in in the Visor app</h1>
+          <p class="policy-lede">
+            Your sign-in was meant to go back to the Visor iPhone app, but it opened here instead.
+          </p>
+          <ul>
+            <li>Update Visor from the App Store, then sign in with single sign-on again.</li>
+            <li>
+              If it's up to date, open the Visor app and sign in again. A phone that only just
+              installed it can take a moment before it opens these links itself.
+            </li>
+          </ul>
+          <p>Nothing from this sign-in is kept here, and it works only in the app that started it.</p>
+        </article>
+      </main>
+      <Footer />
+    </div>
+  </body>
+</html>

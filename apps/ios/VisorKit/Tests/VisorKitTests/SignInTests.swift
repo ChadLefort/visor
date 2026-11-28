@@ -109,6 +109,35 @@ private func seenJSON() throws -> [String: JSONValue] {
     #expect(StubProtocol.seen?.url?.path(percentEncoded: true) == "/api/tickets/chat%2F1/stop")
   }
 
+  @Test func aServerOlderThanTheAppSaysToUpdateItRatherThanFailingLater() async throws {
+    StubProtocol.handler = nil
+
+    let client = try stubbed("https://glados.aperture.example")
+
+    // From before servers sent a level.
+    StubProtocol.answer = (200, [:], #"{"authenticated":true,"requiresAuth":true,"owner":null}"#)
+    await #expect(throws: VisorError.serverOutdated) { try await client.session() }
+
+    StubProtocol.answer = (200, [:], #"{"authenticated":true,"requiresAuth":true,"owner":null,"api":0}"#)
+    await #expect(throws: VisorError.serverOutdated) { try await client.session() }
+
+    StubProtocol.answer = (
+      200, [:], #"{"authenticated":true,"requiresAuth":true,"owner":null,"api":\#(Contract.shared.serverApiLevel)}"#
+    )
+    #expect(try await client.session().authenticated)
+    #expect(VisorError.serverOutdated.message.contains("Update your Visor"))
+  }
+
+  @Test func anApprovalNamesTheStageTheOwnerSaw() async throws {
+    StubProtocol.handler = nil
+    StubProtocol.answer = (200, [:], #"{"ok":true}"#)
+
+    try await stubbed("https://glados.aperture.example").approve("TEST/1", stage: "review")
+
+    #expect(StubProtocol.seen?.url?.path(percentEncoded: true) == "/api/tickets/TEST%2F1/approve")
+    #expect(try seenJSON() == ["stage": .string("review")])
+  }
+
   @Test func redeemsALinkedSignInForItsCookieWithoutFollowingIt() async throws {
     StubProtocol.handler = nil
     StubProtocol.answer = (

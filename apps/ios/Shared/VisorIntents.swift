@@ -9,8 +9,8 @@ protocol VisorIntentHandler {
   func talk()
   func ask() async throws
   func stop(_ key: String) async throws
-  func approve(_ key: String) async throws
-  func approveFromWidget(_ key: String) async throws
+  func approve(_ key: String, stage: String) async throws
+  func approveFromWidget(_ key: String, stage: String) async throws
   func replyFromWidget(_ key: String, answer: String) async throws
 }
 
@@ -93,7 +93,8 @@ struct StopRunIntent: LiveActivityIntent {
   }
 }
 
-/// Approves the stage waiting on the owner, from the Live Activity or Siri's Needs you snippet.
+/// Approves the stage waiting on the owner, from the Live Activity or Siri's Needs you snippet: the
+/// one it showed, which the server refuses once another waits.
 struct ApproveIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Approve"
   static let isDiscoverable = false
@@ -101,16 +102,18 @@ struct ApproveIntent: LiveActivityIntent {
   static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
   @Parameter(title: "Conversation") var key: String
+  @Parameter(title: "Stage") var stage: String
 
   init() {}
 
-  init(key: String) {
+  init(key: String, stage: String) {
     self.key = key
+    self.stage = stage
   }
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.approve(key)
+    try await VisorIntents.handler?.approve(key, stage: stage)
 
     return .result()
   }
@@ -123,16 +126,18 @@ struct ApproveFromWidgetIntent: AppIntent {
   static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
   @Parameter(title: "Conversation") var key: String
+  @Parameter(title: "Stage") var stage: String
 
   init() {}
 
-  init(key: String) {
+  init(key: String, stage: String) {
     self.key = key
+    self.stage = stage
   }
 
   @MainActor
   func perform() async throws -> some IntentResult {
-    try await VisorIntents.handler?.approveFromWidget(key)
+    try await VisorIntents.handler?.approveFromWidget(key, stage: stage)
 
     return .result()
   }

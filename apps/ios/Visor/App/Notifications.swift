@@ -191,8 +191,8 @@ enum Notifications {
 
     switch response.actionIdentifier {
     case approve:
-      if let key = push.key {
-        await act("Couldn't approve", app) { try await app.approve(key, stage: push.stage, on: $0) }
+      if let key = push.key, let stage = push.stage {
+        await act("Couldn't approve", app) { try await app.approve(key, stage: stage, on: $0) }
       }
     case stop:
       if let key = push.key { await act("Couldn't stop", app) { try await $0.stop(key) } }

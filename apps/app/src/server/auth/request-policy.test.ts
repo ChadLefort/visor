@@ -2,7 +2,12 @@ import { expect, test } from 'bun:test';
 
 import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
 
-import { rejectUntrustedRequest, requestOrigin } from './request-policy';
+import {
+  cameOverNetwork,
+  rejectUntrustedRequest,
+  requestOrigin,
+  transportHeaders,
+} from './request-policy';
 
 const own = 'http://127.0.0.1:3141';
 
@@ -42,4 +47,16 @@ test("refuses another port's page loading from it, but still opens as a page fro
   expect(
     get('/api/dashboard', { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' }),
   ).toBeUndefined();
+});
+
+test('counts a request as from this machine only when the API marked it so', () => {
+  const local = transportHeaders(new Headers(), '127.0.0.1');
+
+  expect(cameOverNetwork(local)).toBe(false);
+  expect(cameOverNetwork(transportHeaders(new Headers(), '192.168.1.20'))).toBe(true);
+  // Headers nobody marked, as a caller that skips the API hands on, are the network's.
+  expect(cameOverNetwork(new Headers())).toBe(true);
+  // Neither a mark the client named itself nor a real one it copied outlasts its own address.
+  expect(cameOverNetwork(new Headers({ 'x-visor-loopback': '1' }))).toBe(true);
+  expect(cameOverNetwork(transportHeaders(local, '192.168.1.20'))).toBe(true);
 });

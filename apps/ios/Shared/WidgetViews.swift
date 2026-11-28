@@ -63,8 +63,8 @@ struct NeedsYouWidgetView: View {
 
         Spacer(minLength: 0)
 
-        if let key = first.conversation, first.approvalLabel != nil {
-          Button(intent: ApproveFromWidgetIntent(key: key)) {
+        if let key = first.conversation, let stage = first.approvalStage {
+          Button(intent: ApproveFromWidgetIntent(key: key, stage: stage)) {
             WidgetControlPill(title: "Approve", systemImage: "faceid", prominent: true, expand: true)
           }
           .buttonStyle(.plain)
@@ -142,8 +142,8 @@ private struct NeedWidgetRow: View {
           .frame(maxWidth: .infinity, alignment: .leading)
         }
 
-        if let key = need.conversation, need.approvalLabel != nil {
-          Button(intent: ApproveFromWidgetIntent(key: key)) {
+        if let key = need.conversation, let stage = need.approvalStage {
+          Button(intent: ApproveFromWidgetIntent(key: key, stage: stage)) {
             WidgetControlPill(title: "Approve", systemImage: "faceid", prominent: true)
           }
           .buttonStyle(.plain)

@@ -17,7 +17,7 @@ import {
   LOCAL_LAUNCH_PATH,
 } from '@/server/auth/launch/local-launch-route';
 import type { OwnerSession } from '@/server/auth/principal';
-import { isApiPath, networkHeaders, requestPolicy } from '@/server/auth/request-policy';
+import { isApiPath, requestPolicy, transportHeaders } from '@/server/auth/request-policy';
 import { createAuthRoutes } from '@/server/auth/route';
 import type { ProfileAuthentication } from '@/server/auth/service';
 import { createBackupRoutes } from '@/server/backups/route';
@@ -108,6 +108,8 @@ const discardBody = (request: Request) => {
     });
 };
 
+type AuthRoutes = ReturnType<typeof createAuthRoutes>;
+
 type ApiContext = {
   app: Application;
   config: Config;
@@ -119,7 +121,7 @@ type ApiContext = {
   finishes: WeakMap<Request, () => void>;
   /** Requests a stream route took, which stay open until the stream's own finish. */
   kept: WeakSet<Request>;
-  authRoutes: ReturnType<typeof createAuthRoutes>;
+  authRoutes: AuthRoutes;
   closed: boolean;
   /** How often a frame's stream checks its pairing, `HEARTBEAT_MS` unless a test sets it. */
   heartbeat?: number;
@@ -199,7 +201,7 @@ const conversationRoutes = (app: Application, events: Events) =>
 
 export type ConversationsApp = ReturnType<typeof conversationRoutes>;
 
-const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
+const settingsRoutes = (app: Application, auth: ProfileAuthentication, authRoutes: AuthRoutes) =>
   new Hono<ApiEnv>()
     .route('/', createSettingsRoutes({ actions: app.settings, auth }))
     .route(
@@ -250,7 +252,7 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
     .route('/', createLinkRoutes(app.link, app.instances, app.pairing))
     .route('/', createSharingRoutes(app.sharing))
     .route('/', createBackupRoutes(app.backups))
-    .route('/', createMcpClientRoutes(app.mcpTokens.clients));
+    .route('/', createMcpClientRoutes(app.mcpTokens.clients, authRoutes.confirmPassword));
 
 const workRoutes = (app: Application, hooks: Hooks) =>
   new Hono<ApiEnv>()
@@ -392,7 +394,7 @@ const createApi = (context: ApiContext) => {
     '/api',
     createNeedsRoutes(app.needs, { commits: () => app.commits.settled, ...streamed }),
   );
-  api.route('/api', settingsRoutes(app, auth));
+  api.route('/api', settingsRoutes(app, auth, context.authRoutes));
   api.route('/api', workRoutes(app, hooks));
   api.route(EDITOR_API_ROOT, codeRoutes(app, hooks));
   api.route(GIT_API_ROOT, createGitRoutes(app.git));
@@ -424,7 +426,7 @@ const admitRequest = ({ controllers, finishes }: ApiContext, request: Request, a
   // GET, but no API route answers HEAD, so it goes in as OPTIONS, a method none answers either.
   const admitted = new Request(request.url, {
     method: request.method === 'HEAD' ? 'OPTIONS' : request.method,
-    headers: networkHeaders(request.headers, clientAddress(request, address)),
+    headers: transportHeaders(request.headers, clientAddress(request, address)),
     body: request.body,
     signal: controller.signal,
   });

@@ -8,7 +8,8 @@
       let now = Date.now.timeIntervalSince1970
       let run = { (key: String, title: String, stage: String, index: Int, status: ActivityStatus, ago: Double) in
         RunsActivity.Run(
-          key: key, title: title, stage: stage, stageIndex: index, stageCount: 8, status: status, startedAt: now - ago)
+          key: key, title: title, stage: stage, stageId: stage.lowercased(), stageIndex: index, stageCount: 8,
+          status: status, startedAt: now - ago)
       }
       let login = run("TEST-428", "Fix the login loop", "Implement", 3, .running, 724)
       let board = run("TEST-431", "Chamber board on phones", "Validate", 4, .running, 221)

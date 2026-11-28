@@ -65,6 +65,8 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     public var key: String
     public var title: String
     public var stage: String
+    /// The stage's id, which an Approve names back; a chat has none.
+    public var stageId: String?
     public var stageIndex: Int
     public var stageCount: Int
     public var status: ActivityStatus
@@ -82,12 +84,13 @@ public struct RunsActivity: Codable, Sendable, Hashable {
     public var progress: Double { Double(min(stageIndex + 1, stageCount)) / Double(max(stageCount, 1)) }
 
     public init(
-      key: String, title: String, stage: String, stageIndex: Int, stageCount: Int, status: ActivityStatus,
-      startedAt: TimeInterval, chat: Bool? = nil
+      key: String, title: String, stage: String, stageId: String? = nil, stageIndex: Int, stageCount: Int,
+      status: ActivityStatus, startedAt: TimeInterval, chat: Bool? = nil
     ) {
       self.key = key
       self.title = title
       self.stage = stage
+      self.stageId = stageId
       self.stageIndex = stageIndex
       self.stageCount = stageCount
       self.status = status
@@ -198,6 +201,7 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       key: ticket.key,
       title: clip(ticket.summary, limits.title),
       stage: clip(ticket.stageName, limits.stage),
+      stageId: ticket.stage,
       stageIndex: ticket.stageIndex ?? 0,
       stageCount: max(ticket.stages.count, 1),
       status: ActivityStatus(ticket),

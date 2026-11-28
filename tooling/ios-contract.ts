@@ -26,6 +26,7 @@ import {
   AUTH_ENDPOINTS,
   BACKUP_CODE_MIN_LENGTH,
   MOBILE_OIDC_ERROR_CODES,
+  SERVER_API_LEVEL,
   SESSION_COOKIE_SUFFIX,
   TOTP_CODE_LENGTH,
   TRUST_DEVICE_COOKIE_SUFFIX,
@@ -295,6 +296,7 @@ const authContract = () => ({
   oidcPresetIds: OIDC_PRESET_IDS,
   mobileOidcErrorCodes: MOBILE_OIDC_ERROR_CODES,
   authEndpoints: AUTH_ENDPOINTS,
+  serverApiLevel: SERVER_API_LEVEL,
 });
 
 // Notification buttons, how an alert is sealed and shown, and the relay the app proves itself to.

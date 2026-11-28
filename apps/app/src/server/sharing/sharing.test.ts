@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 
+import type { ConversationId } from '@earendil-works/pi-durable';
+import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 import {
   LINK_EXTENSION_AUTHORIZE,
   LINK_EXTENSION_CAPTURE,
@@ -25,6 +27,7 @@ import { createBrowserExtension } from '@/server/browser-extension/service';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
 import { createLinkService } from '@/server/link/service';
+import { createMcpRoute } from '@/server/mcp/route';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 
@@ -702,6 +705,65 @@ it("passes Homepage's widget key through only on its status route", async () => 
 
   expect(f.requests.map((request) => request.headers.get('authorization'))).toEqual([
     'Bearer vsh_fixture',
+    null,
+  ]);
+});
+
+it("passes an MCP client's token through to the MCP route's POST only, never from a page", async () => {
+  const f = await fixture();
+
+  const route = createMcpRoute(
+    { close: async () => {}, fetch: async (_request, identity) => Response.json(identity.kind) },
+    {
+      origin: f.input.privateOrigin,
+      tokens: {
+        identify: async (token) =>
+          token === 'vmcp_fixture'
+            ? { kind: 'chat', conversationId: 7 as ConversationId, tier: 'read' }
+            : undefined,
+      },
+    },
+  );
+
+  const forwarded: Request[] = [];
+
+  await f.start(
+    {},
+    {
+      fetch: async (request) => {
+        forwarded.push(request);
+
+        return route.fetch(request, { address: '127.0.0.1' });
+      },
+    },
+  );
+
+  const key = { authorization: 'Bearer vmcp_fixture' };
+  const answered = await f.request(AGENT_MCP_PATH, { method: 'POST', headers: key, body: '{}' });
+
+  expect(answered.status).toBe(200);
+  expect(await answered.json()).toBe('chat');
+
+  const refused = [
+    f.request(AGENT_MCP_PATH, {
+      method: 'POST',
+      headers: { ...key, origin: 'https://evil.local:3141' },
+    }),
+    f.request(AGENT_MCP_PATH, {
+      method: 'POST',
+      headers: { ...key, 'sec-fetch-site': 'cross-site' },
+    }),
+  ];
+
+  for (const response of await Promise.all(refused)) expect(response.status).toBe(403);
+
+  // A 2025 client's GET for a stream goes on without the token, and is turned down as it would be
+  // with it, not asked for one.
+  const stream = await f.request(AGENT_MCP_PATH, { headers: key });
+
+  expect(stream.status).toBe(405);
+  expect(forwarded.map((request) => request.headers.get('authorization'))).toEqual([
+    'Bearer vmcp_fixture',
     null,
   ]);
 });

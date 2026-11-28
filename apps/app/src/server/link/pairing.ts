@@ -19,10 +19,9 @@ import { isOwnAddress } from '@visor/shared/sharing';
 import * as z from 'zod';
 
 import { createRateLimit } from '@/server/runtime/rate-limit';
-import { certificateFingerprint } from '@/server/sharing/authority';
+import { AuthoritySchema, certificateFingerprint } from '@/server/sharing/authority';
 
 import { parseInviteCode } from './config';
-import { AuthoritySchema } from './group-document';
 import { peerRefusal, postToPeer } from './peer-call';
 
 const logger = getLogger(['visor', 'link', 'pairing']);
@@ -37,7 +36,11 @@ const REQUESTS_PER_MINUTE = 40;
 const CLIENT_REQUESTS_PER_MINUTE = 10;
 const NOTICES_PER_MINUTE = 2;
 
-/** Requests waiting for a code at once, one per client, so no one of them holds the only place. */
+/**
+ * Requests waiting for a code at once, one per client, so no one of them holds the only place. A
+ * new one takes the place of the oldest that never revealed its nonce, so places can't be held by
+ * asking alone.
+ */
 const MAX_WAITING = 4;
 
 /** Wrong codes before every waiting request ends, to be started again from the other Visor. */
@@ -376,18 +379,21 @@ const requested = async (
 
   // A client asking again takes its own place, never another's, whatever address it names.
   const others = waiting(state).filter((item) => item.client !== client);
+  const unrevealed = others.find((item) => item.expected === undefined);
 
-  if (others.length >= MAX_WAITING)
+  if (others.length >= MAX_WAITING && !unrevealed)
     return {
       status: 409,
       body: { error: 'Other link requests are waiting. Try again in a few minutes.' },
     };
 
+  const kept = others.length >= MAX_WAITING ? others.filter((item) => item !== unrevealed) : others;
+
   const mine = nonce();
   const id = nonce();
 
   state.incoming = [
-    ...others,
+    ...kept,
     {
       id,
       ...step.from,

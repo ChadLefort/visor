@@ -46,6 +46,8 @@ export const NeedActionSchema = z.object({
   primary: z.optional(z.boolean()),
   /** A reply's whole answer, to send as the owner's message. */
   answer: z.optional(z.string()),
+  /** The stage an approve starts, which the approval names back so a later one isn't started. */
+  stage: z.optional(z.string()),
   /** What a dismiss stores, in the client's time zone. */
   dismissal: z.optional(NeedDismissalInputSchema),
 });

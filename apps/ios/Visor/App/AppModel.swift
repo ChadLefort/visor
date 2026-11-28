@@ -254,6 +254,8 @@ final class AppModel {
         }
       } catch let error as VisorError where error.signedOut {
         leaveLinked(instance)
+      } catch let error as VisorError where error == .serverOutdated {
+        failure = error.message
       } catch {}
 
       return
@@ -265,6 +267,8 @@ final class AppModel {
       if state.authenticated { owner = state.owner } else { await renewSession() }
     } catch let error as VisorError where error.signedOut {
       await renewSession()
+    } catch let error as VisorError where error == .serverOutdated {
+      failure = error.message
     } catch {}
   }
 

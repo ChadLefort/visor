@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage, UserEntry } from '@earendil-works/pi-durable';
+import { SERVER_API_LEVEL } from '@visor/shared/auth';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import { LINK_SYNC_PATH, LINKED_SIGN_IN_PATH } from '@visor/shared/link';
@@ -594,6 +595,7 @@ const ownerAdmissionTests = () => {
       authenticated: false,
       requiresAuth: true,
       owner: null,
+      api: SERVER_API_LEVEL,
     });
 
     for (const [path, method] of [
@@ -702,6 +704,7 @@ const ownerIdentityTests = () => {
       authenticated: true,
       requiresAuth: true,
       owner,
+      api: SERVER_API_LEVEL,
     });
 
     const response = await request('/api/session', { headers: { Cookie: cookie } });

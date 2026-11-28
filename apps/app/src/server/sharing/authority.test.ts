@@ -2,7 +2,10 @@ import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 import { checkServerIdentity } from 'node:tls';
 
+import { UNCONSTRAINED_AUTHORITY } from '@/server/link/unconstrained-authority.fixture';
+
 import {
+  AuthoritySchema,
   createAuthority,
   issueLeaf,
   issueOwnLeaf,
@@ -49,6 +52,19 @@ test('an authority is a CA that may only vouch for .local names and private addr
   expect(ca.verify(ca.publicKey)).toBe(true);
   expect(Date.parse(ca.validTo) - NOW).toBeGreaterThan(3600 * DAY_MS);
   expect(authority.privateKey).toStartWith('-----BEGIN PRIVATE KEY-----');
+});
+
+test("a peer's authority is taken only as one certificate Visor's own could be", () => {
+  const { certificate } = createAuthority('Visor on Lab Mac', NOW);
+  const other = createAuthority('Visor on Mallory', NOW).certificate;
+  const taken = (pem: string) => AuthoritySchema.safeParse(pem).success;
+
+  expect(taken(certificate)).toBe(true);
+  expect(taken(`\n${certificate.trim()}\n\n`)).toBe(true);
+  expect(taken(`${certificate}${other}`)).toBe(false);
+  expect(taken(`${certificate}\n${UNCONSTRAINED_AUTHORITY}`)).toBe(false);
+  expect(taken(UNCONSTRAINED_AUTHORITY)).toBe(false);
+  expect(taken('not a certificate')).toBe(false);
 });
 
 test('a leaf is signed for one .local name, for under 398 days', () => {

@@ -13,6 +13,8 @@ public struct Owner: Decodable, Sendable, Hashable {
 public struct SessionState: Decodable, Sendable {
   public let authenticated: Bool
   public let owner: Owner?
+  /// The server's `SERVER_API_LEVEL`; one from before there was a level sends none.
+  public let api: Int?
 }
 
 /// A change to a chat's Jira tickets or pull requests, as `POST /api/tickets/:key/links` takes it
@@ -149,7 +151,15 @@ public struct StartedChat: Decodable, Sendable {
 }
 
 extension VisorClient {
-  public func session() async throws -> SessionState { try await get("/api/session") }
+  /// Who's signed in, once the server is known to be new enough for this app: one older than the
+  /// level it was built against would fail to read what comes after, so it's refused with what to do.
+  public func session() async throws -> SessionState {
+    let state: SessionState = try await get("/api/session")
+
+    guard (state.api ?? 0) >= Contract.shared.serverApiLevel else { throw VisorError.serverOutdated }
+
+    return state
+  }
 
   public func dashboard() async throws -> Dashboard { try await get("/api/dashboard") }
 
@@ -259,8 +269,8 @@ extension VisorClient {
   public func agentDefinitions() async throws -> [AgentDefinition] { try await get("/api/agent-definitions") }
 
   /// `stage` is the one the owner saw waiting; the server refuses when another waits by now.
-  public func approve(_ key: String, stage: String? = nil) async throws {
-    try await send(Self.conversationPath(key, "approve"), stage.map { ["stage": $0] } ?? [:])
+  public func approve(_ key: String, stage: String) async throws {
+    try await send(Self.conversationPath(key, "approve"), ["stage": stage])
   }
 
   public func stop(_ key: String) async throws { try await send(Self.conversationPath(key, "stop")) }

@@ -211,8 +211,20 @@ it('asks every caller for a token, on this machine as anywhere else', async () =
     expect((await post(app, { address, token: chat })).status).toBe(200);
   }
 
+  // Only POST is answered, the same with a token or without, so no client is asked for one there.
+  for (const authorization of [`Bearer ${token}`, undefined])
+    expect(
+      (
+        await app.route.request(
+          AGENT_MCP_PATH,
+          { headers: { host: '127.0.0.1:4310', ...(authorization ? { authorization } : {}) } },
+          { address: '127.0.0.1' },
+        )
+      ).status,
+    ).toBe(405);
+
   await app.tokens.clients.revoke('Claude Code');
-  app.tokens.closeChat(7 as ConversationId);
+  app.tokens.closeChat(chat);
 
   expect((await post(app, { token })).status).toBe(401);
   expect((await post(app, { token: chat })).status).toBe(401);

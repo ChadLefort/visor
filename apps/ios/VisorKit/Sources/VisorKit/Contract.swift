@@ -40,6 +40,8 @@ struct Contract: Decodable, Sendable {
   let oidcPresetIds: [String]
   let mobileOidcErrorCodes: MobileOidcErrorCodes
   let authEndpoints: AuthEndpoints
+  /// The `SERVER_API_LEVEL` this app was built against, the oldest server it reads.
+  let serverApiLevel: Int
   let loopbackHosts: [String]
   let checkStates: [String: GithubCheckState.Words]
   let voiceMarker: String

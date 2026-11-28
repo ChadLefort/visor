@@ -15,18 +15,18 @@ struct IntentHandler: VisorIntentHandler {
     await Surfaces.refresh(on: client)
   }
 
-  func approve(_ key: String) async throws {
+  func approve(_ key: String, stage: String) async throws {
     let app = AppModel.shared
     let client = try app.ownClient()
 
-    try await app.approve(key, on: client)
+    try await app.approve(key, stage: stage, on: client)
     await Surfaces.refresh(on: client)
   }
 
-  func approveFromWidget(_ key: String) async throws {
+  func approveFromWidget(_ key: String, stage: String) async throws {
     _ = try AppModel.shared.ownClient()
     try await BiometricConfirmation.confirm(reason: "Approve \(key) in Visor")
-    try await approve(key)
+    try await approve(key, stage: stage)
   }
 
   func replyFromWidget(_ key: String, answer: String) async throws {

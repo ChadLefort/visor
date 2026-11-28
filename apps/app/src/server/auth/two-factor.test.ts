@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 
 import { session, twoFactor } from '@/server/database/schema';
 
-import { createLocalFixture, mergeCookies } from './local.fixture';
+import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
 import { storePasswordHash } from './passwords/password-hash';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import { createAuthRoutes } from './route';
@@ -32,11 +32,11 @@ const setupFixture = async () => {
     routes.app.fetch(
       new Request(`${f.origin}${path}`, {
         method: options.method ?? 'POST',
-        headers: {
+        headers: fromThisMachine({
           origin: f.origin,
           ...(options.cookie ? { cookie: options.cookie } : {}),
           ...(options.body ? { 'content-type': 'application/json' } : {}),
-        },
+        }),
         ...(options.body ? { body: JSON.stringify(options.body) } : {}),
       }),
       { address: '127.0.0.1' },
@@ -101,7 +101,7 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
   expect(setupBody.qrSvg).toContain('<svg');
   expect(setupBody.backupCodes).toHaveLength(10);
 
-  expect((await f.auth.metadata(new Headers({ cookie: localCookie }))).twoFactorEnabled).toBe(
+  expect((await f.auth.metadata(fromThisMachine({ cookie: localCookie }))).twoFactorEnabled).toBe(
     false,
   );
 
@@ -119,10 +119,12 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
 
   localCookie = mergeCookies(localCookie, verified);
 
-  const afterSetupSession = await f.auth.session(new Headers({ cookie: localCookie }));
+  const afterSetupSession = await f.auth.session(fromThisMachine({ cookie: localCookie }));
 
   expect(afterSetupSession?.authSource).toBe('trusted-local');
-  expect((await f.auth.metadata(new Headers({ cookie: localCookie }))).twoFactorEnabled).toBe(true);
+  expect((await f.auth.metadata(fromThisMachine({ cookie: localCookie }))).twoFactorEnabled).toBe(
+    true,
+  );
 
   const signInChallenge = await f.send('/api/auth/sign-in', {
     body: { username: f.owner.username, password, rememberMe: false },
@@ -177,7 +179,7 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
   expect(trustCookie).toBeDefined();
 
   const browserCookie = mergeCookies('', completedLogin);
-  const browserSession = await f.auth.session(new Headers({ cookie: browserCookie }));
+  const browserSession = await f.auth.session(fromThisMachine({ cookie: browserCookie }));
 
   expect(browserSession?.authSource).toBe('password');
 
@@ -270,10 +272,10 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
   expect(disabled.status).toBe(200);
   expect(await disabled.json()).toEqual({ disabled: true });
   localCookie = mergeCookies(localCookie, disabled);
-  expect((await f.auth.session(new Headers({ cookie: localCookie })))?.authSource).toBe(
+  expect((await f.auth.session(fromThisMachine({ cookie: localCookie })))?.authSource).toBe(
     'trusted-local',
   );
-  expect((await f.auth.metadata(new Headers({ cookie: localCookie }))).twoFactorEnabled).toBe(
+  expect((await f.auth.metadata(fromThisMachine({ cookie: localCookie }))).twoFactorEnabled).toBe(
     false,
   );
 });
@@ -402,7 +404,7 @@ it('stops trusting browsers when the password changes online or offline', async 
 
   expect(trusted.asked).toBe(false);
 
-  await f.auth.changePassword(new Headers({ cookie: localCookie }), password, next);
+  await f.auth.changePassword(fromThisMachine({ cookie: localCookie }), password, next);
 
   expect((await trustedSignIn(f, next, trusted.trustCookie)).asked).toBe(true);
 
@@ -446,40 +448,42 @@ it('stops trusting browsers when two-factor authentication is turned off', async
   expect((await trustedSignIn(f, password, trusted)).asked).toBe(true);
 });
 
-it('signs other browsers out when two-factor authentication is turned on', async () => {
+it('signs other browsers out when two-factor authentication is turned on, never the one turning it on', async () => {
   const f = await setupFixture();
   const password = 'fixture-enable-password';
   const local = await f.login();
 
   await f.auth.setPassword(local.headers, password);
 
-  const other = await f.send('/api/auth/sign-in', {
-    body: { username: f.owner.username, password },
-  });
+  const signIn = async () =>
+    mergeCookies(
+      '',
+      await f.send('/api/auth/sign-in', { body: { username: f.owner.username, password } }),
+    );
 
-  const otherCookie = mergeCookies('', other);
+  const enablingCookie = await signIn();
+  const otherCookie = await signIn();
 
-  expect(await f.auth.session(new Headers({ cookie: otherCookie }))).not.toBeNull();
-
-  const localCookie = local.headers.get('cookie') ?? '';
+  expect(await f.auth.session(fromThisMachine({ cookie: otherCookie }))).not.toBeNull();
 
   const setup = await f.send('/api/auth/two-factor/setup', {
-    cookie: localCookie,
+    cookie: enablingCookie,
     body: { password },
   });
 
   const { totpURI } = (await setup.json()) as { totpURI: string };
 
   const verified = await f.send('/api/auth/two-factor/verify-totp', {
-    cookie: localCookie,
+    cookie: enablingCookie,
     body: { code: await totpCode(totpURI) },
   });
 
-  expect(await f.auth.session(new Headers({ cookie: otherCookie }))).toBeNull();
+  expect(await f.auth.session(fromThisMachine({ cookie: otherCookie }))).toBeNull();
   expect(
-    (await f.auth.session(new Headers({ cookie: mergeCookies(localCookie, verified) })))
+    (await f.auth.session(fromThisMachine({ cookie: mergeCookies(enablingCookie, verified) })))
       ?.authSource,
-  ).toBe('trusted-local');
+  ).toBe('password');
+  expect((await f.auth.session(local.headers))?.authSource).toBe('trusted-local');
 });
 
 it('limits password guesses and code guesses on the two-factor routes', async () => {

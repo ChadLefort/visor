@@ -70,6 +70,13 @@ export const createMcpRoute = (mcp: AgentMcp, { origin, tokens, finish }: Access
 
     if (rejected) return rejected;
 
+    const { pathname } = new URL(raw.url);
+
+    // Stateless, so a POST is all it answers. A 2025 client's GET for a stream of its own is turned
+    // down the same with or without its token, which the LAN proxy passes on only with a POST.
+    if (pathname === AGENT_MCP_PATH && raw.method !== 'POST')
+      return json(405, { error: 'Send MCP requests as POST.' }, { Allow: 'POST' });
+
     const identity = await tokens.identify(bearerToken(raw));
 
     if (!identity)
@@ -79,7 +86,7 @@ export const createMcpRoute = (mcp: AgentMcp, { origin, tokens, finish }: Access
         { 'WWW-Authenticate': 'Bearer' },
       );
 
-    if (new URL(raw.url).pathname !== AGENT_MCP_PATH) return json(404, { error: 'Not found.' });
+    if (pathname !== AGENT_MCP_PATH) return json(404, { error: 'Not found.' });
 
     return released(await mcp.fetch(raw, identity), finish?.(raw));
   });

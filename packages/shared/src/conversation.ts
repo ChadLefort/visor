@@ -184,7 +184,7 @@ export const TodoInputSchema = z.object({
 
 /** The stage the owner saw waiting when they approved, so a later one isn't started in its place. */
 export const ApproveInputSchema = z.object({
-  stage: z.optional(z.string().check(z.minLength(1), z.maxLength(100))),
+  stage: z.string().check(z.minLength(1), z.maxLength(100)),
 });
 
 /** What to keep in mind while compacting, if anything. */

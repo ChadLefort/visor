@@ -1,5 +1,6 @@
 // Apart from the routes themselves, so the LAN proxy, which the desktop app bundles, doesn't
 // bring every keyed route's server code with it.
+import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 import {
   LINK_EXTENSION_AUTHORIZE,
   LINK_EXTENSION_CAPTURE,
@@ -35,8 +36,9 @@ import {
 import { PUSH_RELAY_PATH } from '@visor/shared/push';
 
 // Each keyed route with the one method it answers. keyed-routes.test.ts checks this against
-// `createKeyedRoutes`.
+// `createKeyedRoutes` and the MCP route, which checks its bearer token before the API's Host gate.
 export const KEYED_PATHS = new Map([
+  [AGENT_MCP_PATH, 'POST'],
   [HOME_ASSISTANT_VOICE_PATH, 'POST'],
   [PUSH_RELAY_PATH, 'POST'],
   [HOMEPAGE_STATUS_PATH, 'GET'],

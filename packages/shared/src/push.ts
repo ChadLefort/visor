@@ -179,6 +179,8 @@ const LiveActivityRunSchema = z.strictObject({
   key: z.string().check(z.minLength(1), z.maxLength(200)),
   title: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.title)),
   stage: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.stage)),
+  /** The stage's id, which an Approve names back; a chat has none. */
+  stageId: z.optional(z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.stage))),
   stageIndex: z.int().check(z.gte(0)),
   stageCount: z.int().check(z.gte(1)),
   /**

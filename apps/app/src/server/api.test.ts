@@ -364,9 +364,11 @@ const ticketActionGuardTests = () => {
     expect(setMode).not.toHaveBeenCalled();
     expect(message).not.toHaveBeenCalled();
 
-    expect(
-      (await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', { stage: 7 })).status,
-    ).toBe(400);
+    // An approval names the stage it saw, so it can't start whichever waits by the time it lands.
+    for (const body of [{}, { stage: 7 }])
+      expect((await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', body)).status).toBe(
+        400,
+      );
     expect(
       (await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', { stage: 'plan' })).status,
     ).toBe(200);

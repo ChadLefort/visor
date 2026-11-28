@@ -2,7 +2,13 @@ import type { AuthenticationSource } from '@visor/shared/auth';
 import { and, eq, inArray, like, ne, notExists } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
-import { deviceBinding, session, sessionContext, verification } from '@/server/database/schema';
+import {
+  deviceBinding,
+  mcpClients,
+  session,
+  sessionContext,
+  verification,
+} from '@/server/database/schema';
 
 export const revokeSessionsBySource = (
   store: Pick<OwnedStore, 'db'>,
@@ -72,7 +78,10 @@ export const forgetTrustedBrowsers = (store: Pick<OwnedStore, 'db'>, ownerId: st
     .run();
 };
 
-/** What a new password ends: sessions other than this machine's, and browsers trusted to skip codes. */
+/**
+ * What a new password ends: sessions other than this machine's, browsers trusted to skip codes,
+ * and every MCP client's token, which a stolen session could have made.
+ */
 export const endPasswordTrust = (
   store: Pick<OwnedStore, 'db'>,
   ownerId: string,
@@ -80,6 +89,7 @@ export const endPasswordTrust = (
 ) => {
   revokeNonLocalSessions(store, ownerId, currentSessionId);
   forgetTrustedBrowsers(store, ownerId);
+  store.db.delete(mcpClients).run();
 };
 
 /**

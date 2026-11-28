@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { createLocalFixture } from './local.fixture';
+import { createLocalFixture, fromThisMachine } from './local.fixture';
 import { createAuthRoutes } from './route';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -28,7 +28,10 @@ const fixture = async () => {
     routes.app.fetch(
       new Request(`${f.origin}${path}`, {
         method,
-        headers: { cookie: headers.get('cookie') ?? '', 'content-type': 'application/json' },
+        headers: fromThisMachine({
+          cookie: headers.get('cookie') ?? '',
+          'content-type': 'application/json',
+        }),
         body: JSON.stringify(body),
       }),
       { address: 'fixture-address' },

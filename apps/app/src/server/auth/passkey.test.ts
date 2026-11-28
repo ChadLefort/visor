@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm';
 
 import { passkey, session } from '@/server/database/schema';
 
-import { createLocalFixture, mergeCookies } from './local.fixture';
+import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import { createAuthRoutes } from './route';
 import { totpCode } from './totp.fixture';
@@ -192,11 +192,11 @@ const setupPasskeyFixture = async (
     routes.app.fetch(
       new Request(`${f.origin}${path}`, {
         method: options.method ?? 'POST',
-        headers: {
+        headers: fromThisMachine({
           origin: f.origin,
           ...(options.cookie ? { cookie: options.cookie } : {}),
           ...(options.body ? { 'content-type': 'application/json' } : {}),
-        },
+        }),
         ...(options.body ? { body: JSON.stringify(options.body) } : {}),
       }),
       { address: '127.0.0.1' },
@@ -314,7 +314,7 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
 
   expect(longCookie).toContain('Max-Age=2592000');
 
-  const longHeaders = new Headers({ cookie: longCookie!.split(';')[0]! });
+  const longHeaders = fromThisMachine({ cookie: longCookie!.split(';')[0]! });
   const longSession = await f.auth.session(longHeaders);
 
   expect(longSession?.authSource).toBe('passkey');
@@ -337,7 +337,7 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
   expect(shortSessionCookies[0]).not.toMatch(/expires=/i);
   expect(shortSetCookies.some((value) => value.includes('dont_remember='))).toBe(true);
 
-  const shortHeaders = new Headers({ cookie: shortSessionCookies[0]!.split(';')[0]! });
+  const shortHeaders = fromThisMachine({ cookie: shortSessionCookies[0]!.split(';')[0]! });
   const shortSession = await f.auth.session(shortHeaders);
 
   expect(shortSession?.authSource).toBe('passkey');
@@ -445,7 +445,7 @@ it('preserves rememberMe=false 24h session and session-only cookie across 2FA en
 
   jar = mergeCookies(jar, enableRes);
 
-  const enabledSession = await f.auth.session(new Headers({ cookie: jar }));
+  const enabledSession = await f.auth.session(fromThisMachine({ cookie: jar }));
 
   const enabledRow = f.store.db
     .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })
@@ -472,7 +472,7 @@ it('preserves rememberMe=false 24h session and session-only cookie across 2FA en
 
   jar = mergeCookies(jar, disableRes);
 
-  const disabledSession = await f.auth.session(new Headers({ cookie: jar }));
+  const disabledSession = await f.auth.session(fromThisMachine({ cookie: jar }));
 
   const disabledRow = f.store.db
     .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })

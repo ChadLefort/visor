@@ -7,6 +7,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { type LinkConfig, STAMP_SKEW_MS } from './config';
+import { canonical } from './group-document';
 import { RECORD_KINDS, type RecordKind, type RecordStore, type SyncRecord } from './record-store';
 import { call, type LinkState, save } from './trade';
 
@@ -45,20 +46,6 @@ const batch = (records: SyncRecord[]) => {
   }
 
   return out;
-};
-
-// Sorted keys, so the same record reads the same on every instance whatever order it was built in.
-const canonical = (value: unknown): string => {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-
-  if (value && typeof value === 'object')
-    return `{${Object.entries(value)
-      .filter(([, item]) => item !== undefined)
-      .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-      .map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`)
-      .join(',')}}`;
-
-  return JSON.stringify(value) ?? 'null';
 };
 
 /** A record's version: when it was last edited, then what it holds, so equal times still agree. */

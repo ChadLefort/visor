@@ -19,7 +19,7 @@ import { openApplication } from '@/server/runtime/application';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 
-import { createLocalFixture, mergeCookies } from './local.fixture';
+import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
 import { OIDC_PROVIDER_ID, OIDC_SECRET_KEY, writeStoredOidc } from './oidc-store';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import { totpCode } from './totp.fixture';
@@ -379,7 +379,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
   expect(shortSetCookies.some((c) => c.includes('dont_remember='))).toBe(true);
 
   let shortJar = mergeCookies('', signInCallback);
-  const oidcSession = await f.auth.session(new Headers({ cookie: shortJar }));
+  const oidcSession = await f.auth.session(fromThisMachine({ cookie: shortJar }));
 
   expect(oidcSession?.authSource).toBe('oidc');
 
@@ -414,7 +414,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
   expect(rotatedEnableCookie).not.toMatch(/expires=/i);
   shortJar = mergeCookies(shortJar, enable2fa);
 
-  const rotatedEnableSession = await f.auth.session(new Headers({ cookie: shortJar }));
+  const rotatedEnableSession = await f.auth.session(fromThisMachine({ cookie: shortJar }));
 
   const rotatedEnableRow = f.store.db
     .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })
@@ -440,7 +440,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
   expect(rotatedDisableCookie).not.toMatch(/expires=/i);
   shortJar = mergeCookies(shortJar, disable2fa);
 
-  const rotatedDisableSession = await f.auth.session(new Headers({ cookie: shortJar }));
+  const rotatedDisableSession = await f.auth.session(fromThisMachine({ cookie: shortJar }));
 
   const rotatedDisableRow = f.store.db
     .select({ createdAt: session.createdAt, expiresAt: session.expiresAt })
@@ -593,7 +593,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
 
   expect(mobileSessionCookie).toContain('Max-Age=2592000');
   expect(
-    (await f.auth.session(new Headers({ cookie: mobileSessionCookie!.split(';')[0]! })))
+    (await f.auth.session(fromThisMachine({ cookie: mobileSessionCookie!.split(';')[0]! })))
       ?.authSource,
   ).toBe('oidc');
 
@@ -627,7 +627,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     f.store.db.select().from(account).where(eq(account.providerId, OIDC_PROVIDER_ID)).all(),
   ).toHaveLength(0);
   expect(
-    await f.auth.session(new Headers({ cookie: mobileSessionCookie!.split(';')[0]! })),
+    await f.auth.session(fromThisMachine({ cookie: mobileSessionCookie!.split(';')[0]! })),
   ).toBeNull();
 
   const deleted = await f.send('/api/auth/oidc', { method: 'DELETE', cookie: ownerCookie });

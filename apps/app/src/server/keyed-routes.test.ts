@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
+import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 
 import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
@@ -18,7 +19,13 @@ it('forwards a key over the LAN to exactly the routes that take one', async () =
   try {
     const keyed = createKeyedRoutes(app).routes.filter(({ method }) => method !== 'ALL');
 
-    expect(new Map(keyed.map(({ method, path }) => [path, method]))).toEqual(KEYED_PATHS);
+    // MCP clients post their bearer token to a route of its own, ahead of the API's Host gate.
+    expect(
+      new Map([
+        ...keyed.map(({ method, path }) => [path, method] as const),
+        [AGENT_MCP_PATH, 'POST'] as const,
+      ]),
+    ).toEqual(KEYED_PATHS);
   } finally {
     await app.close();
   }

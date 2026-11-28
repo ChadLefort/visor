@@ -159,8 +159,6 @@ it("answers this machine's sign-in on this machine only", async () => {
     const sent = new Headers(headers);
 
     sent.set('host', new URL(f.origin).host);
-    // A client naming itself local changes nothing: the API writes the mark.
-    sent.delete('x-visor-network');
 
     const response = await api.fetch(
       new Request(`${f.origin}/api/session`, { headers: sent }),

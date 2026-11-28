@@ -6,7 +6,12 @@ import { hashKey } from '@/server/auth/key-hash';
 import { openOwnedStore } from '@/server/database/owned-store';
 
 import { bootstrapLocalProfile } from './profiles/local-profile';
+import { transportHeaders } from './request-policy';
 import { openProfileAuthentication } from './service';
+
+/** Headers as the API hands on a request that came from this machine. */
+export const fromThisMachine = (init?: HeadersInit) =>
+  transportHeaders(new Headers(init), '127.0.0.1');
 
 export const mergeCookies = (current: string, response: Response) => {
   const jar = new Map<string, string>();
@@ -56,7 +61,7 @@ export const createLocalFixture = async (options: { origin?: string } = {}) => {
   const auth = await openProfileAuthentication(store, origin, { device });
 
   const cookieHeaders = (response: Response) =>
-    new Headers({
+    fromThisMachine({
       cookie: response.headers
         .getSetCookie()
         .map((cookie) => cookie.split(';')[0])

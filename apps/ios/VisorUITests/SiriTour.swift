@@ -90,7 +90,9 @@ final class SiriTour: XCTestCase {
 
     XCTAssertFalse(before.isEmpty)
 
-    try await visor.intents["ApproveIntent"].makeIntent(key: "TEST-436").run()
+    let stage = try XCTUnwrap(before.lazy.flatMap(\.actions).first { $0.id == "approve" }?.stage)
+
+    try await visor.intents["ApproveIntent"].makeIntent(key: "TEST-436", stage: stage).run()
 
     let after = try await rows("TEST-436")
 
@@ -123,6 +125,7 @@ final class SiriTour: XCTestCase {
     struct Row: Decodable {
       struct Action: Decodable {
         let id: String
+        let stage: String?
       }
 
       let conversation: String?

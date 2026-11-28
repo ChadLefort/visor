@@ -20,7 +20,7 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
       "detail": "Research completed",
       "conversation": "TEST-428",
       "actions": [
-        ["id": "approve", "label": "Start Branch", "primary": true],
+        ["id": "approve", "label": "Start Branch", "primary": true, "stage": "branch"],
         ["id": "snooze", "label": "Snooze 1 hr"],
       ],
     ],
@@ -49,7 +49,7 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   #expect(approval.kind == .approval)
   #expect(approval.detail == "TEST-428 · Research completed")
   #expect(approval.link == .chat("TEST-428"))
-  #expect(approval.approvalLabel == "Start Branch")
+  #expect(approval.approvalStage == "branch")
   #expect(approval.replies.isEmpty)
   #expect(!approval.canAnswer)
 
@@ -57,7 +57,7 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
 
   #expect(question.kind == .question)
   #expect(question.canAnswer)
-  #expect(question.approvalLabel == nil)
+  #expect(question.approvalStage == nil)
   #expect(
     question.replies == [
       WidgetSnapshot.Need.Reply(id: "reply:0", label: "By area", answer: "Group them by area."),
@@ -89,7 +89,7 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
       "title": "Remote work",
       "page": "/github/aperture/test-chambers/pull/7",
       "instance": ["url": "https://other.test", "name": "Other"],
-      "actions": [["id": "approve", "label": "Start Review", "primary": true]],
+      "actions": [["id": "approve", "label": "Start Review", "primary": true, "stage": "review"]],
     ],
   ])
 
@@ -109,7 +109,7 @@ func makeNeeds(_ rows: [[String: Any]]) throws -> Needs {
   // A linked instance's row opens Needs you on this phone rather than a local page.
   #expect(linked.link == nil)
   #expect(linked.destination == .needs)
-  #expect(linked.approvalLabel == nil)
+  #expect(linked.approvalStage == nil)
   #expect(linked.replies.isEmpty)
 }
 

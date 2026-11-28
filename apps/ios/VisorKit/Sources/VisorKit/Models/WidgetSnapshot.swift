@@ -22,7 +22,8 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
     public let detail: String
     public let kind: NeedKind
     public let link: DeepLink?
-    public let approvalLabel: String?
+    /// The stage its Approve starts, when it waits on one.
+    public let approvalStage: String?
     public let replies: [Reply]
 
     public var canAnswer: Bool { conversation != nil && (kind == .question || kind == .blocked) }
@@ -35,7 +36,7 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
       detail: String,
       kind: NeedKind,
       link: DeepLink? = nil,
-      approvalLabel: String? = nil,
+      approvalStage: String? = nil,
       replies: [Reply] = []
     ) {
       self.id = id
@@ -44,7 +45,7 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
       self.detail = detail
       self.kind = kind
       self.link = link
-      self.approvalLabel = approvalLabel
+      self.approvalStage = approvalStage
       self.replies = replies
     }
   }
@@ -144,7 +145,7 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
       detail: row.subtitle,
       kind: row.need,
       link: row.localLink,
-      approvalLabel: row.conversation != nil ? row.approval?.label : nil,
+      approvalStage: row.conversation != nil ? row.approval?.stage : nil,
       replies: replies
     )
   }
@@ -162,7 +163,7 @@ public struct WidgetSnapshot: Codable, Equatable, Hashable, Sendable {
           detail: "TEST-428 · Research completed",
           kind: .approval,
           link: .chat("TEST-428"),
-          approvalLabel: "Start Branch"
+          approvalStage: "branch"
         ),
         Need(
           id: "chat-7f3a",

@@ -215,7 +215,7 @@ Visor serves its tools over MCP at `http://127.0.0.1:<port>/api/mcp`, for both t
 
 Each harness you let in is an **MCP client** with a name, a token of its own, and a tier.
 
-- **In Settings.** Open **Settings, Tools, skills and MCP, MCP**, name the client under **MCP clients**, pick its tier and choose **Create token**. Copy the token then: Visor keeps only its SHA-256 hash and never shows it again. **Remove** stops a client's token at once.
+- **In Settings.** Open **Settings, Tools, skills and MCP, MCP**, name the client under **MCP clients**, pick its tier, type your current password and choose **Create token**. A token works without signing in, so being signed in alone can't make one, and with no password set only the terminal can. Copy the token then: Visor keeps only its SHA-256 hash and never shows it again. **Remove** stops a client's token at once.
 - **From a terminal.** `visor mcp connect claude`, `visor mcp connect codex` or `visor mcp connect pi` makes the client and writes that harness's entry for you. See [the CLI's MCP commands](/docs/settings/cli/#mcp-clients).
 
 The tier decides which tools a client is given:
@@ -280,7 +280,7 @@ Antigravity needs no setup: Visor hands each of its chats' servers the endpoint 
 
 ### Keep tokens safe
 
-A token works from any process that has it. Treat it like a password: [sandboxed chats](#sandbox) cannot read the files `visor mcp connect` writes, cannot reach Visor's port on macOS, and cannot reach the control socket that creates tokens. Remove a client you no longer use.
+A token works from any process that has it. Changing or resetting your password, or clearing two-factor authentication offline, removes every MCP client, so make new tokens afterward. Treat a token like a password: [sandboxed chats](#sandbox) cannot read the files `visor mcp connect` writes, cannot reach Visor's port on macOS, and cannot reach the control socket that creates tokens. Remove a client you no longer use.
 
 ## Desktop automation
 

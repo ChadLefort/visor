@@ -1149,6 +1149,7 @@ const run = (status: 'running' | 'approval' | 'completed', stage: string, stageI
   key: 'PROJ-7',
   title: 'Add phone pushes',
   stage,
+  stageId: stage.toLowerCase(),
   stageIndex,
   stageCount: 3,
   status,

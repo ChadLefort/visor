@@ -57,3 +57,29 @@ it('keeps a server for the next turn, and closes one a sign-out passed instead o
   expect(stale.state.closed).toBe(true);
   expect(sessions.take('1')).toBeUndefined();
 });
+
+it("names the server that closed, so a chat's previous one closing late is told apart from its next", async () => {
+  const closed: LiveSession[] = [];
+  const sessions = createLiveSessions({ onClosed: (_chat, live) => closed.push(live) });
+  const previous = session(sessions.generation('1'));
+  let finish = () => {};
+
+  previous.live.connection.close = () =>
+    new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+
+  sessions.begin('1', previous.live);
+
+  const closing = sessions.close('1');
+  const next = session(sessions.generation('1'));
+
+  // Its SIGTERM grace outlasts the start of the chat's next turn.
+  finish();
+  await closing;
+  sessions.begin('1', next.live);
+
+  expect(closed).toEqual([previous.live]);
+  await sessions.drop('1', next.live);
+  expect(closed).toEqual([previous.live, next.live]);
+});

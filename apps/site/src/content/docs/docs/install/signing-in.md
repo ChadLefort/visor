@@ -26,7 +26,7 @@ Check **Keep me signed in** on the sign-in form for a persistent 30-day session 
 | Authentication is temporarily unavailable. Try again shortly. | The backend couldn't check the password. Try again, then check logs.        |
 | Connection failed                                             | The browser can't reach the backend. Check that it's running.               |
 
-Changing your password signs out every other session (password, passkey and single sign-on alike) and forgets browsers trusted to skip two-factor codes, while keeping device sign-in. Passkeys and a linked identity provider stay, so remove any you don't recognize. If you forget it, stop the backend with `visor durable stop` and run `visor auth reset-password` (or `bun run owner:reset-password`) on its machine. See [password recovery](/docs/settings/machines/#change-or-recover-the-password) for details.
+Changing your password signs out every other session (password, passkey and single sign-on alike), forgets browsers trusted to skip two-factor codes and removes every [MCP client](/docs/using/agent-tools/#let-a-harness-in), while keeping device sign-in. Resetting it offline does the same. Passkeys and a linked identity provider stay, so remove any you don't recognize. If you forget it, stop the backend with `visor durable stop` and run `visor auth reset-password` (or `bun run owner:reset-password`) on its machine. See [password recovery](/docs/settings/machines/#change-or-recover-the-password) for details.
 
 ## Two-factor authentication, passkeys and SSO
 

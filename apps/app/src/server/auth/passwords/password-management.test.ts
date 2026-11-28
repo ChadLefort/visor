@@ -1,9 +1,11 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { createAuthRoutes } from '@/server/auth/route';
-import { openOwnedStore } from '@/server/database/owned-store';
+import { openOwnedStore, type OwnedStore } from '@/server/database/owned-store';
+import { createMcpClientRows } from '@/server/mcp/client-rows';
+import { createMcpTokens } from '@/server/mcp/tokens';
 
-import { createLocalFixture } from '../local.fixture';
+import { createLocalFixture, fromThisMachine } from '../local.fixture';
 import { openProfileAuthentication } from '../service';
 import { resetOwnerPassword } from './password-reset';
 
@@ -31,11 +33,11 @@ const passwordLogin = (f: Fixture, password: string) =>
 const changeRequest = (f: Fixture, headers: Headers, data: unknown) =>
   new Request(`${f.origin}/api/auth/password/change`, {
     method: 'POST',
-    headers: {
+    headers: fromThisMachine({
       cookie: headers.get('cookie') ?? '',
       origin: f.origin,
       'content-type': 'application/json',
-    },
+    }),
     body: JSON.stringify(data),
   });
 
@@ -161,6 +163,37 @@ it('resets offline under the profile lock and keeps trusted-local sessions, not 
       })
     ).status,
   ).toBe(200);
+});
+
+// A token a stolen session made would otherwise outlive the password that ends the session.
+const mcpToken = async (store: OwnedStore) =>
+  (
+    await createMcpTokens(createMcpClientRows(store)).clients.create({
+      name: 'Codex',
+      tier: 'read',
+    })
+  ).token;
+
+it("takes back every MCP client's token when the password changes or is reset offline", async () => {
+  const f = await fixture();
+  const local = await f.login();
+
+  await f.auth.setPassword(local.headers, oldPassword);
+
+  const current = f.cookieHeaders(await passwordLogin(f, oldPassword));
+  const changed = await mcpToken(f.store);
+
+  await f.auth.changePassword(current, oldPassword, newPassword);
+  expect(await createMcpTokens(createMcpClientRows(f.store)).identify(changed)).toBeUndefined();
+
+  await mcpToken(f.store);
+  await f.store.close();
+  await resetOwnerPassword(f.database, oldPassword);
+
+  const store = await openOwnedStore({ database: f.database });
+
+  cleanups.push(() => store.close());
+  expect(await createMcpTokens(createMcpClientRows(store)).clients.list()).toEqual([]);
 });
 
 it('can set a first password offline without creating a second owner', async () => {

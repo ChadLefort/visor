@@ -20,6 +20,10 @@ public struct VisorError: LocalizedError, Sendable, Equatable {
   /// Whether Visor turned the request down itself, as when it doesn't know the thing or the owner
   /// signed out, so asking again won't help. A busy or slow server's 408 and 429 are worth retrying.
   public var refused: Bool { (400..<500).contains(status) && ![408, 429].contains(status) }
+
+  /// A server older than this app reads, which only updating it fixes.
+  public static let serverOutdated = VisorError(
+    status: 0, message: "This Visor is older than the app. Update your Visor, then open the app again.")
 }
 
 /// The session cookie the server set at sign-in, by its name, which differs over HTTPS.

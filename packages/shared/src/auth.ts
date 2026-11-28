@@ -36,10 +36,19 @@ export type AuthMethods = z.infer<typeof AuthMethodsSchema>;
 
 export const OwnerSchema = z.object({ id: z.string(), username: z.string(), name: z.string() });
 
+/**
+ * The API this server speaks to the iPhone app, which a server sends with its session. Raise it
+ * when the app comes to need something an older server doesn't send: an app built against a level
+ * asks the owner to update a server below it, rather than failing to read what that server says.
+ */
+export const SERVER_API_LEVEL = 1;
+
 export const SessionSchema = z.object({
   authenticated: z.boolean(),
   requiresAuth: z.boolean(),
   owner: z.optional(z.nullable(OwnerSchema)),
+  /** `SERVER_API_LEVEL`, which `GET /api/session` sends. */
+  api: z.optional(z.number()),
 });
 
 export type Session = z.infer<typeof SessionSchema>;

@@ -23,23 +23,33 @@ export const isOfflineProbe = (request: Request) =>
   request.headers.get('sec-fetch-dest') === 'image' &&
   new URL(request.url).pathname === APP_ICON;
 
-const NETWORK_HEADER = 'x-visor-network';
+const LOOPBACK_HEADER = 'x-visor-loopback';
+
+declare global {
+  // The daemon and the server bundle it loads each have a copy of this module: the API in one writes
+  // the mark that the profile's sign-in, opened by the other, reads. The process keeps it for both.
+  var __visorLoopbackMark: string | undefined;
+}
+
+// Known only to this process, so no client can send the mark itself.
+const LOOPBACK_MARK = (globalThis.__visorLoopbackMark ??= crypto.randomUUID());
 
 /**
- * A request's headers, marked by the API when it came from another machine. The API writes the
- * mark from the transport address, over whatever a client sent, so a session can tell.
+ * A request's headers, marked by the API when it came from this machine. The API writes the mark
+ * from the transport address, over whatever a client sent, so a session can tell.
  */
-export const networkHeaders = (headers: Headers, address: string) => {
+export const transportHeaders = (headers: Headers, address: string) => {
   const marked = new Headers(headers);
 
-  marked.delete(NETWORK_HEADER);
+  marked.delete(LOOPBACK_HEADER);
 
-  if (!isLoopbackAddress(address)) marked.set(NETWORK_HEADER, '1');
+  if (isLoopbackAddress(address)) marked.set(LOOPBACK_HEADER, LOOPBACK_MARK);
 
   return marked;
 };
 
-export const cameOverNetwork = (headers: Headers) => headers.has(NETWORK_HEADER);
+/** Headers without the API's mark came from another machine, or from a caller that never asked. */
+export const cameOverNetwork = (headers: Headers) => headers.get(LOOPBACK_HEADER) !== LOOPBACK_MARK;
 
 /** Whether the request came to `origin`'s host, by the transport Host, not headers a client forwards. */
 export const atHost = (request: Request, origin: string) =>

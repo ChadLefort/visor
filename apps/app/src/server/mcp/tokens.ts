@@ -39,18 +39,21 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
   const chats = new Map<string, ConversationId>();
   const hashes = new Map<ConversationId, string>();
 
-  const closeChat = (conversationId: ConversationId) => {
-    const known = hashes.get(conversationId);
+  const forget = (tokenHash: string) => {
+    const conversationId = chats.get(tokenHash);
 
-    if (known) chats.delete(known);
+    chats.delete(tokenHash);
 
-    hashes.delete(conversationId);
+    if (conversationId !== undefined && hashes.get(conversationId) === tokenHash)
+      hashes.delete(conversationId);
   };
 
   return {
     /** A token that acts only in this chat, replacing the one it had. */
     openChat: (conversationId: ConversationId) => {
-      closeChat(conversationId);
+      const known = hashes.get(conversationId);
+
+      if (known) forget(known);
 
       const token = mint();
 
@@ -59,7 +62,8 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
 
       return token;
     },
-    closeChat,
+    /** Takes back this one token, and never the newer one its chat has since been handed. */
+    closeChat: (token: string) => forget(hash(token)),
     closeChats: () => {
       chats.clear();
       hashes.clear();

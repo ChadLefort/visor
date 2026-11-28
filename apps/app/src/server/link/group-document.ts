@@ -1,4 +1,3 @@
-import { PEM_MAX } from '@visor/shared/certificates';
 import {
   InstanceColorSchema,
   InstanceIconSchema,
@@ -8,7 +7,7 @@ import {
 import type { LinkMember } from '@visor/shared/link';
 import * as z from 'zod';
 
-import { isVisorAuthority } from '@/server/sharing/authority';
+import { AuthoritySchema } from '@/server/sharing/authority';
 import { LOCAL_HOSTNAME } from '@/server/sharing/rules';
 
 import {
@@ -25,9 +24,6 @@ export const linkOrigin = (url: unknown) => {
 
   return origin === url && origin?.startsWith('https:') ? origin : undefined;
 };
-
-/** A certificate authority held to what Visor's own may vouch for; no other is taken from a peer. */
-export const AuthoritySchema = z.string().max(PEM_MAX).refine(isVisorAuthority);
 
 const UrlSchema = z.string().refine((url) => linkOrigin(url) !== undefined);
 
@@ -145,16 +141,21 @@ export const readGroup = (value: unknown): Group | undefined => {
   }
 };
 
-const canonical = (value: unknown): string => {
+/**
+ * JSON with its keys sorted and no spacing, so the same value reads the same on every instance
+ * whatever order it was built in: what a leader signs, and what a synced record's stamp hashes.
+ */
+export const canonical = (value: unknown): string => {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
 
-  if (!value || typeof value !== 'object') return JSON.stringify(value);
+  if (value && typeof value === 'object')
+    return `{${Object.entries(value)
+      .filter(([, item]) => item !== undefined)
+      .toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`)
+      .join(',')}}`;
 
-  return `{${Object.entries(value)
-    .filter(([, item]) => item !== undefined)
-    .toSorted(([left], [right]) => (left < right ? -1 : 1))
-    .map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`)
-    .join(',')}}`;
+  return JSON.stringify(value) ?? 'null';
 };
 
 /** The group as its leader signs it: canonical JSON, sorted keys and no spacing. */

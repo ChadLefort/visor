@@ -197,7 +197,7 @@ const openSession = async (
 
   sessionId ??= (await connection.newSession(request.cwd, signal, mcpServers)).sessionId;
 
-  return { sessionId, replaced: Boolean(saved) && !resumed };
+  return { sessionId, replaced: Boolean(saved) && !resumed, mcp };
 };
 
 const connectionHandlers = (handlers: TurnHandlers, signal: AbortSignal): ConnectionHandlers => ({
@@ -255,7 +255,7 @@ const openLive = async (
   });
 
   try {
-    const { sessionId, replaced } = await openSession(connection, request, store, signal);
+    const { sessionId, replaced, mcp } = await openSession(connection, request, store, signal);
 
     await runUnprompted(connection, sessionId, signal);
 
@@ -266,6 +266,7 @@ const openLive = async (
       generation,
       fingerprint: request.history.before,
       handlers,
+      ...(mcp ? { mcp } : {}),
     };
 
     return { session, replaced };

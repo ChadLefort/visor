@@ -123,7 +123,7 @@ struct ApproveConversationIntent: AppIntent {
   func perform() async throws -> some IntentResult & ReturnsValue<ConversationEntity?> & ProvidesDialog {
     let name = target.name
 
-    guard let action = try await SiriData.needs().approval(for: target.id) else {
+    guard let action = try await SiriData.needs().approval(for: target.id), let stage = action.stage else {
       let ticket = try await SiriData.conversation(target.id)
 
       return .result(value: nil, dialog: "\(name) has nothing to approve. \(ticket.spokenStatus)")
@@ -132,7 +132,7 @@ struct ApproveConversationIntent: AppIntent {
     try await requestConfirmation(actionName: .continue, dialog: "\(action.label) for \(name)?")
     let client = try SiriData.client()
 
-    try await AppModel.shared.approve(target.id, on: client)
+    try await AppModel.shared.approve(target.id, stage: stage, on: client)
     await Surfaces.refresh(on: client)
 
     return .result(value: target, dialog: "Approved. \(name) carries on.")

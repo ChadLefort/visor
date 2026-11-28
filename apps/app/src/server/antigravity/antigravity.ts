@@ -6,6 +6,8 @@ import { AGENT_MCP_PATH, AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 import type { RunningTurn } from '@/server/mcp/gate';
 import type { McpTokens } from '@/server/mcp/tokens';
 
+type McpServer = NonNullable<ReturnType<TurnHost['mcp']>>;
+
 type Dependencies = {
   url: string;
   tokens: Pick<McpTokens, 'openChat' | 'closeChat'>;
@@ -13,9 +15,16 @@ type Dependencies = {
 };
 
 export const createAntigravity = ({ url, tokens, parts }: Dependencies) => {
-  // A chat's token lasts as long as the server it was handed to.
+  // A token lasts as long as the server it was handed to, so one closing late, after its chat's
+  // next server started, takes back only its own.
+  const handed = new WeakMap<McpServer, string>();
+
   const live = createLiveSessions({
-    onClosed: (chat) => tokens.closeChat(Number(chat) as ConversationId),
+    onClosed: (_chat, { mcp }) => {
+      const token = mcp && handed.get(mcp);
+
+      if (token) tokens.closeChat(token);
+    },
   });
 
   const turns = new Map<ConversationId, RunningTurn>();
@@ -28,19 +37,30 @@ export const createAntigravity = ({ url, tokens, parts }: Dependencies) => {
 
       return cwd ? { cwd } : {};
     },
-    mcp: (api) => ({
-      type: 'http',
-      name: AGENT_MCP_SERVER,
-      url: `${url}${AGENT_MCP_PATH}`,
-      headers: [{ name: 'Authorization', value: `Bearer ${tokens.openChat(api.conversationId)}` }],
-    }),
+    mcp: (api) => {
+      const token = tokens.openChat(api.conversationId);
+
+      const server: McpServer = {
+        type: 'http',
+        name: AGENT_MCP_SERVER,
+        url: `${url}${AGENT_MCP_PATH}`,
+        headers: [{ name: 'Authorization', value: `Bearer ${token}` }],
+      };
+
+      handed.set(server, token);
+
+      return server;
+    },
     during: async (api, context, turn) => {
-      turns.set(api.conversationId, { api, context });
+      const running = { api, context };
+
+      turns.set(api.conversationId, running);
 
       try {
         return await turn();
       } finally {
-        turns.delete(api.conversationId);
+        // A turn that ends after the chat's next one began leaves that one in place.
+        if (turns.get(api.conversationId) === running) turns.delete(api.conversationId);
       }
     },
     answer: (api, id, signal) =>

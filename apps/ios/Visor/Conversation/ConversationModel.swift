@@ -254,7 +254,11 @@ final class ConversationModel {
     }
   }
 
-  func approve() { perform("Couldn't approve") { [key, app] in try await app?.approve(key, on: $0) } }
+  func approve() {
+    guard let stage = ticket?.stage else { return }
+
+    perform("Couldn't approve") { [key, app] in try await app?.approve(key, stage: stage, on: $0) }
+  }
   func stopTurn() { perform("Couldn't stop") { [key] in try await $0.stop(key) } }
 
   func setMode(_ mode: WorkflowMode) {

@@ -9,13 +9,14 @@ import {
   type McpClient,
   McpClientNameSchema,
 } from '@visor/shared/agent-mcp';
-import { MCP_TIERS } from '@visor/shared/tool-catalog';
+import { MCP_TIERS, type McpTier } from '@visor/shared/tool-catalog';
 import { errorText } from '@visor/ui/api';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
+import { PasswordField } from '@visor/ui/PasswordField';
 import { range, skeleton } from '@visor/ui/Skeleton';
 import { useCopy } from '@visor/ui/useCopy';
 import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react';
@@ -108,17 +109,49 @@ const TokenPanel: FC<TokenPanelProps> = ({ created, endpoint, onDone }) => {
   );
 };
 
+type TierChoiceProps = { value: McpTier; onChange: (tier: McpTier) => void; isDisabled: boolean };
+
+const TierChoice: FC<TierChoiceProps> = ({ value, onChange, isDisabled }) => (
+  <RadioGroup
+    className="field"
+    value={value}
+    onChange={(picked) => {
+      const tier = MCP_TIERS.find((each) => each === picked);
+
+      if (tier) onChange(tier);
+    }}
+    isDisabled={isDisabled}
+  >
+    <Label>Access</Label>
+    {MCP_TIERS.map((tier) => (
+      <Radio key={tier} className="radio-row" value={tier}>
+        <span className="radio-indicator" aria-hidden="true" />
+        <span className="settings-link-name">
+          <strong>{MCP_TIER_INFO[tier].label}</strong>
+          <span>{MCP_TIER_INFO[tier].description}</span>
+        </span>
+      </Radio>
+    ))}
+  </RadioGroup>
+);
+
 type AddClientFormProps = { onCreated: (created: CreatedMcpClient) => void };
 
 const AddClientForm: FC<AddClientFormProps> = ({ onCreated }) => {
   const create = useCreateMcpClient();
 
   const form = useForm({
-    ...draftForm({ name: '', tier: DEFAULT_MCP_TIER }, ({ name }) =>
-      McpClientNameSchema.safeParse(name).success ? undefined : 'Enter a name for the client.',
-    ),
+    ...draftForm({ name: '', tier: DEFAULT_MCP_TIER, password: '' }, ({ name, password }) => {
+      if (!McpClientNameSchema.safeParse(name).success) return 'Enter a name for the client.';
+
+      return password ? undefined : 'Enter your current password.';
+    }),
     onSubmit: async ({ value, formApi }) => {
-      const created = await create.mutateAsync({ name: value.name.trim(), tier: value.tier });
+      const created = await create.mutateAsync({
+        name: value.name.trim(),
+        tier: value.tier,
+        password: value.password,
+      });
 
       create.reset();
       resetDraft(formApi);
@@ -147,27 +180,24 @@ const AddClientForm: FC<AddClientFormProps> = ({ onCreated }) => {
       </form.Field>
       <form.Field name="tier">
         {(field) => (
-          <RadioGroup
-            className="field"
+          <TierChoice
             value={field.state.value}
-            onChange={(picked) => {
-              const tier = MCP_TIERS.find((each) => each === picked);
-
-              if (tier) field.handleChange(tier);
-            }}
+            onChange={field.handleChange}
             isDisabled={create.isPending}
-          >
-            <Label>Access</Label>
-            {MCP_TIERS.map((tier) => (
-              <Radio key={tier} className="radio-row" value={tier}>
-                <span className="radio-indicator" aria-hidden="true" />
-                <span className="settings-link-name">
-                  <strong>{MCP_TIER_INFO[tier].label}</strong>
-                  <span>{MCP_TIER_INFO[tier].description}</span>
-                </span>
-              </Radio>
-            ))}
-          </RadioGroup>
+          />
+        )}
+      </form.Field>
+      <form.Field name="password">
+        {(field) => (
+          <PasswordField
+            label="Current password"
+            description="A token works without signing in, so it needs your password, not just this session."
+            autoComplete="current-password"
+            value={field.state.value}
+            onChange={field.handleChange}
+            isDisabled={create.isPending}
+            isRequired
+          />
         )}
       </form.Field>
       {Boolean(create.error) && <ErrorNotice>{errorText(create.error)}</ErrorNotice>}
@@ -267,7 +297,8 @@ export const McpClients: FC = () => {
       <legend>MCP clients</legend>
       <p className="settings-section-description">
         Let agents like Claude Code, Codex or Pi use Visor&apos;s tools over MCP. Each client gets
-        its own token and a chat in Visor, named for it, where its calls show.
+        its own token and a chat in Visor, named for it, where its calls show. Changing your
+        password removes every client. With no password set, make one with visor mcp connect.
       </p>
       <ClientList onRemove={setRemoving} />
       {shown && <TokenPanel {...shown} onDone={() => setShown(null)} />}

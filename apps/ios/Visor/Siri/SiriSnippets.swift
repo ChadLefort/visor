@@ -24,8 +24,9 @@ struct NeedsSnippet: View {
 
           Spacer(minLength: 0)
 
-          if let key = row.conversation, let approve = row.approval {
-            Button(approve.label, intent: ApproveIntent(key: key)).buttonStyle(.borderedProminent).tint(Palette.accent)
+          if let key = row.conversation, let approve = row.approval, let stage = approve.stage {
+            Button(approve.label, intent: ApproveIntent(key: key, stage: stage))
+              .buttonStyle(.borderedProminent).tint(Palette.accent)
           }
 
           // A link opens on this phone's own Visor, so another instance's row opens Needs you, where a

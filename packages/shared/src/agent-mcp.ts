@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { CurrentPasswordSchema } from './auth';
 import { MCP_TIERS, type McpTier, toolInfo, type ToolName } from './tool-catalog';
 
 export const AGENT_MCP_PATH = '/api/mcp';
@@ -55,6 +56,11 @@ export const McpClientsSchema = z.object({ clients: z.array(McpClientSchema) });
 export const CreateMcpClientSchema = z.object({
   name: McpClientNameSchema,
   tier: z._default(McpTierSchema, DEFAULT_MCP_TIER),
+});
+
+/** A client made over HTTP, which a session alone can't do: the owner types the password too. */
+export const NewMcpClientSchema = z.extend(CreateMcpClientSchema, {
+  password: CurrentPasswordSchema,
 });
 
 /** The one time a client's token leaves Visor. */

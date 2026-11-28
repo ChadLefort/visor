@@ -4,9 +4,9 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { keyMatches } from '@/server/auth/key-hash';
+import { AuthoritySchema } from '@/server/sharing/authority';
 
 import {
-  AuthoritySchema,
   type Descriptor,
   DescriptorSchema,
   type Group,

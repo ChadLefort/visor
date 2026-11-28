@@ -1,3 +1,4 @@
+import type { McpServer } from '@agentclientprotocol/sdk/unstable';
 import { getLogger } from '@logtape/logtape';
 import type {
   AntigravityAcpConnection,
@@ -14,6 +15,8 @@ export type LiveSession = {
   generation: string;
   fingerprint: string;
   handlers: { current: ConnectionHandlers };
+  /** The MCP server it was handed when it started, if its agent takes one. */
+  mcp?: McpServer;
 };
 
 export type ConnectionHandlers = Required<NonNullable<AntigravityConnectionOptions['handlers']>>;
@@ -22,8 +25,8 @@ const IDLE_MS = 5 * 60_000;
 
 type Options = {
   idleMs?: number;
-  /** Told once a chat has no server left, whoever closed it. */
-  onClosed?: (chat: string) => void;
+  /** Told each time one of a chat's servers has closed, whoever closed it, with that server. */
+  onClosed?: (chat: string, closed: LiveSession) => void;
 };
 
 /** Every chat's Antigravity server: the one a turn is using, or the one kept warm for the next. */
@@ -38,7 +41,7 @@ export const createLiveSessions = ({ idleMs = IDLE_MS, onClosed }: Options = {})
     try {
       await live.connection.close();
     } finally {
-      if (!idle.has(chat) && !active.has(chat)) onClosed?.(chat);
+      onClosed?.(chat, live);
     }
   };
 

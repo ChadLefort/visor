@@ -94,6 +94,7 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
   return {
     ...run,
     stage: shown(stageNameOf(ticket, ticket.stage), LIVE_ACTIVITY_LIMITS.stage),
+    stageId: ticket.stage,
     stageIndex: Math.max(
       ticket.stages.findIndex((stage) => stage.id === ticket.stage),
       0,

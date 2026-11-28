@@ -19,7 +19,7 @@ export const useCreateMcpClient = () => {
   const client = useQueryClient();
 
   return useMutation({
-    mutationFn: (body: { name: string; tier: McpTier }) =>
+    mutationFn: (body: { name: string; tier: McpTier; password: string }) =>
       call(mcpClientsApi['mcp-clients'].$post({ json: body })),
     // The answer holds the token, so the mutation cache drops it as soon as nothing watches it.
     gcTime: 0,

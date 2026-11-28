@@ -20,6 +20,7 @@ import {
 import { runBackendCli } from '@/server/local-backend/cli';
 
 import { hashKey } from './key-hash';
+import { fromThisMachine } from './local.fixture';
 import { OIDC_PROVIDER_ID, readStoredOidc, writeStoredOidc } from './oidc-store';
 import { bootstrapLocalProfile } from './profiles/local-profile';
 import { runAuthRecoveryCli } from './recovery-cli';
@@ -56,7 +57,7 @@ const createSeededProfile = async () => {
   const localRes = await auth.redeemPrivateClaim(claim.claim);
   const localCookie = localRes.headers.getSetCookie()[0]!.split(';')[0]!;
 
-  await auth.setPassword(new Headers({ cookie: localCookie }), 'initial-recovery-password');
+  await auth.setPassword(fromThisMachine({ cookie: localCookie }), 'initial-recovery-password');
 
   const pwRes = await auth.signIn(new Headers({ origin }), {
     username: owner.username,

@@ -11,6 +11,7 @@ import { openOwnedStore } from '@/server/database/owned-store';
 import { account, deviceBinding, session, user } from '@/server/database/schema';
 
 import { handleLocalLaunch, LOCAL_LAUNCH_PATH } from '../launch/local-launch-route';
+import { fromThisMachine } from '../local.fixture';
 import { assertSafeBinding, openProfileAuthentication } from '../service';
 import { bootstrapLocalProfile } from './local-profile';
 
@@ -22,7 +23,7 @@ afterEach(async () => {
 });
 
 const cookieHeaders = (response: Response, requestOrigin: string) =>
-  new Headers({
+  fromThisMachine({
     cookie: response.headers
       .getSetCookie()
       .map((value) => value.split(';')[0])

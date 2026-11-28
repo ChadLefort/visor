@@ -347,6 +347,9 @@ export const needRow = (source: NeedEntry, answers: string[], clock: Clock): Nee
       if (action.id === NEED_ACTIONS.dismiss && source.kind === 'need')
         return { ...action, dismissal: needDismissal(source.need, 'dismiss', clock) };
 
+      if (action.id === NEED_ACTIONS.approve && source.kind === 'item')
+        return { ...action, stage: source.item.stage };
+
       return action;
     }),
     source,

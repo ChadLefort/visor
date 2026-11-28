@@ -6,7 +6,7 @@ import { isLocalHostname } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { certificateFingerprint, isVisorAuthority, newServerKey } from './authority';
+import { AuthoritySchema, certificateFingerprint, newServerKey } from './authority';
 import type { createCertificates } from './certificates';
 import type { createListener } from './listener';
 import { LOCAL_HOSTNAME } from './rules';
@@ -32,7 +32,7 @@ const RequestSchema = z.object({
 
 const IssuedSchema = z.object({
   certificate: z.string().max(PEM_MAX),
-  authority: z.string().max(PEM_MAX),
+  authority: AuthoritySchema,
 });
 
 export type GroupAuthority = { holder: string; certificate: string };
@@ -123,13 +123,15 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
   const key = newServerKey();
   const expected = options.authority()?.certificate;
 
-  const issued = IssuedSchema.parse(
+  const answer = IssuedSchema.safeParse(
     await ask(holder, { publicKey: Buffer.from(key.publicKey).toString('base64'), hostname }),
   );
 
+  const issued = answer.data;
+
   if (
+    !issued ||
     (expected !== undefined && issued.authority !== expected) ||
-    !isVisorAuthority(issued.authority) ||
     !new X509Certificate(issued.certificate).checkIssued(new X509Certificate(issued.authority))
   )
     throw new WorkflowControlError('unavailable', "The group's certificate didn't check out.");

@@ -393,7 +393,8 @@
         {
           "id": "approve",
           "label": "Start Implement",
-          "primary": true
+          "primary": true,
+          "stage": "implement"
         },
         {
           "id": "snooze",

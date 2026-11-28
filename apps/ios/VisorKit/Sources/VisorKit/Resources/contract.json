@@ -5260,6 +5260,7 @@
     "mobileRedeem": "/api/auth/mobile/redeem",
     "signOut": "/api/auth/sign-out"
   },
+  "serverApiLevel": 1,
   "loopbackHosts": [
     "localhost",
     "127.0.0.1",

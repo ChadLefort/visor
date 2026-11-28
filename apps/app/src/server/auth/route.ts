@@ -8,6 +8,7 @@ import {
   PHOTO_URL,
   PhotoInputSchema,
   RenameOwnerSchema,
+  SERVER_API_LEVEL,
   SetPasswordSchema,
   SignInSchema,
   TWO_FACTOR_METHODS,
@@ -26,6 +27,7 @@ import { type Attempts, createAttempts, passwordAttempt, tooManyAttempts } from 
 import { copySetCookies } from './cookie-utils';
 import { createOidcCrossSiteRoutes, createOidcRoutes } from './oidc-route';
 import { createPasskeyRoutes } from './passkey-route';
+import { confirmPassword } from './password-confirmation';
 import { createTwoFactorRoutes } from './two-factor-route';
 
 const logger = getLogger(['visor', 'auth', 'route']);
@@ -331,6 +333,7 @@ const createAuthApp = (context: AuthRouteContext) => {
         authenticated: Boolean(session),
         requiresAuth: true,
         owner: session?.owner ?? null,
+        api: SERVER_API_LEVEL,
       });
     })
     .post(AUTH_ENDPOINTS.signIn, (c) => signIn(context, c.req.raw, c.env.address))
@@ -376,6 +379,9 @@ export const createAuthRoutes = (
   return {
     app,
     crossSiteApp,
+    /** The current password checked again, counted with sign-in's other password guesses. */
+    confirmPassword: (password: string, address: string, signal?: AbortSignal) =>
+      confirmPassword(auth, context.attempts, address, password, signal),
     clearAttempts: context.attempts.clear,
   };
 };

@@ -10,6 +10,9 @@ import {
 } from 'node:crypto';
 import { isIP } from 'node:net';
 
+import { PEM_MAX } from '@visor/shared/certificates';
+import * as z from 'zod';
+
 import {
   bitString,
   boolean,
@@ -250,7 +253,7 @@ const CONSTRAINTS_OID = oid(EXTENSION.nameConstraints);
  * vouch for. Another instance's authority is pinned, served and trusted only when it is, so one
  * that could vouch for any site never reaches a keychain or a phone.
  */
-export const isVisorAuthority = (certificate: string) => {
+const isVisorAuthority = (certificate: string) => {
   try {
     if (!new X509Certificate(certificate).ca) return false;
 
@@ -274,6 +277,17 @@ export const isVisorAuthority = (certificate: string) => {
     return false;
   }
 };
+
+// Node reads only a PEM's first certificate while TLS trusts every one, so a second could ride in
+// behind one that checks out.
+const ONE_CERTIFICATE = /^\s*-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----\s*$/;
+
+/** A certificate authority held to what Visor's own may vouch for; no other is taken from a peer. */
+export const AuthoritySchema = z
+  .string()
+  .max(PEM_MAX)
+  .regex(ONE_CERTIFICATE)
+  .refine(isVisorAuthority);
 
 /**
  * A server certificate for `hostname`, signed by `authority` without checking the name, which

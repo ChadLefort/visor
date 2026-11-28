@@ -8,13 +8,14 @@ Visor exposes its tools over MCP for Antigravity and for the harnesses the owner
 
 - A foreign `Origin` is refused first (`requestPolicy.foreignOrigin`).
 - The `Host` must be a loopback name or the configured origin's host, which stops DNS rebinding and still lets a reverse proxy on the same machine forward the public host.
+- Anything but a POST to `/api/mcp` answers 405 with `Allow: POST`, token or not, so a 2025 client's GET for a stream is never asked for one. The LAN proxy forwards `Authorization` only on that POST (`KEYED_PATHS`), so a client reaches Visor's shared `.local` address too.
 - No token, an unknown token or a revoked one answers 401 with `WWW-Authenticate: Bearer`. Any path below `/api/mcp` then answers 404, so no path names a chat.
 - The SDK reads the body itself, so its 4 MiB limit applies.
 
 Tokens are `vmcp_` plus 32 random bytes in base64url (`tokens.ts`). Only the SHA-256 hex of a token is kept or looked up, and no token is logged. There are two kinds:
 
-- **Chat tokens.** `createAntigravity` mints one each time a chat's Antigravity server opens a session and sends it in the ACP `McpServer` `headers` slot. They live in memory, name that chat only, and are revoked when the chat's last server closes (`LiveSessions` `onClosed`): Stop, a failed turn, five idle minutes, chat removal, Antigravity sign-in or sign-out, and shutdown.
-- **Client tokens.** Made in Settings (`clients-route.ts`, `/api/mcp-clients`) or by `visor mcp` over the control socket (`local-backend/mcp-cli.ts`), shown once, and kept as rows of `durable_mcp_client` (`client-rows.ts`): id, unique name of at most 60 characters, token hash, tier, the client's chat, created and last-used times. The last-used time is written at most once a minute. Removing the row revokes the token at the next request.
+- **Chat tokens.** `createAntigravity` mints one each time a chat's Antigravity server opens a session and sends it in the ACP `McpServer` `headers` slot. They live in memory, name that chat only, and are revoked when the server they were handed to closes (`LiveSessions` `onClosed` names it): Stop, a failed turn, five idle minutes, chat removal, Antigravity sign-in or sign-out, and shutdown. A server that closes late, after its chat's next one started, takes back only its own token.
+- **Client tokens.** Made in Settings (`clients-route.ts`, `/api/mcp-clients`, which takes the current password as a passkey does, since a token outlives the session) or by `visor mcp` over the control socket (`local-backend/mcp-cli.ts`), shown once, and kept as rows of `durable_mcp_client` (`client-rows.ts`): id, unique name of at most 60 characters, token hash, tier, the client's chat, created and last-used times. The last-used time is written at most once a minute. Removing the row revokes the token at the next request. A new password removes every row (`endPasswordTrust`): a change, an offline reset, a synced one from a linked instance, and clearing two-factor authentication offline.
 
 The caller a token names reaches the SDK as `authInfo.extra.identity` and from there the per-request server. Nothing a client sends, such as `clientInfo`, `User-Agent` or a path, selects a chat or a name.
 

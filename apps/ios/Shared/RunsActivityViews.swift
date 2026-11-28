@@ -138,8 +138,8 @@ private struct AskButtons: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      if run.status == .approval {
-        Button(intent: ApproveIntent(key: run.key)) {
+      if run.status == .approval, let stage = run.stageId {
+        Button(intent: ApproveIntent(key: run.key, stage: stage)) {
           ActivityButtonLabel(title: "Approve", tint: colors.onAccent, ground: colors.accent, height: 32)
         }
         .buttonStyle(.plain)
@@ -213,8 +213,8 @@ private struct LockScreenRunRow: View {
 
       if run.status == .running {
         RunTime(run: run, color: tint)
-      } else if run.status == .approval {
-        Button(intent: ApproveIntent(key: run.key)) { Text("Approve") }
+      } else if run.status == .approval, let stage = run.stageId {
+        Button(intent: ApproveIntent(key: run.key, stage: stage)) { Text("Approve") }
           .font(.caption.weight(.semibold)).tint(tint)
       } else {
         Text(run.status.word).font(.caption.weight(.semibold)).foregroundStyle(tint)
