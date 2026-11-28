@@ -183,11 +183,13 @@ for (const [part, bones, loaded] of [
       mcpServers: 0,
     });
 
-    const release = await openHeldSection(page, openFixture, `tools${part}`, (request) =>
-      new URL(request.url).pathname.endsWith('/capabilities')
-        ? Response.json(onDemandLast)
-        : undefined,
-    );
+    const release = await openHeldSection(page, openFixture, `tools${part}`, (request) => {
+      const { pathname } = new URL(request.url);
+
+      if (pathname.endsWith('/capabilities')) return Response.json(onDemandLast);
+
+      return pathname.endsWith('/mcp-clients') ? Response.json({ clients: [] }) : undefined;
+    });
 
     await expect(page.locator(bones)).toHaveCount(
       part === '' ? 8 : part === '?part=skills' ? 6 : 1,

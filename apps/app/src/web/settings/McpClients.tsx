@@ -16,32 +16,50 @@ import { Button, Input } from '@visor/ui/controls';
 import { displayTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
+import { range, skeleton } from '@visor/ui/Skeleton';
 import { useCopy } from '@visor/ui/useCopy';
 import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react';
 import { type FC, useId, useState } from 'react';
 import { Form, Label, Radio, RadioGroup, TextField } from 'react-aria-components';
 
 import { mcpClientsQuery, useCreateMcpClient, useRevokeMcpClient } from './mcp-clients';
+import { useRememberCounts, useRememberedCount } from './remembered-counts';
+import { InlineBone } from './SettingsBones';
 
-type ClientRowProps = { client: McpClient; onRemove: (client: McpClient) => void };
+const COUNT = 'mcpClients';
+
+type ClientRowProps = {
+  /** None while the list loads, when the row is bones around a Remove that can't be pressed yet. */
+  client?: McpClient;
+  onRemove: (client: McpClient) => void;
+};
 
 const ClientRow: FC<ClientRowProps> = ({ client, onRemove }) => (
   <li className="settings-link">
     <div className="settings-link-row">
       <div className="settings-link-name">
         <div className="mcp-client-title">
-          <strong>{client.name}</strong>
-          <span className="badge">{MCP_TIER_INFO[client.tier].label}</span>
+          <strong>{client ? client.name : <InlineBone chars={12} />}</strong>
+          <span className="badge">
+            {client ? MCP_TIER_INFO[client.tier].label : <InlineBone chars={4} />}
+          </span>
         </div>
         <span>
-          Created {displayTime(client.createdAt)} ·{' '}
-          {client.lastUsedAt ? `Last used ${displayTime(client.lastUsedAt)}` : 'Never used'}
+          {client ? (
+            <>
+              Created {displayTime(client.createdAt)} ·{' '}
+              {client.lastUsedAt ? `Last used ${displayTime(client.lastUsedAt)}` : 'Never used'}
+            </>
+          ) : (
+            <InlineBone chars={28} />
+          )}
         </span>
       </div>
       <Button
         className="button button-quiet settings-link-remove"
-        aria-label={`Remove ${client.name}`}
-        onPress={() => onRemove(client)}
+        aria-label={client ? `Remove ${client.name}` : undefined}
+        isDisabled={!client}
+        onPress={() => client && onRemove(client)}
       >
         <Trash2 size={15} aria-hidden="true" />
         Remove
@@ -171,13 +189,28 @@ type ClientListProps = { onRemove: (client: McpClient) => void };
 
 const ClientList: FC<ClientListProps> = ({ onRemove }) => {
   const clients = useQuery(mcpClientsQuery);
+  const last = useRememberedCount(COUNT, 0);
+
+  useRememberCounts(clients.data && { [COUNT]: clients.data.length });
 
   if (clients.error)
     return (
       <ErrorNotice retry={() => void clients.refetch()}>{errorText(clients.error)}</ErrorNotice>
     );
 
-  if (!clients.data) return <p className="settings-section-description">Loading MCP clients...</p>;
+  // As many rows as last time, or the empty line's height before any have loaded here.
+  if (!clients.data)
+    return last ? (
+      <ul className="settings-links" {...skeleton('Loading MCP clients')}>
+        {range(last).map((index) => (
+          <ClientRow key={index} onRemove={onRemove} />
+        ))}
+      </ul>
+    ) : (
+      <p className="settings-section-description" {...skeleton('Loading MCP clients')}>
+        <InlineBone chars={19} />
+      </p>
+    );
 
   if (clients.data.length === 0)
     return <p className="settings-section-description">No MCP clients yet.</p>;
