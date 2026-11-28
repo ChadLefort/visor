@@ -660,6 +660,7 @@ test("a window that can't be see-through, like Linux's, offers no window look", 
 
 test("an opaque, sandboxed document at this Mac's address, like an artifact, gets no bridge", () => {
   const messages: unknown[] = [];
+
   const window: Record<string, unknown> = {
     __electrobunSendToHost: (message: unknown) => messages.push(message),
   };

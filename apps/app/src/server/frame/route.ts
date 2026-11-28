@@ -1,7 +1,6 @@
 import {
   FRAME_API_PATH,
   FRAME_APP_HEADER,
-  FRAME_AUTHORITIES_MAX,
   FRAME_CA_HEADER,
   FRAME_CARD_BYTES,
   FRAME_COOKIE,
@@ -19,6 +18,7 @@ import {
   FrameShowingSchema,
   FrameTodoDoneSchema,
 } from '@visor/shared/frame';
+import { FRAME_AUTHORITIES_MAX } from '@visor/shared/frame-authorities';
 import { FRAME_RING_EVENT } from '@visor/shared/frame-camera';
 import { FrameSensorDaysSchema } from '@visor/shared/frame-devices';
 import {

@@ -40,6 +40,7 @@ const wired = (wire: Wire, client: string): typeof fetch =>
     const step = JSON.parse(String(init?.body)) as Record<string, unknown>;
 
     wire.sent?.push({ step: step.step, tls: init?.tls });
+
     const answer = await wire.to?.receive(wire.rewrite ? wire.rewrite(step) : step, client);
     const body = wire.tamper ? wire.tamper(answer?.body) : answer?.body;
 
@@ -360,6 +361,7 @@ test("strangers asking without revealing can't hold every place against the real
   }
 
   const started = await lab.pairing.start(ROW);
+
   const reveal = (index: number) =>
     studio.pairing.receive({ step: 'reveal', id: ids[index], nonce }, `10.0.1.6${index + 1}`);
 

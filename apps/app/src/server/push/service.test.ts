@@ -920,6 +920,7 @@ it('sends a terminal notice to phones only, since no browser has a page for it',
   });
 
   const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+
   await push.subscribe({
     subscription: await browserSubscription('https://fcm.googleapis.com/fcm/send/browser'),
     origin: 'https://visor-tower.example.com',

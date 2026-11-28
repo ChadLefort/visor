@@ -2,7 +2,7 @@ import { hostname as machineName } from 'node:os';
 
 import { getLogger } from '@logtape/logtape';
 import { plainFingerprint } from '@visor/shared/certificates';
-import type { FrameAuthorities } from '@visor/shared/frame';
+import type { FrameAuthorities } from '@visor/shared/frame-authorities';
 import { instanceColor } from '@visor/shared/instances';
 import {
   isLocalHostname,

@@ -6,7 +6,6 @@ import {
   FRAME_LIMITS,
   FRAME_RECENT_PHOTOS_NAME,
   type FrameAlbum,
-  type FrameAuthorities,
   type FrameBrightness,
   type FrameCallResult,
   type FrameChat,
@@ -26,6 +25,7 @@ import {
   type FrameVoice,
   type FrameWeather,
 } from '@visor/shared/frame';
+import type { FrameAuthorities } from '@visor/shared/frame-authorities';
 import type { FrameCameraChange, FrameRing } from '@visor/shared/frame-camera';
 import type {
   FrameMediaQueue,

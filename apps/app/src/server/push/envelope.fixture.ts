@@ -11,6 +11,7 @@ export const envelopeKey = (pushKey: string) =>
 /** Opens a sealed alert with the derived key, as the phone's service extension does. */
 export const openEnvelope = (enc: string, key: Buffer): unknown => {
   const bytes = Buffer.from(enc, 'base64url');
+
   const decipher = createDecipheriv('aes-256-gcm', key, bytes.subarray(0, 12))
     .setAAD(Buffer.from(PUSH_ENVELOPE.aad))
     .setAuthTag(bytes.subarray(-16));

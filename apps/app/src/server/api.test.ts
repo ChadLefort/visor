@@ -369,6 +369,7 @@ const ticketActionGuardTests = () => {
       expect((await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', body)).status).toBe(
         400,
       );
+
     expect(
       (await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', { stage: 'plan' })).status,
     ).toBe(200);

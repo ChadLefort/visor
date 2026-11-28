@@ -16,13 +16,13 @@ import {
   FRAME_ROUTES,
   FRAME_TABS_MAX,
   FRAME_TITLE_MAX,
-  FrameAuthoritiesSchema,
   FrameEventNames,
   FrameSettingsViewSchema,
   FrameSetupCreatedSchema,
   FrameSetupSchema,
   type FrameToday,
 } from '@visor/shared/frame';
+import { FrameAuthoritiesSchema } from '@visor/shared/frame-authorities';
 import { FRAME_ICON_NAMES } from '@visor/shared/frame-icon-names';
 import {
   FRAME_APK_MAX_BYTES,

@@ -519,6 +519,7 @@ const frameAccepts = (certificate: string, authority: string, keys: readonly str
 test("a frame pinned to the group's authority accepts Studio's certificate once its files move aside", async () => {
   const { studio } = nodes;
   const group = studio.link.groupAuthority()?.certificate ?? '';
+
   const {
     authorities: [handedOut],
     keys,

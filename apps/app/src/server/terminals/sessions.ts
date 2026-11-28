@@ -260,6 +260,7 @@ export const createTerminals = ({
     detect,
     harnessListeners: new Set(),
   };
+
   const { sessions, harnessListeners } = context;
   const close = (id: string) => closeSession(sessions, id);
 

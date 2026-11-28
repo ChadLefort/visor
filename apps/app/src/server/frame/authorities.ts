@@ -1,5 +1,6 @@
 import { plainFingerprint } from '@visor/shared/certificates';
-import type { FrameAuthorities, FrameDevice } from '@visor/shared/frame';
+import type { FrameDevice } from '@visor/shared/frame';
+import type { FrameAuthorities } from '@visor/shared/frame-authorities';
 
 import { certificateFingerprint } from '@/server/sharing/authority';
 
