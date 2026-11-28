@@ -309,17 +309,39 @@ const createEmitter = (
   };
 };
 
-// The id of what a blocked pane asks, matching what respond reads for the same pane.
-const blockedPromptId = async (
+// The id of what a blocked pane asks, as respond reads it, and any question only its screen shows.
+const blockedPrompt = async (
   state: PaneRefreshState,
   parsed: Pick<ParsedTranscript, 'question' | 'tools'>,
 ) => {
-  if (state.getStatus() !== 'blocked') return undefined;
+  if (state.getStatus() !== 'blocked') return {};
 
-  const { target } = state.context;
-  const read = await readPromptId(target.paneKey, parsed, () => target.readScreen?.());
+  const { target, adapter } = state.context;
+  let screen: Promise<string | undefined> | undefined;
 
-  return read.promptId;
+  const readScreen = () =>
+    (screen ??= Promise.resolve()
+      .then(() => target.readScreen?.())
+      .catch(() => undefined));
+
+  const { promptId } = await readPromptId(target.paneKey, parsed, readScreen);
+
+  const question =
+    adapter.screenQuestion && !parsed.question
+      ? adapter.screenQuestion((await readScreen()) ?? '')
+      : undefined;
+
+  return { promptId, question };
+};
+
+const withScreenQuestion = <T extends ParsedTranscript>(
+  state: PaneRefreshState,
+  parsed: T,
+  question: ParsedTranscript['question'],
+): T => {
+  state.followScreen(Boolean(question));
+
+  return question ? { ...parsed, question } : parsed;
 };
 
 type PaneRefreshState = {
@@ -331,6 +353,8 @@ type PaneRefreshState = {
   getStatus: () => RexStatus | undefined;
   rebindWatcher: (dir: string, filePath?: string, extraPaths?: readonly string[]) => void;
   scheduleRefresh: () => void;
+  /** Keeps reading a blocked pane's screen once it shows a question: nothing else says when it moves on. */
+  followScreen: (asked: boolean) => void;
 };
 
 const providerOf = (model?: string) => parseModelReferenceParts(model)?.provider;
@@ -391,7 +415,7 @@ const emitWaitingSnapshot = async (
     onModelsLoaded,
   );
 
-  const promptId = await blockedPromptId(state, enriched);
+  const prompt = await blockedPrompt(state, enriched);
 
   if (isClosed()) return;
 
@@ -400,9 +424,9 @@ const emitWaitingSnapshot = async (
   emitter.emit({
     harness: context.harness,
     status: getStatus(),
-    promptId,
+    promptId: prompt.promptId,
     sessionId: null,
-    parsed: model ? { ...enriched, model } : enriched,
+    parsed: withScreenQuestion(state, model ? { ...enriched, model } : enriched, prompt.question),
     availableModels,
     providerUsage,
     candidates: toSessionList(candidates),
@@ -467,16 +491,16 @@ const emitSelectedSnapshot = async (
   );
 
   const parsed = model ? { ...enriched, model, messages } : { ...enriched, messages };
-  const promptId = await blockedPromptId(state, parsed);
+  const prompt = await blockedPrompt(state, parsed);
 
   if (isClosed()) return;
 
   emitter.emit({
     harness: context.harness,
     status: getStatus(),
-    promptId,
+    promptId: prompt.promptId,
     sessionId: selected.id,
-    parsed,
+    parsed: withScreenQuestion(state, parsed, prompt.question),
     availableModels,
     context: buildContext(context.harness, parsed),
     providerUsage,
@@ -537,6 +561,8 @@ const startPaneFollower = (context: FollowerContext) => {
   let status = target.status?.();
   let watchedTarget = '';
   let activeWatcher: ReturnType<typeof watchTranscript> | undefined;
+  let reread: ReturnType<typeof setTimeout> | undefined;
+  let screenAsked = false;
 
   const rebindWatcher = (dir: string, filePath?: string, extraPaths: readonly string[] = []) => {
     const key = [dir, filePath ?? '', ...extraPaths].join('\0');
@@ -566,6 +592,16 @@ const startPaneFollower = (context: FollowerContext) => {
         getStatus: () => status,
         rebindWatcher,
         scheduleRefresh: () => void refresh(),
+        followScreen: (asked) => {
+          screenAsked = (screenAsked || asked) && status === 'blocked';
+
+          if (!screenAsked) return;
+
+          clearTimeout(reread);
+          reread = setTimeout(() => {
+            if (!closed) void refresh();
+          }, pollMs);
+        },
       }).catch((error: unknown) => {
         logger.warn('Could not read the transcript for {paneKey}: {error}', {
           paneKey: target.paneKey,
@@ -588,6 +624,7 @@ const startPaneFollower = (context: FollowerContext) => {
 
   return () => {
     closed = true;
+    clearTimeout(reread);
     stopStatus?.();
     activeWatcher?.close();
     matcher.release(target.paneKey);

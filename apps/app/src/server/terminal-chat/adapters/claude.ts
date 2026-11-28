@@ -16,6 +16,7 @@ import {
   toolResultMessage,
   trimTitle,
 } from '../normalize';
+import { claudeScreenQuestion } from './claude-screen';
 import {
   applyLiveModelOverride,
   createParseState,
@@ -247,4 +248,5 @@ export const claudeAdapter: TranscriptAdapter = {
   parse: parseClaudeTranscript,
   extraWatchPaths: (_sessionId, home) => [claudeSettingsPath(home)],
   enrich: enrichClaude,
+  screenQuestion: claudeScreenQuestion,
 };
