@@ -8,34 +8,16 @@ struct ErrorReportsView: View {
   let store: SettingsStore
   @State private var status = Resource<ErrorReportsStatus>()
 
-  private static let contains = [
-    "The error's message, with file names, paths, links, quoted text and secrets taken out",
-    "The stack trace, from Visor's own code",
-    "Visor's version and build",
-    "Your operating system",
-    "For each agent run, its model and provider, how long it took, whether it failed, and the name of each tool it called, except for tools from MCP servers, which are only called \"mcp\"",
-  ]
-
-  private static let neverContains = [
-    "Your code, file contents, prompts or chat messages",
-    "What agents were asked, what they answered, tool arguments, tool results or token counts",
-    "Paths to your files and folders",
-    "Your IP address or who you are",
-    "Usage analytics",
-    "Session recordings or screenshots",
-  ]
-
   private var available: Bool {
     status.value?.state == .off || status.value?.state == .on
   }
 
   private var note: String {
     switch status.value?.state {
-    case .unavailable: "This build of Visor has no Sentry address, so it can't send reports."
-    case .blocked:
-      "\(status.value?.variable ?? "A variable") is set in the environment Visor runs in, so reports stay off. Remove it and restart Visor to turn them on."
+    case .unavailable: ErrorReportFacts.shared.unavailable
+    case .blocked: ErrorReportFacts.shared.blocked(by: status.value?.variable ?? "A variable")
     case .off, .on, .unknown, nil:
-      "Turn it off any time and Visor stops sending right away. Setting \(ErrorReportsStatus.offVariables.joined(separator: " or ")) in the environment Visor runs in keeps it off."
+      "\(ErrorReportFacts.shared.canStop) Setting \(ErrorReportsStatus.offVariables.joined(separator: " or ")) in the environment Visor runs in keeps it off."
     }
   }
 
@@ -64,12 +46,12 @@ struct ErrorReportsView: View {
       .listRowBackground(Palette.panel)
 
       Section("A report has") {
-        ForEach(Self.contains, id: \.self) { Text($0) }
+        ForEach(ErrorReportFacts.shared.has, id: \.self) { Text($0) }
       }
       .listRowBackground(Palette.panel)
 
       Section("A report never has") {
-        ForEach(Self.neverContains, id: \.self) { Text($0) }
+        ForEach(ErrorReportFacts.shared.never, id: \.self) { Text($0) }
       }
       .listRowBackground(Palette.panel)
     }

@@ -14,18 +14,9 @@ enum ErrorReporting {
     SentrySDK.capture(error: failure) { $0.setTag(value: area, key: "area") }
   }
 
-  static func resume() {
-    guard
-      let saved = UserDefaults.standard.data(forKey: AppPreferences.errorReportsTarget),
-      let target = try? JSONDecoder().decode(ReportingTarget.self, from: saved)
-    else { return }
-
-    start(target)
-  }
-
-  /// An unreachable Visor leaves the last answer standing.
+  /// Reports run only while Visor says they're on, so one it can't reach stops them too.
   static func ask(_ client: VisorClient?) async {
-    guard let client, let status = try? await client.errorReports() else { return }
+    guard let client, let status = try? await client.errorReports() else { return stop() }
 
     apply(status)
   }
@@ -33,12 +24,10 @@ enum ErrorReporting {
   static func apply(_ status: ErrorReportsStatus) {
     guard let target = status.target else { return stop() }
 
-    UserDefaults.standard.set(try? JSONEncoder().encode(target), forKey: AppPreferences.errorReportsTarget)
     start(target)
   }
 
   static func stop() {
-    UserDefaults.standard.removeObject(forKey: AppPreferences.errorReportsTarget)
     active = nil
     SentrySDK.close()
   }
@@ -74,6 +63,12 @@ enum ErrorReporting {
       options.beforeSend = { event in
         event.user = nil
         event.serverName = nil
+        event.context = event.context.map(ErrorReportScrub.contexts)
+        event.extra = nil
+        event.breadcrumbs = nil
+        event.request = nil
+        event.transaction = nil
+        event.modules = nil
         event.message = event.message.map { SentryMessage(formatted: ErrorReportScrub.message($0.formatted)) }
 
         for exception in event.exceptions ?? [] { exception.value = exception.value.map(ErrorReportScrub.message) }

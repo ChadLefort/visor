@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import { FRAME_COOKIE } from '@visor/shared/frame';
 import { SITE_TICKET_PARAM } from '@visor/shared/sites';
 import type { Server, ServerWebSocket } from 'bun';
 
@@ -29,7 +30,9 @@ const HOP = [
   'content-length',
 ];
 
-const OWN_COOKIE = new RegExp(`^\\s*(?:__Secure-|__Host-)?${AUTH_COOKIE_PREFIX}\\.`);
+const OWN_COOKIE = new RegExp(
+  `^\\s*(?:(?:__Secure-|__Host-)?${AUTH_COOKIE_PREFIX}\\.|${FRAME_COOKIE}=)`,
+);
 
 // Cookies go by host, not port, so the phone sends Visor's session here too; the site never sees it.
 const siteCookies = (cookie: string) =>
@@ -67,12 +70,18 @@ const upstreamHeaders = (request: Request, locals: SiteOrigins['locals'], withCo
 };
 
 // The phone's page script sends credentials with every call it moves to a mirror, which needs its
-// sign-in, so a site that lets the calling site's own origin in, or any, lets its mirror in with them.
-const allowMirror = (headers: Headers, asked: string, { mirrors, locals }: SiteOrigins) => {
+// sign-in, so a site that lets the calling site's own origin in lets its mirror in with them. One that
+// lets any origin in does so only for a call that carried none of its own cookies.
+const allowMirror = (
+  headers: Headers,
+  asked: string,
+  { mirrors, locals }: SiteOrigins,
+  withSiteCookies: boolean,
+) => {
   const allowed = headers.get('access-control-allow-origin');
+  const anyone = allowed === '*' && !withSiteCookies;
 
-  if (!locals.has(asked) || (allowed !== '*' && (!allowed || mirrors.get(allowed) !== asked)))
-    return;
+  if (!locals.has(asked) || (!anyone && (!allowed || mirrors.get(allowed) !== asked))) return;
 
   headers.set('access-control-allow-origin', asked);
   headers.set('access-control-allow-credentials', 'true');
@@ -90,6 +99,7 @@ const downstreamHeaders = (
   request: Request,
   target: string,
   origins: SiteOrigins,
+  withSiteCookies: boolean,
 ) => {
   const headers = new Headers(source);
 
@@ -105,7 +115,7 @@ const downstreamHeaders = (
 
   if (mirrored !== location && mirrored) headers.set('location', mirrored);
 
-  allowMirror(headers, request.headers.get('origin') ?? '', origins);
+  allowMirror(headers, request.headers.get('origin') ?? '', origins, withSiteCookies);
 
   return headers;
 };
@@ -118,10 +128,12 @@ const forward = async (
 ) => {
   const { pathname, search } = new URL(request.url);
 
+  const headers = upstreamHeaders(request, origins.locals, signedIn);
+
   try {
     const response = await fetch(`${target}${pathname}${search}`, {
       method: request.method,
-      headers: upstreamHeaders(request, origins.locals, signedIn),
+      headers,
       body: request.body,
       redirect: 'manual',
       signal: request.signal,
@@ -130,7 +142,7 @@ const forward = async (
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
-      headers: downstreamHeaders(response.headers, request, target, origins),
+      headers: downstreamHeaders(response.headers, request, target, origins, headers.has('cookie')),
     });
   } catch (error) {
     if (request.signal.aborted) throw error;
@@ -266,6 +278,11 @@ const seeOther = (location: string, cookie?: string) =>
     headers: { Location: location, ...(cookie ? { 'Set-Cookie': cookie } : {}) },
   });
 
+// A browser always names the page opening a socket, and the session cookie alone would let any page
+// on the host's other ports in.
+const fromMirror = (request: Request, { mirrors }: SiteOrigins) =>
+  [...mirrors.values()].includes(request.headers.get('origin') ?? '');
+
 type Opened = { id: string; port: number; localUrl: string };
 
 type Signing = { tickets: SiteTickets; origins: () => SiteOrigins };
@@ -325,7 +342,7 @@ export const openMirror = (
     if (!signed && !isPreflight(request, now)) return refused();
 
     if (request.headers.get('upgrade')?.toLowerCase() === 'websocket')
-      return upgrade(request, bun, target);
+      return fromMirror(request, now) ? upgrade(request, bun, target) : refused('', 403);
 
     return forward(request, target, now, signed);
   };

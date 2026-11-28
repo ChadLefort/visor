@@ -126,7 +126,7 @@ Enable **Let linked instances use this Mac's browser pane** in Settings, Browser
 
 The remote agent drives the pane over the link without accessing this Mac's DevTools port or cookies. Each remote instance and chat gets its own isolated profile, with these limits:
 
-- Opens only `http` and `https` URLs, blocking local files and loopback addresses (`localhost`, `*.localhost`, `127.0.0.0/8`, `0.0.0.0`, `::`, `::1`, including IPv4-mapped IPv6). Navigating to a blocked address stops agent access.
+- Opens only `http` and `https` URLs, blocking local files and loopback addresses (`localhost`, `*.localhost`, `127.0.0.0/8`, `0.0.0.0`, `::`, `::1`, including IPv4-mapped IPv6), and names this Mac resolves to one. Navigating to a blocked address stops agent access.
 - Agents can't fill credentials or vault logins, and simulator/emulator tools stay on the remote instance.
 - Screenshots may arrive as compressed JPEGs to fit the link.
 - The pointer and camera capture buttons are hidden.
@@ -138,7 +138,7 @@ The pane can take up to 2 seconds to appear after opening a remote chat. When th
 
 Known limits:
 
-- Public DNS names that resolve to `127.0.0.1` bypass the loopback hostname check.
+- A DNS name that changes its answer between Visor's check and the pane's own lookup can still reach loopback.
 - Due to Electrobun's architecture, any page shown in the window can open a pane in any profile and read its sign-in state; this setting doesn't change that.
 - **Sign out of this browser** currently doesn't clear macOS pane sign-ins (a known bug), and deleting a remote chat doesn't clear its local pane profile.
 

@@ -169,3 +169,9 @@ export const fakeLink = () => {
     },
   };
 };
+
+export const REBOUND = 'rebound.example';
+
+// Lent panes check the names they open against DNS; in tests only REBOUND resolves, to loopback.
+export const fixtureResolve = async (hostname: string) =>
+  hostname === REBOUND ? ['127.0.0.1'] : [];

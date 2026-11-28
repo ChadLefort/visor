@@ -2,19 +2,9 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const ORGANIZATION = 'chad-lefort';
-const PROJECT = 'visor-ios';
+import { sentryCli } from '../apps/app/desktop/sentry-upload';
 
 type Say = (line: string) => void;
-
-const sentry = (cli: string, args: string[], env: NodeJS.ProcessEnv) =>
-  Bun.spawn([cli, ...args], {
-    env: { ...env, SENTRY_ORG: ORGANIZATION, SENTRY_PROJECT: PROJECT },
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'pipe',
-    timeout: 600_000,
-  });
 
 export const uploadDsyms = async (
   folder: string,
@@ -27,24 +17,16 @@ export const uploadDsyms = async (
     return false;
   };
 
-  const cli = Bun.which('sentry', { PATH: env.PATH ?? '' });
-
-  if (!cli) return refuse("the sentry CLI isn't installed.");
-
   if (!existsSync(folder)) return refuse(`${folder} isn't there.`);
 
   try {
-    if ((await sentry(cli, ['auth', 'status'], env).exited) !== 0)
-      return refuse("the sentry CLI isn't signed in (sentry auth login).");
+    const run = await sentryCli('visor-ios', env, refuse);
 
-    const upload = sentry(cli, ['debug-files', 'upload', '--type', 'dsym', folder], env);
+    if (!run) return false;
 
-    const [exitCode, output] = await Promise.all([
-      upload.exited,
-      new Response(upload.stderr).text(),
-    ]);
+    const { ok, output } = await run(['debug-files', 'upload', '--type', 'dsym', folder]);
 
-    if (exitCode !== 0) return refuse(output.trim().split('\n').at(-1) ?? 'it failed.');
+    if (!ok) return refuse(output.trim().split('\n').at(-1) ?? 'it failed.');
 
     say(`Uploaded dSYMs to Sentry from ${folder}.`);
 

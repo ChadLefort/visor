@@ -1,5 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { type ErrorReportsStatus, REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
+import {
+  ERROR_REPORT_FACTS,
+  type ErrorReportsStatus,
+  REPORTING_OFF_VARIABLES,
+} from '@visor/shared/error-reports';
 import { errorText } from '@visor/ui/api';
 import { CopyButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -12,33 +16,15 @@ import { CodeOutput } from '@/web/shared/markdown/CodeOutput';
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';
 
-const CONTAINS = [
-  "The error's message, with file names, paths, links, quoted text and secrets taken out",
-  "The stack trace, from Visor's own code",
-  "Visor's version and build",
-  'Your operating system, and your browser on the web',
-  'For each agent run, its model and provider, how long it took, whether it failed, and the name of each tool it called, except for tools from MCP servers, which are only called "mcp"',
-];
-
-const NEVER_CONTAINS = [
-  'Your code, file contents, prompts or chat messages',
-  'What agents were asked, what they answered, tool arguments, tool results or token counts',
-  'Paths to your files and folders',
-  'Your IP address or who you are',
-  'Usage analytics',
-  'Session recordings or screenshots',
-];
-
 const OFF_LINES = REPORTING_OFF_VARIABLES.map((variable) => `export ${variable}=1`);
 
 const switchNote = (status: ErrorReportsStatus | undefined) => {
-  if (status?.state === 'unavailable')
-    return "This build of Visor has no Sentry address, so it can't send reports.";
+  if (status?.state === 'unavailable') return ERROR_REPORT_FACTS.unavailable;
 
   if (status?.state === 'blocked')
-    return `${status.variable} is set in the environment Visor runs in, so reports stay off. Remove it and restart Visor to turn them on.`;
+    return ERROR_REPORT_FACTS.blocked.replace('{variable}', status.variable);
 
-  return 'Turn it off any time and Visor stops sending right away.';
+  return ERROR_REPORT_FACTS.canStop;
 };
 
 const Facts: FC<{ title: string; items: readonly string[] }> = ({ title, items }) => (
@@ -97,8 +83,8 @@ export const ErrorReportSettings: FC<Pick<SettingsGroupProps, 'value' | 'disable
           </div>
         ))}
       </div>
-      <Facts title="A report has" items={CONTAINS} />
-      <Facts title="A report never has" items={NEVER_CONTAINS} />
+      <Facts title="A report has" items={ERROR_REPORT_FACTS.has} />
+      <Facts title="A report never has" items={ERROR_REPORT_FACTS.never} />
     </fieldset>
   );
 };

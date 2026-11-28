@@ -13,7 +13,6 @@ struct VisorApp: App {
     Fonts.styleTitles()
     Chrome.styleSegments()
     VisorIntents.handler = IntentHandler()
-    ErrorReporting.resume()
   }
 
   var body: some Scene {

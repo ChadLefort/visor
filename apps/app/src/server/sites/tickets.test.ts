@@ -47,3 +47,15 @@ test("a session admits every site of its Visor until it expires, and only its Vi
   time.pass(SITE_SESSION_MS);
   expect(tickets.admits(session)).toBe(false);
 });
+
+test('revoking ends every site session and unspent ticket', () => {
+  const tickets = createSiteTickets();
+  const session = tickets.session();
+  const ticket = tickets.issue('board');
+
+  tickets.revoke();
+
+  expect(tickets.admits(session)).toBe(false);
+  expect(tickets.redeem('board', ticket)).toBe(false);
+  expect(tickets.admits(tickets.session())).toBe(true);
+});

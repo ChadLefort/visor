@@ -2,7 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import { LRUCache } from 'lru-cache';
 
-import { fetchImage } from '@/server/images/remote-image';
+import { fetchPageIcon } from '@/server/images/remote-image';
 
 import { connect, debuggerUrl, endpointUrl, metadata, NavigationFailed, record } from './cdp';
 import { deliverInFrame, pageOrigin, TooLate } from './frames';
@@ -29,11 +29,11 @@ export const desktopBrowserMarker = (id: string) => `visor:${id}`;
 /** A tab the app opens beside the first: the browser's id and a short suffix of its own. */
 const TAB_ID = /^[0-9a-f-]{36}(?:-[0-9a-f]{8})?$/;
 
-/** Favicon addresses the browser reported, which are the only ones the backend fetches. */
+/** Favicon addresses the browser reported, the only ones the backend fetches, with their tab's page. */
 type Registry = {
   origin: URL;
   browsers: Map<string, Entry>;
-  favicons: LRUCache<string, true>;
+  favicons: LRUCache<string, string>;
   admit?: Admit;
   admitted: Map<string, Set<string>>;
 };
@@ -417,7 +417,7 @@ const refreshPanes = async ({ origin, browsers, favicons }: Registry, signal: Ab
       const page = isPage(target.url);
       const favicon = page ? target.favicon : undefined;
 
-      if (favicon) favicons.set(favicon, true);
+      if (favicon) favicons.set(favicon, target.url);
 
       return {
         ...tab,
@@ -491,8 +491,11 @@ export const createDesktopBrowsers = (
     frameMessage: (owner: string, input: BrowserFrameInput, signal: AbortSignal) =>
       frameMessage(registry, owner, input, signal),
     /** A tab's icon, for an address the browser reported as one. */
-    favicon: async (url: string, signal: AbortSignal) =>
-      registry.favicons.has(url) ? fetchImage(url, signal) : undefined,
+    favicon: async (url: string, signal: AbortSignal) => {
+      const page = registry.favicons.get(url);
+
+      return page ? fetchPageIcon(url, page, signal) : undefined;
+    },
     /** Where to reach the item's open tab over CDP, while it's open. */
     debuggerUrl: async (owner: string, signal: AbortSignal) => {
       const entry = browsers.get(owner);

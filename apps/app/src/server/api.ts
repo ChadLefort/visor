@@ -508,7 +508,10 @@ export const createApiHandler = (
       auth,
       (request) => authenticated(context, request),
       closeAll,
-      forgetEnvironmentOnSignOut,
+      () => {
+        forgetEnvironmentOnSignOut();
+        app.sites.endSessions();
+      },
       () => app.sharing.trustedOrigins(),
     ),
     closed: false,

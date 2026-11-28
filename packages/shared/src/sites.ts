@@ -41,7 +41,7 @@ export const siteId = (address: string) => {
 export const VISOR_TITLE = 'Visor';
 export const SITE_TICKET_PARAM = 'visor-site-ticket';
 
-const isPrivateIPv4 = (host: string) => {
+export const isPrivateIPv4 = (host: string) => {
   const parts = host.split('.');
 
   if (parts.length !== 4 || !parts.every((part) => /^\d+$/.test(part))) return false;

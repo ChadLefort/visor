@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { requestOrigin } from './request-policy';
+import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
+
+import { rejectUntrustedRequest, requestOrigin } from './request-policy';
 
 const own = 'http://127.0.0.1:3141';
 
@@ -17,4 +19,27 @@ test('Chromium’s Origin: null counts as ours only when the browser says it’s
   expect(requestOrigin(request({ Origin: 'null' }), own)).toBe('null');
   expect(requestOrigin(request({ Origin: 'https://evil.test' }), own)).toBe('https://evil.test');
   expect(requestOrigin(request({}), own)).toBeNull();
+});
+
+test("refuses another port's page loading from it, but still opens as a page from there", () => {
+  const get = (path: string, headers: Record<string, string>) =>
+    rejectUntrustedRequest(
+      new Request(`${own}${path}`, { headers: { host: '127.0.0.1:3141', ...headers } }),
+      { origin: own },
+    )?.status;
+
+  const navigate = { 'sec-fetch-site': 'same-site', 'sec-fetch-mode': 'navigate' };
+
+  expect(
+    get('/api/dashboard', { 'sec-fetch-site': 'same-site', 'sec-fetch-mode': 'no-cors' }),
+  ).toBe(403);
+  expect(get('/api/dashboard', { 'sec-fetch-site': 'same-site', 'sec-fetch-mode': 'cors' })).toBe(
+    403,
+  );
+  expect(get('/api/dashboard', { ...navigate, 'sec-fetch-dest': 'iframe' })).toBe(403);
+  expect(get('/', { ...navigate, 'sec-fetch-dest': 'document' })).toBeUndefined();
+  expect(get(LINKED_SIGN_IN_PATH, { ...navigate, 'sec-fetch-dest': 'document' })).toBeUndefined();
+  expect(
+    get('/api/dashboard', { 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' }),
+  ).toBeUndefined();
 });

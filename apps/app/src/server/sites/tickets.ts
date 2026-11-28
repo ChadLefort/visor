@@ -9,7 +9,7 @@ export const SITE_SESSION_MS = 12 * 60 * 60_000;
  * list hands out, redeemed once at that site's mirror for a session cookie shared by every mirror.
  */
 export const createSiteTickets = (now = Date.now) => {
-  const key = randomBytes(32);
+  let key = randomBytes(32);
   const redeemed = new Map<string, number>();
 
   const sign = (kind: string, id: string, body: string) =>
@@ -47,6 +47,11 @@ export const createSiteTickets = (now = Date.now) => {
     },
     session: () => signed('session', '', now() + SITE_SESSION_MS),
     admits: (session: string) => check('session', '', session) !== undefined,
+    /** Ends every session and unspent ticket, as signing out of Visor does. */
+    revoke: () => {
+      key = randomBytes(32);
+      redeemed.clear();
+    },
   };
 };
 

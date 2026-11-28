@@ -131,7 +131,7 @@ In a linked group, every machine forwards its alerts to the leading instance, an
   - Your server signs each alert with a key only that phone holds. The app opens a conversation, follows a link or runs **Approve**, **Reply**, **Stop** and terminal answers only for an alert that carries that signature and is less than a day old. Anything else just opens the app.
   - Every button on an alert needs the phone unlocked first. **Approve** names the stage it showed and a terminal answer names the prompt it showed, so an old alert cannot approve something that came later.
   - Signing out of the app removes the phone from your server and stops it listening for alerts.
-- **Web Push in a browser or Safari Home Screen app.** Turn on **System alerts** from the bell menu or Settings, Notifications on each browser where you want alerts. On iPhone without the native app, add Visor to the Home Screen from Safari first, because iOS only allows Web Push in Home Screen web apps.
+- **Web Push in a browser or Safari Home Screen app.** Turn on **System alerts** from the bell menu or Settings, Notifications on each browser where you want alerts. On iPhone without the native app, add Visor to the Home Screen from Safari first, because iOS only allows Web Push in Home Screen web apps. Alerts go through your browser's own push service (Google for Chrome, Mozilla for Firefox, Apple for Safari, Microsoft for Edge), with the same masking.
 
 Subscribed devices get alerts even when Visor is closed. Settings, Notifications lists the browsers and phones subscribed on the leader, each with **Remove**, or shows which leader a follower forwards to.
 

@@ -229,20 +229,24 @@
   transition: background 150ms;
 }
 
-.password-strength[data-level='1'] .password-strength-bar[data-filled] {
-  background: var(--danger);
+.password-strength-bar[data-filled] {
+  background: var(--strength);
 }
 
-.password-strength[data-level='2'] .password-strength-bar[data-filled] {
-  background: var(--warning);
+.password-strength[data-level='1'] {
+  --strength: var(--danger);
 }
 
-.password-strength[data-level='3'] .password-strength-bar[data-filled] {
-  background: var(--accent);
+.password-strength[data-level='2'] {
+  --strength: var(--warning);
 }
 
-.password-strength[data-level='4'] .password-strength-bar[data-filled] {
-  background: var(--green);
+.password-strength[data-level='3'] {
+  --strength: var(--accent);
+}
+
+.password-strength[data-level='4'] {
+  --strength: var(--green);
 }
 
 .password-strength-meta {

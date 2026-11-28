@@ -64,12 +64,12 @@ export const Invalid: Story = {
 
 export const Disabled: Story = { args: { isDisabled: true } };
 
-export const Open: Story = {
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button'));
-    await expect(within(document.body).getByRole('listbox')).toBeVisible();
-  },
+const openList: Story['play'] = async ({ canvasElement }) => {
+  await userEvent.click(within(canvasElement).getByRole('button'));
+  await expect(within(document.body).getByRole('listbox')).toBeVisible();
 };
+
+export const Open: Story = { play: openList };
 
 export const WithOptionDetails: Story = {
   render: () => (
@@ -96,8 +96,5 @@ export const WithOptionDetails: Story = {
       </Popover>
     </Select>
   ),
-  play: async ({ canvasElement }) => {
-    await userEvent.click(within(canvasElement).getByRole('button'));
-    await expect(within(document.body).getByRole('listbox')).toBeVisible();
-  },
+  play: openList,
 };

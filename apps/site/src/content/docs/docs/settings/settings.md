@@ -244,16 +244,16 @@ Visor can send crash and error reports to Sentry (sentry.io). Reporting is off b
 
 Reports include:
 
-- **Errors.** Scrubbed error message (filenames, paths, links, quoted text and secret-like strings stripped, capped at 200 characters), stack trace of Visor's own code (without local folders or URLs), Visor version/build, OS and browser.
+- **Errors.** Scrubbed error message (filenames, paths, links, IP addresses, host names, email addresses, ticket keys, quoted text and secret-like strings stripped, capped at 200 characters), stack trace of Visor's own code (without local folders or URLs), Visor version/build, OS and browser.
 - **Agent run stats (backend).** Model, provider, duration, pass/fail and tool durations/outcomes. MCP tools are reported only as `"mcp"`. Only runs started after enabling reports are counted.
 
-Reports never include code, file contents, prompts, chat messages, tool arguments or results, token counts, file paths, IP addresses, user identity, usage analytics, session recordings, screenshots, HTTP requests, breadcrumbs or hostnames.
+Reports never include code, file contents, prompts, chat messages, tool arguments or results, token counts, file paths, IP addresses, user identity, which screens you open or what you click, session recordings, screenshots, HTTP requests, breadcrumbs, hostnames, or the device's name, model or language.
 
 Three clients report when enabled:
 
 - **Backend.** Uncaught errors, failed requests, Pi Durable failures (with model and provider), error-level logs and run stats.
 - **Web app.** Uncaught errors, page errors and unexpected failed requests.
-- **iPhone app.** Crashes and server-error responses. Its switch lives in Settings, Error reports and caches the last setting to catch launch crashes.
+- **iPhone app.** Crashes and server-error responses. Its switch lives in Settings, Error reports. The app keeps no copy of the setting: it starts reporting only once your Visor server says reports are on, and stops whenever it can't reach the server, so a crash before that answer goes unreported.
 
 Toggling the switch on one client updates the others the next time they open.
 

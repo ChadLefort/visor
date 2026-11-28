@@ -20,7 +20,7 @@ import { loadConfig } from '@/server/runtime/config.fixture';
 import { createLentPanes } from './host';
 import { createPaneLinkedRoutes } from './host-route';
 import { CAKE, MAC } from './link.fixture';
-import { fakeLink, fakePane } from './pane.fixture';
+import { fakeLink, fakePane, fixtureResolve } from './pane.fixture';
 import { linkedPartition } from './partition';
 
 const cleanups: (() => unknown)[] = [];
@@ -76,6 +76,7 @@ const routes = () => {
     readSettings: async () => ({ linkedBrowserPane: true }),
     link: links.link,
     checkWaitMs: 300,
+    resolve: fixtureResolve,
   });
 
   seen = host.seen;

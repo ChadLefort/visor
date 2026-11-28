@@ -8,7 +8,7 @@ import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import * as z from 'zod/mini';
 
 import { BACKEND_PORT, DEMO_PORT } from '@/lib/ports.server';
-import { fetchImage } from '@/server/images/remote-image';
+import { fetchPageIcon } from '@/server/images/remote-image';
 import { capture } from '@/server/processes/capture';
 import { BOOTSTRAP_PORT } from '@/server/sharing/bootstrap';
 
@@ -129,7 +129,11 @@ const describePage = async (response: Response, url: string, signal: AbortSignal
 
   if (!page) await response.body?.cancel();
 
-  const loads = await fetchImage(icon, AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]));
+  const loads = await fetchPageIcon(
+    icon,
+    url,
+    AbortSignal.any([signal, AbortSignal.timeout(PROBE_MS)]),
+  );
 
   return { url, title: pageTitle(html), ...(loads ? { icon } : {}) };
 };

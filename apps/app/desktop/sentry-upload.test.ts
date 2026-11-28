@@ -61,7 +61,7 @@ test('a signed-in CLI gets maps for the web project, injected and then uploaded 
     await uploadSourceMaps('/out/client', 'visor@0.1.0 (abc1234)', { env: cli.env, say }),
   ).toBe(true);
   expect(await cli.calls()).toEqual([
-    'chad-lefort/ auth status',
+    'chad-lefort/visor-web auth status',
     'chad-lefort/visor-web sourcemap inject /out/client',
     'chad-lefort/visor-web sourcemap upload --release visor@0.1.0 (abc1234) /out/client',
   ]);
@@ -83,7 +83,7 @@ test('without the CLI, or signed in to it, one line says so and nothing fails', 
   expect(await uploadSourceMaps('/out', 'visor@1', { env: cli.env, say: out.say })).toBe(false);
   expect(out.lines).toHaveLength(1);
   expect(out.lines[0]).toContain('sentry auth login');
-  expect(await cli.calls()).toEqual(['chad-lefort/ auth status']);
+  expect(await cli.calls()).toEqual(['chad-lefort/visor-web auth status']);
 });
 
 test('an upload Sentry refuses says so once and returns, rather than failing the build', async () => {

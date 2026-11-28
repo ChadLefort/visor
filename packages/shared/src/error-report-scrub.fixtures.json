@@ -48,6 +48,38 @@
     "output": "value of foo.bar is undefined; version 1.2.3"
   },
   {
+    "input": "connect ECONNREFUSED 192.168.1.20:3141",
+    "output": "connect ECONNREFUSED <address>"
+  },
+  {
+    "input": "connect ECONNREFUSED [fe80::1c2b:3a4d]:3141, then ::1 and 2001:db8:0:0:0:0:0:1",
+    "output": "connect ECONNREFUSED <address>, then <address> and <address>"
+  },
+  {
+    "input": "getaddrinfo ENOTFOUND visor-tower.local",
+    "output": "getaddrinfo ENOTFOUND <host>"
+  },
+  {
+    "input": "fetch failed: api.github.com:443 timed out",
+    "output": "fetch failed: <host> timed out"
+  },
+  {
+    "input": "Signed in as person.name+visor@example.co.uk",
+    "output": "Signed in as <email>"
+  },
+  {
+    "input": "AP-1234 has no transitions; the body is UTF-8 and SHA-256 hashed",
+    "output": "<ticket> has no transitions; the body is UTF-8 and SHA-256 hashed"
+  },
+  {
+    "input": "at 12:30:45 a std::vector in Module::load failed",
+    "output": "at 12:30:45 a std::vector in Module::load failed"
+  },
+  {
+    "input": "logger.info is not a function; re.test and this.app failed, see github.com:443 or chadlefort.com",
+    "output": "logger.info is not a function; re.test and this.app failed, see <host> or chadlefort.com"
+  },
+  {
     "input": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
     "output": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
   }

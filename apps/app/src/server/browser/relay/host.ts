@@ -12,6 +12,7 @@ import type * as z from 'zod/mini';
 
 import { ResponseTooLarge } from '@/server/browser/cdp';
 import { createDesktopBrowsers } from '@/server/browser/desktop';
+import { type ResolveHost, resolveHost } from '@/server/browser/local-address';
 import {
   newPageMemory,
   offThisComputer,
@@ -45,13 +46,12 @@ type Options = {
   readSettings: () => Promise<Pick<SettingsValues, 'linkedBrowserPane'>>;
   link: Pick<LinkService, 'view'>;
   checkWaitMs?: number;
+  resolve?: ResolveHost;
 };
 
 type Caller = { url: string; keyHash: string };
 
 type Owner = Caller & { key: string; conversation: string };
-
-const RELAYED = { relayed: true } as const;
 
 const refusalOf = (error: unknown): PaneRefusal => {
   if (error instanceof BrowserRefusal) return error.refusal;
@@ -76,7 +76,11 @@ const ownerOf = (caller: Caller, conversation: string): Owner => ({
   conversation,
 });
 
-const createPanes = (endpoint: string, checks: ReturnType<typeof createPaneChecks>) => {
+const createPanes = (
+  endpoint: string,
+  checks: ReturnType<typeof createPaneChecks>,
+  resolve: ResolveHost,
+) => {
   const owners = new Map<string, Owner>();
 
   const registry = createDesktopBrowsers(endpoint, {
@@ -91,6 +95,7 @@ const createPanes = (endpoint: string, checks: ReturnType<typeof createPaneCheck
     endpoint,
     owners,
     registry,
+    relayed: { relayed: true, resolve } as const,
     memories: new LRUCache<string, PageMemory>({ max: 64 }),
     // One counter for every pane, so a number from one never names an element in another.
     counter: { next: 1 },
@@ -105,7 +110,10 @@ const forget = ({ registry, owners, memories }: Panes, key: string) => {
   memories.delete(key);
 };
 
-const scopeOf = ({ endpoint, registry, memories, counter }: Panes, { key }: Owner): Scope => {
+const scopeOf = (
+  { endpoint, registry, memories, counter, relayed }: Panes,
+  { key }: Owner,
+): Scope => {
   const memory = memories.get(key) ?? newPageMemory();
 
   memories.set(key, memory);
@@ -114,7 +122,7 @@ const scopeOf = ({ endpoint, registry, memories, counter }: Panes, { key }: Owne
     ...memory,
     config: {
       chromeEndpoint: endpoint,
-      ...RELAYED,
+      ...relayed,
       owned: {
         list: async () => registry.pages(key),
         open: (url, signal) =>
@@ -128,15 +136,19 @@ const scopeOf = ({ endpoint, registry, memories, counter }: Panes, { key }: Owne
   };
 };
 
-const browserOf = ({ registry }: Panes, owner: Owner) => {
+const browserOf = async ({ registry, relayed }: Panes, owner: Owner) => {
   const browser = registry.get(owner.key);
 
   return (
     browser && {
       id: browser.id,
       url: browser.url,
-      tabs: browser.tabs.map(({ id, url, title }) =>
-        offThisComputer(url) ? { id, url, title } : { id, url: '', title: '' },
+      tabs: await Promise.all(
+        browser.tabs.map(async ({ id, url, title }) =>
+          (await offThisComputer(url, relayed.resolve))
+            ? { id, url, title }
+            : { id, url: '', title: '' },
+        ),
       ),
       active: browser.active,
       partition: partitionOf(owner),
@@ -160,7 +172,7 @@ const onPage =
 
 const WORK: { [O in PaneOperation]: Work<O> } = {
   open: async (panes, caller, { conversation, url }, signal) => {
-    const href = url === undefined ? undefined : webUrl(url, RELAYED).href;
+    const href = url === undefined ? undefined : (await webUrl(url, panes.relayed)).href;
     const owner = ownerOf(caller, conversation);
 
     panes.owners.set(owner.key, owner);
@@ -172,7 +184,7 @@ const WORK: { [O in PaneOperation]: Work<O> } = {
       throw error;
     });
 
-    const browser = browserOf(panes, owner);
+    const browser = await browserOf(panes, owner);
 
     if (!browser) throw new BrowserRefusal('This browser was closed.', { code: 'not-found' });
 
@@ -183,11 +195,15 @@ const WORK: { [O in PaneOperation]: Work<O> } = {
 
     return {
       browsers: Object.fromEntries(
-        conversations.flatMap((conversation) => {
-          const browser = browserOf(panes, ownerOf(caller, conversation));
+        (
+          await Promise.all(
+            conversations.map(async (conversation) => {
+              const browser = await browserOf(panes, ownerOf(caller, conversation));
 
-          return browser ? [[conversation, browser]] : [];
-        }),
+              return browser ? [[conversation, browser] as const] : [];
+            }),
+          )
+        ).flat(),
       ),
     };
   },
@@ -196,7 +212,7 @@ const WORK: { [O in PaneOperation]: Work<O> } = {
 
     await panes.registry.changeTab(owner.key, { action, tab }, signal);
 
-    return { browser: browserOf(panes, owner) ?? null };
+    return { browser: (await browserOf(panes, owner)) ?? null };
   },
   close: async (panes, caller, { conversation }) => {
     forget(panes, ownerOf(caller, conversation).key);
@@ -237,9 +253,13 @@ const turnedDown = (operation: PaneOperation, error: unknown) => {
   return refusal;
 };
 
-export const createLentPanes = ({ checkWaitMs = PANE_CHECK_WAIT_MS, ...options }: Options) => {
+export const createLentPanes = ({
+  checkWaitMs = PANE_CHECK_WAIT_MS,
+  resolve = resolveHost,
+  ...options
+}: Options) => {
   const checks = createPaneChecks({ origin: options.origin, waitMs: checkWaitMs });
-  const panes = createPanes(options.endpoint, checks);
+  const panes = createPanes(options.endpoint, checks, resolve);
   const lends = async () => (await options.readSettings()).linkedBrowserPane === true;
 
   return {

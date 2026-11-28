@@ -13,10 +13,11 @@ const description =
     <article class="policy">
       <h1>Privacy</h1>
       <p class="policy-lede">
-        Visor runs on your own computer. There is no Visor account, no hosted backend, no ad SDK,
-        and no usage analytics. Your conversations, files, settings, and credentials stay on your
-        machine. The iPhone app, wall frame, and browser extension connect straight to your Visor
-        server over your local network or your own HTTPS address.
+        Visor runs on your own computer. There is no Visor account and no ad SDK, and nothing hosted
+        by us holds your data. The only hosted piece is the optional
+        push relay described below. Your conversations, files, settings, and credentials stay on
+        your machine. The iPhone app, wall frame, and browser extension connect straight to your
+        Visor server over your local network or your own HTTPS address.
       </p>
 
       <h2>Your computer and local files</h2>
@@ -29,8 +30,38 @@ const description =
       </p>
       <p>
         Files in your profile folder stay on your machine unless you connect a third-party service
-        or turn on push notifications or error reports below.
+        or turn on push notifications or error reports below. Agent tools that other programs reach
+        over MCP need a token you create in Settings, even from this computer.
       </p>
+
+      <h2>Downloads</h2>
+      <p>
+        Some parts of Visor download what they need the first time you use them, straight from the
+        project that publishes it:
+      </p>
+      <ul>
+        <li>
+          Spoken reply voices from Hugging Face and GitHub, the first time a voice speaks, each
+          checked against a pinned SHA-256 hash.
+        </li>
+        <li>
+          The GitHub Copilot language server from the npm registry, only when you ask Visor to
+          install it, checked against its pinned npm integrity hash.
+        </li>
+        <li>
+          Mermaid from jsDelivr, a pinned version loaded by your browser when you open a diagram an
+          agent made.
+        </li>
+        <li>
+          On the iPhone, Whisper dictation models from Hugging Face, when you choose one, checked
+          against their SHA-256 hashes.
+        </li>
+        <li>
+          The Mac app's desktop automation tool, agent-desktop, from GitHub when the app is built,
+          checked against its pinned SHA-256 hash. Release builds ship with it and download
+          nothing.
+        </li>
+      </ul>
 
       <h2>The iPhone app</h2>
       <p>
@@ -48,13 +79,16 @@ const description =
           optional trusted-device cookie in the iOS Keychain and the{' '}
           <code>group.com.visor.ios</code> app group Keychain so widgets, Siri, Live Activities, and
           the Share extension can reach your server. Your owner password never enters the app group.
-          Signing out removes your session, Spotlight entries, and cached state from the phone.
+          The app also keeps a notification key from your server in the Keychain, so it can tell
+          your server's notifications from anyone else's. Signing out asks your server to stop
+          sending notifications to the phone and removes your session, notification key, Spotlight
+          entries, and cached state from the phone.
         </li>
         <li>
           <strong>Voice and dictation.</strong> Visor uses the microphone only when you start
           recording or hands-free voice chat. Speech transcription runs on your iPhone through Apple
-          Speech or a local Whisper model downloaded from{' '}<code>ggerganov/whisper.cpp</code> and
-          verified against its SHA-256 hash. Transcripts and spoken replies travel only between your
+          Speech or a local Whisper model downloaded from{' '}<code>ggerganov/whisper.cpp</code> on
+          Hugging Face and verified against its SHA-256 hash. Transcripts and spoken replies travel only between your
           phone and your own Visor server.
         </li>
         <li>
@@ -71,27 +105,50 @@ const description =
 
       <h2>Push notifications and Live Activities</h2>
       <p>
-        Push notifications and Live Activity updates stay off until you enable them in Settings,
-        Notifications on your Visor server.
+        Push notifications and Live Activity updates stay off until you enable them: iPhone
+        notifications in Settings, Notifications on your Visor server, and browser alerts on each
+        browser where you turn on System alerts.
+      </p>
+      <p>
+        A notification carries its title and a short preview, such as the start of a chat reply or
+        the command a terminal agent wants to run. Before any of it leaves your server, Visor masks
+        anything that looks like a token, key, or password.
       </p>
       <p>
         Apple requires every push request to carry a signature from the app publisher's APNs key.
         When you opt in, your Visor server sends alerts and Live Activity updates through our
         stateless Cloudflare Worker relay at{' '}<code>visor.chadlefort.com/push</code>. The relay
         checks the request shape, signs it with Apple's key, and forwards it to Apple Push
-        Notification service at{' '}<code>api.push.apple.com</code>.
+        Notification service at{' '}<code>api.push.apple.com</code>, or{' '}
+        <code>api.sandbox.push.apple.com</code>{' '}for development builds of the app. The relay and
+        Apple can read the notification text they carry.
       </p>
       <p>
         The relay runs with Cloudflare invocation logging off. It has no database, KV store, or
         queue, and it keeps no copy of your device token or notification text after forwarding the
-        request to Apple.
+        request to Apple. It counts requests per address and per device for a short time to limit
+        abuse. Set{' '}<code>VISOR_APNS_RELAY_URL=""</code>{' '}on your server to turn the relay off.
+      </p>
+      <p>
+        Browser alerts go through your browser's own push service, such as Google's for Chrome,
+        Mozilla's for Firefox, Apple's for Safari, or Microsoft's for Edge. The alert is encrypted
+        for your browser, and the request names your Visor server's HTTPS address so the service
+        knows who sent it.
       </p>
 
       <h2>Error reports</h2>
       <p>
         Visor can send crash and error reports to Sentry at{' '}<code>sentry.io</code>. Reporting is
         off by default across the backend, web app, and iPhone app, and nothing loads or leaves your
-        devices until you turn on <strong>Send error reports</strong> in Settings.
+        devices until you turn on <strong>Send error reports</strong> in Settings. The iPhone app
+        keeps no copy of that setting: it starts reporting only after your Visor server says reports
+        are on, and stops whenever it can't reach the server.
+      </p>
+      <p>
+        With reports on, the backend also sends a short record of each agent run: the model and
+        provider, how long it took, whether it failed, and the name of each tool it called. Tools
+        from MCP servers are only called "mcp". These records never include what the agent was asked
+        or what it answered.
       </p>
       <p>
         When enabled, the iPhone app sends crash reports and HTTP 500 or higher server failures with
@@ -100,9 +157,10 @@ const description =
         and HTTP body capture stay off.
       </p>
       <p>
-        Before anything leaves a device, Visor removes user identity, hostnames, file paths, links,
-        quoted text, and secret-like strings. Reports never contain source code, file contents,
-        prompts, chat messages, tool arguments or results, or IP addresses. Setting{' '}
+        Before anything leaves a device, Visor removes user identity, the device's name, model, and
+        language, and from error messages, host names, IP addresses, email addresses, ticket keys,
+        file paths, links, quoted text, and secret-like strings. Reports never contain source code,
+        file contents, prompts, chat messages, tool arguments or results, or IP addresses. Setting{' '}
         <code>DO_NOT_TRACK=1</code> or{' '}<code>DISABLE_ERROR_REPORTING=1</code> on your server
         turns reporting off on every client. See{' '}
         <a href="/docs/settings/settings/#error-reports">Error reports in Settings</a> for the full
@@ -124,7 +182,9 @@ const description =
       <h2>Deleting your data and contact</h2>
       <p>
         Your data lives on your own hardware, so you can delete it directly. Sign out or uninstall
-        the iPhone app to clear on-device Keychain items and preferences. Delete a conversation
+        the iPhone app to clear on-device Keychain items and preferences. Signing out also tells
+        your server to stop sending notifications to the phone; uninstalling stops them once Apple
+        reports the app gone. Delete a conversation
         inside Visor or remove{' '}<code>~/.config/visor/</code> on your computer to erase backend
         data.
       </p>

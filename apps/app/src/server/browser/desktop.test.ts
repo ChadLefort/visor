@@ -407,7 +407,7 @@ test('a tab carries its page’s icon, and only icons the browser reported are f
   const cef = fakeCef();
   const browsers = createDesktopBrowsers(cef.endpoint);
   const signal = AbortSignal.timeout(5000);
-  const opening = browsers.open('item-a', `${site}/first`, signal);
+  const opening = browsers.open('item-a', `${cef.endpoint}/first`, signal);
 
   cef.mount(await published(browsers, 'item-a'));
   await opening;
@@ -418,6 +418,22 @@ test('a tab carries its page’s icon, and only icons the browser reported are f
   expect(browsers.get('item-a')?.tabs).toMatchObject([{ title: 'Fixture', favicon: icon }]);
   expect(await browsers.favicon(icon, signal)).toMatchObject({ type: 'image/svg+xml' });
   expect(await browsers.favicon(`${cef.endpoint}/other.svg`, signal)).toBeUndefined();
+});
+
+test("a page elsewhere can't have its icon fetched from another port of this computer", async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const signal = AbortSignal.timeout(5000);
+  const opening = browsers.open('item-a', `${site}/first`, signal);
+
+  cef.mount(await published(browsers, 'item-a'));
+  await opening;
+  await browsers.refresh(signal);
+
+  const icon = `${cef.endpoint}/icon.svg`;
+
+  expect(browsers.get('item-a')?.tabs).toMatchObject([{ favicon: icon }]);
+  expect(await browsers.favicon(icon, signal)).toBeUndefined();
 });
 
 test('the pane is available only while a desktop window is connected', () => {

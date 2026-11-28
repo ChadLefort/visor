@@ -9,7 +9,7 @@ import { noisyPng } from '@/server/images/noisy-png.fixture';
 
 import { createLentPanes } from './host';
 import { CAKE, MAC, STUDIO } from './link.fixture';
-import { fakeLink, fakePane } from './pane.fixture';
+import { fakeLink, fakePane, fixtureResolve, REBOUND } from './pane.fixture';
 import { linkedPartition } from './partition';
 
 const stops: (() => void)[] = [];
@@ -34,6 +34,7 @@ const setup = ({ on = true } = {}) => {
     readSettings: async () => settings,
     link: links.link,
     checkWaitMs: 300,
+    resolve: fixtureResolve,
   });
 
   seen = host.seen;
@@ -211,7 +212,12 @@ test('local addresses never open, and a page that moved to loopback is out of re
   const { host, cake, signal, opened } = setup();
   const { view } = await opened();
 
-  for (const url of ['file:///etc/hosts', 'http://127.0.0.1:9433/json', 'http://localhost:3141/']) {
+  for (const url of [
+    'file:///etc/hosts',
+    'http://127.0.0.1:9433/json',
+    'http://localhost:3141/',
+    `http://${REBOUND}:3141/`,
+  ]) {
     expect(await host.serve('open', cake, { conversation: 'chat-a', url }, signal())).toEqual({
       refusal: { code: 'refused', reason: 'address' },
     });

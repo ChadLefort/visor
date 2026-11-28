@@ -40,8 +40,8 @@ import { MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 import { COMMIT_IN_TEXT, COMMIT_RESOLVE_LIMIT } from '@visor/shared/commit-ids';
 import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
-import { MAX_MESSAGE, MESSAGE_RULES } from '@visor/shared/error-report-scrub';
-import { REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
+import { KEPT_CONTEXTS, MAX_MESSAGE, MESSAGE_RULES } from '@visor/shared/error-report-scrub';
+import { ERROR_REPORT_FACTS, REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
 import {
   GIT_LANE_COLORS,
   GIT_PILLS,
@@ -241,6 +241,7 @@ const errorReportScrub = () => ({
     pattern: pattern(rule.pattern),
     replacement: rule.replacement,
   })),
+  contexts: KEPT_CONTEXTS,
 });
 
 const tools = () =>
@@ -377,6 +378,7 @@ export const iosContract = () =>
       savedImage: pattern(SAVED_IMAGE),
       errorReportScrub: errorReportScrub(),
       errorReportingOffVariables: REPORTING_OFF_VARIABLES,
+      errorReportFacts: ERROR_REPORT_FACTS,
     },
     null,
     2,

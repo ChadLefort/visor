@@ -71,6 +71,22 @@ struct ReportScrubRules: Decodable, Sendable {
 
   let max: Int
   let rules: [Rule]
+  let contexts: [String]
+}
+
+/// What the error report settings promise, the same words the web shows.
+public struct ErrorReportFacts: Decodable, Sendable {
+  public let has: [String]
+  public let never: [String]
+  public let unavailable: String
+  public let canStop: String
+  let blocked: String
+
+  public static var shared: ErrorReportFacts { Contract.shared.errorReportFacts }
+
+  public func blocked(by variable: String) -> String {
+    blocked.replacingOccurrences(of: "{variable}", with: variable)
+  }
 }
 
 public enum ErrorReportScrub {
@@ -90,6 +106,11 @@ public enum ErrorReportScrub {
     }
 
     return String(scrubbed.prefix(scrub.max))
+  }
+
+  /// Only the event contexts web and backend reports keep; Sentry adds the device, app and locale here.
+  public static func contexts<Value>(_ contexts: [String: Value]) -> [String: Value] {
+    contexts.filter { Contract.shared.errorReportScrub.contexts.contains($0.key) }
   }
 }
 

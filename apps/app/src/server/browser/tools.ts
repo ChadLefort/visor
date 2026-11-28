@@ -238,7 +238,7 @@ const openTool = ({ config, privateValues }: Scope, relay?: PaneRelay) =>
       'Open a web address, or a local file as a file:// URL, in this conversation’s own browser: the browser pane in the Visor desktop app, or its page in configured Chrome (a private context, or Chrome’s own profile in chats without a project). In the desktop app this navigates the browser pane’s open tab; screen_list lists every tab. Never changes human or other tabs. Not replay-safe.',
     parameters: obj({ url: str({ minLength: 1, maxLength: PANE_ADDRESS_CHARS }) }),
     execute: async (args, _api, context) => {
-      const { href: url } = webUrl(args.url, config);
+      const { href: url } = await webUrl(args.url, config);
 
       const pageId = relay
         ? await relay.open(url, context.abortSignal).catch(told(relay, 'open'))
@@ -264,7 +264,7 @@ const navigateTool = ({ config, privateValues, observations }: Scope, relay?: Pa
     executionMode: 'sequential',
     execute: async (args, _api, context) => {
       if (relay) {
-        const page = { screen: pageOf(args.screen), url: webUrl(args.url, config).href };
+        const page = { screen: pageOf(args.screen), url: (await webUrl(args.url, config)).href };
 
         return relayedText(relay, 'navigate', page, context.abortSignal);
       }

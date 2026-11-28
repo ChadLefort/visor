@@ -26,7 +26,7 @@ import {
   record,
   ResponseTooLarge,
 } from './cdp';
-import { isThisComputer } from './local-address';
+import { isThisComputer, reachedHosts, type ResolveHost } from './local-address';
 import { BrowserRefusal } from './refusal';
 import { changedLines, formatTree, MAX_LINES, type Numbering } from './snapshot';
 
@@ -42,6 +42,8 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   sandboxed?: boolean;
   owned?: OwnedPages;
   relayed?: true;
+  /** Resolves a lent pane's addresses on the computer lending it, so no name leads back to it. */
+  resolve?: ResolveHost;
   /** The agent's Vaultwarden logins, in chats without a project. */
   vault?: Vault;
 };
@@ -106,22 +108,25 @@ const MUTATION_RESULTS = {
 export const ADDRESS_REFUSED =
   "The pane on the other computer opens only web addresses, not that computer's files or its loopback addresses, so nothing happened.";
 
-export const offThisComputer = (value: string) => {
+// Chrome resolves the name again itself, so a name that rebinds between the two still gets through.
+export const offThisComputer = async (value: string, resolve?: ResolveHost) => {
   const url = URL.parse(value);
 
-  return (
-    url !== null && ['http:', 'https:'].includes(url.protocol) && !isThisComputer(url.hostname)
-  );
+  if (url === null || !['http:', 'https:'].includes(url.protocol)) return false;
+
+  const hosts = resolve ? await reachedHosts(url.hostname, resolve) : [url.hostname];
+
+  return !hosts.some(isThisComputer);
 };
 
 // Chrome runs outside the sandbox, so only a conversation outside it opens local files.
-export const webUrl = (
+export const webUrl = async (
   value: string,
-  { sandboxed, relayed }: Pick<BrowserConfig, 'sandboxed' | 'relayed'>,
+  { sandboxed, relayed, resolve }: Pick<BrowserConfig, 'sandboxed' | 'relayed' | 'resolve'>,
 ) => {
   const url = new URL(value);
 
-  if (relayed && !offThisComputer(url.href))
+  if (relayed && !(await offThisComputer(url.href, resolve)))
     throw new BrowserRefusal(ADDRESS_REFUSED, { code: 'refused', reason: 'address' });
 
   const file = url.protocol === 'file:' && !sandboxed;
@@ -334,7 +339,7 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
 
     // A page that isn't on the web, or whose debugger isn't this Chrome's, is left out.
     try {
-      webUrl(url, config);
+      await webUrl(url, config);
       result.push({
         id,
         url,
@@ -372,7 +377,7 @@ export const withPage = async <T>(
   try {
     const current = await frame(cdp);
 
-    webUrl(current.url, config);
+    await webUrl(current.url, config);
 
     return await work(cdp, current);
   } finally {
@@ -433,14 +438,14 @@ export const navigatePage = async (
 ) => {
   observations.delete(pageId);
 
-  const { href: url } = webUrl(value, config);
+  const { href: url } = await webUrl(value, config);
 
   browserEndpoint(config);
 
   return withPage(config, pageId, signal, async (cdp) => {
     const latest = await frame(cdp);
 
-    webUrl(latest.url, config);
+    await webUrl(latest.url, config);
 
     await timedStep(
       'screen_navigate',
@@ -454,7 +459,7 @@ export const navigatePage = async (
 
     const after = await frame(cdp);
 
-    webUrl(after.url, config);
+    await webUrl(after.url, config);
 
     return 'navigation requested; take a fresh snapshot to verify the rendered destination';
   });
@@ -515,7 +520,7 @@ export const mutate = async (
     const objectId = await isolatedObject(cdp, current.id, backendNodeId);
     const latest = await frame(cdp);
 
-    webUrl(latest.url, config);
+    await webUrl(latest.url, config);
 
     if (!sameFrame(latest, observed.frame))
       throw new BrowserRefusal('Page changed. Take a fresh snapshot.', STALE);
@@ -649,7 +654,7 @@ export const snapshotPage = async (
 
   const latest = await frame(cdp);
 
-  webUrl(latest.url, config);
+  await webUrl(latest.url, config);
 
   if (!sameFrame(current, latest)) throw new Error('Page changed during snapshot. Retry.');
 

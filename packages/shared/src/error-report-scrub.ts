@@ -23,6 +23,18 @@ const FILE_TYPES =
 
 const PATH_TAIL = '[^\\s<>)\\]]';
 
+const HEX = '[0-9a-fA-F]{1,4}';
+const IPV6 = `(?:(?:${HEX}:){7}${HEX}|(?:${HEX}(?::${HEX})*)?::(?:${HEX}(?::${HEX})*)?)`;
+
+// A local network's names read as hosts on their own. A public ending also names a property, like
+// `logger.info`, so it reads as a host only under two labels or before a port.
+const LOCAL_ENDINGS = 'local|localhost|lan|internal|arpa';
+const PUBLIC_ENDINGS = 'com|net|org|io|dev|app|ai|co|me|info|xyz|cloud';
+const LABEL = '[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?';
+
+// Upper-case words with a number that aren't ticket keys.
+const NOT_TICKETS = 'UTF|SHA|ISO|RFC|AES|RSA|TLS|HTTP';
+
 // Uses `$1` replacement templates so the iOS app can execute the same rules from contract.json.
 export const MESSAGE_RULES: readonly { pattern: RegExp; replacement: string }[] = [
   { pattern: /(^|\W)'(?:[^'\\\n]|\\.)*'/g, replacement: '$1<text>' },
@@ -32,6 +44,12 @@ export const MESSAGE_RULES: readonly { pattern: RegExp; replacement: string }[] 
     pattern: new RegExp(`[A-Za-z][A-Za-z0-9+.-]*:\\/\\/${PATH_TAIL}+`, 'g'),
     replacement: '<link>',
   },
+  { pattern: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, replacement: '<email>' },
+  {
+    pattern: new RegExp(`(^|[^\\w:.\\[])\\[?${IPV6}(?:\\](?::\\d+)?)?(?![\\w:.])`, 'g'),
+    replacement: '$1<address>',
+  },
+  { pattern: /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\b/g, replacement: '<address>' },
   { pattern: new RegExp(`[A-Za-z]:\\\\${PATH_TAIL}+`, 'g'), replacement: '<path>' },
   { pattern: new RegExp(`(^|[^\\w.<>/~-])\\/${PATH_TAIL}+`, 'g'), replacement: '$1<path>' },
   { pattern: new RegExp(`(^|[^\\w])~\\/?${PATH_TAIL}*`, 'g'), replacement: '$1<path>' },
@@ -40,6 +58,21 @@ export const MESSAGE_RULES: readonly { pattern: RegExp; replacement: string }[] 
   {
     pattern: new RegExp(`[\\w-]+(?:\\.[\\w-]+)*\\.(?:${FILE_TYPES})\\b`, 'g'),
     replacement: '<file>',
+  },
+  {
+    pattern: new RegExp(`\\b${LABEL}(?:\\.${LABEL})*\\.(?:${LOCAL_ENDINGS})\\b(?::\\d+)?`, 'g'),
+    replacement: '<host>',
+  },
+  {
+    pattern: new RegExp(
+      `\\b(?:(?:${LABEL}\\.){2,}(?:${PUBLIC_ENDINGS})\\b|${LABEL}\\.(?:${PUBLIC_ENDINGS})(?=:\\d))(?::\\d+)?`,
+      'g',
+    ),
+    replacement: '<host>',
+  },
+  {
+    pattern: new RegExp(`\\b(?!(?:${NOT_TICKETS})-)[A-Z][A-Z0-9]{1,9}-\\d+\\b`, 'g'),
+    replacement: '<ticket>',
   },
   ...SECRET_PATTERNS,
 ];
@@ -94,7 +127,8 @@ export type ReportEvent = {
   modules?: unknown;
 };
 
-const KEPT_CONTEXTS = ['os', 'runtime', 'browser', 'trace'];
+/** The only event contexts a report keeps, on every platform; the device, the app and the locale stay home. */
+export const KEPT_CONTEXTS = ['os', 'runtime', 'browser', 'trace'];
 
 export const scrubReport = <Event extends ReportEvent>(event: Event): Event => {
   const { exception, logentry, contexts } = event;

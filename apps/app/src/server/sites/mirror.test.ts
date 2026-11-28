@@ -174,7 +174,7 @@ test("a request reaches the site with its own cookies and headers, and none of V
 
   await open('/orders?page=2', {
     headers: {
-      cookie: `${SESSION}; theme=dark; __Secure-visor.session_token=owner; visor.session_token=owner`,
+      cookie: `${SESSION}; theme=dark; __Secure-visor.session_token=owner; visor.session_token=owner; visor_frame=paired`,
       'user-agent': 'Desktop Safari',
       authorization: 'Bearer site-token',
     },
@@ -219,7 +219,7 @@ test("a page that doesn't redirect gets no address to go to", async () => {
 
 test('live reload carries both ways, with the protocol the page asked for', async () => {
   const socket = new WebSocket(origin.replace(/^http/, 'ws'), {
-    headers: { cookie: SESSION },
+    headers: { cookie: SESSION, origin },
     protocols: ['vite-hmr'],
   } as unknown as string[]);
 
@@ -232,6 +232,23 @@ test('live reload carries both ways, with the protocol the page asked for', asyn
   expect(await reply).toBe('echo ping');
   expect(socket.protocol).toBe('vite-hmr');
   socket.close();
+});
+
+test("a page that isn't one of the sites can't open a live connection, even with the session", async () => {
+  for (const from of ['https://example.com', undefined]) {
+    const response = await fetch(origin, {
+      headers: {
+        cookie: SESSION,
+        upgrade: 'websocket',
+        connection: 'Upgrade',
+        'sec-websocket-version': '13',
+        'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==',
+        ...(from ? { origin: from } : {}),
+      },
+    });
+
+    expect(response.status).toBe(403);
+  }
 });
 
 test('a ticket on a deeper page signs in there, keeping the rest of its query', async () => {

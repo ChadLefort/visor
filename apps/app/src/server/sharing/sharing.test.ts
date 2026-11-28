@@ -383,6 +383,7 @@ it('does not manufacture authentication and never forwards spoofed host or clien
     origin: 'http://127.0.0.1:3141',
     'sec-fetch-site': 'same-origin',
     'accept-encoding': 'identity',
+    'x-visor-client': expect.stringMatching(/ unknown$/),
   });
 });
 
@@ -706,7 +707,7 @@ it("passes Homepage's widget key through only on its status route", async () => 
   ]);
 });
 
-it('names the client it passes along and never forwards a name the client sent', async () => {
+it('names the client it passes along, unknown when it has no address, and never forwards a name the client sent', async () => {
   const f = await fixture();
 
   await f.start();
@@ -723,9 +724,8 @@ it('names the client it passes along and never forwards a name the client sent',
 
   expect(f.requests.map((request) => sharingClient(request.headers))).toEqual([
     '10.0.5.40',
-    undefined,
+    'unknown',
   ]);
-  expect(f.requests[1]?.headers.get('x-visor-client')).toBeNull();
 });
 
 it("passes another instance's notification key through, with or without a proxy's Origin", async () => {

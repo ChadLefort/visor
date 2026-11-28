@@ -99,7 +99,6 @@
   padding-block: 0;
 }
 
-.diff-tabs,
 .diff-layout-buttons {
   display: flex;
   gap: 4px;
@@ -109,7 +108,6 @@
   background: var(--bg);
 }
 
-.diff-scope-option,
 .diff-layout-buttons button {
   position: relative;
   isolation: isolate;
@@ -122,30 +120,18 @@
   white-space: nowrap;
 }
 
-.diff-scope-option {
-  display: inline-flex;
-  align-items: center;
-  cursor: pointer;
-}
-
-.diff-tabs [data-selected],
 .diff-layout-buttons [data-selected] {
   background: var(--panel-light);
   color: var(--text);
 }
 
 /* The highlight slides between the choices, flat like they are. */
-.diff-tabs [data-selected]:has(> .segment-indicator),
 .diff-layout-buttons [data-selected]:has(> .segment-indicator) {
   background: transparent;
 }
 
-:is(.diff-tabs, .diff-layout-buttons) .segment-indicator {
+.diff-layout-buttons .segment-indicator {
   box-shadow: none;
-}
-
-.diff-label-short {
-  display: none;
 }
 
 .diff-description {
@@ -415,21 +401,6 @@ diffs-container.edit-diff {
   .diff-label,
   .diff-description {
     display: none;
-  }
-
-  .diff-label-short {
-    display: inline;
-  }
-
-  .diff-tabs {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .diff-scope-option {
-    flex: 1;
-    justify-content: center;
-    min-height: var(--touch-target);
   }
 
   .diff-toolbar .diff-tree-toggle,

@@ -29,7 +29,7 @@ Load failures show an error message, and HTTP error responses appear in a top ba
 Visor detects web servers listening on your computer, including worktree servers and managed proxy hosts, and proxies each on your computer's network hostname at its own port when free, like `https://visor-mac.local:5173`. Each site keeps its own origin so sign-in, cookies, redirects, and live reload work normally.
 
 - Turn on [Share on this network](/docs/install/signing-in/#reach-visor-from-your-phone) so the phone can reach your computer.
-- Only the Visor app can open these addresses. Opening a site uses a 1-minute one-time ticket that signs the app in to every site on that instance or linked instance for 12 hours. Copied URLs and Safari are rejected, and Visor never forwards its own sign-in to the site.
+- Only the Visor app can open these addresses. Opening a site uses a 1-minute one-time ticket that signs the app in to every site on that instance or linked instance for 12 hours, or until you sign out of Visor. Copied URLs and Safari are rejected, Visor never forwards its own sign-in to the site, and only the sites' own pages can open live connections to them.
 - Stopping a dev server removes its address.
 - Visor never exposes its own ports or the desktop app's browser debugging port.
 

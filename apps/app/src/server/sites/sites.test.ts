@@ -67,6 +67,22 @@ test('a listed address opens its site with no other session, which serves it unt
   sites.close();
 });
 
+test('signing out of Visor signs every device out of the sites', async () => {
+  const { sites, signal } = fixture();
+
+  const {
+    sites: [listed],
+  } = await sites.list(signal);
+
+  const { cookie } = await openListed(listed?.address ?? '');
+  const origin = new URL(listed?.address ?? '').origin;
+
+  expect((await fetch(origin, { headers: { cookie } })).status).toBe(200);
+  sites.endSessions();
+  expect((await fetch(origin, { headers: { cookie } })).status).toBe(401);
+  sites.close();
+});
+
 test('an API a workspace runs is mirrored for its client to call, but not listed', async () => {
   const api = item([{ service: 'api', kind: 'api', origin: board.url }]);
   const { sites, signal } = fixture('http://127.0.0.1:3141', [api]);
@@ -236,6 +252,14 @@ test('a client calls its API on another origin through the mirrors, signed in on
   expect(open.headers.get('access-control-allow-origin')).toBe(clientMirror);
   expect(open.headers.get('access-control-allow-credentials')).toBe('true');
   expect(open.headers.get('vary')).toBe('Origin');
+
+  // Anyone may read it, but not with the site's own sign-in, which it never let other origins use.
+  const signedOpen = await fetch(`${apiMirror}/open`, {
+    headers: { ...fromClient, cookie: `${cookie}; ${session}` },
+  });
+
+  expect(signedOpen.headers.get('access-control-allow-origin')).toBe('*');
+  expect(signedOpen.headers.get('access-control-allow-credentials')).toBeNull();
 
   const home = await fetch(`${apiMirror}/home`, { redirect: 'manual', headers: { cookie } });
 

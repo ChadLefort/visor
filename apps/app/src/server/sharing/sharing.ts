@@ -3,15 +3,19 @@ import { networkInterfaces } from 'node:os';
 import { isAbsolute } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
-import { AUTH_ENDPOINTS, OIDC_CALLBACK_PATH } from '@visor/shared/auth';
 import { FRAME_API_PATH, FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/shared/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-update';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
-import { LINK_INSTANCE_HEADER, LINKED_SIGN_IN_PATH } from '@visor/shared/link';
+import { LINK_INSTANCE_HEADER } from '@visor/shared/link';
 
 import { compressResponse } from '@/lib/compression.server';
 import { killWithGrace } from '@/lib/process-termination.server';
-import { atHost, isApiPath, isOfflineProbe, requestOrigin } from '@/server/auth/request-policy';
+import {
+  atHost,
+  isOfflineProbe,
+  isPageNavigation,
+  requestOrigin,
+} from '@/server/auth/request-policy';
 import { privateStat, readPrivateFile } from '@/server/files/private-files';
 import { isFramePagePath } from '@/server/frame/page';
 import { KEYED_PATHS } from '@/server/keyed-paths';
@@ -70,6 +74,8 @@ type ListenerOptions = {
  */
 const SHARING_CLIENT_HEADER = 'x-visor-client';
 const SHARING_PROOF = randomBytes(18).toString('base64url');
+// Bun can lose a connection's address; the backend must still never read the request as loopback.
+const UNKNOWN_CLIENT = 'unknown';
 
 export const sharingClientHeader = (client: string) => ({
   [SHARING_CLIENT_HEADER]: `${SHARING_PROOF} ${client}`,
@@ -195,28 +201,6 @@ const responseHeaders = (source: Headers, privateOrigin: string, publicOrigin: s
 // their own keys, not browsers with cookies.
 const isKeyed = (request: Request, url: URL) => KEYED_PATHS.get(url.pathname) === request.method;
 
-// Opening a page from a link elsewhere, like a dashboard or another instance, is just a page load.
-// Another instance's app may also show this one inside it, but only from the same site, and
-// the page's CSP then names which instances. The API is never a page, so it stays same-origin.
-const isNavigation = (request: Request, url: URL, safe: boolean) => {
-  const dest = request.headers.get('sec-fetch-dest');
-  const site = request.headers.get('sec-fetch-site');
-
-  // Linked sign-ins and cross-site OIDC redirects arrive as browser navigations on API paths.
-  const page =
-    !isApiPath(url.pathname) ||
-    url.pathname === LINKED_SIGN_IN_PATH ||
-    url.pathname === OIDC_CALLBACK_PATH ||
-    url.pathname === AUTH_ENDPOINTS.oidcMobileStart;
-
-  return (
-    safe &&
-    page &&
-    request.headers.get('sec-fetch-mode') === 'navigate' &&
-    (dest === 'document' || (dest === 'iframe' && site === 'same-site'))
-  );
-};
-
 const rejectedRequest = (request: Request, url: URL, publicOrigin: string) => {
   const origin = requestOrigin(request, publicOrigin);
   const site = request.headers.get('sec-fetch-site');
@@ -231,18 +215,13 @@ const rejectedRequest = (request: Request, url: URL, publicOrigin: string) => {
     (site !== null &&
       site !== 'same-origin' &&
       !(safe && site === 'none') &&
-      !isNavigation(request, url, safe) &&
+      !isPageNavigation(request) &&
       !isOfflineProbe(request)) ||
     blockedPath(url.pathname)
   );
 };
 
-const upstreamHeaders = (
-  request: Request,
-  url: URL,
-  privateOrigin: string,
-  client: string | undefined,
-) => {
+const upstreamHeaders = (request: Request, url: URL, privateOrigin: string, client: string) => {
   const headers = new Headers();
   const keyed = isKeyed(request, url);
   const frame = url.pathname.startsWith(`${FRAME_API_PATH}/`);
@@ -268,9 +247,7 @@ const upstreamHeaders = (
   // Loopback gains nothing from compression; the proxy compresses for the phone instead.
   headers.set('accept-encoding', 'identity');
 
-  if (client)
-    for (const [name, value] of Object.entries(sharingClientHeader(client)))
-      headers.set(name, value);
+  for (const [name, value] of Object.entries(sharingClientHeader(client))) headers.set(name, value);
 
   return headers;
 };
@@ -288,7 +265,7 @@ const proxy = (
   { publicOrigin, frameOrigin }: { publicOrigin: string; frameOrigin: string },
   fetchBackend: NonNullable<SharingDependencies['fetch']>,
 ) => {
-  return async (request: Request, client?: string) => {
+  return async (request: Request, client: string) => {
     const url = new URL(request.url);
 
     const origin =
@@ -633,7 +610,7 @@ const prepareSharing = async (input: SharingInput, deps: SharingDependencies) =>
 
 const listenForSharing = (
   session: SharingSession,
-  handle: (request: Request, client?: string) => Promise<Response>,
+  handle: (request: Request, client: string) => Promise<Response>,
   options: Omit<ListenerOptions, 'fetch'>,
   deps: SharingDependencies,
 ) =>
@@ -642,7 +619,7 @@ const listenForSharing = (
     idleTimeout: IDLE_SECONDS,
     fetch: async (request, server) =>
       session.state === 'advertising'
-        ? handle(request, server?.requestIP?.(request)?.address)
+        ? handle(request, server?.requestIP?.(request)?.address ?? UNKNOWN_CLIENT)
         : forbidden(503),
   });
 

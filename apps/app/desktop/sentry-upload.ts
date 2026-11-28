@@ -10,37 +10,37 @@ type UploadOptions = {
   say?: Say;
 };
 
-const run = async (cli: string, args: string[], project: string, { env }: UploadOptions) => {
-  const child = Bun.spawn([cli, ...args], {
-    env: { ...env, SENTRY_ORG: ORGANIZATION, SENTRY_PROJECT: project },
-    stdin: 'ignore',
-    stdout: 'pipe',
-    stderr: 'pipe',
-    timeout: 300_000,
-  });
+/**
+ * The sentry CLI pointed at one of the organization's projects, once it's installed and signed in
+ * with its own login; otherwise `refuse` hears why not.
+ */
+export const sentryCli = async (
+  project: string,
+  env: NodeJS.ProcessEnv,
+  refuse: (why: string) => void,
+) => {
+  const cli = Bun.which('sentry', { PATH: env.PATH ?? '' });
 
-  const [exitCode, output] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+  if (!cli) return refuse("the sentry CLI isn't installed.");
 
-  return { ok: exitCode === 0, output };
-};
+  const run = async (args: string[]) => {
+    const child = Bun.spawn([cli, ...args], {
+      env: { ...env, SENTRY_ORG: ORGANIZATION, SENTRY_PROJECT: project },
+      stdin: 'ignore',
+      stdout: 'pipe',
+      stderr: 'pipe',
+      timeout: 600_000,
+    });
 
-const signedInCli = async (options: UploadOptions, what: string) => {
-  const say = options.say ?? console.log;
-  const cli = Bun.which('sentry', { PATH: options.env.PATH ?? '' });
+    const [exitCode, output] = await Promise.all([child.exited, new Response(child.stderr).text()]);
 
-  if (!cli) {
-    say(`Not uploading ${what} to Sentry: the sentry CLI isn't installed.`);
+    return { ok: exitCode === 0, output };
+  };
 
-    return undefined;
-  }
+  if (!(await run(['auth', 'status'])).ok)
+    return refuse("the sentry CLI isn't signed in (sentry auth login).");
 
-  if (!(await run(cli, ['auth', 'status'], '', options)).ok) {
-    say(`Not uploading ${what} to Sentry: the sentry CLI isn't signed in (sentry auth login).`);
-
-    return undefined;
-  }
-
-  return cli;
+  return run;
 };
 
 export const removeSourceMaps = async (directory: string) => {
@@ -54,36 +54,34 @@ export const uploadSourceMaps = async (
   options: UploadOptions,
 ) => {
   const say = options.say ?? console.log;
-  const cli = await signedInCli(options, 'source maps');
 
-  if (!cli) return false;
+  const refuse = (why: string) => {
+    say(`Not uploading source maps to Sentry: ${why}`);
+
+    return false;
+  };
 
   try {
-    const project = 'visor-web';
+    const run = await sentryCli('visor-web', options.env, refuse);
+
+    if (!run) return false;
 
     for (const args of [
       ['sourcemap', 'inject', directory],
       ['sourcemap', 'upload', '--release', release, directory],
     ]) {
-      const { ok, output } = await run(cli, args, project, options);
+      const { ok, output } = await run(args);
 
-      if (!ok) {
-        say(
-          `Not uploading source maps to Sentry: sentry ${args.slice(0, 2).join(' ')} failed. ${output.trim().split('\n').at(-1) ?? ''}`,
+      if (!ok)
+        return refuse(
+          `sentry ${args.slice(0, 2).join(' ')} failed. ${output.trim().split('\n').at(-1) ?? ''}`,
         );
-
-        return false;
-      }
     }
 
     say(`Uploaded source maps to Sentry for ${release}.`);
 
     return true;
   } catch (error) {
-    say(
-      `Not uploading source maps to Sentry: ${error instanceof Error ? error.message : 'it failed'}.`,
-    );
-
-    return false;
+    return refuse(`${error instanceof Error ? error.message : 'it failed'}.`);
   }
 };
