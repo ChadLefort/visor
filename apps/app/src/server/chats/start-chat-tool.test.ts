@@ -7,16 +7,16 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 
-import type { Application } from '@/server/runtime/application';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { offeredIn, parametersOf } from '@/server/runtime/model-request.fixture';
-import { BoardDoc, ItemDoc, requireItem } from '@/server/workflow/documents';
-import type { StoredItem } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { offeredIn, parametersOf } from '~/server/runtime/model-request.fixture';
+import { BoardDoc, ItemDoc, requireItem } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import { inheritedBy, limitsOf } from './start-chat-tool';
 

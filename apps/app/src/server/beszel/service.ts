@@ -24,8 +24,8 @@ import {
 } from '@visor/shared/integrations/beszel-system';
 import { RequestError } from '@visor/shared/responses';
 
-import { createPromiseCache } from '@/server/cache/promises';
-import type { SecretRow } from '@/server/database/secret-rows';
+import { createPromiseCache } from '~/server/cache/promises';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 import {
   type ContainerRecord,

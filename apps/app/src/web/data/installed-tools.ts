@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { InstalledToolsApp } from '@/server/integrations/installed-tools-route';
+import type { InstalledToolsApp } from '~/server/integrations/installed-tools-route';
 
 const api = hc<InstalledToolsApp>('/api');
 

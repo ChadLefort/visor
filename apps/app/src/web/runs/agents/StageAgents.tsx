@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-react';
 import type * as React from 'react';
 import { useState } from 'react';
 
-import { ProgressSection } from '@/web/conversation/ProgressSection';
+import { ProgressSection } from '~/web/conversation/ProgressSection';
 
 import { AGENT_STATUS_LABELS, AgentGlyph, agentLabel, AgentStatusIcon } from './agent-identity';
 import { AgentRuntime, AgentSheet } from './AgentSheet';

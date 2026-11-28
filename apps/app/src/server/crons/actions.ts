@@ -12,14 +12,14 @@ import {
 import { WorkflowControlError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
-import { ownerOf } from '@/server/auth/owner';
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import type { AutomaticRunGate } from '@/server/automation/gate';
-import { projectFolders } from '@/server/chats/projects';
-import { requireProject } from '@/server/repositories/repositories';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { startBackgroundTask } from '@/server/runtime/harness';
-import { reviveCutOff } from '@/server/runtime/revive';
+import { ownerOf } from '~/server/auth/owner';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { AutomaticRunGate } from '~/server/automation/gate';
+import { projectFolders } from '~/server/chats/projects';
+import { requireProject } from '~/server/repositories/repositories';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { startBackgroundTask } from '~/server/runtime/harness';
+import { reviveCutOff } from '~/server/runtime/revive';
 
 import {
   CronsDoc,

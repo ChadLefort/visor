@@ -1,9 +1,9 @@
 import { jiraInProgressJql } from '@visor/shared/jira-panel';
 import * as z from 'zod';
 
-import type { GhCommand } from '@/server/github/commands';
-import { type JiraReader, parseJiraIssues } from '@/server/jira/jira';
-import { JIRA_READ_FAILED, JiraNotFound, type JiraRest } from '@/server/jira/panel';
+import type { GhCommand } from '~/server/github/commands';
+import { type JiraReader, parseJiraIssues } from '~/server/jira/jira';
+import { JIRA_READ_FAILED, JiraNotFound, type JiraRest } from '~/server/jira/panel';
 
 import type { DemoJob } from './github';
 import {

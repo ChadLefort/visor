@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 import {
   acquireWorkspaceMaintenance,
   acquireWorkspaceProfile,
-} from '~/managed/workspaces/maintenance';
+} from '@visor/cli-shared/managed/workspaces/maintenance';
 
 let cwd: string;
 

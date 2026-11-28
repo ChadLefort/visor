@@ -22,9 +22,9 @@ import {
 import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
 import { eq } from 'drizzle-orm';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import * as schema from '@/server/database/schema';
-import { session as sessionTable, sessionContext } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import * as schema from '~/server/database/schema';
+import { session as sessionTable, sessionContext } from '~/server/database/schema';
 
 import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';

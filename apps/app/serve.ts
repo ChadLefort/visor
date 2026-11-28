@@ -3,13 +3,13 @@ import { resolve } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import { isApiPath } from '@visor/shared/web-shell';
 
-import { clientAssetResponse } from '@/lib/http/client-assets.server';
-import { securityHeaders } from '@/lib/http/response.server';
-import { parseWebLaunchOptions, webLaunchHelp } from '@/server/auth/launch/web-launch-options';
-import { rejectUntrustedRequest } from '@/server/auth/request-policy';
-import { reuseWebBackend } from '@/server/auth/web-backend';
-import { framePageResponse } from '@/server/frame/page';
-import { FRAME_PAGE_ROOT } from '@/server/frame/page-root';
+import { clientAssetResponse } from '~/lib/http/client-assets.server';
+import { securityHeaders } from '~/lib/http/response.server';
+import { parseWebLaunchOptions, webLaunchHelp } from '~/server/auth/launch/web-launch-options';
+import { rejectUntrustedRequest } from '~/server/auth/request-policy';
+import { reuseWebBackend } from '~/server/auth/web-backend';
+import { framePageResponse } from '~/server/frame/page';
+import { FRAME_PAGE_ROOT } from '~/server/frame/page-root';
 
 const options = parseWebLaunchOptions(process.argv.slice(2));
 const logger = getLogger(['visor', 'runtime']);

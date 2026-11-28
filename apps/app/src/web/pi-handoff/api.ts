@@ -7,7 +7,7 @@ import {
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { PiForkApp } from '@/server/pi-handoff/route';
+import type { PiForkApp } from '~/server/pi-handoff/route';
 
 const API = '/api';
 const exports = hc<PiForkApp>(API).tickets[':key']['pi-fork'];

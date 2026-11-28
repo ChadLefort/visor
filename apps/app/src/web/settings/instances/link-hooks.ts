@@ -9,7 +9,7 @@ import { post, request } from '@visor/ui/api';
 import { useState } from 'react';
 import * as z from 'zod/mini';
 
-import { useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { SETTINGS_KEY } from '../data';
 import { turnFailure } from '../setting-changes';

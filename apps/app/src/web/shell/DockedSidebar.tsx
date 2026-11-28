@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
-import { NavigationSidebar } from '@/web/dashboard/resize/NavigationSidebar';
+import { NavigationSidebar } from '~/web/dashboard/resize/NavigationSidebar';
 
 import { useExpandedRail } from './ExpandedNavigation';
 import { holdDockedSidebar } from './workspace-elements';

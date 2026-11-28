@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { decodeExtensionCode, encodeExtensionCode } from '@visor/shared/browser-extension';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { createMemorySecretRows, type SecretRow } from '@/server/database/secret-rows';
+import { createMemorySecretRows, type SecretRow } from '~/server/database/secret-rows';
 
 import { createExtensionPairings } from './pairing';
 

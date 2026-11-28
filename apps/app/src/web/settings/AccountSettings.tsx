@@ -10,12 +10,12 @@ import {
   requestPasswordChange,
   revokeLocalTrust,
   setOwnerPassword,
-} from '@/web/auth/auth-client';
-import { useSignOut } from '@/web/auth/useSignOut';
-import { AUTHENTICATION_KEY, SESSION_KEY } from '@/web/data/query-keys';
-import { Avatar } from '@/web/profile/Avatar';
-import { ProfileFields } from '@/web/profile/ProfileFields';
-import { RerunSetup } from '@/web/settings/RerunSetup';
+} from '~/web/auth/auth-client';
+import { useSignOut } from '~/web/auth/useSignOut';
+import { AUTHENTICATION_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { Avatar } from '~/web/profile/Avatar';
+import { ProfileFields } from '~/web/profile/ProfileFields';
+import { RerunSetup } from '~/web/settings/RerunSetup';
 
 import { AuthenticationSettings } from './authentication/AuthenticationSettings';
 import type { SectionProps } from './sections';

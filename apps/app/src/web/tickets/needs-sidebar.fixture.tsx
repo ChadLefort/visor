@@ -3,16 +3,16 @@ import { type AnyRootRoute, createRoute } from '@tanstack/react-router';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { Toasts } from '@visor/ui/Toasts';
 
-import { archivedBackend, manyArchivedChats } from '@/web/archive/archived-backend.fixture';
-import { BulkActions } from '@/web/conversation-actions/BulkActions';
-import { useDashboard } from '@/web/data/dashboard';
-import { boardIssuesOptions } from '@/web/jira/queries';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { deliverySettingsFixture } from '@/web/settings/fixtures.test-utils';
-import { ExpandedNavigationProvider } from '@/web/shell/ExpandedNavigation';
-import { Sidebar } from '@/web/shell/Sidebar';
+import { archivedBackend, manyArchivedChats } from '~/web/archive/archived-backend.fixture';
+import { BulkActions } from '~/web/conversation-actions/BulkActions';
+import { useDashboard } from '~/web/data/dashboard';
+import { boardIssuesOptions } from '~/web/jira/queries';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { deliverySettingsFixture } from '~/web/settings/fixtures.test-utils';
+import { ExpandedNavigationProvider } from '~/web/shell/ExpandedNavigation';
+import { Sidebar } from '~/web/shell/Sidebar';
 import {
   sidebarArchivedChat,
   sidebarCalendar,
@@ -21,11 +21,11 @@ import {
   sidebarLinkedItems,
   sidebarRouteDashboard,
   staleDismissal,
-} from '@/web/shell/sidebar-routes-data.fixture';
-import { holdDockedSidebar } from '@/web/shell/workspace-elements';
-import { needsLanded, renderWebComponent } from '@/web/testing/render.fixture';
-import { answerNeeds, cachedNeedsSources } from '@/web/tickets/needs-backend.fixture';
-import { todo } from '@/web/todos/todo.fixture';
+} from '~/web/shell/sidebar-routes-data.fixture';
+import { holdDockedSidebar } from '~/web/shell/workspace-elements';
+import { needsLanded, renderWebComponent } from '~/web/testing/render.fixture';
+import { answerNeeds, cachedNeedsSources } from '~/web/tickets/needs-backend.fixture';
+import { todo } from '~/web/todos/todo.fixture';
 
 type Options = {
   archived?: boolean;

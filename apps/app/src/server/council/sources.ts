@@ -5,12 +5,12 @@ import type { CouncilLineup, CouncilSlot } from '@visor/shared/council';
 import type { SettingsValues } from '@visor/shared/settings';
 import { modelReference } from '@visor/shared/types';
 
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { type DefinitionScope, definitionScope } from '@/server/workflow/definition-catalog';
-import { ItemDoc } from '@/server/workflow/documents';
-import type { Engine } from '@/server/workflow/engine';
-import { type AgentDefinition, loadAgentCatalog } from '@/server/workflow/subagents/agent-catalog';
-import { childModel } from '@/server/workflow/subagents/delegation';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { type DefinitionScope, definitionScope } from '~/server/workflow/definition-catalog';
+import { ItemDoc } from '~/server/workflow/documents';
+import type { Engine } from '~/server/workflow/engine';
+import { type AgentDefinition, loadAgentCatalog } from '~/server/workflow/subagents/agent-catalog';
+import { childModel } from '~/server/workflow/subagents/delegation';
 
 import { type CouncilFolders, loadCouncilCatalog } from './catalog';
 

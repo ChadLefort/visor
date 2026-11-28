@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import type { FoundRepository } from '@visor/shared/repositories';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { cliBuild, cliExecutable } from '@/server/cli/executable';
-import { managedProvider } from '@/server/workspaces/managed-cli';
+import { cliBuild, cliExecutable } from '~/server/cli/executable';
+import { managedProvider } from '~/server/workspaces/managed-cli';
 
 export const isRepository = (path: string) =>
   access(join(path, '.git')).then(

@@ -11,7 +11,7 @@ import {
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import type { SyncRecord } from '@/server/link/record-store';
+import type { SyncRecord } from '~/server/link/record-store';
 import {
   answerOffer,
   clampStamps,
@@ -22,7 +22,7 @@ import {
   RecordSchema,
   recordStamp,
   rememberRefused,
-} from '@/server/link/records';
+} from '~/server/link/records';
 
 const logger = getLogger(['visor', 'notices', 'dismissals']);
 

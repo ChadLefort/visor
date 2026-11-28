@@ -1,7 +1,7 @@
 import type { Project } from '@visor/shared/types';
 
-import { readBoardKeys } from '@/server/dashboard/board';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { readBoardKeys } from '~/server/dashboard/board';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 export const createPinContext = (
   store: FeatureContext,

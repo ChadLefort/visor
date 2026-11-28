@@ -1,4 +1,4 @@
-import { decodePng, type Rgba } from '@/server/images/png';
+import { decodePng, type Rgba } from '~/server/images/png';
 
 /** The long side a photo is shrunk to before its subject is looked for. */
 const SIDE = 64;

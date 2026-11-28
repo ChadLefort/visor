@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { appendHistory, formatDuration, loadHistory } from '~/cli/history';
+import { appendHistory, formatDuration, loadHistory } from '@visor/cli-shared/cli/history';
 
 import { restoreEnv } from '../env.fixture';
 

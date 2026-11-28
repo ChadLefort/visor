@@ -10,8 +10,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
 
-import { errorReportsOptions } from '@/web/error-reports/data';
-import { CodeOutput } from '@/web/shared/markdown/CodeOutput';
+import { errorReportsOptions } from '~/web/error-reports/data';
+import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
 
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';

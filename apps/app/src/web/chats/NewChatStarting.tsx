@@ -1,8 +1,8 @@
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { FC } from 'react';
 
-import { MessageItem } from '@/web/conversation/messages/MessageItem';
-import { WorkingMessage } from '@/web/conversation/WorkingMessage';
+import { MessageItem } from '~/web/conversation/messages/MessageItem';
+import { WorkingMessage } from '~/web/conversation/WorkingMessage';
 
 type NewChatStartingProps = { content: string; images: ImageAttachment[]; since: number };
 

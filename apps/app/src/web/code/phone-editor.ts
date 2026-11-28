@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { EditorSurface } from '@visor/editor/host';
 
-import { createPhoneHost, type PhoneHost } from '@/web/commands/phone-host';
+import { createPhoneHost, type PhoneHost } from '~/web/commands/phone-host';
 
 import { phoneCommentMethods, phoneComments } from './phone-comments';
 import type { DiffMethod, GitFileMethod, PhoneMethods } from './phone-protocol';

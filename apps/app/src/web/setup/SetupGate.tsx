@@ -3,7 +3,7 @@ import { preloadable } from '@visor/ui/preloadable';
 import { StartupLoading } from '@visor/ui/ui';
 import { type FC, type ReactNode, Suspense, useEffect, useState } from 'react';
 
-import { useSettings } from '@/web/settings/useSettings';
+import { useSettings } from '~/web/settings/useSettings';
 
 // Setup's steps share Settings' pickers, color ones included, so their code loads only on an
 // install that hasn't finished setup.

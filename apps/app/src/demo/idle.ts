@@ -1,4 +1,4 @@
-import type { Application } from '@/server/runtime/application';
+import type { Application } from '~/server/runtime/application';
 
 // Nothing on the board runs, and no conversation has a turn going, a message waiting for one or a
 // subagent still working.

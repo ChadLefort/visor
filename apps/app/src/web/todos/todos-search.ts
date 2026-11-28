@@ -2,7 +2,7 @@ import { TODO_ID } from '@visor/shared/todo-list';
 import { listParam, param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 
-import { rememberSearch } from '@/web/router/remembered-search';
+import { rememberSearch } from '~/web/router/remembered-search';
 
 // The route reads this before the page's own code loads, so it holds only the schema and how
 // it's remembered.

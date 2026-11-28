@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import {
   type PiUsageFamily,
   PROVIDER_USAGE_PROTOCOL_VERSION,
 } from '@visor/shared/models/provider-usage';
 
-import { restoreEnv } from '../../env.fixture';
 import type { UsageHost } from './pi-usage/host';
 import { fakeUsageHost } from './pi-usage/host.fixture';
 

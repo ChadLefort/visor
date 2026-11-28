@@ -3,9 +3,9 @@ import { join } from 'node:path';
 
 import { BRANCH_NAME } from '@visor/shared/github';
 
-import { json, securityHeaders } from '@/lib/http/response.server';
-import { captureGit } from '@/server/processes/git';
-import { defaultBranch } from '@/server/workspaces/git-policy';
+import { json, securityHeaders } from '~/lib/http/response.server';
+import { captureGit } from '~/server/processes/git';
+import { defaultBranch } from '~/server/workspaces/git-policy';
 
 const git = (args: readonly string[]) => captureGit(args, { stderr: 'pipe', timeout: 120_000 });
 

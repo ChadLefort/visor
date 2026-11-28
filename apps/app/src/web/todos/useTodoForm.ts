@@ -3,9 +3,9 @@ import type { Todo } from '@visor/shared/todo-list';
 import { draftForm, draftProblem } from '@visor/ui/form';
 import { useState } from 'react';
 
-import { useConversationsWith } from '@/web/archive/archive';
-import { useDashboard } from '@/web/data/dashboard';
-import { draftSave } from '@/web/shared/markdown-editor/editor-save';
+import { useConversationsWith } from '~/web/archive/archive';
+import { useDashboard } from '~/web/data/dashboard';
+import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 
 import { useTodoActions } from './hooks';
 import { todoDateTime } from './todo-dates';

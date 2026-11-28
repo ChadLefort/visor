@@ -11,17 +11,17 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
-import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '@/web/data/query-keys';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { useWorkspace } from './useWorkspace';
 import { WorkspaceContent } from './WorkspaceContent';
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';

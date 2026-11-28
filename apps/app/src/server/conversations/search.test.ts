@@ -8,11 +8,11 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import type { ShellCommand } from '@visor/shared/shell-command';
 
-import { SHELL_ENTRY } from '@/server/conversation-shell/documents';
-import { createChatSearch } from '@/server/conversations/search';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { BoardDoc } from '@/server/workflow/documents';
+import { SHELL_ENTRY } from '~/server/conversation-shell/documents';
+import { createChatSearch } from '~/server/conversations/search';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc } from '~/server/workflow/documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const context = BACKGROUND_CONTEXT;

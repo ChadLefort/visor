@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import * as native from '@/server/files/native';
+import * as native from '~/server/files/native';
 
 import { findEmptyFolders } from './empty-folders';
 

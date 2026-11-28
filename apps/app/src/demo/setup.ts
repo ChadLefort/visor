@@ -2,7 +2,7 @@ import { PROVIDER_USAGE_LABELS as NAMES } from '@visor/shared/models/provider-us
 import type { LoginMethod, ModelLogin, ModelLoginState, ModelProvider } from '@visor/shared/setup';
 import type { ModelOption } from '@visor/shared/types';
 
-import type { ToolRunner } from '@/server/setup/tool-check';
+import type { ToolRunner } from '~/server/setup/tool-check';
 
 import { DEMO_MODEL } from './models';
 

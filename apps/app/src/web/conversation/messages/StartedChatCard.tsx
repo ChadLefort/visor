@@ -5,9 +5,9 @@ import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { ArrowRight, MessagesSquare } from 'lucide-react';
 import type { FC } from 'react';
 
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { switchInstance } from '@/web/instances/useInstances';
-import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { switchInstance } from '~/web/instances/useInstances';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 
 import { useMentionSources } from '../mentions/useMentionSources';
 import '../assets/send-notes.css';

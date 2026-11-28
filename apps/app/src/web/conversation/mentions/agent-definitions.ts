@@ -3,7 +3,7 @@ import { MentionAgentDefinitionsSchema } from '@visor/shared/mentions';
 import { call } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
-import { conversation, conversations, keyed } from '@/web/data/conversations';
+import { conversation, conversations, keyed } from '~/web/data/conversations';
 
 export const AGENT_DEFINITIONS_KEY = ['agent-definitions'] as const;
 

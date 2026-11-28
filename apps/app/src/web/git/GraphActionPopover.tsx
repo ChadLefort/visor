@@ -15,7 +15,7 @@ import { Dialog, Form, Heading, Menu, MenuItem, Popover, TextField } from 'react
 import { actionVerb, insteadOf } from './action-names';
 import { PreviewBody } from './GitDialogs';
 import type { PopoverState } from './graph-offers';
-import '@/web/runs/assets/toolbar.css';
+import '~/web/runs/assets/toolbar.css';
 
 const ICONS: Partial<Record<GitAction['kind'], LucideIcon>> = {
   rebase: GitCompareArrows,

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test, typeSequence } from '@visor/testing/browser.fixture';
 import * as z from 'zod';
 
-import { crowdingFrameButtons, drawFrameButtons } from '@/desktop/frame-buttons.fixture';
+import { crowdingFrameButtons, drawFrameButtons } from '~/desktop/frame-buttons.fixture';
 
 import {
   expectSettingsDocumentStill,

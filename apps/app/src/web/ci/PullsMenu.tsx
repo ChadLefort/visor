@@ -9,8 +9,8 @@ import { ChevronDown, GitPullRequest, X } from 'lucide-react';
 import type { FC } from 'react';
 import { Menu, MenuItem, MenuSection, MenuTrigger, Separator, Text } from 'react-aria-components';
 
-import { PullStateIcon, PullStatus } from '@/web/github/parts';
-import { pullOptions } from '@/web/github/queries';
+import { PullStateIcon, PullStatus } from '~/web/github/parts';
+import { pullOptions } from '~/web/github/queries';
 
 import { pullLabel } from './pulls';
 import './assets/ci.css';

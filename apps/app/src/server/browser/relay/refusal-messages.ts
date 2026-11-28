@@ -6,7 +6,7 @@ import {
   REFUSALS,
   SCREENSHOT_TOO_LARGE,
   SNAPSHOT_TOO_LARGE,
-} from '@/server/browser/page';
+} from '~/server/browser/page';
 
 type Reason = Extract<PaneRefusal, { code: 'refused' }>['reason'];
 

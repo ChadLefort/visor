@@ -8,8 +8,8 @@ import { generateSQLiteDrizzleJson, generateSQLiteMigration } from 'drizzle-kit/
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import type { MigrationMeta } from 'drizzle-orm/migrator';
 
-import { sqlText } from '@/build/sql-text';
-import { deviceBinding, sessionContext } from '@/server/database/schema';
+import { sqlText } from '~/build/sql-text';
+import { deviceBinding, sessionContext } from '~/server/database/schema';
 
 import { embeddedSource, runDatabaseCli } from './cli';
 import { embeddedMigrations, migrateDatabase, migrationsTable } from './migrate';

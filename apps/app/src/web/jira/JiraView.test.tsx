@@ -5,9 +5,9 @@ import { QueryClient } from '@tanstack/react-query';
 import { createRoute, Outlet, useParams } from '@tanstack/react-router';
 import { screen, waitFor, within } from '@testing-library/react';
 
-import { DEMO_JIRA_BOARD } from '@/demo/jira-boards';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { boardChoice } from './board-choice';
 import { jiraBackend } from './jira-backend.fixture';

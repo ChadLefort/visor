@@ -19,8 +19,8 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
-import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { Avatar, ReviewBadge } from './parts';
 import { github, pullOptions, pullParam, reviewerCandidatesOptions } from './queries';

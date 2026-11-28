@@ -4,14 +4,14 @@ import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { copyText } from '@visor/ui/useCopy';
 import { type FC, type ReactNode, useState } from 'react';
 
-import { cachedConversation, useArchiveConversations } from '@/web/archive/archive';
-import { ticketLinksOptions } from '@/web/ci/queries';
-import { BulkMenu, type BulkRequest } from '@/web/conversation-list/bulk';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { useSnoozeConversations } from '@/web/notifications/snooze';
-import { SnoozeDialog } from '@/web/notifications/SnoozeDialog';
-import { useSetPins } from '@/web/pins/hooks';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { cachedConversation, useArchiveConversations } from '~/web/archive/archive';
+import { ticketLinksOptions } from '~/web/ci/queries';
+import { BulkMenu, type BulkRequest } from '~/web/conversation-list/bulk';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { useSnoozeConversations } from '~/web/notifications/snooze';
+import { SnoozeDialog } from '~/web/notifications/SnoozeDialog';
+import { useSetPins } from '~/web/pins/hooks';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { bulkMenuSections, type Picked, pickedItems } from './menu';
 import { RemoveSelected } from './RemoveSelected';

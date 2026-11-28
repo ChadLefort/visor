@@ -3,7 +3,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
 
-import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 type FixtureState = {
   refreshes: number;

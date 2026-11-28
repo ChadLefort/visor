@@ -14,8 +14,8 @@ import {
 import { runCommand } from '@visor/ui/commands/registry';
 import { toast } from '@visor/ui/toast';
 
-import { choose, preferences } from '@/web/preferences/store';
-import { SHOW_KEYS } from '@/web/vim/command-ids';
+import { choose, preferences } from '~/web/preferences/store';
+import { SHOW_KEYS } from '~/web/vim/command-ids';
 
 import type { SlashCommand } from './slash-commands';
 

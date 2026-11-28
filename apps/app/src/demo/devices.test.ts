@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { avccChunk, createFramer } from '@/web/devices/stream';
+import { avccChunk, createFramer } from '~/web/devices/stream';
 
 import { createDemoDevices } from './devices';
 

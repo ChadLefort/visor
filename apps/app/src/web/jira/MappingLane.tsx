@@ -16,7 +16,7 @@ import {
   useDragAndDrop,
 } from 'react-aria-components';
 
-import { StatusMark } from '@/web/shared/StatusMark';
+import { StatusMark } from '~/web/shared/StatusMark';
 
 import type { MappingCard } from './mapping-lanes';
 import { STAGE_COPY } from './stage-copy';

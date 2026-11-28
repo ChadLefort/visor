@@ -13,15 +13,15 @@ import {
 } from '@visor/shared/heartbeat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import type { DiscordGateway } from '@/server/discord/gateway';
-import type { GhCommand } from '@/server/github/commands';
-import { HeartbeatDoc, parseHeartbeatInput } from '@/server/heartbeat/documents';
-import type { Application } from '@/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createTaskClock } from '@/server/runtime/task-clock.fixture';
-import { BoardDoc, requireItem } from '@/server/workflow/documents';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import type { DiscordGateway } from '~/server/discord/gateway';
+import type { GhCommand } from '~/server/github/commands';
+import { HeartbeatDoc, parseHeartbeatInput } from '~/server/heartbeat/documents';
+import type { Application } from '~/server/runtime/application';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createTaskClock } from '~/server/runtime/task-clock.fixture';
+import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
 const OWNER = '100000000000000001';
 const TOKEN = `${'A'.repeat(24)}.${'B'.repeat(6)}.${'C'.repeat(27)}`;

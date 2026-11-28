@@ -9,8 +9,8 @@ import {
   runsUnder,
   runsUnderLinked,
   sidebarRows,
-} from '@/web/orchestration/fold';
-import type { FilterDef } from '@/web/shared/filters/filters';
+} from '~/web/orchestration/fold';
+import type { FilterDef } from '~/web/shared/filters/filters';
 
 export const TICKET_FILTERS: FilterDef<Ticket>[] = [
   // What the bell counts too: waiting means the agent went quiet without reporting.

@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { createGithubImageRoutes, createGithubRoutes } from '@/server/github/route';
-import { createJiraImageRoutes, createJiraRoutes } from '@/server/jira/route';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { createGithubImageRoutes, createGithubRoutes } from '~/server/github/route';
+import { createJiraImageRoutes, createJiraRoutes } from '~/server/jira/route';
 
 import type { Panels } from './panel-http';
 

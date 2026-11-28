@@ -4,9 +4,9 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { CSSProperties, FC, ReactNode } from 'react';
 import { GridListItem } from 'react-aria-components';
 
-import { currentRow, useRowPress } from '@/web/conversation-list/row';
-import { RunRows, RunsPill } from '@/web/orchestration/RunFold';
-import { useRunFold } from '@/web/orchestration/useRunFold';
+import { currentRow, useRowPress } from '~/web/conversation-list/row';
+import { RunRows, RunsPill } from '~/web/orchestration/RunFold';
+import { useRunFold } from '~/web/orchestration/useRunFold';
 
 import { ConversationRowDialogs } from './ConversationRowDialogs';
 import { useConversationRowActions } from './useConversationRowActions';

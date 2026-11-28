@@ -5,7 +5,7 @@ import type { PaneSeen } from '@visor/shared/browser-pane-check';
 import { DEFAULT_EDITOR_PREFERENCES, type EditorPreferences } from '@visor/shared/code/editor';
 import type { Instance, InstanceColor, InstanceIcon } from '@visor/shared/instances';
 
-import type { LaunchTiming } from '@/server/runtime/launch-timing';
+import type { LaunchTiming } from '~/server/runtime/launch-timing';
 
 import { desktopInstances } from './instances';
 import type { DesktopInstance } from './interactions';

@@ -6,12 +6,12 @@ import { isLoopbackHost } from '@visor/shared/network';
 import type { SettingsValues } from '@visor/shared/settings';
 import { eq } from 'drizzle-orm';
 
-import { openOwnedStore, type OwnedStore } from '@/server/database/owned-store';
-import { account, owner, secrets, user } from '@/server/database/schema';
-import { createSqliteFacade } from '@/server/database/sqlite-facade';
-import { privateFilePath } from '@/server/files/private-files';
-import { initializeSettings } from '@/server/settings/repository';
-import { defaultSettings, parseSettings } from '@/server/settings/settings';
+import { openOwnedStore, type OwnedStore } from '~/server/database/owned-store';
+import { account, owner, secrets, user } from '~/server/database/schema';
+import { createSqliteFacade } from '~/server/database/sqlite-facade';
+import { privateFilePath } from '~/server/files/private-files';
+import { initializeSettings } from '~/server/settings/repository';
+import { defaultSettings, parseSettings } from '~/server/settings/settings';
 
 import { createAuthEngine } from '../engine';
 import { type DeviceOptions, enrollLocalDevice } from '../local-device';

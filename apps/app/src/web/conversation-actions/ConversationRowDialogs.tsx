@@ -2,9 +2,9 @@ import type { Ticket } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 
-import { DeleteLocalTask } from '@/web/local-tasks/DeleteLocalTask';
-import { SnoozeDialog } from '@/web/notifications/SnoozeDialog';
-import { RemoveTicket } from '@/web/runs/RemoveTicket';
+import { DeleteLocalTask } from '~/web/local-tasks/DeleteLocalTask';
+import { SnoozeDialog } from '~/web/notifications/SnoozeDialog';
+import { RemoveTicket } from '~/web/runs/RemoveTicket';
 
 import type { useConversationRowActions } from './useConversationRowActions';
 

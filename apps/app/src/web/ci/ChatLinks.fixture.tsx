@@ -9,13 +9,13 @@ import type { Ticket } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { createRoot } from 'react-dom/client';
 
-import { setVimMode } from '@/web/keys/vim-preference';
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { RunHeader } from '@/web/runs/RunHeader';
-import { useVimNavigation } from '@/web/vim/useVimNavigation';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { RunHeader } from '~/web/runs/RunHeader';
+import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';

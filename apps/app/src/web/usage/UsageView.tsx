@@ -15,16 +15,16 @@ import { type FC, useEffect, useState } from 'react';
 import { Meter } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { formatPercent, limitReset } from '@/web/runs/statusline/account-limit-format';
-import { AccountLimitsContent } from '@/web/runs/statusline/AccountLimits';
-import { usageColor } from '@/web/runs/statusline/color';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { formatPercent, limitReset } from '~/web/runs/statusline/account-limit-format';
+import { AccountLimitsContent } from '~/web/runs/statusline/AccountLimits';
+import { usageColor } from '~/web/runs/statusline/color';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import {
   heightOf,
   useRememberedHeights,
   useRememberHeights,
-} from '@/web/shared/remembered-heights';
-import { refreshUsage, usageQuery } from '@/web/usage/usage-query';
+} from '~/web/shared/remembered-heights';
+import { refreshUsage, usageQuery } from '~/web/usage/usage-query';
 
 import './assets/usage.css';
 

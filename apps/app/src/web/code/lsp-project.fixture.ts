@@ -5,13 +5,13 @@ import { dirname, join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { SSE_EVENTS } from '@visor/shared/transport';
 
-import type { StreamHooks } from '@/lib/http/response.server';
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createLspRoutes } from '@/server/code/lsp/route';
-import { withoutCopilot } from '@/server/code/lsp/servers.fixture';
-import type { LanguageServer } from '@/server/code/lsp/sessions';
-import { createTrackedLspSessions } from '@/server/code/lsp/sessions.fixture';
-import type { Application } from '@/server/runtime/application.ts';
+import type { StreamHooks } from '~/lib/http/response.server';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createLspRoutes } from '~/server/code/lsp/route';
+import { withoutCopilot } from '~/server/code/lsp/servers.fixture';
+import type { LanguageServer } from '~/server/code/lsp/sessions';
+import { createTrackedLspSessions } from '~/server/code/lsp/sessions.fixture';
+import type { Application } from '~/server/runtime/application.ts';
 
 const COPILOT = new URL('./copilot-server.fixture.ts', import.meta.url).pathname;
 

@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 
 import type { SettingsValues } from '@visor/shared/settings';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
 
 import { createSettingsRepository } from './repository';
 import { defaultSettings, readStoredSettings } from './settings';

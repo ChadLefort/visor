@@ -11,12 +11,12 @@ import { PULL_REQUEST_URL } from '@visor/shared/github';
 import { RequestError } from '@visor/shared/responses';
 import { isChat } from '@visor/shared/types';
 
-import { runBounded, runInEnvironment } from '@/server/github/commands';
-import { JiraSourceLinkDoc } from '@/server/jira/source-links';
-import { gitCommand, gitEnvironment } from '@/server/processes/git';
-import { ItemDoc } from '@/server/workflow/documents';
-import { pullRequestsOf } from '@/server/workflow/pulls';
-import { chatCheckout } from '@/server/workspaces/diff';
+import { runBounded, runInEnvironment } from '~/server/github/commands';
+import { JiraSourceLinkDoc } from '~/server/jira/source-links';
+import { gitCommand, gitEnvironment } from '~/server/processes/git';
+import { ItemDoc } from '~/server/workflow/documents';
+import { pullRequestsOf } from '~/server/workflow/pulls';
+import { chatCheckout } from '~/server/workspaces/diff';
 
 import { type CiScope, type CiViewDependencies, createCiViewService } from './ci-view';
 import { jiraBrowseLink } from './external-links';

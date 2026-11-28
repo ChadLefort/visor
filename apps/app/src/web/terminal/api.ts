@@ -10,7 +10,7 @@ import {
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { TerminalsApp } from '@/server/terminals/route';
+import type { TerminalsApp } from '~/server/terminals/route';
 
 /** A shell's routes; its id goes in the path as it is, so it's encoded first. */
 export const shellRoutes = (id: string) => {

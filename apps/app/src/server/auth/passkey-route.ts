@@ -8,8 +8,8 @@ import {
 } from '@visor/shared/auth';
 import { Hono } from 'hono';
 
-import type { PublicEnv } from '@/lib/http/middleware.server';
-import { json, readBody } from '@/lib/http/response.server';
+import type { PublicEnv } from '~/lib/http/middleware.server';
+import { json, readBody } from '~/lib/http/response.server';
 
 import { type Attempts, tooManyAttempts } from './attempts';
 import { copySetCookies } from './cookie-utils';

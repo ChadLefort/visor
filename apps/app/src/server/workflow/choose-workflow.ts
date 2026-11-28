@@ -12,8 +12,8 @@ import {
   type WorkflowSettings,
 } from '@visor/shared/workflow-config';
 
-import type { ReadSettings } from '@/server/settings/repository';
-import { textOutput } from '@/server/tools/text-output';
+import type { ReadSettings } from '~/server/settings/repository';
+import { textOutput } from '~/server/tools/text-output';
 
 import { requireItem, type StoredItem } from './documents';
 import type { Engine } from './engine';

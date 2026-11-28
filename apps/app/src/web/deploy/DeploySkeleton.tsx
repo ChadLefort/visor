@@ -2,7 +2,7 @@ import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import { ChevronDown, Rocket } from 'lucide-react';
 import type { FC } from 'react';
 
-import { ButtonBone } from '@/web/panels/PageSkeletons';
+import { ButtonBone } from '~/web/panels/PageSkeletons';
 
 import './assets/deploy.css';
 

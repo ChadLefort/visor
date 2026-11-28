@@ -7,7 +7,7 @@ import { OpenInEditor } from '@visor/editor/open-in/OpenInEditor';
 import { renderComponent } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { settingsFixture } from '../fixtures.test-utils';
 import { useSettingsEditor } from '../useSettingsEditor';

@@ -15,9 +15,9 @@ import { growOver, shrinkBack } from '@visor/ui/disclosure-motion';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { useEffect } from 'react';
 
-import { cachedConversation } from '@/web/archive/archive';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { dockedSidebar, workspaceMain } from '@/web/shell/workspace-elements';
+import { cachedConversation } from '~/web/archive/archive';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { dockedSidebar, workspaceMain } from '~/web/shell/workspace-elements';
 
 import { type DashboardSearch, DashboardSearchSchema, viewFromPath, viewPath } from './search';
 

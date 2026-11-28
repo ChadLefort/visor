@@ -4,12 +4,12 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { type FC, useState } from 'react';
 
-import { useDashboard } from '@/web/data/dashboard';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { DETAILS_LIMITS, useSidebarWidth } from '@/web/preferences/sidebar-widths';
-import { useRunSpace } from '@/web/runs/side-panes/layout';
-import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
-import { holdDockedSidebar } from '@/web/shell/workspace-elements';
+import { useDashboard } from '~/web/data/dashboard';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { DETAILS_LIMITS, useSidebarWidth } from '~/web/preferences/sidebar-widths';
+import { useRunSpace } from '~/web/runs/side-panes/layout';
+import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
+import { holdDockedSidebar } from '~/web/shell/workspace-elements';
 
 import { SideSheet } from '../sheet/SideSheet';
 import { NavigationSidebar } from './NavigationSidebar';

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createDeploy, type DeployJson } from '@/server/deploy/deploy';
-import { createDeployRoutes } from '@/server/deploy/route';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createDeploy, type DeployJson } from '~/server/deploy/deploy';
+import { createDeployRoutes } from '~/server/deploy/route';
 
 const dispatch = {
   tag: '3.4.0',

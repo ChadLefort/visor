@@ -1,22 +1,22 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { preloadable } from '@visor/ui/preloadable';
 
-import { snapshotOptions } from '@/web/data/snapshots';
-import { availableModelCatalogOptions, chatAgentOptions } from '@/web/runs/model/queries';
+import { snapshotOptions } from '~/web/data/snapshots';
+import { availableModelCatalogOptions, chatAgentOptions } from '~/web/runs/model/queries';
 
 // A conversation, its details and a new chat bring the composer's editor and the Markdown
 // renderer, which the board, Code and the other panels never show. Each view's route brings what it
 // needs before the workspace shows, and the rest follow once it has painted.
 export const Conversation = preloadable(() =>
-  import('@/web/conversation/Conversation').then((module) => module.Conversation),
+  import('~/web/conversation/Conversation').then((module) => module.Conversation),
 );
 
 export const EvidencePanel = preloadable(() =>
-  import('@/web/runs/RunDetails').then((module) => module.EvidencePanel),
+  import('~/web/runs/RunDetails').then((module) => module.EvidencePanel),
 );
 
 export const NewChat = preloadable(() =>
-  import('@/web/chats/NewChat').then((module) => module.NewChat),
+  import('~/web/chats/NewChat').then((module) => module.NewChat),
 );
 
 export const preloadRun = async () => {

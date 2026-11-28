@@ -8,21 +8,21 @@ import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import type { NeedDismissalsRequest } from '@visor/shared/needs-you-dismissals';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
-import { DASHBOARD_KEY, NEEDS_KEY } from '@/web/data/query-keys';
-import { updateDashboard } from '@/web/data/update-dashboard';
-import { invalidatePull } from '@/web/github/queries';
-import { rereadIssue } from '@/web/jira/issue-changes';
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { deliverySettingsFixture } from '@/web/settings/fixtures.test-utils';
+import { DASHBOARD_KEY, NEEDS_KEY } from '~/web/data/query-keys';
+import { updateDashboard } from '~/web/data/update-dashboard';
+import { invalidatePull } from '~/web/github/queries';
+import { rereadIssue } from '~/web/jira/issue-changes';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { deliverySettingsFixture } from '~/web/settings/fixtures.test-utils';
 import {
   sidebarHandoffIssues,
   sidebarHandoffPulls,
   sidebarLinkedItems,
   sidebarLinkedNow,
   sidebarRouteDashboard,
-} from '@/web/shell/sidebar-routes-data.fixture';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+} from '~/web/shell/sidebar-routes-data.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { isRemote } from './attention';
 import { answerNeeds } from './needs-backend.fixture';

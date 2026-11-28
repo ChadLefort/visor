@@ -15,16 +15,16 @@ import {
   Switch,
 } from 'react-aria-components';
 
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
-import { useRememberedHeights, useRememberHeights } from '@/web/shared/remembered-heights';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
+import { useRememberedHeights, useRememberHeights } from '~/web/shared/remembered-heights';
 import {
   useSaveListen,
   useSaveVoice,
   useSpeech,
   useSpeechReady,
   useSpokenClip,
-} from '@/web/speech/hooks';
-import { VoicePlayer } from '@/web/speech/VoicePlayer';
+} from '~/web/speech/hooks';
+import { VoicePlayer } from '~/web/speech/VoicePlayer';
 
 const Preview: FC<{ voice: VoiceInfo }> = ({ voice }) => {
   const spoken = useSpokenClip(voice.sample, voice.id);

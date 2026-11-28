@@ -5,7 +5,7 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { applyEdits, modify, parse, type ParseError } from 'jsonc-parser';
 import * as z from 'zod';
 
-import { writeFileAtomic } from '@/server/files/write-atomic';
+import { writeFileAtomic } from '~/server/files/write-atomic';
 
 const ConfigSchema = z.object({
   mcpServers: z.record(z.string(), z.object({ serverUrl: z.optional(z.string()) }).catch({})),

@@ -1,6 +1,6 @@
 import { type Todo, type TodoInput, TodoInputSchema } from '@visor/shared/todo-list';
 
-import { tryParse } from '@/web/shared/try-parse';
+import { tryParse } from '~/web/shared/try-parse';
 
 import { todoDateTime, todoDueAt } from './todo-dates';
 

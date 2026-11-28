@@ -4,11 +4,11 @@ import { todayEvents } from '@visor/shared/needs-you-calendar';
 import type { Ticket } from '@visor/shared/types';
 import type { ITEM_PATHS } from '@visor/shared/web-shell';
 
-import { useArchivedLookup } from '@/web/archive/archive';
-import { chatView } from '@/web/router/workspace-state';
-import { browserTimeZone } from '@/web/shared/time-zone';
-import { useNow } from '@/web/shared/useNow';
-import { useViewsOff } from '@/web/views/useViews';
+import { useArchivedLookup } from '~/web/archive/archive';
+import { chatView } from '~/web/router/workspace-state';
+import { browserTimeZone } from '~/web/shared/time-zone';
+import { useNow } from '~/web/shared/useNow';
+import { useViewsOff } from '~/web/views/useViews';
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString();
 

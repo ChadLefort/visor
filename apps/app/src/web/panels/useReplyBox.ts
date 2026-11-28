@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { focusMarkdownEditor } from '@/web/shared/markdown-editor/focus-markdown-editor';
+import { focusMarkdownEditor } from '~/web/shared/markdown-editor/focus-markdown-editor';
 
 export const withQuote = (body: string, quote: string) =>
   body.trim() ? `${body.trimEnd()}\n\n${quote}` : quote;

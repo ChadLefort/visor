@@ -14,10 +14,10 @@ import {
 import type { FC } from 'react';
 import { Meter } from 'react-aria-components';
 
-import { useCopilotServer } from '@/web/settings/editor/copilot-server';
-import { CopilotDownload } from '@/web/settings/editor/CopilotDownload';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { useCopilotServer } from '~/web/settings/editor/copilot-server';
+import { CopilotDownload } from '~/web/settings/editor/CopilotDownload';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { useLinkTool, useToolChecks } from './api';
 import { neededTools, OPTIONAL_TOOLS } from './tools';

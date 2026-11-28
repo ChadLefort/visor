@@ -5,16 +5,16 @@ import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 import type { isApiPath } from '@visor/shared/web-shell';
 
-import type { DesktopApplication } from '@/desktop/host';
-import { ownedOrigin } from '@/desktop/navigation';
-import type { prepareDesktopProfile } from '@/desktop/profile';
-import { createTrustedClaim } from '@/desktop/protocol';
-import type { clientAssetResponse } from '@/lib/http/client-assets.server';
-import type { securityHeaders } from '@/lib/http/response.server';
-import type { PreparedLocalProfile } from '@/server/auth/profiles/prepared-profile';
-import type { rejectUntrustedRequest } from '@/server/auth/request-policy';
-import type { framePageResponse } from '@/server/frame/page';
-import { markStartup } from '@/server/runtime/startup-timing';
+import type { DesktopApplication } from '~/desktop/host';
+import { ownedOrigin } from '~/desktop/navigation';
+import type { prepareDesktopProfile } from '~/desktop/profile';
+import { createTrustedClaim } from '~/desktop/protocol';
+import type { clientAssetResponse } from '~/lib/http/client-assets.server';
+import type { securityHeaders } from '~/lib/http/response.server';
+import type { PreparedLocalProfile } from '~/server/auth/profiles/prepared-profile';
+import type { rejectUntrustedRequest } from '~/server/auth/request-policy';
+import type { framePageResponse } from '~/server/frame/page';
+import { markStartup } from '~/server/runtime/startup-timing';
 
 const logger = getLogger(['visor', 'backend']);
 

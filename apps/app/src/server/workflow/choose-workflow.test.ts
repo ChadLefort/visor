@@ -10,8 +10,8 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 

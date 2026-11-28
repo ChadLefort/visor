@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { createFixtureModels } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { createFixtureModels } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { createApplicationModelState } from './application-models';
 

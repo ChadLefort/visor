@@ -1,9 +1,9 @@
 import { getLogger } from '@logtape/logtape';
 import type { Instance } from '@visor/shared/instances';
 
-import { createAwayWatch } from '@/server/cache/away';
-import { createPromiseCache } from '@/server/cache/promises';
-import { BRIEF_CALL_MS, knock, type PeerFetch, unreachableReason } from '@/server/link/peer-call';
+import { createAwayWatch } from '~/server/cache/away';
+import { createPromiseCache } from '~/server/cache/promises';
+import { BRIEF_CALL_MS, knock, type PeerFetch, unreachableReason } from '~/server/link/peer-call';
 
 const logger = getLogger(['visor', 'instances', 'status']);
 

@@ -11,8 +11,8 @@ import {
   createFixtureModels,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { gateImageTool, hasImageLogin } from './availability';
 

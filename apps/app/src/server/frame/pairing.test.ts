@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { FRAME_LIMITS, FrameSetupSchema } from '@visor/shared/frame';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { createFramePairings, FRAME_TOKEN } from './pairing';
 

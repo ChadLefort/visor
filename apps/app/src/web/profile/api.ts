@@ -3,8 +3,8 @@ import { RenamedOwnerSchema } from '@visor/shared/auth';
 import { OkSchema } from '@visor/shared/responses';
 import { post, request } from '@visor/ui/api';
 
-import { useSession } from '@/web/auth/queries';
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { useSession } from '~/web/auth/queries';
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 const PHOTO_PATH = '/api/profile/photo';
 const PHOTO_KEY = ['owner-photo'] as const;

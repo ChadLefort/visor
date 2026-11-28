@@ -1,6 +1,6 @@
 import { type LucideIcon, Maximize2, Minimize2, SquareTerminal } from 'lucide-react';
 
-import type { useTerminalLayout } from '@/web/router/workspace-state';
+import type { useTerminalLayout } from '~/web/router/workspace-state';
 
 type TerminalLayout = ReturnType<typeof useTerminalLayout>;
 

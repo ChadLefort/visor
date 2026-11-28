@@ -10,11 +10,11 @@ import { workspaceHost } from '@visor/shared/managed-workspace';
 import type { SettingsValues } from '@visor/shared/settings';
 import type { Ticket, TicketService, WorkspaceRuntime } from '@visor/shared/types';
 
-import { worktreeFolderOf } from '@/server/chats/projects';
-import { profilePaths } from '@/server/database/profile-paths';
-import { captureGit } from '@/server/processes/git';
-import type { Config } from '@/server/runtime/config';
-import { BoardDoc, ItemDoc, WorkspaceDoc } from '@/server/workflow/documents';
+import { worktreeFolderOf } from '~/server/chats/projects';
+import { profilePaths } from '~/server/database/profile-paths';
+import { captureGit } from '~/server/processes/git';
+import type { Config } from '~/server/runtime/config';
+import { BoardDoc, ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
 
 import { type ManagedCli, managedCli, ManagedError } from './managed-cli';
 import { installPushHook } from './push-hook';

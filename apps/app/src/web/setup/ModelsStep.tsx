@@ -7,16 +7,16 @@ import { copyText } from '@visor/ui/useCopy';
 import { Copy } from 'lucide-react';
 import { type FC } from 'react';
 
-import { ModelPicker } from '@/web/runs/model/ModelPicker';
-import type { SettingsGroupProps } from '@/web/settings/draft';
-import { useModelLogins } from '@/web/settings/model-logins/api';
-import { ProviderPicker } from '@/web/settings/model-logins/ProviderPicker';
-import { ThinkingSelect } from '@/web/settings/ModelSettings';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { ModelPicker } from '~/web/runs/model/ModelPicker';
+import type { SettingsGroupProps } from '~/web/settings/draft';
+import { useModelLogins } from '~/web/settings/model-logins/api';
+import { ProviderPicker } from '~/web/settings/model-logins/ProviderPicker';
+import { ThinkingSelect } from '~/web/settings/ModelSettings';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { implicitModel } from './providers';
 import { SetupOption } from './SetupOption';
-import '@/web/settings/assets/settings.css';
+import '~/web/settings/assets/settings.css';
 
 const copy = (text: string) => void copyText(text);
 

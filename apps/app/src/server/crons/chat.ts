@@ -1,16 +1,16 @@
 import { type CronContext, CronContextSchema } from '@visor/shared/crons';
 import { parseRequest } from '@visor/shared/responses';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { dailyTitle } from '@/server/chats/daily';
-import { localDay } from '@/server/chats/day-chats';
-import type { ChatTurn } from '@/server/chats/turn';
-import { pendingQuestion } from '@/server/chats/turn-end';
-import type { DiscordHome } from '@/server/discord/reply-task';
-import type { UnattendedAgent } from '@/server/models/unattended-model';
-import { requireProject } from '@/server/repositories/repositories';
-import { describeFailure, fenced, type Scripts } from '@/server/scripts/scripts';
-import type { Engine } from '@/server/workflow/engine';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { dailyTitle } from '~/server/chats/daily';
+import { localDay } from '~/server/chats/day-chats';
+import type { ChatTurn } from '~/server/chats/turn';
+import { pendingQuestion } from '~/server/chats/turn-end';
+import type { DiscordHome } from '~/server/discord/reply-task';
+import type { UnattendedAgent } from '~/server/models/unattended-model';
+import { requireProject } from '~/server/repositories/repositories';
+import { describeFailure, fenced, type Scripts } from '~/server/scripts/scripts';
+import type { Engine } from '~/server/workflow/engine';
 
 import { hasCronContext, type StoredCron } from './documents';
 import { AWAITING_ANSWER, OVERLAP, type StartCronChat } from './task';

@@ -11,10 +11,10 @@ import {
 } from '@earendil-works/pi-durable';
 import { isGeneralChat } from '@visor/shared/types';
 
-import { type ChatPruner, ChatPrunerDoc } from '@/server/chats/prune';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { ensureTask } from '@/server/runtime/harness';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+import { type ChatPruner, ChatPrunerDoc } from '~/server/chats/prune';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { ensureTask } from '~/server/runtime/harness';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
 

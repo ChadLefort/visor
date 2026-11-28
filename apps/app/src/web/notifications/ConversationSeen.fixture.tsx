@@ -3,7 +3,7 @@ import type { Ticket } from '@visor/shared/types';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { useConversationSeen } from './useConversationSeen';
 

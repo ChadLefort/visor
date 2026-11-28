@@ -7,9 +7,9 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
-import { CouncilDoc } from '@/server/council/documents';
-import { ItemDoc, ParentDoc } from '@/server/workflow/documents';
-import { AgentsDoc } from '@/server/workflow/subagents/documents';
+import { CouncilDoc } from '~/server/council/documents';
+import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
+import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
 import type { SandboxRule } from './rules';
 import { createSandboxedCodingTools } from './tools';

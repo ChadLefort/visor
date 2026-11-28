@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { passthroughArgs } from '~/cli/args';
+import { passthroughArgs } from '@visor/cli-shared/cli/args';
 
 describe('passthroughArgs', () => {
   const verify = { values: ['base'], booleans: ['last-commit'] };

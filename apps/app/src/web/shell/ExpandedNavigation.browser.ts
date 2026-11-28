@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { backendCaughtUp, expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
 
-import { crowdingFrameButtons } from '@/desktop/frame-buttons.fixture';
+import { crowdingFrameButtons } from '~/desktop/frame-buttons.fixture';
 
 const test = base.extend<{ requests: string[] }>({
   requests: [

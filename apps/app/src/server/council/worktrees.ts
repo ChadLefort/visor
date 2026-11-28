@@ -6,9 +6,9 @@ import { basename, dirname, isAbsolute, join, normalize } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import type { CouncilMember } from '@visor/shared/council';
 
-import { capture } from '@/server/processes/capture';
-import { captureGit } from '@/server/processes/git';
-import { installPushHook } from '@/server/workspaces/push-hook';
+import { capture } from '~/server/processes/capture';
+import { captureGit } from '~/server/processes/git';
+import { installPushHook } from '~/server/workspaces/push-hook';
 
 const logger = getLogger(['visor', 'council', 'worktrees']);
 

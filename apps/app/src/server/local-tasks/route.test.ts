@@ -3,15 +3,15 @@ import { afterEach, expect, it } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { createApiHandler } from '@/server/api';
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
-import { openApplication } from '@/server/runtime/application';
-import { createFixtureModels } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
-import { WorkspaceDoc } from '@/server/workflow/documents';
+import { createApiHandler } from '~/server/api';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
+import { openApplication } from '~/server/runtime/application';
+import { createFixtureModels } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
+import { WorkspaceDoc } from '~/server/workflow/documents';
 
 const cleanups: (() => Promise<void>)[] = [];
 

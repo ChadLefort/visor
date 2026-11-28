@@ -3,8 +3,8 @@ import { Check } from 'lucide-react';
 import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
 
-import '@/web/settings/assets/jira-settings.css';
-import '@/web/settings/assets/settings.css';
+import '~/web/settings/assets/jira-settings.css';
+import '~/web/settings/assets/settings.css';
 
 import type { StepProps } from './steps';
 

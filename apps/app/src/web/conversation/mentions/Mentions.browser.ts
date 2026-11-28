@@ -11,7 +11,7 @@ import { z } from 'zod';
 import {
   loadAgentCatalog,
   mentionAgentDefinitions,
-} from '@/server/workflow/subagents/agent-catalog';
+} from '~/server/workflow/subagents/agent-catalog';
 
 // Stays in a browser: mentions complete inside the CodeMirror composer, with touch scrolling,
 // geometry and computed colors.

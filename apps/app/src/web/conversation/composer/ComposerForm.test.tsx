@@ -5,7 +5,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { PHONE_QUERY } from '@visor/ui/breakpoints';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { ComposerForm } from './ComposerForm';
 

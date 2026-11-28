@@ -10,17 +10,17 @@ import {
 import { SSE_EVENTS } from '@visor/shared/transport';
 import { type Context, Hono } from 'hono';
 
-import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
-import { json, ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
-import { homeDirectory } from '@/server/runtime/home';
+import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
+import { json, ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
+import { homeDirectory } from '~/server/runtime/home';
 import {
   createTerminalChatService,
   parseChatStreamQuery,
   type TerminalChatService,
-} from '@/server/terminal-chat/service';
-import type { AgentLauncher } from '@/server/terminals/agents';
-import { writeKeySteps } from '@/server/terminals/key-steps';
-import type { Terminals } from '@/server/terminals/sessions';
+} from '~/server/terminal-chat/service';
+import type { AgentLauncher } from '~/server/terminals/agents';
+import { writeKeySteps } from '~/server/terminals/key-steps';
+import type { Terminals } from '~/server/terminals/sessions';
 
 /** Output a slow client hasn't read yet; past this the stream ends and the client reconnects. */
 const MAX_BACKLOG_BYTES = 1024 * 1024;

@@ -2,8 +2,8 @@ import { type DiscordUpdate, DiscordUpdateSchema } from '@visor/shared/integrati
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { connectorStore } from '@/server/connectors/secrets';
-import type { SecretRow } from '@/server/database/secret-rows';
+import { connectorStore } from '~/server/connectors/secrets';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 /** The bot's token and who may use it, saved in Settings. The token never leaves the backend. */
 export type DiscordConfig = { token?: string; allowedUsers: string[]; homeChannel?: string };

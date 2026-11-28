@@ -1,5 +1,5 @@
-import { hashKey } from '@/server/auth/key-hash';
-import { capture } from '@/server/processes/capture';
+import { hashKey } from '~/server/auth/key-hash';
+import { capture } from '~/server/processes/capture';
 
 import { type LocalIdentity } from './local-device';
 

@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { execa } from 'execa';
 
-import { restoreEnv } from '../../env.fixture';
 import type { ManagedProvider } from '../provider';
 import { saveRouting } from '../proxy/proxy';
 import { containerCommand, containerExec, containerFiles, isContainer } from './container';

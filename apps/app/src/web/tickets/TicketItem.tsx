@@ -3,12 +3,12 @@ import { stageNameOf, type Ticket } from '@visor/shared/types';
 import { GitBranch } from 'lucide-react';
 import { type ReactNode } from 'react';
 
-import { ticketLinksOptions } from '@/web/ci/queries';
-import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
-import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
-import { rowKey } from '@/web/conversation-list/row-key';
-import { RowMarks } from '@/web/conversation-list/RowMarks';
-import { orchestratorReason, runOfLabel } from '@/web/orchestration/runs';
+import { ticketLinksOptions } from '~/web/ci/queries';
+import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
+import { rowKey } from '~/web/conversation-list/row-key';
+import { RowMarks } from '~/web/conversation-list/RowMarks';
+import { orchestratorReason, runOfLabel } from '~/web/orchestration/runs';
 
 import { ticketMenuSections } from './ticket-menu';
 

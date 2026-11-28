@@ -9,22 +9,22 @@ import {
 import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
-import { PullLabels } from '@/web/github/PullLabels';
-import { pullOptions } from '@/web/github/queries';
-import { Reviewers } from '@/web/github/Reviewers';
-import { DashboardSearchSchema } from '@/web/router/search';
-import '@/web/github/assets/github.css';
-import { AssigneePicker, StatusMenu } from '@/web/jira/IssueControls';
-import { issueOptions } from '@/web/jira/queries';
-import '@/web/jira/assets/jira.css';
+import { PullLabels } from '~/web/github/PullLabels';
+import { pullOptions } from '~/web/github/queries';
+import { Reviewers } from '~/web/github/Reviewers';
+import { DashboardSearchSchema } from '~/web/router/search';
+import '~/web/github/assets/github.css';
+import { AssigneePicker, StatusMenu } from '~/web/jira/IssueControls';
+import { issueOptions } from '~/web/jira/queries';
+import '~/web/jira/assets/jira.css';
 
 import { data, installChoiceMenuFetch, issue } from './choice-menu-data.fixture';
 import { LinkedItems } from './LinkedItems';

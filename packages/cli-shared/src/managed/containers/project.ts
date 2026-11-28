@@ -1,10 +1,10 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { sharedStatePath } from '@visor/cli-shared/cli/state';
+import { HELD_LOCK, SHARED_LOCK_RETRIES } from '@visor/cli-shared/utils/json-file';
 import lockfile from 'proper-lockfile';
 
-import { sharedStatePath } from '../../cli/state';
-import { HELD_LOCK, SHARED_LOCK_RETRIES } from '../../utils/json-file';
 import { ManagedError, WORKSPACE_LABEL } from '../provider';
 import type { ContainerRun } from './run';
 

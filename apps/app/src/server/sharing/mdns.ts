@@ -4,8 +4,8 @@ import { getLogger } from '@logtape/logtape';
 import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
 import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
 
-import { capture } from '@/server/processes/capture';
-import { searchPath } from '@/server/setup/search-path';
+import { capture } from '~/server/processes/capture';
+import { searchPath } from '~/server/setup/search-path';
 
 import { avahiFound, browsedNames, lookedUpPairs } from './browse';
 import { ipv6Beside } from './lan-address';

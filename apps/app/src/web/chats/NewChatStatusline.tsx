@@ -5,17 +5,17 @@ import type { AgentSettings } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
 
-import { useInComposerChips } from '@/web/conversation/composer/composer-chips';
-import { unavailableModel, useModelMarks } from '@/web/runs/model/availability';
-import { FastToggle } from '@/web/runs/model/FastToggle';
-import { ModelPicker } from '@/web/runs/model/ModelPicker';
-import { chatAgentOptions, useAvailableModelCatalog } from '@/web/runs/model/queries';
-import { ThinkingPicker } from '@/web/runs/model/ThinkingPicker';
-import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
-import { UsageRing } from '@/web/runs/statusline/RingPills';
-import { RuntimeError } from '@/web/runs/statusline/RuntimeError';
-import { StatuslineSkeleton } from '@/web/runs/statusline/StatuslineSkeleton';
-import '@/web/runs/assets/statusline.css';
+import { useInComposerChips } from '~/web/conversation/composer/composer-chips';
+import { unavailableModel, useModelMarks } from '~/web/runs/model/availability';
+import { FastToggle } from '~/web/runs/model/FastToggle';
+import { ModelPicker } from '~/web/runs/model/ModelPicker';
+import { chatAgentOptions, useAvailableModelCatalog } from '~/web/runs/model/queries';
+import { ThinkingPicker } from '~/web/runs/model/ThinkingPicker';
+import { AccountLimits } from '~/web/runs/statusline/AccountLimits';
+import { UsageRing } from '~/web/runs/statusline/RingPills';
+import { RuntimeError } from '~/web/runs/statusline/RuntimeError';
+import { StatuslineSkeleton } from '~/web/runs/statusline/StatuslineSkeleton';
+import '~/web/runs/assets/statusline.css';
 
 type NewChatStatuslineProps = {
   value?: AgentSettings;

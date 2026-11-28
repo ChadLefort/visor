@@ -4,8 +4,8 @@ import { displayTime } from '@visor/ui/display-time';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC } from 'react';
 
-import { useNow } from '@/web/shared/useNow';
-import { isRemote, linkedRowKey, useWorking } from '@/web/tickets/attention';
+import { useNow } from '~/web/shared/useNow';
+import { isRemote, linkedRowKey, useWorking } from '~/web/tickets/attention';
 
 import { HOME_CARD_INFO } from './home-card-kinds';
 import { rowsThatFit, useHomeCardSize } from './home-card-size';

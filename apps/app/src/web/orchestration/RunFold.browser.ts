@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, openNavigation, sidebarRoot, test } from '@/web/shell/sidebar-routes-page.fixture';
+import { expect, openNavigation, sidebarRoot, test } from '~/web/shell/sidebar-routes-page.fixture';
 
 // Real keys, the Vim pane engine and a phone's layout need a browser; RunFold.test.tsx covers which
 // rows fold where and what a press opens.

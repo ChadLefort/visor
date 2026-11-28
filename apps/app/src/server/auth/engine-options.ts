@@ -1,8 +1,8 @@
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import type { BetterAuthOptions } from 'better-auth/minimal';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import * as schema from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import * as schema from '~/server/database/schema';
 
 import { SESSION_LIFETIME_SECONDS } from './policy';
 

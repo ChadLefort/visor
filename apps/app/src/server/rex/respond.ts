@@ -6,9 +6,9 @@ import {
   type TerminalChatQuestionItem,
 } from '@visor/shared/terminal-chat';
 
-import { readPromptId } from '@/server/terminal-chat/prompt';
-import type { TerminalChatService } from '@/server/terminal-chat/service';
-import { type Pause, writeKeySteps } from '@/server/terminals/key-steps';
+import { readPromptId } from '~/server/terminal-chat/prompt';
+import type { TerminalChatService } from '~/server/terminal-chat/service';
+import { type Pause, writeKeySteps } from '~/server/terminals/key-steps';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
 

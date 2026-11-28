@@ -12,7 +12,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-import { pullLabel } from '@/web/ci/pulls';
+import { pullLabel } from '~/web/ci/pulls';
 
 type TicketMenu = {
   ticket: Ticket;

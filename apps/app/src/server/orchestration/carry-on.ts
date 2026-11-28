@@ -2,8 +2,8 @@ import { laterStages, opensPullRequest, stopName, stoppedAfter } from '@visor/sh
 import { WorkflowControlError } from '@visor/shared/responses';
 import { findStage, type WorkflowConfig, workflowLookup } from '@visor/shared/workflow-config';
 
-import { requireItem } from '@/server/workflow/documents';
-import { moveItemToStage, stageInstructions } from '@/server/workflow/transitions';
+import { requireItem } from '~/server/workflow/documents';
+import { moveItemToStage, stageInstructions } from '~/server/workflow/transitions';
 
 import { chatRunPlan } from './chat-runs';
 import type { StoredRun } from './documents';

@@ -21,8 +21,8 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { agentDefinitionsOptions } from '@/web/conversation/mentions/agent-definitions';
-import { ChoiceChip, ModelChoiceChips } from '@/web/orchestration/LineChoices';
+import { agentDefinitionsOptions } from '~/web/conversation/mentions/agent-definitions';
+import { ChoiceChip, ModelChoiceChips } from '~/web/orchestration/LineChoices';
 
 import { useDismissCouncil } from './council-api';
 import { MODE_LABELS, ROLE_HEADINGS } from './council-run';
@@ -41,8 +41,8 @@ import {
   startLabel,
 } from './lineup';
 import { useCouncilDraft } from './useCouncilDraft';
-import '@/web/orchestration/assets/split-card.css';
-import '@/web/settings/assets/checkbox.css';
+import '~/web/orchestration/assets/split-card.css';
+import '~/web/settings/assets/checkbox.css';
 import './assets/council.css';
 
 // A definition's name is its file's, so it can't hold a slash.

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Site } from '@visor/shared/sites';
 import type { Ticket } from '@visor/shared/types';
 
-import { sitesQuery } from '@/web/browser/sites';
+import { sitesQuery } from '~/web/browser/sites';
 
 export const resourceLinks = (ticket: Ticket, sites: readonly Site[]) => [
   ...sites

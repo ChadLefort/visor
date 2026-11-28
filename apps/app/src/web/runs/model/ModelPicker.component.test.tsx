@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { act, screen, waitFor } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { ModelPickerFixture } from './ModelPicker.fixture';
 

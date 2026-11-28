@@ -3,10 +3,10 @@ import { Button } from '@visor/ui/controls';
 import { CornerUpLeft } from 'lucide-react';
 import type { FC } from 'react';
 
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
-import { switchInstance } from '@/web/instances/useInstances';
-import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
+import { switchInstance } from '~/web/instances/useInstances';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 
 /** Where a chat another linked instance asked for came from; pressing it opens that chat there. */
 export const LinkedFromLink: FC<{ from: LinkedFrom }> = ({ from: { instance, chat } }) => {

@@ -36,10 +36,10 @@ import {
   TimeField,
 } from 'react-aria-components';
 
-import { DayPicker } from '@/web/shared/DayPicker';
-import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
-import { browserTimeZone } from '@/web/shared/time-zone';
+import { DayPicker } from '~/web/shared/DayPicker';
+import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
+import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { EditorSkeleton } from './EditorSkeleton';
 import { useCheckHeartbeat, useHeartbeat, useSaveHeartbeat } from './heartbeat-hooks';

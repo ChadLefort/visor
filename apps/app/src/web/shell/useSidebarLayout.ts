@@ -1,7 +1,7 @@
 import { morph } from '@visor/ui/disclosure-motion';
 import { useStore } from 'zustand';
 
-import { layout, setFold } from '@/web/preferences/layout';
+import { layout, setFold } from '~/web/preferences/layout';
 
 import { dockedSidebar } from './workspace-elements';
 

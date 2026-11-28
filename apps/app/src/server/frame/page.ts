@@ -3,8 +3,8 @@ import { resolve, sep } from 'node:path';
 
 import { FRAME_PAGE_PATH } from '@visor/shared/frame';
 
-import { assetResponse } from '@/lib/compression.server';
-import { securityHeaders } from '@/lib/http/response.server';
+import { assetResponse } from '~/lib/compression.server';
+import { securityHeaders } from '~/lib/http/response.server';
 
 const FRAME_CAMERA_PAGE = 'camera/';
 

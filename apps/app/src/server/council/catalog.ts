@@ -13,7 +13,7 @@ import {
   readFrontmatter,
   readStampedFile,
   type StampCache,
-} from '@/server/workflow/definition-catalog';
+} from '~/server/workflow/definition-catalog';
 
 import { lineupOf } from './lineup';
 

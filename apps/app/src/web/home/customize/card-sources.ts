@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { HomeCard, HomeCardKind } from '@visor/shared/home-cards';
 
-import { serversOptions } from '@/web/servers/queries';
+import { serversOptions } from '~/web/servers/queries';
 
 import { type NewCard, nextSystem } from './home-edit';
 

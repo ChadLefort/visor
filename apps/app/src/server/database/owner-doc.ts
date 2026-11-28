@@ -5,7 +5,7 @@ import {
   type Tx,
 } from '@earendil-works/pi-durable';
 
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { LATEST_DOC_OPTIONS } from './document-options';
 

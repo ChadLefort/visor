@@ -10,7 +10,7 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { useEffect, useRef } from 'react';
 
-import { settingsOptions } from '@/web/settings/data';
+import { settingsOptions } from '~/web/settings/data';
 
 import { pickBoard } from './board-choice';
 import { boards, connection } from './queries';

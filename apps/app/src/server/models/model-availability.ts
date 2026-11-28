@@ -9,8 +9,8 @@ import {
 } from '@visor/shared/models/model-availability';
 import { modelReference } from '@visor/shared/types';
 
-import { ownerDoc } from '@/server/database/owner-doc';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { ownerDoc } from '~/server/database/owner-doc';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { refusalOf } from './refusal';
 

@@ -1,9 +1,9 @@
 import { expect, it } from 'bun:test';
 
-import { profilePaths } from '@/server/database/profile-paths';
-import { generatedImagesFolder } from '@/server/images/folder';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { sandboxRules } from '@/server/sandbox/rules';
+import { profilePaths } from '~/server/database/profile-paths';
+import { generatedImagesFolder } from '~/server/images/folder';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { sandboxRules } from '~/server/sandbox/rules';
 
 it('keeps profile files beside the database and opens only the intended folders', () => {
   const config = { ...loadConfig({}), database: '/fixture/profile/pi.sqlite' };

@@ -6,8 +6,8 @@ import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { hc } from 'hono/client';
 import { Pin as PinIcon, PinOff } from 'lucide-react';
 
-import type { PinsApp } from '@/server/pins/route';
-import { refreshDashboard, updateDashboard } from '@/web/data/update-dashboard';
+import type { PinsApp } from '~/server/pins/route';
+import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
 
 const api = hc<PinsApp>('/api');
 

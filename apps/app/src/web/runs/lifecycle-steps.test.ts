@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import { lifecycleSteps } from './lifecycle-steps';
 

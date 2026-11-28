@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { BrowserContext, Page } from '@playwright/test';
+import { PopupResponseSchema } from '@visor/browser-extension/src/popup-protocol';
 import { EXTENSION_DELIVERY_ERRORS, ExtensionPickSchema } from '@visor/shared/browser-extension';
 
-import { PopupResponseSchema } from '../../../../../browser-extension/src/popup-protocol';
 import { expect, type Loaded, test } from './loaded-extension.fixture';
 
 const button = (page: Page, label: string) =>

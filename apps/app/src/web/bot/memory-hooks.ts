@@ -3,7 +3,7 @@ import type { MemoryFiles } from '@visor/shared/memory';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { MemoryApp } from '@/server/memory/route';
+import type { MemoryApp } from '~/server/memory/route';
 
 const api = hc<MemoryApp>('/api');
 

@@ -9,11 +9,11 @@ import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, lazy, type ReactNode, Suspense, useState } from 'react';
 
-import { useConversationsWith } from '@/web/archive/archive';
-import { useDashboard } from '@/web/data/dashboard';
-import { typedTicketKey } from '@/web/link-picker/typed-ticket';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { SectionToggle } from '@/web/shared/SectionToggle';
+import { useConversationsWith } from '~/web/archive/archive';
+import { useDashboard } from '~/web/data/dashboard';
+import { typedTicketKey } from '~/web/link-picker/typed-ticket';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { SectionToggle } from '~/web/shared/SectionToggle';
 
 import { CaptureLinks } from './CaptureLinks';
 import { doneTodosOptions, useTodoLookup } from './data';

@@ -4,14 +4,14 @@ import type { Project } from '@visor/shared/types';
 import { type FC, useState } from 'react';
 import { GridListItem } from 'react-aria-components';
 
-import { ChatItem } from '@/web/chats/ChatItem';
-import { useStartNewChat } from '@/web/chats/hooks';
-import { ProjectRow } from '@/web/chats/projects/ProjectList';
-import { RemoveProject } from '@/web/chats/projects/RemoveProject';
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { useSectionFold } from '@/web/preferences/useSectionFold';
-import { SectionToggle } from '@/web/shared/SectionToggle';
-import { TicketItem } from '@/web/tickets/TicketItem';
+import { ChatItem } from '~/web/chats/ChatItem';
+import { useStartNewChat } from '~/web/chats/hooks';
+import { ProjectRow } from '~/web/chats/projects/ProjectList';
+import { RemoveProject } from '~/web/chats/projects/RemoveProject';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { SectionToggle } from '~/web/shared/SectionToggle';
+import { TicketItem } from '~/web/tickets/TicketItem';
 
 import './assets/pins.css';
 

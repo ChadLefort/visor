@@ -1,6 +1,6 @@
 import { useStore } from 'zustand';
 
-import { layout } from '@/web/preferences/layout';
+import { layout } from '~/web/preferences/layout';
 
 export const clampTerminalHeight = (height: number) =>
   Math.round(Math.min(Math.max(height, 160), innerHeight * 0.85));

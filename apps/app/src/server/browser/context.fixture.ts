@@ -2,7 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
 
-import { ParentDoc } from '@/server/workflow/documents';
+import { ParentDoc } from '~/server/workflow/documents';
 
 type Place = { endpoint: string; contextId?: string; pageIds: string[] };
 

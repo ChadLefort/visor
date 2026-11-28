@@ -7,15 +7,15 @@ import { useCommands } from '@visor/ui/commands/registry';
 import { RotateCcw, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 
-import { useArchivedLookup, useArchivedRefresh } from '@/web/archive/archive';
-import { useSignOut } from '@/web/auth/useSignOut';
-import { type DesktopBrowser, useDesktopBrowser, useDesktopBrowserSync } from '@/web/browser/hooks';
-import { useCodeEverywhere, useCodeTerminal } from '@/web/code/hooks';
-import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
-import { useDashboard } from '@/web/data/dashboard';
-import { useEventStream } from '@/web/data/event-stream';
-import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY } from '@/web/data/query-keys';
-import { useHostPaused } from '@/web/instances/useHostPaused';
+import { useArchivedLookup, useArchivedRefresh } from '~/web/archive/archive';
+import { useSignOut } from '~/web/auth/useSignOut';
+import { type DesktopBrowser, useDesktopBrowser, useDesktopBrowserSync } from '~/web/browser/hooks';
+import { useCodeEverywhere, useCodeTerminal } from '~/web/code/hooks';
+import { useDesktopRestart } from '~/web/commands/useDesktopMenu';
+import { useDashboard } from '~/web/data/dashboard';
+import { useEventStream } from '~/web/data/event-stream';
+import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY } from '~/web/data/query-keys';
+import { useHostPaused } from '~/web/instances/useHostPaused';
 import {
   isChatKey,
   movedItemView,
@@ -25,14 +25,14 @@ import {
   useSelectedTicket,
   useTerminalLayout,
   useZenMode,
-} from '@/web/router/workspace-state';
-import { useRerunSetup } from '@/web/settings/rerun-setup';
-import { useSettings } from '@/web/settings/useSettings';
-import { useSidebarCommand } from '@/web/shell/useSidebarCommand';
-import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
-import { TERMINAL_HARNESSES } from '@/web/terminal/useTerminalChat';
-import { useThemeSync } from '@/web/themes/apply';
-import { useTodosRefresh } from '@/web/todos/data';
+} from '~/web/router/workspace-state';
+import { useRerunSetup } from '~/web/settings/rerun-setup';
+import { useSettings } from '~/web/settings/useSettings';
+import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
+import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
+import { TERMINAL_HARNESSES } from '~/web/terminal/useTerminalChat';
+import { useThemeSync } from '~/web/themes/apply';
+import { useTodosRefresh } from '~/web/todos/data';
 
 import { terminalToggle } from './layout-toggles';
 

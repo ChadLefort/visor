@@ -2,14 +2,14 @@ import { EXTENSION_LINK_PATH } from '@visor/shared/browser-extension';
 import { PANE_LINK_PATH } from '@visor/shared/browser-pane-relay';
 import { Hono } from 'hono';
 
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { createExtensionLinkedRoutes } from '@/server/browser-extension/linked-route';
-import { createPaneLinkedRoutes } from '@/server/browser/relay/host-route';
-import { createVoiceRoutes } from '@/server/home-assistant/route';
-import { createHomepageStatusRoutes } from '@/server/homepage/route';
-import { createLinkedServerRoutes } from '@/server/link/keyed-route';
-import { createPushRelayRoutes } from '@/server/push/route';
-import type { Application } from '@/server/runtime/application.ts';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { createExtensionLinkedRoutes } from '~/server/browser-extension/linked-route';
+import { createPaneLinkedRoutes } from '~/server/browser/relay/host-route';
+import { createVoiceRoutes } from '~/server/home-assistant/route';
+import { createHomepageStatusRoutes } from '~/server/homepage/route';
+import { createLinkedServerRoutes } from '~/server/link/keyed-route';
+import { createPushRelayRoutes } from '~/server/push/route';
+import type { Application } from '~/server/runtime/application.ts';
 
 /**
  * Servers bring a key or a signature, not a session cookie, and send no Origin, so their writes

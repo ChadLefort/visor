@@ -4,10 +4,10 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import type * as React from 'react';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { snapshotKey } from '@/web/data/query-keys';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { repositoryName, RepositoryPicker } from '@/web/repositories/RepositoryPicker';
+import { conversation, keyed } from '~/web/data/conversations';
+import { snapshotKey } from '~/web/data/query-keys';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { repositoryName, RepositoryPicker } from '~/web/repositories/RepositoryPicker';
 
 // A coding ticket can switch repositories until its worktree exists.
 export const TicketRepository: React.FC<{ ticket: Ticket }> = ({ ticket }) => {

@@ -2,7 +2,7 @@ import { BeszelUpdateSchema } from '@visor/shared/integrations/beszel';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { createConnectorConfig } from '@/server/connectors/config-store';
+import { createConnectorConfig } from '~/server/connectors/config-store';
 
 /** Beszel's hub and the API token Visor reads it with. The token never reaches a page. */
 export type BeszelConfig = { url?: string; token?: string };

@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { fetchPageIcon, remoteImageResponse } from '@/server/images/remote-image';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { fetchPageIcon, remoteImageResponse } from '~/server/images/remote-image';
 
 import type { Sites } from './sites';
 

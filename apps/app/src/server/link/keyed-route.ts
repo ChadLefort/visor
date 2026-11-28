@@ -20,12 +20,12 @@ import {
 } from '@visor/shared/link';
 import { type Context, Hono } from 'hono';
 
-import { readBody } from '@/lib/http/response.server';
-import { linked, type LinkedEnv, UNKNOWN_INSTANCE } from '@/server/link/middleware';
-import { PAIRING_BODY_BYTES } from '@/server/link/pairing';
-import { RECORDS_BODY_BYTES } from '@/server/link/records';
-import { LINK_BODY_BYTES } from '@/server/link/trade';
-import type { Application } from '@/server/runtime/application.ts';
+import { readBody } from '~/lib/http/response.server';
+import { linked, type LinkedEnv, UNKNOWN_INSTANCE } from '~/server/link/middleware';
+import { PAIRING_BODY_BYTES } from '~/server/link/pairing';
+import { RECORDS_BODY_BYTES } from '~/server/link/records';
+import { LINK_BODY_BYTES } from '~/server/link/trade';
+import type { Application } from '~/server/runtime/application.ts';
 
 const known = <T extends object>(c: Context<LinkedEnv>, value: T | undefined) =>
   value ? c.json(value) : c.json(UNKNOWN_INSTANCE, 401);

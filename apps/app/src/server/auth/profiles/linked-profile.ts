@@ -1,7 +1,7 @@
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import type { OwnedStore } from '@/server/database/owned-store';
+import type { OwnedStore } from '~/server/database/owned-store';
 
 import type { createOwnerPhoto } from '../owner-photo';
 import {

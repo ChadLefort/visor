@@ -1,6 +1,6 @@
 import type { ManagedService } from '@visor/shared/managed-services';
 
-import { createPromiseCache, within } from '@/server/cache/promises';
+import { createPromiseCache, within } from '~/server/cache/promises';
 
 import type { ServiceKinds } from './list';
 

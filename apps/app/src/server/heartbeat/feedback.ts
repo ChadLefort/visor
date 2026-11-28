@@ -6,7 +6,7 @@ import type {
 } from '@visor/shared/github';
 import { acceptsFeedback, type TicketState } from '@visor/shared/types';
 
-import { fenced } from '@/server/scripts/scripts';
+import { fenced } from '~/server/scripts/scripts';
 
 import type { Handoff, Signal } from './signals';
 

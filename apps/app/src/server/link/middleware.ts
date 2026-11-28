@@ -1,7 +1,7 @@
 import { createMiddleware } from 'hono/factory';
 
-import type { PublicEnv } from '@/lib/http/middleware.server';
-import { readBodyBytes } from '@/lib/http/response.server';
+import type { PublicEnv } from '~/lib/http/middleware.server';
+import { readBodyBytes } from '~/lib/http/response.server';
 
 import type { LinkCaller } from './group-document';
 import type { LinkService } from './service';

@@ -4,7 +4,7 @@ import { Maximize2, X } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
-import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
+import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 import '@visor/editor/code-view/assets/diff.css';
 
 type ToolFullScreenProps = {

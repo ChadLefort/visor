@@ -17,8 +17,8 @@ import {
   queryOf,
   requestContext,
   stillSignedIn,
-} from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
+} from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
 
 import type { CalendarActions } from './actions';
 import { parseCalendarEvent, parseCalendarEventEdit, parseCalendarRevision } from './documents';

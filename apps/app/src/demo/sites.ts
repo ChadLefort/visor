@@ -2,7 +2,7 @@
 // `.localhost` address a phone can't reach, as behind a dev proxy. The API lets in only the
 // client's origin, with credentials, and signs the page in with a JSON post and a cookie, which
 // takes a preflight.
-import type { DevServer } from '@/server/browser/dev-servers';
+import type { DevServer } from '~/server/browser/dev-servers';
 
 const SESSION = 'chamber-session';
 

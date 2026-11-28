@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { type FC, type ReactNode, useId } from 'react';
 
-import { useNow } from '@/web/shared/useNow';
+import { useNow } from '~/web/shared/useNow';
 
 import { CardIcon } from './CardIcon';
 import { WeatherBackdrop, WeatherIcon } from './FrameIcon';

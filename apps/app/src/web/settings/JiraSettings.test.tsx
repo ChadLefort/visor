@@ -5,9 +5,9 @@ import { screen, waitFor } from '@testing-library/react';
 import type { JiraBoard } from '@visor/shared/jira-panel';
 import { toastViews } from '@visor/ui/toast';
 
-import { DEMO_JIRA_SITE } from '@/demo/integrations';
-import { DEMO_JIRA_BOARD } from '@/demo/jira-boards';
-import { jiraBackend } from '@/web/jira/jira-backend.fixture';
+import { DEMO_JIRA_SITE } from '~/demo/integrations';
+import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import { jiraBackend } from '~/web/jira/jira-backend.fixture';
 
 import { renderSettings } from './settings-page.fixture';
 

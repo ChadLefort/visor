@@ -22,10 +22,10 @@ import { hc } from 'hono/client';
 import { Archive, ArchiveRestore } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
-import type { ArchiveApp } from '@/server/archive/route';
-import { DASHBOARD_KEY, snapshotKey } from '@/web/data/query-keys';
-import { snapshotOptions } from '@/web/data/snapshots';
-import { refreshDashboard, updateDashboard } from '@/web/data/update-dashboard';
+import type { ArchiveApp } from '~/server/archive/route';
+import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
+import { snapshotOptions } from '~/web/data/snapshots';
+import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
 
 export const archiveApi = hc<ArchiveApp>('/api').conversations;
 

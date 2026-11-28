@@ -13,10 +13,10 @@ import {
 } from '@visor/shared/todo-requests';
 import { sameWords } from '@visor/shared/todo-start';
 
-import { ownerOf } from '@/server/auth/owner';
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { bury, changedAt } from '@/server/planning/tombstones';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { ownerOf } from '~/server/auth/owner';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { bury, changedAt } from '~/server/planning/tombstones';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { changeCompletion } from './completion';
 import {

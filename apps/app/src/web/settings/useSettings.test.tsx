@@ -3,9 +3,9 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { useCalendarEvents } from '@/web/calendar/hooks';
-import { agentDefinitionsOptions } from '@/web/conversation/mentions/agent-definitions';
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { useCalendarEvents } from '~/web/calendar/hooks';
+import { agentDefinitionsOptions } from '~/web/conversation/mentions/agent-definitions';
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 import { SETTINGS_KEY } from './data';
 import { settingsFixture } from './fixtures.test-utils';

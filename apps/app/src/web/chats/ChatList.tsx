@@ -3,10 +3,10 @@ import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
 import { Plus } from 'lucide-react';
 import { type FC } from 'react';
 
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { emptyListText } from '@/web/pins/hooks';
-import { useSectionFold } from '@/web/preferences/useSectionFold';
-import { SectionToggle } from '@/web/shared/SectionToggle';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { emptyListText } from '~/web/pins/hooks';
+import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { SectionToggle } from '~/web/shared/SectionToggle';
 
 import { ChatItem } from './ChatItem';
 import { useStartNewChat } from './hooks';

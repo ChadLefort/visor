@@ -4,13 +4,13 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { type ErrorHandler } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, failure, paramOf, queryOf } from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
-import { type createGithubPanel, GithubError } from '@/server/github/panel';
-import type { createPullReview } from '@/server/github/pull-review';
-import type { JiraView } from '@/server/jira/board-reads';
-import type { JiraBoards } from '@/server/jira/boards';
-import { JiraError } from '@/server/jira/panel';
+import { type ApiEnv, failure, paramOf, queryOf } from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
+import { type createGithubPanel, GithubError } from '~/server/github/panel';
+import type { createPullReview } from '~/server/github/pull-review';
+import type { JiraView } from '~/server/jira/board-reads';
+import type { JiraBoards } from '~/server/jira/boards';
+import { JiraError } from '~/server/jira/panel';
 
 export type Panels = {
   github: ReturnType<typeof createGithubPanel>;

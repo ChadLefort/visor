@@ -2,8 +2,8 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { Hono } from 'hono';
 
-import { type ApiEnv, failure } from '@/lib/http/middleware.server';
-import { createLocalFixture } from '@/server/auth/local.fixture';
+import { type ApiEnv, failure } from '~/lib/http/middleware.server';
+import { createLocalFixture } from '~/server/auth/local.fixture';
 
 import { createSettingsRepository, type SettingsRepository } from './repository';
 import { createSettingsRoutes } from './route';

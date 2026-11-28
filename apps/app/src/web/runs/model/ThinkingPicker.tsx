@@ -2,7 +2,7 @@ import type { ThinkingLevel } from '@visor/shared/types';
 import { Brain } from 'lucide-react';
 import type { FC } from 'react';
 
-import { thinkingColor } from '@/web/runs/statusline/color';
+import { thinkingColor } from '~/web/runs/statusline/color';
 
 import { RuntimePicker } from './RuntimePicker';
 

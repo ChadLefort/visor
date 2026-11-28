@@ -2,7 +2,7 @@
 // panes around it again, however focus moved while it was gone.
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '@/web/shell/sidebar-routes-page.fixture';
+import { expect, test } from '~/web/shell/sidebar-routes-page.fixture';
 
 const RAIL = '.sidebar-rail';
 const LISTS = '[data-vim-pane="sidebar-lists"]';

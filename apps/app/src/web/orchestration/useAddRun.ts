@@ -1,4 +1,4 @@
-import { useMessageQuote } from '@/web/conversation/QuoteContext';
+import { useMessageQuote } from '~/web/conversation/QuoteContext';
 
 const ADD_RUN = 'Add a run: ';
 

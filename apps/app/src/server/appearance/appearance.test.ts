@@ -12,12 +12,12 @@ import {
   moveAppearanceToFile,
   parseAppearanceInput,
   readActiveTheme,
-} from '@/server/appearance/appearance';
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { ownerDoc } from '@/server/database/owner-doc';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createSettingsRepository } from '@/server/settings/repository';
+} from '~/server/appearance/appearance';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { ownerDoc } from '~/server/database/owner-doc';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createSettingsRepository } from '~/server/settings/repository';
 
 const cleanup: (() => Promise<void> | void)[] = [];
 

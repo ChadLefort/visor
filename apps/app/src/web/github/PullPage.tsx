@@ -29,17 +29,17 @@ import {
 } from 'lucide-react';
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { useLinkedProjectKeys } from '@/web/jira/useJiraBoard';
-import { FeedComposer } from '@/web/panels/FeedComposer';
-import { LinkedItems } from '@/web/panels/LinkedItems';
-import { CountBone } from '@/web/panels/PageSkeletons';
-import { useReplyBox } from '@/web/panels/useReplyBox';
-import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
-import { Markdown } from '@/web/shared/markdown/Markdown';
-import { Initials } from '@/web/shared/PhotoAvatar';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
-import { type ReviewDraftState, useReviewDraft } from '@/web/shared/review/draft';
-import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
+import { useLinkedProjectKeys } from '~/web/jira/useJiraBoard';
+import { FeedComposer } from '~/web/panels/FeedComposer';
+import { LinkedItems } from '~/web/panels/LinkedItems';
+import { CountBone } from '~/web/panels/PageSkeletons';
+import { useReplyBox } from '~/web/panels/useReplyBox';
+import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
+import { Markdown } from '~/web/shared/markdown/Markdown';
+import { Initials } from '~/web/shared/PhotoAvatar';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { type ReviewDraftState, useReviewDraft } from '~/web/shared/review/draft';
+import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 
 import { ChecksSkeleton } from './ChecksSkeleton';
 import { CiStatusIcon } from './CiStatusIcon';
@@ -63,7 +63,7 @@ import { Reviewers } from './Reviewers';
 import { usePullStatus } from './usePullStatus';
 import { useResolveThreads } from './useResolveThreads';
 import { useStuck } from './useStuck';
-import '@/web/panels/assets/panels.css';
+import '~/web/panels/assets/panels.css';
 import './assets/github.css';
 
 const ROUTE = '/_workspace/github/$owner/$repo/pull/$number';

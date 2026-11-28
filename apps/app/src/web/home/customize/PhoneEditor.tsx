@@ -2,7 +2,7 @@ import { BottomSheet } from '@visor/ui/bottom-sheet/BottomSheet';
 import { type FC, useId, useState } from 'react';
 import { Button, GridList, GridListItem, Switch, useDragAndDrop } from 'react-aria-components';
 
-import { HOME_CARD_INFO } from '@/web/home/home-card-kinds';
+import { HOME_CARD_INFO } from '~/web/home/home-card-kinds';
 
 import { CardLibrary } from './CardLibrary';
 import { CardSettings } from './CardSettings';

@@ -5,8 +5,8 @@ import { Toasts } from '@visor/ui/Toasts';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 

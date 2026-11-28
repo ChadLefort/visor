@@ -11,9 +11,9 @@ import {
 } from '@visor/shared/crons';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { localDay } from '@/server/chats/day-chats';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { localDay } from '~/server/chats/day-chats';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 /** Runs kept per cron; each one links to its chat. */
 const MAX_RUNS = 20;

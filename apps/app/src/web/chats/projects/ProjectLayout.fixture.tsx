@@ -8,18 +8,18 @@ import {
 import { createRoot } from 'react-dom/client';
 import { createStore, useStore } from 'zustand';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { setProjectOpen } from '@/web/preferences/layout';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { setProjectOpen } from '~/web/preferences/layout';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import '@/web/shell/assets/sidebar.css';
-import '@/web/runs/assets/toolbar.css';
+import '~/web/shell/assets/sidebar.css';
+import '~/web/runs/assets/toolbar.css';
 
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import { ProjectList } from './ProjectList';
 import { ProjectsHome } from './ProjectsHome';

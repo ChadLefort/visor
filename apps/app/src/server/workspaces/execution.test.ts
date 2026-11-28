@@ -11,10 +11,10 @@ import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import { singleQuote } from '@visor/shared/shell-quote';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createSandboxedCodingTools } from '@/server/sandbox/tools';
-import { ParentDoc, requireItem, WorkspaceDoc } from '@/server/workflow/documents';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createSandboxedCodingTools } from '~/server/sandbox/tools';
+import { ParentDoc, requireItem, WorkspaceDoc } from '~/server/workflow/documents';
 
 import { prepareWorkspaceExecution } from './execution';
 

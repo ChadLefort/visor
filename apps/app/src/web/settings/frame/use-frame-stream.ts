@@ -15,7 +15,7 @@ import { type FrameServers, FrameServersSchema } from '@visor/shared/frame-serve
 import { useEffect, useState } from 'react';
 import * as z from 'zod/mini';
 
-import { keepOpen } from '@/web/data/event-stream';
+import { keepOpen } from '~/web/data/event-stream';
 
 /** What the frame shows now, from its own stream, for the editor's previews. */
 export type FrameLive = {

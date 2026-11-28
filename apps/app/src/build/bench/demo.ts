@@ -1,11 +1,11 @@
 import { homedir, userInfo } from 'node:os';
 import { join } from 'node:path';
 
-import { demoBanner } from '@/demo/arguments';
-import { BACKEND_PORT, DEMO_PORT, freePort } from '@/lib/ports.server';
-import { backendEnvironment } from '@/server/local-backend/launch';
+import { demoBanner } from '~/demo/arguments';
+import { DEMO_NOW } from '~/demo/clock';
+import { BACKEND_PORT, DEMO_PORT, freePort } from '~/lib/ports.server';
+import { backendEnvironment } from '~/server/local-backend/launch';
 
-import { DEMO_NOW } from '../../../e2e/clock';
 import { movePageClock } from './browser';
 import { root } from './build';
 import { ownChild } from './process';

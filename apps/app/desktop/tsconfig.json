@@ -4,7 +4,7 @@
     "types": ["node", "bun", "vite/client"],
     "paths": {
       "electrobun/main": ["../.hutch/devkit/api/sdks/main/index.ts"],
-      "@/*": ["../src/*"]
+      "~/*": ["../src/*"]
     }
   },
   "include": [

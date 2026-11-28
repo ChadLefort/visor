@@ -2,7 +2,7 @@ import { accessSync, constants, existsSync, statSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { dirname, isAbsolute, join } from 'node:path';
 
-import { runningBundle } from '@/server/runtime/app-bundle';
+import { runningBundle } from '~/server/runtime/app-bundle';
 
 /**
  * The visor the owner names with `VISOR_CLI_PATH`, as given. `cliExecutable` checks it before

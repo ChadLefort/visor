@@ -5,10 +5,10 @@ import { Square } from 'lucide-react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { setVimMode } from '@/web/keys/vim-preference';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { runHeaderProps } from '@/web/runs/header-pane';
-import { MarkdownEditor } from '@/web/shared/markdown-editor/MarkdownEditor';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { runHeaderProps } from '~/web/runs/header-pane';
+import { MarkdownEditor } from '~/web/shared/markdown-editor/MarkdownEditor';
 
 import { useLeaderKeys } from './useLeaderKeys';
 import { usePaneJump } from './usePaneJump';

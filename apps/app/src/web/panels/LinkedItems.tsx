@@ -11,17 +11,17 @@ import type { FC } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import * as z from 'zod/mini';
 
-import { ARCHIVED_KEY, useArchivedMatches } from '@/web/archive/archive';
-import { useStartNewChat } from '@/web/chats/hooks';
-import { chatLinkBody, type ChatLinkChange, relinked, withConversation } from '@/web/ci/chat-links';
-import { conversation, keyed } from '@/web/data/conversations';
-import { useDashboard } from '@/web/data/dashboard';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { LinkPicker } from '@/web/link-picker/LinkPicker';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
-import '@/web/runs/assets/toolbar.css';
+import { ARCHIVED_KEY, useArchivedMatches } from '~/web/archive/archive';
+import { useStartNewChat } from '~/web/chats/hooks';
+import { chatLinkBody, type ChatLinkChange, relinked, withConversation } from '~/web/ci/chat-links';
+import { conversation, keyed } from '~/web/data/conversations';
+import { useDashboard } from '~/web/data/dashboard';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { LinkPicker } from '~/web/link-picker/LinkPicker';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
+import '~/web/runs/assets/toolbar.css';
 
 export type LinkTarget =
   | { kind: 'ticket'; key: string; summary: string }

@@ -20,8 +20,8 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { useSaveKeybindings } from '@/web/keys/hooks';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { useSaveKeybindings } from '~/web/keys/hooks';
 
 const MODE_LABELS: Record<VimMappingMode, string> = {
   normal: 'Normal',

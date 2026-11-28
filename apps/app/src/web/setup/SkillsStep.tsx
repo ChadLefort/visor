@@ -6,10 +6,10 @@ import { Checkbox, Meter } from 'react-aria-components';
 
 import { useSkillChecks } from './api';
 import type { StepProps } from './steps';
-import '@/web/settings/assets/checkbox.css';
-import '@/web/settings/assets/settings.css';
+import '~/web/settings/assets/checkbox.css';
+import '~/web/settings/assets/settings.css';
 
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 // A skill's description opens with what it does; the rest tells agents when to use it.
 const summary = (description: string) => /^.+?[.!?](?=\s|$)/s.exec(description)?.[0] ?? description;

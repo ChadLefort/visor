@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AgentTranscriptSchema } from '@visor/shared/stage-agents';
 import { call, request, ticketPath } from '@visor/ui/api';
 
-import { conversation } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { conversation } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const transcriptKey = (key: string, id: string) => ['agent-transcript', key, id] as const;
 

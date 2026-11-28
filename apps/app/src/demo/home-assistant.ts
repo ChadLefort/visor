@@ -1,4 +1,4 @@
-import type { Application } from '@/server/runtime/application';
+import type { Application } from '~/server/runtime/application';
 
 import { type DemoClock, demoClock, type DemoTime, eventsBetween, MINUTE } from './calendar';
 

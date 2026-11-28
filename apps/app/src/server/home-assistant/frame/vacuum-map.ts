@@ -1,6 +1,6 @@
 import type { FrameVacuumMap } from '@visor/shared/frame-vacuum';
 
-import type { Rgba } from '@/server/images/png';
+import type { Rgba } from '~/server/images/png';
 
 /** A room as Roborock's map gives it: its number, name and bounds in the vacuum's millimetres. */
 type MapRoom = { number: number; name: string; x0: number; y0: number; x1: number; y1: number };

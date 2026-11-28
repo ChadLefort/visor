@@ -18,7 +18,7 @@ import {
   readTaskCheckout,
   runBounded,
   runInEnvironment,
-} from '@/server/github/commands';
+} from '~/server/github/commands';
 
 export type PrBinding = {
   workspace: string;

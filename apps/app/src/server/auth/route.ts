@@ -18,10 +18,10 @@ import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import * as z from 'zod';
 
-import { failure, type PublicEnv } from '@/lib/http/middleware.server';
-import { json, readBody } from '@/lib/http/response.server';
-import { handleLinkedSignIn } from '@/server/auth/profiles/linked-sign-in-route';
-import type { ProfileAuthentication } from '@/server/auth/service';
+import { failure, type PublicEnv } from '~/lib/http/middleware.server';
+import { json, readBody } from '~/lib/http/response.server';
+import { handleLinkedSignIn } from '~/server/auth/profiles/linked-sign-in-route';
+import type { ProfileAuthentication } from '~/server/auth/service';
 
 import { type Attempts, createAttempts, passwordAttempt, tooManyAttempts } from './attempts';
 import { copySetCookies } from './cookie-utils';

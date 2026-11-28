@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { ManagedService } from '@visor/shared/managed-services';
 import type { Ticket } from '@visor/shared/types';
 
-import { type DevServer, proxyRoutes } from '@/server/browser/dev-servers';
+import { type DevServer, proxyRoutes } from '~/server/browser/dev-servers';
 
 import { apiIds, listSites, shownServers } from './list';
 import { createServiceKinds } from './service-kinds';

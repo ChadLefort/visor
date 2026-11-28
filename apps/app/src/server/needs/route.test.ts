@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 
 import { type Needs, NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { NOW, ticket } from '@/server/frame/today.fixture';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { NOW, ticket } from '~/server/frame/today.fixture';
 
 import { jiraDashboard, needsDependencies } from './needs.fixture';
 import { createNeedsRoutes } from './route';

@@ -11,9 +11,9 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect, useRef } from 'react';
 
-import type { TodosApp } from '@/server/todos/route';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { updateDashboard } from '@/web/data/update-dashboard';
+import type { TodosApp } from '~/server/todos/route';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { updateDashboard } from '~/web/data/update-dashboard';
 
 const todos = hc<TodosApp>('/api').todos;
 

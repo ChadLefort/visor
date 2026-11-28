@@ -16,12 +16,12 @@ import { hasStages, modelReference } from '@visor/shared/types';
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
-import { projectFolders } from '@/server/chats/projects';
-import { requireProject } from '@/server/repositories/repositories';
-import { startBackgroundTask } from '@/server/runtime/harness';
-import { type StoredItem, WORKFLOW_ENTRY } from '@/server/workflow/documents';
-import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { workflowContext } from '@/server/workflow/transitions';
+import { projectFolders } from '~/server/chats/projects';
+import { requireProject } from '~/server/repositories/repositories';
+import { startBackgroundTask } from '~/server/runtime/harness';
+import { type StoredItem, WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { workflowContext } from '~/server/workflow/transitions';
 
 import { publicDefinition } from './catalog';
 import {

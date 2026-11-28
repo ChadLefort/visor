@@ -4,9 +4,9 @@ import type { Cron } from '@visor/shared/crons';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 
-import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { todo } from '@/web/todos/todo.fixture';
+import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { todo } from '~/web/todos/todo.fixture';
 
 export const fixtureConversation: Ticket = {
   ...generalTicket,

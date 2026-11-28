@@ -12,8 +12,8 @@ import {
   ProviderDoc,
 } from '@earendil-works/pi-durable';
 
-import { refusalOf } from '@/server/models/refusal';
-import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
+import { refusalOf } from '~/server/models/refusal';
+import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
 
 import { createNativeToolsGate } from './native-tools';
 

@@ -4,10 +4,10 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
-import type { CronsApp } from '@/server/crons/route';
-import { refreshPlanned, useDashboardWrite } from '@/web/data/dashboard-write';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import type { CronsApp } from '~/server/crons/route';
+import { refreshPlanned, useDashboardWrite } from '~/web/data/dashboard-write';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 type CronCommand =
   | { action: 'create'; input: CronInput }

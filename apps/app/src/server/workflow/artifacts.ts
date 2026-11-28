@@ -12,7 +12,7 @@ import {
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import mermaidScript from 'mermaid/dist/mermaid.min.js' with { type: 'text' };
 
-import type { SandboxRule } from '@/server/sandbox/rules';
+import type { SandboxRule } from '~/server/sandbox/rules';
 
 import { artifactSource } from './artifact-files';
 import { ArtifactContentDoc, ArtifactsDoc, ArtifactVersionDoc, readOwner } from './documents';

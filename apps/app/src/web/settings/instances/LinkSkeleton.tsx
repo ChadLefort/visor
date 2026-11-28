@@ -1,8 +1,8 @@
 import { Bone, range, skeleton } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
 
-import { useRememberedCount } from '@/web/settings/remembered-counts';
-import { FieldBone, TextBones } from '@/web/settings/SettingsBones';
+import { useRememberedCount } from '~/web/settings/remembered-counts';
+import { FieldBone, TextBones } from '~/web/settings/SettingsBones';
 
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { SYNC_NOTE, SYNC_SWITCHES } from './link-sync';

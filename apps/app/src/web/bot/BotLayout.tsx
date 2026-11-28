@@ -6,8 +6,8 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { AudioLines, CalendarClock, HeartPulse, Plug, Sparkles } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useDashboard } from '@/web/data/dashboard';
-import type { DashboardSearch } from '@/web/router/search';
+import { useDashboard } from '~/web/data/dashboard';
+import type { DashboardSearch } from '~/web/router/search';
 
 import './assets/bot.css';
 

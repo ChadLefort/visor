@@ -1,7 +1,7 @@
 import { chmod, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { captureGit } from '@/server/processes/git';
+import { captureGit } from '~/server/processes/git';
 
 import { DEFAULT_BRANCHES, PUSH_HOOKS } from './git-policy';
 import { ManagedError } from './managed-cli';

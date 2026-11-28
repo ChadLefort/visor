@@ -9,7 +9,7 @@ import {
   setSearchQuery,
 } from '@codemirror/search';
 import type { EditorView } from '@codemirror/view';
-import { IconButton, Input } from '@visor/ui/controls';
+import { IconButton, Input, ToggleIconButton } from '@visor/ui/controls';
 import {
   CaseSensitive,
   ChevronDown,
@@ -23,7 +23,6 @@ import {
 import { type FC, type KeyboardEvent, useState, useSyncExternalStore } from 'react';
 import { Button, TextField } from 'react-aria-components';
 
-import { Choice } from '../../finder/GrepFilters';
 import { countText, matchCount } from './count';
 import { type EditorStateSource, focusOnOpen } from './react-bar';
 
@@ -116,24 +115,30 @@ type FindOptionsProps = Pick<ReplaceBarProps, 'query' | 'change'>;
 
 const FindOptions: FC<FindOptionsProps> = ({ query, change }) => (
   <>
-    <Choice
+    <ToggleIconButton
       label="Match case"
-      icon={CaseSensitive}
+      className="finder-choice"
       isSelected={query.caseSensitive}
       onChange={(caseSensitive) => change({ caseSensitive })}
-    />
-    <Choice
+    >
+      <CaseSensitive size={18} aria-hidden="true" />
+    </ToggleIconButton>
+    <ToggleIconButton
       label="Whole word"
-      icon={WholeWord}
+      className="finder-choice"
       isSelected={query.wholeWord}
       onChange={(wholeWord) => change({ wholeWord })}
-    />
-    <Choice
+    >
+      <WholeWord size={18} aria-hidden="true" />
+    </ToggleIconButton>
+    <ToggleIconButton
       label="Regex"
-      icon={Regex}
+      className="finder-choice"
       isSelected={query.regexp}
       onChange={(regexp) => change({ regexp })}
-    />
+    >
+      <Regex size={18} aria-hidden="true" />
+    </ToggleIconButton>
   </>
 );
 
@@ -177,12 +182,14 @@ export const FindBar: FC<FindBarProps> = ({ view, source }) => {
         </IconButton>
         <FindOptions query={query} change={change} />
         {editable && (
-          <Choice
+          <ToggleIconButton
             label="Replace"
-            icon={ReplaceIcon}
+            className="finder-choice"
             isSelected={replacing}
             onChange={setReplacing}
-          />
+          >
+            <ReplaceIcon size={18} aria-hidden="true" />
+          </ToggleIconButton>
         )}
         <IconButton label="Close find" onPress={() => close(view)}>
           <X size={18} />

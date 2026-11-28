@@ -25,7 +25,7 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { drawTheme } from '@/web/themes/apply';
+import { drawTheme } from '~/web/themes/apply';
 
 import { ColorChannels } from '../color/ColorChannels';
 

@@ -8,8 +8,8 @@ import { type FC, type ReactNode, useEffect } from 'react';
 import { Disclosure, DisclosurePanel } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { layout, setProjectOpen } from '@/web/preferences/layout';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { layout, setProjectOpen } from '~/web/preferences/layout';
 
 import { ChatItem } from '../ChatItem';
 import { useStartNewChat } from '../hooks';

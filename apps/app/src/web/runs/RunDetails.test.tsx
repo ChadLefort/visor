@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 
 import { EvidencePanel } from './RunDetails';
 import { RunHeader } from './RunHeader';

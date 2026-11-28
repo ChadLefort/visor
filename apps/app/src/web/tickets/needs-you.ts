@@ -9,15 +9,15 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
 
-import type { NeedsApp } from '@/server/needs/route';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { fallbackPolling, openEventStream } from '@/web/data/event-stream';
-import { NEEDS_KEY } from '@/web/data/query-keys';
-import { useHostPaused } from '@/web/instances/useHostPaused';
-import { useLinkedNow } from '@/web/instances/useInstances';
-import { browserTimeZone } from '@/web/shared/time-zone';
-import { useNow } from '@/web/shared/useNow';
-import { type AttentionItem, isRemote, linkedRowKey } from '@/web/tickets/attention';
+import type { NeedsApp } from '~/server/needs/route';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { fallbackPolling, openEventStream } from '~/web/data/event-stream';
+import { NEEDS_KEY } from '~/web/data/query-keys';
+import { useHostPaused } from '~/web/instances/useHostPaused';
+import { useLinkedNow } from '~/web/instances/useInstances';
+import { browserTimeZone } from '~/web/shared/time-zone';
+import { useNow } from '~/web/shared/useNow';
+import { type AttentionItem, isRemote, linkedRowKey } from '~/web/tickets/attention';
 
 import { useLinkedItems } from './linked-items';
 import { useDismissNeed } from './need-dismissals';

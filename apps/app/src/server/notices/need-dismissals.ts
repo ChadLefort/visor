@@ -1,7 +1,7 @@
 import { activeDismissals, NeedDismissalsRequestSchema } from '@visor/shared/needs-you-dismissals';
 import { parseRequest } from '@visor/shared/responses';
 
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { ClearedNoticesDoc } from './cleared';
 import type { DismissalStore } from './dismissal-sync';

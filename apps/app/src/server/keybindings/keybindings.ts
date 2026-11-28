@@ -8,8 +8,8 @@ import {
 } from '@visor/shared/keybindings';
 import { parseRequest } from '@visor/shared/responses';
 
-import { ownerDoc } from '@/server/database/owner-doc';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { ownerDoc } from '~/server/database/owner-doc';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 /** The owner's changes to the app's keys and whether Vim mode is on, shared by every device here. */
 const keybindings = ownerDoc<{ bindings: Keybindings; vim?: boolean }>(

@@ -1,9 +1,9 @@
 import { deflateSync } from 'node:zlib';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { hashOf } from '@/server/git/avatar-keys';
-import { createMemoryAvatarRows } from '@/server/git/avatar-rows';
-import type { RemoteImage } from '@/server/images/remote-image';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { hashOf } from '~/server/git/avatar-keys';
+import { createMemoryAvatarRows } from '~/server/git/avatar-rows';
+import type { RemoteImage } from '~/server/images/remote-image';
 
 const SECRET = 'demo-avatar-secret';
 

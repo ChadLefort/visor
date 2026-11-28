@@ -34,10 +34,10 @@ import { instanceHandle } from '@visor/shared/mentions';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { createAwayWatch } from '@/server/cache/away';
-import { createPromiseCache } from '@/server/cache/promises';
-import { createSerial } from '@/server/runtime/serialize';
+import { hashKey } from '~/server/auth/key-hash';
+import { createAwayWatch } from '~/server/cache/away';
+import { createPromiseCache } from '~/server/cache/promises';
+import { createSerial } from '~/server/runtime/serialize';
 
 import { createLinkedBackends } from './backends';
 import { extensionRequest } from './browser-extension';

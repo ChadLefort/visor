@@ -2,8 +2,8 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
 import { isChat } from '@visor/shared/types';
 
-import { readTranscript } from '@/server/runtime/snapshot/snapshot';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+import { readTranscript } from '~/server/runtime/snapshot/snapshot';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 type ChatMatch = { key: string; title: string; updatedAt: string; snippet: string };
 

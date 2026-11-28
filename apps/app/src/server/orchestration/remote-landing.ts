@@ -6,8 +6,8 @@ import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { captureGit } from '@/server/processes/git';
-import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
+import { captureGit } from '~/server/processes/git';
+import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
 
 import { SplitDoc, type StoredRun } from './documents';
 import { landBundle } from './run-bundle';

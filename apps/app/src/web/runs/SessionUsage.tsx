@@ -20,7 +20,7 @@ import {
 import type { FC } from 'react';
 import { Meter } from 'react-aria-components';
 
-import { conversation, keyed } from '@/web/data/conversations';
+import { conversation, keyed } from '~/web/data/conversations';
 
 import { cacheHitRate, formatCost, formatTokens } from './session-usage-format';
 import { usageColor } from './statusline/color';

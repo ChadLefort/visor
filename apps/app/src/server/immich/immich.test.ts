@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/shared/frame';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { applyImmichUpdate, parseImmichUpdate } from './config';
 import { createPhotoCache, PHOTO_CACHE_CONTROL, photoTag } from './photos';

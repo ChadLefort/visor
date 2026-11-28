@@ -3,11 +3,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { BrowserContext } from '@playwright/test';
+import {
+  buildLoadedExtension,
+  pressAction,
+} from '@visor/browser-extension/loaded-extension.fixture';
 import { encodeExtensionCode } from '@visor/shared/browser-extension';
 import type { ExtensionControlAction } from '@visor/shared/browser-extension-control';
 import { expect, test as base } from '@visor/testing/browser.fixture';
 
-import { buildLoadedExtension, pressAction } from '../../loaded-extension.fixture';
 import { type PopupRequest, PopupResponseSchema } from '../popup-protocol';
 import { controlBackend } from './control-backend.fixture';
 

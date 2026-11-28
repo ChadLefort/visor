@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import { compile } from '@earendil-works/pi-schema';
 
-import type { SandboxRule } from '@/server/sandbox/rules';
+import type { SandboxRule } from '~/server/sandbox/rules';
 
 import { fakeCodeIndexes } from './search/code-index.fixture';
 import { createCodeFinders } from './search/finders';

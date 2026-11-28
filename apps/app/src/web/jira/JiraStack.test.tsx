@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import type { JiraIssue } from '@visor/shared/jira-panel';
 import { useState } from 'react';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { JiraStack } from './JiraStack';
 

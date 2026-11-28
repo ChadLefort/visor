@@ -2,7 +2,7 @@ import { Button } from '@visor/ui/controls';
 import { Columns3 } from 'lucide-react';
 import type { FC } from 'react';
 
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 
 import type { RemoteBoard } from './remote-board';
 

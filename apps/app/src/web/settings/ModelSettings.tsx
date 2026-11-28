@@ -18,10 +18,10 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { unavailableModel, useModelMarks } from '@/web/runs/model/availability';
-import { ModelPicker } from '@/web/runs/model/ModelPicker';
-import { ModelUnavailable } from '@/web/runs/model/ModelUnavailable';
-import { useAvailableModelCatalog } from '@/web/runs/model/queries';
+import { unavailableModel, useModelMarks } from '~/web/runs/model/availability';
+import { ModelPicker } from '~/web/runs/model/ModelPicker';
+import { ModelUnavailable } from '~/web/runs/model/ModelUnavailable';
+import { useAvailableModelCatalog } from '~/web/runs/model/queries';
 
 import { CacheSettings } from './CacheSettings';
 import { optionalText, type SettingsGroupProps } from './draft';

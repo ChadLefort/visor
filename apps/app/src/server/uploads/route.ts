@@ -4,7 +4,7 @@ import { MAX_UPLOAD_BODY_BYTES, UPLOAD_ID, UploadSchema } from '@visor/shared/up
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf } from '@/lib/http/middleware.server';
+import { type ApiEnv, jsonBody, paramOf } from '~/lib/http/middleware.server';
 
 import { UPLOAD_ERROR, type Uploads } from './uploads';
 

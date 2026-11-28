@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody } from '@/lib/http/middleware.server';
-import { assertSafeBinding, type ProfileAuthentication } from '@/server/auth/service';
+import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
+import { assertSafeBinding, type ProfileAuthentication } from '~/server/auth/service';
 
 import { parseSettingsUpdate } from './repository';
 import type { createSettingsFeature } from './runtime';

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile, realpath } from 'node:fs/promises';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { sharedProfilePaths } from '@/server/database/profile-paths';
-import { connectBackend } from '@/server/local-backend/control';
-import { capture } from '@/server/processes/capture';
+import { hashKey } from '~/server/auth/key-hash';
+import { sharedProfilePaths } from '~/server/database/profile-paths';
+import { connectBackend } from '~/server/local-backend/control';
+import { capture } from '~/server/processes/capture';
 
 mock.module('../server/auth/os-identity', () => ({
   readOsIdentityProvider: async () => async () => ({

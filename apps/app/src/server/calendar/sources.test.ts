@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { CalendarEvent } from '@visor/shared/calendar';
 
-import { homeCalendar } from '@/server/heartbeat/collect';
+import { homeCalendar } from '~/server/heartbeat/collect';
 
 import { fixtureEvents } from './calendar.fixture';
 import { aroundToday, createCalendarSources } from './sources';

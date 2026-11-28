@@ -13,9 +13,9 @@ import { hc } from 'hono/client';
 import { BellOff, EyeOff } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
-import type { NoticesApp } from '@/server/notices/route';
-import { updateDashboard } from '@/web/data/update-dashboard';
-import { browserTimeZone } from '@/web/shared/time-zone';
+import type { NoticesApp } from '~/server/notices/route';
+import { updateDashboard } from '~/web/data/update-dashboard';
+import { browserTimeZone } from '~/web/shared/time-zone';
 
 const api = hc<NoticesApp>('/api');
 

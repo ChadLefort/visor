@@ -3,7 +3,7 @@ import { obj, opt, str } from '@earendil-works/pi-schema';
 import { BRANCH_NAME } from '@visor/shared/github';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { withSplitNote } from '@/server/orchestration/stages';
+import { withSplitNote } from '~/server/orchestration/stages';
 
 import { requireItem, WorkspaceDoc } from './documents';
 import type { Engine } from './engine';

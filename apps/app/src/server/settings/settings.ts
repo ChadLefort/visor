@@ -18,7 +18,7 @@ import {
 import { currentToolName } from '@visor/shared/tool-catalog';
 import { isRailEntry, isViewId } from '@visor/shared/views';
 
-import { homeDirectory } from '@/server/runtime/home';
+import { homeDirectory } from '~/server/runtime/home';
 
 export const defaultSettings = (): SettingsValues =>
   SettingsValuesSchema.parse({

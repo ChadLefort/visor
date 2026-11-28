@@ -10,8 +10,8 @@ import {
 } from '@visor/shared/link';
 import { Hono } from 'hono';
 
-import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
-import type { Application } from '@/server/runtime/application.ts';
+import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
+import type { Application } from '~/server/runtime/application.ts';
 
 /** Other instances: whether they answer, and the owner's side of linking with them, from Settings. */
 export const createLinkRoutes = (

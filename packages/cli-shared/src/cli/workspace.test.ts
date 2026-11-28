@@ -3,7 +3,11 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { openQueuedWorkspace, openWorkspace, queueWorkspace } from '~/cli/workspace';
+import {
+  openQueuedWorkspace,
+  openWorkspace,
+  queueWorkspace,
+} from '@visor/cli-shared/cli/workspace';
 
 import { restoreEnv } from '../env.fixture';
 

@@ -9,7 +9,7 @@ import { GitBranch, History, Network } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
-import { usePaneJump } from '@/web/vim/usePaneJump';
+import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { askVisor } from './ask-visor';
 import { BranchRow } from './BranchRow';

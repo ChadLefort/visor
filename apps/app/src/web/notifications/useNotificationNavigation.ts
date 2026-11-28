@@ -5,10 +5,10 @@ import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { INSTANCE_QUERY, WORKER_MESSAGE } from '@visor/shared/web-shell';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-import { framable, installedApp, resumeInstance, showInstance } from '@/web/instances/frame';
-import { type InstanceChoice, useListedInstances } from '@/web/instances/useInstances';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { desktopBridge } from '@/web/shared/desktop-bridge';
+import { framable, installedApp, resumeInstance, showInstance } from '~/web/instances/frame';
+import { type InstanceChoice, useListedInstances } from '~/web/instances/useInstances';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 // Another instance's page from one of its notices: inside the installed app, or in this tab.
 const openInstancePage = (href: string, instances: InstanceChoice[]) => {

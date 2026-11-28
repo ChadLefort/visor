@@ -3,8 +3,8 @@ import { runCommand } from '@visor/ui/commands/registry';
 import { setDesktopKeys } from '@visor/ui/keys/keymap';
 import { useEffect, useLayoutEffect } from 'react';
 
-import type { DesktopFrameButtons } from '@/desktop/interactions';
-import { desktopBridge, useDesktopBridge } from '@/web/shared/desktop-bridge';
+import type { DesktopFrameButtons } from '~/desktop/interactions';
+import { desktopBridge, useDesktopBridge } from '~/web/shared/desktop-bridge';
 
 // The Mac app's menus open pages and run what the page offers right now, like the palette does.
 export const useDesktopMenu = () => {

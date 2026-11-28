@@ -11,11 +11,11 @@ import {
   SUGGESTED,
 } from '@visor/shared/search';
 
-import { calendarEventsOptions } from '@/web/calendar/hooks';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { pullsOptions, searchPullsOptions, ticketPullsOptions } from '@/web/github/queries';
-import { searchOptions } from '@/web/jira/queries';
-import { useBoardIssuesOptions } from '@/web/jira/useBoardIssues';
+import { calendarEventsOptions } from '~/web/calendar/hooks';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { pullsOptions, searchPullsOptions, ticketPullsOptions } from '~/web/github/queries';
+import { searchOptions } from '~/web/jira/queries';
+import { useBoardIssuesOptions } from '~/web/jira/useBoardIssues';
 
 import type { PullResult, TicketResult } from './link-choice';
 

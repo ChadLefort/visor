@@ -14,8 +14,8 @@ import { join } from 'node:path';
 
 import type { CouncilFiles } from '@visor/shared/council-files';
 
-import { loadCouncilCatalog } from '@/server/council/catalog';
-import { CO_REVIEW } from '@/server/council/co-review.fixture';
+import { loadCouncilCatalog } from '~/server/council/catalog';
+import { CO_REVIEW } from '~/server/council/co-review.fixture';
 
 import { checkCouncil, COUNCIL_TEMPLATE, createCouncilFiles } from './council-files';
 

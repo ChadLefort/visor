@@ -5,8 +5,8 @@ import { pathToFileURL } from 'node:url';
 
 import { getLogger } from '@logtape/logtape';
 
-import { privateFilePath, writePrivateFile } from '@/server/files/private-files';
-import { capture } from '@/server/processes/capture';
+import { privateFilePath, writePrivateFile } from '~/server/files/private-files';
+import { capture } from '~/server/processes/capture';
 
 import { LOCAL_LAUNCH_PATH } from './local-launch-route';
 

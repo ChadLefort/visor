@@ -13,15 +13,15 @@ import { type Todo, TODO_ID, TodoInputSchema } from '@visor/shared/todo-list';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import * as z from 'zod/mini';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import type { CalendarActions } from '@/server/calendar/actions';
-import type { CalendarSourcesReader } from '@/server/calendar/sources';
-import { personalSection, requirePersonal } from '@/server/chats/capabilities';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { sandboxedConversation } from '@/server/sandbox/tools';
-import { createTodoActions, type TodoActions } from '@/server/todos/actions';
-import { textOutput } from '@/server/tools/text-output';
-import { ItemDoc } from '@/server/workflow/documents';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { CalendarActions } from '~/server/calendar/actions';
+import type { CalendarSourcesReader } from '~/server/calendar/sources';
+import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { sandboxedConversation } from '~/server/sandbox/tools';
+import { createTodoActions, type TodoActions } from '~/server/todos/actions';
+import { textOutput } from '~/server/tools/text-output';
+import { ItemDoc } from '~/server/workflow/documents';
 
 const WHAT = 'Todo and calendar tools';
 

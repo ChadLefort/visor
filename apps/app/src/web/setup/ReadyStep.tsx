@@ -3,10 +3,10 @@ import { Button } from '@visor/ui/controls';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { ownerInitials, useOwnerName, useOwnerPhoto } from '@/web/profile/api';
-import { useModelLogins } from '@/web/settings/model-logins/api';
-import { useAppearance } from '@/web/themes/apply';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { ownerInitials, useOwnerName, useOwnerPhoto } from '~/web/profile/api';
+import { useModelLogins } from '~/web/settings/model-logins/api';
+import { useAppearance } from '~/web/themes/apply';
 
 import { useSkillChecks, useToolChecks } from './api';
 import { implicitModel } from './providers';

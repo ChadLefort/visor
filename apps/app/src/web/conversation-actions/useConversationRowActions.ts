@@ -1,12 +1,12 @@
 import type { Ticket } from '@visor/shared/types';
 import { useState } from 'react';
 
-import { archiveMenuItem, useArchiveConversations } from '@/web/archive/archive';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { usePrefetchSnapshot } from '@/web/data/snapshots';
-import { snoozeMenuItem, useSnoozeConversation } from '@/web/notifications/snooze';
-import { isPinned, pinMenuItem, useSetPin } from '@/web/pins/hooks';
-import { useDashboardView } from '@/web/router/workspace-state';
+import { archiveMenuItem, useArchiveConversations } from '~/web/archive/archive';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { usePrefetchSnapshot } from '~/web/data/snapshots';
+import { snoozeMenuItem, useSnoozeConversation } from '~/web/notifications/snooze';
+import { isPinned, pinMenuItem, useSetPin } from '~/web/pins/hooks';
+import { useDashboardView } from '~/web/router/workspace-state';
 
 import { taskForRemoval } from './row-removal';
 

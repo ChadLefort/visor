@@ -3,9 +3,9 @@ import { SSE_EVENTS } from '@visor/shared/transport';
 import { createRoot } from 'react-dom/client';
 import * as z from 'zod/mini';
 
-import { useEventStream } from '@/web/data/event-stream';
-import { controlledTabsKey, snapshotKey } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { useEventStream } from '~/web/data/event-stream';
+import { controlledTabsKey, snapshotKey } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { ConnectedTab } from './ConnectedTab';
 

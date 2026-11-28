@@ -6,9 +6,9 @@ import type { Cron } from '@visor/shared/crons';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { toastViews } from '@visor/ui/toast';
 
-import { useDashboard } from '@/web/data/dashboard';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { useDashboard } from '~/web/data/dashboard';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CronCard } from './CronCard';
 

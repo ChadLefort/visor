@@ -1,6 +1,6 @@
-import { capture } from '@/server/processes/capture';
-import { homeDirectory } from '@/server/runtime/home';
-import { searchPath, which } from '@/server/setup/search-path';
+import { capture } from '~/server/processes/capture';
+import { homeDirectory } from '~/server/runtime/home';
+import { searchPath, which } from '~/server/setup/search-path';
 
 import type { GoogleAccount } from './account';
 

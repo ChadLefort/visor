@@ -2,9 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 import { type FC, useState } from 'react';
 
-import { AuthGate } from '@/web/auth/AuthGate';
-import { useServedInPhone } from '@/web/commands/phone-host';
-import { useThemeSync } from '@/web/themes/apply';
+import { AuthGate } from '~/web/auth/AuthGate';
+import { useServedInPhone } from '~/web/commands/phone-host';
+import { useThemeSync } from '~/web/themes/apply';
 
 import { DiffViewer } from './DiffViewer';
 import { phoneDiff } from './phone-diff';

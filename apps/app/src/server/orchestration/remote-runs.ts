@@ -7,10 +7,10 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { ModelChoice } from '@visor/shared/types';
 import { itemPage } from '@visor/shared/web-shell';
 
-import { repositoryIdentity } from '@/server/chats/repository-identity';
-import { inheritedBy } from '@/server/chats/start-chat-tool';
-import type { LinkService } from '@/server/link/service';
-import type { StoredItem } from '@/server/workflow/documents';
+import { repositoryIdentity } from '~/server/chats/repository-identity';
+import { inheritedBy } from '~/server/chats/start-chat-tool';
+import type { LinkService } from '~/server/link/service';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import type { StoredRun } from './documents';
 import type { RunLook } from './run-report';

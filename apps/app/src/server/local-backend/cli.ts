@@ -5,12 +5,12 @@ import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/agent-mcp';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 import { MCP_TIERS } from '@visor/shared/tool-catalog';
 
-import { sharedProfilePaths } from '@/server/database/profile-paths';
-import { formatInstancesReport } from '@/server/instances/check-report';
-import { reportCommandFailure } from '@/server/logging/logging';
-import { discoverLanAddress } from '@/server/sharing/lan-address';
-import { certificateHostname, sharingTlsFiles } from '@/server/sharing/rules';
-import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-runtime';
+import { sharedProfilePaths } from '~/server/database/profile-paths';
+import { formatInstancesReport } from '~/server/instances/check-report';
+import { reportCommandFailure } from '~/server/logging/logging';
+import { discoverLanAddress } from '~/server/sharing/lan-address';
+import { certificateHostname, sharingTlsFiles } from '~/server/sharing/rules';
+import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
 
 import { defaultBackendResources, installed, parseBackendArguments } from './arguments';
 import { type BackendClient, connectBackend } from './control';
@@ -289,7 +289,7 @@ export const runBackendCli = async (args: string[], dependencies: CliDependencie
 
   if (args[0] === 'auth') {
     // Loaded on demand so the recovery CLI's store and settings code stays out of the window bundle.
-    const { AuthRecoveryCliError, runAuthRecoveryCli } = await import('@/server/auth/recovery-cli');
+    const { AuthRecoveryCliError, runAuthRecoveryCli } = await import('~/server/auth/recovery-cli');
 
     try {
       await runAuthRecoveryCli(args.slice(1), { log });

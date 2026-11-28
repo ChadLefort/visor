@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { FramePhotosSchema } from '@visor/shared/frame';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import type { ImmichFace } from './client';
 import { createFaceCache, faceFocus, FACES_FILE } from './faces';

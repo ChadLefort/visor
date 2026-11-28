@@ -12,12 +12,12 @@ import type { ShellCommand } from '@visor/shared/shell-command';
 import { applyPatch } from '@visor/shared/snapshot-patch';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createApiHandler } from '@/server/api';
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import type { Application } from '@/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { WorkspaceDoc } from '@/server/workflow/documents';
+import { createApiHandler } from '~/server/api';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import type { Application } from '~/server/runtime/application';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { WorkspaceDoc } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
 const cleanups: (() => Promise<void>)[] = [];

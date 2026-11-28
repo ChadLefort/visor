@@ -1,8 +1,8 @@
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { KeybindingsApp } from '@/server/keybindings/route';
-import { preferences } from '@/web/preferences/store';
+import type { KeybindingsApp } from '~/server/keybindings/route';
+import { preferences } from '~/web/preferences/store';
 
 const api = hc<KeybindingsApp>('/api');
 

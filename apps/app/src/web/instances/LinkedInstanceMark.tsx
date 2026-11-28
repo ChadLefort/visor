@@ -2,7 +2,7 @@ import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { InstanceMark } from '@visor/ui/InstanceMark';
 import type { FC } from 'react';
 
-import { useLinkMember } from '@/web/settings/instances/link-hooks';
+import { useLinkMember } from '~/web/settings/instances/link-hooks';
 
 type LinkedInstanceMarkProps = { url: string; name: string; label?: string };
 

@@ -16,27 +16,27 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
+import { useDashboardPart } from '~/web/data/dashboard';
 import {
   type DetailsSection,
   type DetailsSectionId,
   opensFolded,
   useRunShape,
-} from '@/web/runs/run-shape';
-import { StatuslineSkeleton } from '@/web/runs/statusline/StatuslineSkeleton';
+} from '~/web/runs/run-shape';
+import { StatuslineSkeleton } from '~/web/runs/statusline/StatuslineSkeleton';
 
 import './assets/composer.css';
 import './assets/messages.css';
 import './assets/layout.css';
 import './assets/progress.css';
 import './assets/skeleton.css';
-import '@/web/ci/assets/ci.css';
-import '@/web/runs/assets/evidence.css';
-import '@/web/runs/assets/header.css';
-import '@/web/runs/assets/lifecycle.css';
-import '@/web/runs/assets/stage-activity.css';
-import '@/web/runs/assets/toolbar.css';
-import '@/web/shared/assets/stage.css';
+import '~/web/ci/assets/ci.css';
+import '~/web/runs/assets/evidence.css';
+import '~/web/runs/assets/header.css';
+import '~/web/runs/assets/lifecycle.css';
+import '~/web/runs/assets/stage-activity.css';
+import '~/web/runs/assets/toolbar.css';
+import '~/web/shared/assets/stage.css';
 
 const MESSAGES = [
   { role: 'user', lines: 1 },

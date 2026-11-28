@@ -5,11 +5,11 @@ import type { GithubPullReview } from '@visor/shared/github';
 import type { Ticket } from '@visor/shared/types';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
-import { dashboard as baseDashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { scrollPull } from '@/web/panels/detail-scroll-data.fixture';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { SideChat } from '@/web/side-chats/SideChat';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { dashboard as baseDashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { scrollPull } from '~/web/panels/detail-scroll-data.fixture';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { SideChat } from '~/web/side-chats/SideChat';
 
 import { PullPage } from './PullPage';
 

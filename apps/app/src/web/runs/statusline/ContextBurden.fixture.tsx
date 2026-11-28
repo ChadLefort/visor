@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Gauge } from 'lucide-react';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
-import '@/web/shared/layout/assets/scrollbars.css';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
+import '~/web/shared/layout/assets/scrollbars.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 

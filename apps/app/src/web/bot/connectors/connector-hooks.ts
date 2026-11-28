@@ -11,13 +11,13 @@ import type { VaultSettingsView, VaultUpdate } from '@visor/shared/integrations/
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { BeszelApp } from '@/server/beszel/route';
-import type { DiscordApp } from '@/server/discord/route';
-import type { GoogleApp } from '@/server/google/route';
-import type { HomeAssistantApp } from '@/server/home-assistant/route';
-import type { ImmichApp } from '@/server/immich/route';
-import type { VaultApp } from '@/server/vault/route';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import type { BeszelApp } from '~/server/beszel/route';
+import type { DiscordApp } from '~/server/discord/route';
+import type { GoogleApp } from '~/server/google/route';
+import type { HomeAssistantApp } from '~/server/home-assistant/route';
+import type { ImmichApp } from '~/server/immich/route';
+import type { VaultApp } from '~/server/vault/route';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 type Connectors = {
   beszel: { view: BeszelSettingsView; update: BeszelUpdate };

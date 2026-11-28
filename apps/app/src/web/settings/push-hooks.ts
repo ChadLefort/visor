@@ -4,7 +4,7 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
 
-import type { PushApp } from '@/server/push/route';
+import type { PushApp } from '~/server/push/route';
 
 const api = hc<PushApp>('/api');
 

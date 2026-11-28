@@ -6,8 +6,8 @@ import { Bone, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useState } from 'react';
 
-import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
+import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import { EditorSkeleton } from './EditorSkeleton';
 import { useMemory, useSaveMemory } from './memory-hooks';

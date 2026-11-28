@@ -1,4 +1,4 @@
-import type { CommandRunner } from '@/server/github/commands';
+import type { CommandRunner } from '~/server/github/commands';
 
 import type { DemoJob } from './github';
 

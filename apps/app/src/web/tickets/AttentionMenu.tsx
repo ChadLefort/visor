@@ -2,7 +2,7 @@ import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import type { FC, ReactNode } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { UnansweredBeside } from '@/web/instances/InstanceUnanswered';
+import { UnansweredBeside } from '~/web/instances/InstanceUnanswered';
 
 import { type AttentionItem, isRemote, useOpenAttention } from './attention';
 import { AttentionDetail } from './AttentionDetail';

@@ -1,4 +1,4 @@
-import { captureGit } from '@/server/processes/git';
+import { captureGit } from '~/server/processes/git';
 
 /** The default branch's usual names; a repository's own is what its remote's HEAD names. */
 export const DEFAULT_BRANCHES: ReadonlySet<string> = new Set(['main', 'master']);

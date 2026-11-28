@@ -4,14 +4,14 @@ import type { CodeComment } from '@visor/shared/code/comments';
 import type { AgentComment, DiffScope, ResolvedComment } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY, snapshotKey } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
+import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import '@/web/shared/review/assets/review.css';
+import '~/web/shared/review/assets/review.css';
 import { DiffViewer } from './DiffViewer';
 
 const ticket = {

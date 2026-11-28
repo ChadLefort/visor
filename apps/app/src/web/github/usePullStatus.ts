@@ -6,7 +6,7 @@ import {
   confirmInto,
   useOptimisticChanges,
   usePendingChanges,
-} from '@/web/shared/useOptimisticChanges';
+} from '~/web/shared/useOptimisticChanges';
 
 import {
   github,

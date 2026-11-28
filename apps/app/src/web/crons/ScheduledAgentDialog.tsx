@@ -2,7 +2,7 @@ import { now, toCalendarDateTime } from '@internationalized/date';
 import type { CronInput } from '@visor/shared/crons';
 import type { FC } from 'react';
 
-import { browserTimeZone } from '@/web/shared/time-zone';
+import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { CronEditor } from './CronEditor';
 

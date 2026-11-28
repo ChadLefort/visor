@@ -4,9 +4,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { completionScript } from '@visor/cli-shared/cli/completion';
 import { defineCommand } from 'citty';
-
-import { completionScript } from '~/cli/completion';
 
 const commands = {
   web: defineCommand({

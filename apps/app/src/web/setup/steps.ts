@@ -1,4 +1,4 @@
-import type { SettingsGroupProps } from '@/web/settings/draft';
+import type { SettingsGroupProps } from '~/web/settings/draft';
 
 export type StepId =
   'you' | 'appearance' | 'models' | 'tools' | 'projects' | 'jira' | 'skills' | 'done';

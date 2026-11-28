@@ -1,4 +1,4 @@
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
@@ -6,8 +6,8 @@ import '@visor/ui/assets/styles/components.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 
-import { SidePaneContext, useRunSpace, useSidePanes } from '@/web/runs/side-panes/layout';
-import { setSidePaneOpen } from '@/web/runs/side-panes/state';
+import { SidePaneContext, useRunSpace, useSidePanes } from '~/web/runs/side-panes/layout';
+import { setSidePaneOpen } from '~/web/runs/side-panes/state';
 
 import { DevicePane } from './DevicePane';
 

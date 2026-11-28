@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import type { GitAction } from '@visor/shared/git';
 
-import { installPushHook } from '@/server/workspaces/push-hook';
+import { installPushHook } from '~/server/workspaces/push-hook';
 
 import { commitIn, gitAt, gitPanel, makeRepo, removeRepos, setGitIdentity } from '../repo.fixture';
 

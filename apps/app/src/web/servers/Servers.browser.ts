@@ -7,11 +7,11 @@ import {
   DEMO_BESZEL,
   type DemoBeszelOptions,
   demoBeszelToken,
-} from '@/demo/beszel';
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { createBeszelRoutes } from '@/server/beszel/route';
-import { openBeszel } from '@/server/beszel/service';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+} from '~/demo/beszel';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { createBeszelRoutes } from '~/server/beszel/route';
+import { openBeszel } from '~/server/beszel/service';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 type Open = (entry: URL, options?: { search?: string }) => Promise<void>;
 

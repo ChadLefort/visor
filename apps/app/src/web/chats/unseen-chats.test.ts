@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 import { unseenChats } from './unseen-chats';
 

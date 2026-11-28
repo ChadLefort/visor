@@ -4,8 +4,8 @@ import type { CalendarInfo } from '@visor/shared/calendar-sources';
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 
-import { useDashboard } from '@/web/data/dashboard';
-import { browserTimeZone } from '@/web/shared/time-zone';
+import { useDashboard } from '~/web/data/dashboard';
+import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { isShown, useHidden } from './calendar-filter';
 import {

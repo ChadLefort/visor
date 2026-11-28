@@ -4,8 +4,8 @@ import { expect, it } from 'bun:test';
 import { waitFor } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 
-import { controlledTabsKey } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { controlledTabsKey } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { ConnectedTab } from './ConnectedTab';
 

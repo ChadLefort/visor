@@ -1,7 +1,7 @@
 import { ServerParamSchema, ServersQuerySchema } from '@visor/shared/integrations/beszel';
 import { Hono } from 'hono';
 
-import { type ApiEnv, paramOf, parsedBody, queryOf } from '@/lib/http/middleware.server';
+import { type ApiEnv, paramOf, parsedBody, queryOf } from '~/lib/http/middleware.server';
 
 import { parseBeszelUpdate } from './config';
 import type { Beszel } from './service';

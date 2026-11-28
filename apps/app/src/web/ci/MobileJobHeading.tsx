@@ -9,8 +9,8 @@ import type * as React from 'react';
 import { Menu, MenuItem, MenuSection, MenuTrigger, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { CiStatusIcon } from '@/web/github/CiStatusIcon';
-import { RerunActions } from '@/web/github/RerunActions';
+import { CiStatusIcon } from '~/web/github/CiStatusIcon';
+import { RerunActions } from '~/web/github/RerunActions';
 
 import { checksPreferences } from './preferences';
 

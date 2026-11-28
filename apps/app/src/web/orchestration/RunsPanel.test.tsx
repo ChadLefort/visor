@@ -6,10 +6,10 @@ import type { Run } from '@visor/shared/orchestration';
 import type { Message } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
-import { snapshotKey } from '@/web/data/query-keys';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { snapshotKey } from '~/web/data/query-keys';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { linkedView } from './instances-data.fixture';
 import { RunReport } from './RunReport';

@@ -3,8 +3,8 @@ import { createLiveSessions } from '@visor/antigravity/live';
 import { createTurnTool, type TurnHost, type TurnParts } from '@visor/antigravity/turn-tool';
 import { AGENT_MCP_PATH, AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 
-import type { RunningTurn } from '@/server/mcp/gate';
-import type { McpTokens } from '@/server/mcp/tokens';
+import type { RunningTurn } from '~/server/mcp/gate';
+import type { McpTokens } from '~/server/mcp/tokens';
 
 type McpServer = NonNullable<ReturnType<TurnHost['mcp']>>;
 

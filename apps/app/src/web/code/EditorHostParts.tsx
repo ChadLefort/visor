@@ -1,9 +1,9 @@
 import type { EditorHost } from '@visor/editor/host';
 import { type ComponentProps, useState } from 'react';
 
-import { Markdown } from '@/web/shared/markdown/Markdown';
-import { ReviewCommentEditor } from '@/web/shared/review/Comment';
-import { NEW_SIDE_CHAT } from '@/web/side-chats/side-chat';
+import { Markdown } from '~/web/shared/markdown/Markdown';
+import { ReviewCommentEditor } from '~/web/shared/review/Comment';
+import { NEW_SIDE_CHAT } from '~/web/side-chats/side-chat';
 
 import { rememberConversation, useConversationsIn } from './ask-agent';
 import { SendTarget } from './ConversationPicker';

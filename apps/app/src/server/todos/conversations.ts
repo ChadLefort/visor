@@ -1,8 +1,8 @@
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 
-import { withArchiveMark } from '@/server/archive/archive';
-import { readTicketStates } from '@/server/conversations/tickets';
-import { BoardDoc, ticketId } from '@/server/workflow/documents';
+import { withArchiveMark } from '~/server/archive/archive';
+import { readTicketStates } from '~/server/conversations/tickets';
+import { BoardDoc, ticketId } from '~/server/workflow/documents';
 
 /**
  * The conversations with these keys that the board still has, as the dashboard reads them: each

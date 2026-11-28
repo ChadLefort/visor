@@ -3,9 +3,9 @@ import { lstat } from 'node:fs/promises';
 import { isMissing } from '@visor/shared/fs-errors';
 import type { SettingsValues } from '@visor/shared/settings';
 
-import { openOwnedStore } from '@/server/database/owned-store';
-import { createSettingsRepository } from '@/server/settings/repository';
-import { parseSettings } from '@/server/settings/settings';
+import { openOwnedStore } from '~/server/database/owned-store';
+import { createSettingsRepository } from '~/server/settings/repository';
+import { parseSettings } from '~/server/settings/settings';
 
 import type { DeviceOptions } from '../local-device';
 import type { LocalOwnerName } from '../policy';

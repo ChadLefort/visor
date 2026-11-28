@@ -1,9 +1,9 @@
 import type { Run } from '@visor/shared/orchestration';
 
-import { switchInstance } from '@/web/instances/useInstances';
-import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { useIsLinked } from '@/web/settings/instances/link-hooks';
+import { switchInstance } from '~/web/instances/useInstances';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { useIsLinked } from '~/web/settings/instances/link-hooks';
 
 type Opened = Pick<Run, 'key' | 'instance'>;
 

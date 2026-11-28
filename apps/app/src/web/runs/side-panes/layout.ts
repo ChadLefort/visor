@@ -2,11 +2,11 @@ import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { Ticket } from '@visor/shared/types';
 import { createContext, type CSSProperties, useContext, useEffect, useState } from 'react';
 
-import { useDesktopBrowser } from '@/web/browser/hooks';
-import { drawsHere } from '@/web/browser/views';
-import { LEND_PANE, useBrowserVisibility } from '@/web/browser/visibility';
-import { CONVERSATION_ROOM } from '@/web/dashboard/resize/divider';
-import { useDeviceVisibility } from '@/web/devices/state';
+import { useDesktopBrowser } from '~/web/browser/hooks';
+import { drawsHere } from '~/web/browser/views';
+import { LEND_PANE, useBrowserVisibility } from '~/web/browser/visibility';
+import { CONVERSATION_ROOM } from '~/web/dashboard/resize/divider';
+import { useDeviceVisibility } from '~/web/devices/state';
 
 import {
   fitPaneWidth,

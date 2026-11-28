@@ -17,8 +17,12 @@ const { getPackageBinaryCommand, getInstallCommand, getRebuildCommand } =
   await import('@visor/cli-shared/managed/plan');
 
 const { runCapture, runShell } = await import('@visor/cli-shared/utils/shell');
-const { freshWorkspace, rebuildAfterInstall } = await import('~/features/env-tools/fresh');
-const { acquireWorkspaceProfile } = await import('~/managed/workspaces/maintenance');
+
+const { freshWorkspace, rebuildAfterInstall } =
+  await import('@visor/cli-shared/features/env-tools/fresh');
+
+const { acquireWorkspaceProfile } =
+  await import('@visor/cli-shared/managed/workspaces/maintenance');
 
 const directories: string[] = [];
 

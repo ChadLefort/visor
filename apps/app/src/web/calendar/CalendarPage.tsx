@@ -2,8 +2,8 @@ import { DEFAULT_REMINDER } from '@visor/shared/calendar';
 import type { Cron } from '@visor/shared/crons';
 import { type FC, lazy, Suspense, useState } from 'react';
 
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { useTodosWith } from '@/web/todos/data';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { useTodosWith } from '~/web/todos/data';
 
 import type { CalendarItem } from './calendar-items';
 import { CalendarEventDialog } from './CalendarEventDialog';
@@ -14,11 +14,11 @@ import './assets/calendar.css';
 
 // The dialogs an item opens load when one first does, keeping the page's first load under budget.
 const TodoEditor = lazy(() =>
-  import('@/web/todos/TodoEditor').then((module) => ({ default: module.TodoEditor })),
+  import('~/web/todos/TodoEditor').then((module) => ({ default: module.TodoEditor })),
 );
 
 const CronDetails = lazy(() =>
-  import('@/web/crons/CronDetails').then((module) => ({ default: module.CronDetails })),
+  import('~/web/crons/CronDetails').then((module) => ({ default: module.CronDetails })),
 );
 
 const ExternalEventDetails = lazy(() =>

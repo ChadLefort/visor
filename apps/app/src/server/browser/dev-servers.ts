@@ -7,10 +7,10 @@ import { isVisorPage, VISOR_TITLE } from '@visor/shared/sites';
 import { decodeHTML, decodeHTMLAttribute } from 'entities';
 import * as z from 'zod/mini';
 
-import { BACKEND_PORT, DEMO_PORT } from '@/lib/ports.server';
-import { fetchPageIcon } from '@/server/images/remote-image';
-import { capture } from '@/server/processes/capture';
-import { BOOTSTRAP_PORT } from '@/server/sharing/bootstrap';
+import { BACKEND_PORT, DEMO_PORT } from '~/lib/ports.server';
+import { fetchPageIcon } from '~/server/images/remote-image';
+import { capture } from '~/server/processes/capture';
+import { BOOTSTRAP_PORT } from '~/server/sharing/bootstrap';
 
 export type DevServer = {
   port: number;

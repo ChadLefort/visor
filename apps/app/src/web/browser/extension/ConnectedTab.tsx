@@ -6,8 +6,8 @@ import { hc } from 'hono/client';
 import type { FC } from 'react';
 import { Focusable } from 'react-aria-components';
 
-import type { ExtensionOwnerApp } from '@/server/browser-extension/route';
-import { controlledTabsKey } from '@/web/data/query-keys';
+import type { ExtensionOwnerApp } from '~/server/browser-extension/route';
+import { controlledTabsKey } from '~/web/data/query-keys';
 
 import './assets/connected-tab.css';
 

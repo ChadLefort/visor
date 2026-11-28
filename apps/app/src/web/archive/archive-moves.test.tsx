@@ -7,9 +7,9 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { useArchiveConversations } from './archive';
 

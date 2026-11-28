@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
+import { mountRoutes } from '~/lib/http/routes.fixture';
 
 import type { CronActions } from './actions';
 import { createCronRoutes } from './route';

@@ -9,7 +9,7 @@ import {
 } from '@earendil-works/pi-durable';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 export type StoredAgent = StageAgentProgress & { conversationId: ConversationId; call?: string };
 

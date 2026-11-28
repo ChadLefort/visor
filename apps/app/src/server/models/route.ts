@@ -3,7 +3,7 @@ import { CopilotUsageChoiceSchema } from '@visor/shared/models/provider-usage';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, parsedBody, queryOf } from '@/lib/http/middleware.server';
+import { type ApiEnv, jsonBody, parsedBody, queryOf } from '~/lib/http/middleware.server';
 
 import type { createModelReads } from './runtime';
 import { parseFavoriteInput, parseProviderModelsInput } from './settings/model-preferences';

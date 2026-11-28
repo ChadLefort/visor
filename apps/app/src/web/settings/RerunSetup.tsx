@@ -3,7 +3,7 @@ import { Button } from '@visor/ui/controls';
 import { RotateCcw } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useRerunSetup } from '@/web/settings/rerun-setup';
+import { useRerunSetup } from '~/web/settings/rerun-setup';
 
 export const RerunSetup: FC<{ snapshot: SettingsSnapshot; unsaved: boolean }> = ({
   snapshot,

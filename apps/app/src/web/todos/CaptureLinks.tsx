@@ -2,13 +2,13 @@ import { MAX_LINKS } from '@visor/shared/links';
 import { JiraIcon } from '@visor/ui/BrandIcons';
 import type { FC } from 'react';
 
-import { useConversationsWith } from '@/web/archive/archive';
-import { useDashboard } from '@/web/data/dashboard';
-import type { LinkChoice } from '@/web/link-picker/link-choice';
-import { LinkPicker } from '@/web/link-picker/LinkPicker';
-import { linkedId } from '@/web/link-picker/offer';
-import { conversationChip, webLinkChip } from '@/web/planning/link-chip-data';
-import { type LinkChip, LinkChips } from '@/web/planning/LinkChips';
+import { useConversationsWith } from '~/web/archive/archive';
+import { useDashboard } from '~/web/data/dashboard';
+import type { LinkChoice } from '~/web/link-picker/link-choice';
+import { LinkPicker } from '~/web/link-picker/LinkPicker';
+import { linkedId } from '~/web/link-picker/offer';
+import { conversationChip, webLinkChip } from '~/web/planning/link-chip-data';
+import { type LinkChip, LinkChips } from '~/web/planning/LinkChips';
 
 import { type CapturedLinks, capturedTicket } from './capture-links';
 import { projectName } from './todo-start';

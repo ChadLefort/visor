@@ -13,8 +13,8 @@ import {
 import { sameWords } from '@visor/shared/todo-start';
 import * as z from 'zod/mini';
 
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { todo } from './todo.fixture';
 

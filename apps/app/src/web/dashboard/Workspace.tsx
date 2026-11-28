@@ -5,18 +5,18 @@ import { NavigationSheet } from '@visor/ui/navigation-sheet';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { type CSSProperties, lazy, Suspense, useEffect } from 'react';
 
-import { useConversationRow } from '@/web/archive/archive';
-import { HostedCodeFinder } from '@/web/code/HostedCodeFinder';
-import { useOpenGit } from '@/web/git/open-git';
-import { usePresence } from '@/web/notifications/usePresence';
-import { DETAILS_LIMITS, useSidebarWidth } from '@/web/preferences/sidebar-widths';
-import { RoutePending } from '@/web/router/RouteStates';
-import { DockedSidebar } from '@/web/shell/DockedSidebar';
-import { ExpandedNavigationProvider } from '@/web/shell/ExpandedNavigation';
-import { Sidebar } from '@/web/shell/Sidebar';
-import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
-import { SideChat } from '@/web/side-chats/SideChat';
-import { preloadViews } from '@/web/views/preload';
+import { useConversationRow } from '~/web/archive/archive';
+import { HostedCodeFinder } from '~/web/code/HostedCodeFinder';
+import { useOpenGit } from '~/web/git/open-git';
+import { usePresence } from '~/web/notifications/usePresence';
+import { DETAILS_LIMITS, useSidebarWidth } from '~/web/preferences/sidebar-widths';
+import { RoutePending } from '~/web/router/RouteStates';
+import { DockedSidebar } from '~/web/shell/DockedSidebar';
+import { ExpandedNavigationProvider } from '~/web/shell/ExpandedNavigation';
+import { Sidebar } from '~/web/shell/Sidebar';
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { SideChat } from '~/web/side-chats/SideChat';
+import { preloadViews } from '~/web/views/preload';
 
 import { useSidebarWidthSync } from './resize/useSidebarWidthSync';
 import { SheetSwipe } from './sheet/SheetSwipe';
@@ -69,7 +69,7 @@ const WorkspaceMain = ({ workspace }: WorkspaceMainProps) => {
 };
 
 const TerminalPanel = lazy(() =>
-  import('@/web/terminal/TerminalPanel').then((module) => ({ default: module.TerminalPanel })),
+  import('~/web/terminal/TerminalPanel').then((module) => ({ default: module.TerminalPanel })),
 );
 
 type WorkspaceTerminalProps = { workspace: WorkspaceState };

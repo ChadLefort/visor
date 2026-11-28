@@ -1,19 +1,19 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 
-import { PaneMissing } from '@/server/browser/desktop';
-import { listedDevices } from '@/server/browser/device-tools';
-import { output, safeUrl, saveScreenshot, type Scope } from '@/server/browser/page';
-import { pageScreen } from '@/server/devices/screens';
+import { PaneMissing } from '~/server/browser/desktop';
+import { listedDevices } from '~/server/browser/device-tools';
+import { output, safeUrl, saveScreenshot, type Scope } from '~/server/browser/page';
+import { pageScreen } from '~/server/devices/screens';
 import {
   chatSizedImage,
   decodable,
   imageResult,
   jpegSize,
   sizedScreenshot,
-} from '@/server/images/screenshot';
-import { PaneRefusedError } from '@/server/link/pane';
-import { textOutput } from '@/server/tools/text-output';
+} from '~/server/images/screenshot';
+import { PaneRefusedError } from '~/server/link/pane';
+import { textOutput } from '~/server/tools/text-output';
 
 import type { PageOperation, PageRequest, PaneRelay } from './client';
 import { agentMessage } from './refusal-messages';

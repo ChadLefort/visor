@@ -22,9 +22,9 @@ import {
   findCouncils,
   type FoundCouncil,
   parsePrompt,
-} from '@/server/council/catalog';
-import { requireProject } from '@/server/repositories/repositories';
-import { readFrontmatter } from '@/server/workflow/definition-catalog';
+} from '~/server/council/catalog';
+import { requireProject } from '~/server/repositories/repositories';
+import { readFrontmatter } from '~/server/workflow/definition-catalog';
 
 import {
   checkSize,

@@ -11,10 +11,10 @@ import { record } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { CreateTicket } from '@visor/shared/types';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { capture } from '@/server/processes/capture';
-import { abortTask } from '@/server/runtime/harness';
-import { BoardDoc } from '@/server/workflow/documents';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { capture } from '~/server/processes/capture';
+import { abortTask } from '~/server/runtime/harness';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import { rememberJiraSource } from './source-links';
 import { NoTicketProject } from './ticket-projects';

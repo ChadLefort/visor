@@ -1,17 +1,17 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage, type Storage } from '@earendil-works/pi-durable';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { parseNewChat } from '@/server/chats/actions';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { parseNewChat } from '~/server/chats/actions';
 import {
   createFixtureModels,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import type { Config } from '@/server/runtime/config';
-import { type ApplicationOptions } from '@/server/runtime/options';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
-import { BoardDoc } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import type { Config } from '~/server/runtime/config';
+import { type ApplicationOptions } from '~/server/runtime/options';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import { createApiHandler } from './api';
 

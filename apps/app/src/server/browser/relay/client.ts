@@ -9,9 +9,9 @@ import {
 import type { BrowserTabInput } from '@visor/shared/conversation';
 import type { LinkMember } from '@visor/shared/link';
 
-import { PaneMissing } from '@/server/browser/desktop';
-import { PaneRefusedError } from '@/server/link/pane';
-import type { LinkService } from '@/server/link/service';
+import { PaneMissing } from '~/server/browser/desktop';
+import { PaneRefusedError } from '~/server/link/pane';
+import type { LinkService } from '~/server/link/service';
 
 import { PANE_MISSING } from './refusal-messages';
 

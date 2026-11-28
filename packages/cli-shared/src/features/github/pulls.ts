@@ -1,6 +1,6 @@
+import type { Result } from '@visor/cli-shared/types/result';
 import type { GithubPulls } from '@visor/shared/github';
 
-import type { Result } from '../../types/result';
 import { fetchMyPRs, fetchReviewRequests } from './api';
 
 /** The owner's open pull requests and review requests in one repository. */

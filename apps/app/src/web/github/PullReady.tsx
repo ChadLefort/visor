@@ -15,7 +15,7 @@ import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { PullStatePill } from './parts';
 import { PULL_STATES } from './stage';
 import type { PullStatusAction, usePullStatus } from './usePullStatus';
-import '@/web/runs/assets/toolbar.css';
+import '~/web/runs/assets/toolbar.css';
 
 type PullStatusProps = {
   data: Pick<GithubPullDetail, 'pull' | 'editable'>;

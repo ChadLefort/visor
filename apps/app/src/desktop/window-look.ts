@@ -7,7 +7,7 @@ import {
 } from '@visor/shared/appearance/window-look';
 import * as z from 'zod';
 
-import { writeFileAtomic } from '@/server/files/write-atomic';
+import { writeFileAtomic } from '~/server/files/write-atomic';
 
 // The Mac app's own setting, beside the profile it opens, since only its window has one.
 const FILE = 'desktop-window.json';

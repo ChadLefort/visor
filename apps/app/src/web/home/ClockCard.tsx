@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { useNow } from '@/web/shared/useNow';
+import { useNow } from '~/web/shared/useNow';
 
 import { HOME_CARD_INFO } from './home-card-kinds';
 import { inlineReading, useHomeCardSize } from './home-card-size';

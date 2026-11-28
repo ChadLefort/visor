@@ -14,10 +14,10 @@ import {
 } from '@visor/shared/ci/view';
 import * as z from 'zod/mini';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { parseJiraIssues } from '@/server/jira/jira';
-import { openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { parseJiraIssues } from '~/server/jira/jira';
+import { openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { createApiHandler } from './api';
 

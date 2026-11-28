@@ -8,7 +8,7 @@ import {
   type ProviderUsageRequest,
 } from '@visor/shared/models/provider-usage';
 
-import { killWithGrace } from '@/lib/process-termination.server';
+import { killWithGrace } from '~/lib/process-termination.server';
 
 import {
   isOutdatedAnswer,

@@ -47,11 +47,11 @@ import {
   useFilter,
 } from 'react-aria-components';
 
-import { ActionsRunLink } from '@/web/github/ActionsRunLink';
-import { CiStatusIcon } from '@/web/github/CiStatusIcon';
-import { runOptions } from '@/web/github/queries';
-import { RunJobs } from '@/web/github/RunPage';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { ActionsRunLink } from '~/web/github/ActionsRunLink';
+import { CiStatusIcon } from '~/web/github/CiStatusIcon';
+import { runOptions } from '~/web/github/queries';
+import { RunJobs } from '~/web/github/RunPage';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { DeployLineBone, DeploySkeleton } from './DeploySkeleton';
 import { clearDispatch, type Dispatching, startDispatch, useDispatchState } from './dispatch-store';

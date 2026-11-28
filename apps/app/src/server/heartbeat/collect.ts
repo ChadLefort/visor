@@ -6,7 +6,7 @@ import {
 } from '@visor/shared/heartbeat';
 import type { Ticket } from '@visor/shared/types';
 
-import { aroundToday, type CalendarSourcesReader } from '@/server/calendar/sources';
+import { aroundToday, type CalendarSourcesReader } from '~/server/calendar/sources';
 
 import { feedbackSignals, type FeedbackSources } from './feedback';
 import {

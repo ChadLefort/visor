@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { parseListen, saveListen } from '@/server/speech/listen';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { parseListen, saveListen } from '~/server/speech/listen';
 
 const cleanup: (() => Promise<void>)[] = [];
 

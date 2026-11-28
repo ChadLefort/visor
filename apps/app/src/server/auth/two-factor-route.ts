@@ -7,8 +7,8 @@ import {
 import { Hono } from 'hono';
 import { renderSVG } from 'uqr';
 
-import type { PublicEnv } from '@/lib/http/middleware.server';
-import { json, readBody } from '@/lib/http/response.server';
+import type { PublicEnv } from '~/lib/http/middleware.server';
+import { json, readBody } from '~/lib/http/response.server';
 
 import { type Attempts, passwordAttempt, tooManyAttempts } from './attempts';
 import { copySetCookies } from './cookie-utils';

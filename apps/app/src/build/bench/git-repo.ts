@@ -2,11 +2,11 @@
 // `bun run bench:git <empty folder>`. The repository is never committed.
 import { mkdir, readdir } from 'node:fs/promises';
 
-import { readGraph } from '@/server/git/graph';
-import { writeHistory } from '@/server/git/history.fixture';
-import { readRefs, refsPage } from '@/server/git/refs';
-import { gitIn } from '@/server/git/run';
-import { readStatus } from '@/server/git/status';
+import { readGraph } from '~/server/git/graph';
+import { writeHistory } from '~/server/git/history.fixture';
+import { readRefs, refsPage } from '~/server/git/refs';
+import { gitIn } from '~/server/git/run';
+import { readStatus } from '~/server/git/status';
 
 const SHAPE = { commits: 100_000, lines: 80, branches: 2000, tags: 200, mergeEvery: 7 };
 

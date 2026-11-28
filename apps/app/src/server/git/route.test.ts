@@ -4,14 +4,14 @@ import { dirname } from 'node:path';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { GIT_ROUTES } from '@visor/shared/git';
 
-import { createApiHandler } from '@/server/api';
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import type { RemoteImage } from '@/server/images/remote-image';
-import { openApplication } from '@/server/runtime/application';
-import { createFixtureModels } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { createApiHandler } from '~/server/api';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import type { RemoteImage } from '~/server/images/remote-image';
+import { openApplication } from '~/server/runtime/application';
+import { createFixtureModels } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { commitIn, gitAt, makeRepo, removeRepos, setGitIdentity } from './repo.fixture';
 

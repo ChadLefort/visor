@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { Session } from '@visor/shared/auth';
 
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 export const replaceSession = async (client: QueryClient, session: Session) => {
   await client.cancelQueries();

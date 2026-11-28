@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { runtimePackages } from '../../apps/app/desktop/stage-manifest';
+import { runtimePackages } from '@visor/app/desktop/stage-manifest';
+
 import {
   adaptedKiosk,
   androidLibraries,

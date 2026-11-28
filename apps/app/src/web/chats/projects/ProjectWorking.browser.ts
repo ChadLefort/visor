@@ -3,7 +3,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { sidebarRoutesBackend } from '@/web/shell/sidebar-routes-backend.fixture';
+import { sidebarRoutesBackend } from '~/web/shell/sidebar-routes-backend.fixture';
 
 const QUERY = '?working';
 

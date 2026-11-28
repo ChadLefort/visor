@@ -4,7 +4,7 @@ import { expect, test } from 'bun:test';
 import { screen } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 
-import { review } from '@/web/shared/review/store';
+import { review } from '~/web/shared/review/store';
 
 import { ReviewChips } from './ReviewChips';
 

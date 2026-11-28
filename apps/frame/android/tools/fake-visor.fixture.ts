@@ -1,10 +1,13 @@
 import { join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 
+import { fixtureSheetEntities, fixtureTheme } from '@visor/frame/src/testing/sections.fixture';
+import {
+  FIXTURE_CODE,
+  type FrameServer,
+  startFrameServer,
+} from '@visor/frame/src/testing/server.fixture';
 import { FramePhotoChoicesSchema } from '@visor/shared/frame';
-
-import { fixtureSheetEntities, fixtureTheme } from '../../src/testing/sections.fixture';
-import { FIXTURE_CODE, type FrameServer, startFrameServer } from '../../src/testing/server.fixture';
 
 /**
  * The fake Visor the native app's instrumented tests run against, on the Mac that runs the

@@ -1,23 +1,23 @@
 import { join } from 'node:path';
 
 import { useQueryClient } from '@tanstack/react-query';
-import type { ManagedService } from '@visor/shared/managed-services';
-import { useEffect, useEffectEvent } from 'react';
-
-import { useApp } from '../../app/context';
-import { formatDuration } from '../../cli/history';
+import { useApp } from '@visor/cli-shared/app/context';
+import { formatDuration } from '@visor/cli-shared/cli/history';
 import {
   type DevWorktree,
   hasDevcontainerConfig,
   listDevWorktrees,
   runningServices,
   type Stage,
-} from '../../features/dev-containers/dev-containers';
-import { getWorktreePaths } from '../../features/worktrees/git';
-import { usePatchState } from '../../hooks/usePatchState';
-import { type Failure, splitFailure } from '../../managed/containers/failure';
-import type { View } from '../../types/view';
-import { errorMessage } from '../../utils/error-message';
+} from '@visor/cli-shared/features/dev-containers/dev-containers';
+import { getWorktreePaths } from '@visor/cli-shared/features/worktrees/git';
+import { usePatchState } from '@visor/cli-shared/hooks/usePatchState';
+import { type Failure, splitFailure } from '@visor/cli-shared/managed/containers/failure';
+import type { View } from '@visor/cli-shared/types/view';
+import { errorMessage } from '@visor/cli-shared/utils/error-message';
+import type { ManagedService } from '@visor/shared/managed-services';
+import { useEffect, useEffectEvent } from 'react';
+
 import { type DevContainerAction, performAction, stagesFor } from './actions';
 
 type DevContainerStep =

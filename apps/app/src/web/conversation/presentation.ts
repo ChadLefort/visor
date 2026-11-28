@@ -6,7 +6,7 @@ import { ticketDescription } from '@visor/shared/ticket-description';
 import { mcpToolParts, TOOL_NAMES, toolDisplayInfo } from '@visor/shared/tool-catalog';
 import { type Message, stageNameOf, type TicketStage } from '@visor/shared/types';
 
-import { plainText } from '@/web/shared/plain-text';
+import { plainText } from '~/web/shared/plain-text';
 
 import { skillDocument, type Yaml } from './messages/skill-presentation';
 import { standsAlone } from './tools/tool-batches';

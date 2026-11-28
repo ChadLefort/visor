@@ -4,9 +4,9 @@ import { modelReference } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { ModelsApp } from '@/server/models/route';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import type { ModelsApp } from '~/server/models/route';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const api = hc<ModelsApp>('/api');
 

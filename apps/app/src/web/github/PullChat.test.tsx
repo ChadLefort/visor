@@ -4,8 +4,8 @@ import { afterEach, beforeEach, expect, it } from 'bun:test';
 import { screen, waitFor, within } from '@testing-library/react';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
-import { closeSideChat } from '@/web/side-chats/side-chat';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { closeSideChat } from '~/web/side-chats/side-chat';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import {
   pullChatBackend,

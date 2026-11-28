@@ -4,7 +4,7 @@ import type { Nearby } from '@visor/shared/sharing';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { LinkApp } from '@/server/link/route';
+import type { LinkApp } from '~/server/link/route';
 
 import { LINK_KEY } from './link-keys';
 

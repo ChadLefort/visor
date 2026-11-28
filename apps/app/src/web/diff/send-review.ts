@@ -4,10 +4,10 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { useEffect, useEffectEvent } from 'react';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import type { ReviewDraftState } from '@/web/shared/review/draft';
-import { markFeedbackSent } from '@/web/shared/review/waiting-feedback';
+import { conversation, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import type { ReviewDraftState } from '~/web/shared/review/draft';
+import { markFeedbackSent } from '~/web/shared/review/waiting-feedback';
 
 import type { PhoneDiff } from './phone-diff';
 

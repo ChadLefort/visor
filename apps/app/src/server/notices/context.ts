@@ -1,7 +1,7 @@
 import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import { taskNoticeIds } from '@visor/shared/notices';
 
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import type { DismissalSync } from './dismissal-sync';
 

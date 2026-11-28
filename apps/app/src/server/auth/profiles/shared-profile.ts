@@ -4,11 +4,11 @@ import { isAbsolute, join } from 'node:path';
 
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
-import { BACKEND_PORT } from '@/lib/ports.server';
-import { hashKey } from '@/server/auth/key-hash';
-import { sharedProfilePaths } from '@/server/database/profile-paths';
-import { privateFilePath, privateStat } from '@/server/files/private-files';
-import { defaultSettings } from '@/server/settings/settings';
+import { BACKEND_PORT } from '~/lib/ports.server';
+import { hashKey } from '~/server/auth/key-hash';
+import { sharedProfilePaths } from '~/server/database/profile-paths';
+import { privateFilePath, privateStat } from '~/server/files/private-files';
+import { defaultSettings } from '~/server/settings/settings';
 
 import { type LocalIdentity } from '../local-device';
 import { readOsIdentityProvider } from '../os-identity';

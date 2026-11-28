@@ -3,7 +3,7 @@ import { obj, str } from '@earendil-works/pi-schema';
 import { COUNCIL_TEXT_LIMIT, type CouncilOutcome } from '@visor/shared/council';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { refuseSubagent } from '@/server/workflow/primary-only';
+import { refuseSubagent } from '~/server/workflow/primary-only';
 
 import { proposeCouncil } from './proposal';
 import { conversationSources, type CouncilDependencies } from './sources';

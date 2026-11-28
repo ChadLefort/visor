@@ -6,7 +6,7 @@ import { type CodeHighlight, CodeHighlightInputSchema } from '@visor/shared/code
 import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
 import { type Context, Hono } from 'hono';
 
-import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
+import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
 
 type Highlighting = { text: string; path?: string; language?: string; theme: SyntaxTheme };
 

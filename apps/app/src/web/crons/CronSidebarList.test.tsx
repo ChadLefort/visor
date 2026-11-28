@@ -3,8 +3,8 @@ import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
 
-import { DashboardSearchSchema } from '@/web/router/search';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { cronSidebarData, CronSidebarFixture, cronSidebarRoutes } from './CronSidebarList.fixture';
 

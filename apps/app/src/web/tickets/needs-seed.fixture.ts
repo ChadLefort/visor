@@ -3,7 +3,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { type NeedRow, type Needs, needsRevision } from '@visor/shared/needs-you-rows';
 import { priorityItems } from '@visor/shared/priority';
 
-import { NEEDS_KEY } from '@/web/data/query-keys';
+import { NEEDS_KEY } from '~/web/data/query-keys';
 
 // Only what the page reads back from a row: what it's about. The words are the server's to test.
 const agentRow = (item: Dashboard['tickets'][number]): NeedRow => ({

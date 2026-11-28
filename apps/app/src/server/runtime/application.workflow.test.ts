@@ -15,11 +15,11 @@ import type { Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { normalizedLinks } from '@/server/chats/links';
-import { JiraDoc } from '@/server/jira/jira';
-import { LocalTasksDoc } from '@/server/local-tasks/documents';
-import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
-import { BoardDoc, requireItem } from '@/server/workflow/documents';
+import { normalizedLinks } from '~/server/chats/links';
+import { JiraDoc } from '~/server/jira/jira';
+import { LocalTasksDoc } from '~/server/local-tasks/documents';
+import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
+import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
 import type { Application } from './application';
 import { createFixtureModels, openFixtureApplication, seedProjects } from './application.fixture';

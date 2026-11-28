@@ -6,7 +6,7 @@ import {
 } from '@visor/shared/calendar-sources';
 import * as z from 'zod/mini';
 
-import type { HomeAssistantClient } from '@/server/home-assistant/client';
+import type { HomeAssistantClient } from '~/server/home-assistant/client';
 
 import { calendarRangeInstants } from './actions';
 import { sourceEventTime } from './source-time';

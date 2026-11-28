@@ -3,8 +3,8 @@ import { expect, spyOn, test } from 'bun:test';
 import { QueryClient } from '@tanstack/react-query';
 import { addSnippet, pendingSnippets, sentComments } from '@visor/editor/comments/snippets';
 
-import { reviewDraftOf } from '@/web/shared/review/draft';
-import { review } from '@/web/shared/review/store';
+import { reviewDraftOf } from '~/web/shared/review/draft';
+import { review } from '~/web/shared/review/store';
 
 import { conversationsIn, sendToConversation, startChatWith } from './ask-agent';
 

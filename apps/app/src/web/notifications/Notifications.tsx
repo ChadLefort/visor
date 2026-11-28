@@ -5,7 +5,7 @@ import { Bell, CheckCheck, CircleAlert } from 'lucide-react';
 import { type FC, useRef } from 'react';
 import { Dialog, DialogTrigger, Heading, Popover, Switch } from 'react-aria-components';
 
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { useClearNotices, useNotifications } from './useNotifications';
 import './assets/notifications.css';

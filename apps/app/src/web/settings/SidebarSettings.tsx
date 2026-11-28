@@ -10,7 +10,7 @@ import {
   useDragAndDrop,
 } from 'react-aria-components';
 
-import { VIEW_ICONS } from '@/web/views/view-icons';
+import { VIEW_ICONS } from '~/web/views/view-icons';
 
 import type { SettingsGroupProps } from './draft';
 import { turnFailure, useSettingChanges } from './setting-changes';

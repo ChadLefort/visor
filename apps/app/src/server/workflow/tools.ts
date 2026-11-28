@@ -21,13 +21,13 @@ import {
 } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
-import { cliExecutable } from '@/server/cli/executable';
-import { councilWait } from '@/server/council/coordinator';
-import { ticketProjects } from '@/server/jira/ticket-projects';
-import { splitWait, withSplitNote } from '@/server/orchestration/stages';
-import type { ReadSettings } from '@/server/settings/repository';
-import { textOutput } from '@/server/tools/text-output';
-import type { Workspaces } from '@/server/workspaces/managed';
+import { cliExecutable } from '~/server/cli/executable';
+import { councilWait } from '~/server/council/coordinator';
+import { ticketProjects } from '~/server/jira/ticket-projects';
+import { splitWait, withSplitNote } from '~/server/orchestration/stages';
+import type { ReadSettings } from '~/server/settings/repository';
+import { textOutput } from '~/server/tools/text-output';
+import type { Workspaces } from '~/server/workspaces/managed';
 
 import { clearCompletedTodos, openTodosReminder } from './checklist';
 import {

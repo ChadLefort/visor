@@ -2,8 +2,8 @@ import { type GoogleUpdate, GoogleUpdateSchema } from '@visor/shared/integration
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { connectorStore } from '@/server/connectors/secrets';
-import type { SecretRow } from '@/server/database/secret-rows';
+import { connectorStore } from '~/server/connectors/secrets';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 /**
  * The agent's Google login, as `gws auth export --unmasked` prints it. It's never sent to the page

@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
 
-import { renderSidebar } from '@/web/conversation-list/SidebarWorkspace.fixture';
+import { renderSidebar } from '~/web/conversation-list/SidebarWorkspace.fixture';
 
 type Sidebar = Awaited<ReturnType<typeof renderSidebar>>;
 

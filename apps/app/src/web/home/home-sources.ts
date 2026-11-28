@@ -1,6 +1,6 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 
-import { useNeeds } from '@/web/tickets/needs-you';
+import { useNeeds } from '~/web/tickets/needs-you';
 
 import { useToday } from './today';
 

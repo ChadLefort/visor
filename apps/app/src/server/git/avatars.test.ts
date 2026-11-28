@@ -4,10 +4,10 @@ import { mkdtemp, readdir, rm, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createMemorySecretRows, createSecretRows } from '@/server/database/secret-rows';
-import type { GithubFetch } from '@/server/github/rest';
-import type { RemoteImage } from '@/server/images/remote-image';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { createMemorySecretRows, createSecretRows } from '~/server/database/secret-rows';
+import type { GithubFetch } from '~/server/github/rest';
+import type { RemoteImage } from '~/server/images/remote-image';
 
 import { AVATAR_KEY, noreplyKey } from './avatar-keys';
 import { createAvatarRows, createMemoryAvatarRows } from './avatar-rows';

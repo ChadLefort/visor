@@ -13,7 +13,7 @@ import { Archive } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Switch } from 'react-aria-components';
 
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import {
   useAskRestart,

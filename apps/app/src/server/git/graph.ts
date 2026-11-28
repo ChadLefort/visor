@@ -7,7 +7,7 @@ import {
 } from '@visor/shared/git';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { defaultBranch } from '@/server/workspaces/git-policy';
+import { defaultBranch } from '~/server/workspaces/git-policy';
 
 import { type CommitGraph, createCommitGraph, defaultCommitGraph } from './commit-graph';
 import { emptyLanes, type LaneState, layOut } from './layout';

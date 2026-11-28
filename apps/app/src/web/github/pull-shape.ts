@@ -3,7 +3,7 @@ import { type RefObject, useEffect } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-import { observeEach, sizeOf } from '@/web/shared/element-size';
+import { observeEach, sizeOf } from '~/web/shared/element-size';
 
 const AsideSectionSchema = z.object({
   title: z.string(),

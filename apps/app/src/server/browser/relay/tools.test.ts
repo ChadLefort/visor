@@ -8,14 +8,14 @@ import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-dura
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import type { PaneRefusal } from '@visor/shared/browser-pane-refusal';
 
-import { createChatPanes } from '@/server/browser/panes';
-import { BrowserRefusal } from '@/server/browser/refusal';
-import { resolveBrowserScope } from '@/server/browser/scope';
-import { createBrowserTools } from '@/server/browser/tools';
-import type { DeviceScreens } from '@/server/devices/screens';
-import { PaneRefusedError } from '@/server/link/pane';
-import type { Vault } from '@/server/vault/bitwarden';
-import { ItemDoc } from '@/server/workflow/documents';
+import { createChatPanes } from '~/server/browser/panes';
+import { BrowserRefusal } from '~/server/browser/refusal';
+import { resolveBrowserScope } from '~/server/browser/scope';
+import { createBrowserTools } from '~/server/browser/tools';
+import type { DeviceScreens } from '~/server/devices/screens';
+import { PaneRefusedError } from '~/server/link/pane';
+import type { Vault } from '~/server/vault/bitwarden';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import { MAC, paneBrowser, type PaneCall, PNG, relayedPanesFixture } from './link.fixture';
 

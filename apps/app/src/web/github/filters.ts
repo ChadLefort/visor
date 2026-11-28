@@ -3,7 +3,7 @@ import { pullStanding } from '@visor/shared/needs-you';
 import { listParam, param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 
-import type { FilterDef } from '@/web/shared/filters/filters';
+import type { FilterDef } from '~/web/shared/filters/filters';
 
 import { ADDRESSED_TABS } from './tabs';
 

@@ -1,7 +1,7 @@
 import type { CallToolResult, JsonSchemaType, ToolAnnotations } from '@modelcontextprotocol/server';
 import { AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
 
-import { startupBuild } from '@/server/runtime/startup-timing';
+import { startupBuild } from '~/server/runtime/startup-timing';
 
 import type { McpIdentity } from './tokens';
 

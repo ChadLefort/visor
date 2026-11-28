@@ -8,7 +8,7 @@ import { type NeedDismissal, needDismissal } from '@visor/shared/needs-you-dismi
 import { NeedRowSchema } from '@visor/shared/needs-you-rows';
 import * as z from 'zod/mini';
 
-import { CLOCK, NOW, ticket, todo } from '@/server/frame/today.fixture';
+import { CLOCK, NOW, ticket, todo } from '~/server/frame/today.fixture';
 
 import { issue, jiraDashboard, pull, pulls } from './needs.fixture';
 import pageCases from './row-pages.fixtures.json';

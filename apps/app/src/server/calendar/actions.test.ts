@@ -3,8 +3,8 @@ import { afterEach, expect, test } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { CalendarEventInputSchema, CalendarRangeSchema } from '@visor/shared/calendar';
 
-import { CronsDoc } from '@/server/crons/documents';
-import { BoardDoc } from '@/server/workflow/documents';
+import { CronsDoc } from '~/server/crons/documents';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import { calendarRangeInstants } from './actions';
 import { CALENDAR_OWNER, calendarDraft, openCalendarFixture } from './calendar.fixture';

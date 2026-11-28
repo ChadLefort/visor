@@ -7,10 +7,10 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 
-import type { Application } from '@/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { BoardDoc } from '@/server/workflow/documents';
+import type { Application } from '~/server/runtime/application';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc } from '~/server/workflow/documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const cleanup: (() => Promise<void>)[] = [];

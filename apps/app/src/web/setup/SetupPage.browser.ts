@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 import type { SettingsSnapshot } from '@visor/shared/settings';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
-import { jiraBackend } from '@/web/jira/jira-backend.fixture';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { jiraBackend } from '~/web/jira/jira-backend.fixture';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 // What setup saves and where it goes is in Setup.test.tsx; these need a phone's layout.
 

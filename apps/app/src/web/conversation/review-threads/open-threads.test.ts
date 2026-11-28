@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { SentComment } from '@visor/editor/comments/snippets';
 import type { AgentComment, Ticket } from '@visor/shared/types';
 
-import { folderComments } from '@/web/code/comment-threads';
+import { folderComments } from '~/web/code/comment-threads';
 
 import { reviewFiles } from './open-threads';
 

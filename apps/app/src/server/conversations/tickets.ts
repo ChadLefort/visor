@@ -25,17 +25,17 @@ import {
   type WorkflowOf,
 } from '@visor/shared/workflow-config';
 
-import { readPending } from '@/server/antigravity/messages';
-import { ownerQuestion } from '@/server/chats/turn-end';
-import { readableProviderError } from '@/server/models/provider-error';
-import { providerTraits } from '@/server/models/provider-traits';
-import { SplitDoc } from '@/server/orchestration/documents';
-import type { ConversationReuse } from '@/server/runtime/commits';
-import { snapshotMessages, TRANSCRIPT_PAGE } from '@/server/runtime/snapshot/snapshot-messages';
-import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
-import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { pullRequestsOf } from '@/server/workflow/pulls';
-import { backgroundAgentsWorking } from '@/server/workflow/subagents/documents';
+import { readPending } from '~/server/antigravity/messages';
+import { ownerQuestion } from '~/server/chats/turn-end';
+import { readableProviderError } from '~/server/models/provider-error';
+import { providerTraits } from '~/server/models/provider-traits';
+import { SplitDoc } from '~/server/orchestration/documents';
+import type { ConversationReuse } from '~/server/runtime/commits';
+import { snapshotMessages, TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
+import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
+import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { pullRequestsOf } from '~/server/workflow/pulls';
+import { backgroundAgentsWorking } from '~/server/workflow/subagents/documents';
 
 const logger = getLogger(['visor', 'snapshot']);
 

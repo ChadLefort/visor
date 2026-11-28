@@ -5,8 +5,8 @@ import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import { sendEntry, withSendNote } from '@visor/shared/send-notes';
 
-import { WORKFLOW_ENTRY } from '@/server/workflow/documents';
-import { workflowContext } from '@/server/workflow/transitions';
+import { WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import { workflowContext } from '~/server/workflow/transitions';
 
 import { readEarlier, readTranscript } from './snapshot';
 

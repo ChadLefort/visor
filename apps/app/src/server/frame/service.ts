@@ -40,10 +40,10 @@ import { dayOf, dayStart } from '@visor/shared/needs-you-calendar';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import type { Message, Ticket } from '@visor/shared/types';
 
-import { createPromiseCache } from '@/server/cache/promises';
-import { clip } from '@/server/chats/text';
-import type { SecretRows } from '@/server/database/secret-rows';
-import { createAnswerCache } from '@/server/needs/answers';
+import { createPromiseCache } from '~/server/cache/promises';
+import { clip } from '~/server/chats/text';
+import type { SecretRows } from '~/server/database/secret-rows';
+import { createAnswerCache } from '~/server/needs/answers';
 
 import { createFrameActions, type FrameOperations } from './actions';
 import { createFrameAppFile } from './app-file';

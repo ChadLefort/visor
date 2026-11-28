@@ -2,6 +2,13 @@ import { afterEach, expect, mock, test } from 'bun:test';
 
 import type { RGBA } from '@opentui/core';
 import { testRender } from '@opentui/react/test-utils';
+import { AppShell } from '@visor/cli-shared/app/AppShell';
+import type { AppDefinition } from '@visor/cli-shared/app/definition';
+import { sharedViews } from '@visor/cli-shared/app/views';
+import { AI_USAGE_DEFAULTS } from '@visor/cli-shared/features/ai-usage/config';
+import { managedClient } from '@visor/cli-shared/managed/client';
+import { type AppearanceClient, useThemeStore } from '@visor/cli-shared/theme/appearance';
+import { cliColors, currentColors, useHex } from '@visor/cli-shared/theme/colors';
 import {
   type Appearance,
   BUILT_IN_THEMES,
@@ -9,14 +16,6 @@ import {
   type Theme,
 } from '@visor/shared/appearance/themes';
 import { act, useEffect } from 'react';
-
-import { AppShell } from '../../app/AppShell';
-import type { AppDefinition } from '../../app/definition';
-import { sharedViews } from '../../app/views';
-import { AI_USAGE_DEFAULTS } from '../../features/ai-usage/config';
-import { managedClient } from '../../managed/client';
-import { type AppearanceClient, useThemeStore } from '../../theme/appearance';
-import { cliColors, currentColors, useHex } from '../../theme/colors';
 
 const cleanups: (() => void)[] = [];
 

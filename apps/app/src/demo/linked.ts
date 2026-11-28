@@ -10,10 +10,10 @@ import {
   LinkedChatsRequestSchema,
 } from '@visor/shared/link';
 
-import { createSecretRows, type SecretRows } from '@/server/database/secret-rows';
-import { type LinkConfig, savedConfig } from '@/server/link/config';
-import { sealGroup } from '@/server/link/group-document';
-import { newSigningKeys, signedHeaders } from '@/server/link/signing';
+import { createSecretRows, type SecretRows } from '~/server/database/secret-rows';
+import { type LinkConfig, savedConfig } from '~/server/link/config';
+import { sealGroup } from '~/server/link/group-document';
+import { newSigningKeys, signedHeaders } from '~/server/link/signing';
 
 // The demo's Visor is linked to one more, GLaDOS, a lab machine that exists only as answers here:
 // it takes the chats handed to it and reports back a few seconds later, so a hand-off shows its

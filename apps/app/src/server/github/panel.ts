@@ -40,8 +40,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { GithubRepositories } from '@visor/shared/settings';
 import { LRUCache } from 'lru-cache';
 
-import { createPromiseCache, memoPromise } from '@/server/cache/promises';
-import { AVATAR_HOST } from '@/server/git/avatar-keys';
+import { createPromiseCache, memoPromise } from '~/server/cache/promises';
+import { AVATAR_HOST } from '~/server/git/avatar-keys';
 
 import { readActionRun, readActionRuns } from './actions';
 import { cleanJobLog, type GhCommand, runGh } from './commands';

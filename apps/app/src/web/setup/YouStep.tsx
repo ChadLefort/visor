@@ -11,16 +11,16 @@ import { Check, CircleCheck, Smartphone } from 'lucide-react';
 import { type FC, useEffect, useState } from 'react';
 import { Form } from 'react-aria-components';
 
-import { getAuthenticationMetadata, setOwnerPassword } from '@/web/auth/auth-client';
-import { useSession } from '@/web/auth/queries';
-import { ProfileFields } from '@/web/profile/ProfileFields';
+import { getAuthenticationMetadata, setOwnerPassword } from '~/web/auth/auth-client';
+import { useSession } from '~/web/auth/queries';
+import { ProfileFields } from '~/web/profile/ProfileFields';
 import {
   canSetOwnerPassword,
   isNewOwnerPassword,
-} from '@/web/settings/authentication/authentication';
+} from '~/web/settings/authentication/authentication';
 
 import { SetupOption } from './SetupOption';
-import '@/web/runs/assets/lifecycle.css';
+import '~/web/runs/assets/lifecycle.css';
 
 const AUTHENTICATION_KEY = ['authentication', 'setup'] as const;
 

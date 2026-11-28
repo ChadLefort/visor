@@ -2,7 +2,7 @@ import { Bone, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { Search } from 'lucide-react';
 import type { FC } from 'react';
 
-import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
+import { heightOf, useRememberedHeights } from '~/web/shared/remembered-heights';
 
 import { useRememberedCount } from './remembered-counts';
 import { InlineBone } from './SettingsBones';

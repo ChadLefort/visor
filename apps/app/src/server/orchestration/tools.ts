@@ -12,10 +12,10 @@ import { toolRegistration } from '@visor/shared/tool-catalog';
 import { isChat, parseModelReference } from '@visor/shared/types';
 import { findStage, type WorkflowConfig, workflowLookup } from '@visor/shared/workflow-config';
 
-import { textOutput } from '@/server/tools/text-output';
-import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
-import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { refuseSubagent } from '@/server/workflow/primary-only';
+import { textOutput } from '~/server/tools/text-output';
+import { ItemDoc, requireItem, type StoredItem } from '~/server/workflow/documents';
+import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { refuseSubagent } from '~/server/workflow/primary-only';
 
 import { carryOnRun } from './carry-on';
 import { SplitDoc } from './documents';

@@ -5,9 +5,9 @@ import { screen } from '@testing-library/react';
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { GridList } from 'react-aria-components';
 
-import { NeedsYouCard } from '@/web/home/NeedsYouCard';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { NeedsYouCard } from '~/web/home/NeedsYouCard';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { NeedsYouRow } from './NeedsYouRow';
 

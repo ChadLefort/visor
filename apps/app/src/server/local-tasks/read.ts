@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type Conversation, Harness } from '@earendil-works/pi-durable';
 
-import { LocalTasksDoc, publicLocalTask } from '@/server/local-tasks/documents';
+import { LocalTasksDoc, publicLocalTask } from '~/server/local-tasks/documents';
 
 const context = BACKGROUND_CONTEXT;
 

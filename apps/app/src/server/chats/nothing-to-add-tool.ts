@@ -2,7 +2,7 @@ import { AgentDoc, type ConversationId, defineTool, type Tx } from '@earendil-wo
 import { obj } from '@earendil-works/pi-schema';
 import { TOOL_NAMES, toolRegistration } from '@visor/shared/tool-catalog';
 
-import { readOwner } from '@/server/workflow/documents';
+import { readOwner } from '~/server/workflow/documents';
 
 /**
  * Ends a turn a report from another instance woke, when the agent has nothing to add to what the

@@ -14,121 +14,121 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { workflowLookup } from '@visor/shared/workflow-config';
 
-import { type Antigravity } from '@/server/antigravity/antigravity';
+import { type Antigravity } from '~/server/antigravity/antigravity';
 import {
   type ConnectedTabControl,
   createConnectedTabExtension,
-} from '@/server/browser-extension/tools';
-import { createDesktopBrowsers, type DesktopBrowsers } from '@/server/browser/desktop';
-import { type ChatPanes, createChatPanes } from '@/server/browser/panes';
-import { type RelayedPanes } from '@/server/browser/relay/client';
-import { resolveBrowserScope } from '@/server/browser/scope';
+} from '~/server/browser-extension/tools';
+import { createDesktopBrowsers, type DesktopBrowsers } from '~/server/browser/desktop';
+import { type ChatPanes, createChatPanes } from '~/server/browser/panes';
+import { type RelayedPanes } from '~/server/browser/relay/client';
+import { resolveBrowserScope } from '~/server/browser/scope';
 import {
   browserSection,
   createBrowserTools,
   SCRIPTED_SCREEN_TOOLS,
   vaultSection,
-} from '@/server/browser/tools';
-import { type LinkedReportTask } from '@/server/chats/linked-chats';
-import { nothingToAddTool } from '@/server/chats/nothing-to-add-tool';
-import { type ChatPruner } from '@/server/chats/prune';
+} from '~/server/browser/tools';
+import { type LinkedReportTask } from '~/server/chats/linked-chats';
+import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
+import { type ChatPruner } from '~/server/chats/prune';
 import {
   createStartChatTools,
   type StartChat,
   type StartChatOn,
-} from '@/server/chats/start-chat-tool';
-import { type Targets, targetsSection } from '@/server/chats/targets-section';
-import { type CodeFinderOptions, createCodeFinders } from '@/server/code/search/finders';
-import { createCodeTools } from '@/server/code/tools';
-import { type ShellTask } from '@/server/conversation-shell/task';
-import { type ChatSearch } from '@/server/conversations/search';
-import { type Councils } from '@/server/council/runtime';
-import { type CronActions } from '@/server/crons/actions';
-import { type CronTask } from '@/server/crons/task';
-import { createCronToolsExtension } from '@/server/crons/tools';
-import { profilePaths } from '@/server/database/profile-paths';
-import type { DeviceScreens } from '@/server/devices/screens';
-import { createDiscordExtension } from '@/server/discord/extension';
-import { type DiscordReplyTask } from '@/server/discord/reply-task';
+} from '~/server/chats/start-chat-tool';
+import { type Targets, targetsSection } from '~/server/chats/targets-section';
+import { type CodeFinderOptions, createCodeFinders } from '~/server/code/search/finders';
+import { createCodeTools } from '~/server/code/tools';
+import { type ShellTask } from '~/server/conversation-shell/task';
+import { type ChatSearch } from '~/server/conversations/search';
+import { type Councils } from '~/server/council/runtime';
+import { type CronActions } from '~/server/crons/actions';
+import { type CronTask } from '~/server/crons/task';
+import { createCronToolsExtension } from '~/server/crons/tools';
+import { profilePaths } from '~/server/database/profile-paths';
+import type { DeviceScreens } from '~/server/devices/screens';
+import { createDiscordExtension } from '~/server/discord/extension';
+import { type DiscordReplyTask } from '~/server/discord/reply-task';
 import {
   createRunStatsExtension,
   ownToolNames,
   type RunStats,
-} from '@/server/error-reports/run-stats';
-import { type GoogleConfigStore } from '@/server/google/config';
-import { type GwsRunner } from '@/server/google/gws';
-import { createGoogleExtension } from '@/server/google/tools';
-import type { HeartbeatTask } from '@/server/heartbeat/task';
-import { type HomeAssistantClient } from '@/server/home-assistant/client';
-import { createHomeAssistantExtension } from '@/server/home-assistant/tools';
-import { generatedImagesFolder } from '@/server/images/folder';
-import { imageLabelsExtension } from '@/server/images/labels';
-import { createImageExtension } from '@/server/images/tool';
-import { createInstructionsExtension, type Instructions } from '@/server/instructions/instructions';
+} from '~/server/error-reports/run-stats';
+import { type GoogleConfigStore } from '~/server/google/config';
+import { type GwsRunner } from '~/server/google/gws';
+import { createGoogleExtension } from '~/server/google/tools';
+import type { HeartbeatTask } from '~/server/heartbeat/task';
+import { type HomeAssistantClient } from '~/server/home-assistant/client';
+import { createHomeAssistantExtension } from '~/server/home-assistant/tools';
+import { generatedImagesFolder } from '~/server/images/folder';
+import { imageLabelsExtension } from '~/server/images/labels';
+import { createImageExtension } from '~/server/images/tool';
+import { createInstructionsExtension, type Instructions } from '~/server/instructions/instructions';
 import {
   createFolderInstructionsNote,
   createProjectInstructionsExtension,
-} from '@/server/instructions/project-instructions';
-import { type JiraWatcher } from '@/server/jira/runtime';
-import { mcpCallTask } from '@/server/mcp/gate';
-import { createMcpServers, type McpServers, readMcpConfig } from '@/server/mcp/servers';
-import { createMemoryExtension } from '@/server/memory/extension';
-import { type MemoryStore } from '@/server/memory/files';
-import type { MemoryReviewTask } from '@/server/memory/review/task';
-import { type FastMode } from '@/server/models/fast-mode';
+} from '~/server/instructions/project-instructions';
+import { type JiraWatcher } from '~/server/jira/runtime';
+import { mcpCallTask } from '~/server/mcp/gate';
+import { createMcpServers, type McpServers, readMcpConfig } from '~/server/mcp/servers';
+import { createMemoryExtension } from '~/server/memory/extension';
+import { type MemoryStore } from '~/server/memory/files';
+import type { MemoryReviewTask } from '~/server/memory/review/task';
+import { type FastMode } from '~/server/models/fast-mode';
 import {
   createAvailabilityWatch,
   type ModelAvailabilityStore,
-} from '@/server/models/model-availability';
-import { type Orchestration } from '@/server/orchestration/runtime';
-import { type PlanningContext } from '@/server/planning/context';
-import { createOwnerPlanningExtension, type OwnerPlanning } from '@/server/planning/owner-tools';
-import { createPlanningExtension } from '@/server/planning/tools';
-import { codemodeGuidanceExtension } from '@/server/runtime/codemode-guidance';
-import type { Config } from '@/server/runtime/config';
-import { homeDirectory } from '@/server/runtime/home';
-import { toolSearchExtension } from '@/server/runtime/tool-search';
-import { enabledTools, installExtensions } from '@/server/runtime/tool-settings';
-import { type NativeToolsGate } from '@/server/sandbox/native-tools';
-import { type SandboxRule } from '@/server/sandbox/rules';
-import { type Sandbox } from '@/server/sandbox/shell';
-import { createSandboxedCodingTools } from '@/server/sandbox/tools';
-import { type Scripts } from '@/server/scripts/scripts';
-import { createScriptsExtension } from '@/server/scripts/tool';
-import { type ReadSettings } from '@/server/settings/repository';
-import { createSkillsExtension } from '@/server/skills/catalog';
-import { type Speech } from '@/server/speech/speech';
-import { createVoiceNoteExtension } from '@/server/speech/tool';
-import { type Vault } from '@/server/vault/bitwarden';
-import { createWebTools } from '@/server/web/tools';
-import { createArtifactTool } from '@/server/workflow/artifacts';
-import { checklistTool } from '@/server/workflow/checklist';
-import { createChooseWorkflowTool } from '@/server/workflow/choose-workflow';
-import { createCommentTool } from '@/server/workflow/comment-tools';
-import { type Engine } from '@/server/workflow/engine';
-import { createGuardExtension } from '@/server/workflow/guard';
-import { repeatedBlocksHook } from '@/server/workflow/repeated-blocks';
-import { createReturnToStageTool } from '@/server/workflow/return-stage';
-import { type SendNow } from '@/server/workflow/send-now';
+} from '~/server/models/model-availability';
+import { type Orchestration } from '~/server/orchestration/runtime';
+import { type PlanningContext } from '~/server/planning/context';
+import { createOwnerPlanningExtension, type OwnerPlanning } from '~/server/planning/owner-tools';
+import { createPlanningExtension } from '~/server/planning/tools';
+import { codemodeGuidanceExtension } from '~/server/runtime/codemode-guidance';
+import type { Config } from '~/server/runtime/config';
+import { homeDirectory } from '~/server/runtime/home';
+import { toolSearchExtension } from '~/server/runtime/tool-search';
+import { enabledTools, installExtensions } from '~/server/runtime/tool-settings';
+import { type NativeToolsGate } from '~/server/sandbox/native-tools';
+import { type SandboxRule } from '~/server/sandbox/rules';
+import { type Sandbox } from '~/server/sandbox/shell';
+import { createSandboxedCodingTools } from '~/server/sandbox/tools';
+import { type Scripts } from '~/server/scripts/scripts';
+import { createScriptsExtension } from '~/server/scripts/tool';
+import { type ReadSettings } from '~/server/settings/repository';
+import { createSkillsExtension } from '~/server/skills/catalog';
+import { type Speech } from '~/server/speech/speech';
+import { createVoiceNoteExtension } from '~/server/speech/tool';
+import { type Vault } from '~/server/vault/bitwarden';
+import { createWebTools } from '~/server/web/tools';
+import { createArtifactTool } from '~/server/workflow/artifacts';
+import { checklistTool } from '~/server/workflow/checklist';
+import { createChooseWorkflowTool } from '~/server/workflow/choose-workflow';
+import { createCommentTool } from '~/server/workflow/comment-tools';
+import { type Engine } from '~/server/workflow/engine';
+import { createGuardExtension } from '~/server/workflow/guard';
+import { repeatedBlocksHook } from '~/server/workflow/repeated-blocks';
+import { createReturnToStageTool } from '~/server/workflow/return-stage';
+import { type SendNow } from '~/server/workflow/send-now';
 import {
   createDelegateTool,
   createListAgentsTool,
   subagentTasks,
-} from '@/server/workflow/subagents/delegation';
+} from '~/server/workflow/subagents/delegation';
 import {
   suggestRepliesHook,
   suggestRepliesSection,
   suggestRepliesTool,
-} from '@/server/workflow/suggest-replies';
+} from '~/server/workflow/suggest-replies';
 import {
   askQuestionTool,
   createStageReportTool,
   createWorkspaceTools,
   linkTool,
   tidyUpTool,
-} from '@/server/workflow/tools';
-import { prepareWorkspaceExecution } from '@/server/workspaces/execution';
-import { type Workspaces } from '@/server/workspaces/managed';
+} from '~/server/workflow/tools';
+import { prepareWorkspaceExecution } from '~/server/workspaces/execution';
+import { type Workspaces } from '~/server/workspaces/managed';
 
 type ExtensionDependencies = {
   shellTask: ShellTask;

@@ -5,8 +5,8 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useEffect, useRef } from 'react';
 
-import type { NoticesApp } from '@/server/notices/route';
-import { updateDashboard } from '@/web/data/update-dashboard';
+import type { NoticesApp } from '~/server/notices/route';
+import { updateDashboard } from '~/web/data/update-dashboard';
 
 const api = hc<NoticesApp>('/api');
 

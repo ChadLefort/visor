@@ -10,9 +10,9 @@ import {
   RESEARCH_ONLY_WORKFLOW,
 } from '@visor/shared/workflow-config';
 
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { EditProject } from './EditProject';
 

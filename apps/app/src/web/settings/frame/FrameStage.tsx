@@ -17,7 +17,7 @@ import {
 } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
-import { useNow } from '@/web/shared/useNow';
+import { useNow } from '~/web/shared/useNow';
 
 import { FrameIcon } from './FrameIcon';
 import { clockFace, longDay } from './layout-editor';

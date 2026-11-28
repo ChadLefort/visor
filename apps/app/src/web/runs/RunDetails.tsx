@@ -31,18 +31,18 @@ import {
 } from 'lucide-react';
 import { Fragment } from 'react';
 
-import { ArtifactCard } from '@/web/artifacts/ArtifactsContext';
-import { pullOf } from '@/web/ci/link-targets';
-import { usePhone } from '@/web/ci/phone';
-import { ticketLinksOptions } from '@/web/ci/queries';
-import { resourceContainers, useResourceLinks } from '@/web/ci/resources';
-import { TicketLinks } from '@/web/ci/TicketLinks';
-import { isGithubUrl } from '@/web/github/links';
-import { GENERAL_SCOPE } from '@/web/local-tasks/scopes';
-import { LinkedPlanning } from '@/web/planning/LinkedPlanning';
-import { repositoryName } from '@/web/repositories/RepositoryPicker';
-import { Markdown, TicketDescription } from '@/web/shared/markdown/Markdown';
-import { usePaneJump } from '@/web/vim/usePaneJump';
+import { ArtifactCard } from '~/web/artifacts/ArtifactsContext';
+import { pullOf } from '~/web/ci/link-targets';
+import { usePhone } from '~/web/ci/phone';
+import { ticketLinksOptions } from '~/web/ci/queries';
+import { resourceContainers, useResourceLinks } from '~/web/ci/resources';
+import { TicketLinks } from '~/web/ci/TicketLinks';
+import { isGithubUrl } from '~/web/github/links';
+import { GENERAL_SCOPE } from '~/web/local-tasks/scopes';
+import { LinkedPlanning } from '~/web/planning/LinkedPlanning';
+import { repositoryName } from '~/web/repositories/RepositoryPicker';
+import { Markdown, TicketDescription } from '~/web/shared/markdown/Markdown';
+import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { StageList } from './Lifecycle';
 import { conciseResult } from './result-summary';

@@ -12,9 +12,9 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 
-import type { SecretRow } from '@/server/database/secret-rows';
-import type { LinkCaller } from '@/server/link/group-document';
-import type { LinkService } from '@/server/link/service';
+import type { SecretRow } from '~/server/database/secret-rows';
+import type { LinkCaller } from '~/server/link/group-document';
+import type { LinkService } from '~/server/link/service';
 
 import { createExtensionControlService } from './control-service';
 import { createExtensionInbox } from './inbox';

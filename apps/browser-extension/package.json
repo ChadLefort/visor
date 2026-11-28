@@ -31,6 +31,7 @@
     "@types/chrome": "0.3.7",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@visor/app": "workspace:*",
     "@visor/testing": "workspace:*"
   }
 }

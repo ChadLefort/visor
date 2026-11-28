@@ -8,7 +8,7 @@ import type { FC } from 'react';
 import { useModelLogins, useStartModelLogin } from './api';
 import { LoginPanel } from './ProviderLogin';
 import { ProviderMark } from './ProviderMark';
-import '@/web/shared/assets/setup-controls.css';
+import '~/web/shared/assets/setup-controls.css';
 
 // Pi labels some sign-ins with the provider's name too, with the sign-in in parentheses.
 const signInLabel = ({ name, signIn }: ModelProvider) => {

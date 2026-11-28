@@ -14,17 +14,17 @@ import { MascotMark } from '@visor/ui/MascotMark';
 import { AlertTriangle, BookOpen, Bot, Terminal } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
-import { ArtifactCard, artifactFromCall } from '@/web/artifacts/ArtifactsContext';
-import { PickCards } from '@/web/browser/PickCards';
-import { CouncilReport } from '@/web/council/CouncilReport';
-import { RunReport } from '@/web/orchestration/RunReport';
-import { useOwnerName } from '@/web/profile/api';
-import { Avatar } from '@/web/profile/Avatar';
-import { linkOptions } from '@/web/settings/instances/link-hooks';
-import { FileAttachments } from '@/web/shared/attachments/FileAttachments';
-import { ImageGallery } from '@/web/shared/attachments/ImageAttachments';
-import { Markdown } from '@/web/shared/markdown/Markdown';
-import { ListenButton, SpokenReply, VoiceMessage } from '@/web/speech/VoiceMessage';
+import { ArtifactCard, artifactFromCall } from '~/web/artifacts/ArtifactsContext';
+import { PickCards } from '~/web/browser/PickCards';
+import { CouncilReport } from '~/web/council/CouncilReport';
+import { RunReport } from '~/web/orchestration/RunReport';
+import { useOwnerName } from '~/web/profile/api';
+import { Avatar } from '~/web/profile/Avatar';
+import { linkOptions } from '~/web/settings/instances/link-hooks';
+import { FileAttachments } from '~/web/shared/attachments/FileAttachments';
+import { ImageGallery } from '~/web/shared/attachments/ImageAttachments';
+import { Markdown } from '~/web/shared/markdown/Markdown';
+import { ListenButton, SpokenReply, VoiceMessage } from '~/web/speech/VoiceMessage';
 
 import { MentionText } from '../mentions/MentionText';
 import { sentMessage } from '../mentions/sent-mentions';

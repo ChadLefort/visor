@@ -4,16 +4,16 @@ import { entriesOf } from '@visor/shared/memory';
 import { defaultWorktreeFolder } from '@visor/shared/projects';
 import type { Project } from '@visor/shared/types';
 
-import { archiveWhenFinished } from '@/server/archive/archive';
-import type { AutomaticRunGate } from '@/server/automation/gate';
-import { worktreeFolderOf } from '@/server/chats/projects';
-import { type ChatTurnReader, waitForIdleChat } from '@/server/chats/read-turn';
-import { MemoryDoc, memoryOn, verdictOf } from '@/server/memory/documents';
-import type { MemoryStore } from '@/server/memory/files';
-import { memoriesOf } from '@/server/memory/memories';
-import { type UnattendedAgent } from '@/server/models/unattended-model';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { type Engine } from '@/server/workflow/engine';
+import { archiveWhenFinished } from '~/server/archive/archive';
+import type { AutomaticRunGate } from '~/server/automation/gate';
+import { worktreeFolderOf } from '~/server/chats/projects';
+import { type ChatTurnReader, waitForIdleChat } from '~/server/chats/read-turn';
+import { MemoryDoc, memoryOn, verdictOf } from '~/server/memory/documents';
+import type { MemoryStore } from '~/server/memory/files';
+import { memoriesOf } from '~/server/memory/memories';
+import { type UnattendedAgent } from '~/server/models/unattended-model';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { type Engine } from '~/server/workflow/engine';
 
 import { createMemoryReviewTask, type ReviewMemory } from './task';
 

@@ -13,13 +13,13 @@ import {
 } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import type { Application } from '@/server/runtime/application';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { BoardDoc } from './documents';
 

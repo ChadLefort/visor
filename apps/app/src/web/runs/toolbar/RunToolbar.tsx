@@ -8,7 +8,7 @@ import { Ellipsis, Pencil, Search, Trash2 } from 'lucide-react';
 import { type FC, type ReactNode, type RefObject, useRef, useState } from 'react';
 import { MenuItem, MenuTrigger, Separator, Text } from 'react-aria-components';
 
-import { openCommandPalette } from '@/web/commands/CommandPalette';
+import { openCommandPalette } from '~/web/commands/CommandPalette';
 
 import { useTicketAction } from '../ticket-actions';
 import { FlowActionsMenu, FlowMenuItems, FlowProjectsMenu, useFlowMove } from './FlowMenu';

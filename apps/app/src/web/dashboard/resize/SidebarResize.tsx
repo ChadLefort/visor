@@ -5,7 +5,7 @@ import {
 } from '@visor/shared/appearance/sidebar-widths';
 import { type FC, useEffect, useRef, useState } from 'react';
 
-import { commitSidebarWidth, setSidebarWidth } from '@/web/preferences/sidebar-widths';
+import { commitSidebarWidth, setSidebarWidth } from '~/web/preferences/sidebar-widths';
 
 import { CONVERSATION_ROOM, MAIN_ROOM, useDividerDrag, useDividerKeys } from './divider';
 import '../assets/sidebar-resize.css';

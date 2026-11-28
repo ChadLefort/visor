@@ -3,7 +3,7 @@ import { expect, mock, test } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { PromptInput, ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 
-import { ItemDoc, ParentDoc } from '@/server/workflow/documents';
+import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
 import { createPlanningExtension } from './tools';
 

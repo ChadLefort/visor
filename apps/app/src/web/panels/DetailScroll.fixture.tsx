@@ -1,6 +1,6 @@
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
@@ -18,12 +18,12 @@ import {
 } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
-import { PullPage } from '@/web/github/PullPage';
-import { IssuePage } from '@/web/jira/IssuePage';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { sidebarRouteDashboard } from '@/web/shell/sidebar-routes-data.fixture';
-import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
+import { PullPage } from '~/web/github/PullPage';
+import { IssuePage } from '~/web/jira/IssuePage';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { sidebarRouteDashboard } from '~/web/shell/sidebar-routes-data.fixture';
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
 
 const viewport = document.createElement('meta');
 

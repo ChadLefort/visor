@@ -4,7 +4,7 @@ import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { siteId } from '@visor/shared/sites';
 import type { Ticket } from '@visor/shared/types';
 
-import type { DevServer } from '@/server/browser/dev-servers';
+import type { DevServer } from '~/server/browser/dev-servers';
 
 import { apiIds, listSites, type ServiceKinds, shownServers } from './list';
 import { type Mirror, openMirror, type SiteHost, type SiteOrigins } from './mirror';

@@ -5,8 +5,8 @@ import { Segment } from '@visor/ui/controls';
 import type { FC } from 'react';
 import { Label, RadioGroup, Text } from 'react-aria-components';
 
-import { DayPicker } from '@/web/shared/DayPicker';
-import { tryParse } from '@/web/shared/try-parse';
+import { DayPicker } from '~/web/shared/DayPicker';
+import { tryParse } from '~/web/shared/try-parse';
 
 import { timeOfDay } from './todo-dates';
 

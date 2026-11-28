@@ -13,8 +13,8 @@ import {
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Project } from '@visor/shared/types';
 
-import { MEMORY_LIMITS, type MemoryStore } from '@/server/memory/files';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { MEMORY_LIMITS, type MemoryStore } from '~/server/memory/files';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { entryHash, entryView, forgetVerdicts, MemoryDoc, type MemoryState } from './documents';
 import { memoriesOf } from './memories';

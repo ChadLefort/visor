@@ -4,7 +4,7 @@ import { expect, it, mock } from 'bun:test';
 import { screen, waitFor } from '@testing-library/react';
 import { renderComponent, restoreAfterTest } from '@visor/testing/render.fixture';
 
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 import { Login } from './Login';
 

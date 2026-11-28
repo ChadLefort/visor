@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { plainFingerprint } from '@visor/shared/certificates';
 import { localLabel } from '@visor/shared/network-names';
 
-import { createRateLimit } from '@/server/runtime/rate-limit';
+import { createRateLimit } from '~/server/runtime/rate-limit';
 
 import { mobileconfig } from './mobileconfig';
 import { AUTHORITY_PATH, phonePage, PROFILE_PATH } from './phone-page';

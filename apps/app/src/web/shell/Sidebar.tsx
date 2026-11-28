@@ -2,7 +2,7 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { carriesItem } from '@visor/shared/web-shell';
 import { useId } from 'react';
 
-import { useDashboardView } from '@/web/router/workspace-state';
+import { useDashboardView } from '~/web/router/workspace-state';
 
 import { SidebarWorkList } from './SidebarLists';
 import { SidebarRail } from './SidebarRail';

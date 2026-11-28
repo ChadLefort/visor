@@ -6,7 +6,7 @@ import {
 } from '@earendil-works/pi-ai/providers/faux';
 import { type ProviderUsageAccount, usageResetLabel } from '@visor/shared/models/provider-usage';
 
-import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
+import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 
 const IMAGES: FauxModelDefinition['input'] = ['text', 'image'];
 

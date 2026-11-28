@@ -9,9 +9,9 @@ import {
   MemoryStorage,
 } from '@earendil-works/pi-durable';
 
-import type { IdleChatWait } from '@/server/chats/read-turn';
-import type { ChatTurn } from '@/server/chats/turn';
-import { createTaskClock } from '@/server/runtime/task-clock.fixture';
+import type { IdleChatWait } from '~/server/chats/read-turn';
+import type { ChatTurn } from '~/server/chats/turn';
+import { createTaskClock } from '~/server/runtime/task-clock.fixture';
 
 import type { DiscordGateway } from './gateway';
 import { createDiscordReplyTask, type DiscordReplyInput } from './reply-task';

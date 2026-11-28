@@ -5,9 +5,9 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { hasStages } from '@visor/shared/types';
 import { findStage, workflowLookup } from '@visor/shared/workflow-config';
 
-import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
-import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { moveItemToStage, stageInstructions } from '@/server/workflow/transitions';
+import { ItemDoc, requireItem, type StoredItem } from '~/server/workflow/documents';
+import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { moveItemToStage, stageInstructions } from '~/server/workflow/transitions';
 
 import { noteRuns, runCopy, SplitDoc, type StoredRun } from './documents';
 import { askRemote, isRemote } from './remote-runs';

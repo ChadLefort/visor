@@ -3,9 +3,9 @@ import type { Ticket } from '@visor/shared/types';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import type { FC } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { snapshotKey } from '@/web/data/query-keys';
-import { runsOf } from '@/web/orchestration/fold';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { snapshotKey } from '~/web/data/query-keys';
+import { runsOf } from '~/web/orchestration/fold';
 
 import { removeTitle } from './remove-name';
 import { RemoveText } from './RemoveText';

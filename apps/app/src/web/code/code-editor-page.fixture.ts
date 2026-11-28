@@ -5,7 +5,7 @@ import {
 } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
 import { fakeBackend, typeSequence } from '@visor/testing/browser.fixture';
 
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 // The conversations the Code view's editor asks and comments to, with what it sent them.
 const agentBackend = () => {

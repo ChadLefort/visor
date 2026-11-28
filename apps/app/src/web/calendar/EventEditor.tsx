@@ -3,7 +3,7 @@ import type { Ticket } from '@visor/shared/types';
 import { FormModal } from '@visor/ui/FormModal';
 import type { FC } from 'react';
 
-import { AgentRow } from '@/web/planning/AgentRow';
+import { AgentRow } from '~/web/planning/AgentRow';
 
 import { DeleteEvent } from './DeleteEvent';
 import type { TodoChoice } from './event-draft';

@@ -23,14 +23,14 @@ import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-upd
 import { LINK_BACKEND_PATH, LINK_INSTANCE_HEADER, LINK_SIGNED_HEADERS } from '@visor/shared/link';
 import { Hono } from 'hono';
 
-import { createExtensionLinkedRoutes } from '@/server/browser-extension/linked-route';
-import { createBrowserExtension } from '@/server/browser-extension/service';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
-import { createLinkService } from '@/server/link/service';
-import { createMcpRoute } from '@/server/mcp/route';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { createExtensionLinkedRoutes } from '~/server/browser-extension/linked-route';
+import { createBrowserExtension } from '~/server/browser-extension/service';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
+import { createLinkService } from '~/server/link/service';
+import { createMcpRoute } from '~/server/mcp/route';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { LanSharingCleanupError, sharingClient, startLanSharing } from './sharing';
 

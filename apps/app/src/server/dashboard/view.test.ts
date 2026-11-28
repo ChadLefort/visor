@@ -7,14 +7,14 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { PANE_LINK_PATH } from '@visor/shared/browser-pane-relay';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { savedLinks } from '@/server/link/link-state.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { savedLinks } from '~/server/link/link-state.fixture';
 import {
   createFixtureModels,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 

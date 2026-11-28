@@ -1,6 +1,6 @@
 import { IDLE_MS, READ_REACH, readingColumn } from '@visor/brand/intro';
 
-import { eyeOf, readAlong } from '@/web/shared/mascot-eye';
+import { eyeOf, readAlong } from '~/web/shared/mascot-eye';
 
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 

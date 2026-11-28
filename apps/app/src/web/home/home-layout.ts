@@ -1,10 +1,10 @@
 import { type HomeCard, type HomeCardKind, homeCardsOf } from '@visor/shared/home-cards';
 import { type ViewId, viewOn } from '@visor/shared/views';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { showSetting, usePendingSettings } from '@/web/settings/setting-changes';
-import { useSettings } from '@/web/settings/useSettings';
-import { useViewsOff } from '@/web/views/useViews';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { showSetting, usePendingSettings } from '~/web/settings/setting-changes';
+import { useSettings } from '~/web/settings/useSettings';
+import { useViewsOff } from '~/web/views/useViews';
 
 /** The views a card steps aside with while they're off in Settings, Sidebar. */
 const HOME_CARD_VIEWS: Partial<Record<HomeCardKind, ViewId>> = {

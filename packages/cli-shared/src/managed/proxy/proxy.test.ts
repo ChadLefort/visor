@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 import { setImmediate } from 'node:timers';
 
-import { restoreEnv } from '../../env.fixture';
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
+
 import type { ContainerRun } from '../containers/run';
 
 const originalEnv = { ...process.env };

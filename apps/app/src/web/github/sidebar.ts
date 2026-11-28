@@ -5,7 +5,7 @@ import {
   countFilters,
   type FilterDef,
   includesText,
-} from '@/web/shared/filters/filters';
+} from '~/web/shared/filters/filters';
 
 import { AUTHORED_FILTERS } from './filters';
 

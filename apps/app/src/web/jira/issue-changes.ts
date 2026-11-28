@@ -8,8 +8,8 @@ import {
 } from '@visor/shared/jira-panel';
 import * as z from 'zod/mini';
 
-import { NEEDS_KEY } from '@/web/data/query-keys';
-import { confirmInto, usePendingChanges } from '@/web/shared/useOptimisticChanges';
+import { NEEDS_KEY } from '~/web/data/query-keys';
+import { confirmInto, usePendingChanges } from '~/web/shared/useOptimisticChanges';
 
 import { BOARD_ISSUES_KEY, issueOptions } from './queries';
 

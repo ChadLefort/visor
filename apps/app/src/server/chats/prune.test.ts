@@ -10,14 +10,14 @@ import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import type { Message } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createDesktopBrowsers } from '@/server/browser/desktop';
-import { snoozeConversation } from '@/server/notices/cleared';
-import { setPin } from '@/server/pins/pins';
-import { createPlanningContext } from '@/server/planning/context';
-import type { Application } from '@/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { BoardDoc, ItemDoc, type StoredItem } from '@/server/workflow/documents';
+import { createDesktopBrowsers } from '~/server/browser/desktop';
+import { snoozeConversation } from '~/server/notices/cleared';
+import { setPin } from '~/server/pins/pins';
+import { createPlanningContext } from '~/server/planning/context';
+import type { Application } from '~/server/runtime/application';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc, ItemDoc, type StoredItem } from '~/server/workflow/documents';
 
 import { ChatPrunerDoc, createChatPruner, movePrunerTask, pruneChats } from './prune';
 import type { ChatTurn } from './turn';

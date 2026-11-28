@@ -23,7 +23,7 @@ import {
   paramOf,
   type PublicEnv,
   stillSignedIn,
-} from '@/lib/http/middleware.server';
+} from '~/lib/http/middleware.server';
 
 import { deliveryFailure } from './delivery-error';
 import type { BrowserExtensionService } from './service';

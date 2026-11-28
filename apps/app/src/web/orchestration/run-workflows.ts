@@ -8,8 +8,8 @@ import {
   type WorkflowSettings,
 } from '@visor/shared/workflow-config';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { useSettings } from '@/web/settings/useSettings';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { useSettings } from '~/web/settings/useSettings';
 
 import type { RunStops } from './runs';
 

@@ -1,6 +1,6 @@
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { type Handle, openDirectory } from '@/server/files/access';
+import { type Handle, openDirectory } from '~/server/files/access';
 
 import { refuseIgnored } from './code-access';
 

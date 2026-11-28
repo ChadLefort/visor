@@ -3,10 +3,10 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import { dashboard as empty } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { preferences } from '@/web/preferences/store';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { dashboard as empty } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { preferences } from '~/web/preferences/store';
 
 import { useNotifications } from './useNotifications';
 

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { pageBoxes, settledOn } from '@/web/panels/page-boxes.fixture';
+import { pageBoxes, settledOn } from '~/web/panels/page-boxes.fixture';
 
 import { jiraBackend } from './jira-backend.fixture';
 

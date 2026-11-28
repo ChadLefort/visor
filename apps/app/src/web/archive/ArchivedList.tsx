@@ -6,10 +6,10 @@ import { toast } from '@visor/ui/toast';
 import { ArchiveRestore } from 'lucide-react';
 import { type FC, useEffect } from 'react';
 
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
-import { SectionToggle } from '@/web/shared/SectionToggle';
-import { LocalRow } from '@/web/tickets/PriorityList';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
+import { SectionToggle } from '~/web/shared/SectionToggle';
+import { LocalRow } from '~/web/tickets/PriorityList';
 
 import { archivedListOptions, useArchiveConversations } from './archive';
 import './assets/archive.css';

@@ -1,7 +1,7 @@
 import type { JiraStatusCategory } from '@visor/shared/jira-panel';
 import type { FC } from 'react';
 
-import { StatusMark } from '@/web/shared/StatusMark';
+import { StatusMark } from '~/web/shared/StatusMark';
 
 import { statusStage } from './status';
 import { useJiraBoard } from './useJiraBoard';

@@ -2,9 +2,9 @@ import type { PlanningSource } from '@visor/shared/planning';
 import { linkedTodo } from '@visor/shared/todo-list';
 import { errorText } from '@visor/ui/api';
 
-import { useCalendarEvent } from '@/web/calendar/hooks';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { useTodoLookup } from '@/web/todos/data';
+import { useCalendarEvent } from '~/web/calendar/hooks';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { useTodoLookup } from '~/web/todos/data';
 
 type SourceTitle = { title?: string; error?: string; retry?: () => void };
 

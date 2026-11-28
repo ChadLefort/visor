@@ -27,7 +27,7 @@ import {
 import type * as React from 'react';
 import { useState } from 'react';
 
-import { ImageGallery } from '@/web/shared/attachments/ImageAttachments';
+import { ImageGallery } from '~/web/shared/attachments/ImageAttachments';
 
 import { useSkillYaml } from '../messages/skill-presentation';
 import { toolPresentation } from '../presentation';

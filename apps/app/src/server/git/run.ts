@@ -1,6 +1,6 @@
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { captureGit, captureGitRecords, filterOverrides } from '@/server/processes/git';
+import { captureGit, captureGitRecords, filterOverrides } from '~/server/processes/git';
 
 export const READ_TIMEOUT_MS = 15_000;
 const WRITE_TIMEOUT_MS = 120_000;

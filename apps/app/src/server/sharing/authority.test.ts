@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 import { checkServerIdentity } from 'node:tls';
 
-import { UNCONSTRAINED_AUTHORITY } from '@/server/link/unconstrained-authority.fixture';
+import { UNCONSTRAINED_AUTHORITY } from '~/server/link/unconstrained-authority.fixture';
 
 import {
   AuthoritySchema,

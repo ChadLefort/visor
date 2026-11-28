@@ -1,7 +1,7 @@
 import { FolderPathSchema, FolderQuerySchema } from '@visor/shared/folders';
 import { Hono } from 'hono';
 
-import { type ApiEnv, queryOf } from '@/lib/http/middleware.server';
+import { type ApiEnv, queryOf } from '~/lib/http/middleware.server';
 
 import { checkOwnerFolder, folderLabel, type FolderRules, suggestFolders } from './owner-folders';
 

@@ -5,7 +5,7 @@ import type { FC, ReactNode } from 'react';
 import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { choose, preferences } from '@/web/preferences/store';
+import { choose, preferences } from '~/web/preferences/store';
 
 type ProgressSectionProps = {
   id: string;

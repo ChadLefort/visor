@@ -10,7 +10,7 @@ import { useVimPreference } from '@visor/ui/vim/preference';
 import { VimMode } from '@visor/ui/vim/VimMode';
 import { type FC, useId, useLayoutEffect, useRef, useState } from 'react';
 
-import { useTextEditor } from '@/web/shared/useTextEditor';
+import { useTextEditor } from '~/web/shared/useTextEditor';
 
 import { CodeFieldLabel, type CodeFieldProps } from './code-field-parts';
 import './assets/code-field.css';

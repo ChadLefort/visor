@@ -4,9 +4,9 @@ import { basename, join } from 'node:path';
 
 import type { SkillChecks } from '@visor/shared/setup';
 
-import { abbreviateHome } from '@/server/files/paths';
-import { homeDirectory } from '@/server/runtime/home';
-import { readSkills } from '@/server/skills/catalog';
+import { abbreviateHome } from '~/server/files/paths';
+import { homeDirectory } from '~/server/runtime/home';
+import { readSkills } from '~/server/skills/catalog';
 
 /**
  * The skills a release build carries for setup to recommend, and whether each is already in the

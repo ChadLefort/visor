@@ -26,9 +26,9 @@ import {
   useDefaultBoard,
   useJiraConnection,
   useRefreshBoards,
-} from '@/web/jira/board-queries';
-import { PersonAvatar } from '@/web/jira/PersonAvatar';
-import { WorkflowMapping } from '@/web/jira/WorkflowMapping';
+} from '~/web/jira/board-queries';
+import { PersonAvatar } from '~/web/jira/PersonAvatar';
+import { WorkflowMapping } from '~/web/jira/WorkflowMapping';
 
 import { JiraKeyProjects } from './JiraKeyProjects';
 import type { SectionProps } from './sections';

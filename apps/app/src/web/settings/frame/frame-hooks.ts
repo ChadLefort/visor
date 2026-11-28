@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { FrameOwnerApp } from '@/server/frame/route';
+import type { FrameOwnerApp } from '~/server/frame/route';
 
 export const frameApi = hc<FrameOwnerApp>('/api', { init: { credentials: 'same-origin' } })[
   'frame-settings'

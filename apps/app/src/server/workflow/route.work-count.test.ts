@@ -3,15 +3,15 @@ import { afterEach, expect, it } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { CompactionEntry, type ConversationId, type Tx } from '@earendil-works/pi-durable';
 
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { countCacheMisses } from '@/server/runtime/snapshot/session-usage';
-import { TRANSCRIPT_PAGE } from '@/server/runtime/snapshot/snapshot-messages';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { countCacheMisses } from '~/server/runtime/snapshot/session-usage';
+import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
 import {
   type CountedApplication,
   openCountedApplication,
   seedChats,
   seedTurns,
-} from '@/server/work-count.fixture';
+} from '~/server/work-count.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 

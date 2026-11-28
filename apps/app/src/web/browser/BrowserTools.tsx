@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { type FC, useState } from 'react';
 
-import { useTicketAction } from '@/web/runs/ticket-actions';
+import { useTicketAction } from '~/web/runs/ticket-actions';
 
 import type { usePicker } from './usePicker';
 import { desktopBrowserView, signOutDesktopBrowser } from './views';

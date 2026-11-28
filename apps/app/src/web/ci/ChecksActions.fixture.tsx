@@ -10,16 +10,16 @@ import {
 } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
-import { PullChecks } from '@/web/github/PullChecks';
-import '@/web/github/assets/github.css';
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
-import '@/web/panels/assets/panels.css';
+import { PullChecks } from '~/web/github/PullChecks';
+import '~/web/github/assets/github.css';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import '~/web/panels/assets/panels.css';
 
 import { ChecksButton } from './ChecksDialog';
 

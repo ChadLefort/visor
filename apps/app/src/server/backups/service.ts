@@ -2,7 +2,7 @@ import type { BackupResult, BackupSettings, BackupsView } from '@visor/shared/ba
 import type { BackendStatus } from '@visor/shared/link';
 import { RequestError } from '@visor/shared/responses';
 
-import type { BackendRestart } from '@/server/local-backend/restart';
+import type { BackendRestart } from '~/server/local-backend/restart';
 
 import { backupFolder, backupSize, deleteBackup, readBackups, refuseDuringTrial } from './backups';
 import { isSharedProfile } from './place';

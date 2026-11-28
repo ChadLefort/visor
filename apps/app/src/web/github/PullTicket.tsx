@@ -3,8 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { JiraIcon } from '@visor/ui/BrandIcons';
 import type { FC } from 'react';
 
-import { JiraStatus } from '@/web/jira/JiraStatus';
-import { issueOptions } from '@/web/jira/queries';
+import { JiraStatus } from '~/web/jira/JiraStatus';
+import { issueOptions } from '~/web/jira/queries';
 
 // The Jira ticket the pull request is named after, opened in the app.
 export const PullTicket: FC<{ ticket: string }> = ({ ticket }) => {

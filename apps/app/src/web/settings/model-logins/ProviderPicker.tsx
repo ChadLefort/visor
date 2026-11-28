@@ -29,7 +29,7 @@ import {
 import { CopilotUsageSection } from './CopilotUsageSource';
 import { LoginPanel } from './ProviderLogin';
 import { ProviderMark } from './ProviderMark';
-import '@/web/shared/assets/setup-controls.css';
+import '~/web/shared/assets/setup-controls.css';
 
 const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'];
 

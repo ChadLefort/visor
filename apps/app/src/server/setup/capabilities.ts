@@ -1,11 +1,11 @@
 import type { Extension } from '@earendil-works/pi-durable';
 import type { Capabilities } from '@visor/shared/capabilities';
 
-import { type McpServers } from '@/server/mcp/servers';
-import { type AppBundle, runningBundle } from '@/server/runtime/app-bundle';
-import { toolCatalog } from '@/server/runtime/tool-settings';
-import { type ReadSettings } from '@/server/settings/repository';
-import { readSkills, skillInfo } from '@/server/skills/catalog';
+import { type McpServers } from '~/server/mcp/servers';
+import { type AppBundle, runningBundle } from '~/server/runtime/app-bundle';
+import { toolCatalog } from '~/server/runtime/tool-settings';
+import { type ReadSettings } from '~/server/settings/repository';
+import { readSkills, skillInfo } from '~/server/skills/catalog';
 
 // What Settings can turn on and off: every tool, the skills folder and which web keys exist. A
 // skill is bundled when the app carries one by its name, as setup sees it; a checkout carries none.

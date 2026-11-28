@@ -2,7 +2,7 @@ import type { Project } from '@visor/shared/types';
 import { FolderGit2 } from 'lucide-react';
 import type { FC } from 'react';
 
-import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
+import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
 
 type IconProps = { project?: Project; size?: number };
 

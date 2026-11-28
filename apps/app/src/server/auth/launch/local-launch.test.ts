@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { decodeHTML } from 'entities';
 
-import { session } from '@/server/database/schema';
+import { session } from '~/server/database/schema';
 
 import { createLocalFixture } from '../local.fixture';
 import { createBrowserHandoff } from './browser-handoff';

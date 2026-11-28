@@ -7,8 +7,8 @@ import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { AlertCircle } from 'lucide-react';
 import type { FC } from 'react';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { conversation, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 import { useConversationMentions } from '../mentions/conversation-mentions';
 import { InlineMention } from '../mentions/InlineMention';

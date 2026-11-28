@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { LRUCache } from 'lru-cache';
 
-import { abortable } from '@/server/cache/promises';
+import { abortable } from '~/server/cache/promises';
 
 const MAX_ENTRIES = 64;
 

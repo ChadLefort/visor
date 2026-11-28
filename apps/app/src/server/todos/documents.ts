@@ -15,9 +15,9 @@ import {
 } from '@visor/shared/todo-requests';
 import { todoProgress } from '@visor/shared/todo-start';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { changedAt } from '@/server/planning/tombstones';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { changedAt } from '~/server/planning/tombstones';
 
 import { conversationsIn } from './conversations';
 

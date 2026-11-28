@@ -2,19 +2,19 @@ import { QueryClient, QueryClientProvider, useMutationState } from '@tanstack/re
 import { Input } from '@visor/ui/controls';
 import { createRoot } from 'react-dom/client';
 
-import { SESSION_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { SESSION_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import '@/web/dashboard/assets/mobile.css';
-import '@/web/conversation/assets/layout.css';
-import '@/web/conversation/assets/outline.css';
+import '~/web/dashboard/assets/mobile.css';
+import '~/web/conversation/assets/layout.css';
+import '~/web/conversation/assets/outline.css';
 
-import { QuestionPrompt } from '@/web/conversation/QuestionPrompt';
-import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
+import { QuestionPrompt } from '~/web/conversation/QuestionPrompt';
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
 
 import { useVisualViewport } from './useVisualViewport';
 

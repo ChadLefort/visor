@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { isMissing } from '@visor/shared/fs-errors';
 import { isRecord } from '@visor/shared/json-shape';
 
-import { privateFilePath, readPrivateFile } from '@/server/files/private-files';
-import { writeFileAtomic } from '@/server/files/write-atomic';
+import { privateFilePath, readPrivateFile } from '~/server/files/private-files';
+import { writeFileAtomic } from '~/server/files/write-atomic';
 
 import { ConfigFileError, parseSettingsJson } from './config-file';
 import { LOCAL_FILE } from './machine-settings';

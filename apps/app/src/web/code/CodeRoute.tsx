@@ -1,7 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { CodeBrowser } from '@visor/editor/browser/CodeBrowser';
 
-import { useTerminalLayout } from '@/web/router/workspace-state';
+import { useTerminalLayout } from '~/web/router/workspace-state';
 
 import { useCloseCode, useCodeFolder, useRememberFolder } from './hooks';
 

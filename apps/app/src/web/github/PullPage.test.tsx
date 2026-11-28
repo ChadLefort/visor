@@ -4,8 +4,8 @@ import { expect, it } from 'bun:test';
 import { Outlet } from '@tanstack/react-router';
 import { act, screen, waitFor, within } from '@testing-library/react';
 
-import { createGithubPanel } from '@/server/github/panel';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { createGithubPanel } from '~/server/github/panel';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { PULL_READY_PATH, pullReadyClient, pullReadyRoutes } from './PullReady.fixture';
 

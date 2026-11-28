@@ -7,13 +7,13 @@ import { dirname, isAbsolute, join } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 
-import { privateStat } from '@/server/files/private-files';
+import { privateStat } from '~/server/files/private-files';
 import {
   type AppBundle,
   appBundle,
   bundleEnvironment,
   runningBundle,
-} from '@/server/runtime/app-bundle';
+} from '~/server/runtime/app-bundle';
 
 import { readyFlagSpawnedAt } from '../runtime/startup-timing';
 import { installFolders } from '../setup/search-path';

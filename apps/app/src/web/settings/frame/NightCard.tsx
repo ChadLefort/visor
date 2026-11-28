@@ -6,7 +6,7 @@ import { mergeProps, useFocusRing, useSlider, useSliderThumb, VisuallyHidden } f
 import { DateInput, DateSegment, TimeField } from 'react-aria-components';
 import { useSliderState } from 'react-stately';
 
-import { useNow } from '@/web/shared/useNow';
+import { useNow } from '~/web/shared/useNow';
 
 import type { useFrameChange } from './frame-save';
 import { clockLabel } from './layout-editor';

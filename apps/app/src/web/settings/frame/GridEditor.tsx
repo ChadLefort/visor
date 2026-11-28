@@ -8,7 +8,7 @@ import { centerOffset, clampCard, firstRow, overlapping } from '@visor/shared/fr
 import type { FC } from 'react';
 import { ToggleButton } from 'react-aria-components';
 
-import { useGridCard, useGridEdit } from '@/web/shared/grid-edit';
+import { useGridCard, useGridEdit } from '~/web/shared/grid-edit';
 
 import { CardFace } from './CardFace';
 import { type AreaChip, FrameStage, type StageTab } from './FrameStage';

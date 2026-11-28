@@ -3,8 +3,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Todo } from '@visor/shared/todo-list';
 import { isActiveTicket } from '@visor/shared/types';
 
-import type { Application } from '@/server/runtime/application';
-import { BoardDoc } from '@/server/workflow/documents';
+import type { Application } from '~/server/runtime/application';
+import { BoardDoc } from '~/server/workflow/documents';
 
 /** Mulberry32: the same steps from the same seed on every machine. */
 export const random = (seed: number) => {

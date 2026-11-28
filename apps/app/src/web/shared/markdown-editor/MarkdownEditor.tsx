@@ -32,9 +32,9 @@ import {
   Toolbar,
 } from 'react-aria-components';
 
-import { ImageAttachments } from '@/web/shared/attachments/ImageAttachments';
-import { imageFiles, readImage } from '@/web/shared/attachments/images';
-import { Markdown } from '@/web/shared/markdown/Markdown';
+import { ImageAttachments } from '~/web/shared/attachments/ImageAttachments';
+import { imageFiles, readImage } from '~/web/shared/attachments/images';
+import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { editorHeightProps, useEditorHeight } from './editor-height';
 import type { EditorSave } from './editor-save';

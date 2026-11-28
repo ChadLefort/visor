@@ -4,8 +4,8 @@ import type { PaneSeen } from '@visor/shared/browser-pane-check';
 import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { SCREENSHOT_BYTES } from '@/server/browser/page';
-import { noisyPng } from '@/server/images/noisy-png.fixture';
+import { SCREENSHOT_BYTES } from '~/server/browser/page';
+import { noisyPng } from '~/server/images/noisy-png.fixture';
 
 import { createLentPanes } from './host';
 import { CAKE, MAC, STUDIO } from './link.fixture';

@@ -5,8 +5,8 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { CalendarCheck } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useOpenTarget } from '@/web/tickets/needs-you-target';
-import { VIEW_ICONS } from '@/web/views/view-icons';
+import { useOpenTarget } from '~/web/tickets/needs-you-target';
+import { VIEW_ICONS } from '~/web/views/view-icons';
 
 import { rowsThatFit, useHomeCardSize } from './home-card-size';
 import { ConversationLink, HomeCard, HomeEmpty } from './HomeCard';

@@ -1,8 +1,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { capture } from '@/server/processes/capture';
-import { homeDirectory } from '@/server/runtime/home';
+import { capture } from '~/server/processes/capture';
+import { homeDirectory } from '~/server/runtime/home';
 
 /** Where simulators and emulators run from on this machine, found once per listing. */
 export type DeviceToolchain = {

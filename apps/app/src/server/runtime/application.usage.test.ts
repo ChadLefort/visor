@@ -11,9 +11,9 @@ import {
 } from '@visor/shared/models/provider-usage';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createSettingsRepository, type SettingsRepository } from '@/server/settings/repository';
-import { BoardDoc } from '@/server/workflow/documents';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { createSettingsRepository, type SettingsRepository } from '~/server/settings/repository';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import type { Application } from './application';
 import { createFixtureModels, openFixtureApplication } from './application.fixture';

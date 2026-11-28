@@ -6,7 +6,7 @@ import type {
 } from '@visor/shared/github';
 import type { JiraIssueDetail } from '@visor/shared/jira-panel';
 
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 
 export const issue: JiraIssueDetail = {
   key: 'PROJ-42',

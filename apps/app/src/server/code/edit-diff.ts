@@ -9,7 +9,7 @@ import { EDITOR_API_PATHS } from '@visor/shared/code/paths';
 import { Hono } from 'hono';
 import { LRUCache } from 'lru-cache';
 
-import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
+import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
 
 const render = async (view: EditDiffView) =>
   (view.kind === 'patch' ? await preloadPatchDiff(view) : await preloadMultiFileDiff(view))

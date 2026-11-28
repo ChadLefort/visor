@@ -4,7 +4,7 @@ import { expect, it } from 'bun:test';
 import { screen, within } from '@testing-library/react';
 import type { GithubJob } from '@visor/shared/github';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { RunJobs } from './RunPage';
 

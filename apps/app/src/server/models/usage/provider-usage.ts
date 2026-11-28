@@ -13,8 +13,8 @@ import {
   providerUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 
-import { within } from '@/server/cache/promises';
-import { writeFileAtomicSync } from '@/server/files/write-atomic';
+import { within } from '~/server/cache/promises';
+import { writeFileAtomicSync } from '~/server/files/write-atomic';
 
 import { OutdatedCliError } from './provider-usage-protocol';
 import {

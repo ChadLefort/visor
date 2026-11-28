@@ -10,7 +10,7 @@ import {
   MarkdownImage,
   MarkdownImageProvider,
   MarkdownLink,
-} from '@/web/shared/markdown/MarkdownImage';
+} from '~/web/shared/markdown/MarkdownImage';
 
 import { CodeOutput } from './CodeOutput';
 import { InlineCode } from './FileReference';
@@ -19,7 +19,7 @@ import { MarkdownMore } from './markdown-more';
 import { CURSOR_MARK, StreamRun, withoutCursor } from './stream-cursor';
 import { parseOptions } from './syntax';
 
-import '@/web/shared/assets/typed-text.css';
+import '~/web/shared/assets/typed-text.css';
 import './assets/markdown.css';
 
 export type MentionChipProps = { token?: string; file?: string; children?: React.ReactNode };

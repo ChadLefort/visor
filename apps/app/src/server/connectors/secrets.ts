@@ -1,6 +1,6 @@
 import * as z from 'zod';
 
-import type { SecretRow } from '@/server/database/secret-rows';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 /** A connector's saved record, or `empty` when nothing is saved. A malformed record throws. */
 export const readConnectorSecret = async <S extends z.ZodType, E>(

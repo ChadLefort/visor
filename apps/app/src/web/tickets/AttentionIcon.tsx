@@ -1,7 +1,7 @@
 import { StatusIcon } from '@visor/ui/ui';
 import type { FC } from 'react';
 
-import { waitingOn } from '@/web/conversation-list/waiting-on';
+import { waitingOn } from '~/web/conversation-list/waiting-on';
 
 import type { AttentionItem } from './attention';
 

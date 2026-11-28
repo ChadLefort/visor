@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { deviceBinding, secrets } from '@/server/database/schema';
+import { deviceBinding, secrets } from '~/server/database/schema';
 
 import { createAuthEngine } from './engine';
 import { createLocalFixture } from './local.fixture';

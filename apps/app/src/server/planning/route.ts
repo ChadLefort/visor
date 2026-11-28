@@ -10,9 +10,9 @@ import {
   paramOf,
   requestContext,
   stillSignedIn,
-} from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
-import type { OwnerPrincipal } from '@/server/auth/principal';
+} from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
+import type { OwnerPrincipal } from '~/server/auth/principal';
 
 const key = paramOf(z.object({ key: z.string().max(300).refine(isTaskKey) }), () =>
   json(404, { error: 'Conversation not found.' }),

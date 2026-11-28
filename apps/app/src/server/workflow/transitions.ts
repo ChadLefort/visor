@@ -29,7 +29,7 @@ import {
   workflowRestrictions,
 } from '@visor/shared/workflow-policy';
 
-import { fenced } from '@/server/scripts/scripts';
+import { fenced } from '~/server/scripts/scripts';
 
 import type { StoredItem } from './documents';
 import { pullRequestsOf } from './pulls';

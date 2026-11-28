@@ -7,7 +7,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { isGeneralChat } from '@visor/shared/types';
 
-import { readOwnedItem } from '@/server/workflow/documents';
+import { readOwnedItem } from '~/server/workflow/documents';
 
 // Prompts and tools inherit the same capabilities from the owning conversation.
 export const isPersonalConversation = async (

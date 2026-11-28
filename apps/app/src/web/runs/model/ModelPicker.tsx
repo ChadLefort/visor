@@ -10,7 +10,7 @@ import type * as React from 'react';
 import { useId, useState } from 'react';
 import { DialogTrigger } from 'react-aria-components';
 
-import { useModelFavorites } from '@/web/runs/model/queries';
+import { useModelFavorites } from '~/web/runs/model/queries';
 
 import type { Unavailable } from './availability';
 import { useOfferModelPicker } from './model-picker-opener';

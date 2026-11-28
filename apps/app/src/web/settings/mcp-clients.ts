@@ -4,7 +4,7 @@ import type { McpTier } from '@visor/shared/tool-catalog';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { McpClientsApp } from '@/server/mcp/clients-route';
+import type { McpClientsApp } from '~/server/mcp/clients-route';
 
 const mcpClientsApi = hc<McpClientsApp>('/api');
 

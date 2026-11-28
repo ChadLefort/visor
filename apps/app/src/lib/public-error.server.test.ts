@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
-import { parseSettingsUpdate } from '@/server/settings/repository';
-import { parseSettings } from '@/server/settings/settings';
-import { ManagedError } from '@/server/workspaces/managed-cli';
+import { parseSettingsUpdate } from '~/server/settings/repository';
+import { parseSettings } from '~/server/settings/settings';
+import { ManagedError } from '~/server/workspaces/managed-cli';
 
 import { publicFailure } from './public-error.server';
 

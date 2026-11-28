@@ -4,8 +4,8 @@ import { isEditable } from '@visor/ui/vim/keys';
 import { ArrowLeft } from 'lucide-react';
 import { type RefObject, useEffect, useRef } from 'react';
 
-import { desktopBridge } from '@/web/shared/desktop-bridge';
-import { overSideScroller } from '@/web/shared/layout/side-scroller';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
+import { overSideScroller } from '~/web/shared/layout/side-scroller';
 
 import { type Swipe, swipeProgress, swipeStep } from './swipe';
 import './assets/swipe.css';

@@ -11,7 +11,7 @@ import { Label, TextField } from 'react-aria-components';
 
 import { useAnswerModelLogin, useCancelModelLogin, useStartModelLogin } from './api';
 
-import '@/web/settings/assets/settings.css';
+import '~/web/settings/assets/settings.css';
 
 const copy = (text: string) => void copyText(text);
 
@@ -159,4 +159,4 @@ export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
   );
 };
 
-import '@/web/shared/assets/setup-controls.css';
+import '~/web/shared/assets/setup-controls.css';

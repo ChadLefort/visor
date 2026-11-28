@@ -3,11 +3,11 @@ import { createRouter } from '@tanstack/react-router';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { ApiError } from '@visor/ui/api';
 
-import { getNonce } from '@/lib/nonce.server';
-import { watchDashboardLinks } from '@/web/data/dashboard-links';
-import { SESSION_KEY } from '@/web/data/query-keys';
-import { watchChunkLoads } from '@/web/router/new-build';
-import { RouteError, RouteNotFound, RoutePending } from '@/web/router/RouteStates';
+import { getNonce } from '~/lib/nonce.server';
+import { watchDashboardLinks } from '~/web/data/dashboard-links';
+import { SESSION_KEY } from '~/web/data/query-keys';
+import { watchChunkLoads } from '~/web/router/new-build';
+import { RouteError, RouteNotFound, RoutePending } from '~/web/router/RouteStates';
 
 import { routeTree } from './routeTree.gen';
 

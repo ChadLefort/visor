@@ -3,7 +3,7 @@ import { afterAll, beforeEach, expect, it } from 'bun:test';
 import { configure } from '@logtape/logtape';
 import { Hono } from 'hono';
 
-import { loggingConfig } from '@/server/logging/logging';
+import { loggingConfig } from '~/server/logging/logging';
 
 import { failure, requestLog } from './middleware.server';
 

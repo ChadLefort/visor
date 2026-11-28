@@ -1,8 +1,8 @@
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 
-import { DASHBOARD_KEY, SESSION_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
+import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
@@ -19,15 +19,15 @@ import { setKeybindings } from '@visor/ui/keys/keymap';
 import { type CSSProperties, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
-import { Conversation } from '@/web/conversation/Conversation';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { DETAILS_LIMITS } from '@/web/preferences/sidebar-widths';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { EvidencePanel } from '@/web/runs/RunDetails';
-import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
-import '@/web/dashboard/assets/mobile.css';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { Conversation } from '~/web/conversation/Conversation';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { DETAILS_LIMITS } from '~/web/preferences/sidebar-widths';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { EvidencePanel } from '~/web/runs/RunDetails';
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import '~/web/dashboard/assets/mobile.css';
 
 import { useVimNavigation } from './useVimNavigation';
 

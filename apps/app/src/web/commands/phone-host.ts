@@ -4,7 +4,7 @@ import { param, searchSchema } from '@visor/ui/search-params';
 import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
 
-import { PhoneInputs, type PhoneMessage, type PhoneMethods } from '@/web/code/phone-protocol';
+import { PhoneInputs, type PhoneMessage, type PhoneMethods } from '~/web/code/phone-protocol';
 
 type PhoneBridge = { postMessage: (message: PhoneMessage) => void };
 

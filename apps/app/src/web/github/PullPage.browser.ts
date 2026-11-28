@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { createGithubPanel } from '@/server/github/panel';
+import { createGithubPanel } from '~/server/github/panel';
 
 // The composer is CodeMirror, so typing, quoting and native focus stay in Chrome; the GitHub
 // link's refresh is in PullPage.test.tsx.

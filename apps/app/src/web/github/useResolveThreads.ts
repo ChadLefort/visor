@@ -2,7 +2,7 @@ import type { GithubPull, GithubPullDetail, GithubThread } from '@visor/shared/g
 import { call } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
-import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { github, invalidatePull, pullOptions, pullParam } from './queries';
 

@@ -9,10 +9,10 @@ import type { GoogleEventInput } from '@visor/shared/calendar-sources';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { CalendarApp } from '@/server/calendar/route';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { writeAction } from '@/web/data/write-action';
-import { invalidatePlanning } from '@/web/planning/queries';
+import type { CalendarApp } from '~/server/calendar/route';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { writeAction } from '~/web/data/write-action';
+import { invalidatePlanning } from '~/web/planning/queries';
 
 const calendar = hc<CalendarApp>('/api').calendar;
 export const CALENDAR_KEY = ['calendar'] as const;

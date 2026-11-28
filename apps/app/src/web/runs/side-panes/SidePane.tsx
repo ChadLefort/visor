@@ -2,8 +2,8 @@ import { ToggleIconButton } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, type ReactNode, useRef } from 'react';
 
-import { desktopBrowserView } from '@/web/browser/views';
-import { useDividerDrag, useDividerKeys } from '@/web/dashboard/resize/divider';
+import { desktopBrowserView } from '~/web/browser/views';
+import { useDividerDrag, useDividerKeys } from '~/web/dashboard/resize/divider';
 
 import { type PaneSpace, useSidePaneLayout } from './layout';
 import {

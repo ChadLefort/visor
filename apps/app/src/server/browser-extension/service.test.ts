@@ -15,9 +15,9 @@ import {
 import type { LinkView } from '@visor/shared/link';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { type BrowserExtensionService, createBrowserExtension } from './service';
 

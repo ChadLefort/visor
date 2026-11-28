@@ -12,10 +12,10 @@ import { setKeybindings } from '@visor/ui/keys/keymap';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { NewChat } from '@/web/chats/NewChat';
-import { DASHBOARD_KEY, SESSION_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
+import { NewChat } from '~/web/chats/NewChat';
+import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
 
 import { Composer } from '../composer/Composer';
 import { useComposerDraft } from '../composer/useComposerDraft';

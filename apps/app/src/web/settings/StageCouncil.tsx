@@ -15,7 +15,7 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { allCouncilsOptions } from '@/web/council/council-api';
+import { allCouncilsOptions } from '~/web/council/council-api';
 
 import { setStageCouncil, stagesBase, stagesOf, type WorkflowSlot } from './workflow-draft';
 import { type SetStages, useFieldError, type WorkflowForm } from './workflow-form';

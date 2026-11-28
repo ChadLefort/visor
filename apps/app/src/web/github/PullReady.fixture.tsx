@@ -1,6 +1,6 @@
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
@@ -16,8 +16,8 @@ import {
 import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 
-import { DashboardSearchSchema } from '@/web/router/search';
-import { sidebarRouteDashboard } from '@/web/shell/sidebar-routes-data.fixture';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { sidebarRouteDashboard } from '~/web/shell/sidebar-routes-data.fixture';
 
 import { PullPage } from './PullPage';
 import { pullsOptions, searchPullsOptions, ticketPullsOptions } from './queries';

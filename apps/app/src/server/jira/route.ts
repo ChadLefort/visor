@@ -9,8 +9,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { afterWrites, type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
-import { ok, panelFailure, type Panels, search, ticket } from '@/server/integrations/panel-http';
+import { afterWrites, type ApiEnv, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
+import { ok, panelFailure, type Panels, search, ticket } from '~/server/integrations/panel-http';
 
 import { JIRA_READ_FAILED } from './panel';
 

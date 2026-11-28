@@ -10,10 +10,10 @@ import {
 } from '@visor/shared/models/provider-usage';
 import * as z from 'zod/mini';
 
-import { writeFileAtomic } from '@/server/files/write-atomic';
-import { GithubFailure } from '@/server/github/failures';
-import type { GithubFetch } from '@/server/github/rest';
-import { homeDirectory } from '@/server/runtime/home';
+import { writeFileAtomic } from '~/server/files/write-atomic';
+import { GithubFailure } from '~/server/github/failures';
+import type { GithubFetch } from '~/server/github/rest';
+import { homeDirectory } from '~/server/runtime/home';
 
 /**
  * The machine-wide file every visor build reads Copilot's chosen pool from, in Visor's shared config

@@ -3,8 +3,8 @@ import type { ShellCommandInput } from '@visor/shared/shell-command';
 import { call } from '@visor/ui/api';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { conversation, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const useRunShell = (key: string) => {
   const client = useQueryClient();

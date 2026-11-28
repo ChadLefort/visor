@@ -3,8 +3,8 @@ import { StartupLoading } from '@visor/ui/ui';
 import { Terminal } from 'lucide-react';
 import { type FC, type ReactNode, Suspense } from 'react';
 
-import { useSession } from '@/web/auth/queries';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { useSession } from '~/web/auth/queries';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { SignIn } from './sign-in';
 import './assets/login.css';

@@ -3,16 +3,16 @@ import { displayTime } from '@visor/ui/display-time';
 import { TICKET_STATUS } from '@visor/ui/status-presentation';
 import { type FC, useId, useState } from 'react';
 
-import { useArchivedLookup } from '@/web/archive/archive';
-import { chatMenu } from '@/web/chats/chat-menu';
-import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
-import { RowMarks } from '@/web/conversation-list/RowMarks';
-import { useSidebarSearchState } from '@/web/router/sidebar-search-state';
-import { SectionToggle } from '@/web/shared/SectionToggle';
-import { SidebarFilters, SidebarSearch } from '@/web/shared/SidebarSearch';
-import { SidebarListSkeleton } from '@/web/shell/SidebarListSkeleton';
+import { useArchivedLookup } from '~/web/archive/archive';
+import { chatMenu } from '~/web/chats/chat-menu';
+import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
+import { RowMarks } from '~/web/conversation-list/RowMarks';
+import { useSidebarSearchState } from '~/web/router/sidebar-search-state';
+import { SectionToggle } from '~/web/shared/SectionToggle';
+import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
+import { SidebarListSkeleton } from '~/web/shell/SidebarListSkeleton';
 
 import { type CronConversation, cronRunChats, cronSidebar } from './sidebar-conversations';
 

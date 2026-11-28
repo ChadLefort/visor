@@ -6,8 +6,8 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
-import type { ModelsApp } from '@/server/models/route';
-import { useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import type { ModelsApp } from '~/server/models/route';
+import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 const models = hc<ModelsApp>('/api');
 

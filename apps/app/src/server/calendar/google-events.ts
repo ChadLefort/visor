@@ -4,8 +4,8 @@ import type { Context } from '@earendil-works/chord/context';
 import { type GoogleEventInput, GoogleEventInputSchema } from '@visor/shared/calendar-sources';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { type GoogleCalendarClient, googleEventId } from '@/server/google/calendar';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { type GoogleCalendarClient, googleEventId } from '~/server/google/calendar';
 
 import type { ExternalReminders } from './external-reminders';
 import type { CalendarSourcesReader } from './sources';

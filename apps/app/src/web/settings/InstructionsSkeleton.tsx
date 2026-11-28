@@ -4,10 +4,10 @@ import { Button } from '@visor/ui/controls';
 import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
 import type { FC, ReactNode } from 'react';
 
-import { EditorBarBones, ToolbarBones } from '@/web/shared/markdown-editor/EditorBones';
-import '@/web/shared/markdown-editor/assets/markdown-editor.css';
+import { EditorBarBones, ToolbarBones } from '~/web/shared/markdown-editor/EditorBones';
+import '~/web/shared/markdown-editor/assets/markdown-editor.css';
 
-import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
+import { heightOf, useRememberedHeights } from '~/web/shared/remembered-heights';
 
 import { aboutInstructions } from './instructions/about';
 import { LIST_COUNTS, locationHeights } from './instructions/data';

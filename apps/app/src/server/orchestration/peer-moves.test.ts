@@ -6,8 +6,8 @@ import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import type { Application } from '@/server/runtime/application';
-import { BoardDoc, requireItem } from '@/server/workflow/documents';
+import type { Application } from '~/server/runtime/application';
+import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
 import type { CloneRepository } from './clone';
 import {

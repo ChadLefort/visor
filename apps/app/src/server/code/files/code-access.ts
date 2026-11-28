@@ -4,9 +4,9 @@ import { basename, dirname, isAbsolute, join, normalize, relative, sep } from 'n
 import { isMissing } from '@visor/shared/fs-errors';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { canonicalPath, pinDirectory } from '@/server/files/access';
-import { safeEnvironment } from '@/server/processes/environment';
-import { gitCommand } from '@/server/processes/git';
+import { canonicalPath, pinDirectory } from '~/server/files/access';
+import { safeEnvironment } from '~/server/processes/environment';
+import { gitCommand } from '~/server/processes/git';
 
 const invalid = (message: string) => new WorkflowControlError('invalid-request', message);
 

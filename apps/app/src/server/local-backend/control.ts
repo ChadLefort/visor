@@ -27,7 +27,7 @@ import {
   parseSharingStatus,
   type SharingOptions,
   type SharingStatus,
-} from '@/server/sharing/sharing-runtime';
+} from '~/server/sharing/sharing-runtime';
 
 import { type InstancesReport, InstancesReportSchema } from '../instances/check-report';
 import { type LaunchTiming, LaunchTimingSchema } from '../runtime/launch-timing';

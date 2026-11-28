@@ -13,16 +13,16 @@ import { needsOwner } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import type { Application } from '@/server/runtime/application';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
   seedProjects,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { runKey, SplitDoc } from './documents';
 import { createSplitRoutes } from './route';

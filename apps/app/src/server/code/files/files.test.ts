@@ -15,7 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import * as native from '@/server/files/native';
+import * as native from '~/server/files/native';
 
 import { duplicateCodeFile, trashCodeEntry } from './file-ops';
 import { readCodeFile, readCodeImage, readLargeCodeFile, writeCodeFile } from './files';

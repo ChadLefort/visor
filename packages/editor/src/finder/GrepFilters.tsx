@@ -1,5 +1,5 @@
 import type { CodeGrepOptions } from '@visor/shared/code/code';
-import { Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { Input, ToggleIconButton } from '@visor/ui/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { pressMotion } from '@visor/ui/vim/keys';
 import { type PickerExtras, usePickerKeys } from '@visor/ui/vim/usePickerKeys';
@@ -13,7 +13,7 @@ import {
   WholeWord,
 } from 'lucide-react';
 import { type FC, type ReactNode, useEffect, useRef } from 'react';
-import { FieldInputContext, TextField, ToggleButton } from 'react-aria-components';
+import { FieldInputContext, TextField } from 'react-aria-components';
 
 import type { GrepMode } from './FinderParts';
 import type { Row } from './FinderResults';
@@ -145,28 +145,6 @@ export const useKeepFieldFocus = () => {
   return list;
 };
 
-type ChoiceProps = {
-  label: string;
-  icon: LucideIcon;
-  isSelected: boolean;
-  onChange: (isSelected: boolean) => void;
-};
-
-/** An option as an icon toggle with its name in a tooltip, here and in the file's own find. */
-export const Choice: FC<ChoiceProps> = ({ label, icon: Icon, isSelected, onChange }) => (
-  <TooltipTrigger>
-    <ToggleButton
-      className="icon-button finder-choice"
-      aria-label={label}
-      isSelected={isSelected}
-      onChange={onChange}
-    >
-      <Icon size={18} aria-hidden="true" />
-    </ToggleButton>
-    <Tooltip placement="bottom">{label}</Tooltip>
-  </TooltipTrigger>
-);
-
 type GrepFiltersProps = FinderFieldShared & {
   grep: GrepMode;
   choices: GrepChoices;
@@ -188,22 +166,33 @@ export const GrepFilters: FC<GrepFiltersProps> = ({
   <>
     {grep !== 'fuzzy' && (
       <>
-        <Choice
+        <ToggleIconButton
           label="Match case"
-          icon={CaseSensitive}
+          className="finder-choice"
           isSelected={Boolean(choices.matchCase)}
           onChange={(matchCase) => onChoices({ ...choices, matchCase })}
-        />
-        <Choice
+        >
+          <CaseSensitive size={18} aria-hidden="true" />
+        </ToggleIconButton>
+        <ToggleIconButton
           label="Whole word"
-          icon={WholeWord}
+          className="finder-choice"
           isSelected={Boolean(choices.wholeWord)}
           onChange={(wholeWord) => onChoices({ ...choices, wholeWord })}
-        />
+        >
+          <WholeWord size={18} aria-hidden="true" />
+        </ToggleIconButton>
       </>
     )}
     {onReplacing && (
-      <Choice label="Replace" icon={ReplaceIcon} isSelected={replacing} onChange={onReplacing} />
+      <ToggleIconButton
+        label="Replace"
+        className="finder-choice"
+        isSelected={replacing}
+        onChange={onReplacing}
+      >
+        <ReplaceIcon size={18} aria-hidden="true" />
+      </ToggleIconButton>
     )}
     <FinderField
       className="finder-paths"

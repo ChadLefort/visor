@@ -6,9 +6,9 @@ import type { CouncilRun } from '@visor/shared/council';
 import type { Message } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
-import { MessageItem } from '@/web/conversation/messages/MessageItem';
-import { snapshotKey } from '@/web/data/query-keys';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { MessageItem } from '~/web/conversation/messages/MessageItem';
+import { snapshotKey } from '~/web/data/query-keys';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 const TICKET = 'chat-changes';
 

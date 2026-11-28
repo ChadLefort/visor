@@ -5,8 +5,8 @@ import type { Task } from '@earendil-works/pi-durable';
 import { APPLY_SLOT, type ApplyCouncil } from '@visor/shared/council';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { startBackgroundTask } from '@/server/runtime/harness';
-import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
+import { startBackgroundTask } from '~/server/runtime/harness';
+import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 import {
   coordinatorAlive,

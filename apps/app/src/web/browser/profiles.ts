@@ -2,7 +2,7 @@ import { isGeneralChat, type Ticket } from '@visor/shared/types';
 import { hasFields, isStringList, latest, persistedStore } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
-import { desktopBridge } from '@/web/shared/desktop-bridge';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 const ownProfile = (key: string) => `persist:visor-${key.toLowerCase()}`;
 

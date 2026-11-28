@@ -11,9 +11,9 @@ import {
   FeedCardBone,
   IconButtonBone,
   TextBone,
-} from '@/web/panels/PageSkeletons';
+} from '~/web/panels/PageSkeletons';
 
-import '@/web/panels/assets/panels.css';
+import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 
 // A person's photo and name.

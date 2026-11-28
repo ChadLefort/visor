@@ -1,4 +1,4 @@
-import { TABLE_DIVIDER } from '@/web/shared/markdown/stream-cursor';
+import { TABLE_DIVIDER } from '~/web/shared/markdown/stream-cursor';
 
 import { closes, type Fence, fenceAt } from './streaming-markdown';
 

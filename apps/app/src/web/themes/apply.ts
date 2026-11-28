@@ -13,12 +13,12 @@ import { setSyntaxTheme } from '@visor/ui/themes/syntax';
 import { hc } from 'hono/client';
 import { useLayoutEffect } from 'react';
 
-import type { AppearanceApp } from '@/server/appearance/route';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { updateDashboard } from '@/web/data/update-dashboard';
-import { desktopBridge } from '@/web/shared/desktop-bridge';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import type { AppearanceApp } from '~/server/appearance/route';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { updateDashboard } from '~/web/data/update-dashboard';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 const api = hc<AppearanceApp>('/api');
 

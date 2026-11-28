@@ -6,13 +6,13 @@ import { runCommand, useRegisteredCommands } from '@visor/ui/commands/registry';
 import { keyLabel, useKeybindings } from '@visor/ui/keys/keymap';
 import { FolderGit2, MessageSquare, Settings, SquarePen, Ticket as TicketIcon } from 'lucide-react';
 
-import { useArchivedMatches } from '@/web/archive/archive';
-import { useStartNewChat } from '@/web/chats/hooks';
-import { useDashboard } from '@/web/data/dashboard';
-import { useDashboardView, useSelectedTicket } from '@/web/router/workspace-state';
-import { useViews } from '@/web/views/useViews';
-import { VIEW_ICONS } from '@/web/views/view-icons';
-import { SHOW_KEYS } from '@/web/vim/command-ids';
+import { useArchivedMatches } from '~/web/archive/archive';
+import { useStartNewChat } from '~/web/chats/hooks';
+import { useDashboard } from '~/web/data/dashboard';
+import { useDashboardView, useSelectedTicket } from '~/web/router/workspace-state';
+import { useViews } from '~/web/views/useViews';
+import { VIEW_ICONS } from '~/web/views/view-icons';
+import { SHOW_KEYS } from '~/web/vim/command-ids';
 
 import {
   type Entry,

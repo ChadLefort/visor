@@ -2,7 +2,7 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
 import * as z from 'zod/mini';
 
-import { useOptimisticChanges, usePendingChanges } from '@/web/shared/useOptimisticChanges';
+import { useOptimisticChanges, usePendingChanges } from '~/web/shared/useOptimisticChanges';
 
 import { putSettings, SETTINGS_KEY, settingsConflict, settingsOptions } from './data';
 import { SettingIdSchema } from './draft';

@@ -2,7 +2,7 @@ import type { JiraBoardOpened } from '@visor/shared/jira-boards';
 import { toast } from '@visor/ui/toast';
 import { useState } from 'react';
 
-import { useBoardList, useDefaultBoard, useJiraConnection } from '@/web/jira/board-queries';
+import { useBoardList, useDefaultBoard, useJiraConnection } from '~/web/jira/board-queries';
 
 export const JIRA_PARTS = ['Connect', 'Board', 'Mapping', 'Projects', 'Ready'] as const;
 

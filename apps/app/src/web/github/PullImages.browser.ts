@@ -1,8 +1,8 @@
 // It proves real image loads and load errors through the server's proxy, and the fit at phone width.
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { githubImageSources } from '@/server/github/image-sources';
-import { fetchGithubImage } from '@/server/github/images';
+import { githubImageSources } from '~/server/github/image-sources';
+import { fetchGithubImage } from '~/server/github/images';
 
 test.use({ viewport: { width: 390, height: 1600 } });
 

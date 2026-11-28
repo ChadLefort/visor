@@ -4,7 +4,7 @@ import { ErrorSchema } from '@visor/shared/responses';
 import { ApiError, call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { DeployApp } from '@/server/deploy/route';
+import type { DeployApp } from '~/server/deploy/route';
 
 const api = hc<DeployApp>('/api');
 

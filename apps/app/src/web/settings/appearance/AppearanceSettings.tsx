@@ -16,15 +16,15 @@ import { type FC, useEffect, useEffectEvent, useState } from 'react';
 import { Label, Radio, RadioGroup, Switch } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { preferences } from '@/web/preferences/store';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { preferences } from '~/web/preferences/store';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import {
   drawTheme,
   pickTheme,
   useAppearance,
   useSaveAppearance,
   useThemeSync,
-} from '@/web/themes/apply';
+} from '~/web/themes/apply';
 
 import type { SettingsGroupProps } from '../draft';
 import { useSettingChanges } from '../setting-changes';

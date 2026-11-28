@@ -4,8 +4,8 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react';
 
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { ErrorReportsGate } from './ErrorReportsGate';
 

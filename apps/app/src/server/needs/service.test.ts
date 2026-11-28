@@ -5,7 +5,7 @@ import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { needDismissal } from '@visor/shared/needs-you-dismissals';
 import { NeedsSchema } from '@visor/shared/needs-you-rows';
 
-import { NOW, ticket, todo } from '@/server/frame/today.fixture';
+import { NOW, ticket, todo } from '~/server/frame/today.fixture';
 
 import { issue, jiraDashboard, needsDependencies, pull, pulls } from './needs.fixture';
 import { createNeeds, type NeedsDependencies } from './service';

@@ -9,11 +9,11 @@ import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { VOICE_PE_RING_DEFAULT } from '@visor/shared/integrations/home-assistant';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { bearerMatches, hashKey } from '@/server/auth/key-hash';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { speakable } from '@/server/speech/speakable';
+import { bearerMatches, hashKey } from '~/server/auth/key-hash';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { speakable } from '~/server/speech/speakable';
 
 import { createVoiceKey, parseHomeAssistantUpdate } from './config';
 

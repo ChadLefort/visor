@@ -3,8 +3,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { count, eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { favorites } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { favorites } from '~/server/database/schema';
 
 export const FAVORITE_LIMIT = 2048;
 

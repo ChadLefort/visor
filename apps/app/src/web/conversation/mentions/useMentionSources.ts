@@ -15,10 +15,10 @@ import { type ModelOption, modelReference } from '@visor/shared/types';
 import { type WorkflowChoice, workflowChoices } from '@visor/shared/workflow-config';
 import { request } from '@visor/ui/api';
 
-import { councilsOptions } from '@/web/council/council-api';
-import { useAvailableModelCatalog } from '@/web/runs/model/queries';
-import { linkOptions } from '@/web/settings/instances/link-hooks';
-import { useSettings } from '@/web/settings/useSettings';
+import { councilsOptions } from '~/web/council/council-api';
+import { useAvailableModelCatalog } from '~/web/runs/model/queries';
+import { linkOptions } from '~/web/settings/instances/link-hooks';
+import { useSettings } from '~/web/settings/useSettings';
 
 import { agentDefinitionsOptions } from './agent-definitions';
 import { useConversationMentions } from './conversation-mentions';

@@ -10,36 +10,36 @@ import {
 import { type CSSProperties, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import '@/web/assets/styles/desktop-frame.css';
+import '~/web/assets/styles/desktop-frame.css';
 import type { GithubPull } from '@visor/shared/github';
 
-import { parsePatch } from '@/web/diff/parse-patch';
-import { GitModal } from '@/web/git/GitWindow';
-import { PullFiles } from '@/web/github/PullFiles';
-import { useReviewDraft } from '@/web/shared/review/draft';
-import '@/web/github/assets/github.css';
+import { parsePatch } from '~/web/diff/parse-patch';
+import { GitModal } from '~/web/git/GitWindow';
+import { PullFiles } from '~/web/github/PullFiles';
+import { useReviewDraft } from '~/web/shared/review/draft';
+import '~/web/github/assets/github.css';
 import { Button } from '@visor/ui/controls';
 
-import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 import { ExpandedNavigationProvider, ExpandedRail } from './ExpandedNavigation';
 import { Sidebar } from './Sidebar';
-import '@/web/terminal/assets/terminal.css';
+import '~/web/terminal/assets/terminal.css';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 
-import { setVimMode } from '@/web/keys/vim-preference';
-import { setSidebarWidth, useSidebarWidth } from '@/web/preferences/sidebar-widths';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { DockedSidebar } from '@/web/shell/DockedSidebar';
-import { cachedNeedsSources, seedNeeds } from '@/web/tickets/needs-backend.fixture';
-import { useVimNavigation } from '@/web/vim/useVimNavigation';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { setSidebarWidth, useSidebarWidth } from '~/web/preferences/sidebar-widths';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { DockedSidebar } from '~/web/shell/DockedSidebar';
+import { cachedNeedsSources, seedNeeds } from '~/web/tickets/needs-backend.fixture';
+import { useVimNavigation } from '~/web/vim/useVimNavigation';
 import '@visor/ui/vim/assets/vim.css';
 import '../dashboard/assets/mobile.css';
 import '../dashboard/assets/focus.css';

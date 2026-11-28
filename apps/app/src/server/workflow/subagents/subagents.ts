@@ -3,7 +3,7 @@ import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { AgentTranscript } from '@visor/shared/stage-agents';
 
-import { readTranscript } from '@/server/runtime/snapshot/snapshot';
+import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 
 import { AgentsDoc, agentStatus, agentWorking } from './documents';
 

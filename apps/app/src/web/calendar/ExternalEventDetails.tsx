@@ -7,10 +7,10 @@ import { CalendarDays, ExternalLink, MapPin, X } from 'lucide-react';
 import type { FC } from 'react';
 import { Dialog, Heading, Link, ModalOverlay } from 'react-aria-components';
 
-import { useStartNewChat } from '@/web/chats/hooks';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { StartChatPicker } from '@/web/panels/ConversationPickers';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { useStartNewChat } from '~/web/chats/hooks';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { StartChatPicker } from '~/web/panels/ConversationPickers';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { type CalendarLook, lookStyle } from './calendar-style';
 import { CalendarItemIcon } from './CalendarItemIcon';
@@ -20,7 +20,7 @@ import { ReminderChip } from './ReminderChip';
 import { richTextPlain } from './rich-text';
 import { SafeRichText } from './SafeRichText';
 import '@visor/ui/assets/form-modal.css';
-import '@/web/planning/assets/planning.css';
+import '~/web/planning/assets/planning.css';
 
 type ExternalEvent = HomeCalendarEvent | GoogleCalendarEvent;
 

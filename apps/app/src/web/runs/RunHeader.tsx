@@ -8,11 +8,11 @@ import {
 import { ChevronDown, Heading, Ticket as TicketIcon } from 'lucide-react';
 import { Button } from 'react-aria-components';
 
-import { LinkedFromLink } from '@/web/chats/LinkedFromLink';
-import { TicketLinks } from '@/web/ci/TicketLinks';
-import { OrchestratorBadge, RunOfLink } from '@/web/orchestration/Marks';
-import { runHeaderProps } from '@/web/runs/header-pane';
-import { usePaneJump } from '@/web/vim/usePaneJump';
+import { LinkedFromLink } from '~/web/chats/LinkedFromLink';
+import { TicketLinks } from '~/web/ci/TicketLinks';
+import { OrchestratorBadge, RunOfLink } from '~/web/orchestration/Marks';
+import { runHeaderProps } from '~/web/runs/header-pane';
+import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { Lifecycle } from './Lifecycle';
 import { lifecycleSteps } from './lifecycle-steps';

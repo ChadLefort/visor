@@ -4,8 +4,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { SEARCH_MIN, SEARCH_WAIT } from '@visor/shared/search';
 import { GithubIcon, type IconComponent, JiraIcon } from '@visor/ui/BrandIcons';
 
-import { searchPullsOptions } from '@/web/github/queries';
-import { searchOptions as jiraSearchOptions } from '@/web/jira/queries';
+import { searchPullsOptions } from '~/web/github/queries';
+import { searchOptions as jiraSearchOptions } from '~/web/jira/queries';
 
 export type PaletteCategory =
   'all' | 'chats' | 'tickets' | 'projects' | 'jira' | 'github' | 'actions';

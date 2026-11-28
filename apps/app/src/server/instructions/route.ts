@@ -5,8 +5,8 @@ import { ProjectInstructionsSchema } from '@visor/shared/subagent-files';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, parsedBody, queryOf } from '@/lib/http/middleware.server';
-import { requireProject } from '@/server/repositories/repositories';
+import { type ApiEnv, parsedBody, queryOf } from '~/lib/http/middleware.server';
+import { requireProject } from '~/server/repositories/repositories';
 
 import {
   checkCouncil,

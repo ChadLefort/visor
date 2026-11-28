@@ -10,8 +10,8 @@ import * as openai from '@earendil-works/pi-ai/providers/openai';
 import { AgentDoc, configure, MemoryStorage, UsageDoc } from '@earendil-works/pi-durable';
 import type { Ticket } from '@visor/shared/types';
 
-import { parseAgentSettings } from '@/server/models/agent';
-import { BoardDoc } from '@/server/workflow/documents';
+import { parseAgentSettings } from '~/server/models/agent';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import type { Application } from './application';
 import {

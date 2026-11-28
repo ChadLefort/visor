@@ -4,7 +4,7 @@ import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { nextRun } from '@visor/shared/cron-schedule';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { TombstonesDoc } from '@/server/planning/tombstones';
+import { TombstonesDoc } from '~/server/planning/tombstones';
 
 import { bumpRevision, type StoredTodo } from './documents';
 

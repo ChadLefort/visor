@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Button } from '../../controls';
+import { Button } from './controls';
 
 const meta = {
   title: 'Content/Card',

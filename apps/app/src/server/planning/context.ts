@@ -4,13 +4,13 @@ import type { CronContext } from '@visor/shared/crons';
 import { type LinkedPlanning, planningEvent } from '@visor/shared/planning';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { CalendarDoc, publicCalendarEvent } from '@/server/calendar/documents';
-import type { ResolveCronContext } from '@/server/crons/chat';
-import { CronsDoc } from '@/server/crons/documents';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { publicTodo, todoLinks, TodoListDoc } from '@/server/todos/documents';
-import { BoardDoc, ItemDoc, ticketId } from '@/server/workflow/documents';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { CalendarDoc, publicCalendarEvent } from '~/server/calendar/documents';
+import type { ResolveCronContext } from '~/server/crons/chat';
+import { CronsDoc } from '~/server/crons/documents';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { publicTodo, todoLinks, TodoListDoc } from '~/server/todos/documents';
+import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
 
 import { type ConversationContext, eventContext, serializeContext, todoContext } from './content';
 

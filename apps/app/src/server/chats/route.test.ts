@@ -4,9 +4,9 @@ import type { NewChatInput } from '@visor/shared/chats';
 import type { Message } from '@visor/shared/types';
 import { Hono } from 'hono';
 
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { ticket } from '@/server/frame/today.fixture';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { ticket } from '~/server/frame/today.fixture';
 
 import { createChatRoutes } from './route';
 

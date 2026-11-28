@@ -2,11 +2,11 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineTask, type TaskRuntime } from '@earendil-works/pi-durable';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 
-import type { IdleChatWait } from '@/server/chats/read-turn';
-import { type ChatTurn, turnFinished, turnMessages } from '@/server/chats/turn';
-import { pendingQuestion } from '@/server/chats/turn-end';
-import { abortTask } from '@/server/runtime/harness';
-import type { Spoken } from '@/server/speech/speech';
+import type { IdleChatWait } from '~/server/chats/read-turn';
+import { type ChatTurn, turnFinished, turnMessages } from '~/server/chats/turn';
+import { pendingQuestion } from '~/server/chats/turn-end';
+import { abortTask } from '~/server/runtime/harness';
+import type { Spoken } from '~/server/speech/speech';
 
 import { buttonLabel, chunks, questionText, replyImages, replyText, voiceNotes } from './format';
 import type { DiscordButton, DiscordGateway } from './gateway';

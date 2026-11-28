@@ -3,7 +3,7 @@
 
 import { readBounded } from '@visor/shared/bounded-body';
 
-import { isPrivateHost, reachedHosts, resolveHost } from '@/server/browser/local-address';
+import { isPrivateHost, reachedHosts, resolveHost } from '~/server/browser/local-address';
 
 const MAX_BYTES = 262_144;
 const FETCH_MS = 3000;

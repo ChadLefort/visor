@@ -14,16 +14,16 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, Play, Reply } from 'lucide-react';
 import { type FC } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { ticketPullsOptions } from '@/web/github/queries';
-import { TicketPulls } from '@/web/github/TicketPulls';
-import { FeedComposer } from '@/web/panels/FeedComposer';
-import { LinkedItems } from '@/web/panels/LinkedItems';
-import { useReplyBox } from '@/web/panels/useReplyBox';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { WorkspaceRuntimeChoice } from '@/web/runs/WorkspaceRuntimeChoice';
-import { Markdown } from '@/web/shared/markdown/Markdown';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { ticketPullsOptions } from '~/web/github/queries';
+import { TicketPulls } from '~/web/github/TicketPulls';
+import { FeedComposer } from '~/web/panels/FeedComposer';
+import { LinkedItems } from '~/web/panels/LinkedItems';
+import { useReplyBox } from '~/web/panels/useReplyBox';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { WorkspaceRuntimeChoice } from '~/web/runs/WorkspaceRuntimeChoice';
+import { Markdown } from '~/web/shared/markdown/Markdown';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { AssigneePicker, StatusMenu } from './IssueControls';
 import { IssueDescription } from './IssueDescription';
@@ -32,7 +32,7 @@ import { JiraStatus } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { issueOptions, issues, readAssignable } from './queries';
 import { useStartJira } from './useStartJira';
-import '@/web/panels/assets/panels.css';
+import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 
 // Starting runs the staged workflow; only unstarted tickets assigned to you in an in-progress lane

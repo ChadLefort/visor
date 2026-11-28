@@ -22,9 +22,9 @@ import {
 } from 'discord.js';
 import * as z from 'zod';
 
-import { readAccess } from '@/server/files/access';
-import { accessTo, type SandboxRule } from '@/server/sandbox/rules';
-import type { Spoken } from '@/server/speech/speech';
+import { readAccess } from '~/server/files/access';
+import { accessTo, type SandboxRule } from '~/server/sandbox/rules';
+import type { Spoken } from '~/server/speech/speech';
 
 import type {
   DiscordButton,

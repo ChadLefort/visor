@@ -9,7 +9,7 @@ import type { ToolCheck } from '@visor/shared/setup';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { SetupApp } from '@/server/setup/route';
+import type { SetupApp } from '~/server/setup/route';
 
 const TOOLS_KEY = ['setup', 'tools'] as const;
 const SKILLS_KEY = ['setup', 'skills'] as const;

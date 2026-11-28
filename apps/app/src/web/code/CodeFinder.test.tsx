@@ -8,7 +8,7 @@ import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { available, runShortcut } from '@visor/ui/commands/registry';
 import { isMac } from '@visor/ui/keys/keymap';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { FILES, finderProject } from './code-finder-server.fixture';
 import { editorHost } from './editor-host';

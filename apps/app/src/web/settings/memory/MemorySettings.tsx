@@ -5,7 +5,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, useEffect, useRef, useState } from 'react';
 import { Switch } from 'react-aria-components';
 
-import { useRememberHeights } from '@/web/shared/remembered-heights';
+import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { useRememberCounts } from '../remembered-counts';
 import type { SectionProps } from '../sections';

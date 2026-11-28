@@ -5,7 +5,7 @@ import { ChevronDown, ListFilter } from 'lucide-react';
 import type { FC } from 'react';
 import { Header, type Key, Menu, MenuItem, MenuSection, MenuTrigger } from 'react-aria-components';
 
-import { FilterOptionContent } from '@/web/shared/filters/FilterMenu';
+import { FilterOptionContent } from '~/web/shared/filters/FilterMenu';
 
 import { type CapabilityItem, type Scope, SCOPES, type Show, shows } from './capability-list';
 

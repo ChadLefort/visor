@@ -1,7 +1,7 @@
 import { ShieldCheck } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useDashboard } from '@/web/data/dashboard';
+import { useDashboard } from '~/web/data/dashboard';
 
 import { useShownHomeCards } from './home-layout';
 import {

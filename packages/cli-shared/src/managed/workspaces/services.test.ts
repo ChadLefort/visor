@@ -2,9 +2,9 @@ import { afterEach, beforeEach, expect, it, mock, setSystemTime, spyOn } from 'b
 import type { SpawnOptions } from 'node:child_process';
 import type { EventEmitter as Emitter } from 'node:events';
 
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { restoreEnv } from '../../env.fixture';
 import type { ContainerRun } from '../containers/run';
 import type { ManagedProvider } from '../provider';
 
@@ -170,7 +170,7 @@ const portListening = (port: number) =>
       assigned === port && processes.running.has(pid) && !processes.silent.has(pid),
   );
 
-await mock.module('../../utils/ports', () => ({
+await mock.module('@visor/cli-shared/utils/ports', () => ({
   isPortFree: async (port: number) => {
     const free = !portListening(port);
 

@@ -7,7 +7,7 @@ import {
 import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
 
-import { QuestionForm } from '@/web/conversation/QuestionForm';
+import { QuestionForm } from '~/web/conversation/QuestionForm';
 
 import { sendTerminalKeySteps } from './api';
 

@@ -9,12 +9,12 @@ import type { Todo, TodoProgress } from '@visor/shared/todo-list';
 import { isMac } from '@visor/ui/keys/keymap';
 import { toastViews } from '@visor/ui/toast';
 
-import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
-import { planningOptions } from '@/web/planning/queries';
-import { filters } from '@/web/router/filter-preferences';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { planningOptions } from '~/web/planning/queries';
+import { filters } from '~/web/router/filter-preferences';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { PROGRESS_KEY } from './progress-cache';
 import { isHeld, releaseStarts, SETTLE_MS, startHolder } from './start-hold';

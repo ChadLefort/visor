@@ -3,7 +3,7 @@ import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
 import { isLoopbackAddress } from '@visor/shared/network';
 import { APP_ICON, isApiPath } from '@visor/shared/web-shell';
 
-import { json } from '@/lib/http/response.server';
+import { json } from '~/lib/http/response.server';
 
 // Chromium and WebKitGTK can send a null Origin with same-origin fetch metadata that pages cannot forge.
 export const requestOrigin = (request: Request, own: string) => {

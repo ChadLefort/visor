@@ -2,7 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import type { Device, DeviceInput, DeviceList } from '@visor/shared/devices';
 import * as z from 'zod/mini';
 
-import { memoPromise } from '@/server/cache/promises';
+import { memoPromise } from '~/server/cache/promises';
 
 import { createDeviceCatalog, type DeviceRunner, unavailable } from './catalog';
 import { createHubSupervisor, type Hub, hubFetch, type HubSupervisor, hubVersion } from './hub';

@@ -5,7 +5,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { LucideIcon } from 'lucide-react';
 import { type FC, type ReactNode, type Ref, useId, useState } from 'react';
 
-import { useRememberedHeights, useRememberHeights } from '@/web/shared/remembered-heights';
+import { useRememberedHeights, useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { cardHeight, useHomeCardSize } from './home-card-size';
 

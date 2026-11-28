@@ -1,7 +1,7 @@
 import { useRouter } from '@tanstack/react-router';
 import { type FC, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { closeOpenSheets } from '@/web/dashboard/sheet/sheet-registry';
+import { closeOpenSheets } from '~/web/dashboard/sheet/sheet-registry';
 
 import {
   framable,

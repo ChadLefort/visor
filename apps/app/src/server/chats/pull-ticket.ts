@@ -1,10 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
 import { PULL_REQUEST_URL } from '@visor/shared/github';
 
-import type { GithubPanel } from '@/server/github/panel';
-import type { FindTicket } from '@/server/jira/tickets';
-import { ItemDoc } from '@/server/workflow/documents';
-import type { Engine } from '@/server/workflow/engine';
+import type { GithubPanel } from '~/server/github/panel';
+import type { FindTicket } from '~/server/jira/tickets';
+import { ItemDoc } from '~/server/workflow/documents';
+import type { Engine } from '~/server/workflow/engine';
 
 import { submitLinkNote, ticketContext } from './links';
 

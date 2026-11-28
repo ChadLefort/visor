@@ -11,15 +11,15 @@ import type { Ticket } from '@visor/shared/types';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
-import '@/web/assets/styles/styles.css';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import '@/web/shell/assets/sidebar.css';
+import '~/web/shell/assets/sidebar.css';
 
 import { itemNeed } from './needs-you';
 import { PriorityList } from './PriorityList';

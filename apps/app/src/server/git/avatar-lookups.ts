@@ -2,8 +2,8 @@ import { getLogger } from '@logtape/logtape';
 import { GITHUB_REPOSITORY } from '@visor/shared/github';
 import { isRecord, list, text } from '@visor/shared/json-shape';
 
-import { repositoryIdentity } from '@/server/chats/repository-identity';
-import type { GithubFetch } from '@/server/github/rest';
+import { repositoryIdentity } from '~/server/chats/repository-identity';
+import type { GithubFetch } from '~/server/github/rest';
 
 import { keyOfAccount } from './avatar-keys';
 import { type AvatarRows, RETRY_MS } from './avatar-rows';

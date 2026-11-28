@@ -2,7 +2,7 @@ import { createCipheriv, hkdfSync, randomBytes } from 'node:crypto';
 
 import { APNS_ENVELOPE_MAX, type ApnsAlertContent, PUSH_ENVELOPE } from '@visor/shared/push';
 
-import { clip } from '@/server/chats/text';
+import { clip } from '~/server/chats/text';
 
 /** The key one phone's alerts are sealed with: 32 random bytes as base64url. */
 export const createPushKey = () => randomBytes(32).toString('base64url');

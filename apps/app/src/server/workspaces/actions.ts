@@ -4,11 +4,11 @@ import type { ConversationSnapshot, RepositoryInput } from '@visor/shared/conver
 import { WorkflowControlError } from '@visor/shared/responses';
 import { isChat, requiresRepository, type Ticket } from '@visor/shared/types';
 
-import { projectFolders } from '@/server/chats/projects';
-import { requireProject } from '@/server/repositories/repositories';
-import { ItemDoc, WorkspaceDoc } from '@/server/workflow/documents';
-import { type Engine } from '@/server/workflow/engine';
-import { type Workspaces } from '@/server/workspaces/managed';
+import { projectFolders } from '~/server/chats/projects';
+import { requireProject } from '~/server/repositories/repositories';
+import { ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
+import { type Engine } from '~/server/workflow/engine';
+import { type Workspaces } from '~/server/workspaces/managed';
 
 const context = BACKGROUND_CONTEXT;
 

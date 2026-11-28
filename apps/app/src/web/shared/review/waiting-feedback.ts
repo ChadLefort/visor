@@ -1,7 +1,7 @@
 import { markSent, pendingSnippets } from '@visor/editor/comments/snippets';
 import type { CodeComment } from '@visor/shared/code/comments';
 
-import { clearSentReview, reviewDraftOf } from '@/web/shared/review/draft';
+import { clearSentReview, reviewDraftOf } from '~/web/shared/review/draft';
 
 type Feedback = {
   snippets?: CodeComment[];

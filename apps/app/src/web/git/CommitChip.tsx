@@ -5,7 +5,7 @@ import { type FC, lazy, type ReactNode, Suspense, useState } from 'react';
 import { commitRefQuery } from './commit-refs';
 
 const CommitModal = lazy(() =>
-  import('@/web/git/GitWindow').then((module) => ({ default: module.CommitModal })),
+  import('~/web/git/GitWindow').then((module) => ({ default: module.CommitModal })),
 );
 
 type CommitChipProps = { conversation: string; hash: string; children?: ReactNode };

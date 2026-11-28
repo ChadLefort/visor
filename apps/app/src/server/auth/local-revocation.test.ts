@@ -13,7 +13,7 @@ import {
 } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import { openOwnedStore } from '@/server/database/owned-store';
+import { openOwnedStore } from '~/server/database/owned-store';
 
 import { createLocalFixture } from './local.fixture';
 import { openProfileAuthentication } from './service';

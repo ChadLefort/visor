@@ -1,9 +1,9 @@
 import type { Ticket } from '@visor/shared/types';
 import { type FC, type RefObject, useEffect, useRef } from 'react';
 
-import { RenameChat } from '@/web/chats/RenameChat';
-import { DeleteLocalTask } from '@/web/local-tasks/DeleteLocalTask';
-import { PiForkButton } from '@/web/pi-handoff/PiForkButton';
+import { RenameChat } from '~/web/chats/RenameChat';
+import { DeleteLocalTask } from '~/web/local-tasks/DeleteLocalTask';
+import { PiForkButton } from '~/web/pi-handoff/PiForkButton';
 
 import { RemoveTicket } from '../RemoveTicket';
 import type { ToolbarState } from './toolbar-state';

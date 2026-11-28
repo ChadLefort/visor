@@ -16,7 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-import { isPinned } from '@/web/pins/hooks';
+import { isPinned } from '~/web/pins/hooks';
 
 export type Picked = { ticket: Ticket; pinned: boolean; task?: LocalTask };
 

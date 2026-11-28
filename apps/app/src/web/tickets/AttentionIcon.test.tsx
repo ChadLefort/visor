@@ -5,10 +5,10 @@ import { screen } from '@testing-library/react';
 import type { Ticket } from '@visor/shared/types';
 import { GridList } from 'react-aria-components';
 
-import { ChatItem } from '@/web/chats/ChatItem';
-import { NeedsYouCard } from '@/web/home/NeedsYouCard';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { ChatItem } from '~/web/chats/ChatItem';
+import { NeedsYouCard } from '~/web/home/NeedsYouCard';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 const asking: Ticket = {
   ...generalTicket,

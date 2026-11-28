@@ -2,13 +2,13 @@ import { mkdir, realpath } from 'node:fs/promises';
 import { userInfo } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { type LocalIdentity } from '@/server/auth/local-device';
-import { readOsIdentityProvider } from '@/server/auth/os-identity';
-import { localUsername } from '@/server/auth/policy';
-import { prepareLocalProfile } from '@/server/auth/profiles/prepared-profile';
-import { privateFilePath, privateStat } from '@/server/files/private-files';
-import { defaultSettings } from '@/server/settings/settings';
+import { hashKey } from '~/server/auth/key-hash';
+import { type LocalIdentity } from '~/server/auth/local-device';
+import { readOsIdentityProvider } from '~/server/auth/os-identity';
+import { localUsername } from '~/server/auth/policy';
+import { prepareLocalProfile } from '~/server/auth/profiles/prepared-profile';
+import { privateFilePath, privateStat } from '~/server/files/private-files';
+import { defaultSettings } from '~/server/settings/settings';
 
 export const prepareDesktopProfile = async (
   input: { profilePath: string; onCompromised: () => void },

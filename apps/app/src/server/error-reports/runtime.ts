@@ -1,8 +1,8 @@
 import { getLogger } from '@logtape/logtape';
 import { isReleaseBuild } from '@visor/shared/build-version';
 
-import { startupBuild } from '@/server/runtime/startup-timing';
-import type { SettingsRepository } from '@/server/settings/repository';
+import { startupBuild } from '~/server/runtime/startup-timing';
+import type { SettingsRepository } from '~/server/settings/repository';
 
 import { errorReporter } from './reporter';
 import { errorReportsState, sentryOrigin } from './status';

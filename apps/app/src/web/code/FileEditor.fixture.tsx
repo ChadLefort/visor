@@ -4,10 +4,10 @@ import { EditorView } from '@codemirror/view';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/editor/testing/browser/assets/code.css';
@@ -23,9 +23,9 @@ import { setKeybindings } from '@visor/ui/keys/keymap';
 import { FileSearch } from 'lucide-react';
 import { useState } from 'react';
 
-import { recordingPhone } from '@/web/commands/phone-host.fixture';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { LeaderKeys } from '@/web/vim/LeaderKeys';
+import { recordingPhone } from '~/web/commands/phone-host.fixture';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 import { sendToConversation } from './ask-agent';
 import { editorHost } from './editor-host';

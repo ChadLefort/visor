@@ -4,7 +4,7 @@ import { seedOf } from '@visor/editor/file-editor/file-syntax';
 import type { CodeFile } from '@visor/shared/code/code';
 import { type CodeHighlight, MAX_HIGHLIGHT_LENGTH } from '@visor/shared/code/highlight';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
+import { mountRoutes } from '~/lib/http/routes.fixture';
 
 import {
   createHighlightRoutes,

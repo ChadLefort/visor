@@ -3,8 +3,8 @@ import { Button } from '@visor/ui/controls';
 import { Send, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
-import { type ReviewDraftState } from '@/web/shared/review/draft';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
+import { type ReviewDraftState } from '~/web/shared/review/draft';
 
 import { useSendReview } from './send-review';
 

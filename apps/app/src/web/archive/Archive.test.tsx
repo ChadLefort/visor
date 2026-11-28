@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
 
-import { renderNeedsSidebar } from '@/web/tickets/needs-sidebar.fixture';
+import { renderNeedsSidebar } from '~/web/tickets/needs-sidebar.fixture';
 
 const sidebar = () => {
   const element = document.querySelector<HTMLElement>('.desktop-ticket-sidebar');

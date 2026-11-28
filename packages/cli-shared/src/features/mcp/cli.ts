@@ -1,9 +1,9 @@
+import { readDurableCli, runDurableCli } from '@visor/cli-shared/utils/durable-cli';
 import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/agent-mcp';
 import { MCP_TIERS } from '@visor/shared/tool-catalog';
 import { ExecaError } from 'execa';
 import * as z from 'zod/mini';
 
-import { readDurableCli, runDurableCli } from '../../utils/durable-cli';
 import { connectHarness, HARNESSES, isHarness } from './connect';
 import { probeToken } from './probe';
 

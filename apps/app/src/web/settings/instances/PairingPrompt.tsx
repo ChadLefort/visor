@@ -1,6 +1,6 @@
 import { type FC, lazy, Suspense } from 'react';
 
-import { useAuthenticated } from '@/web/auth/queries';
+import { useAuthenticated } from '~/web/auth/queries';
 
 import { useSharing } from './sharing-hooks';
 

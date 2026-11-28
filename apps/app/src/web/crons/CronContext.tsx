@@ -4,9 +4,9 @@ import { StatusIcon } from '@visor/ui/ui';
 import { CalendarDays, ListTodo } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useConversationsWith } from '@/web/archive/archive';
-import { useDashboard } from '@/web/data/dashboard';
-import { useSourceTitle } from '@/web/planning/hooks';
+import { useConversationsWith } from '~/web/archive/archive';
+import { useDashboard } from '~/web/data/dashboard';
+import { useSourceTitle } from '~/web/planning/hooks';
 
 type SourceTitleProps = { source: PlanningSource };
 

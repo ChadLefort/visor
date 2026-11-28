@@ -4,7 +4,7 @@ import type { Extension } from '@codemirror/state';
 import type { EditorView, KeyBinding } from '@codemirror/view';
 import { type FC, type RefObject, useEffect, useLayoutEffect, useRef } from 'react';
 
-import { useTextEditor } from '@/web/shared/useTextEditor';
+import { useTextEditor } from '~/web/shared/useTextEditor';
 
 import { focusWhenMounted } from './focus-markdown-editor';
 

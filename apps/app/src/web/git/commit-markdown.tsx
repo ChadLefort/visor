@@ -3,7 +3,7 @@ import type { MarkdownComponents } from '@tanstack/markdown/react';
 import { COMMIT_IN_TEXT, commitCandidates } from '@visor/shared/commit-ids';
 import { type ComponentPropsWithoutRef, createElement, type FC, type ReactNode } from 'react';
 
-import type { MarkdownAddition } from '@/web/shared/markdown/markdown-more';
+import type { MarkdownAddition } from '~/web/shared/markdown/markdown-more';
 
 import { CommitChip } from './CommitChip';
 

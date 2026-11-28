@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import type { AppManifest } from '@visor/shared/app-manifest';
 import type { SetupTool, ToolCheck } from '@visor/shared/setup';
 
-import { cliExecutable, namedCli } from '@/server/cli/executable';
-import { capture } from '@/server/processes/capture';
-import { homeDirectory } from '@/server/runtime/home';
+import { cliExecutable, namedCli } from '~/server/cli/executable';
+import { capture } from '~/server/processes/capture';
+import { homeDirectory } from '~/server/runtime/home';
 
 import { userBinFolder } from './search-path';
 

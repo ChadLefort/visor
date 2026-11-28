@@ -10,19 +10,19 @@ import { MemoryStorage, type TaskId } from '@earendil-works/pi-durable';
 import type { SettingsValues } from '@visor/shared/settings';
 import { DEFAULT_WORKFLOW, type NamedWorkflow } from '@visor/shared/workflow-config';
 
-import { createApiHandler } from '@/server/api';
-import { createLocalFixture } from '@/server/auth/local.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
-import type { Application } from '@/server/runtime/application';
+import { createApiHandler } from '~/server/api';
+import { createLocalFixture } from '~/server/auth/local.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
   seedProjects,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createSettingsRepository } from '@/server/settings/repository';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createSettingsRepository } from '~/server/settings/repository';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import type { CloneRepository } from './clone';
 import { PeerStartsDoc } from './peer-starts';

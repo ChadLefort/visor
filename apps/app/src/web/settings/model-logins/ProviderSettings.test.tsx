@@ -7,7 +7,7 @@ import {
   providerUsageSnapshot,
 } from '@visor/shared/models/provider-usage';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { ProviderSettings } from './ProviderSettings';
 

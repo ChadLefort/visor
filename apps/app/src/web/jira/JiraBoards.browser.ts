@@ -10,11 +10,11 @@ import {
 } from '@visor/testing/browser.fixture';
 import { z } from 'zod';
 
-import { demoJiraRest } from '@/demo/integrations';
-import { DEMO_JIRA_BOARD, demoTransitions } from '@/demo/jira-boards';
-import type { JiraRest } from '@/server/jira/panel';
-import { settledOn } from '@/web/panels/page-boxes.fixture';
-import { openSettings } from '@/web/settings/settings-layout.fixture';
+import { demoJiraRest } from '~/demo/integrations';
+import { DEMO_JIRA_BOARD, demoTransitions } from '~/demo/jira-boards';
+import type { JiraRest } from '~/server/jira/panel';
+import { settledOn } from '~/web/panels/page-boxes.fixture';
+import { openSettings } from '~/web/settings/settings-layout.fixture';
 
 import { jiraBackend } from './jira-backend.fixture';
 

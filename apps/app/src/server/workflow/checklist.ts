@@ -5,7 +5,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { ConversationTodo } from '@visor/shared/todos';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { textOutput } from '@/server/tools/text-output';
+import { textOutput } from '~/server/tools/text-output';
 
 import { readOwner, type StoredItem, TodosDoc } from './documents';
 

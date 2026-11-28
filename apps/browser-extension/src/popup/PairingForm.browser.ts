@@ -4,10 +4,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Page } from '@playwright/test';
+import {
+  buildLoadedExtension,
+  pressAction,
+} from '@visor/browser-extension/loaded-extension.fixture';
 import { encodeExtensionCode } from '@visor/shared/browser-extension';
 import { expect, test as base } from '@visor/testing/browser.fixture';
-
-import { buildLoadedExtension, pressAction } from '../../loaded-extension.fixture';
 
 const SOURCE = '<!doctype html><title>Pairing source</title><h1>Pairing source</h1>';
 

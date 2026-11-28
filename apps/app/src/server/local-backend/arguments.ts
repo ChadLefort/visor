@@ -4,7 +4,7 @@ import { DEFAULT_MCP_TIER, McpClientNameSchema, McpTierSchema } from '@visor/sha
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 import { PortSchema } from '@visor/shared/network';
 
-import { parseSharingOverrides, type SharingOptions } from '@/server/sharing/sharing-runtime';
+import { parseSharingOverrides, type SharingOptions } from '~/server/sharing/sharing-runtime';
 
 import { strictArguments } from '../cli/arguments';
 

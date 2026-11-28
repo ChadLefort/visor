@@ -2,8 +2,8 @@ import { expect, test } from 'bun:test';
 
 import type { ModelLogin } from '@visor/shared/setup';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createSetupRoutes } from '@/server/setup/route';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createSetupRoutes } from '~/server/setup/route';
 
 const post = (path: string, body: unknown) =>
   new Request(`http://127.0.0.1:4310${path}`, {

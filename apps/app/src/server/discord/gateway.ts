@@ -1,6 +1,6 @@
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 
-import type { Spoken } from '@/server/speech/speech';
+import type { Spoken } from '~/server/speech/speech';
 
 /** One message someone sent where the bot can see it. */
 export type DiscordInbound = {

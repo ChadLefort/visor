@@ -4,9 +4,9 @@ import type { LoginMethod, ModelLoginProvider, ModelLoginStatus } from '@visor/s
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { ModelsApp } from '@/server/models/route';
-import type { SetupApp } from '@/server/setup/route';
-import { USAGE_KEY } from '@/web/usage/usage-query';
+import type { ModelsApp } from '~/server/models/route';
+import type { SetupApp } from '~/server/setup/route';
+import { USAGE_KEY } from '~/web/usage/usage-query';
 
 const MODELS_KEY = ['setup', 'models'] as const;
 const setup = hc<SetupApp>('/api').setup;

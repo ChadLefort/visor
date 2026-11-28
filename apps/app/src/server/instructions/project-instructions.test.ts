@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { PromptInput } from '@earendil-works/pi-durable';
 
-import { ItemDoc } from '@/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import {
   createFolderInstructionsNote,

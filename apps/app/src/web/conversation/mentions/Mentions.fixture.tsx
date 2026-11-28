@@ -14,17 +14,17 @@ import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import type { Message, Ticket } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-import { DashboardSearchSchema } from '@/web/router/search';
-import { linkOptions } from '@/web/settings/instances/link-hooks';
-import { ToolFolder } from '@/web/shared/markdown/tool-folder';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { linkOptions } from '~/web/settings/instances/link-hooks';
+import { ToolFolder } from '~/web/shared/markdown/tool-folder';
 
 import { Composer } from '../composer/Composer';
 import { useComposerDraft } from '../composer/useComposerDraft';

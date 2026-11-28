@@ -1,7 +1,7 @@
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { findStage, runsStage, type WorkflowConfig } from '@visor/shared/workflow-config';
 
-import type { StoredItem } from '@/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import { SplitDoc, type StoredRun, unsettledRuns } from './documents';
 

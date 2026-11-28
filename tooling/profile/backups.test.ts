@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { backupNames } from '../../apps/app/src/server/backups/backups';
+import { backupNames } from '@visor/app/src/server/backups/backups';
+
 import { backup, prune, restoreBackup } from './backups';
 import { pretendProfile, recordingVisor, temporaryFolder } from './profile.fixture';
 

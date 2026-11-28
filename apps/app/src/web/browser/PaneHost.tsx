@@ -3,7 +3,7 @@ import { InstanceBadge } from '@visor/ui/InstanceBadge';
 import { Globe } from 'lucide-react';
 import { type FC, useEffect, useState } from 'react';
 
-import { windowInstance, windowName } from '@/web/shared/desktop-bridge';
+import { windowInstance, windowName } from '~/web/shared/desktop-bridge';
 
 import { thisComputer } from './this-computer';
 

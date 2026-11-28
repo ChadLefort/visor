@@ -3,9 +3,9 @@ import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import type { DesktopBrowserBridge } from '@/desktop/interactions';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import type { DesktopBrowserBridge } from '~/desktop/interactions';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { BrowserSettings } from './BrowserSettings';
 import { settingsFixture } from './fixtures.test-utils';

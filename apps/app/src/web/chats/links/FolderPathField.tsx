@@ -8,7 +8,7 @@ import { type FC, useState } from 'react';
 import { Autocomplete, Menu, MenuItem, SearchField, Text } from 'react-aria-components';
 
 import { folderSuggestionsOptions } from './folders';
-import '@/web/runs/assets/toolbar.css';
+import '~/web/runs/assets/toolbar.css';
 import './assets/new-chat-links.css';
 
 type FolderPathFieldProps = {

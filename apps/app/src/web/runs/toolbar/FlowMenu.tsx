@@ -10,9 +10,9 @@ import { ArrowLeft, FolderGit2, MessagesSquare } from 'lucide-react';
 import { type FC, type ReactNode, useEffect, useRef } from 'react';
 import { Menu, MenuItem, Popover, SubmenuTrigger, Text } from 'react-aria-components';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { useSelectedTicket } from '@/web/router/workspace-state';
+import { conversation, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { useSelectedTicket } from '~/web/router/workspace-state';
 
 type FlowMove = { action: 'move-to-project'; folder: string } | { action: 'continue-as-chat' };
 

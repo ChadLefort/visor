@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { SidebarFilters, SidebarSearch } from '@/web/shared/SidebarSearch';
+import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
 
 import type { useGlobalChatSearch } from './global-chat-search';
 import '../assets/global-chat-search.css';

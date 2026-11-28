@@ -1,7 +1,7 @@
 import { inArray } from 'drizzle-orm';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { gitAvatars } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { gitAvatars } from '~/server/database/schema';
 
 export const REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
 

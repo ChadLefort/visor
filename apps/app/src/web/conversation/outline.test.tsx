@@ -4,7 +4,7 @@ import type { Message } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { kickoffPrompt } from '@/server/workflow/transitions';
+import { kickoffPrompt } from '~/server/workflow/transitions';
 
 import { ConversationOutline } from './ConversationOutline';
 import { atLatest, conversationOutline, outlineLocation } from './outline';

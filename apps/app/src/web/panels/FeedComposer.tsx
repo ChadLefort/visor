@@ -5,7 +5,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { ComponentProps, FC } from 'react';
 import { Form } from 'react-aria-components';
 
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import type { useReplyBox } from './useReplyBox';
 

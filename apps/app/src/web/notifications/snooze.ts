@@ -7,8 +7,8 @@ import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { hc } from 'hono/client';
 import { AlarmClock, AlarmClockOff } from 'lucide-react';
 
-import type { NoticesApp } from '@/server/notices/route';
-import { refreshDashboard, updateConversation } from '@/web/data/update-dashboard';
+import type { NoticesApp } from '~/server/notices/route';
+import { refreshDashboard, updateConversation } from '~/web/data/update-dashboard';
 
 const api = hc<NoticesApp>('/api');
 

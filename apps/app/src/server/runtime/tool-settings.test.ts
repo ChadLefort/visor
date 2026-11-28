@@ -12,7 +12,7 @@ import {
 import { obj } from '@earendil-works/pi-schema';
 import { offeredByVisor, TOOL_CATALOG, TOOL_NAMES, toolInfo } from '@visor/shared/tool-catalog';
 
-import { nothingToAddTool } from '@/server/chats/nothing-to-add-tool';
+import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 
 import { createFixtureModels, openFixtureApplication } from './application.fixture';
 import { loadConfig } from './config.fixture';

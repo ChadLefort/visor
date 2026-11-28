@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { PlanningSource } from '@visor/shared/planning';
 
-import { calendarDraft } from '@/server/calendar/calendar.fixture';
+import { calendarDraft } from '~/server/calendar/calendar.fixture';
 
 import { chatKey, openPlanningFixture } from './actions.fixture';
 

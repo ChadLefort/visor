@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 
-import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '@/server/git/commit-message';
+import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';
 
 import { createDemoResponder } from './script';
 

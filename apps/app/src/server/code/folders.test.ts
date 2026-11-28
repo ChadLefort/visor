@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rename, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { folderRepositories } from '@/server/repositories/repositories';
+import { folderRepositories } from '~/server/repositories/repositories';
 
 import { codeFolderCheck, codeFolders } from './folders';
 

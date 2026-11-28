@@ -5,8 +5,8 @@ import { SSE_EVENTS } from '@visor/shared/transport';
 import { type Context, Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf } from '@/lib/http/middleware.server';
-import { type OwnedEvents, ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
+import { type ApiEnv, jsonBody, paramOf } from '~/lib/http/middleware.server';
+import { type OwnedEvents, ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
 
 import type { createCodeView } from '../view';
 import { noServerReason } from './servers';

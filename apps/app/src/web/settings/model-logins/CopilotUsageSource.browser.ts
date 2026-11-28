@@ -10,7 +10,7 @@ import {
   test,
 } from '@visor/testing/browser.fixture';
 
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 const snapshot: SettingsSnapshot = {
   ...settingsFixture,

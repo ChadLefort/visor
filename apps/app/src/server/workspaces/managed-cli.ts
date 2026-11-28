@@ -9,9 +9,9 @@ import {
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
-import { cliExecutable } from '@/server/cli/executable';
-import { capture } from '@/server/processes/capture';
-import { BACKEND_ONLY_ENVIRONMENT } from '@/server/processes/environment';
+import { cliExecutable } from '~/server/cli/executable';
+import { capture } from '~/server/processes/capture';
+import { BACKEND_ONLY_ENVIRONMENT } from '~/server/processes/environment';
 
 export type ManagedCli = {
   services: (sourceRepo: string, signal?: AbortSignal) => Promise<ManagedResult<'services'>>;

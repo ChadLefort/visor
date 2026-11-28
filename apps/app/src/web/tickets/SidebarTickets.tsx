@@ -7,14 +7,14 @@ import { Button, IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls'
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Info, LoaderCircle, Play, RefreshCw } from 'lucide-react';
 
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { conversations } from '@/web/data/conversations';
-import { useDefaultJiraBoard } from '@/web/jira/useJiraBoard';
-import { useStartJira } from '@/web/jira/useStartJira';
-import { emptyListText } from '@/web/pins/hooks';
-import { useSectionFold } from '@/web/preferences/useSectionFold';
-import { WorkspaceRuntimeChoice } from '@/web/runs/WorkspaceRuntimeChoice';
-import { SectionToggle } from '@/web/shared/SectionToggle';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { conversations } from '~/web/data/conversations';
+import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
+import { useStartJira } from '~/web/jira/useStartJira';
+import { emptyListText } from '~/web/pins/hooks';
+import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { WorkspaceRuntimeChoice } from '~/web/runs/WorkspaceRuntimeChoice';
+import { SectionToggle } from '~/web/shared/SectionToggle';
 
 import { TicketItem } from './TicketItem';
 

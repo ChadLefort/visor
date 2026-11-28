@@ -13,13 +13,13 @@ import { PermissionRequestSchema } from '@visor/shared/agent-access';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { categoryOf } from '@/server/push/apns-alerts';
-import { openApplication } from '@/server/runtime/application';
-import { seedProjects } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { categoryOf } from '~/server/push/apns-alerts';
+import { openApplication } from '~/server/runtime/application';
+import { seedProjects } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { createApiHandler } from '../api';
 

@@ -8,7 +8,7 @@ import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
+import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
 
 import { type LandingDependencies, landRemote } from './remote-landing';
 import { bundleReply } from './run-bundle';

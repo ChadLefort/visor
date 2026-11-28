@@ -4,13 +4,13 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 
-import { conversation as conversationRoutes, keyed } from '@/web/data/conversations';
-import { useDashboard } from '@/web/data/dashboard';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { assertFitsMessage, feedbackMessage } from '@/web/shared/review/feedback';
-import { markFeedbackSent, waitingFeedback } from '@/web/shared/review/waiting-feedback';
-import { startSideChat } from '@/web/side-chats/side-chat';
+import { conversation as conversationRoutes, keyed } from '~/web/data/conversations';
+import { useDashboard } from '~/web/data/dashboard';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback';
+import { markFeedbackSent, waitingFeedback } from '~/web/shared/review/waiting-feedback';
+import { startSideChat } from '~/web/side-chats/side-chat';
 
 export type Conversation = Pick<Ticket, 'key' | 'summary' | 'status' | 'workspace' | 'repository'>;
 

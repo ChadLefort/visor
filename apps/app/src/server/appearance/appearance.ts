@@ -9,9 +9,9 @@ import {
 import { parseRequest } from '@visor/shared/responses';
 import { themeTokens } from '@visor/ui/themes/theme-tokens';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import type { SettingsRepository } from '@/server/settings/repository';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import type { SettingsRepository } from '~/server/settings/repository';
 
 type AppearanceStore = SettingsRepository['appearance'];
 

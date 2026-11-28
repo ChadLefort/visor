@@ -3,8 +3,8 @@ import { expect, it } from 'bun:test';
 import { codeToHtml } from '@visor/editor/code-view/shiki';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { conciseResult } from '@/web/runs/result-summary';
-import { CodeOutput } from '@/web/shared/markdown/CodeOutput';
+import { conciseResult } from '~/web/runs/result-summary';
+import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
 
 import { toolPresentation } from '../presentation';
 

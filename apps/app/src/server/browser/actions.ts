@@ -4,12 +4,12 @@ import { getLogger } from '@logtape/logtape';
 import type { BrowserFrameInput, BrowserTabInput } from '@visor/shared/conversation';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { disposeChromeContext } from '@/server/browser/context';
-import { type DesktopBrowsers } from '@/server/browser/desktop';
-import { type ChatPanes } from '@/server/browser/panes';
-import { captureView, pickElement } from '@/server/browser/pick';
-import { abortable, memoPromise } from '@/server/cache/promises';
-import { type Engine } from '@/server/workflow/engine';
+import { disposeChromeContext } from '~/server/browser/context';
+import { type DesktopBrowsers } from '~/server/browser/desktop';
+import { type ChatPanes } from '~/server/browser/panes';
+import { captureView, pickElement } from '~/server/browser/pick';
+import { abortable, memoPromise } from '~/server/cache/promises';
+import { type Engine } from '~/server/workflow/engine';
 
 import { listDevServers } from './dev-servers';
 

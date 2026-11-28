@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser.fixture';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 
 type Snapshot = ReturnType<typeof activitySnapshot>;
 

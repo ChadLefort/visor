@@ -3,10 +3,10 @@ import { hasFields, isBoolean, persistedStore } from '@visor/ui/state/persisted'
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
-import { useModelLogins } from '@/web/settings/model-logins/api';
-import { useMacPermissions } from '@/web/settings/permissions/permissions';
-import { useOwnWindow } from '@/web/shared/desktop-bridge';
-import { useCanChangeWindowLook } from '@/web/window-look/useWindowLook';
+import { useModelLogins } from '~/web/settings/model-logins/api';
+import { useMacPermissions } from '~/web/settings/permissions/permissions';
+import { useOwnWindow } from '~/web/shared/desktop-bridge';
+import { useCanChangeWindowLook } from '~/web/window-look/useWindowLook';
 
 import { useBackground } from './background';
 import { type SectionPlace, visibleSections } from './sections';

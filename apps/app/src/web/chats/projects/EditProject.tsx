@@ -28,9 +28,9 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { conversations } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { useSettings } from '@/web/settings/useSettings';
+import { conversations } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { useSettings } from '~/web/settings/useSettings';
 
 import { ProjectAppearance } from './ProjectAppearance';
 import '../assets/project.css';

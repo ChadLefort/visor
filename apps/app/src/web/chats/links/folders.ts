@@ -9,7 +9,7 @@ import {
 } from '@visor/ui/state/persisted';
 import { hc } from 'hono/client';
 
-import type { FoldersApp } from '@/server/folders/route';
+import type { FoldersApp } from '~/server/folders/route';
 
 const folders = hc<FoldersApp>('/api').folders;
 

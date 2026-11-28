@@ -4,8 +4,8 @@ import { expect, it } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 
-import { Markdown } from '@/web/shared/markdown/Markdown';
-import { MarkdownMore } from '@/web/shared/markdown/markdown-more';
+import { Markdown } from '~/web/shared/markdown/Markdown';
+import { MarkdownMore } from '~/web/shared/markdown/markdown-more';
 
 import { commitMarkdown } from './commit-markdown';
 import { commitRefQuery } from './commit-refs';

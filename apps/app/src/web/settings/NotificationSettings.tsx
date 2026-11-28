@@ -5,7 +5,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, use } from 'react';
 import { Form, Switch } from 'react-aria-components';
 
-import { useNotificationPreference } from '@/web/notifications/useNotifications';
+import { useNotificationPreference } from '~/web/notifications/useNotifications';
 
 import type { SettingsGroupProps } from './draft';
 import { SettingsDraftContext } from './draft-context';

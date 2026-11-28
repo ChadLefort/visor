@@ -9,9 +9,9 @@ import type {
 } from '@visor/shared/github';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createGithubPanel, GithubError } from '@/server/github/panel';
-import type { RemoteImage } from '@/server/images/remote-image';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createGithubPanel, GithubError } from '~/server/github/panel';
+import type { RemoteImage } from '~/server/images/remote-image';
 
 import { createPanelRoutes } from './panel-http.fixture';
 

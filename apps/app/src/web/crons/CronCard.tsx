@@ -8,10 +8,10 @@ import { FileCode, FolderGit2, Pencil, Play, Shield } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Switch } from 'react-aria-components';
 
-import { repositoryName } from '@/web/repositories/RepositoryPicker';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { plainText } from '@/web/shared/plain-text';
-import { browserTimeZone } from '@/web/shared/time-zone';
+import { repositoryName } from '~/web/repositories/RepositoryPicker';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { plainText } from '~/web/shared/plain-text';
+import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { DeleteCron } from './DeleteCron';
 import { useCronAction, useCronEnabled } from './hooks';

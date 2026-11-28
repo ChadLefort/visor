@@ -15,7 +15,7 @@ import {
   AgentGlyph,
   agentLabel,
   AgentStatusIcon,
-} from '@/web/runs/agents/agent-identity';
+} from '~/web/runs/agents/agent-identity';
 
 import { FileMentionIcon } from './FileMentionIcon';
 

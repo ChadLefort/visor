@@ -1,8 +1,8 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { openOwnedStore } from '@/server/database/owned-store';
-import { createSecretRows } from '@/server/database/secret-rows';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { openOwnedStore } from '~/server/database/owned-store';
+import { createSecretRows } from '~/server/database/secret-rows';
 
 import { applyDiscordUpdate, createDiscordConfigStore } from './config';
 

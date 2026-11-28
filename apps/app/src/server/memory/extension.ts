@@ -12,12 +12,12 @@ import { ALL_PROJECTS_MEMORY, entriesOf, joinEntries } from '@visor/shared/memor
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import { isGeneralChat } from '@visor/shared/types';
 
-import { personalSection, requirePersonal } from '@/server/chats/capabilities';
-import { projectHolding, ProjectsDoc } from '@/server/chats/projects';
-import type { ChatSearch } from '@/server/conversations/search';
-import { sandboxedConversation } from '@/server/sandbox/tools';
-import { textOutput } from '@/server/tools/text-output';
-import { readOwnedItem, readOwner } from '@/server/workflow/documents';
+import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { projectHolding, ProjectsDoc } from '~/server/chats/projects';
+import type { ChatSearch } from '~/server/conversations/search';
+import { sandboxedConversation } from '~/server/sandbox/tools';
+import { textOutput } from '~/server/tools/text-output';
+import { readOwnedItem, readOwner } from '~/server/workflow/documents';
 
 import { MemoryDoc, memoryOn, type MemoryState, possiblyOutdated } from './documents';
 import type { MemoryStore } from './files';

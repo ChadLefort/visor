@@ -2,8 +2,8 @@ import type { LinkedNow } from '@visor/shared/link';
 import { priorityItems, type RemoteItem, remoteItems } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 
-import { useLinkedNow } from '@/web/instances/useInstances';
-import { projectSplits } from '@/web/orchestration/fold';
+import { useLinkedNow } from '~/web/instances/useInstances';
+import { projectSplits } from '~/web/orchestration/fold';
 
 /** Each linked instance's idle orchestrators, whose runs here fold under them. */
 const remoteSplits = (now: LinkedNow) =>

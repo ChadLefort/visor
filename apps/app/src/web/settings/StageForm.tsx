@@ -13,8 +13,8 @@ import {
   ToggleButtonGroup,
 } from 'react-aria-components';
 
-import { LazyCodeField } from '@/web/shared/code-field/LazyCodeField';
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
+import { LazyCodeField } from '~/web/shared/code-field/LazyCodeField';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import { stageSteps } from './stage-lanes';
 import { StageCouncil } from './StageCouncil';

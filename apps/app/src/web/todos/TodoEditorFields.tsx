@@ -7,9 +7,9 @@ import { TimeZoneField } from '@visor/ui/TimeZoneField';
 import { CalendarDays, Globe, Repeat2 } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
 
-import { ItemTitle } from '@/web/planning/ItemFields';
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
-import { tryParse } from '@/web/shared/try-parse';
+import { ItemTitle } from '~/web/planning/ItemFields';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
+import { tryParse } from '~/web/shared/try-parse';
 
 import { dueLabel, repeatLabel, todoDueAt } from './todo-dates';
 import { useTodoMentions } from './todo-mentions';

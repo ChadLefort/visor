@@ -1,7 +1,7 @@
 import { dirname, join } from 'node:path';
 
-import { capture } from '@/server/processes/capture';
-import { safeEnvironment } from '@/server/processes/environment';
+import { capture } from '~/server/processes/capture';
+import { safeEnvironment } from '~/server/processes/environment';
 
 const FORMAT_TIMEOUT_MS = 5_000;
 

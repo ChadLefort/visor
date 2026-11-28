@@ -5,12 +5,12 @@ import type { AgentStatus, ConversationSnapshot } from '@visor/shared/conversati
 import type { ModelOption, Ticket } from '@visor/shared/types';
 import { copyText } from '@visor/ui/useCopy';
 
-import { jiraKeyOf, pullOf } from '@/web/ci/link-targets';
-import { ticketLinksOptions } from '@/web/ci/queries';
-import { useOpenCode } from '@/web/code/hooks';
-import { openCommandPalette } from '@/web/commands/CommandPalette';
-import { snapshotKey } from '@/web/data/query-keys';
-import { useAgentPicks, useModelCatalog } from '@/web/runs/model/queries';
+import { jiraKeyOf, pullOf } from '~/web/ci/link-targets';
+import { ticketLinksOptions } from '~/web/ci/queries';
+import { useOpenCode } from '~/web/code/hooks';
+import { openCommandPalette } from '~/web/commands/CommandPalette';
+import { snapshotKey } from '~/web/data/query-keys';
+import { useAgentPicks, useModelCatalog } from '~/web/runs/model/queries';
 
 // Visor's newest reply in what's loaded, which is the end of the conversation.
 const lastReply = (snapshot: ConversationSnapshot | undefined) =>

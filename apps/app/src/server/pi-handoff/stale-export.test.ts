@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { type PiForkInput, PiForkRejectionSchema, PiForkSchema } from '@visor/shared/pi-handoff';
 import * as z from 'zod';
 
-import { canRefreshPiForkAttempt, refreshPiForkAttempt } from '@/web/pi-handoff/attempt';
+import { canRefreshPiForkAttempt, refreshPiForkAttempt } from '~/web/pi-handoff/attempt';
 
 import { createPiForkActions } from './actions';
 import { openPiForkArtifacts } from './artifacts';

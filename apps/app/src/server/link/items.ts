@@ -3,7 +3,7 @@ import type { LinkedItem, LinkedItems, LinkMember } from '@visor/shared/link';
 import { isChatKind, needsOwner, type Ticket } from '@visor/shared/types';
 import { itemPage } from '@visor/shared/web-shell';
 
-import { frameReadable } from '@/server/frame/readable';
+import { frameReadable } from '~/server/frame/readable';
 
 type Self = Pick<LinkMember, 'url' | 'name'>;
 

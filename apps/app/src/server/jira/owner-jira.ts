@@ -1,14 +1,14 @@
 import { resolve } from 'node:path';
 
-import { createJiraRest } from '@/server/jira/panel';
+import { createJiraRest } from '~/server/jira/panel';
 import {
   createJiraConfigReader,
   createJiraSiteReader,
   parseJiraLogin,
   parseJiraServer,
-} from '@/server/jira/site-metadata';
-import { homeDirectory } from '@/server/runtime/home';
-import { type ApplicationOptions } from '@/server/runtime/options';
+} from '~/server/jira/site-metadata';
+import { homeDirectory } from '~/server/runtime/home';
+import { type ApplicationOptions } from '~/server/runtime/options';
 
 const jiraConfigLocation = () => ({
   configPath: process.env.JIRA_CONFIG_FILE ? resolve(process.env.JIRA_CONFIG_FILE) : undefined,

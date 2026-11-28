@@ -4,7 +4,7 @@ import type { EditorHost } from '@visor/editor/host';
 import { preloadable } from '@visor/ui/preloadable';
 import { lazy } from 'react';
 
-import { gitTabLabel, hasFiles } from '@/web/git/git-views';
+import { gitTabLabel, hasFiles } from '~/web/git/git-views';
 
 import { askAgent, askTarget, runningIn, startChatWith } from './ask-agent';
 import { FolderComments } from './comment-threads';
@@ -22,7 +22,7 @@ const MarkdownPreview = preloadable(() =>
 );
 
 const CommentCard = preloadable(() =>
-  import('@/web/shared/review/Comment').then((module) => module.ReviewCommentCard),
+  import('~/web/shared/review/Comment').then((module) => module.ReviewCommentCard),
 );
 
 const SentCommentCard = preloadable(() =>
@@ -72,23 +72,23 @@ export const editorHost: EditorHost = {
   FolderComments,
   watchFolderChanges,
   TerminalPane: lazy(() =>
-    import('@/web/terminal/TerminalPanel').then((module) => ({ default: module.TerminalPane })),
+    import('~/web/terminal/TerminalPanel').then((module) => ({ default: module.TerminalPane })),
   ),
   DiffModal: lazy(() =>
-    import('@/web/git/GitWindow').then((module) => ({ default: module.GitModal })),
+    import('~/web/git/GitWindow').then((module) => ({ default: module.GitModal })),
   ),
   MarkdownPreview,
   OpenInPi,
   SideChats,
   git: {
     Panel: lazy(() =>
-      import('@/web/git/CodeGit').then((module) => ({ default: module.CodeGitPanel })),
+      import('~/web/git/CodeGit').then((module) => ({ default: module.CodeGitPanel })),
     ),
     View: lazy(() =>
-      import('@/web/git/CodeGitFiles').then((module) => ({ default: module.CodeGitView })),
+      import('~/web/git/CodeGitFiles').then((module) => ({ default: module.CodeGitView })),
     ),
     Files: lazy(() =>
-      import('@/web/git/CodeGitFiles').then((module) => ({ default: module.CodeGitFiles })),
+      import('~/web/git/CodeGitFiles').then((module) => ({ default: module.CodeGitFiles })),
     ),
     hasFiles,
     label: gitTabLabel,

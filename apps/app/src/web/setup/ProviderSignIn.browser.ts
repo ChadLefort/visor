@@ -3,7 +3,7 @@ import type { SettingsSnapshot } from '@visor/shared/settings';
 import type { ModelLoginStatus } from '@visor/shared/setup';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 const snapshot: SettingsSnapshot = {
   ...settingsFixture,

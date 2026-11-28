@@ -8,12 +8,12 @@ import { Bone } from '@visor/ui/Skeleton';
 import { GitPullRequest, Hand, SquareArrowOutUpRight, SquareKanban } from 'lucide-react';
 import type * as React from 'react';
 
-import { isGithubUrl } from '@/web/github/links';
-import { PullStatus } from '@/web/github/parts';
-import { pullOptions } from '@/web/github/queries';
-import { JiraStatus } from '@/web/jira/JiraStatus';
-import { issueOptions } from '@/web/jira/queries';
-import { useChatPlanningLinks } from '@/web/planning/chat-planning-links';
+import { isGithubUrl } from '~/web/github/links';
+import { PullStatus } from '~/web/github/parts';
+import { pullOptions } from '~/web/github/queries';
+import { JiraStatus } from '~/web/jira/JiraStatus';
+import { issueOptions } from '~/web/jira/queries';
+import { useChatPlanningLinks } from '~/web/planning/chat-planning-links';
 
 import { type ChatLinkChanges, useChatLinkChanges } from './chat-links';
 import { AddChatLink, ChatPlanningChips, Removable } from './ChatLinks';

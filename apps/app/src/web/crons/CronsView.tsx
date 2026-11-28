@@ -11,16 +11,16 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Pencil, Plus, Search } from 'lucide-react';
 import { type FC, useState } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { FilterBar, FilteredEmpty } from '@/web/shared/filters/FilterChips';
-import { applyFilter, countFilters, includesText } from '@/web/shared/filters/filters';
-import { useTypedFilter } from '@/web/shared/filters/useTypedFilter';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { FilterBar, FilteredEmpty } from '~/web/shared/filters/FilterChips';
+import { applyFilter, countFilters, includesText } from '~/web/shared/filters/filters';
+import { useTypedFilter } from '~/web/shared/filters/useTypedFilter';
 import {
   heightOf,
   useRememberedHeights,
   useRememberHeights,
-} from '@/web/shared/remembered-heights';
-import { browserTimeZone } from '@/web/shared/time-zone';
+} from '~/web/shared/remembered-heights';
+import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { CronCard, CronCardShell, CronSwitch } from './CronCard';
 import { CronEditor, type CronTemplate } from './CronEditor';

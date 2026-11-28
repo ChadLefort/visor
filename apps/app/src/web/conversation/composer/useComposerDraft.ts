@@ -22,13 +22,13 @@ import { type RefObject, type SetStateAction, useEffect, useRef, useState } from
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-import { useAuthenticated } from '@/web/auth/queries';
-import { composePick } from '@/web/browser/compose';
-import { type PendingPick, pendingPicks, removePick } from '@/web/browser/picks';
-import { conversation, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { assertFitsMessage, feedbackMessage } from '@/web/shared/review/feedback';
-import { markFeedbackSent, waitingFeedback } from '@/web/shared/review/waiting-feedback';
+import { useAuthenticated } from '~/web/auth/queries';
+import { composePick } from '~/web/browser/compose';
+import { type PendingPick, pendingPicks, removePick } from '~/web/browser/picks';
+import { conversation, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback';
+import { markFeedbackSent, waitingFeedback } from '~/web/shared/review/waiting-feedback';
 
 import { mentionedFiles } from '../mentions/useMentionMenu';
 import { quotedMessage, useMessageQuote } from '../QuoteContext';

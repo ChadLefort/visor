@@ -3,8 +3,8 @@ import { Bone, Lines, lineWidth, range, skeleton } from '@visor/ui/Skeleton';
 import { Image, LayoutGrid, Moon, Smartphone, Sun } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useRememberedCount } from '@/web/settings/remembered-counts';
-import { TextBones } from '@/web/settings/SettingsBones';
+import { useRememberedCount } from '~/web/settings/remembered-counts';
+import { TextBones } from '~/web/settings/SettingsBones';
 
 import { FRAME_APP_INTRO, heldText } from './frame-app-text';
 import { FrameStage } from './FrameStage';

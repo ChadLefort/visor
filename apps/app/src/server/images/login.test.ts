@@ -5,8 +5,8 @@ import type { ProviderAuthInteraction } from '@earendil-works/pi-ai';
 import { IMAGE_LOGIN } from '@visor/shared/setup';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createModelLogin } from '@/server/setup/model-login';
-import { ownPiFolder } from '@/server/setup/pi-folder.fixture';
+import { createModelLogin } from '~/server/setup/model-login';
+import { ownPiFolder } from '~/server/setup/pi-folder.fixture';
 
 import { callbackCode, imageLogin } from './login';
 

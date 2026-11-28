@@ -3,8 +3,8 @@ import type { EditorGit } from '@visor/editor/host';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { CSSProperties } from 'react';
 
-import { SidebarResize } from '@/web/dashboard/resize/SidebarResize';
-import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
+import { SidebarResize } from '~/web/dashboard/resize/SidebarResize';
+import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 
 import { gitViewPath, parseGitView } from './git-views';
 import { GitPanel } from './GitPanel';

@@ -6,7 +6,7 @@ import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { type DiffScope, isChat, type TicketState, type WorkspaceDiff } from '@visor/shared/types';
 
-import { captureGit, filterOverrides } from '@/server/processes/git';
+import { captureGit, filterOverrides } from '~/server/processes/git';
 
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024;
 

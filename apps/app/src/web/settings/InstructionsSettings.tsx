@@ -9,8 +9,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, type ReactNode, use, useEffect, useEffectEvent, useState } from 'react';
 import { Form } from 'react-aria-components';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { PageTabs } from '@/web/panels/PageTabs';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { PageTabs } from '~/web/panels/PageTabs';
 
 import { SettingsDraftContext } from './draft-context';
 import { AgentsRootField } from './FolderSettings';

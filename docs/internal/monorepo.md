@@ -14,7 +14,8 @@ Visor is a single Bun workspace with one lockfile and root-level checks. `apps/`
 - `apps/site` is the Astro marketing site and Starlight docs. See [Marketing site](#marketing-site).
 - The root holds the lockfile, `bunfig.toml`, Fallow/React Doctor/Playwright configs, docs, and repo-wide `tooling/`. Per-app build tooling stays in the app (like `apps/app/src/build`).
 - Run tests from the repo root because Bun reads `bunfig.toml` from cwd (`apps/app/bunfig.toml` repeats `env = false` for app scripts).
-- All tsconfigs extend `tsconfig.base.json`; `apps/app/tsconfig.json` defines `@/` for `apps/app/src`. TypeScript runs type-checking only.
+- All tsconfigs extend `tsconfig.base.json`. An app maps `~/` to its own `src` (`apps/app`, `apps/cli`, `apps/site`). TypeScript runs type-checking only.
+- An import climbs at most one `../`, which `bun run lint` enforces. Deeper imports inside an app's `src` go through `~/`. Code another workspace compiles as source, like `packages/cli-shared` inside the CLI, names itself by package (`@visor/cli-shared/...`), because `~/` there would mean the compiling app's `src`. Anything outside the importer's own `src` is imported by package name (`@visor/app/perf/baseline.json`).
 
 ## Packages
 

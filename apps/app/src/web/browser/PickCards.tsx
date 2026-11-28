@@ -3,7 +3,7 @@ import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { ChevronRight, Monitor } from 'lucide-react';
 import type { FC } from 'react';
 
-import { ImagePreview } from '@/web/shared/attachments/ImageAttachments';
+import { ImagePreview } from '~/web/shared/attachments/ImageAttachments';
 
 import './assets/picks.css';
 

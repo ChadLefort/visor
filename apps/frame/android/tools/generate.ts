@@ -3,6 +3,9 @@ import { join } from 'node:path';
 
 import { MASCOT_PARTS, MASCOT_SIZE } from '@visor/brand/mascot';
 import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
+import { colorTokens } from '@visor/frame/build/tokens.ts';
+import { MARKDOWN_CASES, MARKDOWN_STRESS } from '@visor/frame/src/today/markdown-cases.ts';
+import { QR_CASES, QR_SPEC } from '@visor/frame/src/today/qr-cases.ts';
 import { PEM_MAX } from '@visor/shared/certificates';
 import {
   DEFAULT_FRAME_LAYOUT,
@@ -73,10 +76,6 @@ import {
   FRAME_WEATHER_GLYPH_PARTS,
   FRAME_WEATHER_GLYPHS,
 } from '@visor/shared/frame-weather-glyphs';
-
-import { colorTokens } from '../../build/tokens.ts';
-import { MARKDOWN_CASES, MARKDOWN_STRESS } from '../../src/today/markdown-cases.ts';
-import { QR_CASES, QR_SPEC } from '../../src/today/qr-cases.ts';
 
 /**
  * Writes the native frame's generated Kotlin, run by Gradle before every compile: the mascot's pixel

@@ -1,13 +1,13 @@
 import { toast } from '@visor/ui/toast';
 
-import { switchHome } from '@/web/instances/useInstances';
+import { switchHome } from '~/web/instances/useInstances';
 import {
   setSidePaneOpen,
   type SidePaneVisibility,
   useSidePaneOpen,
-} from '@/web/runs/side-panes/state';
-import { useTicketAction } from '@/web/runs/ticket-actions';
-import { windowName } from '@/web/shared/desktop-bridge';
+} from '~/web/runs/side-panes/state';
+import { useTicketAction } from '~/web/runs/ticket-actions';
+import { windowName } from '~/web/shared/desktop-bridge';
 
 import { thisComputer } from './this-computer';
 

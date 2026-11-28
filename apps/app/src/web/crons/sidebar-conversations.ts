@@ -7,7 +7,7 @@ import {
   countFilters,
   type FilterDef,
   includesText,
-} from '@/web/shared/filters/filters';
+} from '~/web/shared/filters/filters';
 
 export type CronConversation = { chat: Ticket; name: string; run?: CronRun };
 

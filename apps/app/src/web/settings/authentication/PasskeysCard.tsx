@@ -23,8 +23,8 @@ import {
   renamePasskey,
   startPasskeyRegistration,
   verifyPasskeyRegistration,
-} from '@/web/auth/auth-client';
-import { PASSKEYS_KEY } from '@/web/data/query-keys';
+} from '~/web/auth/auth-client';
+import { PASSKEYS_KEY } from '~/web/data/query-keys';
 
 type PasskeysCardProps = {
   passwordConfigured: boolean;

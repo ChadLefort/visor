@@ -1,10 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { DiffSkeleton } from '@visor/editor/code-view/DiffSkeleton';
 
-import { AuthGate } from '@/web/auth/AuthGate';
-import { GitPageSearchSchema, searchTarget } from '@/web/git/phone-search';
-import { PhoneGitCommit, PhoneGitFile } from '@/web/git/PhoneGitPages';
-import { clientPage } from '@/web/router/client-page';
+import { AuthGate } from '~/web/auth/AuthGate';
+import { GitPageSearchSchema, searchTarget } from '~/web/git/phone-search';
+import { PhoneGitCommit, PhoneGitFile } from '~/web/git/PhoneGitPages';
+import { clientPage } from '~/web/router/client-page';
 
 const GitPage = () => {
   const { page } = Route.useParams();

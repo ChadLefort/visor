@@ -4,8 +4,9 @@ import {
   type Stage,
   startContainer,
   type Started,
-} from '../../features/dev-containers/dev-containers';
-import type { ManagedClient } from '../../managed/client';
+} from '@visor/cli-shared/features/dev-containers/dev-containers';
+import type { ManagedClient } from '@visor/cli-shared/managed/client';
+
 import { runCreateBranchStep } from '../worktrees/CreateBranchStep';
 
 export type DevContainerAction =

@@ -15,7 +15,7 @@ import { DEFAULT_JIRA_BOARD, type JiraBoard, jiraInProgressJql } from '@visor/sh
 import type { CreateTicket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { BoardDoc } from '@/server/workflow/documents';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import {
   createInProgressReader,

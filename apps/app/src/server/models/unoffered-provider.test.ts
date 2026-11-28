@@ -7,8 +7,8 @@ import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { openFixtureApplication, settleChat } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { openFixtureApplication, settleChat } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const cleanup: (() => Promise<void>)[] = [];

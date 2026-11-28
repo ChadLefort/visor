@@ -11,8 +11,8 @@ import { ApiError, call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
 
-import type { MemoryApp } from '@/server/memory/route';
-import { useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import type { MemoryApp } from '~/server/memory/route';
+import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { turnFailure } from '../setting-changes';
 

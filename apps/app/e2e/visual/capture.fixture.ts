@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
-
-import { DEMO_NOW } from '../clock';
+import { DEMO_NOW } from '@visor/app/src/demo/clock';
 
 /**
  * Set only in the pinned Linux container (`e2e/container.ts` and the E2E workflow). Fonts

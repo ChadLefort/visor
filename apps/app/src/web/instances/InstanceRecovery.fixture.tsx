@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';

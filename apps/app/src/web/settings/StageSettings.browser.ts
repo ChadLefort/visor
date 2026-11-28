@@ -4,7 +4,7 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { expect, sheetSettled, test } from '@visor/testing/browser.fixture';
 import * as z from 'zod';
 
-import { serveSyntaxWorker } from '@/web/testing/syntax-worker.fixture';
+import { serveSyntaxWorker } from '~/web/testing/syntax-worker.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import {

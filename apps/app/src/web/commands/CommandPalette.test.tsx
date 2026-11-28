@@ -4,7 +4,7 @@ import { expect, it } from 'bun:test';
 import { act, screen, waitFor } from '@testing-library/react';
 import { isMac } from '@visor/ui/keys/keymap';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import {
   commandPaletteClient,

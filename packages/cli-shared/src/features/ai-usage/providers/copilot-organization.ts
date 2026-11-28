@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
+import { runCapture } from '@visor/cli-shared/utils/shell';
 import {
   copilotBillingPath,
   parseUsageAccounts,
@@ -10,7 +11,6 @@ import {
 } from '@visor/shared/models/provider-usage';
 import { z } from 'zod';
 
-import { runCapture } from '../../../utils/shell';
 import { formatResetDate } from '../formatting';
 import type { UsageFetch, UsageRequestOptions } from '../request';
 import { createProviderErrorResult, piUsageProvider } from '../results';

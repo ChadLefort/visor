@@ -5,10 +5,10 @@ import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
 import { Form } from 'react-aria-components';
 
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
-import { Markdown } from '@/web/shared/markdown/Markdown';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
+import { Markdown } from '~/web/shared/markdown/Markdown';
 
-import '@/web/shared/review/assets/review.css';
+import '~/web/shared/review/assets/review.css';
 
 type ReviewCommentEditorProps = {
   label: string;

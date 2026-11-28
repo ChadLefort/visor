@@ -1,13 +1,12 @@
 import { queryOptions } from '@tanstack/react-query';
+import type { AppDefinition } from '@visor/cli-shared/app/definition';
+import { buildRepo } from '@visor/cli-shared/features/github/api';
+import { fetchNeedsYouPulls } from '@visor/cli-shared/features/github/pulls';
+import type { ManagedClient } from '@visor/cli-shared/managed/client';
+import { runningWorkspaces } from '@visor/cli-shared/managed/workspaces/services';
+import { queryClient } from '@visor/cli-shared/query-client';
+import { resultData } from '@visor/cli-shared/types/result';
 import type { ManagedEndpoint, ManagedPhone } from '@visor/shared/managed-services';
-
-import type { AppDefinition } from '../../app/definition';
-import { buildRepo } from '../../features/github/api';
-import { fetchNeedsYouPulls } from '../../features/github/pulls';
-import type { ManagedClient } from '../../managed/client';
-import { runningWorkspaces } from '../../managed/workspaces/services';
-import { queryClient } from '../../query-client';
-import { resultData } from '../../types/result';
 
 // Home reads again only after a minute, so moving along the rail doesn't call gh and Jira each time.
 const STALE_MS = 60_000;

@@ -9,8 +9,8 @@ import {
   LINK_EXTENSION_CONTROL_LIST,
 } from '@visor/shared/browser-extension-control';
 
-import type { LinkCaller } from '@/server/link/group-document';
-import type { LinkService } from '@/server/link/service';
+import type { LinkCaller } from '~/server/link/group-document';
+import type { LinkService } from '~/server/link/service';
 
 import { createExtensionControl } from './control';
 

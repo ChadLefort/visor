@@ -4,7 +4,7 @@ import type { LinkMember } from '@visor/shared/link';
 import { maskSecrets } from '@visor/shared/secret-text';
 import type { Message, Ticket } from '@visor/shared/types';
 
-import { clip } from '@/server/chats/text';
+import { clip } from '~/server/chats/text';
 
 import { badgeOf } from './badge';
 import { frameChat } from './today';

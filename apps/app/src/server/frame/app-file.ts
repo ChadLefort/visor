@@ -7,7 +7,7 @@ import { BoundedBodyError, pumpBounded } from '@visor/shared/bounded-body';
 import { FRAME_APK_MAX_BYTES, FRAME_APP_PACKAGE, type FrameApp } from '@visor/shared/frame-update';
 import { RequestError } from '@visor/shared/responses';
 
-import { BODY_TIMEOUT, bodyDeadline } from '@/lib/http/response.server';
+import { BODY_TIMEOUT, bodyDeadline } from '~/lib/http/response.server';
 
 import { ApkError, apkFile, readApk } from './apk';
 

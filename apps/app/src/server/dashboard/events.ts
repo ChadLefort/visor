@@ -5,11 +5,11 @@ import type { TerminalHarnessEvent } from '@visor/shared/terminal-chat';
 import { type DashboardWindow, SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/transport';
 import type { Message } from '@visor/shared/types';
 
-import { viewStream, type ViewStreams } from '@/lib/http/view-stream.server';
-import { createPromiseCache } from '@/server/cache/promises';
-import type { Application } from '@/server/runtime/application.ts';
-import { conversationCommits } from '@/server/runtime/commits';
-import { liveText } from '@/server/runtime/snapshot/snapshot';
+import { viewStream, type ViewStreams } from '~/lib/http/view-stream.server';
+import { createPromiseCache } from '~/server/cache/promises';
+import type { Application } from '~/server/runtime/application.ts';
+import { conversationCommits } from '~/server/runtime/commits';
+import { liveText } from '~/server/runtime/snapshot/snapshot';
 
 import { followReplyPace } from './reply-pace';
 

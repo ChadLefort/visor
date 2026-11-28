@@ -9,8 +9,8 @@ import { StatusIcon } from '@visor/ui/ui';
 import { CalendarDays, Check, Clock, Columns3, Link2, Repeat2 } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
-import { nextLabel } from '@/web/crons/next-run';
-import { useDashboardPart } from '@/web/data/dashboard';
+import { nextLabel } from '~/web/crons/next-run';
+import { useDashboardPart } from '~/web/data/dashboard';
 
 import { useTodoActions } from './hooks';
 import { projectTint } from './project-look';

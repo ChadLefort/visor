@@ -12,12 +12,12 @@ import { hc } from 'hono/client';
 import { type RefObject, useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 
-import type { NoticesApp } from '@/server/notices/route';
-import { updateDashboard } from '@/web/data/update-dashboard';
-import { preferences } from '@/web/preferences/store';
-import { desktopBridge, useDesktopBridge } from '@/web/shared/desktop-bridge';
-import { browserTimeZone } from '@/web/shared/time-zone';
-import { useNow } from '@/web/shared/useNow';
+import type { NoticesApp } from '~/server/notices/route';
+import { updateDashboard } from '~/web/data/update-dashboard';
+import { preferences } from '~/web/preferences/store';
+import { desktopBridge, useDesktopBridge } from '~/web/shared/desktop-bridge';
+import { browserTimeZone } from '~/web/shared/time-zone';
+import { useNow } from '~/web/shared/useNow';
 
 import {
   deliverBrowserNotification,

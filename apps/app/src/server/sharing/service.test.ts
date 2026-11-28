@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { createAuthority, issueOwnLeaf, keyFingerprint } from './authority';
 import { createCertificates } from './certificates';

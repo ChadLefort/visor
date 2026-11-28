@@ -8,9 +8,9 @@ import { toast } from '@visor/ui/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, type ReactNode, useId, useState } from 'react';
 
-import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
-import { useRememberHeights } from '@/web/shared/remembered-heights';
+import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
+import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { aboutInstructions } from './about';
 import {

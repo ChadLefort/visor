@@ -1,7 +1,7 @@
 import type { GoogleCalendarEvent, GoogleEventInput } from '@visor/shared/calendar-sources';
 import * as z from 'zod/mini';
 
-import { sourceEventTime } from '@/server/calendar/source-time';
+import { sourceEventTime } from '~/server/calendar/source-time';
 
 import type { GwsRunner } from './gws';
 

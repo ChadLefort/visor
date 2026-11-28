@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { parseWorktreeArgs } from '~/cli/worktree-args';
+import { parseWorktreeArgs } from '@visor/cli-shared/cli/worktree-args';
 
 describe('parseWorktreeArgs', () => {
   it('reads a ref, a ref and a name, or a scope first', () => {

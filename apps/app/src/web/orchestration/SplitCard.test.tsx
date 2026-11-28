@@ -8,11 +8,11 @@ import type { Ticket } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 
-import { snapshotKey } from '@/web/data/query-keys';
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { snapshotKey } from '~/web/data/query-keys';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { linkedView, repositoryAnswer } from './instances-data.fixture';
 import { SplitCard } from './SplitCard';

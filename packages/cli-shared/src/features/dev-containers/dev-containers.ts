@@ -1,15 +1,15 @@
 import { basename, dirname, join } from 'node:path';
 
+import type { ManagedClient } from '@visor/cli-shared/managed/client';
+import { DEVCONTAINER_CONFIGS } from '@visor/cli-shared/managed/containers/devcontainer';
+import { exists } from '@visor/cli-shared/managed/files';
+import { describeWorkspace } from '@visor/cli-shared/managed/workspaces/services';
+import type { Worktree } from '@visor/cli-shared/types/common';
+import { errorMessage } from '@visor/cli-shared/utils/error-message';
 import { JIRA_KEY_PREFIX } from '@visor/shared/jira-panel';
 import type { ManagedResult } from '@visor/shared/managed-protocol';
 import { workspaceHost } from '@visor/shared/managed-workspace';
 
-import type { ManagedClient } from '../../managed/client';
-import { DEVCONTAINER_CONFIGS } from '../../managed/containers/devcontainer';
-import { exists } from '../../managed/files';
-import { describeWorkspace } from '../../managed/workspaces/services';
-import type { Worktree } from '../../types/common';
-import { errorMessage } from '../../utils/error-message';
 import { listWorktrees } from '../worktrees/git';
 
 /** A worktree's runtime, fixed when it's first prepared: a container, the host, or not set up yet. */

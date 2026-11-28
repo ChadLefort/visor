@@ -51,15 +51,15 @@ import {
 } from 'react';
 import { Checkbox, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 
-import { createScrollKeys, isJump } from '@/web/conversation/scroll-keys';
+import { createScrollKeys, isJump } from '~/web/conversation/scroll-keys';
 import {
   commitSidebarWidth,
   setSidebarWidth,
   useSidebarWidth,
-} from '@/web/preferences/sidebar-widths';
-import { ReviewCommentCard, ReviewCommentEditor } from '@/web/shared/review/Comment';
-import type { ReviewDraftState } from '@/web/shared/review/draft';
-import { readViewed, saveViewed } from '@/web/shared/review/store';
+} from '~/web/preferences/sidebar-widths';
+import { ReviewCommentCard, ReviewCommentEditor } from '~/web/shared/review/Comment';
+import type { ReviewDraftState } from '~/web/shared/review/draft';
+import { readViewed, saveViewed } from '~/web/shared/review/store';
 
 import { ChangedFileTree } from './ChangedFileTree';
 import { FileTreeDrawer } from './FileTreeDrawer';
@@ -69,7 +69,7 @@ import { fileFingerprint, isTestFile } from './viewed-files';
 
 import reviewSelectionCss from '@visor/editor/code-view/assets/review-selection.css?inline';
 import '@visor/editor/code-view/assets/diff.css';
-import '@/web/shared/review/assets/review.css';
+import '~/web/shared/review/assets/review.css';
 
 type Layout = 'unified' | 'split';
 

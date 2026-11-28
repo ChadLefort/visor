@@ -9,13 +9,13 @@ import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/provid
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { commentIdLine } from '@visor/shared/code/comment-ids';
 
-import type { Application } from '@/server/runtime/application';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
   seedProjects,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { MAX_AGENT_COMMENTS } from './code-comments';
 import { BoardDoc } from './documents';

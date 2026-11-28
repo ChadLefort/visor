@@ -17,15 +17,15 @@ import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { Button } from '@visor/ui/controls';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '@/web/data/query-keys';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
-import { openSideChat } from '@/web/side-chats/side-chat';
-import { SideChat } from '@/web/side-chats/SideChat';
+import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { openSideChat } from '~/web/side-chats/side-chat';
+import { SideChat } from '~/web/side-chats/SideChat';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';

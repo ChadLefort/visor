@@ -5,9 +5,9 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { writeAction } from '@/web/data/write-action';
-import { invalidatePlanning } from '@/web/planning/queries';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { writeAction } from '~/web/data/write-action';
+import { invalidatePlanning } from '~/web/planning/queries';
 
 /** After a todo or cron write: the dashboard, then the chats' planning, which it waits on. */
 export const refreshPlanned = (client: QueryClient) => {

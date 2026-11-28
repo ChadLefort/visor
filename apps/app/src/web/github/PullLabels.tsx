@@ -16,8 +16,8 @@ import {
 } from 'react-aria-components';
 import * as z from 'zod/mini';
 
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
-import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { LabelPill } from './parts';
 import { github, invalidatePull, labelsOptions, pullOptions, pullParam } from './queries';

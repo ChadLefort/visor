@@ -1,6 +1,6 @@
 import type { CouncilMember, CouncilMode, CouncilPhase, CouncilRun } from '@visor/shared/council';
 
-import { formatTokens } from '@/web/runs/session-usage-format';
+import { formatTokens } from '~/web/runs/session-usage-format';
 
 export type Role = CouncilMember['role'];
 

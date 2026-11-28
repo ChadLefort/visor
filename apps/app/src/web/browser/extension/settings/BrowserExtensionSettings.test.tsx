@@ -5,7 +5,7 @@ import { waitFor } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { BrowserExtensionSettingsFixture } from './BrowserExtensionSettings.fixture';
 

@@ -10,7 +10,7 @@ import {
   GitBranch,
 } from 'lucide-react';
 
-import { useWorkspaceDiff } from '@/web/diff/useWorkspaceDiff';
+import { useWorkspaceDiff } from '~/web/diff/useWorkspaceDiff';
 
 import { DetailRow } from './StatusDetailRow';
 

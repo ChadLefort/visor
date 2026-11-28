@@ -19,9 +19,9 @@ import {
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import * as z from 'zod/mini';
 
-import { screenshotResult } from '@/server/images/screenshot';
-import { readOwnedItem } from '@/server/workflow/documents';
-import { SANDBOXED_TABS } from '@/server/workflow/guard';
+import { screenshotResult } from '~/server/images/screenshot';
+import { readOwnedItem } from '~/server/workflow/documents';
+import { SANDBOXED_TABS } from '~/server/workflow/guard';
 
 export type ConnectedTabControl = {
   list: (key: string, signal?: AbortSignal) => Promise<{ grants: ExtensionControlTab[] }>;

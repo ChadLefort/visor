@@ -15,18 +15,18 @@ import { needsYouItems } from '@visor/shared/needs-you';
 import { needDismissal } from '@visor/shared/needs-you-dismissals';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { DevelopmentOverview } from '@/web/dashboard/WorkspaceStatus';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { pullsOptions } from '@/web/github/queries';
-import { HomeOverview } from '@/web/home/HomeOverview';
-import { boardIssuesOptions } from '@/web/jira/queries';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { deliverySettingsFixture } from '@/web/settings/fixtures.test-utils';
-import { Sidebar } from '@/web/shell/Sidebar';
-import { sidebarHandoffIssues, sidebarHandoffPulls } from '@/web/shell/sidebar-routes-data.fixture';
-import { cachedNeedsSources, seedNeeds } from '@/web/tickets/needs-backend.fixture';
+import { DevelopmentOverview } from '~/web/dashboard/WorkspaceStatus';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { pullsOptions } from '~/web/github/queries';
+import { HomeOverview } from '~/web/home/HomeOverview';
+import { boardIssuesOptions } from '~/web/jira/queries';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { deliverySettingsFixture } from '~/web/settings/fixtures.test-utils';
+import { Sidebar } from '~/web/shell/Sidebar';
+import { sidebarHandoffIssues, sidebarHandoffPulls } from '~/web/shell/sidebar-routes-data.fixture';
+import { cachedNeedsSources, seedNeeds } from '~/web/tickets/needs-backend.fixture';
 
 const data: Dashboard = {
   ...dashboard,

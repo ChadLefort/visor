@@ -3,11 +3,11 @@ import { Button } from '@visor/ui/controls';
 import { CornerUpLeft, GitFork } from 'lucide-react';
 import type { FC } from 'react';
 
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
-import { switchInstance } from '@/web/instances/useInstances';
-import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
-import { useSelectedTicket } from '@/web/router/workspace-state';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
+import { switchInstance } from '~/web/instances/useInstances';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
+import { useSelectedTicket } from '~/web/router/workspace-state';
 
 /** Beside the title of a conversation that split its work into runs. */
 export const OrchestratorBadge: FC = () => (

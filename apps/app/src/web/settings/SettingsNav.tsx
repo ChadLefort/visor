@@ -7,8 +7,8 @@ import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
 import { type FC, useId, useRef, useState } from 'react';
 import { Focusable, SearchField } from 'react-aria-components';
 
-import { SidebarToggle } from '@/web/shell/SidebarToggle';
-import { useSidebarCommand } from '@/web/shell/useSidebarCommand';
+import { SidebarToggle } from '~/web/shell/SidebarToggle';
+import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
 
 import { GROUP_ICONS, GROUPS, type Section } from './sections';
 import { searchSettings } from './settings-search';

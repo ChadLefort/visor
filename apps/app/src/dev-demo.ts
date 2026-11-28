@@ -3,9 +3,9 @@ import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-import { forgetOwnerEnvironment } from '@/lib/owner-environment.server';
-import { freePort } from '@/lib/ports.server';
-import { bundleEnvironment } from '@/server/runtime/app-bundle';
+import { forgetOwnerEnvironment } from '~/lib/owner-environment.server';
+import { freePort } from '~/lib/ports.server';
+import { bundleEnvironment } from '~/server/runtime/app-bundle';
 
 import { DEMO_IDLE, DEMO_USAGE, demoArguments, demoBanner } from './demo/arguments';
 import { moveClock } from './demo/clock';

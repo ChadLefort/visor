@@ -3,10 +3,10 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { managedClient, type ManagedRunner } from '@visor/cli-shared/managed/client';
+import { splitFailure } from '@visor/cli-shared/managed/containers/failure';
 import { execa } from 'execa';
 
-import { managedClient, type ManagedRunner } from '../../managed/client';
-import { splitFailure } from '../../managed/containers/failure';
 import {
   type DevWorktree,
   listDevWorktrees,

@@ -3,9 +3,9 @@ import { afterEach, expect, test } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 
-import { PaneRefusedError } from '@/server/link/pane';
-import type { Vault } from '@/server/vault/bitwarden';
-import { ItemDoc } from '@/server/workflow/documents';
+import { PaneRefusedError } from '~/server/link/pane';
+import type { Vault } from '~/server/vault/bitwarden';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import { fakeApi, fakeChrome, stopFakeChromes } from './context.fixture';
 import { type DesktopBrowsers, PaneMissing } from './desktop';

@@ -7,7 +7,7 @@ import type { ModelOption } from '@visor/shared/types';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
 
-import { modelCatalogKey } from '@/web/data/query-keys';
+import { modelCatalogKey } from '~/web/data/query-keys';
 
 import { useModelCatalog, useModelFavorites } from './queries';
 

@@ -1,7 +1,7 @@
 import { PortSchema } from '@visor/shared/network';
 
-import { DEMO_PORT } from '@/lib/ports.server';
-import { strictArguments } from '@/server/cli/arguments';
+import { DEMO_PORT } from '~/lib/ports.server';
+import { strictArguments } from '~/server/cli/arguments';
 
 /** What the demo prints once it's serving, which the bench waits for. */
 export const demoBanner = (origin: string) => `Visor demo: ${origin}`;

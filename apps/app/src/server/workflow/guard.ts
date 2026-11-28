@@ -17,8 +17,8 @@ import {
   WORKFLOW_RESTRICTIONS,
 } from '@visor/shared/workflow-policy';
 
-import { councilMemberRule, type MemberRule, ownWorktree } from '@/server/council/access';
-import { DEFAULT_BRANCHES, PUSH_HOOKS } from '@/server/workspaces/git-policy';
+import { councilMemberRule, type MemberRule, ownWorktree } from '~/server/council/access';
+import { DEFAULT_BRANCHES, PUSH_HOOKS } from '~/server/workspaces/git-policy';
 
 import {
   API_DEPLOYS,

@@ -5,8 +5,8 @@ import { Bone, range, skeleton } from '@visor/ui/Skeleton';
 import { toast } from '@visor/ui/toast';
 import { type FC, useId, useState } from 'react';
 
-import { useRememberCounts, useRememberedCount } from '@/web/settings/remembered-counts';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { useRememberCounts, useRememberedCount } from '~/web/settings/remembered-counts';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { ConnectionCode } from './ConnectionCode';
 import { useCreateExtensionCode, useExtensionPairings, useRevokeExtension } from './hooks';

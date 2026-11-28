@@ -10,17 +10,17 @@ import { conversationsOf } from '@visor/shared/dashboard';
 import { priorityItems } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 
-import { createDesktopBrowsers } from '@/server/browser/desktop';
-import { setPin } from '@/server/pins/pins';
+import { createDesktopBrowsers } from '~/server/browser/desktop';
+import { setPin } from '~/server/pins/pins';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import type { ApplicationOptions } from '@/server/runtime/options';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import type { ApplicationOptions } from '~/server/runtime/options';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { archiveWhenFinished, autoArchive, parseAutoArchive, setArchived } from './archive';
 

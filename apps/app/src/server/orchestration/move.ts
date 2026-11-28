@@ -4,8 +4,8 @@ import { cantCloneWords } from '@visor/shared/instance-refusal';
 import { LinkedRepositoryReplySchema, PENDING_MARK } from '@visor/shared/linked-runs';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
-import { captureGit } from '@/server/processes/git';
-import { ItemDoc, requireItem, type StoredItem } from '@/server/workflow/documents';
+import { captureGit } from '~/server/processes/git';
+import { ItemDoc, requireItem, type StoredItem } from '~/server/workflow/documents';
 
 import { noteRuns, runCopy, runKey, SplitDoc, type StoredRun } from './documents';
 import { lineIds } from './lines';

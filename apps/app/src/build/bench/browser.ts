@@ -11,7 +11,7 @@ import {
 } from 'playwright';
 import * as z from 'zod/mini';
 
-import { moveClock } from '@/demo/clock';
+import { moveClock } from '~/demo/clock';
 
 import { PAGES } from './build';
 import { measured, median, type Metric } from './metrics';

@@ -14,17 +14,17 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { setArchived } from '@/server/archive/archive';
-import { CronsDoc, parseCronEdit, parseCronInput, parseEnabled } from '@/server/crons/documents';
+import { setArchived } from '~/server/archive/archive';
+import { CronsDoc, parseCronEdit, parseCronInput, parseEnabled } from '~/server/crons/documents';
 import {
   createFixtureModels,
   openFixtureApplication,
   seedProjects,
-} from '@/server/runtime/application.fixture';
-import type { Config } from '@/server/runtime/config';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { crashTask, cutOffTask } from '@/server/runtime/revive.fixture';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import type { Config } from '~/server/runtime/config';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { crashTask, cutOffTask } from '~/server/runtime/revive.fixture';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

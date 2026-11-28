@@ -6,9 +6,9 @@ import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime
 import { RequestError } from '@visor/shared/responses';
 import { eq, like } from 'drizzle-orm';
 
-import { strictArguments } from '@/server/cli/arguments';
-import { openOwnedStore, type OwnedStore, profileHeld } from '@/server/database/owned-store';
-import { sharedProfilePaths } from '@/server/database/profile-paths';
+import { strictArguments } from '~/server/cli/arguments';
+import { openOwnedStore, type OwnedStore, profileHeld } from '~/server/database/owned-store';
+import { sharedProfilePaths } from '~/server/database/profile-paths';
 import {
   passkey,
   session,
@@ -16,8 +16,8 @@ import {
   twoFactor,
   user,
   verification,
-} from '@/server/database/schema';
-import { reportCommandFailure } from '@/server/logging/logging';
+} from '~/server/database/schema';
+import { reportCommandFailure } from '~/server/logging/logging';
 
 import { endPasswordTrust, revokeSessionsBySource } from './local-sessions';
 import { createOidcStore, writeStoredOidc } from './oidc-store';

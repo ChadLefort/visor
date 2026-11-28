@@ -2,8 +2,8 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { ExtensionOwnerApp } from '@/server/browser-extension/route';
-import { EXTENSION_PAIRINGS_KEY } from '@/web/data/query-keys';
+import type { ExtensionOwnerApp } from '~/server/browser-extension/route';
+import { EXTENSION_PAIRINGS_KEY } from '~/web/data/query-keys';
 
 const api = hc<ExtensionOwnerApp>('/api', {
   init: { credentials: 'same-origin' },

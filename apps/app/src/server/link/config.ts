@@ -3,8 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { keyMatches } from '@/server/auth/key-hash';
-import { AuthoritySchema } from '@/server/sharing/authority';
+import { keyMatches } from '~/server/auth/key-hash';
+import { AuthoritySchema } from '~/server/sharing/authority';
 
 import {
   type Descriptor,

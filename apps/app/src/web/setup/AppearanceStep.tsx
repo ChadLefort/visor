@@ -1,10 +1,10 @@
 import { BUILT_IN_THEMES, DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
 import type { FC } from 'react';
 
-import { ThemeGrid } from '@/web/settings/appearance/AppearanceSettings';
-import { WindowSettings } from '@/web/settings/appearance/WindowSettings';
-import { pickTheme, useAppearance, useSaveAppearance, useThemeSync } from '@/web/themes/apply';
-import '@/web/settings/assets/settings.css';
+import { ThemeGrid } from '~/web/settings/appearance/AppearanceSettings';
+import { WindowSettings } from '~/web/settings/appearance/WindowSettings';
+import { pickTheme, useAppearance, useSaveAppearance, useThemeSync } from '~/web/themes/apply';
+import '~/web/settings/assets/settings.css';
 
 // A theme, and in the Mac app how see-through the window is. Both apply and save as they change,
 // apart from the setup draft, so the rest of setup already looks the way the owner picked.

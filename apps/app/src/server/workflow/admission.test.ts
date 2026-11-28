@@ -11,15 +11,15 @@ import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/provid
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 
-import { createCalendarActions } from '@/server/calendar/actions';
-import { CALENDAR_OWNER, calendarDraft } from '@/server/calendar/calendar.fixture';
-import { createChatScopes } from '@/server/chats/scope';
-import { readTicketState } from '@/server/conversations/tickets';
-import { createPlanningActions } from '@/server/planning/actions';
-import { createPlanningContext } from '@/server/planning/context';
-import { PlanningSourcesSchema } from '@/server/planning/sources';
-import { readTranscript } from '@/server/runtime/snapshot/snapshot';
-import type { Workspaces } from '@/server/workspaces/managed';
+import { createCalendarActions } from '~/server/calendar/actions';
+import { CALENDAR_OWNER, calendarDraft } from '~/server/calendar/calendar.fixture';
+import { createChatScopes } from '~/server/chats/scope';
+import { readTicketState } from '~/server/conversations/tickets';
+import { createPlanningActions } from '~/server/planning/actions';
+import { createPlanningContext } from '~/server/planning/context';
+import { PlanningSourcesSchema } from '~/server/planning/sources';
+import { readTranscript } from '~/server/runtime/snapshot/snapshot';
+import type { Workspaces } from '~/server/workspaces/managed';
 
 import {
   BoardDoc,

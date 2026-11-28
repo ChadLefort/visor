@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { parseKeybindingsInput, saveKeybindings } from '@/server/keybindings/keybindings';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { parseKeybindingsInput, saveKeybindings } from '~/server/keybindings/keybindings';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 

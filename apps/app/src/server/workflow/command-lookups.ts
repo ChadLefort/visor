@@ -1,5 +1,5 @@
-import { capture } from '@/server/processes/capture';
-import { captureGit } from '@/server/processes/git';
+import { capture } from '~/server/processes/capture';
+import { captureGit } from '~/server/processes/git';
 
 import { type RerunTarget } from './command-analysis';
 

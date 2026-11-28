@@ -3,7 +3,7 @@ import { REPORT_DATA_COLLECTION, scrubReport } from '@visor/shared/error-report-
 import type { ErrorReportsStatus } from '@visor/shared/error-reports';
 import { ApiError } from '@visor/ui/api';
 
-import { isChunkLoadError } from '@/web/router/new-build';
+import { isChunkLoadError } from '~/web/router/new-build';
 
 let running = false;
 

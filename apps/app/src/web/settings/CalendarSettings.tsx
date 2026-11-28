@@ -20,7 +20,7 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { useCalendars } from '@/web/calendar/hooks';
+import { useCalendars } from '~/web/calendar/hooks';
 
 import { CalendarBones } from './CalendarSkeleton';
 import { CalendarStylePicker } from './CalendarStylePicker';

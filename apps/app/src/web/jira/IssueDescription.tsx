@@ -5,8 +5,8 @@ import { IconButton } from '@visor/ui/controls';
 import { Pencil } from 'lucide-react';
 import { type ComponentProps, type FC, useState } from 'react';
 
-import { DescriptionEditor } from '@/web/panels/DescriptionEditor';
-import { Markdown } from '@/web/shared/markdown/Markdown';
+import { DescriptionEditor } from '~/web/panels/DescriptionEditor';
+import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { issueOptions, issues } from './queries';
 

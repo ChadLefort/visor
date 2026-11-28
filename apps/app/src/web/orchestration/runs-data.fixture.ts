@@ -1,6 +1,6 @@
 import type { Ticket } from '@visor/shared/types';
 
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 const orchestrator: Ticket = {
   ...generalTicket,

@@ -9,13 +9,13 @@ import {
 } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { Markdown } from '@/web/shared/markdown/Markdown';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { Markdown } from '~/web/shared/markdown/Markdown';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 

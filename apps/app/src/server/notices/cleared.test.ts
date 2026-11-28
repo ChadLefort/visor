@@ -7,9 +7,9 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { taskNotices } from '@visor/shared/notices';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { clearNotices, parseClearNotices } from '@/server/notices/cleared';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { clearNotices, parseClearNotices } from '~/server/notices/cleared';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 

@@ -6,8 +6,8 @@ import type { Ticket } from '@visor/shared/types';
 import type { FC, ReactNode } from 'react';
 import * as z from 'zod/mini';
 
-import { useDashboard } from '@/web/data/dashboard';
-import { usePendingChanges } from '@/web/shared/useOptimisticChanges';
+import { useDashboard } from '~/web/data/dashboard';
+import { usePendingChanges } from '~/web/shared/useOptimisticChanges';
 
 type ThreadSource = Pick<Ticket, 'resolvedComments' | 'commentReplies'>;
 

@@ -21,7 +21,7 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { Todo } from '@visor/shared/todo-list';
 import type { Ticket } from '@visor/shared/types';
 
-import { tryParse } from '@/web/shared/try-parse';
+import { tryParse } from '~/web/shared/try-parse';
 
 import { type CalendarLook, calendarLook, type Readable } from './calendar-style';
 

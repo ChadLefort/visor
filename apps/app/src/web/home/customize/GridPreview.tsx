@@ -6,11 +6,11 @@ import { viewById, type ViewId } from '@visor/shared/views';
 import type { FC } from 'react';
 import { mergeProps, useFocusRing, usePress } from 'react-aria';
 
-import { HOME_GAP, HOME_ROW } from '@/web/home/home-card-size';
-import { type HomeSources, useHomeSources } from '@/web/home/home-sources';
-import { HomeCardView } from '@/web/home/HomeCardView';
-import { useFrameWidth } from '@/web/settings/useFrameWidth';
-import { useGridCard, useGridEdit } from '@/web/shared/grid-edit';
+import { HOME_GAP, HOME_ROW } from '~/web/home/home-card-size';
+import { type HomeSources, useHomeSources } from '~/web/home/home-sources';
+import { HomeCardView } from '~/web/home/HomeCardView';
+import { useFrameWidth } from '~/web/settings/useFrameWidth';
+import { useGridCard, useGridEdit } from '~/web/shared/grid-edit';
 
 import { HOME_CARD_DRAG, type PlacedCard, presetOf, settle } from './home-edit';
 import { usePreviewClient } from './preview-data';

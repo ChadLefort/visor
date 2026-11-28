@@ -4,9 +4,9 @@ import { isAbsolute, resolve } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { openOwnedStore, type OwnedStore } from '@/server/database/owned-store';
-import { createSqliteFacade } from '@/server/database/sqlite-facade';
-import { privateFilePath, readPrivateFile } from '@/server/files/private-files';
+import { openOwnedStore, type OwnedStore } from '~/server/database/owned-store';
+import { createSqliteFacade } from '~/server/database/sqlite-facade';
+import { privateFilePath, readPrivateFile } from '~/server/files/private-files';
 
 import {
   type DeviceOptions,

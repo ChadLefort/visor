@@ -9,9 +9,9 @@ import {
 } from '@visor/shared/heartbeat';
 import { parseRequest } from '@visor/shared/responses';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { localDay } from '@/server/chats/day-chats';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { localDay } from '~/server/chats/day-chats';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 import type { Signal } from './signals';
 

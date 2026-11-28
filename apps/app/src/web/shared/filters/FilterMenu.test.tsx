@@ -4,7 +4,7 @@ import { expect, it } from 'bun:test';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { FilterMenuFixture } from './FilterMenu.fixture';
 

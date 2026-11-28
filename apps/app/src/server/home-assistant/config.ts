@@ -9,9 +9,9 @@ import { type AgentSettings, AgentSettingsSchema } from '@visor/shared/types';
 import * as z from 'zod';
 import * as mini from 'zod/mini';
 
-import { createBearerKey } from '@/server/auth/key-hash';
-import { readConnectorSecret, secretsAtOrigin } from '@/server/connectors/secrets';
-import type { SecretRow } from '@/server/database/secret-rows';
+import { createBearerKey } from '~/server/auth/key-hash';
+import { readConnectorSecret, secretsAtOrigin } from '~/server/connectors/secrets';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 /**
  * Where Home Assistant is and the long-lived token Visor uses with it. The voice key is the one Home

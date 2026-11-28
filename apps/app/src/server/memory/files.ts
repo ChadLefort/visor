@@ -14,7 +14,7 @@ import {
 } from '@visor/shared/memory';
 import { parseRequest } from '@visor/shared/responses';
 
-import { writeFileAtomic } from '@/server/files/write-atomic';
+import { writeFileAtomic } from '~/server/files/write-atomic';
 
 /** The memory files cap what goes into every prompt, the same budget Hermes uses. */
 export const MEMORY_LIMITS = { memory: 2200, user: 1375, soul: 8000 } as const;

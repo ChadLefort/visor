@@ -4,8 +4,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 
-import { readSurfaceReplies } from '@/server/chats/surface-replies';
-import type { ChatTurn } from '@/server/chats/turn';
+import { readSurfaceReplies } from '~/server/chats/surface-replies';
+import type { ChatTurn } from '~/server/chats/turn';
 
 import { createVoice, type VoiceOptions } from './voice';
 

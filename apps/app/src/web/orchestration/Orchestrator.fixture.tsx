@@ -9,22 +9,22 @@ import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { Split } from '@visor/shared/orchestration';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '@/web/data/query-keys';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
-import { Conversation } from '@/web/conversation/Conversation';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { useVimNavigation } from '@/web/vim/useVimNavigation';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { Conversation } from '~/web/conversation/Conversation';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import { linkedView, repositoryAnswer } from './instances-data.fixture';
 

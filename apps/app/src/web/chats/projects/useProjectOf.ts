@@ -1,7 +1,7 @@
 import type { Project } from '@visor/shared/types';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { repositoryName } from '@/web/repositories/RepositoryPicker';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { repositoryName } from '~/web/repositories/RepositoryPicker';
 
 /**
  * The project a chat's repository belongs to, or its folder when that isn't a project, as Projects

@@ -4,6 +4,8 @@ import { get } from 'node:http';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { sharedStatePath } from '@visor/cli-shared/cli/state';
+import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '@visor/cli-shared/utils/json-file';
 import { isMissing } from '@visor/shared/fs-errors';
 import {
   type ManagedEndpoint as Endpoint,
@@ -14,8 +16,6 @@ import {
 import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 
-import { sharedStatePath } from '../../cli/state';
-import { HELD_LOCK, SHARED_LOCK_RETRIES, writeJsonFile } from '../../utils/json-file';
 import { ContainerFailure, type ContainerRun, runContainer } from '../containers/run';
 import { ManagedError, type ManagedProvider, PROXY_HOST, PROXY_NAME } from '../provider';
 import { workspaceFiles } from '../workspace-files';

@@ -6,7 +6,7 @@ import {
   changeWindowLook,
   useCanChangeWindowLook,
   useWindowLook,
-} from '@/web/window-look/useWindowLook';
+} from '~/web/window-look/useWindowLook';
 
 type LookSliderProps = {
   id: string;

@@ -5,13 +5,13 @@ import { useCommands } from '@visor/ui/commands/registry';
 import { FolderGit2, Gauge, GitBranch } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { useInComposerChips } from '@/web/conversation/composer/composer-chips';
+import { useInComposerChips } from '~/web/conversation/composer/composer-chips';
 import {
   type Unavailable,
   type useModelMarks,
   useUnavailable,
-} from '@/web/runs/model/availability';
-import { useAgentPicks, useModelCatalog } from '@/web/runs/model/queries';
+} from '~/web/runs/model/availability';
+import { useAgentPicks, useModelCatalog } from '~/web/runs/model/queries';
 
 import { FastToggle } from '../model/FastToggle';
 import { ModelPicker } from '../model/ModelPicker';

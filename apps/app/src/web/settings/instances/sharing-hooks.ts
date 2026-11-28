@@ -5,7 +5,7 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
 
-import type { SharingApp } from '@/server/sharing/route';
+import type { SharingApp } from '~/server/sharing/route';
 
 const sharing = hc<SharingApp>('/api').sharing;
 

@@ -3,7 +3,7 @@ import { FRAME_LIMITS, type FrameInstance } from '@visor/shared/frame';
 import { instanceColor, type InstanceIcon } from '@visor/shared/instances';
 import type { LinkMember } from '@visor/shared/link';
 
-import { clip } from '@/server/chats/text';
+import { clip } from '~/server/chats/text';
 
 // The machines' icons the frame draws; the systems' logos show the name's first letter instead.
 const GLYPHS: Partial<Record<InstanceIcon, FrameInstance['icon']>> = {

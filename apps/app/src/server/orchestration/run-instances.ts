@@ -2,8 +2,8 @@ import { LinkedRepositoryReplySchema } from '@visor/shared/linked-runs';
 import type { RunInstances } from '@visor/shared/orchestration';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { repositoryIdentity } from '@/server/chats/repository-identity';
-import type { LinkService } from '@/server/link/service';
+import { repositoryIdentity } from '~/server/chats/repository-identity';
+import type { LinkService } from '~/server/link/service';
 
 /** How long an answer about which instances can take a run stays good. */
 const ANSWER_MS = 10_000;

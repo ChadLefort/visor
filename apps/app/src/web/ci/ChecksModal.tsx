@@ -22,18 +22,18 @@ import {
 } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { ActionsRunLink } from '@/web/github/ActionsRunLink';
-import { ChecksSkeleton } from '@/web/github/ChecksSkeleton';
-import { CiStatusIcon } from '@/web/github/CiStatusIcon';
-import { JobHeading } from '@/web/github/JobHeading';
-import { RerunActions } from '@/web/github/RerunActions';
-import { StepLog } from '@/web/github/StepLog';
+import { ActionsRunLink } from '~/web/github/ActionsRunLink';
+import { ChecksSkeleton } from '~/web/github/ChecksSkeleton';
+import { CiStatusIcon } from '~/web/github/CiStatusIcon';
+import { JobHeading } from '~/web/github/JobHeading';
+import { RerunActions } from '~/web/github/RerunActions';
+import { StepLog } from '~/web/github/StepLog';
 
 import { MobileJobHeading } from './MobileJobHeading';
 import { checksPreferences } from './preferences';
 import { pullLabel } from './pulls';
 import { ciJobsOptions, ciLogOptions, type CiTicketContext } from './queries';
-import '@/web/github/assets/checks.css';
+import '~/web/github/assets/checks.css';
 import './assets/ci.css';
 
 type Selection = { run: CiRun; job: CiJob; attempt: number };

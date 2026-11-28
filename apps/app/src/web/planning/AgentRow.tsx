@@ -6,20 +6,20 @@ import { Clock, MoreHorizontal } from 'lucide-react';
 import { type FC, Suspense, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger } from 'react-aria-components';
 
-import { useStartNewChat } from '@/web/chats/hooks';
-import { nextLabel } from '@/web/crons/next-run';
-import type { ScheduledAgentDialogProps } from '@/web/crons/ScheduledAgentDialog';
-import { useDashboard } from '@/web/data/dashboard';
-import { StartChatPicker } from '@/web/panels/ConversationPickers';
+import { useStartNewChat } from '~/web/chats/hooks';
+import { nextLabel } from '~/web/crons/next-run';
+import type { ScheduledAgentDialogProps } from '~/web/crons/ScheduledAgentDialog';
+import { useDashboard } from '~/web/data/dashboard';
+import { StartChatPicker } from '~/web/panels/ConversationPickers';
 
 import './assets/planning.css';
 
 const ScheduledAgentDialog = preloadable(() =>
-  import('@/web/crons/ScheduledAgentDialog').then((module) => module.ScheduledAgentDialog),
+  import('~/web/crons/ScheduledAgentDialog').then((module) => module.ScheduledAgentDialog),
 );
 
 const CronEditor = preloadable(() =>
-  import('@/web/crons/CronEditor').then((module) => module.CronEditor),
+  import('~/web/crons/CronEditor').then((module) => module.CronEditor),
 );
 
 type AgentRowProps = {

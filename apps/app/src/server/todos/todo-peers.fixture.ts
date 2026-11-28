@@ -9,9 +9,9 @@ import {
   openMac,
   openTower,
   TOWER,
-} from '@/server/orchestration/peer-runs.fixture';
-import { createLinkedRecords } from '@/server/planning/linked-records';
-import type { Application } from '@/server/runtime/application';
+} from '~/server/orchestration/peer-runs.fixture';
+import { createLinkedRecords } from '~/server/planning/linked-records';
+import type { Application } from '~/server/runtime/application';
 
 import { TodoListDoc } from './documents';
 

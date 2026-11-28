@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { createPrefs } from './prefs';
 

@@ -9,15 +9,15 @@ import { mentionInstances, messageIntent } from '@visor/shared/mentions';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { type SendNote, withSendNote } from '@visor/shared/send-notes';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createApiHandler } from '@/server/api';
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import type { Application } from '@/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { WorkspaceDoc } from '@/server/workflow/documents';
-import { createTicketRoutes } from '@/server/workflow/route';
-import { createManagedCli } from '@/server/workspaces/managed-cli';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createApiHandler } from '~/server/api';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import type { Application } from '~/server/runtime/application';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { WorkspaceDoc } from '~/server/workflow/documents';
+import { createTicketRoutes } from '~/server/workflow/route';
+import { createManagedCli } from '~/server/workspaces/managed-cli';
 
 const cleanups: (() => Promise<void>)[] = [];
 

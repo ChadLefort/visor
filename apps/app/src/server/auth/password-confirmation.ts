@@ -1,4 +1,4 @@
-import { json } from '@/lib/http/response.server';
+import { json } from '~/lib/http/response.server';
 
 import { type Attempts, passwordAttempt, tooManyAttempts } from './attempts';
 import type { ProfileAuthentication } from './service';

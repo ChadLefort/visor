@@ -3,8 +3,8 @@ import { expect, it } from 'bun:test';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { KEYED_PATHS } from './keyed-paths';
 import { createKeyedRoutes } from './keyed-routes';

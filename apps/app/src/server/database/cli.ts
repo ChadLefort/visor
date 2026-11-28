@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { strictArguments } from '@/server/cli/arguments';
+import { strictArguments } from '~/server/cli/arguments';
 
 import { openOwnedStore, withPinnedProfile } from './owned-store';
 

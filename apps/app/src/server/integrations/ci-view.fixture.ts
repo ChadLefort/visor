@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Context } from '@earendil-works/chord/context';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
-import type { CommandRunner } from '@/server/github/commands';
+import type { CommandRunner } from '~/server/github/commands';
 
 import { type CiScope, createCiViewService } from './ci-view';
 

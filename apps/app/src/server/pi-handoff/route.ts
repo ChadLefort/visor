@@ -9,9 +9,9 @@ import {
   noQuery,
   paramOf,
   stillSignedIn,
-} from '@/lib/http/middleware.server';
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { TICKET } from '@/server/conversations/paths';
+} from '~/lib/http/middleware.server';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { TICKET } from '~/server/conversations/paths';
 
 import type { PiForkActions } from './actions';
 

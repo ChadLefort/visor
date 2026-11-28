@@ -7,9 +7,9 @@ import type { AgentComment, Ticket } from '@visor/shared/types';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { useFolderComments } from './comment-threads';
 import { AgentCommentCard } from './CommentCards';

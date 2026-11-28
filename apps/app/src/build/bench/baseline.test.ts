@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import baseline from '../../../perf/baseline.json';
+import baseline from '@visor/app/perf/baseline.json';
+
 import { combineRuns } from './baseline';
 import { CONTRACT_VERSION, measured, ResultSchema } from './metrics';
 

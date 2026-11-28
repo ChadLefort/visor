@@ -12,7 +12,7 @@ import {
   type WheelEvent,
 } from 'react';
 
-import { markAppScroll } from '@/web/shared/layout/scroll-activity';
+import { markAppScroll } from '~/web/shared/layout/scroll-activity';
 
 import { atLatest, OUTLINE_ANCHOR, outlineLocation } from './outline';
 import { TOOL_BATCH } from './tools/tool-batches';

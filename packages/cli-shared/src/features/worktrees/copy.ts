@@ -1,9 +1,8 @@
 import { constants, copyFile, lstat, mkdir, readdir, stat } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 
+import type { Result } from '@visor/cli-shared/types/result';
 import { runCapture } from '@visor/cli-shared/utils/shell';
-
-import type { Result } from '../../types/result';
 
 const localEnvFilePattern = /^\.env(?:\..+)?\.local$/;
 const specialEnvFiles = new Set(['.env', '.env.test']);

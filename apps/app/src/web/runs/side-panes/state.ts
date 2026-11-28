@@ -1,7 +1,7 @@
 import { isRecordOf, latest, persistedStore } from '@visor/ui/state/persisted';
 import { useStore } from 'zustand';
 
-import { CONVERSATION_ROOM } from '@/web/dashboard/resize/divider';
+import { CONVERSATION_ROOM } from '~/web/dashboard/resize/divider';
 
 /** The panes that open beside a conversation: its browser and its device. */
 export type SidePaneKind = 'browser' | 'device';

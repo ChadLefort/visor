@@ -15,7 +15,7 @@ import {
   type TaskId,
 } from '@earendil-works/pi-durable';
 
-import { ItemDoc } from '@/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import { createFixtureModels, FIXTURE_OWNER, openFixtureApplication } from './application.fixture';
 import { conversationCache, countCommits } from './commits';

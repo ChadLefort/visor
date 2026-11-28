@@ -8,12 +8,12 @@ import {
 import type { Todo } from '@visor/shared/todo-list';
 import * as z from 'zod/mini';
 
-import { CALENDAR_KEY, linkEventChat } from '@/web/calendar/hooks';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
-import { currentTodo, placeTodo } from '@/web/todos/data';
-import { linkTodoChat } from '@/web/todos/hooks';
+import { CALENDAR_KEY, linkEventChat } from '~/web/calendar/hooks';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
+import { currentTodo, placeTodo } from '~/web/todos/data';
+import { linkTodoChat } from '~/web/todos/hooks';
 
 import { invalidatePlanning, planningKey, planningOptions } from './queries';
 

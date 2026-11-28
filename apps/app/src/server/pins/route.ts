@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody } from '@/lib/http/middleware.server';
+import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
 
 import type { createPinContext } from './context';
 import { parsePinInput, setPin } from './pins';

@@ -18,11 +18,11 @@ import {
 import type { WorkflowConfig } from '@visor/shared/workflow-config';
 import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow-policy';
 
-import { isUnattended } from '@/server/automation/gate';
-import { readOwnedItem, type StoredItem } from '@/server/workflow/documents';
-import { itemWorkflow } from '@/server/workflow/item-workflow';
-import { PRIMARY_ONLY } from '@/server/workflow/primary-only';
-import type { ReadWorkflows } from '@/server/workflow/transitions';
+import { isUnattended } from '~/server/automation/gate';
+import { readOwnedItem, type StoredItem } from '~/server/workflow/documents';
+import { itemWorkflow } from '~/server/workflow/item-workflow';
+import { PRIMARY_ONLY } from '~/server/workflow/primary-only';
+import type { ReadWorkflows } from '~/server/workflow/transitions';
 
 import { RemoteChatsDoc } from './remote-chats';
 import { repositoryIdentity } from './repository-identity';

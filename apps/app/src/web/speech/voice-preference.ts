@@ -1,7 +1,7 @@
 import type { Ticket } from '@visor/shared/types';
 import { useStore } from 'zustand';
 
-import { choose, preferences } from '@/web/preferences/store';
+import { choose, preferences } from '~/web/preferences/store';
 
 import { useSpeechReady } from './hooks';
 

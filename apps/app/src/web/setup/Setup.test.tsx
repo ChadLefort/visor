@@ -6,10 +6,10 @@ import { screen, waitFor } from '@testing-library/react';
 import type { SettingsValues } from '@visor/shared/settings';
 import { toastViews } from '@visor/ui/toast';
 
-import { SESSION_KEY } from '@/web/data/query-keys';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { SESSION_KEY } from '~/web/data/query-keys';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { SetupPage } from './SetupPage';
 

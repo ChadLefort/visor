@@ -3,9 +3,9 @@ import type { SpeechStatus, VoiceId } from '@visor/shared/speech';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { SpeechApp } from '@/server/speech/route';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import type { SpeechApp } from '~/server/speech/route';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const speech = hc<SpeechApp>('/api').speech;
 

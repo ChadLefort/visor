@@ -5,8 +5,8 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import * as z from 'zod/mini';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { conversation, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 type TicketAction =
   | { action: 'stop' | 'open-browser' | 'stop-browser' | 'remove' }

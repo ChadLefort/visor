@@ -5,6 +5,16 @@ import { networkInterfaces } from 'node:os';
 import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { sharedStatePath } from '@visor/cli-shared/cli/state';
+import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/utils/json-file';
+import { isListening, isPortFree, READY_TIMEOUT_MS } from '@visor/cli-shared/utils/ports';
+import {
+  ownsProcess as alive,
+  type ProcessOwner as Owner,
+  ProcessOwnerSchema,
+  readProcesses,
+  readProcessOwner,
+} from '@visor/cli-shared/utils/process-owner';
 import type { ManagedRequest } from '@visor/shared/managed-protocol';
 import {
   type ManagedEndpoint as Endpoint,
@@ -13,16 +23,6 @@ import {
 } from '@visor/shared/managed-services';
 import { z } from 'zod';
 
-import { sharedStatePath } from '../../cli/state';
-import { withJsonFileLock, writeJsonFile } from '../../utils/json-file';
-import { isListening, isPortFree, READY_TIMEOUT_MS } from '../../utils/ports';
-import {
-  ownsProcess as alive,
-  type ProcessOwner as Owner,
-  ProcessOwnerSchema,
-  readProcesses,
-  readProcessOwner,
-} from '../../utils/process-owner';
 import { isContainer } from '../containers/container';
 import { type ContainerRun, runContainer } from '../containers/run';
 import { exists, hasPackages } from '../files';

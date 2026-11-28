@@ -15,7 +15,7 @@ import { ChevronLeft } from 'lucide-react';
 import { type FC, useState } from 'react';
 import * as z from 'zod/mini';
 
-import { AuthGate } from '@/web/auth/AuthGate';
+import { AuthGate } from '~/web/auth/AuthGate';
 
 import { AddPanel } from './AddPanel';
 import { useFrameEntities } from './frame-hooks';
@@ -41,7 +41,7 @@ import { ScreensSearchSchema } from './screens-search';
 import { ScreensSkeleton } from './ScreensSkeleton';
 import { ScreenStrip } from './ScreenStrip';
 import { firstPhoto, type FrameLive, useFrameStream } from './use-frame-stream';
-import '@/web/settings/assets/settings.css';
+import '~/web/settings/assets/settings.css';
 import './frame-settings.css';
 import './screens.css';
 

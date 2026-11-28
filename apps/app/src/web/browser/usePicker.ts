@@ -2,7 +2,7 @@ import type { BrowserPick } from '@visor/shared/browser-pick';
 import { call, errorText } from '@visor/ui/api';
 import { useEffect, useRef, useState } from 'react';
 
-import { conversation, keyed } from '@/web/data/conversations';
+import { conversation, keyed } from '~/web/data/conversations';
 
 import { addPick } from './picks';
 

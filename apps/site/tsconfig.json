@@ -5,7 +5,10 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
     "jsxImportSource": "react",
-    "types": ["bun", "astro/client"]
+    "types": ["bun", "astro/client"],
+    "paths": {
+      "~/*": ["./src/*"]
+    }
   },
   "include": [".astro/types.d.ts", "**/*"],
   "exclude": ["dist"],

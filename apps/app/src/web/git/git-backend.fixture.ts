@@ -21,7 +21,7 @@ import fixtures from '@visor/shared/git.fixtures.json';
 import { type SettingsSnapshot, SettingsUpdateSchema } from '@visor/shared/settings';
 import { DiffScopeSchema, WorkspaceDiffSchema } from '@visor/shared/types';
 
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import {
   graphLayout,

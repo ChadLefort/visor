@@ -7,14 +7,14 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { CalendarDays, GitPullRequest, ListTodo, LoaderCircle, SquareKanban } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { PullStatus } from '@/web/github/parts';
-import { JiraStatus } from '@/web/jira/JiraStatus';
-import { LinkPicker, LinkSheet } from '@/web/link-picker/LinkPicker';
-import type { LinkSearchProps } from '@/web/link-picker/LinkSearch';
-import { linkedId } from '@/web/link-picker/offer';
-import { useSourceTitle } from '@/web/planning/hooks';
-import { type LinkChip, LinkChips } from '@/web/planning/LinkChips';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { PullStatus } from '~/web/github/parts';
+import { JiraStatus } from '~/web/jira/JiraStatus';
+import { LinkPicker, LinkSheet } from '~/web/link-picker/LinkPicker';
+import type { LinkSearchProps } from '~/web/link-picker/LinkSearch';
+import { linkedId } from '~/web/link-picker/offer';
+import { useSourceTitle } from '~/web/planning/hooks';
+import { type LinkChip, LinkChips } from '~/web/planning/LinkChips';
 
 import type { FolderChoice } from './useFolderChoice';
 import type { NewChatLinks as Links } from './useNewChatLinks';

@@ -9,13 +9,13 @@ import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import type { Todo } from '@visor/shared/todo-list';
 import type { CreateTicket } from '@visor/shared/types';
 
-import { createApiHandler } from '@/server/api';
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { openApplication } from '@/server/runtime/application';
-import { createFixtureModels, seedProjects } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { createApiHandler } from '~/server/api';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { openApplication } from '~/server/runtime/application';
+import { createFixtureModels, seedProjects } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { TodoListDoc } from './documents';
 import { createTodoStart } from './start';

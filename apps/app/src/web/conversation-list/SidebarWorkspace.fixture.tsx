@@ -1,13 +1,13 @@
 import { Outlet } from '@tanstack/react-router';
 
-import type { DesktopBrowserBridge } from '@/desktop/interactions';
-import { sidebarRoutesBackend } from '@/web/shell/sidebar-routes-backend.fixture';
+import type { DesktopBrowserBridge } from '~/desktop/interactions';
+import { sidebarRoutesBackend } from '~/web/shell/sidebar-routes-backend.fixture';
 import {
   sidebarRoutesClient,
   SidebarRoutesProviders,
   sidebarRoutesTree,
-} from '@/web/shell/SidebarRoutes.fixture';
-import { needsLanded, renderWebComponent } from '@/web/testing/render.fixture';
+} from '~/web/shell/SidebarRoutes.fixture';
+import { needsLanded, renderWebComponent } from '~/web/testing/render.fixture';
 
 /**
  * Renders the sidebar at `/development` in process, as `openSidebar` opens it in Chrome, for

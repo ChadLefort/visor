@@ -21,10 +21,10 @@ import { parseRequest, RequestError } from '@visor/shared/responses';
 import { isRexNoticePath } from '@visor/shared/rex';
 import { maskSecrets } from '@visor/shared/secret-text';
 
-import type { SecretRow } from '@/server/database/secret-rows';
-import { PEER_CALL_MS } from '@/server/link/peer-call';
-import { certificateError } from '@/server/link/tls-errors';
-import { createRateLimit } from '@/server/runtime/rate-limit';
+import type { SecretRow } from '~/server/database/secret-rows';
+import { PEER_CALL_MS } from '~/server/link/peer-call';
+import { certificateError } from '~/server/link/tls-errors';
+import { createRateLimit } from '~/server/runtime/rate-limit';
 
 import { createActivitySync } from './activities';
 import { createApnsRelaySender } from './apns';

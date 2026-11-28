@@ -5,7 +5,7 @@ import { act, waitFor } from '@testing-library/react';
 import type { SettingsSnapshot } from '@visor/shared/settings';
 import { keysFor } from '@visor/ui/keys/keymap';
 
-import { openCommandPalette } from '@/web/commands/CommandPalette';
+import { openCommandPalette } from '~/web/commands/CommandPalette';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { renderSettings } from './settings-page.fixture';

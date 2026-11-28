@@ -8,11 +8,11 @@ import { AgentDoc } from '@earendil-works/pi-durable';
 import type { Todo } from '@visor/shared/todo-list';
 import { SHIPPED_WORKFLOWS } from '@visor/shared/workflow-config';
 
-import { setArchived } from '@/server/archive/archive';
-import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
-import { createLinkedRecords } from '@/server/planning/linked-records';
-import { settleChat } from '@/server/runtime/application.fixture';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+import { setArchived } from '~/server/archive/archive';
+import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
+import { createLinkedRecords } from '~/server/planning/linked-records';
+import { settleChat } from '~/server/runtime/application.fixture';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { linkTodoConversation } from './actions';
 import { occurrenceId } from './completion';

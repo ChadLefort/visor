@@ -5,7 +5,7 @@ import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
 
 import { openOwnedStore } from './owned-store';
 import { user } from './schema';

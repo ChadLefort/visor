@@ -4,7 +4,7 @@ import { join } from 'node:path';
 // oxlint-disable-next-line no-restricted-syntax -- Compared with the default, never written to.
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 
-import { defaultSettings, parseSettings } from '@/server/settings/settings';
+import { defaultSettings, parseSettings } from '~/server/settings/settings';
 
 it('saves instances, with optional colors and icons', () => {
   const instances = [

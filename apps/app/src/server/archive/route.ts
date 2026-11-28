@@ -6,9 +6,9 @@ import {
 } from '@visor/shared/archive';
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody, queryOf } from '@/lib/http/middleware.server';
-import { existingKeys } from '@/server/dashboard/board';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { type ApiEnv, parsedBody, queryOf } from '~/lib/http/middleware.server';
+import { existingKeys } from '~/server/dashboard/board';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { autoArchive, parseArchive, parseAutoArchive, setArchived } from './archive';
 

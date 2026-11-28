@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, type Mock, mock } from 'bun:test';
 
-import { restoreEnv } from '../../../env.fixture';
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
 
 const originalEnv = { ...process.env };
 

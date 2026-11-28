@@ -6,16 +6,16 @@ import { basename, join, relative } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { SettingsValues } from '@visor/shared/settings';
 
-import { parseEditProject, ProjectsDoc, worktreeFolderOf } from '@/server/chats/projects';
-import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
-import { setPin } from '@/server/pins/pins';
+import { parseEditProject, ProjectsDoc, worktreeFolderOf } from '~/server/chats/projects';
+import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
+import { setPin } from '~/server/pins/pins';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
   seedProjects,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 it('persists display metadata without changing the repository, conversation or pin identity', async () => {
   const folder = await realpath(await mkdtemp(join(tmpdir(), 'pi-project-metadata-')));

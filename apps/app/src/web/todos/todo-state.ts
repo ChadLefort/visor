@@ -5,8 +5,8 @@ import { preferredWork, type Todo, type TodoWork } from '@visor/shared/todo-list
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { TodosApp } from '@/server/todos/route';
-import { useSettings } from '@/web/settings/useSettings';
+import type { TodosApp } from '~/server/todos/route';
+import { useSettings } from '~/web/settings/useSettings';
 
 import { LINKED_PROGRESS_KEY, PROGRESS_KEY } from './progress-cache';
 

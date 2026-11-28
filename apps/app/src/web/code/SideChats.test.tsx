@@ -5,9 +5,9 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { available } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { DashboardSearchSchema } from '@/web/router/search';
-import { closeSideChat } from '@/web/side-chats/side-chat';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { closeSideChat } from '~/web/side-chats/side-chat';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { QuietSource, sideChatsBackend, SideChatsFixture } from './SideChats.fixture';
 

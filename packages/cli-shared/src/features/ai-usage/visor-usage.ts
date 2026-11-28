@@ -1,3 +1,5 @@
+import type { AiUsageConfig } from '@visor/cli-shared/types/common';
+import { readDurableCli } from '@visor/cli-shared/utils/durable-cli';
 import {
   isAppUsageFamily,
   providerUsageFamily,
@@ -7,8 +9,6 @@ import {
 } from '@visor/shared/models/provider-usage';
 import * as z from 'zod/mini';
 
-import type { AiUsageConfig } from '../../types/common';
-import { readDurableCli } from '../../utils/durable-cli';
 import { switchedOff } from './providers';
 import type { ProviderResult } from './types';
 

@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { sandboxRules } from '@/server/sandbox/rules';
+import { sandboxRules } from '~/server/sandbox/rules';
 
 import { attachable } from './client';
 

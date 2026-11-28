@@ -2,19 +2,19 @@ import { useMatch } from '@tanstack/react-router';
 import { Empty } from '@visor/ui/ui';
 import { lazy, Suspense } from 'react';
 
-import { useChatProject } from '@/web/chats/hooks';
-import { ProjectEditSkeleton } from '@/web/chats/projects/ProjectEditSkeleton';
-import { ProjectsHome } from '@/web/chats/projects/ProjectsHome';
-import { RunSkeleton } from '@/web/conversation/ConversationSkeleton';
-import { chatsWithoutRuns } from '@/web/orchestration/fold';
-import { repositoryName } from '@/web/repositories/RepositoryPicker';
-import { ActiveRun } from '@/web/runs/ActiveRun';
-import { NewChat } from '@/web/views/preload';
+import { useChatProject } from '~/web/chats/hooks';
+import { ProjectEditSkeleton } from '~/web/chats/projects/ProjectEditSkeleton';
+import { ProjectsHome } from '~/web/chats/projects/ProjectsHome';
+import { RunSkeleton } from '~/web/conversation/ConversationSkeleton';
+import { chatsWithoutRuns } from '~/web/orchestration/fold';
+import { repositoryName } from '~/web/repositories/RepositoryPicker';
+import { ActiveRun } from '~/web/runs/ActiveRun';
+import { NewChat } from '~/web/views/preload';
 
 import type { WorkspaceState } from './useWorkspace';
 
 const EditProject = lazy(() =>
-  import('@/web/chats/projects/EditProject').then((module) => ({ default: module.EditProject })),
+  import('~/web/chats/projects/EditProject').then((module) => ({ default: module.EditProject })),
 );
 
 type WorkspaceContentProps = { workspace: WorkspaceState };

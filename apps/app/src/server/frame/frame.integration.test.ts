@@ -33,11 +33,11 @@ import {
 import { WorkflowControlError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createApiHandler } from '@/server/api';
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { encodePng } from '@/server/home-assistant/png.fixture';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { createApiHandler } from '~/server/api';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { encodePng } from '~/server/home-assistant/png.fixture';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { authorityFingerprint } from './authorities';
 import { createFrameClientRoutes } from './route';

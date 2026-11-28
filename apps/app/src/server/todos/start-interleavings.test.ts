@@ -6,8 +6,8 @@ import { LINK_TODO_PATH } from '@visor/shared/link';
 import type { Todo } from '@visor/shared/todo-list';
 import type { TodoEdit } from '@visor/shared/todo-requests';
 
-import { setArchived } from '@/server/archive/archive';
-import type { SyncRecord } from '@/server/link/record-store';
+import { setArchived } from '~/server/archive/archive';
+import type { SyncRecord } from '~/server/link/record-store';
 import {
   closePeers,
   context,
@@ -15,8 +15,8 @@ import {
   peers,
   settle,
   TOWER,
-} from '@/server/orchestration/peer-runs.fixture';
-import type { Application } from '@/server/runtime/application';
+} from '~/server/orchestration/peer-runs.fixture';
+import type { Application } from '~/server/runtime/application';
 
 import { goingOn, keysOn, random, words } from './start-checks.fixture';
 import { copy, pair, recordsOf } from './todo-peers.fixture';

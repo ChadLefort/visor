@@ -16,14 +16,14 @@ import { Menu } from 'lucide-react';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { setVimMode } from '@/web/keys/vim-preference';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { LeaderKeys } from '@/web/vim/LeaderKeys';
-import { useVimNavigation } from '@/web/vim/useVimNavigation';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { LeaderKeys } from '~/web/vim/LeaderKeys';
+import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import { editorHost, preloadEditorHost } from './editor-host';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 

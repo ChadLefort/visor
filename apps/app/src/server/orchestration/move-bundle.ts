@@ -1,8 +1,8 @@
 import type { LinkedRunBundleRequest } from '@visor/shared/linked-runs';
 
-import { json } from '@/lib/http/response.server';
-import { repositoryIdentity } from '@/server/chats/repository-identity';
-import { BoardDoc, ItemDoc, ticketId } from '@/server/workflow/documents';
+import { json } from '~/lib/http/response.server';
+import { repositoryIdentity } from '~/server/chats/repository-identity';
+import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
 
 import { SplitDoc } from './documents';
 import type { PeerRunDependencies } from './peer-runs';

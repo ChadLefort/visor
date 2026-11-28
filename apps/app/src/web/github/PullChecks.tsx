@@ -7,7 +7,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ExternalLink } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
 
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { ActionsRunLink } from './ActionsRunLink';
 import { StepsSkeleton } from './ChecksSkeleton';

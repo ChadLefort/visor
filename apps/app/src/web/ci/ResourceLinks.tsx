@@ -5,7 +5,7 @@ import { ResponsivePopover } from '@visor/ui/ResponsivePopover';
 import { ChevronDown, Container, ExternalLink, Smartphone } from 'lucide-react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { isGithubUrl } from '@/web/github/links';
+import { isGithubUrl } from '~/web/github/links';
 
 import { usePhone } from './phone';
 import { resourceContainers, type resourceLinks, useResourceLinks } from './resources';

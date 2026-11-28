@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { createSharingRuntime } from '@/server/sharing/sharing-runtime';
+import { createSharingRuntime } from '~/server/sharing/sharing-runtime';
 
 import { connectBackend, startBackendControl } from './control';
 

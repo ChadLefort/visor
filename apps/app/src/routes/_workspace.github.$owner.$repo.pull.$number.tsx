@@ -2,8 +2,8 @@ import { createFileRoute } from '@tanstack/react-router';
 import { param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 
-import { PullPage } from '@/web/github/PullPage';
-import { pullOptions } from '@/web/github/queries';
+import { PullPage } from '~/web/github/PullPage';
+import { pullOptions } from '~/web/github/queries';
 
 export const Route = createFileRoute('/_workspace/github/$owner/$repo/pull/$number')({
   // `file` and `line` open the diff at a spot, as a chat's links to it do.

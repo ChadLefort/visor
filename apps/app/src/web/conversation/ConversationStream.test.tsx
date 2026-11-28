@@ -4,8 +4,8 @@ import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { QueryClient } from '@tanstack/react-query';
 import { act, waitFor } from '@testing-library/react';
 
-import { DashboardSearchSchema } from '@/web/router/search';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { openFixtureStream, StreamFixture } from './ConversationStream.fixture';
 

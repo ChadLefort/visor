@@ -4,9 +4,9 @@ import type { Ticket } from '@visor/shared/types';
 import { use } from 'react';
 import { useStore } from 'zustand';
 
-import { OpenRowContext } from '@/web/conversation-list/row';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { layout, setRunsOpen } from '@/web/preferences/layout';
+import { OpenRowContext } from '~/web/conversation-list/row';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { layout, setRunsOpen } from '~/web/preferences/layout';
 
 import { runsOf, runsUnfolded } from './fold';
 

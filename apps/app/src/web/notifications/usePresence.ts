@@ -2,10 +2,10 @@ import { PRESENCE_EVERY_MS } from '@visor/shared/push';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
 
-import type { PushApp } from '@/server/push/route';
-import { useFramedInstance } from '@/web/instances/frame';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { inDesktopApp } from '@/web/shared/desktop-bridge';
+import type { PushApp } from '~/server/push/route';
+import { useFramedInstance } from '~/web/instances/frame';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { inDesktopApp } from '~/web/shared/desktop-bridge';
 
 const api = hc<PushApp>('/api');
 

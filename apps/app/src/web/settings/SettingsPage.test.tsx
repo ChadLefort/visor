@@ -13,9 +13,9 @@ import type { Session } from '@visor/shared/auth';
 import { Children, type ComponentProps, isValidElement, type ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { SignIn } from '@/web/auth/sign-in';
-import { DASHBOARD_KEY, SESSION_KEY } from '@/web/data/query-keys';
-import { DashboardSearchSchema } from '@/web/router/search';
+import { SignIn } from '~/web/auth/sign-in';
+import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { DashboardSearchSchema } from '~/web/router/search';
 
 import { AccountSettings } from './AccountSettings';
 import { AuthenticationSettings } from './authentication/AuthenticationSettings';

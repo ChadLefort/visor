@@ -18,11 +18,11 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
   instructions: lazyRouteComponent(() => import('./InstructionsSettings'), 'InstructionsSettings'),
   memory: lazyRouteComponent(() => import('./memory/MemorySettings'), 'MemorySettings'),
   providers: lazyRouteComponent(
-    () => import('@/web/settings/model-logins/ProviderSettings'),
+    () => import('~/web/settings/model-logins/ProviderSettings'),
     'ProviderSettings',
   ),
   'image-generation': lazyRouteComponent(
-    () => import('@/web/settings/model-logins/ImageSignIn'),
+    () => import('~/web/settings/model-logins/ImageSignIn'),
     'ImageSignIn',
   ),
   tools: lazyRouteComponent(() => import('./SettingsSections'), 'ToolSettings'),
@@ -34,7 +34,7 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
   instances: lazyRouteComponent(() => import('./instances/InstanceSettings'), 'InstanceSettings'),
   browser: lazyRouteComponent(() => import('./BrowserSettings'), 'BrowserSettings'),
   'browser-extension': lazyRouteComponent(
-    () => import('@/web/browser/extension/settings/BrowserExtensionSettings'),
+    () => import('~/web/browser/extension/settings/BrowserExtensionSettings'),
     'BrowserExtensionSettings',
   ),
   frame: lazyRouteComponent(() => import('./frame/FrameSettings'), 'FrameSettings'),
@@ -44,7 +44,7 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
     'BackgroundSettings',
   ),
   'mac-permissions': lazyRouteComponent(() => import('./SettingsSections'), 'MacPermissions'),
-  devices: lazyRouteComponent(() => import('@/web/devices/DeviceSettings'), 'DeviceSettings'),
+  devices: lazyRouteComponent(() => import('~/web/devices/DeviceSettings'), 'DeviceSettings'),
   backups: lazyRouteComponent(() => import('./backups/BackupSettings'), 'BackupSettings'),
   advanced: lazyRouteComponent(() => import('./SettingsSections'), 'AdvancedSettings'),
 };

@@ -3,9 +3,9 @@ import { rm } from 'node:fs/promises';
 import { isMissing } from '@visor/shared/fs-errors';
 import { RequestError } from '@visor/shared/responses';
 
-import { profilePaths } from '@/server/database/profile-paths';
-import { writeFileAtomic } from '@/server/files/write-atomic';
-import { sniffImageType } from '@/server/images/sniff';
+import { profilePaths } from '~/server/database/profile-paths';
+import { writeFileAtomic } from '~/server/files/write-atomic';
+import { sniffImageType } from '~/server/images/sniff';
 
 export const MAX_PHOTO_BYTES = 1_000_000;
 

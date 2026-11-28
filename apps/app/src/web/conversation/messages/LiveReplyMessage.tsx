@@ -2,8 +2,8 @@ import { MascotMark } from '@visor/ui/MascotMark';
 import type * as React from 'react';
 import { useEffect, useState } from 'react';
 
-import { MarkdownBlocks, StreamCursor } from '@/web/shared/markdown/Markdown';
-import { StreamRun, withCursor } from '@/web/shared/markdown/stream-cursor';
+import { MarkdownBlocks, StreamCursor } from '~/web/shared/markdown/Markdown';
+import { StreamRun, withCursor } from '~/web/shared/markdown/stream-cursor';
 
 import { splitStreaming } from './streaming-markdown';
 import type { LiveReply } from './useLiveReplies';

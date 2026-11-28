@@ -14,7 +14,7 @@ import {
   useFilter,
 } from 'react-aria-components';
 
-import '@/web/runs/assets/toolbar.css';
+import '~/web/runs/assets/toolbar.css';
 
 type PickerItem = { id: string; title: string; detail: string; search: string };
 

@@ -7,12 +7,12 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { InboxDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import { SEND_ENTRY, SendEntrySchema } from '@visor/shared/send-notes';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import type { Application } from '@/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createSettingsRepository } from '@/server/settings/repository';
-import { BoardDoc } from '@/server/workflow/documents';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import type { Application } from '~/server/runtime/application';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createSettingsRepository } from '~/server/settings/repository';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import { createApiHandler } from './api';
 

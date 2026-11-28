@@ -11,17 +11,17 @@ import { ItemLinksSchema, NewChatSchema } from '@visor/shared/chats';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import type { GhCommand } from '@/server/github/commands';
-import type { Application } from '@/server/runtime/application';
+import type { GhCommand } from '~/server/github/commands';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { BoardDoc } from '@/server/workflow/documents';
-import type { Engine } from '@/server/workflow/engine';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc } from '~/server/workflow/documents';
+import type { Engine } from '~/server/workflow/engine';
 
 import { createChatStarter, parseNewChat } from './actions';
 

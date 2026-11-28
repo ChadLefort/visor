@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import type { Application } from '@/server/runtime/application';
-import { openFixtureApplication, settleChat } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import type { Application } from '~/server/runtime/application';
+import { openFixtureApplication, settleChat } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { createDemoModels } from './models';
 import { seedPlanning } from './planning';

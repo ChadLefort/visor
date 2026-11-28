@@ -4,10 +4,10 @@ import { join } from 'node:path';
 
 import type { CodeGrepOptions, CodeSearchMode } from '@visor/shared/code/code';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createCodeRoutes } from '@/server/code/route';
-import { fakeCodeIndexes } from '@/server/code/search/code-index.fixture';
-import { createCodeFinders } from '@/server/code/search/finders';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createCodeRoutes } from '~/server/code/route';
+import { fakeCodeIndexes } from '~/server/code/search/code-index.fixture';
+import { createCodeFinders } from '~/server/code/search/finders';
 
 export const FILES: Record<string, string> = {
   '.gitignore': 'ignored.ts\n',

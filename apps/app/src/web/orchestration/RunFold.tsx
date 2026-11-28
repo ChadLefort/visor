@@ -9,10 +9,10 @@ import { ChevronRight, GitFork } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { GridListItem } from 'react-aria-components';
 
-import { currentRow, useRowPress } from '@/web/conversation-list/row';
-import { usePrefetchSnapshot } from '@/web/data/snapshots';
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
+import { currentRow, useRowPress } from '~/web/conversation-list/row';
+import { usePrefetchSnapshot } from '~/web/data/snapshots';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
 
 import { useRunPlace } from './instances';
 import { runRowStatus, runStatus, runTitle } from './runs';

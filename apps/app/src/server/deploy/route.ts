@@ -5,9 +5,9 @@ import {
 } from '@visor/shared/deploy';
 import { Hono } from 'hono';
 
-import { type ApiEnv, failure, jsonBody } from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
-import { type createDeploy, DEPLOY_BUSY, DeployError } from '@/server/deploy/deploy';
+import { type ApiEnv, failure, jsonBody } from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
+import { type createDeploy, DEPLOY_BUSY, DeployError } from '~/server/deploy/deploy';
 
 type Deploys = { deploy: ReturnType<typeof createDeploy> };
 

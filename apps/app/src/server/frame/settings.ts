@@ -22,8 +22,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 import * as mini from 'zod/mini';
 
-import type { SecretRow } from '@/server/database/secret-rows';
-import { serialize } from '@/server/runtime/serialize';
+import type { SecretRow } from '~/server/database/secret-rows';
+import { serialize } from '~/server/runtime/serialize';
 
 export type FrameSettings = {
   photoSeconds: number;

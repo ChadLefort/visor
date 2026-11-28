@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { setGitIdentity } from '@/server/git/repo.fixture';
+import { setGitIdentity } from '~/server/git/repo.fixture';
 
 import { captureGitFixtures, GIT_FIXTURES } from './git-fixtures';
 

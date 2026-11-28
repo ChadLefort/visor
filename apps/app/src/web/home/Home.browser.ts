@@ -3,7 +3,7 @@ import type { HomeCard } from '@visor/shared/home-cards';
 import { type HomeCardPreset, homeCardPresets } from '@visor/shared/home-grid';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { todo } from '@/web/todos/todo.fixture';
+import { todo } from '~/web/todos/todo.fixture';
 
 import { homeBackend, MINUTE, noonZone, SERVERS } from './home-backend.fixture';
 

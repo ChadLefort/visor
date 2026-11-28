@@ -7,16 +7,16 @@ import { Maximize2, X } from 'lucide-react';
 import type { FC, MouseEvent } from 'react';
 import { Dialog, ModalOverlay } from 'react-aria-components';
 
-import { ArtifactsProvider } from '@/web/artifacts/ArtifactsContext';
-import { openConversation } from '@/web/code/open-conversation';
-import { Conversation } from '@/web/conversation/Conversation';
-import { ConversationSkeleton } from '@/web/conversation/ConversationSkeleton';
-import { ConversationMentions } from '@/web/conversation/mentions/conversation-mentions';
-import { useLiveSnapshot } from '@/web/data/snapshots';
-import { useConversationSeen } from '@/web/notifications/useConversationSeen';
+import { ArtifactsProvider } from '~/web/artifacts/ArtifactsContext';
+import { openConversation } from '~/web/code/open-conversation';
+import { Conversation } from '~/web/conversation/Conversation';
+import { ConversationSkeleton } from '~/web/conversation/ConversationSkeleton';
+import { ConversationMentions } from '~/web/conversation/mentions/conversation-mentions';
+import { useLiveSnapshot } from '~/web/data/snapshots';
+import { useConversationSeen } from '~/web/notifications/useConversationSeen';
 
 import { closeSideChat } from './side-chat';
-import '@/web/runs/assets/agent-sheet.css';
+import '~/web/runs/assets/agent-sheet.css';
 import './assets/side-chat.css';
 
 const SideChatControls: FC<{ chatKey: string }> = ({ chatKey }) => {

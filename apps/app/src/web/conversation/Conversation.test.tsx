@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup as renderMarkup } from 'react-dom/server';
 import * as yaml from 'yaml';
 
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 import { MessageItem } from './messages/MessageItem';
 import { loadYaml } from './messages/skill-presentation';

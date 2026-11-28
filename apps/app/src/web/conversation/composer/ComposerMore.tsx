@@ -6,7 +6,7 @@ import { type FC, Fragment, type RefObject, useRef, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import type { ComposerPicker } from './composer-pickers';
-import '@/web/runs/assets/toolbar.css';
+import '~/web/runs/assets/toolbar.css';
 
 type ComposerMoreProps = {
   attach?: { files: boolean; onAttach: (files: File[]) => void };

@@ -5,8 +5,8 @@ import { X } from 'lucide-react';
 import { type FC, type ReactNode, use, useState } from 'react';
 import { ToggleButton } from 'react-aria-components';
 
-import { ToolbarEnd } from '@/web/diff/toolbar-end';
-import { ClearFilters } from '@/web/shared/filters/FilterMenu';
+import { ToolbarEnd } from '~/web/diff/toolbar-end';
+import { ClearFilters } from '~/web/shared/filters/FilterMenu';
 
 import { AuthorAvatar } from './AuthorAvatar';
 import { AuthorPicker } from './AuthorPicker';

@@ -11,10 +11,10 @@ import {
 } from '@visor/shared/push';
 import { Hono } from 'hono';
 
-import { type ApiEnv, jsonBody, parsedBody } from '@/lib/http/middleware.server';
-import { readBody } from '@/lib/http/response.server';
-import { linked, type LinkedEnv, UNKNOWN_INSTANCE } from '@/server/link/middleware';
-import { parseSubscription, UnsubscribeSchema } from '@/server/push/config';
+import { type ApiEnv, jsonBody, parsedBody } from '~/lib/http/middleware.server';
+import { readBody } from '~/lib/http/response.server';
+import { linked, type LinkedEnv, UNKNOWN_INSTANCE } from '~/server/link/middleware';
+import { parseSubscription, UnsubscribeSchema } from '~/server/push/config';
 
 import type { createPushService } from './service';
 

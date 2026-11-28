@@ -1,7 +1,7 @@
 import { savedBoard } from '@visor/shared/jira-boards';
 import { DEFAULT_JIRA_BOARD, linkedProjectKeys } from '@visor/shared/jira-panel';
 
-import { useSettings } from '@/web/settings/useSettings';
+import { useSettings } from '~/web/settings/useSettings';
 
 import { useBoardChoice } from './board-choice';
 

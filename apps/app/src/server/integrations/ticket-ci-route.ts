@@ -12,11 +12,11 @@ import { ERROR_STATUS } from '@visor/shared/responses';
 import { type Context as RouteContext, Hono } from 'hono';
 import * as z from 'zod/mini';
 
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
-import { abortable } from '@/server/cache/promises';
-import { TICKET } from '@/server/conversations/paths';
-import { CI_READ_DEADLINE_MS } from '@/server/github/commands';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
+import { abortable } from '~/server/cache/promises';
+import { TICKET } from '~/server/conversations/paths';
+import { CI_READ_DEADLINE_MS } from '~/server/github/commands';
 
 import { CiViewError } from './ci-view';
 import type { TicketCiReaders } from './ticket-ci';

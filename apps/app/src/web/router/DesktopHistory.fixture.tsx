@@ -8,8 +8,8 @@ import {
 } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { DesktopHistory } from './DesktopHistory';
 

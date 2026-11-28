@@ -1,4 +1,4 @@
-import type { Application } from '@/server/runtime/application';
+import type { Application } from '~/server/runtime/application';
 
 // A Beszel hub for the demo and tests: the four collections Visor reads, as a read-only user's API
 // token sees them, with readings made up from the clock so every look agrees with the last.

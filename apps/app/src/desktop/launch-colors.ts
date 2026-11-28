@@ -7,7 +7,7 @@ import {
 } from '@visor/shared/appearance/launch-colors';
 import * as z from 'zod';
 
-import { writeFileAtomic } from '@/server/files/write-atomic';
+import { writeFileAtomic } from '~/server/files/write-atomic';
 
 // Beside the window's look, since only the Mac app's window opens in them.
 const FILE = 'desktop-launch.json';

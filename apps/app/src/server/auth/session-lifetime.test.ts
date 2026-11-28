@@ -1,6 +1,6 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { session } from '@/server/database/schema';
+import { session } from '~/server/database/schema';
 
 import { createAuthFixture } from './auth.fixture';
 import { createLocalFixture } from './local.fixture';

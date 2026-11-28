@@ -16,7 +16,7 @@ import {
 import type { GoogleEventInput } from '@visor/shared/calendar-sources';
 import type { Todo } from '@visor/shared/todo-list';
 
-import { tryParse } from '@/web/shared/try-parse';
+import { tryParse } from '~/web/shared/try-parse';
 
 export type EventDraft = {
   title: string;

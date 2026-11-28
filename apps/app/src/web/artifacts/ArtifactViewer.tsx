@@ -34,11 +34,11 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { conversation } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
-import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
-import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
+import { conversation } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
+import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
+import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
 
 import './assets/artifacts.css';
 
@@ -65,7 +65,7 @@ const EXTENSIONS: Record<ArtifactKind, string> = {
 
 // The Markdown renderer loads with the first document opened, not with the conversation's cards.
 const Markdown = preloadable(() =>
-  import('@/web/shared/markdown/Markdown').then((module) => module.Markdown),
+  import('~/web/shared/markdown/Markdown').then((module) => module.Markdown),
 );
 
 const ReadingArtifact = () => (

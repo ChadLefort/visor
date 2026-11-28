@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 
-import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-runtime';
+import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
 
 import { parseBackendArguments } from './arguments';
 import { runBackendCli } from './cli';

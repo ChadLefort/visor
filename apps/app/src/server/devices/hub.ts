@@ -2,8 +2,8 @@ import { dirname, join } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 
-import { freePort } from '@/lib/ports.server';
-import { killWithGrace } from '@/lib/process-termination.server';
+import { freePort } from '~/lib/ports.server';
+import { killWithGrace } from '~/lib/process-termination.server';
 
 const logger = getLogger(['visor', 'devices', 'hub']);
 

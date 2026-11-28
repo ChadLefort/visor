@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 
-import { visibleConversations } from '@/web/chats/search/global-chat-search';
-import { sidebarItems } from '@/web/tickets/filters';
+import { visibleConversations } from '~/web/chats/search/global-chat-search';
+import { sidebarItems } from '~/web/tickets/filters';
 
 import { linkedRows, projectSplits, runsUnfolded, withOrchestrators } from './fold';
 

@@ -1,7 +1,7 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { RemoteItem } from '@visor/shared/priority';
 
-import type { ProjectSplit } from '@/web/orchestration/fold';
+import type { ProjectSplit } from '~/web/orchestration/fold';
 
 import { ChatList } from './ChatList';
 import { useChatProject } from './hooks';

@@ -1,6 +1,6 @@
 import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 /**
  * When each deleted todo and event went, by id, so a linked instance's older copy can't bring one

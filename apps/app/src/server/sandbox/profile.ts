@@ -3,13 +3,13 @@ import { delimiter, join } from 'node:path';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
 import { isLoopbackHost } from '@visor/shared/network';
 
-import { DESKTOP_ENDPOINT } from '@/server/browser/desktop';
-import { namedCli } from '@/server/cli/executable';
-import { profilePaths } from '@/server/database/profile-paths';
-import type { Config } from '@/server/runtime/config';
-import { homeDirectory } from '@/server/runtime/home';
-import { type SandboxRule, sandboxRules } from '@/server/sandbox/rules';
-import { searchPath } from '@/server/setup/search-path';
+import { DESKTOP_ENDPOINT } from '~/server/browser/desktop';
+import { namedCli } from '~/server/cli/executable';
+import { profilePaths } from '~/server/database/profile-paths';
+import type { Config } from '~/server/runtime/config';
+import { homeDirectory } from '~/server/runtime/home';
+import { type SandboxRule, sandboxRules } from '~/server/sandbox/rules';
+import { searchPath } from '~/server/setup/search-path';
 
 // The visor VISOR_CLI_PATH names runs outside the sandbox with the backend's environment, so like
 // the owner's scripts it opens only to read; a link protects its target too.

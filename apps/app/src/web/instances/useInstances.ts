@@ -6,8 +6,8 @@ import { settingsPage } from '@visor/shared/web-shell';
 import { post, request } from '@visor/ui/api';
 import { useEffect } from 'react';
 
-import { useSettings } from '@/web/settings/useSettings';
-import { desktopBridge } from '@/web/shared/desktop-bridge';
+import { useSettings } from '~/web/settings/useSettings';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 import {
   askFrameToSwitch,

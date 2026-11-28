@@ -11,12 +11,12 @@ import { CalendarDays, Globe, MapPin } from 'lucide-react';
 import type { FC } from 'react';
 import { TextField } from 'react-aria-components';
 
-import { LinkPicker } from '@/web/link-picker/LinkPicker';
-import { ItemNotes, ItemTitle } from '@/web/planning/ItemFields';
-import { conversationChip, todoChip, webLinkChip, webLinks } from '@/web/planning/link-chip-data';
-import { LinkChips, WebLinkChip } from '@/web/planning/LinkChips';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { useTodosWith } from '@/web/todos/data';
+import { LinkPicker } from '~/web/link-picker/LinkPicker';
+import { ItemNotes, ItemTitle } from '~/web/planning/ItemFields';
+import { conversationChip, todoChip, webLinkChip, webLinks } from '~/web/planning/link-chip-data';
+import { LinkChips, WebLinkChip } from '~/web/planning/LinkChips';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { useTodosWith } from '~/web/todos/data';
 
 import { CalendarChip } from './CalendarChip';
 import { eventProblems, type TodoChoice, whenLabel } from './event-draft';

@@ -19,8 +19,8 @@ import {
 } from '@visor/shared/sharing';
 import { renderSVG } from 'uqr';
 
-import type { SecretRow } from '@/server/database/secret-rows';
-import { createSerial } from '@/server/runtime/serialize';
+import type { SecretRow } from '~/server/database/secret-rows';
+import { createSerial } from '~/server/runtime/serialize';
 
 import { ADVERT_VERSION, createAdvertiser } from './advertise';
 import { certificateFingerprint, keyFingerprint } from './authority';

@@ -1,8 +1,8 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { TRANSCRIPT_PAGE } from '@/server/runtime/snapshot/snapshot-messages';
-import { openCountedApplication, seedChats, seedTurns } from '@/server/work-count.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
+import { openCountedApplication, seedChats, seedTurns } from '~/server/work-count.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 

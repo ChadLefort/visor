@@ -11,7 +11,7 @@ import {
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { hashKey } from '@/server/auth/key-hash';
+import { hashKey } from '~/server/auth/key-hash';
 import {
   createPairingAttempts,
   liveCodes,
@@ -21,9 +21,9 @@ import {
   pairingRow,
   PairingTimestampSchema,
   spendCode,
-} from '@/server/auth/pairing-codes';
-import type { SecretRow } from '@/server/database/secret-rows';
-import { serialize } from '@/server/runtime/serialize';
+} from '~/server/auth/pairing-codes';
+import type { SecretRow } from '~/server/database/secret-rows';
+import { serialize } from '~/server/runtime/serialize';
 
 /** Where the frame reaches Visor while LAN sharing is on: its origin by IP and the pinned certificate. */
 export type FrameLan = { url: string; fingerprint: string };

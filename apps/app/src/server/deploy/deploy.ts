@@ -9,8 +9,8 @@ import {
   type DeploySelection,
 } from '@visor/shared/deploy';
 
-import { killWithGrace } from '@/lib/process-termination.server';
-import { cliExecutable } from '@/server/cli/executable';
+import { killWithGrace } from '~/lib/process-termination.server';
+import { cliExecutable } from '~/server/cli/executable';
 
 export class DeployError extends Error {}
 

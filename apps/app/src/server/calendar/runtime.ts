@@ -1,20 +1,20 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { DEFAULT_REMINDER } from '@visor/shared/calendar';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { createCalendarActions, type EventMoved } from '@/server/calendar/actions';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { createCalendarActions, type EventMoved } from '~/server/calendar/actions';
 import {
   createExternalReminders,
   type ExternalReminders,
-} from '@/server/calendar/external-reminders';
-import { createGoogleEvents, type GoogleEvents } from '@/server/calendar/google-events';
-import { type CalendarSourcesReader, createCalendarSources } from '@/server/calendar/sources';
-import { type CronActions } from '@/server/crons/actions';
-import { type GoogleCalendarClient } from '@/server/google/calendar';
-import { type GoogleConfigStore } from '@/server/google/config';
-import { type HomeAssistantClient } from '@/server/home-assistant/client';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { type ReadSettings } from '@/server/settings/repository';
+} from '~/server/calendar/external-reminders';
+import { createGoogleEvents, type GoogleEvents } from '~/server/calendar/google-events';
+import { type CalendarSourcesReader, createCalendarSources } from '~/server/calendar/sources';
+import { type CronActions } from '~/server/crons/actions';
+import { type GoogleCalendarClient } from '~/server/google/calendar';
+import { type GoogleConfigStore } from '~/server/google/config';
+import { type HomeAssistantClient } from '~/server/home-assistant/client';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { type ReadSettings } from '~/server/settings/repository';
 
 import { movedRun } from './follow';
 

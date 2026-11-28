@@ -3,7 +3,7 @@ import type { FC } from 'react';
 import { Header, Menu, MenuItem, MenuSection, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { repositoryName } from '@/web/repositories/RepositoryPicker';
+import { repositoryName } from '~/web/repositories/RepositoryPicker';
 
 import { recentFolders } from './folders';
 import type { Place } from './useNewChatLinks';

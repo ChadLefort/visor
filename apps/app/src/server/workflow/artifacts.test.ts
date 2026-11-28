@@ -9,8 +9,8 @@ import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/provid
 import { MemoryStorage, type ToolExecutionApi } from '@earendil-works/pi-durable';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/artifacts';
 
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { artifactResponse, createArtifactTool } from './artifacts';
 import { ArtifactContentDoc, ArtifactsDoc, ArtifactVersionDoc, BoardDoc } from './documents';

@@ -8,10 +8,9 @@ import { fetchActionRepos } from '@visor/cli-shared/features/github/api';
 import type { GithubRepo } from '@visor/cli-shared/features/github/api';
 import { githubRepoToItem } from '@visor/cli-shared/features/github/presenters';
 import { icons } from '@visor/cli-shared/theme/icons';
+import type { NavigationRestore } from '@visor/cli-shared/types/common';
 import { resultData } from '@visor/cli-shared/types/result';
 import { type ReactNode, useState } from 'react';
-
-import type { NavigationRestore } from '../../types/common';
 
 const loadActionRepos = async () => resultData(await fetchActionRepos());
 

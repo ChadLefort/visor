@@ -11,8 +11,8 @@ import {
 import { Hono, type MiddlewareHandler } from 'hono';
 import * as z from 'zod/mini';
 
-import { jsonBody, paramOf, type PublicEnv } from '@/lib/http/middleware.server';
-import { json, ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
+import { jsonBody, paramOf, type PublicEnv } from '~/lib/http/middleware.server';
+import { json, ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
 
 import type { FrameCameras } from './camera';
 

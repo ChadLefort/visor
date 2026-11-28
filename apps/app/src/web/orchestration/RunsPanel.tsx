@@ -18,10 +18,10 @@ import {
 import { type FC, useState } from 'react';
 import { Link, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { useProjectOf } from '@/web/chats/projects/useProjectOf';
-import { ProgressSection } from '@/web/conversation/ProgressSection';
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { LinkedInstanceBadge } from '@/web/instances/LinkedInstanceMark';
+import { useProjectOf } from '~/web/chats/projects/useProjectOf';
+import { ProgressSection } from '~/web/conversation/ProgressSection';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { LinkedInstanceBadge } from '~/web/instances/LinkedInstanceMark';
 
 import { CarryOnDialog } from './CarryOnDialog';
 import { CombineDialog } from './CombineDialog';

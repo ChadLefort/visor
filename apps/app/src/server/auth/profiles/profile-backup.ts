@@ -3,8 +3,8 @@ import { constants } from 'node:fs';
 import { chmod, link, mkdtemp, open, rm, unlink } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import type { PinnedProfile } from '@/server/database/owned-store';
-import { privateFilePath, privateStat, syncPrivateParent } from '@/server/files/private-files';
+import type { PinnedProfile } from '~/server/database/owned-store';
+import { privateFilePath, privateStat, syncPrivateParent } from '~/server/files/private-files';
 
 import type { BackupAnswer, BackupRequest } from './profile-backup.worker';
 

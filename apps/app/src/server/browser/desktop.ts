@@ -2,7 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import { LRUCache } from 'lru-cache';
 
-import { fetchPageIcon } from '@/server/images/remote-image';
+import { fetchPageIcon } from '~/server/images/remote-image';
 
 import { connect, debuggerUrl, endpointUrl, metadata, NavigationFailed, record } from './cdp';
 import { deliverInFrame, pageOrigin, TooLate } from './frames';

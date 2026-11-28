@@ -18,8 +18,8 @@ import {
   type CouncilSlot,
 } from '@visor/shared/council';
 
-import { abortTask } from '@/server/runtime/harness';
-import { readTranscript } from '@/server/runtime/snapshot/snapshot';
+import { abortTask } from '~/server/runtime/harness';
+import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import {
   agentRecord,
   assign,
@@ -27,9 +27,9 @@ import {
   createChild,
   settleRecord,
   toolsFor,
-} from '@/server/workflow/subagents/delegation';
-import { AgentsDoc } from '@/server/workflow/subagents/documents';
-import { answerText } from '@/server/workflow/subagents/ending';
+} from '~/server/workflow/subagents/delegation';
+import { AgentsDoc } from '~/server/workflow/subagents/documents';
+import { answerText } from '~/server/workflow/subagents/ending';
 
 import { memberRule, ownWorktree, withheldTools } from './access';
 import {

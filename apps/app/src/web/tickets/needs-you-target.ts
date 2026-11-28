@@ -1,8 +1,8 @@
 import { useNavigate } from '@tanstack/react-router';
 import { needPage, type NeedsYouItem, type NeedsYouTarget } from '@visor/shared/needs-you';
 
-import { switchInstance } from '@/web/instances/useInstances';
-import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
+import { switchInstance } from '~/web/instances/useInstances';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
 
 export const useOpenTarget = (onNavigate?: () => void) => {
   const navigate = useNavigate();

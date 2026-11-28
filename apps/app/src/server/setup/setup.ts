@@ -1,9 +1,9 @@
 import type { SettingsValues } from '@visor/shared/settings';
 import type { ModelLogin, SetupTool } from '@visor/shared/setup';
 
-import { memoPromise } from '@/server/cache/promises';
-import { refreshBackendEnvironment } from '@/server/local-backend/launch';
-import { runningBundle } from '@/server/runtime/app-bundle';
+import { memoPromise } from '~/server/cache/promises';
+import { refreshBackendEnvironment } from '~/server/local-backend/launch';
+import { runningBundle } from '~/server/runtime/app-bundle';
 
 import { readAppManifest } from './app-manifest';
 import { createModelLogin } from './model-login';

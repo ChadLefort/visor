@@ -2,9 +2,8 @@ import { AsyncFuzzySelect } from '@visor/cli-shared/components/AsyncFuzzySelect'
 import { fetchRunJobs } from '@visor/cli-shared/features/github/api';
 import { githubJobToItem } from '@visor/cli-shared/features/github/presenters';
 import { useHex } from '@visor/cli-shared/theme/colors';
-
-import type { NavigationRestore } from '../../types/common';
-import type { View } from '../../types/view';
+import type { NavigationRestore } from '@visor/cli-shared/types/common';
+import type { View } from '@visor/cli-shared/types/view';
 
 type GithubRunJobsProps = {
   repo: string;

@@ -1,8 +1,8 @@
 import { WorktreesQuerySchema } from '@visor/shared/repositories';
 import { Hono } from 'hono';
 
-import { type ApiEnv, queryOf } from '@/lib/http/middleware.server';
-import type { FindTicket } from '@/server/jira/tickets';
+import { type ApiEnv, queryOf } from '~/lib/http/middleware.server';
+import type { FindTicket } from '~/server/jira/tickets';
 
 import { type RepositoryProvider, repositoryProviders, requireProject } from './repositories';
 import { listWorktrees } from './worktrees';

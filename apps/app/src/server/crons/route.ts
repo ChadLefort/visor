@@ -9,8 +9,8 @@ import {
   paramOf,
   parsedBody,
   stillSignedIn,
-} from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
+} from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
 
 import type { CronActions } from './actions';
 import { parseCronEdit, parseCronInput, parseEnabled } from './documents';

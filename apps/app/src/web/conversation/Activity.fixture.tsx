@@ -8,23 +8,23 @@ import {
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY, modelCatalogKey } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY, modelCatalogKey } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import { Button } from '@visor/ui/controls';
 
-import { ChatItem } from '@/web/chats/ChatItem';
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { TicketItem } from '@/web/tickets/TicketItem';
-import '@/web/shell/assets/sidebar.css';
+import { ChatItem } from '~/web/chats/ChatItem';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { TicketItem } from '~/web/tickets/TicketItem';
+import '~/web/shell/assets/sidebar.css';
 
 import {
   type ActivityScenario,

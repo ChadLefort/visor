@@ -1,5 +1,5 @@
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { createSerial } from '@/server/runtime/serialize';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { createSerial } from '~/server/runtime/serialize';
 
 import { savedConfig } from './config';
 import { sealGroup } from './group-document';

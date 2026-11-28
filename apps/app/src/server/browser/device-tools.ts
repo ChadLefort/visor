@@ -3,9 +3,9 @@ import { defineTool } from '@earendil-works/pi-durable';
 import { int, obj, opt } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { DEVICE_BUTTONS, isDeviceScreen, type ScreenPoint } from '@/server/devices/screens';
-import { sizedScreenshot } from '@/server/images/screenshot';
-import { textOutput } from '@/server/tools/text-output';
+import { DEVICE_BUTTONS, isDeviceScreen, type ScreenPoint } from '~/server/devices/screens';
+import { sizedScreenshot } from '~/server/images/screenshot';
+import { textOutput } from '~/server/tools/text-output';
 
 import { logFailure, output, type Scope, screenParameter } from './page';
 

@@ -10,7 +10,7 @@ import wasm from 'ghostty-web/ghostty-vt.wasm?url';
 import { RotateCcw } from 'lucide-react';
 import { type FC, useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { useAppearance } from '@/web/themes/apply';
+import { useAppearance } from '~/web/themes/apply';
 
 import { type ShellRoutes, shellRoutes } from './api';
 import { openWebLinksOnly } from './terminal-links';

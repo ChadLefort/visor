@@ -2,7 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness, TaskId } from '@earendil-works/pi-durable';
 import type { ShellCommand, ShellCommandInput } from '@visor/shared/shell-command';
 
-import { startBackgroundTask } from '@/server/runtime/harness';
+import { startBackgroundTask } from '~/server/runtime/harness';
 
 import { SHELL_ENTRY, ShellCommandDoc } from './documents';
 import type { ShellTask } from './task';

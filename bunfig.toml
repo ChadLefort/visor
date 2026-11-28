@@ -70,6 +70,13 @@ ignorePatterns = [
 [lint.rules]
 # Counts code only, so blank lines and comments never push a function over.
 "max-lines-per-function" = ["error", { max = 80, skipBlankLines = true, skipComments = true }]
+# An import climbs at most one `../`. Anything further goes through the workspace's own `~/`.
+"no-restricted-imports" = [
+  "error",
+  { patterns = [
+    { regex = "^(\\.\\./){2,}", message = "Relative import goes up more than one directory. Use the ~/ path alias." },
+  ] },
+]
 "react-doctor/only-export-components" = "warn"
 "react-doctor/async-await-in-loop" = "warn"
 "react-doctor/server-sequential-independent-await" = "warn"
@@ -262,3 +269,10 @@ files = ["apps/cli/**/*.{ts,tsx}", "packages/cli-shared/**/*.{ts,tsx}"]
 "react/syntax" = "error"
 "react/component-hook-factories" = "error"
 "react/rule-suppression" = "error"
+
+# Hutch bundles the desktop config on its own and can't resolve workspace aliases.
+[[lint.overrides]]
+files = ["apps/app/electrobun.config.ts", "apps/app/desktop/stage-manifest.ts"]
+
+[lint.overrides.rules]
+"no-restricted-imports" = "off"

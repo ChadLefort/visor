@@ -11,7 +11,8 @@ await mock.module('@visor/cli-shared/utils/tmux', () => ({
   tmuxNewWindow: mock(),
 }));
 
-const { expectOkResult, mockCommandResult } = await import('../../command-test.fixture');
+const { expectOkResult, mockCommandResult } =
+  await import('@visor/cli-shared/command-test.fixture');
 
 beforeEach(() => {
   mock.clearAllMocks();

@@ -11,11 +11,11 @@ import { PANE_ADDRESS_CHARS, PANE_TYPE_CHARS } from '@visor/shared/browser-pane-
 import { TOOL_NAMES, toolInfo, toolRegistration } from '@visor/shared/tool-catalog';
 import { LRUCache } from 'lru-cache';
 
-import { personalSection } from '@/server/chats/capabilities';
-import { type DeviceScreens, isDeviceScreen, pageScreen } from '@/server/devices/screens';
-import { type ShownSize, sizedScreenshot } from '@/server/images/screenshot';
-import type { SandboxRule } from '@/server/sandbox/rules';
-import { textOutput } from '@/server/tools/text-output';
+import { personalSection } from '~/server/chats/capabilities';
+import { type DeviceScreens, isDeviceScreen, pageScreen } from '~/server/devices/screens';
+import { type ShownSize, sizedScreenshot } from '~/server/images/screenshot';
+import type { SandboxRule } from '~/server/sandbox/rules';
+import { textOutput } from '~/server/tools/text-output';
 
 import {
   bootTool,

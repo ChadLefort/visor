@@ -4,8 +4,8 @@ import { afterEach, expect, it } from 'bun:test';
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
 
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CronEditor } from './CronEditor';
 import { cronFixture } from './sidebar-conversations.fixture';

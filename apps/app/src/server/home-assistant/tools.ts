@@ -3,9 +3,9 @@ import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import { arr, map, obj, opt, type Static, str, union, unknown } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { personalSection, requirePersonal } from '@/server/chats/capabilities';
-import { textOutput } from '@/server/tools/text-output';
-import { ItemDoc } from '@/server/workflow/documents';
+import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { textOutput } from '~/server/tools/text-output';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import type { EntityState, HomeAssistantClient } from './client';
 import { changedLine, entityLine, type HomeUnits, homeUnits, localTimes } from './entity-text';

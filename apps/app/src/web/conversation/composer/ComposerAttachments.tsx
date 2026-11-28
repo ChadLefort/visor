@@ -1,8 +1,8 @@
 import type { FC, ReactNode } from 'react';
 
-import { FileAttachments, type FileChip } from '@/web/shared/attachments/FileAttachments';
-import { ImageAttachments } from '@/web/shared/attachments/ImageAttachments';
-import { removeUpload } from '@/web/shared/attachments/uploads';
+import { FileAttachments, type FileChip } from '~/web/shared/attachments/FileAttachments';
+import { ImageAttachments } from '~/web/shared/attachments/ImageAttachments';
+import { removeUpload } from '~/web/shared/attachments/uploads';
 
 import { type ComposerFiles, type ComposerImages, fileChip } from './useComposerAttachments';
 

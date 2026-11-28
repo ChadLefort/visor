@@ -1,7 +1,7 @@
 import type { Cron } from '@visor/shared/crons';
 import { DiscordIcon } from '@visor/ui/BrandIcons';
 
-import type { FilterDef } from '@/web/shared/filters/filters';
+import type { FilterDef } from '~/web/shared/filters/filters';
 
 // A cron switched off has had its failure dealt with. A skip with a reason lost its linked
 // todo or event; one without just had a script with nothing to say.

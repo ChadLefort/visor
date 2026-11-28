@@ -5,8 +5,8 @@ import {
 } from '@visor/shared/background';
 import { Hono } from 'hono';
 
-import { readKeepEnvironment, writeKeepEnvironment } from '@/desktop/environment-setting';
-import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
+import { readKeepEnvironment, writeKeepEnvironment } from '~/desktop/environment-setting';
+import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
 
 import { forgetFromBackend } from './environment-copy';
 import { environmentNotice } from './environment-notice';

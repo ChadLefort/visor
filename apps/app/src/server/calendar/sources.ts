@@ -16,9 +16,9 @@ import {
   type CalendarStyle,
 } from '@visor/shared/calendar-sources';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { createPromiseCache, within } from '@/server/cache/promises';
-import type { GoogleCalendar } from '@/server/google/calendar';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { createPromiseCache, within } from '~/server/cache/promises';
+import type { GoogleCalendar } from '~/server/google/calendar';
 
 import { googleListError, type GoogleRead, type GoogleSource, readGoogle } from './google-source';
 import { failure, type HomeCalendars, homeCalendars, type HomeRead, readHome } from './home-source';

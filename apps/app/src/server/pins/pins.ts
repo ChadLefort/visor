@@ -1,8 +1,8 @@
 import { type Pin, type PinInput, PinInputSchema, samePin } from '@visor/shared/pins';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
-import { ownerDoc } from '@/server/database/owner-doc';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { ownerDoc } from '~/server/database/owner-doc';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 /** In the order they were pinned. */
 export const pinsDoc = ownerDoc<{ pins: Pin[] }>('durable.pins', () => ({ pins: [] }));

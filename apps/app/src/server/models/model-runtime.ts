@@ -18,8 +18,8 @@ import { isIdentifier } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { modelReference, THINKING_LEVELS } from '@visor/shared/types';
 
-import type { GithubFetch } from '@/server/github/rest';
-import type { Config } from '@/server/runtime/config';
+import type { GithubFetch } from '~/server/github/rest';
+import type { Config } from '~/server/runtime/config';
 
 import { createDiscoveryRuntime } from './discovery-runtime';
 import { readSettingsJson } from './settings/global-settings-file';

@@ -4,8 +4,8 @@ import { IconButton } from '@visor/ui/controls';
 import { MessageSquareText, TextSelect, X } from 'lucide-react';
 import type { FC } from 'react';
 
-import '@/web/shared/attachments/assets/file-attachments.css';
-import '@/web/shared/attachments/assets/image-attachments.css';
+import '~/web/shared/attachments/assets/file-attachments.css';
+import '~/web/shared/attachments/assets/image-attachments.css';
 
 export const SnippetChips: FC<{ folder: string | undefined }> = ({ folder }) => {
   const snippets = usePendingSnippets(folder);

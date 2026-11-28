@@ -7,8 +7,8 @@ import { Button } from '@visor/ui/controls';
 import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
 
-import { useDesktopRestart, useDesktopStop } from '@/web/commands/useDesktopMenu';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { useDesktopRestart, useDesktopStop } from '~/web/commands/useDesktopMenu';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { useBackground, useSetBackground, useSetKeepEnvironment } from '../background';
 

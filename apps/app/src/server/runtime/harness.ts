@@ -18,13 +18,13 @@ import {
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { getLogger } from '@logtape/logtape';
 
-import { profilePaths } from '@/server/database/profile-paths';
-import { errorReporter } from '@/server/error-reports/reporter';
-import { createRunStats, observeRunEnds, type RunStats } from '@/server/error-reports/run-stats';
-import { chatShell } from '@/server/processes/environment';
-import type { Config } from '@/server/runtime/config';
-import { folderOrHome } from '@/server/runtime/home';
-import { BoardDoc } from '@/server/workflow/documents';
+import { profilePaths } from '~/server/database/profile-paths';
+import { errorReporter } from '~/server/error-reports/reporter';
+import { createRunStats, observeRunEnds, type RunStats } from '~/server/error-reports/run-stats';
+import { chatShell } from '~/server/processes/environment';
+import type { Config } from '~/server/runtime/config';
+import { folderOrHome } from '~/server/runtime/home';
+import { BoardDoc } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
 

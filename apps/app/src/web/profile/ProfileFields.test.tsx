@@ -4,7 +4,7 @@ import { expect, it } from 'bun:test';
 import { screen, waitFor } from '@testing-library/react';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 import { ProfileFields } from './ProfileFields';
 

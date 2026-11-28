@@ -5,7 +5,7 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi
 import { getCurrentSystemPrompt } from '@earendil-works/pi-ai/utils/transcript';
 import type { Stage } from '@visor/shared/types';
 
-import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '@/server/git/commit-message';
+import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';
 
 import { demoCommentReply } from './comments';
 import { sideChatReply } from './side-chats';

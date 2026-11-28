@@ -12,9 +12,9 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import * as mini from 'zod/mini';
 
-import { createDemoBeszel, DEMO_BESZEL, demoBeszelToken } from '@/demo/beszel';
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createDemoBeszel, DEMO_BESZEL, demoBeszelToken } from '~/demo/beszel';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { applyBeszelUpdate, parseBeszelUpdate } from './config';
 import { systemOf } from './readings';

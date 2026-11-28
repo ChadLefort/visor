@@ -8,8 +8,8 @@ import type { Todo } from '@visor/shared/todo-list';
 import type { Message } from '@visor/shared/types';
 import { sidebarLayout, viewById, viewShown } from '@visor/shared/views';
 
-import { createPromiseCache, within } from '@/server/cache/promises';
-import { BRIEF_CALL_MS } from '@/server/link/peer-call';
+import { createPromiseCache, within } from '~/server/cache/promises';
+import { BRIEF_CALL_MS } from '~/server/link/peer-call';
 
 import { createAnswerCache } from './answers';
 import {

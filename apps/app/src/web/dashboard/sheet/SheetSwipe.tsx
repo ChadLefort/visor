@@ -3,9 +3,9 @@ import { isEditable } from '@visor/ui/vim/keys';
 import { Search } from 'lucide-react';
 import { type RefObject, useEffect, useRef } from 'react';
 
-import { openCommandPalette } from '@/web/commands/CommandPalette';
-import { overSideScroller } from '@/web/shared/layout/side-scroller';
-import '@/web/commands/assets/command-palette.css';
+import { openCommandPalette } from '~/web/commands/CommandPalette';
+import { overSideScroller } from '~/web/shared/layout/side-scroller';
+import '~/web/commands/assets/command-palette.css';
 
 import { cancelPress, listenToTouches } from './sheet-close';
 import { closeOpenSheets, openSheet, sheetTitle } from './sheet-registry';

@@ -1,15 +1,15 @@
 import { isChat } from '@visor/shared/types';
 
-import type { AutomaticRunGate } from '@/server/automation/gate';
-import { type CalendarSourcesReader } from '@/server/calendar/sources';
-import { startDailyChat } from '@/server/chats/daily';
-import { type ChatTurnReader, idleChatWait } from '@/server/chats/read-turn';
-import { readBoard } from '@/server/dashboard/board';
-import { type DiscordService } from '@/server/discord/service';
-import { type GithubPanel } from '@/server/github/panel';
-import { type UnattendedAgent } from '@/server/models/unattended-model';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { type Engine } from '@/server/workflow/engine';
+import type { AutomaticRunGate } from '~/server/automation/gate';
+import { type CalendarSourcesReader } from '~/server/calendar/sources';
+import { startDailyChat } from '~/server/chats/daily';
+import { type ChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
+import { readBoard } from '~/server/dashboard/board';
+import { type DiscordService } from '~/server/discord/service';
+import { type GithubPanel } from '~/server/github/panel';
+import { type UnattendedAgent } from '~/server/models/unattended-model';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { type Engine } from '~/server/workflow/engine';
 
 import { createCollector, homeCalendar } from './collect';
 import { createHeartbeatTask } from './task';

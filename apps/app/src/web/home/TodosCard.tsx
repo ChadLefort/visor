@@ -6,10 +6,10 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ListChecks } from 'lucide-react';
 import { type FC, useState } from 'react';
 
-import { QuickCapture } from '@/web/todos/QuickCapture';
-import { dueLabel } from '@/web/todos/todo-dates';
-import { CompletionStatus, TodoCompletion } from '@/web/todos/TodoCompletion';
-import { VIEW_ICONS } from '@/web/views/view-icons';
+import { QuickCapture } from '~/web/todos/QuickCapture';
+import { dueLabel } from '~/web/todos/todo-dates';
+import { CompletionStatus, TodoCompletion } from '~/web/todos/TodoCompletion';
+import { VIEW_ICONS } from '~/web/views/view-icons';
 
 import { roomIn, todosRoom, useHomeCardSize } from './home-card-size';
 import { HomeCard, HomeEmpty } from './HomeCard';

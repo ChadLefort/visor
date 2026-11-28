@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
 
-import { ItemDoc, ParentDoc } from '@/server/workflow/documents';
+import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
 import { isPersonalConversation, requirePersonal } from './capabilities';
 

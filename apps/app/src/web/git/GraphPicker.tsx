@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Autocomplete, DialogTrigger, SearchField } from 'react-aria-components';
 
-import '@/web/runs/assets/toolbar.css';
+import '~/web/runs/assets/toolbar.css';
 
 type GraphPickerProps = {
   label: string;

@@ -9,15 +9,15 @@ import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { createRoot } from 'react-dom/client';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
-import { Conversation } from '@/web/conversation/Conversation';
-import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '@/web/data/query-keys';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { Conversation } from '~/web/conversation/Conversation';
+import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';

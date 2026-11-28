@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
 
 import { createSettingsRepository, type SettingsRepository } from './repository';
 import { defaultSettings } from './settings';

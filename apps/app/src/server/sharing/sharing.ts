@@ -9,18 +9,18 @@ import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/shared/frame-upd
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { LINK_SIGNED_HEADERS } from '@visor/shared/link';
 
-import { compressResponse } from '@/lib/compression.server';
-import { killWithGrace } from '@/lib/process-termination.server';
+import { compressResponse } from '~/lib/compression.server';
+import { killWithGrace } from '~/lib/process-termination.server';
 import {
   atHost,
   isOfflineProbe,
   isPageNavigation,
   requestOrigin,
-} from '@/server/auth/request-policy';
-import { privateStat, readPrivateFile } from '@/server/files/private-files';
-import { isFramePagePath } from '@/server/frame/page';
-import { KEYED_PATHS } from '@/server/keyed-paths';
-import type { SiteHost } from '@/server/sites/mirror';
+} from '~/server/auth/request-policy';
+import { privateStat, readPrivateFile } from '~/server/files/private-files';
+import { isFramePagePath } from '~/server/frame/page';
+import { KEYED_PATHS } from '~/server/keyed-paths';
+import type { SiteHost } from '~/server/sites/mirror';
 
 import { bonjourPublisher } from './mdns';
 import { isLanAddress, LOCAL_HOSTNAME } from './rules';

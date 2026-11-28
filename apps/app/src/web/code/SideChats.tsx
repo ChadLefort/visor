@@ -10,9 +10,9 @@ import { MessageSquare, MessagesSquare } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { useDashboard } from '@/web/data/dashboard';
-import { openSideChat } from '@/web/side-chats/side-chat';
-import '@/web/runs/assets/toolbar.css';
+import { useDashboard } from '~/web/data/dashboard';
+import { openSideChat } from '~/web/side-chats/side-chat';
+import '~/web/runs/assets/toolbar.css';
 
 import { conversationsIn } from './ask-agent';
 

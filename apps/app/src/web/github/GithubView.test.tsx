@@ -4,7 +4,7 @@ import { expect, it } from 'bun:test';
 import { screen, waitFor } from '@testing-library/react';
 import type { CliCapability } from '@visor/shared/cli-capabilities';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { pullHistoryBackend } from './pull-history-data.fixture';
 import { pullHistoryClient, PullHistoryFixture, pullHistoryRoutes } from './PullHistory.fixture';

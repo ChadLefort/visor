@@ -15,7 +15,7 @@ const NOW = Date.UTC(2026, 10, 12, 15);
 setSystemTime(NOW);
 
 const { fixtureChat, fixtureSections, fixtureTheme } =
-  await import('../../src/testing/sections.fixture');
+  await import('@visor/frame/src/testing/sections.fixture');
 
 const folder = join(import.meta.dir, '../src/test/resources/sections');
 

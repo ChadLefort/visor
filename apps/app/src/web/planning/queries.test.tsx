@@ -3,11 +3,11 @@ import { afterEach, expect, mock, spyOn, test } from 'bun:test';
 import { QueryClient, QueryClientProvider, QueryObserver } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { fixtureEvent } from '@/web/calendar/event.fixture';
-import { useCalendarAction } from '@/web/calendar/hooks';
-import { useCreateChat } from '@/web/chats/hooks';
-import { useCronAction } from '@/web/crons/hooks';
-import { useDeleteTodo, useTodoActions } from '@/web/todos/hooks';
+import { fixtureEvent } from '~/web/calendar/event.fixture';
+import { useCalendarAction } from '~/web/calendar/hooks';
+import { useCreateChat } from '~/web/chats/hooks';
+import { useCronAction } from '~/web/crons/hooks';
+import { useDeleteTodo, useTodoActions } from '~/web/todos/hooks';
 
 import { planningKey } from './queries';
 

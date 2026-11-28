@@ -6,8 +6,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { type FC, type ReactNode, useState } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
-import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
-import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
+import { useDesktopRestart } from '~/web/commands/useDesktopMenu';
+import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 
 import { draftOver, editedSettings } from './draft';
 import { SettingsDraftContext } from './draft-context';

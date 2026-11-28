@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createHash, X509Certificate } from 'node:crypto';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { keyFingerprint } from './authority';
 import { createCertificates, UnreadableCertificatesError } from './certificates';

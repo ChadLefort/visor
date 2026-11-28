@@ -1,7 +1,7 @@
 import type { CDPSession, Page } from '@playwright/test';
+import { FRAME_BUILD_ENV } from '@visor/frame/browser-setup';
 import { expect, test as base } from '@visor/testing/browser.fixture';
 
-import { FRAME_BUILD_ENV } from '../../browser-setup';
 import { FIXTURE_CODE, type FrameServer, startFrameServer } from './server.fixture';
 
 type Options = { pair?: boolean };

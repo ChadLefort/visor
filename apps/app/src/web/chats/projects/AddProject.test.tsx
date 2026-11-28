@@ -4,9 +4,9 @@ import { expect, it } from 'bun:test';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import type { DesktopBrowserBridge } from '@/desktop/interactions';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import type { DesktopBrowserBridge } from '~/desktop/interactions';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { AddProject } from './AddProject';
 

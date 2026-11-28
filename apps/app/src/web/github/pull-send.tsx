@@ -6,12 +6,12 @@ import type { GithubPull } from '@visor/shared/github';
 import { toast } from '@visor/ui/toast';
 import { useState } from 'react';
 
-import { postToConversation } from '@/web/code/ask-agent';
-import { SendTarget } from '@/web/code/ConversationPicker';
-import { useDashboard } from '@/web/data/dashboard';
-import type { DiffSendNow } from '@/web/diff/DiffBrowser';
-import { chatProjects, useLinkedConversations } from '@/web/panels/LinkedItems';
-import { NEW_SIDE_CHAT, openSideChat, startSideChat } from '@/web/side-chats/side-chat';
+import { postToConversation } from '~/web/code/ask-agent';
+import { SendTarget } from '~/web/code/ConversationPicker';
+import { useDashboard } from '~/web/data/dashboard';
+import type { DiffSendNow } from '~/web/diff/DiffBrowser';
+import { chatProjects, useLinkedConversations } from '~/web/panels/LinkedItems';
+import { NEW_SIDE_CHAT, openSideChat, startSideChat } from '~/web/side-chats/side-chat';
 
 type Pull = Pick<GithubPull, 'repository' | 'url'>;
 

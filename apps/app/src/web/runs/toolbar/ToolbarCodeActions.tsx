@@ -4,7 +4,7 @@ import { FolderCode, GitBranch, GitFork } from 'lucide-react';
 import { type FC, use } from 'react';
 import { MenuItem, Text } from 'react-aria-components';
 
-import { RunPanelContext } from '@/web/runs/run-panel';
+import { RunPanelContext } from '~/web/runs/run-panel';
 
 import type { ToolbarState } from './toolbar-state';
 

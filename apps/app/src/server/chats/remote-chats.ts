@@ -10,8 +10,8 @@ import {
 } from '@visor/shared/link';
 import type { LinkedWaiting } from '@visor/shared/types';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { requireItem, type StoredItem } from '@/server/workflow/documents';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { requireItem, type StoredItem } from '~/server/workflow/documents';
 
 import { offerNothingToAdd } from './nothing-to-add-tool';
 

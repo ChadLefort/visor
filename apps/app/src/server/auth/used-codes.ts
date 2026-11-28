@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import { and, eq, like, lte } from 'drizzle-orm';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { verification } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { verification } from '~/server/database/schema';
 
 import { hashKey } from './key-hash';
 

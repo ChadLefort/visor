@@ -19,8 +19,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { isOwnAddress } from '@visor/shared/sharing';
 import * as z from 'zod';
 
-import { createRateLimit } from '@/server/runtime/rate-limit';
-import { AuthoritySchema, certificateFingerprint } from '@/server/sharing/authority';
+import { createRateLimit } from '~/server/runtime/rate-limit';
+import { AuthoritySchema, certificateFingerprint } from '~/server/sharing/authority';
 
 import { parseInviteCode } from './config';
 import { peerRefusal, postToPeer } from './peer-call';

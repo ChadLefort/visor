@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import type { FC } from 'react';
 
-import { PageTabs } from '@/web/panels/PageTabs';
+import { PageTabs } from '~/web/panels/PageTabs';
 
 import type { ToolTab } from './tool-tabs';
 

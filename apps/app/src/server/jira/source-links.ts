@@ -2,8 +2,8 @@ import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-dura
 import type { ExternalLink } from '@visor/shared/ci/external-links';
 import type { CreateTicket } from '@visor/shared/types';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { jiraBrowseLink } from '@/server/integrations/external-links';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { jiraBrowseLink } from '~/server/integrations/external-links';
 
 const observed = new WeakMap<CreateTicket, ExternalLink>();
 

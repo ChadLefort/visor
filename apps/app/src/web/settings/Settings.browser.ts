@@ -3,9 +3,9 @@ import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import type { SettingsSnapshot } from '@visor/shared/settings';
 import { expect, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
-import { DEMO_JIRA_BOARD } from '@/demo/jira-boards';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { jiraBackend } from '@/web/jira/jira-backend.fixture';
+import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { jiraBackend } from '~/web/jira/jira-backend.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { openSettings } from './settings-layout.fixture';

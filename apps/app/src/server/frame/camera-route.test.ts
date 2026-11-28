@@ -5,11 +5,11 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import { createMiddleware } from 'hono/factory';
 
-import { failure, type PublicEnv } from '@/lib/http/middleware.server';
-import { createHomeCamera } from '@/server/home-assistant/camera';
-import { FAKE_ANSWER, FAKE_ICE, fakeCameras } from '@/server/home-assistant/camera.fixture';
-import { FAKE_TOKEN, startFakeHome } from '@/server/home-assistant/fake-home.fixture';
-import { createHomeAssistantLive } from '@/server/home-assistant/live';
+import { failure, type PublicEnv } from '~/lib/http/middleware.server';
+import { createHomeCamera } from '~/server/home-assistant/camera';
+import { FAKE_ANSWER, FAKE_ICE, fakeCameras } from '~/server/home-assistant/camera.fixture';
+import { FAKE_TOKEN, startFakeHome } from '~/server/home-assistant/fake-home.fixture';
+import { createHomeAssistantLive } from '~/server/home-assistant/live';
 
 import { createFrameCameras } from './camera';
 import { createFrameCameraRoutes } from './camera-route';

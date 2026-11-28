@@ -3,16 +3,16 @@ import type { QueryClient } from '@tanstack/react-query';
 import { isDiffScope, scopeOptions } from '@visor/shared/diff-scopes';
 import type { DiffScope } from '@visor/shared/types';
 
-import { diffComposing, phoneCommentMethods, phoneThreads } from '@/web/code/phone-comments';
+import { diffComposing, phoneCommentMethods, phoneThreads } from '~/web/code/phone-comments';
 import {
   type EditorMethod,
   type GitFileMethod,
   PhoneInputs,
   type PhoneMessage,
   type PhoneMethods,
-} from '@/web/code/phone-protocol';
-import { createPhoneHost, held, type PhoneHost } from '@/web/commands/phone-host';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+} from '~/web/code/phone-protocol';
+import { createPhoneHost, held, type PhoneHost } from '~/web/commands/phone-host';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 import type { DiffComments } from './comment-diff-threads';
 import type { DiffSurface } from './DiffBrowser';

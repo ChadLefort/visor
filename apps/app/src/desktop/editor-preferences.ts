@@ -7,7 +7,7 @@ import {
 } from '@visor/shared/code/editor';
 import * as z from 'zod';
 
-import { writeFileAtomic } from '@/server/files/write-atomic';
+import { writeFileAtomic } from '~/server/files/write-atomic';
 
 // Desktop-owned, never part of linked profile settings or a remote page's browser storage.
 const FILE = 'desktop-editor.json';

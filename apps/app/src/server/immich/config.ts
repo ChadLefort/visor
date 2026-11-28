@@ -2,7 +2,7 @@ import { ImmichUpdateSchema } from '@visor/shared/integrations/immich';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { createConnectorConfig } from '@/server/connectors/config-store';
+import { createConnectorConfig } from '~/server/connectors/config-store';
 
 /** Where Immich is and the API key Visor reads albums with. The key never reaches a page. */
 export type ImmichConfig = { url?: string; key?: string };

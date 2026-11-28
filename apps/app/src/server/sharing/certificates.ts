@@ -2,8 +2,8 @@ import { X509Certificate } from 'node:crypto';
 
 import * as z from 'zod';
 
-import type { SecretRow } from '@/server/database/secret-rows';
-import { createSerial } from '@/server/runtime/serialize';
+import type { SecretRow } from '~/server/database/secret-rows';
+import { createSerial } from '~/server/runtime/serialize';
 
 import {
   certificateFingerprint,

@@ -21,12 +21,12 @@ import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { type FC, type ReactNode, useState } from 'react';
 import { Form } from 'react-aria-components';
 
-import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
+import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 import {
   heightOf,
   useRememberedHeights,
   useRememberHeights,
-} from '@/web/shared/remembered-heights';
+} from '~/web/shared/remembered-heights';
 
 import { BeszelConnector } from './BeszelConnector';
 import { useConnector } from './connector-hooks';

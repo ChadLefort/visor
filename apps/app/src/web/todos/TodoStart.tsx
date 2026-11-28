@@ -5,8 +5,8 @@ import { StatusIcon } from '@visor/ui/ui';
 import { Play } from 'lucide-react';
 import { type FC, type ReactNode, useId } from 'react';
 
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
 
 import { useOpenThere } from './open-there';
 import { useHeldByOther } from './start-hold';

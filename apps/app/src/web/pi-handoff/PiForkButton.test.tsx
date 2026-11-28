@@ -10,7 +10,7 @@ import {
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { Conversation } from '@/web/conversation/Conversation';
+import { Conversation } from '~/web/conversation/Conversation';
 
 import { nextFork } from './attempt';
 import { PiForkPanel } from './PiForkButton';

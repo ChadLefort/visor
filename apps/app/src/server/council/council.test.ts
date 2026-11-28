@@ -11,17 +11,17 @@ import type { Council, CouncilLineup } from '@visor/shared/council';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import type { Application } from '@/server/runtime/application';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { ItemDoc } from '@/server/workflow/documents';
-import { AgentsDoc } from '@/server/workflow/subagents/documents';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { ItemDoc } from '~/server/workflow/documents';
+import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
 import { councilMemberRule } from './access';
 import { CO_REVIEW } from './co-review.fixture';

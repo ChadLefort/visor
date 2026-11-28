@@ -1,4 +1,4 @@
-import { launchShownScript } from '@/web/pwa/launch-protocol';
+import { launchShownScript } from '~/web/pwa/launch-protocol';
 
 import { ownedOrigin } from './navigation';
 

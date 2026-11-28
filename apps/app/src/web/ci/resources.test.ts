@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import type { Site } from '@visor/shared/sites';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
 
 import { resourceLinks } from './resources';
 

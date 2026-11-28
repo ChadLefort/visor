@@ -7,8 +7,8 @@ import type { TerminalChatQuestion } from '@visor/shared/terminal-chat';
 import { TOOL_CATALOG, type ToolMetadata } from '@visor/shared/tool-catalog';
 import type { LiveTool } from '@visor/shared/types';
 
-import { clip } from '@/server/chats/text';
-import type { TerminalChatPeek, TerminalChatService } from '@/server/terminal-chat/service';
+import { clip } from '~/server/chats/text';
+import type { TerminalChatPeek, TerminalChatService } from '~/server/terminal-chat/service';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
 import { readRexPrompt, singleChoiceQuestion } from './respond';

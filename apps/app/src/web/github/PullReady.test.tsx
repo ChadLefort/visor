@@ -6,7 +6,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import type { GithubMergeStatus, GithubPullDetail } from '@visor/shared/github';
 import { toastViews } from '@visor/ui/toast';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { PULL_READY_PATH, pullReadyClient, pullReadyRoutes } from './PullReady.fixture';
 import { pullHistoryOptions } from './queries';

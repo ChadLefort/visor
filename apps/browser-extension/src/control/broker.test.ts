@@ -2,6 +2,7 @@
 // with it, so a fake can't drift from what Visor does with the extension's polls and results.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
+import { createExtensionControl } from '@visor/app/src/server/browser-extension/control';
 import {
   EXTENSION_CLIENT_OPERATIONS,
   type ExtensionClientOperation,
@@ -15,7 +16,6 @@ import {
   ExtensionControlRefusedError,
 } from '@visor/shared/browser-extension-control';
 
-import { createExtensionControl } from '../../../app/src/server/browser-extension/control';
 import { nextTurn } from './broker.fixture';
 import { controlBackend } from './control-backend.fixture';
 import { controlFixture } from './worker.fixture';

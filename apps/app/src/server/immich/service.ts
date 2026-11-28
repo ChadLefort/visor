@@ -4,7 +4,7 @@ import type {
   ImmichUpdate,
 } from '@visor/shared/integrations/immich';
 
-import type { SecretRow } from '@/server/database/secret-rows';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 import { createImmichClient, type ImmichPhoto, ImmichSearchRefusedError } from './client';
 import { applyImmichUpdate, createImmichConfigStore } from './config';

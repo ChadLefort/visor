@@ -2,9 +2,9 @@ import { type Stage, type Ticket } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { createRoot } from 'react-dom/client';
 
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';

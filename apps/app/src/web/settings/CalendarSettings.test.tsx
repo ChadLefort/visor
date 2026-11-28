@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import type { SettingsValues } from '@visor/shared/settings';
 import { renderComponent } from '@visor/testing/render.fixture';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { CalendarSettingsFixture } from './CalendarSettings.fixture';
 import { calendarsFixture } from './fixtures.test-utils';

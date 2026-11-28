@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { type ConversationId, defineDoc, type Tx } from '@earendil-works/pi-durable';
 import type { Run, Split, SplitLine } from '@visor/shared/orchestration';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import type { StoredItem } from '@/server/workflow/documents';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import type { StoredItem } from '~/server/workflow/documents';
 
 /**
  * A run as the conversation that started it keeps it: what the owner sees, whether it's a plain

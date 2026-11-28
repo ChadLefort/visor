@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { switchInstance } from '@/web/instances/useInstances';
+import { switchInstance } from '~/web/instances/useInstances';
 
 import { conversationPath } from './todo-start';
 

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { HomepageApp } from '@/server/homepage/route';
+import type { HomepageApp } from '~/server/homepage/route';
 
 const api = hc<HomepageApp>('/api');
 

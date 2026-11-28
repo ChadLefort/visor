@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { Form } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/settings/assets/settings.css';
+import '~/web/settings/assets/settings.css';
 
 import { BrowserExtensionSettings } from './BrowserExtensionSettings';
 

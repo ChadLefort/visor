@@ -1,12 +1,12 @@
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
 
-import { demoJiraRest } from '@/demo/integrations';
-import { DEMO_JIRA_BOARD } from '@/demo/jira-boards';
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createPanelRoutes } from '@/server/integrations/panel-http.fixture';
-import { memoryJira } from '@/server/jira/boards.fixture';
-import type { JiraRest } from '@/server/jira/panel';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { demoJiraRest } from '~/demo/integrations';
+import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createPanelRoutes } from '~/server/integrations/panel-http.fixture';
+import { memoryJira } from '~/server/jira/boards.fixture';
+import type { JiraRest } from '~/server/jira/panel';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 type Panels = Parameters<typeof createPanelRoutes>[0]['panels'];
 

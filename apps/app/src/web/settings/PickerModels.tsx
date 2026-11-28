@@ -7,7 +7,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, useId, useState } from 'react';
 import { RadioGroup, Switch } from 'react-aria-components';
 
-import { useRememberHeights } from '@/web/shared/remembered-heights';
+import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { type ProviderGroup, providerGroups, toggled, usePickerModels } from './picker-models';
 import { PickerModelsBones } from './PickerModelsSkeleton';

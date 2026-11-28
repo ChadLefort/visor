@@ -9,8 +9,8 @@ import {
 import { ApiError, call, post, ticketPath } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { snapshotKey } from '@/web/data/query-keys';
+import { conversation, keyed } from '~/web/data/conversations';
+import { snapshotKey } from '~/web/data/query-keys';
 
 import { REPOSITORY_INSTANCES_KEY } from './instances';
 

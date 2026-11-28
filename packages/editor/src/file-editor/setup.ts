@@ -49,6 +49,10 @@ import { cursorPlace } from './status';
 import { followViewPreference, viewPreference } from './view-preferences';
 import './assets/dialogs.css';
 
+// The bars draw with the finder's fields and toggles.
+import '../finder/assets/finder.css';
+import '../finder/assets/replace.css';
+
 const syntaxCompartment = new Compartment();
 const vimCompartment = new Compartment();
 const historyCompartment = new Compartment();

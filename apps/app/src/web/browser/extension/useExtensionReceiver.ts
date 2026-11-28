@@ -11,13 +11,13 @@ import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { useLayoutEffect, useRef, useState } from 'react';
 
-import type { ExtensionOwnerApp } from '@/server/browser-extension/route';
-import { useAuthenticated, useSession } from '@/web/auth/queries';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { SESSION_KEY } from '@/web/data/query-keys';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { useSettings } from '@/web/settings/useSettings';
-import { inDesktopApp } from '@/web/shared/desktop-bridge';
+import type { ExtensionOwnerApp } from '~/server/browser-extension/route';
+import { useAuthenticated, useSession } from '~/web/auth/queries';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { SESSION_KEY } from '~/web/data/query-keys';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { useSettings } from '~/web/settings/useSettings';
+import { inDesktopApp } from '~/web/shared/desktop-bridge';
 
 import { createExtensionDraftReceiver } from './draft-receiver';
 import { useExtensionPaired } from './settings/hooks';

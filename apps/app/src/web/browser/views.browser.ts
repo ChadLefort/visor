@@ -1,7 +1,7 @@
 import type { Frame, Page } from '@playwright/test';
 import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { type FrameSend, pageOrigin, postInFrame, topFrame } from '@/server/browser/frames';
+import { type FrameSend, pageOrigin, postInFrame, topFrame } from '~/server/browser/frames';
 
 import { bridgeViews } from './view-pages.fixture';
 

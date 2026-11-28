@@ -17,10 +17,10 @@ import {
   workflowLookup,
 } from '@visor/shared/workflow-config';
 
-import { publicFailure } from '@/lib/public-error.server';
-import { itemStages, readTicket, readTickets } from '@/server/conversations/tickets';
-import { FIXTURE_OWNER } from '@/server/runtime/application.fixture';
-import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
+import { publicFailure } from '~/lib/public-error.server';
+import { itemStages, readTicket, readTickets } from '~/server/conversations/tickets';
+import { FIXTURE_OWNER } from '~/server/runtime/application.fixture';
+import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
 
 const defaultOnly = () => DEFAULT_WORKFLOW;
 

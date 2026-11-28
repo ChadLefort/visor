@@ -2,10 +2,10 @@ import { OpenInEditor } from '@visor/editor/open-in/OpenInEditor';
 import type * as React from 'react';
 import { lazy, Suspense, useContext } from 'react';
 
-import { CodeOutput } from '@/web/shared/markdown/CodeOutput';
-import { projectFile } from '@/web/shared/markdown/file-reference';
-import { Markdown } from '@/web/shared/markdown/Markdown';
-import { ToolFolder } from '@/web/shared/markdown/tool-folder';
+import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
+import { projectFile } from '~/web/shared/markdown/file-reference';
+import { Markdown } from '~/web/shared/markdown/Markdown';
+import { ToolFolder } from '~/web/shared/markdown/tool-folder';
 
 import type { toolPresentation } from '../presentation';
 import '../assets/skill.css';

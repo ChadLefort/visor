@@ -11,12 +11,12 @@ import { Check, FolderGit2, FolderPlus, FolderSearch } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Checkbox, CheckboxGroup, DialogTrigger, Heading, Label } from 'react-aria-components';
 
-import { FolderPathField } from '@/web/chats/links/FolderPathField';
-import { conversations } from '@/web/data/conversations';
-import { desktopBridge } from '@/web/shared/desktop-bridge';
+import { FolderPathField } from '~/web/chats/links/FolderPathField';
+import { conversations } from '~/web/data/conversations';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 import { useProjectActions } from '../hooks';
-import '@/web/settings/assets/checkbox.css';
+import '~/web/settings/assets/checkbox.css';
 import '../assets/add-project.css';
 
 type Step = { kind: 'start' } | { kind: 'type'; scan: boolean } | { kind: 'pick'; folder: string };

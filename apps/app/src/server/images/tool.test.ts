@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
-import { sandboxRules } from '@/server/sandbox/rules';
+import { sandboxRules } from '~/server/sandbox/rules';
 
 import { readImageStream, requestImage } from './codex';
 import type { Send } from './tokens';

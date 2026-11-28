@@ -7,12 +7,12 @@ import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import escapeStringRegexp from 'escape-string-regexp';
 import { LRUCache } from 'lru-cache';
 
-import { type DeviceScreens, parseScreen } from '@/server/devices/screens';
-import type { ShownSize } from '@/server/images/screenshot';
-import type { Config } from '@/server/runtime/config';
-import type { SandboxRule } from '@/server/sandbox/rules';
-import { conversationEnvironment } from '@/server/sandbox/tools';
-import type { Vault } from '@/server/vault/bitwarden';
+import { type DeviceScreens, parseScreen } from '~/server/devices/screens';
+import type { ShownSize } from '~/server/images/screenshot';
+import type { Config } from '~/server/runtime/config';
+import type { SandboxRule } from '~/server/sandbox/rules';
+import { conversationEnvironment } from '~/server/sandbox/tools';
+import type { Vault } from '~/server/vault/bitwarden';
 
 import {
   type Cdp,

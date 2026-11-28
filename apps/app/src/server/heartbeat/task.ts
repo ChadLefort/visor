@@ -7,14 +7,14 @@ import type { HeartbeatBeat, HeartbeatSettings } from '@visor/shared/heartbeat';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { Message } from '@visor/shared/types';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import type { AutomaticRunGate } from '@/server/automation/gate';
-import { linkDayChat, localDay } from '@/server/chats/day-chats';
-import type { IdleChatWait } from '@/server/chats/read-turn';
-import { type ChatTurn, turnFinished, turnMessages } from '@/server/chats/turn';
-import { lastAssistantText } from '@/server/chats/turn-end';
-import { abortTask } from '@/server/runtime/harness';
-import { unlessGone } from '@/server/workflow/documents';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { AutomaticRunGate } from '~/server/automation/gate';
+import { linkDayChat, localDay } from '~/server/chats/day-chats';
+import type { IdleChatWait } from '~/server/chats/read-turn';
+import { type ChatTurn, turnFinished, turnMessages } from '~/server/chats/turn';
+import { lastAssistantText } from '~/server/chats/turn-end';
+import { abortTask } from '~/server/runtime/harness';
+import { unlessGone } from '~/server/workflow/documents';
 
 import { checkPrompt, dayIntro, decide, isQuiet } from './decide';
 import { HeartbeatDoc, type HeartbeatState, recordBeat } from './documents';

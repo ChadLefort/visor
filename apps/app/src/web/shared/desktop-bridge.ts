@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import type { DesktopBrowserBridge } from '@/desktop/interactions';
+import type { DesktopBrowserBridge } from '~/desktop/interactions';
 
 /** The desktop app's bridge, which its preload adds before the page runs; none in a browser. */
 export const desktopBridge = (): DesktopBrowserBridge | undefined =>

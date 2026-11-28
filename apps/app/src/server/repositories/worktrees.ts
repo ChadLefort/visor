@@ -3,7 +3,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 
 import type { Worktree } from '@visor/shared/repositories';
 
-import { captureGit } from '@/server/processes/git';
+import { captureGit } from '~/server/processes/git';
 
 const LIST_TIMEOUT = 5000;
 

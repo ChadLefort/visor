@@ -5,10 +5,10 @@ import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import { type AgentSettings, type ModelChoice, modelReference } from '@visor/shared/types';
 
-import { modelOption } from '@/server/models/agent';
-import { configureModel } from '@/server/models/agent-model';
-import { FastDoc } from '@/server/models/fast-mode';
-import { requireItem } from '@/server/workflow/documents';
+import { modelOption } from '~/server/models/agent';
+import { configureModel } from '~/server/models/agent-model';
+import { FastDoc } from '~/server/models/fast-mode';
+import { requireItem } from '~/server/workflow/documents';
 
 import type { ApplicationModelState } from './application-models';
 

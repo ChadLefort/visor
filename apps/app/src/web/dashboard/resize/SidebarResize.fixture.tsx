@@ -8,14 +8,14 @@ import {
 import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { SidebarResizeHarness } from './SidebarResizeHarness.fixture';
 import '../assets/mobile.css';
 import '../assets/focus.css';
-import '@/web/shell/assets/sidebar.css';
+import '~/web/shell/assets/sidebar.css';
 
 // Fixture pages leave out tokens.css, so the touch target their rules read is set here.
 document.documentElement.style.setProperty('--touch-target', '44px');

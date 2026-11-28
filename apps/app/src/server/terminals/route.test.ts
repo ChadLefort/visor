@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'bun:test';
 
-import type { Terminals } from '@/server/terminals/sessions';
+import type { Terminals } from '~/server/terminals/sessions';
 
 import { terminalEvents } from './route';
 

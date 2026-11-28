@@ -14,11 +14,11 @@ import { getLogger } from '@logtape/logtape';
 import { INSTRUCTIONS_LIMIT } from '@visor/shared/instructions';
 import { contains } from '@visor/shared/paths.node';
 
-import { refuseIgnored } from '@/server/code/files/code-access';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { canonicalPath } from '@/server/files/access';
-import { hiddenBy, type SandboxRule } from '@/server/sandbox/rules';
-import { readOwnedItem } from '@/server/workflow/documents';
+import { refuseIgnored } from '~/server/code/files/code-access';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { canonicalPath } from '~/server/files/access';
+import { hiddenBy, type SandboxRule } from '~/server/sandbox/rules';
+import { readOwnedItem } from '~/server/workflow/documents';
 
 const logger = getLogger(['visor', 'instructions']);
 

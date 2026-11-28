@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 
-import { readBodyBytes } from '@/lib/http/response.server';
+import { readBodyBytes } from '~/lib/http/response.server';
 
 import { atHost, requestOrigin } from '../request-policy';
 import type { ProfileAuthentication } from '../service';

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { DEFAULT_WORKFLOW, stageOutline, workflowLookup } from '@visor/shared/workflow-config';
 
-import type { StoredItem } from '@/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import type { StoredRun } from './documents';
 import { splitStageNote } from './stages';

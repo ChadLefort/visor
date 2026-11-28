@@ -2,43 +2,43 @@ import { dirname, resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 
-import { createApiHandler } from '@/server/api';
-import { chooseTheme } from '@/server/appearance/appearance';
+import { createApiHandler } from '~/server/api';
+import { chooseTheme } from '~/server/appearance/appearance';
 import {
   BrowserHandoffCleanupError,
   createBrowserHandoff,
-} from '@/server/auth/launch/browser-handoff';
+} from '~/server/auth/launch/browser-handoff';
 import {
   type PreparedLocalProfile,
   prepareLocalProfile,
-} from '@/server/auth/profiles/prepared-profile';
-import { prepareWebLocalProfile } from '@/server/auth/profiles/web-profile';
-import { assertSafeBinding } from '@/server/auth/service';
-import type { OwnedStore } from '@/server/database/owned-store';
-import { sharedProfilePaths } from '@/server/database/profile-paths';
-import { createSecretRows } from '@/server/database/secret-rows';
-import { createAvatarRows } from '@/server/git/avatar-rows';
-import { checkInstances } from '@/server/instances/check';
-import { ownerJira } from '@/server/jira/owner-jira';
-import { refreshLoginAgent } from '@/server/local-backend/background-route';
-import { startBackendControl } from '@/server/local-backend/control';
-import { noteLaunchEnvironment } from '@/server/local-backend/environment-notice';
-import { watchLocalNetworkAfterLogin } from '@/server/local-backend/local-network';
-import { createBackendRestart } from '@/server/local-backend/restart';
-import { configureLogging } from '@/server/logging/logging';
-import { createMcpClientRows } from '@/server/mcp/client-rows';
-import { openApplication } from '@/server/runtime/application';
-import type { Config } from '@/server/runtime/config';
-import { logLaunchTiming } from '@/server/runtime/launch-timing';
-import { type ApplicationOptions } from '@/server/runtime/options';
+} from '~/server/auth/profiles/prepared-profile';
+import { prepareWebLocalProfile } from '~/server/auth/profiles/web-profile';
+import { assertSafeBinding } from '~/server/auth/service';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { sharedProfilePaths } from '~/server/database/profile-paths';
+import { createSecretRows } from '~/server/database/secret-rows';
+import { createAvatarRows } from '~/server/git/avatar-rows';
+import { checkInstances } from '~/server/instances/check';
+import { ownerJira } from '~/server/jira/owner-jira';
+import { refreshLoginAgent } from '~/server/local-backend/background-route';
+import { startBackendControl } from '~/server/local-backend/control';
+import { noteLaunchEnvironment } from '~/server/local-backend/environment-notice';
+import { watchLocalNetworkAfterLogin } from '~/server/local-backend/local-network';
+import { createBackendRestart } from '~/server/local-backend/restart';
+import { configureLogging } from '~/server/logging/logging';
+import { createMcpClientRows } from '~/server/mcp/client-rows';
+import { openApplication } from '~/server/runtime/application';
+import type { Config } from '~/server/runtime/config';
+import { logLaunchTiming } from '~/server/runtime/launch-timing';
+import { type ApplicationOptions } from '~/server/runtime/options';
 import {
   logStartupTiming,
   markStartup,
   startupBuild,
   timeStartup,
   timeStartupAsync,
-} from '@/server/runtime/startup-timing';
-import { createSharingRuntime, parseSharingOptions } from '@/server/sharing/sharing-runtime';
+} from '~/server/runtime/startup-timing';
+import { createSharingRuntime, parseSharingOptions } from '~/server/sharing/sharing-runtime';
 
 const logger = getLogger(['visor', 'runtime']);
 const authLogger = getLogger(['visor', 'auth']);

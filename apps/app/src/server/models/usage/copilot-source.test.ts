@@ -3,8 +3,8 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { GithubFailure } from '@/server/github/failures';
-import type { GithubFetch } from '@/server/github/rest';
+import { GithubFailure } from '~/server/github/failures';
+import type { GithubFetch } from '~/server/github/rest';
 
 import {
   copilotUsageSources,

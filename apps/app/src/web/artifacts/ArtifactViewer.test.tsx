@@ -5,7 +5,7 @@ import { act, screen } from '@testing-library/react';
 import type { ArtifactSummary } from '@visor/shared/artifacts';
 import { renderComponent } from '@visor/testing/render.fixture';
 
-import { setFold } from '@/web/preferences/layout';
+import { setFold } from '~/web/preferences/layout';
 
 import { ArtifactViewer } from './ArtifactViewer';
 

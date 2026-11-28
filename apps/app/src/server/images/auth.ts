@@ -2,7 +2,7 @@ import type { Provider } from '@earendil-works/pi-ai';
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { IMAGE_LOGIN } from '@visor/shared/setup';
 
-import { memoPromise } from '@/server/cache/promises';
+import { memoPromise } from '~/server/cache/promises';
 
 import { imageLogin } from './login';
 import { accountIdOf, CLIENT_ID, requestTokens, SIGN_IN } from './tokens';

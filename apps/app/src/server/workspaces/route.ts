@@ -4,9 +4,9 @@ import { PhoneInputSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/typ
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf, stillSignedIn } from '@/lib/http/middleware.server';
-import { TICKET } from '@/server/conversations/paths';
-import type { Application } from '@/server/runtime/application.ts';
+import { type ApiEnv, jsonBody, paramOf, stillSignedIn } from '~/lib/http/middleware.server';
+import { TICKET } from '~/server/conversations/paths';
+import type { Application } from '~/server/runtime/application.ts';
 
 export const createWorkspaceRoutes = (app: Application['workspaces']) =>
   new Hono<ApiEnv>()

@@ -16,10 +16,10 @@ import { isLocalHostname } from '@visor/shared/network-names';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { MAX_PHOTO_BYTES } from '@/server/auth/owner-photo';
-import type { SecretRow } from '@/server/database/secret-rows';
-import type { BackendRestart } from '@/server/local-backend/restart';
-import type { createSerial } from '@/server/runtime/serialize';
+import { MAX_PHOTO_BYTES } from '~/server/auth/owner-photo';
+import type { SecretRow } from '~/server/database/secret-rows';
+import type { BackendRestart } from '~/server/local-backend/restart';
+import type { createSerial } from '~/server/runtime/serialize';
 
 import {
   type Field,

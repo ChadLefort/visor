@@ -28,7 +28,7 @@ import {
 } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { SidePane } from '@/web/runs/side-panes/SidePane';
+import { SidePane } from '~/web/runs/side-panes/SidePane';
 
 import { devicesQuery, useDeviceAction } from './api';
 import { DeviceScreen } from './DeviceScreen';

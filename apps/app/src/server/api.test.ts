@@ -12,16 +12,16 @@ import { Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import { NEEDS_EVENT, NeedsSchema } from '@visor/shared/needs-you-rows';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { openApplication } from '@/server/runtime/application';
-import { FIXTURE_OWNER, seedProjects } from '@/server/runtime/application.fixture';
-import type { Config } from '@/server/runtime/config';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import type { ApplicationOptions } from '@/server/runtime/options';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
-import { ManagedError } from '@/server/workspaces/managed-cli';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { openApplication } from '~/server/runtime/application';
+import { FIXTURE_OWNER, seedProjects } from '~/server/runtime/application.fixture';
+import type { Config } from '~/server/runtime/config';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import type { ApplicationOptions } from '~/server/runtime/options';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import { ManagedError } from '~/server/workspaces/managed-cli';
 
 import { createApiHandler } from './api';
 

@@ -3,7 +3,7 @@ import { Bone, Lines, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { ChevronLeft } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useRememberedHeights } from '@/web/shared/remembered-heights';
+import { useRememberedHeights } from '~/web/shared/remembered-heights';
 
 import { useRememberedCount } from '../remembered-counts';
 import {

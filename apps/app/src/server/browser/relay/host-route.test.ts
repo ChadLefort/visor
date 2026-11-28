@@ -11,11 +11,11 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
-import { failure } from '@/lib/http/middleware.server';
-import { createApiHandler } from '@/server/api';
-import { createLocalFixture } from '@/server/auth/local.fixture';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { failure } from '~/lib/http/middleware.server';
+import { createApiHandler } from '~/server/api';
+import { createLocalFixture } from '~/server/auth/local.fixture';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { createLentPanes } from './host';
 import { createPaneLinkedRoutes } from './host-route';

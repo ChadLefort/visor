@@ -4,7 +4,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { skeleton } from '@visor/ui/Skeleton';
 import { type FC, Fragment } from 'react';
 
-import { TextBones } from '@/web/settings/SettingsBones';
+import { TextBones } from '~/web/settings/SettingsBones';
 
 import { devicesQuery } from './api';
 import './assets/devices.css';

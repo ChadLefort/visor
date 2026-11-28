@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { HomeAssistantApp } from '@/server/home-assistant/route';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import type { HomeAssistantApp } from '~/server/home-assistant/route';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const api = hc<HomeAssistantApp>('/api');
 

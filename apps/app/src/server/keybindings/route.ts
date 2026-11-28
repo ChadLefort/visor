@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody } from '@/lib/http/middleware.server';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { parseKeybindingsInput, parseVimInput, saveKeybindings, saveVim } from './keybindings';
 

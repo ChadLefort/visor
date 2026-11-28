@@ -1,7 +1,7 @@
 import { toast } from '@visor/ui/toast';
 import type { FC, ReactNode } from 'react';
 
-import { LinkOpener } from '@/web/shared/markdown/link-opener';
+import { LinkOpener } from '~/web/shared/markdown/link-opener';
 
 import { switchInstance, useListedInstances } from './useInstances';
 

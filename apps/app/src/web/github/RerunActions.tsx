@@ -8,7 +8,7 @@ import { type FC, type ReactNode, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
 import { github, pullsOptions, repositoryParam, runOptions, runsOptions } from './queries';
-import '@/web/runs/assets/toolbar.css';
+import '~/web/runs/assets/toolbar.css';
 
 type Rerun = 'job' | 'failed' | 'all';
 

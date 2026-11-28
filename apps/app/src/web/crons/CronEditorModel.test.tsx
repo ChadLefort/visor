@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CronEditor } from './CronEditor';
 import { cronModelFixture } from './CronEditorModel.fixture';

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
-import { AWAY_RETRY_MS } from '@/server/cache/away';
+import { AWAY_RETRY_MS } from '~/server/cache/away';
 
 import { createInstanceStatus } from './status';
 

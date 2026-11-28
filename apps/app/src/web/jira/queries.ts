@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { JiraApp } from '@/server/jira/route';
+import type { JiraApp } from '~/server/jira/route';
 
 const jira = hc<JiraApp>('/api').jira;
 

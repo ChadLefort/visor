@@ -10,13 +10,13 @@ import {
 import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import type { AutomaticRunGate } from '@/server/automation/gate';
-import type { IdleChatWait } from '@/server/chats/read-turn';
-import { type ChatTurn, turnFinished } from '@/server/chats/turn';
-import { lastAssistantText } from '@/server/chats/turn-end';
-import { MemoryDoc, type MemoryState, recordRun, recordVerdicts } from '@/server/memory/documents';
-import { abortTask } from '@/server/runtime/harness';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { AutomaticRunGate } from '~/server/automation/gate';
+import type { IdleChatWait } from '~/server/chats/read-turn';
+import { type ChatTurn, turnFinished } from '~/server/chats/turn';
+import { lastAssistantText } from '~/server/chats/turn-end';
+import { MemoryDoc, type MemoryState, recordRun, recordVerdicts } from '~/server/memory/documents';
+import { abortTask } from '~/server/runtime/harness';
 
 import { type ParsedVerdict, parseVerdicts, reviewPrompt } from './prompt';
 import { nextReview } from './schedule';

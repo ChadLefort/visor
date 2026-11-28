@@ -2,9 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/editor/testing/browser/assets/code.css';
@@ -20,9 +20,9 @@ import { RecentFiles } from '@visor/editor/testing/tabs/RecentFiles.tsx';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { recordingPhone } from '@/web/commands/phone-host.fixture';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { LeaderKeys } from '@/web/vim/LeaderKeys';
+import { recordingPhone } from '~/web/commands/phone-host.fixture';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 import { editorHost } from './editor-host';
 import { phoneEditor } from './phone-editor';

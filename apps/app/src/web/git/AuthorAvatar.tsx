@@ -1,7 +1,7 @@
 import type { GitAuthorPerson } from '@visor/shared/git';
 import { type FC, useState } from 'react';
 
-import { Initials } from '@/web/shared/PhotoAvatar';
+import { Initials } from '~/web/shared/PhotoAvatar';
 import './assets/git-avatars.css';
 
 type AuthorAvatarProps = {

@@ -4,10 +4,10 @@ import type { Locator, Page } from '@playwright/test';
 import type { SettingsSnapshot } from '@visor/shared/settings';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { openSettings } from '@/web/settings/settings-layout.fixture';
-import { todo } from '@/web/todos/todo.fixture';
-import { FOCUS_COMPOSER } from '@/web/vim/command-ids';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { openSettings } from '~/web/settings/settings-layout.fixture';
+import { todo } from '~/web/todos/todo.fixture';
+import { FOCUS_COMPOSER } from '~/web/vim/command-ids';
 
 // Stays in a browser: it checks what covers a field at a phone's size. Chromium has no iOS
 // keyboard, so the keyboard is a shorter window, as the installed app sees it.

@@ -2,9 +2,9 @@ import { Input } from '@visor/ui/controls';
 import type { FC } from 'react';
 import { FieldError, Label, Switch, TextField } from 'react-aria-components';
 
-import { lendPaneLabel } from '@/web/browser/this-computer';
-import { useOwnWindow } from '@/web/shared/desktop-bridge';
-import { HelpTip } from '@/web/shared/HelpTip';
+import { lendPaneLabel } from '~/web/browser/this-computer';
+import { useOwnWindow } from '~/web/shared/desktop-bridge';
+import { HelpTip } from '~/web/shared/HelpTip';
 
 import { ABOUT, CHROME_ADDRESS_LABEL, LINKED_PANE_ABOUT } from './browser-words';
 import { optionalText, type SettingsGroupProps } from './draft';

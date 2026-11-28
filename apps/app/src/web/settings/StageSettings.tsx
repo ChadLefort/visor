@@ -15,8 +15,8 @@ import { FileDown, FileUp, RotateCcw } from 'lucide-react';
 import { type ComponentProps, type FC, lazy, Suspense, useState } from 'react';
 import { FileTrigger, Form, Switch, TabPanel, Tabs } from 'react-aria-components';
 
-import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
-import { draftSave, type EditorSave } from '@/web/shared/markdown-editor/editor-save';
+import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
+import { draftSave, type EditorSave } from '~/web/shared/markdown-editor/editor-save';
 
 import { MoveToStatuses } from './MoveToStatuses';
 import type { SectionProps } from './sections';

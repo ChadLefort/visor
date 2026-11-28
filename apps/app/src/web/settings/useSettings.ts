@@ -2,8 +2,8 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import type { Session } from '@visor/shared/auth';
 import type { SettingsSnapshot } from '@visor/shared/settings';
 
-import { SESSION_KEY } from '@/web/data/query-keys';
-import { updateDashboard } from '@/web/data/update-dashboard';
+import { SESSION_KEY } from '~/web/data/query-keys';
+import { updateDashboard } from '~/web/data/update-dashboard';
 
 import {
   putSettings,

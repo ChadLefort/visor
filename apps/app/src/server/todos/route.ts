@@ -15,8 +15,8 @@ import {
   queryOf,
   requestContext,
   stillSignedIn,
-} from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
+} from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
 
 import type { TodoActions } from './actions';
 import {

@@ -7,8 +7,8 @@ import {
   ProviderDoc,
 } from '@earendil-works/pi-durable';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { readOwner } from '@/server/workflow/documents';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { readOwner } from '~/server/workflow/documents';
 
 // The models with a Fast row on OpenAI's pricing page; `priority` is the same tier as `fast`.
 const FAST_MODELS = new Set([

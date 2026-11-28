@@ -15,20 +15,20 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { ChatOrigin, Ticket } from '@visor/shared/types';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import type { HandOffs } from '@/server/chats/hand-offs';
-import { linkedContext, normalizedLinks } from '@/server/chats/links';
-import { type ContextFileReader, withFolderFileContext } from '@/server/code/message-context';
-import type { PlanningActions } from '@/server/planning/actions';
-import { isRepository, PROJECT_ERROR } from '@/server/repositories/repositories';
-import { listWorktrees } from '@/server/repositories/worktrees';
-import { expandSkillCommand } from '@/server/skills/catalog';
-import type { Engine } from '@/server/workflow/engine';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { HandOffs } from '~/server/chats/hand-offs';
+import { linkedContext, normalizedLinks } from '~/server/chats/links';
+import { type ContextFileReader, withFolderFileContext } from '~/server/code/message-context';
+import type { PlanningActions } from '~/server/planning/actions';
+import { isRepository, PROJECT_ERROR } from '~/server/repositories/repositories';
+import { listWorktrees } from '~/server/repositories/worktrees';
+import { expandSkillCommand } from '~/server/skills/catalog';
+import type { Engine } from '~/server/workflow/engine';
 import {
   loadAgentCatalog,
   mentionAgentDefinitions,
-} from '@/server/workflow/subagents/agent-catalog';
-import { newChatWorkflow, startWorkflowStages } from '@/server/workflow/workflow-mention';
+} from '~/server/workflow/subagents/agent-catalog';
+import { newChatWorkflow, startWorkflowStages } from '~/server/workflow/workflow-mention';
 
 import type { ChatLimits } from './start-chat-tool';
 import { firstLine } from './text';

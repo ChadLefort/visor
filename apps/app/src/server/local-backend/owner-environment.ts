@@ -6,8 +6,8 @@ import { finished } from 'node:stream/promises';
 
 import { SHELL_PROBLEMS, type ShellProblem } from '@visor/shared/background';
 
-import { expandHome } from '@/server/files/paths';
-import { capture } from '@/server/processes/capture';
+import { expandHome } from '~/server/files/paths';
+import { capture } from '~/server/processes/capture';
 
 const failure = (problem: ShellProblem = 'failed') =>
   Object.assign(

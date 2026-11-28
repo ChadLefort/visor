@@ -7,8 +7,8 @@ import {
 import { SquareTerminal } from 'lucide-react';
 import { type FC, useId } from 'react';
 
-import type { CliInUse } from '@/server/cli/executable';
-import { installedToolsOptions } from '@/web/data/installed-tools';
+import type { CliInUse } from '~/server/cli/executable';
+import { installedToolsOptions } from '~/web/data/installed-tools';
 
 import { VisorInUseBones } from './ProjectSkeleton';
 import { SettingsPanel } from './SettingsPanel';

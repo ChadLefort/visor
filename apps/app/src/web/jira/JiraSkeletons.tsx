@@ -1,11 +1,11 @@
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import type { FC, ReactNode } from 'react';
 
-import { CountBone, MenuTriggerBone, TextBone } from '@/web/panels/PageSkeletons';
+import { CountBone, MenuTriggerBone, TextBone } from '~/web/panels/PageSkeletons';
 
 import type { BoardShape } from './board-shape';
-import '@/web/board/assets/board.css';
-import '@/web/panels/assets/panels.css';
+import '~/web/board/assets/board.css';
+import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 import './assets/skeletons.css';
 

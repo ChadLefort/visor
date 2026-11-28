@@ -10,9 +10,9 @@ import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { displayDay } from '@visor/ui/display-time';
 import { toastQueue, toastViews } from '@visor/ui/toast';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { TicketLinks } from './TicketLinks';
 

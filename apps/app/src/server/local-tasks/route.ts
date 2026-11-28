@@ -10,8 +10,8 @@ import {
   parsedBody,
   requestContext,
   stillSignedIn,
-} from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
+} from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
 
 import { parseLocalRevision } from './documents';
 import type { localTaskActions } from './runtime';

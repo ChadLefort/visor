@@ -17,9 +17,9 @@ import {
   SNAPSHOT_BYTES,
   snapshotPage,
   withPage,
-} from '@/server/browser/page';
-import { replyTooLarge } from '@/server/browser/refusal';
-import { sizedScreenshot } from '@/server/images/screenshot';
+} from '~/server/browser/page';
+import { replyTooLarge } from '~/server/browser/refusal';
+import { sizedScreenshot } from '~/server/images/screenshot';
 
 const textOf = ({ output }: { output: { text: string }[] }) =>
   output.map((item) => item.text).join('\n');

@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { fireEvent, screen } from '@testing-library/react';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { MessageItem } from './MessageItem';
 import { ThinkingTrace } from './ThinkingTrace';

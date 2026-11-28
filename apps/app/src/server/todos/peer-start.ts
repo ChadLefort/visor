@@ -15,8 +15,8 @@ import { isGoing, type Todo, type TodoWork } from '@visor/shared/todo-list';
 import { sameWords, todoStartKind } from '@visor/shared/todo-start';
 import * as z from 'zod/mini';
 
-import { createPromiseCache } from '@/server/cache/promises';
-import type { SyncRecord } from '@/server/link/record-store';
+import { createPromiseCache } from '~/server/cache/promises';
+import type { SyncRecord } from '~/server/link/record-store';
 
 const logger = getLogger(['visor', 'todos', 'peers']);
 

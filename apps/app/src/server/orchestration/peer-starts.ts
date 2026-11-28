@@ -5,9 +5,9 @@ import {
   PENDING_MARK,
 } from '@visor/shared/linked-runs';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { checkOwnerFolder, type FolderRules } from '@/server/folders/owner-folders';
-import { abortTask, ensureTask } from '@/server/runtime/harness';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { checkOwnerFolder, type FolderRules } from '~/server/folders/owner-folders';
+import { abortTask, ensureTask } from '~/server/runtime/harness';
 
 import { type CloneRepository, createCloner, repositoryAddress } from './clone';
 import { carryBranch, plainReason } from './peer-carry';

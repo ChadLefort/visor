@@ -7,10 +7,10 @@ import {
 } from '@visor/shared/calendar';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
-import { ownerOf } from '@/server/auth/owner';
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { ownerOf } from '~/server/auth/owner';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 type StoredExternalReminder = {
   reminder: Reminder;

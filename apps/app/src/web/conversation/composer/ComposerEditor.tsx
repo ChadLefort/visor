@@ -16,8 +16,8 @@ import {
   useState,
 } from 'react';
 
-import { showPinnedBar } from '@/web/shared/layout/pinned-bar';
-import { useTextEditor } from '@/web/shared/useTextEditor';
+import { showPinnedBar } from '~/web/shared/layout/pinned-bar';
+import { useTextEditor } from '~/web/shared/useTextEditor';
 
 import { mentionChips } from '../mentions/mention-chips';
 import { composerMarkdown } from './markdown';

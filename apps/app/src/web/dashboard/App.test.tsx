@@ -14,13 +14,13 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '@/web/data/query-keys';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { cachedNeedsSources, seedNeeds } from '@/web/tickets/needs-backend.fixture';
-import { preloadRun } from '@/web/views/preload';
+import { DASHBOARD_KEY, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { cachedNeedsSources, seedNeeds } from '~/web/tickets/needs-backend.fixture';
+import { preloadRun } from '~/web/views/preload';
 
 import { App } from './App';
 

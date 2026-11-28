@@ -7,10 +7,10 @@ import type { Message } from '@visor/shared/types';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import { type FC, useEffect, useState } from 'react';
 
-import { MessageItem } from '@/web/conversation/messages/MessageItem';
-import { QuoteProvider, useMessageQuote } from '@/web/conversation/QuoteContext';
-import { snapshotKey } from '@/web/data/query-keys';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { MessageItem } from '~/web/conversation/messages/MessageItem';
+import { QuoteProvider, useMessageQuote } from '~/web/conversation/QuoteContext';
+import { snapshotKey } from '~/web/data/query-keys';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 const TICKET = 'chat-review';
 

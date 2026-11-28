@@ -15,10 +15,10 @@ import { CiStatusIcon } from './CiStatusIcon';
 import { logOptions, runOptions } from './queries';
 import { LogBone, RunSkeleton } from './RunSkeleton';
 import { StepLog } from './StepLog';
-import '@/web/panels/assets/panels.css';
+import '~/web/panels/assets/panels.css';
 import './assets/github.css';
 
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 const ROUTE = '/_workspace/github/$owner/$repo/actions/runs/$id';
 

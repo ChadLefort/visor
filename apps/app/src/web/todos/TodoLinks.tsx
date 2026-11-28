@@ -10,13 +10,13 @@ import { toast } from '@visor/ui/toast';
 import { CalendarDays } from 'lucide-react';
 import type { FC } from 'react';
 
-import { CALENDAR_KEY, linkEventTodo, useTodoCalendarEvents } from '@/web/calendar/hooks';
-import { useDashboardPart } from '@/web/data/dashboard';
-import type { LinkChoice } from '@/web/link-picker/link-choice';
-import { LinkPicker } from '@/web/link-picker/LinkPicker';
-import { linkedId } from '@/web/link-picker/offer';
-import { conversationChip, webLinkChip, webLinks } from '@/web/planning/link-chip-data';
-import { type LinkChip, LinkChips } from '@/web/planning/LinkChips';
+import { CALENDAR_KEY, linkEventTodo, useTodoCalendarEvents } from '~/web/calendar/hooks';
+import { useDashboardPart } from '~/web/data/dashboard';
+import type { LinkChoice } from '~/web/link-picker/link-choice';
+import { LinkPicker } from '~/web/link-picker/LinkPicker';
+import { linkedId } from '~/web/link-picker/offer';
+import { conversationChip, webLinkChip, webLinks } from '~/web/planning/link-chip-data';
+import { type LinkChip, LinkChips } from '~/web/planning/LinkChips';
 
 import { projectName } from './todo-start';
 import type { TodoDraftProps } from './TodoEditorFields';

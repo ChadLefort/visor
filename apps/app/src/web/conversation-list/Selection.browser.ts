@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { typeSequence } from '@visor/testing/browser.fixture';
 
-import { expect, test } from '@/web/shell/sidebar-routes-page.fixture';
+import { expect, test } from '~/web/shell/sidebar-routes-page.fixture';
 
 // The Vim keys act only on trusted presses, which only a real browser sends; the rest of the
 // selection is in Selection.test.tsx.

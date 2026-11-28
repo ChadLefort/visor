@@ -1,8 +1,8 @@
 import { expect, it } from 'bun:test';
 
-import { COMPACT_HEIGHT, COMPACT_WIDTH, layoutFor } from '~/app/layout';
-import { homeSection, rootView, sectionFor, sharedSections } from '~/app/sections';
-import { sharedViews } from '~/app/views';
+import { COMPACT_HEIGHT, COMPACT_WIDTH, layoutFor } from '@visor/cli-shared/app/layout';
+import { homeSection, rootView, sectionFor, sharedSections } from '@visor/cli-shared/app/sections';
+import { sharedViews } from '@visor/cli-shared/app/views';
 
 it('turns the rail into a status line once the terminal is narrower or shorter than the breakpoint', () => {
   expect(layoutFor(COMPACT_WIDTH, COMPACT_HEIGHT)).toBe('rail');

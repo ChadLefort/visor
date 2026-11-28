@@ -6,11 +6,11 @@ import { hashPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
-import { openOwnedStore, type OwnedStore } from '@/server/database/owned-store';
-import { owner, secrets, user } from '@/server/database/schema';
-import { createSqliteFacade } from '@/server/database/sqlite-facade';
-import { initializeSettings } from '@/server/settings/repository';
-import { defaultSettings, parseSettings } from '@/server/settings/settings';
+import { openOwnedStore, type OwnedStore } from '~/server/database/owned-store';
+import { owner, secrets, user } from '~/server/database/schema';
+import { createSqliteFacade } from '~/server/database/sqlite-facade';
+import { initializeSettings } from '~/server/settings/repository';
+import { defaultSettings, parseSettings } from '~/server/settings/settings';
 
 import { createAuthEngine } from './engine';
 import { storePasswordHash } from './passwords/password-hash';

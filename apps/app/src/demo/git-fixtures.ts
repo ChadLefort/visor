@@ -8,9 +8,9 @@ import { commitScope } from '@visor/shared/diff-scopes';
 import type { GitTarget } from '@visor/shared/git';
 import { type TicketState } from '@visor/shared/types';
 
-import { createAvatars } from '@/server/git/avatars';
-import { createGit } from '@/server/git/service';
-import { readWorkspaceDiff } from '@/server/workspaces/diff';
+import { createAvatars } from '~/server/git/avatars';
+import { createGit } from '~/server/git/service';
+import { readWorkspaceDiff } from '~/server/workspaces/diff';
 
 import { demoGitAvatars } from './avatars';
 import { createDemoGithub } from './github';

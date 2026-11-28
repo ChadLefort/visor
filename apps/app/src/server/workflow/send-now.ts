@@ -18,7 +18,7 @@ import {
   SendEntrySchema,
 } from '@visor/shared/send-notes';
 
-import { abortTask, startBackgroundTask } from '@/server/runtime/harness';
+import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
 
 import { isOwnerMessage, releaseHoldTo, requireItem, textBlocks, userText } from './documents';
 

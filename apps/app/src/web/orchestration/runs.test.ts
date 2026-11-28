@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import type { Run } from '@visor/shared/orchestration';
 import type { Ticket } from '@visor/shared/types';
 
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import {
   orchestratorReason,

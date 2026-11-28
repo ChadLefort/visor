@@ -7,7 +7,7 @@ import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 import { isLoopbackHost } from '@visor/shared/network';
 import { requireTestHome } from '@visor/testing/isolation';
 
-import { defaultSettings } from '@/server/settings/settings';
+import { defaultSettings } from '~/server/settings/settings';
 
 import { type Config, resolveDatabase } from './config';
 

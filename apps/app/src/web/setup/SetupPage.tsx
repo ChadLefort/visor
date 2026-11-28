@@ -7,10 +7,10 @@ import { StartupLoading } from '@visor/ui/ui';
 import { ArrowLeft, ArrowRight, Check, Rocket } from 'lucide-react';
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { profileSaved } from '@/web/profile/api';
-import { useModelLogins } from '@/web/settings/model-logins/api';
-import { useSaveSettings, useSettings } from '@/web/settings/useSettings';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { profileSaved } from '~/web/profile/api';
+import { useModelLogins } from '~/web/settings/model-logins/api';
+import { useSaveSettings, useSettings } from '~/web/settings/useSettings';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { chosenSkills, useInstallSkills, useRefreshBackend } from './api';
 import { AppearanceStep } from './AppearanceStep';

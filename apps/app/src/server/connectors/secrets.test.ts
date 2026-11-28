@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import type { SecretRow } from '@/server/database/secret-rows';
-import { createDiscordConfigStore } from '@/server/discord/config';
-import { createGoogleConfigStore } from '@/server/google/config';
-import { createHomeAssistantConfigStore } from '@/server/home-assistant/config';
-import { createVaultConfigStore } from '@/server/vault/config';
+import type { SecretRow } from '~/server/database/secret-rows';
+import { createDiscordConfigStore } from '~/server/discord/config';
+import { createGoogleConfigStore } from '~/server/google/config';
+import { createHomeAssistantConfigStore } from '~/server/home-assistant/config';
+import { createVaultConfigStore } from '~/server/vault/config';
 
 type Fixture = {
   name: string;

@@ -14,8 +14,8 @@ import {
 } from '@visor/editor/testing/lsp/symbols.ts';
 import { fileEditsOf, type WorkspaceEdit } from '@visor/editor/testing/lsp/workspace-edit.ts';
 
-import { languageServer } from '@/server/code/lsp/servers';
-import { createLspSessions } from '@/server/code/lsp/sessions';
+import { languageServer } from '~/server/code/lsp/servers';
+import { createLspSessions } from '~/server/code/lsp/sessions';
 
 const APP = `import { zeta, alpha } from './other';
 import { hidden } from 'hidden-package';

@@ -1,6 +1,6 @@
 import { DEFAULT_APPEARANCE, readableColor, resolveTheme } from '@visor/shared/appearance/themes';
 
-import { useAppearance } from '@/web/themes/apply';
+import { useAppearance } from '~/web/themes/apply';
 
 import type { Readable } from './calendar-style';
 

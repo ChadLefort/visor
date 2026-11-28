@@ -6,8 +6,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { JiraTransition } from '@visor/shared/jira-panel';
 import { toastViews } from '@visor/ui/toast';
 
-import { DashboardSearchSchema } from '@/web/router/search';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { AssigneePicker, StatusMenu } from './IssueControls';
 import { JiraSidebarList } from './JiraSidebarList';

@@ -1,4 +1,4 @@
-import type { GithubFetch } from '@/server/github/rest';
+import type { GithubFetch } from '~/server/github/rest';
 
 type DemoStep = { name: string; conclusion: string; lines: string[] };
 

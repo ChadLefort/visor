@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { SessionSchema } from '@visor/shared/auth';
 import { request } from '@visor/ui/api';
 
-import { waitForLocalLaunch } from '@/web/auth/local-launch';
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { waitForLocalLaunch } from '~/web/auth/local-launch';
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 export const useSession = () =>
   useQuery({

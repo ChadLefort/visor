@@ -10,9 +10,9 @@ import {
 } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
 
-import { createConnectedTabExtension } from '@/server/browser-extension/tools';
-import { createBrowserTools } from '@/server/browser/tools';
-import { nothingToAddTool } from '@/server/chats/nothing-to-add-tool';
+import { createConnectedTabExtension } from '~/server/browser-extension/tools';
+import { createBrowserTools } from '~/server/browser/tools';
+import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 
 import { toolSearchExtension, toolSearchTool, withFamilies } from './tool-search';
 import { installExtensions } from './tool-settings';

@@ -3,7 +3,7 @@ import { lastCodeView } from '@visor/editor/browser/memory';
 import { CodeViewSearchSchema } from '@visor/editor/browser/search';
 import { FileEditor } from '@visor/editor/file-editor/load-editor';
 
-import { CodeRoute } from '@/web/code/CodeRoute';
+import { CodeRoute } from '~/web/code/CodeRoute';
 
 export const Route = createFileRoute('/_workspace/code')({
   validateSearch: CodeViewSearchSchema,
@@ -23,7 +23,7 @@ export const Route = createFileRoute('/_workspace/code')({
   loader: async () => {
     await Promise.all([
       FileEditor.preload(),
-      import('@/web/code/editor-host').then((module) => module.preloadEditorHost()),
+      import('~/web/code/editor-host').then((module) => module.preloadEditorHost()),
     ]);
   },
   component: CodeRoute,

@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
 import { eq } from 'drizzle-orm';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { openOwnedStore } from '@/server/database/owned-store';
-import { account, deviceBinding, session, user } from '@/server/database/schema';
+import { hashKey } from '~/server/auth/key-hash';
+import { openOwnedStore } from '~/server/database/owned-store';
+import { account, deviceBinding, session, user } from '~/server/database/schema';
 
 import { handleLocalLaunch, LOCAL_LAUNCH_PATH } from '../launch/local-launch-route';
 import { fromThisMachine } from '../local.fixture';

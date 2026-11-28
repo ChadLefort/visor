@@ -2,7 +2,7 @@ import { PASSWORD_LENGTH, PasswordSchema } from '@visor/shared/auth';
 import { RequestError } from '@visor/shared/responses';
 import { hashPassword } from 'better-auth/crypto';
 
-import { openOwnedStore } from '@/server/database/owned-store';
+import { openOwnedStore } from '~/server/database/owned-store';
 
 import { readOwnerRow } from '../owner-store';
 import { storePasswordHash } from './password-hash';

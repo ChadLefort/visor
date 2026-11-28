@@ -8,15 +8,15 @@ import { Brain, X } from 'lucide-react';
 import { type FC, type FormEvent, useRef, useState } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
-import { useAuthenticated } from '@/web/auth/queries';
-import { ComposerForm } from '@/web/conversation/composer/ComposerForm';
-import { MessagesSkeleton } from '@/web/conversation/ConversationSkeleton';
-import { MessageItem } from '@/web/conversation/messages/MessageItem';
-import { conversationMessages } from '@/web/conversation/presentation';
-import { TimelineItems } from '@/web/conversation/TimelineItems';
-import { useConversationScroll } from '@/web/conversation/useConversationScroll';
-import { useModelCatalog } from '@/web/runs/model/queries';
-import { Markdown } from '@/web/shared/markdown/Markdown';
+import { useAuthenticated } from '~/web/auth/queries';
+import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
+import { MessagesSkeleton } from '~/web/conversation/ConversationSkeleton';
+import { MessageItem } from '~/web/conversation/messages/MessageItem';
+import { conversationMessages } from '~/web/conversation/presentation';
+import { TimelineItems } from '~/web/conversation/TimelineItems';
+import { useConversationScroll } from '~/web/conversation/useConversationScroll';
+import { useModelCatalog } from '~/web/runs/model/queries';
+import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { thinkingColor } from '../statusline/color';
 import { useAgentTranscript, useMessageAgent } from './agent-hooks';

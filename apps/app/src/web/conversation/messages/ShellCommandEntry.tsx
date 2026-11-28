@@ -2,7 +2,7 @@ import type { ShellCommand } from '@visor/shared/shell-command';
 import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 
-import { CodeOutput } from '@/web/shared/markdown/CodeOutput';
+import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
 
 import { useStopShell } from '../shell-commands';
 import '../assets/shell-command.css';

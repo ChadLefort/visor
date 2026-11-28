@@ -15,7 +15,7 @@ import {
 import { Checkbox, Form, ListBox, ListBoxItem, TextField } from 'react-aria-components';
 
 import './assets/question.css';
-import '@/web/settings/assets/checkbox.css';
+import '~/web/settings/assets/checkbox.css';
 
 type QuestionFormItem = {
   question: string;

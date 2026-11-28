@@ -3,14 +3,14 @@ import type { Harness } from '@earendil-works/pi-durable';
 import type { PermissionAnswerSchema } from '@visor/shared/agent-turn';
 import type * as z from 'zod/mini';
 
-import type { Antigravity } from '@/server/antigravity/antigravity';
-import { createShellActions } from '@/server/conversation-shell/actions';
-import type { ShellTask } from '@/server/conversation-shell/task';
-import type { ReadSettings } from '@/server/settings/repository';
-import { expandSkillCommand } from '@/server/skills/catalog';
-import type { Engine } from '@/server/workflow/engine';
-import { createSubagents } from '@/server/workflow/subagents/subagents';
-import { applyWorkflowMention } from '@/server/workflow/workflow-mention';
+import type { Antigravity } from '~/server/antigravity/antigravity';
+import { createShellActions } from '~/server/conversation-shell/actions';
+import type { ShellTask } from '~/server/conversation-shell/task';
+import type { ReadSettings } from '~/server/settings/repository';
+import { expandSkillCommand } from '~/server/skills/catalog';
+import type { Engine } from '~/server/workflow/engine';
+import { createSubagents } from '~/server/workflow/subagents/subagents';
+import { applyWorkflowMention } from '~/server/workflow/workflow-mention';
 
 const context = BACKGROUND_CONTEXT;
 

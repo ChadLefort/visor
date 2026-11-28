@@ -4,7 +4,7 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { CircleCheck, CircleHelp, FolderOpen, Settings } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useNotificationPreference } from '@/web/notifications/useNotifications';
+import { useNotificationPreference } from '~/web/notifications/useNotifications';
 
 import { useMacPermissionAction } from './permissions';
 

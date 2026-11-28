@@ -9,13 +9,13 @@ import { Button } from '@visor/ui/controls';
 import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import { snapshotOptions } from '@/web/data/snapshots';
+import { snapshotOptions } from '~/web/data/snapshots';
 
 import { EvidencePanel } from './RunDetails';
 import { RunHeader } from './RunHeader';

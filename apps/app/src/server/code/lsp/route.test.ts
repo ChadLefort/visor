@@ -3,9 +3,9 @@ import { chmod, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { StreamHooks } from '@/lib/http/response.server';
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import type { Application } from '@/server/runtime/application.ts';
+import type { StreamHooks } from '~/lib/http/response.server';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import type { Application } from '~/server/runtime/application.ts';
 
 import { createLspRoutes } from './route';
 import { withoutCopilot } from './servers.fixture';

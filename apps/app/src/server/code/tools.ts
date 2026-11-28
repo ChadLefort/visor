@@ -7,9 +7,9 @@ import { int, obj, opt, str } from '@earendil-works/pi-schema';
 import type { GrepMatch } from '@ff-labs/fff-bun';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { hiddenBy, type SandboxRule } from '@/server/sandbox/rules';
-import { sandboxedConversation } from '@/server/sandbox/tools';
-import { textOutput } from '@/server/tools/text-output';
+import { hiddenBy, type SandboxRule } from '~/server/sandbox/rules';
+import { sandboxedConversation } from '~/server/sandbox/tools';
+import { textOutput } from '~/server/tools/text-output';
 
 import type { CodeFinders } from './search/finders';
 

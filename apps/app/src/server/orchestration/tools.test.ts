@@ -4,7 +4,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 
-import { ItemDoc } from '@/server/workflow/documents';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import type { MoveDependencies } from './move';
 import { createOrchestrationTools } from './tools';

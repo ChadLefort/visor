@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 import { type AppManifest, parseAppManifest } from '@visor/shared/app-manifest';
 
-import { runningBundle } from '@/server/runtime/app-bundle';
+import { runningBundle } from '~/server/runtime/app-bundle';
 
 let cached: { path: string; manifest?: AppManifest } | undefined;
 

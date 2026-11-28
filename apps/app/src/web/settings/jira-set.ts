@@ -1,4 +1,4 @@
-import { useDashboardPart } from '@/web/data/dashboard';
+import { useDashboardPart } from '~/web/data/dashboard';
 
 import { useRememberCounts, useRememberedCount } from './remembered-counts';
 

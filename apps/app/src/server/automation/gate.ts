@@ -2,10 +2,10 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { SettingsValues } from '@visor/shared/settings';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { readSessionUsage } from '@/server/runtime/snapshot/session-usage';
-import { BoardDoc, ItemDoc, type StoredItem, ticketId } from '@/server/workflow/documents';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { readSessionUsage } from '~/server/runtime/snapshot/session-usage';
+import { BoardDoc, ItemDoc, type StoredItem, ticketId } from '~/server/workflow/documents';
 
 const logger = getLogger(['visor', 'automation']);
 

@@ -8,7 +8,7 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import * as z from 'zod/mini';
 
-import { useOptimisticChanges, usePendingChanges } from '@/web/shared/useOptimisticChanges';
+import { useOptimisticChanges, usePendingChanges } from '~/web/shared/useOptimisticChanges';
 
 import { FRAME_KEY, frameApi, useFrameSettings } from './frame-hooks';
 

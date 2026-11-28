@@ -2,8 +2,8 @@ import { keepPreviousData, type QueryClient, queryOptions } from '@tanstack/reac
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { GithubApp } from '@/server/github/route';
-import { NEEDS_KEY } from '@/web/data/query-keys';
+import type { GithubApp } from '~/server/github/route';
+import { NEEDS_KEY } from '~/web/data/query-keys';
 
 export const github = hc<GithubApp>('/api').github;
 
@@ -148,7 +148,7 @@ export const pullDiffOptions = (repository: string, number: number, version?: st
     queryFn: async ({ signal }) => {
       const [{ patch }, { parsePatch }] = await Promise.all([
         call(pull.diff.$get({ param: pullParam(repository, number) }, { init: { signal } })),
-        import('@/web/diff/parse-patch'),
+        import('~/web/diff/parse-patch'),
       ]);
 
       return parsePatch(patch);

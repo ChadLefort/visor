@@ -6,8 +6,8 @@ import { renderComponent } from '@visor/testing/render.fixture';
 import { toastQueue, toastViews } from '@visor/ui/toast';
 import { useState } from 'react';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { useRunSpace, useSidePanes } from './layout';
 

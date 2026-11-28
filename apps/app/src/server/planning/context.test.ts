@@ -10,14 +10,14 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { CalendarEventInput } from '@visor/shared/calendar';
 import { LinkedPlanningSchema } from '@visor/shared/planning';
 
-import { CronsDoc, recordRun } from '@/server/crons/documents';
+import { CronsDoc, recordRun } from '~/server/crons/documents';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { BoardDoc } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import { createPlanningContext } from './context';
 

@@ -1,6 +1,6 @@
 import type { Ticket } from '@visor/shared/types';
 
-import type { FilterDef } from '@/web/shared/filters/filters';
+import type { FilterDef } from '~/web/shared/filters/filters';
 
 const working: FilterDef<Ticket> = {
   id: 'working',

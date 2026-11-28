@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import type { GitFileChange, GitOperation, GitStatus } from '@visor/shared/git';
 
-import { defaultBranch } from '@/server/workspaces/git-policy';
+import { defaultBranch } from '~/server/workspaces/git-policy';
 
 import { type Git, READ_TIMEOUT_MS, readFilterOverrides } from './run';
 

@@ -2,10 +2,10 @@ import { Bone, Lines, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleto
 import { ChevronDown } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
-import { EditorBarBones, ToolbarBones } from '@/web/shared/markdown-editor/EditorBones';
+import { EditorBarBones, ToolbarBones } from '~/web/shared/markdown-editor/EditorBones';
 import './assets/panels.css';
-import '@/web/shared/markdown-editor/assets/markdown-editor.css';
-import '@/web/shared/markdown/assets/markdown.css';
+import '~/web/shared/markdown-editor/assets/markdown-editor.css';
+import '~/web/shared/markdown/assets/markdown.css';
 import './assets/page-skeletons.css';
 
 /**

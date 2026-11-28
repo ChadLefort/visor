@@ -1,4 +1,4 @@
-import { json } from '@/lib/http/response.server';
+import { json } from '~/lib/http/response.server';
 
 /**
  * Ten tries a minute for each key, counted by the transport address a route names in it. Routes

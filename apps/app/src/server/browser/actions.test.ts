@@ -3,8 +3,8 @@ import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 import type { Harness } from '@earendil-works/pi-durable';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { PaneRefusedError } from '@/server/link/pane';
-import type { Engine } from '@/server/workflow/engine';
+import { PaneRefusedError } from '~/server/link/pane';
+import type { Engine } from '~/server/workflow/engine';
 
 import { createBrowserActions, sharedDevServers } from './actions';
 import type { DesktopBrowsers } from './desktop';

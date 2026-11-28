@@ -21,14 +21,14 @@ import {
 } from '@visor/testing/render.fixture';
 import type { ReactElement } from 'react';
 
-import type { DesktopBrowserBridge } from '@/desktop/interactions';
-import { DASHBOARD_KEY, NEEDS_KEY } from '@/web/data/query-keys';
-import { dashboard as dashboardFixture } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { forgetRememberedSearch } from '@/web/router/remembered-search';
-import { forgetClocks } from '@/web/shared/useNow';
-import { fetchedEventSource } from '@/web/testing/event-source.fixture';
-import { answerNeeds, cachedNeedsSources } from '@/web/tickets/needs-backend.fixture';
+import type { DesktopBrowserBridge } from '~/desktop/interactions';
+import { DASHBOARD_KEY, NEEDS_KEY } from '~/web/data/query-keys';
+import { dashboard as dashboardFixture } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { forgetRememberedSearch } from '~/web/router/remembered-search';
+import { forgetClocks } from '~/web/shared/useNow';
+import { fetchedEventSource } from '~/web/testing/event-source.fixture';
+import { answerNeeds, cachedNeedsSources } from '~/web/tickets/needs-backend.fixture';
 
 type RootOptions = NonNullable<Parameters<typeof createRootRoute>[0]>;
 

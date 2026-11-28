@@ -7,14 +7,14 @@ import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 import { guardIsolation } from '@visor/testing/isolation';
 
-import { type Config, resolveDatabase } from '@/server/runtime/config';
-import { defaultSettings } from '@/server/settings/settings';
+import { type Config, resolveDatabase } from '~/server/runtime/config';
+import { defaultSettings } from '~/server/settings/settings';
 import {
   type CountedApplication,
   openCountedApplication,
   seedChats,
   seedTurns,
-} from '@/server/work-count.fixture';
+} from '~/server/work-count.fixture';
 
 import { ENDPOINT_TIMINGS_LINE } from './endpoints';
 import { percentile } from './metrics';

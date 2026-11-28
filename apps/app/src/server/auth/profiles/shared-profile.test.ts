@@ -3,8 +3,8 @@ import { chmod, lstat, mkdtemp, rm, symlink, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { sharedProfilePaths } from '@/server/database/profile-paths';
+import { hashKey } from '~/server/auth/key-hash';
+import { sharedProfilePaths } from '~/server/database/profile-paths';
 
 import { prepareSharedProfile } from './shared-profile';
 

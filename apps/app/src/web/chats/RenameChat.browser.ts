@@ -1,4 +1,4 @@
-import { expect, test } from '@/web/shell/sidebar-routes-page.fixture';
+import { expect, test } from '~/web/shell/sidebar-routes-page.fixture';
 
 // Native focus and the box's place over the title need a real browser; renaming and Escape are in
 // RenameChat.test.tsx.

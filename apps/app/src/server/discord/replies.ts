@@ -1,11 +1,11 @@
-import { type ChatTurnReader, waitForIdleChat } from '@/server/chats/read-turn';
-import { recordReplied } from '@/server/chats/surface-replies';
-import { createDiscordReplyTask } from '@/server/discord/reply-task';
-import { type createDiscordService } from '@/server/discord/service';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { speakable } from '@/server/speech/speakable';
-import { type Speech } from '@/server/speech/speech';
-import type { Engine } from '@/server/workflow/engine';
+import { type ChatTurnReader, waitForIdleChat } from '~/server/chats/read-turn';
+import { recordReplied } from '~/server/chats/surface-replies';
+import { createDiscordReplyTask } from '~/server/discord/reply-task';
+import { type createDiscordService } from '~/server/discord/service';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { speakable } from '~/server/speech/speakable';
+import { type Speech } from '~/server/speech/speech';
+import type { Engine } from '~/server/workflow/engine';
 
 export const createDiscordReplies = ({
   discord,

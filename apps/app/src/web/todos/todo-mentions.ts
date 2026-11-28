@@ -3,9 +3,9 @@ import { codeSearchOptions } from '@visor/editor/queries';
 import { definitionToken, workflowToken } from '@visor/shared/mentions';
 import { workflowChoices } from '@visor/shared/workflow-config';
 
-import { agentDefinitionsOptions } from '@/web/conversation/mentions/agent-definitions';
-import { rankFiles } from '@/web/conversation/mentions/mention-options';
-import { useSettings } from '@/web/settings/useSettings';
+import { agentDefinitionsOptions } from '~/web/conversation/mentions/agent-definitions';
+import { rankFiles } from '~/web/conversation/mentions/mention-options';
+import { useSettings } from '~/web/settings/useSettings';
 
 const MAX_FILES = 8;
 

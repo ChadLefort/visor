@@ -2,7 +2,7 @@ import type { HomeCard as Card, HomeCardKind } from '@visor/shared/home-cards';
 import { Bone, skeleton } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
 
-import { QuickCaptureBone } from '@/web/todos/QuickCapture';
+import { QuickCaptureBone } from '~/web/todos/QuickCapture';
 
 import { ClockCard } from './ClockCard';
 import { CardBones, ReadingBones, Round, ServerBones } from './home-bones';

@@ -12,7 +12,7 @@ import {
 import { testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { terminalHarnessKey } from './useTerminalChat';
 

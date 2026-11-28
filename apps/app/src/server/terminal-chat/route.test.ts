@@ -9,13 +9,13 @@ import {
   TerminalChatSnapshotSchema,
 } from '@visor/shared/terminal-chat';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createRexBridge } from '@/server/rex/bridge';
-import { rexFixture } from '@/server/rex/bridge.fixture';
-import { createRexRoutes } from '@/server/rex/route';
-import { createAgentLauncher } from '@/server/terminals/agents';
-import { createTerminalRoutes } from '@/server/terminals/route';
-import { parseLsofCwd, parseProcessTable, type Terminals } from '@/server/terminals/sessions';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createRexBridge } from '~/server/rex/bridge';
+import { rexFixture } from '~/server/rex/bridge.fixture';
+import { createRexRoutes } from '~/server/rex/route';
+import { createAgentLauncher } from '~/server/terminals/agents';
+import { createTerminalRoutes } from '~/server/terminals/route';
+import { parseLsofCwd, parseProcessTable, type Terminals } from '~/server/terminals/sessions';
 
 import { encodePathSegment } from './normalize';
 import { assertSafeTranscriptFile, readBoundedTail } from './safe-fs';

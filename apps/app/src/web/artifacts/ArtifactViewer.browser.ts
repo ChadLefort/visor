@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { ArtifactKind } from '@visor/shared/artifacts';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
-import { artifactResponse } from '@/server/workflow/artifacts';
+import { artifactResponse } from '~/server/workflow/artifacts';
 
 // The viewer shows the open artifact's content, not only its toolbar: a page or picture fills the
 // space under the toolbar in its sandboxed frame, as the server sends it, with one artifact or

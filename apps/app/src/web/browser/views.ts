@@ -2,7 +2,7 @@ import { LINKED_PARTITION } from '@visor/shared/browser-partition';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import type { Ticket } from '@visor/shared/types';
 
-import { desktopBridge } from '@/web/shared/desktop-bridge';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 import {
   confirmScript,

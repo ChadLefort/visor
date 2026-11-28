@@ -9,7 +9,7 @@ import { obj, opt, str } from '@earendil-works/pi-schema';
 import { isLoopbackHost } from '@visor/shared/network';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import type { LoginField } from '@/server/vault/bitwarden';
+import type { LoginField } from '~/server/vault/bitwarden';
 
 import {
   browserEndpoint,

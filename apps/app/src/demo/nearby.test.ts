@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { browseVisors } from '@/server/sharing/browse';
-import { mdnsFor } from '@/server/sharing/mdns';
+import { browseVisors } from '~/server/sharing/browse';
+import { mdnsFor } from '~/server/sharing/mdns';
 
 import { PEER } from './linked';
 import { demoMdnsTools } from './nearby';

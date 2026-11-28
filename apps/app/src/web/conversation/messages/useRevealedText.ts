@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { LINK_SCHEME } from '@/web/shared/markdown/syntax';
+import { LINK_SCHEME } from '~/web/shared/markdown/syntax';
 
 import { splitStreaming } from './streaming-markdown';
 import { type Progress, type TypingUnit, typingUnits } from './typing-units';

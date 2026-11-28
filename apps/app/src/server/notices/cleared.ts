@@ -12,12 +12,12 @@ import {
 import type { TicketState } from '@visor/shared/types';
 import * as z from 'zod';
 
-import { clearMissed } from '@/server/chats/surface-replies';
-import { readTicketState } from '@/server/conversations/tickets';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import type { GoneDismissal } from '@/server/notices/dismissal-sync';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { BoardDoc, ticketId } from '@/server/workflow/documents';
+import { clearMissed } from '~/server/chats/surface-replies';
+import { readTicketState } from '~/server/conversations/tickets';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import type { GoneDismissal } from '~/server/notices/dismissal-sync';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { BoardDoc, ticketId } from '~/server/workflow/documents';
 
 /** Notices the owner cleared. A ticket that needs them again gets a new notice id and shows. */
 export const ClearedNoticesDoc = defineDoc<{

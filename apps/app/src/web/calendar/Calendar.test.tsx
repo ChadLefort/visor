@@ -3,9 +3,9 @@ import { expect, it } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { renderWebComponent } from '@/web/testing/render.fixture';
-import { todo } from '@/web/todos/todo.fixture';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { renderWebComponent } from '~/web/testing/render.fixture';
+import { todo } from '~/web/todos/todo.fixture';
 
 import { calendarBackend, type CalendarBackendOptions } from './calendar-backend.fixture';
 import { calendarClient, calendarRoutes, CalendarShell } from './Calendar.fixture';

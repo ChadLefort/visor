@@ -18,10 +18,10 @@ import {
   FIXTURE_OWNER,
   openFixtureApplication,
   seedProjects,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import type { Workspaces } from '@/server/workspaces/managed';
-import type { ManagedCli } from '@/server/workspaces/managed-cli';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import type { Workspaces } from '~/server/workspaces/managed';
+import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
 import { ItemDoc, requireItem } from './documents';
 import { createWorkspaceTools } from './tools';

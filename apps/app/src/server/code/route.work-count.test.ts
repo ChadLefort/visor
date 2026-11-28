@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { openCountedApplication, seedChats } from '@/server/work-count.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { openCountedApplication, seedChats } from '~/server/work-count.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 

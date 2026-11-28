@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 
+import packageJson from '@visor/app/package.json';
 import {
   CopilotPartlyTakenSchema,
   CopilotShownSchema,
@@ -7,8 +8,6 @@ import {
 } from '@visor/shared/code/copilot';
 import { type LspProvider, providerSettings } from '@visor/shared/code/lsp-providers';
 import * as z from 'zod';
-
-import packageJson from '../../../../package.json';
 
 // What the editor sends. A server reads any file it's asked about, so anything else stays out.
 const OPEN_METHODS = new Set(['initialized', 'shutdown', 'exit', '$/cancelRequest', '$/setTrace']);

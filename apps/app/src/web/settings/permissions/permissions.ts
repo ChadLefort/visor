@@ -3,9 +3,9 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
 
-import type { MacPermissionAction } from '@/desktop/mac-permissions';
-import type { SetupApp } from '@/server/setup/route';
-import { desktopBridge, useDesktopBridge } from '@/web/shared/desktop-bridge';
+import type { MacPermissionAction } from '~/desktop/mac-permissions';
+import type { SetupApp } from '~/server/setup/route';
+import { desktopBridge, useDesktopBridge } from '~/web/shared/desktop-bridge';
 
 const KEY = ['desktop', 'mac-permissions'] as const;
 

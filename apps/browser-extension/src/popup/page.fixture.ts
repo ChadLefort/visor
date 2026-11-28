@@ -2,10 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
+import { buildExtension } from '@visor/browser-extension/build';
 import { encodeExtensionCode } from '@visor/shared/browser-extension';
 import { expect, fakeBackend, test as base } from '@visor/testing/browser.fixture';
 
-import { buildExtension } from '../../build';
 import type { ConnectionState } from '../popup-protocol';
 import type { Binding } from '../protocol';
 

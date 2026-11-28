@@ -1,4 +1,4 @@
-import { expect, test } from '@/web/shell/sidebar-routes-page.fixture';
+import { expect, test } from '~/web/shell/sidebar-routes-page.fixture';
 
 // Vim's j and k need layout, and the menu's focus is native; the rest is in NeedsDismiss.test.tsx.
 test('opens the menu from the keyboard in Vim mode and picks from it', async ({

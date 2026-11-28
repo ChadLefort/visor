@@ -3,7 +3,7 @@ import { HOME_WEATHER_TTL_MS } from '@visor/shared/integrations/home-assistant';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { HomeAssistantApp } from '@/server/home-assistant/route';
+import type { HomeAssistantApp } from '~/server/home-assistant/route';
 
 const api = hc<HomeAssistantApp>('/api');
 

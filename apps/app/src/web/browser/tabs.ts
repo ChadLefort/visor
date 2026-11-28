@@ -3,8 +3,8 @@ import type { BrowserFrameInput } from '@visor/shared/conversation';
 import { call } from '@visor/ui/api';
 import { createStore, useStore } from 'zustand';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { conversation, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 import {
   desktopBrowserId,

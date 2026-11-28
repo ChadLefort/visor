@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 
 import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
 
-import { random } from '@/server/todos/start-checks.fixture';
+import { random } from '~/server/todos/start-checks.fixture';
 
 import { memoryDismissals } from './dismissal-store.fixture';
 import { createDismissalSync, type DismissalSync } from './dismissal-sync';

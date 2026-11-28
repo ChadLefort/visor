@@ -2,8 +2,8 @@ import { afterEach, expect, it } from 'bun:test';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { createMemoryMcpClientRows } from '@/server/mcp/client-rows';
-import { createMcpTokens } from '@/server/mcp/tokens';
+import { createMemoryMcpClientRows } from '~/server/mcp/client-rows';
+import { createMcpTokens } from '~/server/mcp/tokens';
 
 import { runBackendCli } from './cli';
 import { connectBackend, startBackendControl } from './control';

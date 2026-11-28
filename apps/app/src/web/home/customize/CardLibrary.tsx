@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import type { FC } from 'react';
 import { GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 
-import { HOME_CARD_INFO } from '@/web/home/home-card-kinds';
+import { HOME_CARD_INFO } from '~/web/home/home-card-kinds';
 
 import type { MissingSource } from './card-sources';
 import { HOME_CARD_DRAG } from './home-edit';

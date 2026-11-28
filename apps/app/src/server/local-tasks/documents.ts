@@ -2,8 +2,8 @@ import { defineDoc } from '@earendil-works/pi-durable';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import { type LocalTask, LocalTaskRevisionSchema } from '@visor/shared/tasks/local-tasks';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 export type StoredLocalTask = LocalTask & { owner: OwnerPrincipal };
 

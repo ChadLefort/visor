@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody } from '@/lib/http/middleware.server';
-import type { SettingsRepository } from '@/server/settings/repository';
+import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
+import type { SettingsRepository } from '~/server/settings/repository';
 
 import { parseAppearanceInput } from './appearance';
 

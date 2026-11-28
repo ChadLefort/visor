@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { ModelsApp } from '@/server/models/route';
+import type { ModelsApp } from '~/server/models/route';
 
 const models = hc<ModelsApp>('/api');
 

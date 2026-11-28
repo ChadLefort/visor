@@ -16,7 +16,7 @@ import {
   printParseErrorCode,
 } from 'jsonc-parser';
 
-import { writeFileAtomic } from '@/server/files/write-atomic';
+import { writeFileAtomic } from '~/server/files/write-atomic';
 
 import { CONFIG_FILE } from './machine-settings';
 import { isLocalSetting } from './scope';

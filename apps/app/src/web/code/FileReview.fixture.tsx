@@ -5,12 +5,12 @@ import { editorSettings } from '@visor/editor/settings/store';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { editorHost } from './editor-host';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/editor/testing/browser/assets/code.css';
@@ -20,8 +20,8 @@ import { openTab } from '@visor/editor/testing/tabs/code-tabs.ts';
 import { EditorTabs } from '@visor/editor/testing/tabs/EditorTabs.tsx';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { setVimMode } from '@/web/keys/vim-preference';
-import { LeaderKeys } from '@/web/vim/LeaderKeys';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 const asked = new URLSearchParams(location.search);
 const FOLDER = '/repo';

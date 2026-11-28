@@ -1,8 +1,8 @@
 import { Bone } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
 
-import { lendPaneLabel } from '@/web/browser/this-computer';
-import { useOwnWindow } from '@/web/shared/desktop-bridge';
+import { lendPaneLabel } from '~/web/browser/this-computer';
+import { useOwnWindow } from '~/web/shared/desktop-bridge';
 
 import { ABOUT, CHROME_ADDRESS_LABEL, LINKED_PANE_ABOUT } from './browser-words';
 

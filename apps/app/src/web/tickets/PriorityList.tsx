@@ -6,16 +6,16 @@ import { reflow } from '@visor/ui/disclosure-motion';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, type ReactNode, useState } from 'react';
 
-import { ChatItem } from '@/web/chats/ChatItem';
-import { useProjectOf } from '@/web/chats/projects/useProjectOf';
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
-import { type LayoutFold } from '@/web/preferences/layout';
-import { useSectionFold } from '@/web/preferences/useSectionFold';
-import { SectionToggle } from '@/web/shared/SectionToggle';
-import type { NeedsShape } from '@/web/shell/sidebar-shape';
-import { SkeletonMore, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
+import { ChatItem } from '~/web/chats/ChatItem';
+import { useProjectOf } from '~/web/chats/projects/useProjectOf';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
+import { type LayoutFold } from '~/web/preferences/layout';
+import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { SectionToggle } from '~/web/shared/SectionToggle';
+import type { NeedsShape } from '~/web/shell/sidebar-shape';
+import { SkeletonMore, SkeletonRows } from '~/web/shell/SidebarListSkeleton';
 
 import { isRemote, openRemoteWaiting } from './attention';
 import { DismissedNeeds } from './DismissedNeeds';

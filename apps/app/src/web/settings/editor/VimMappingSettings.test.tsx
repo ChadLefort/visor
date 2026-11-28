@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 
 import { VimMappingSettings } from './VimMappingSettings';
 

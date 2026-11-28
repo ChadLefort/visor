@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 
-import { splashSize } from '~/app/Splash';
+import { splashSize } from '@visor/cli-shared/app/Splash';
 
 it('draws the largest splash that fits with room around it, and falls back smaller', () => {
   expect(splashSize(120, 40)).toBe(40);

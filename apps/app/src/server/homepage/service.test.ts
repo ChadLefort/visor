@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { hashKey } from '~/server/auth/key-hash';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { createHomepageService, homepageStatus } from './service';
 

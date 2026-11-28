@@ -23,8 +23,8 @@ import {
   SearchField,
 } from 'react-aria-components';
 
-import { useSettings } from '@/web/settings/useSettings';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { useSettings } from '~/web/settings/useSettings';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { useRecentBoards } from './board-choice';
 import { boardSearchOptions, useBoardList, useDefaultBoard, useOpenBoard } from './board-queries';

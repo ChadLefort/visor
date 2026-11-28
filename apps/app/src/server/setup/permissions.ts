@@ -6,8 +6,8 @@ import { join } from 'node:path';
 
 import type { PermissionCheck } from '@visor/shared/setup';
 
-import { homeDirectory } from '@/server/runtime/home';
-import { type MacDefaultRoute, readMacDefaultRoute } from '@/server/sharing/lan-address';
+import { homeDirectory } from '~/server/runtime/home';
+import { type MacDefaultRoute, readMacDefaultRoute } from '~/server/sharing/lan-address';
 
 const TCC = 'Library/Application Support/com.apple.TCC/TCC.db';
 

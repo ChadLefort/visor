@@ -13,8 +13,8 @@ import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 import * as z from 'zod/mini';
 
-import { snapshotKey } from '@/web/data/query-keys';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { snapshotKey } from '~/web/data/query-keys';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CouncilCard } from './CouncilCard';
 

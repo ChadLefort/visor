@@ -1,6 +1,7 @@
 import { expect, it, spyOn } from 'bun:test';
 
-import { DEMO_NOW } from '../../../e2e/clock';
+import { DEMO_NOW } from '~/demo/clock';
+
 import { startDemo } from './demo';
 
 it.each([false, true])(

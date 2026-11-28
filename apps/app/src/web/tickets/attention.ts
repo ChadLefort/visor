@@ -4,11 +4,11 @@ import { priorityItems, type RemoteItem } from '@visor/shared/priority';
 import { needsOwner, type RemoteWaiting, type Ticket, TICKET_KINDS } from '@visor/shared/types';
 import { TICKET_STATUS } from '@visor/ui/status-presentation';
 
-import { rowKey } from '@/web/conversation-list/row-key';
-import { switchInstance } from '@/web/instances/useInstances';
-import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
-import { useSelectedTicket } from '@/web/router/workspace-state';
-import { useIsLinked } from '@/web/settings/instances/link-hooks';
+import { rowKey } from '~/web/conversation-list/row-key';
+import { switchInstance } from '~/web/instances/useInstances';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
+import { useSelectedTicket } from '~/web/router/workspace-state';
+import { useIsLinked } from '~/web/settings/instances/link-hooks';
 
 import { useLinkedItems } from './linked-items';
 

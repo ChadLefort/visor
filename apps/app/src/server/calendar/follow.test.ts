@@ -5,8 +5,8 @@ import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { movedRun } from './follow';
 

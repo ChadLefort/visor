@@ -8,7 +8,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { FileText, Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
-import { AgentGlyph } from '@/web/runs/agents/agent-identity';
+import { AgentGlyph } from '~/web/runs/agents/agent-identity';
 
 import { CouncilGlyph } from './CouncilEditor';
 import { draftKey } from './data';

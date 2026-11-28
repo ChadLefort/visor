@@ -2,9 +2,9 @@ import { IMAGE_TYPES, type ImageAttachment, MAX_IMAGES } from '@visor/shared/ima
 import { formatSize, MAX_UPLOADS, type UploadedFile } from '@visor/shared/uploads';
 import { type Dispatch, type DragEvent, type SetStateAction, useState } from 'react';
 
-import type { FileChip } from '@/web/shared/attachments/FileAttachments';
-import { droppedFiles, readImage } from '@/web/shared/attachments/images';
-import { uploadFile } from '@/web/shared/attachments/uploads';
+import type { FileChip } from '~/web/shared/attachments/FileAttachments';
+import { droppedFiles, readImage } from '~/web/shared/attachments/images';
+import { uploadFile } from '~/web/shared/attachments/uploads';
 
 export type ComposerImages = {
   value: ImageAttachment[];

@@ -1,8 +1,8 @@
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
-import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
-import { VimKeys } from '@/web/vim/VimKeys.fixture';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { VimKeys } from '~/web/vim/VimKeys.fixture';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
@@ -20,7 +20,7 @@ import {
 } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
-import { Route } from '@/routes/_workspace.calendar';
+import { Route } from '~/routes/_workspace.calendar';
 
 import { CalendarPage } from './CalendarPage';
 import { fixtureCronDashboard, fixtureDashboard } from './event.fixture';

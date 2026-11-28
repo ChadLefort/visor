@@ -13,8 +13,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, queryOf } from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
+import { type ApiEnv, jsonBody, queryOf } from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
 
 import { resolveEditorTarget } from './files/editor-target';
 import { withQuickColors } from './highlight';

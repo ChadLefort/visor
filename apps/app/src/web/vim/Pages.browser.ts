@@ -2,17 +2,17 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 import { Hono } from 'hono';
 
-import { DEMO_CI_JOBS } from '@/demo/ci';
-import { createDemoGithub } from '@/demo/github';
-import { DEMO_GITHUB_JOBS, demoGh, demoJiraRest } from '@/demo/integrations';
-import { DEMO_JIRA_BOARD } from '@/demo/jira-boards';
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { createGithubPanel } from '@/server/github/panel';
-import { createPullReview } from '@/server/github/pull-review';
-import { createGithubRoutes } from '@/server/github/route';
-import { memoryJira } from '@/server/jira/boards.fixture';
-import { createJiraRoutes } from '@/server/jira/route';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { DEMO_CI_JOBS } from '~/demo/ci';
+import { createDemoGithub } from '~/demo/github';
+import { DEMO_GITHUB_JOBS, demoGh, demoJiraRest } from '~/demo/integrations';
+import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { createGithubPanel } from '~/server/github/panel';
+import { createPullReview } from '~/server/github/pull-review';
+import { createGithubRoutes } from '~/server/github/route';
+import { memoryJira } from '~/server/jira/boards.fixture';
+import { createJiraRoutes } from '~/server/jira/route';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 // The demo's Jira and GitHub answers through the real routes; nothing reaches either service.
 const github = createGithubPanel(

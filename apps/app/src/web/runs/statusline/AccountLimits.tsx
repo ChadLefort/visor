@@ -14,7 +14,7 @@ import { CalendarDays, ChevronDown, Clock, Coins, Gauge } from 'lucide-react';
 import type * as React from 'react';
 import { Dialog, DialogTrigger, Heading, Meter, Popover } from 'react-aria-components';
 
-import { useNow } from '@/web/shared/useNow';
+import { useNow } from '~/web/shared/useNow';
 
 import { formatPercent, limitReset, usageUpdatedLabel } from './account-limit-format';
 import { usageColor } from './color';

@@ -1,9 +1,9 @@
 import type { CodeBlame, CodeHead } from '@visor/shared/code/code';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { MAX_FILE_BYTES, MAX_FILE_SIZE } from '@/server/code/files/revision';
-import { captureBytes } from '@/server/processes/capture';
-import { gitCommand, gitEnvironment } from '@/server/processes/git';
+import { MAX_FILE_BYTES, MAX_FILE_SIZE } from '~/server/code/files/revision';
+import { captureBytes } from '~/server/processes/capture';
+import { gitCommand, gitEnvironment } from '~/server/processes/git';
 
 import { openCodeFile } from './files/code-access';
 import { BINARY_SNIFF_BYTES } from './files/text-encoding';

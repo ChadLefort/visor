@@ -1,7 +1,7 @@
 import type { CalendarRange } from '@visor/shared/calendar';
 import type { CalendarSources } from '@visor/shared/calendar-sources';
 
-import type { GoogleCalendar, GoogleCalendarClient } from '@/server/google/calendar';
+import type { GoogleCalendar, GoogleCalendarClient } from '~/server/google/calendar';
 
 import { calendarRangeInstants } from './actions';
 import { failure } from './home-source';

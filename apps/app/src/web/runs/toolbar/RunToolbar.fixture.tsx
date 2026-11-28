@@ -11,18 +11,18 @@ import { useState } from 'react';
 import { MenuItem, Separator, Text } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/conversation/assets/layout.css';
-import { SideSheet } from '@/web/dashboard/sheet/SideSheet';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { RunTitle } from '@/web/runs/RunHeader';
-import '@/web/dashboard/assets/mobile.css';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/conversation/assets/layout.css';
+import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { RunTitle } from '~/web/runs/RunHeader';
+import '~/web/dashboard/assets/mobile.css';
 import { IconButton } from '@visor/ui/controls';
 
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import '@/web/assets/styles/styles.css';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 

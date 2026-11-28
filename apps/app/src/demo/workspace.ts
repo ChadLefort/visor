@@ -2,9 +2,9 @@ import { existsSync } from 'node:fs';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { RepositoryProvider } from '@/server/repositories/repositories';
-import type { Application } from '@/server/runtime/application';
-import type { ManagedCli } from '@/server/workspaces/managed-cli';
+import type { RepositoryProvider } from '~/server/repositories/repositories';
+import type { Application } from '~/server/runtime/application';
+import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
 /** A phone mockup of the chamber board, for Visor's read tool and for an owner message. */
 export const CHAMBERS_MOCKUP = join(import.meta.dir, 'assets/chambers-mobile.png');

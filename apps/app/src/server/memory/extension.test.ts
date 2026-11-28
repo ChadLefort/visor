@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { PromptInput, ToolExecutionApi } from '@earendil-works/pi-durable';
 
-import { ProjectsDoc } from '@/server/chats/projects';
-import { ItemDoc, ParentDoc } from '@/server/workflow/documents';
+import { ProjectsDoc } from '~/server/chats/projects';
+import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
 import { entryHash, MemoryDoc, type MemoryState } from './documents';
 import { createMemoryExtension } from './extension';

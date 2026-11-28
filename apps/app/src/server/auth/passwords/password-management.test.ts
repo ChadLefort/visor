@@ -1,9 +1,9 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { createAuthRoutes } from '@/server/auth/route';
-import { openOwnedStore, type OwnedStore } from '@/server/database/owned-store';
-import { createMcpClientRows } from '@/server/mcp/client-rows';
-import { createMcpTokens } from '@/server/mcp/tokens';
+import { createAuthRoutes } from '~/server/auth/route';
+import { openOwnedStore, type OwnedStore } from '~/server/database/owned-store';
+import { createMcpClientRows } from '~/server/mcp/client-rows';
+import { createMcpTokens } from '~/server/mcp/tokens';
 
 import { createLocalFixture, fromThisMachine } from '../local.fixture';
 import { openProfileAuthentication } from '../service';

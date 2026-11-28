@@ -3,8 +3,8 @@ import type { BackupSettings, BackupsView } from '@visor/shared/backups';
 import { ApiError, call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { BackupsApp } from '@/server/backups/route';
-import { waitForNewBoot } from '@/web/shared/reconnect';
+import type { BackupsApp } from '~/server/backups/route';
+import { waitForNewBoot } from '~/web/shared/reconnect';
 
 const api = hc<BackupsApp>('/api');
 

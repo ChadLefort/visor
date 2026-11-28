@@ -2,12 +2,12 @@ import { type Project, remoteWaitingLabel, type Ticket } from '@visor/shared/typ
 import { displayTime } from '@visor/ui/display-time';
 import { type FC, type ReactNode, useRef, useState } from 'react';
 
-import { ConversationRow } from '@/web/conversation-actions/ConversationRow';
-import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
-import { RowMarks } from '@/web/conversation-list/RowMarks';
-import { waitingOn } from '@/web/conversation-list/waiting-on';
-import { LinkedInstanceMark } from '@/web/instances/LinkedInstanceMark';
-import { orchestratorReason, runOfLabel } from '@/web/orchestration/runs';
+import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
+import { RowMarks } from '~/web/conversation-list/RowMarks';
+import { waitingOn } from '~/web/conversation-list/waiting-on';
+import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
+import { orchestratorReason, runOfLabel } from '~/web/orchestration/runs';
 
 import { chatMenu } from './chat-menu';
 import { projectStyle } from './projects/project-style';

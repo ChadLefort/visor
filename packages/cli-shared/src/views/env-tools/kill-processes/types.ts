@@ -1,4 +1,4 @@
-import type { RunningProcess } from '../../../types/common';
+import type { RunningProcess } from '@visor/cli-shared/types/common';
 
 export type KillProcessesStep = 'select' | 'confirm' | 'killing' | 'result';
 

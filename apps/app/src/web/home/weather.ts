@@ -23,7 +23,7 @@ import {
   Wind,
 } from 'lucide-react';
 
-import type { HomeAssistantApp } from '@/server/home-assistant/route';
+import type { HomeAssistantApp } from '~/server/home-assistant/route';
 
 const api = hc<HomeAssistantApp>('/api');
 

@@ -9,8 +9,8 @@ import {
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
 
-import { bearerMatches } from '@/server/auth/key-hash';
-import { checkChosenModel } from '@/server/chats/chosen-model';
+import { bearerMatches } from '~/server/auth/key-hash';
+import { checkChosenModel } from '~/server/chats/chosen-model';
 
 import type { HomeAssistantClient } from './client';
 import { applyHomeAssistantUpdate, createVoiceKey, type HomeAssistantConfigStore } from './config';

@@ -15,16 +15,16 @@ import { priorityItems } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { boardIssuesOptions } from '@/web/jira/queries';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { layout, setFold } from '@/web/preferences/layout';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { sidebarItems } from '@/web/tickets/filters';
-import { cachedNeedsSources, seedNeeds } from '@/web/tickets/needs-backend.fixture';
-import { todo as todoFixture } from '@/web/todos/todo.fixture';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { boardIssuesOptions } from '~/web/jira/queries';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { layout, setFold } from '~/web/preferences/layout';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { sidebarItems } from '~/web/tickets/filters';
+import { cachedNeedsSources, seedNeeds } from '~/web/tickets/needs-backend.fixture';
+import { todo as todoFixture } from '~/web/todos/todo.fixture';
 
 import { Sidebar } from './Sidebar';
 import { useSidebarLayout } from './useSidebarLayout';

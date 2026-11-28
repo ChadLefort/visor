@@ -1,6 +1,6 @@
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
@@ -18,8 +18,8 @@ import {
 import type { CliCapability } from '@visor/shared/cli-capabilities';
 import { createRoot } from 'react-dom/client';
 
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { DashboardSearchSchema } from '@/web/router/search';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { DashboardSearchSchema } from '~/web/router/search';
 
 import { GithubSearchSchema } from './filters';
 import { GithubView } from './GithubView';

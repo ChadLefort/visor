@@ -1,7 +1,7 @@
 import * as z from 'zod';
 
-import { hashKey } from '@/server/auth/key-hash';
-import type { SecretRow } from '@/server/database/secret-rows';
+import { hashKey } from '~/server/auth/key-hash';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 /** How many unused codes a pairing record keeps at once. */
 export const MAX_PAIRING_CODES = 4;

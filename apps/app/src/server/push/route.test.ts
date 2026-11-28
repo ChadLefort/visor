@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { PRESENCE_EVERY_MS, type PushPresence } from '@visor/shared/push';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
+import { mountRoutes } from '~/lib/http/routes.fixture';
 
 import { createPushRoutes } from './route';
 

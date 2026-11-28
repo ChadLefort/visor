@@ -17,8 +17,8 @@ import {
 } from '@visor/shared/subagent-files';
 import { modelReference } from '@visor/shared/types';
 
-import { requireProject } from '@/server/repositories/repositories';
-import { agentFolders, parseAgentDefinition } from '@/server/workflow/subagents/agent-catalog';
+import { requireProject } from '~/server/repositories/repositories';
+import { agentFolders, parseAgentDefinition } from '~/server/workflow/subagents/agent-catalog';
 
 import {
   checkSize,

@@ -7,12 +7,12 @@ import { FolderGit2, FolderX, Pencil, Trash2 } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { FieldError, Label, Text, TextField } from 'react-aria-components';
 
-import type { RepositoriesApp } from '@/server/repositories/route';
-import { useEditProject } from '@/web/chats/hooks';
-import { AddProject } from '@/web/chats/projects/AddProject';
-import { RemoveProject } from '@/web/chats/projects/RemoveProject';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { useRememberHeights } from '@/web/shared/remembered-heights';
+import type { RepositoriesApp } from '~/server/repositories/route';
+import { useEditProject } from '~/web/chats/hooks';
+import { AddProject } from '~/web/chats/projects/AddProject';
+import { RemoveProject } from '~/web/chats/projects/RemoveProject';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { optionalText, type SettingsGroupProps } from './draft';
 import { ProjectRowBones } from './ProjectSkeleton';

@@ -8,10 +8,10 @@ import { type Command, useCommands } from '@visor/ui/commands/registry';
 import { GitBranch, GitFork, Pencil } from 'lucide-react';
 import { type RefObject, use, useEffect, useRef, useState } from 'react';
 
-import { archiveMenuItem, useArchiveConversations } from '@/web/archive/archive';
-import { useOpenCode } from '@/web/code/hooks';
-import { RunPanelContext, type RunPanelControl } from '@/web/runs/run-panel';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { archiveMenuItem, useArchiveConversations } from '~/web/archive/archive';
+import { useOpenCode } from '~/web/code/hooks';
+import { RunPanelContext, type RunPanelControl } from '~/web/runs/run-panel';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 const shownTitle = (key: string) =>
   Array.from(document.querySelectorAll(`[data-run-title="${CSS.escape(key)}"]`)).find(

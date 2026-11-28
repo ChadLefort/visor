@@ -4,7 +4,7 @@ import { toolKind } from '@visor/shared/tool-catalog';
 import type { Message } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 
-import { kickoffPrompt, stageInstructions, workflowContext } from '@/server/workflow/transitions';
+import { kickoffPrompt, stageInstructions, workflowContext } from '~/server/workflow/transitions';
 
 import {
   conversationMessages,

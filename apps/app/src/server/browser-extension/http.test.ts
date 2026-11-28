@@ -21,12 +21,12 @@ import {
 import { eventually } from '@visor/testing/eventually.fixture';
 import { Hono } from 'hono';
 
-import { failure } from '@/lib/http/middleware.server';
-import { createApiHandler } from '@/server/api';
-import { createLocalFixture } from '@/server/auth/local.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { failure } from '~/lib/http/middleware.server';
+import { createApiHandler } from '~/server/api';
+import { createLocalFixture } from '~/server/auth/local.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { createExtensionLinkedRoutes } from './linked-route';
 

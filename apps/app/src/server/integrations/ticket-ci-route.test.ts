@@ -4,8 +4,8 @@ import { configure, getConfig, type LogRecord } from '@logtape/logtape';
 import type { CiIdentity, CiJobsView, CiLogView, CiView } from '@visor/shared/ci/view';
 import { Hono } from 'hono';
 
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { mountRoutes } from '@/lib/http/routes.fixture';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { mountRoutes } from '~/lib/http/routes.fixture';
 
 import { CiViewError, createCiViewService } from './ci-view';
 import { createTicketCiRoutes } from './ticket-ci-route';

@@ -4,8 +4,8 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { useState } from 'react';
 
-import { conversations, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { conversations, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 /** Starts the staged workflow on an assigned issue, once however many places offer it. */
 export const useStartJira = (key: string, onStarted: (ticket: string) => void) => {

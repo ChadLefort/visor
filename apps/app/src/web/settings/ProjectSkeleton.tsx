@@ -2,7 +2,7 @@ import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { FolderGit2, SquareTerminal } from 'lucide-react';
 import type { FC } from 'react';
 
-import { heightOf, useRememberedHeights } from '@/web/shared/remembered-heights';
+import { heightOf, useRememberedHeights } from '~/web/shared/remembered-heights';
 
 import { useRememberedCount } from './remembered-counts';
 

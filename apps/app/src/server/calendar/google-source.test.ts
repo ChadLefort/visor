@@ -6,7 +6,7 @@ import type {
   GoogleEventInput,
 } from '@visor/shared/calendar-sources';
 
-import type { GoogleCalendar } from '@/server/google/calendar';
+import type { GoogleCalendar } from '~/server/google/calendar';
 
 import { fixtureEvents, openCalendarFixture } from './calendar.fixture';
 import { createGoogleEvents } from './google-events';

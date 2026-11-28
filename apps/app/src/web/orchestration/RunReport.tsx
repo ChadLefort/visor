@@ -5,9 +5,9 @@ import { StatusIcon } from '@visor/ui/ui';
 import { type FC, useState } from 'react';
 import { Link } from 'react-aria-components';
 
-import { snapshotOptions } from '@/web/data/snapshots';
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { Markdown } from '@/web/shared/markdown/Markdown';
+import { snapshotOptions } from '~/web/data/snapshots';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { CarryOnDialog } from './CarryOnDialog';
 import { runStatus, runTitle } from './runs';

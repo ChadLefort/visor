@@ -7,15 +7,15 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { WatchEvent } from '@ff-labs/fff-bun';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createApiHandler } from '@/server/api';
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import type { WatchTiming } from '@/server/code/search/code-index';
-import { fakeCodeIndexes } from '@/server/code/search/code-index.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { openApplication } from '@/server/runtime/application';
-import { createFixtureModels } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { createApiHandler } from '~/server/api';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import type { WatchTiming } from '~/server/code/search/code-index';
+import { fakeCodeIndexes } from '~/server/code/search/code-index.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { openApplication } from '~/server/runtime/application';
+import { createFixtureModels } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 

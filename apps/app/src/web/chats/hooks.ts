@@ -6,12 +6,12 @@ import type { PlanningSource } from '@visor/shared/planning';
 import type { AgentSettings } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 
-import { ARCHIVED_KEY } from '@/web/archive/archive';
-import { conversation, conversations, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { invalidatePlanning } from '@/web/planning/queries';
-import type { DashboardSearch } from '@/web/router/search';
-import { useWorkspaceSearch } from '@/web/router/workspace-state';
+import { ARCHIVED_KEY } from '~/web/archive/archive';
+import { conversation, conversations, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { invalidatePlanning } from '~/web/planning/queries';
+import type { DashboardSearch } from '~/web/router/search';
+import { useWorkspaceSearch } from '~/web/router/workspace-state';
 
 export type NewChat = {
   content: string;

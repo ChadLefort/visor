@@ -1,7 +1,7 @@
 import { type Context, lazyStream, type Models } from '@earendil-works/pi-ai';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 
-import { createDiscoveryCredentials } from '@/server/models/discovery-storage';
+import { createDiscoveryCredentials } from '~/server/models/discovery-storage';
 
 import { IMAGE_LOGINS } from './auth';
 

@@ -7,7 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
-import { createSandboxedCodingTools } from '@/server/sandbox/tools';
+import { createSandboxedCodingTools } from '~/server/sandbox/tools';
 
 const folders: string[] = [];
 

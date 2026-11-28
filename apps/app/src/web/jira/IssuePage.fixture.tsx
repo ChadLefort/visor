@@ -9,14 +9,14 @@ import {
 import type { Dashboard } from '@visor/shared/dashboard';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { ticketPullsOptions } from '@/web/github/queries';
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { settingsOptions } from '@/web/settings/data';
-import { sidebarRouteDashboard } from '@/web/shell/sidebar-routes-data.fixture';
-import '@/web/assets/styles/styles.css';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { ticketPullsOptions } from '~/web/github/queries';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { settingsOptions } from '~/web/settings/data';
+import { sidebarRouteDashboard } from '~/web/shell/sidebar-routes-data.fixture';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';

@@ -8,12 +8,12 @@ import { RequestError } from '@visor/shared/responses';
 import { restartSettings, type SettingsValues } from '@visor/shared/settings';
 import * as z from 'zod/mini';
 
-import type { ChosenModelRepository } from '@/server/models/settings/chosen-models';
+import type { ChosenModelRepository } from '~/server/models/settings/chosen-models';
 import {
   FAVORITE_LIMIT,
   type FavoriteRepository,
   favoritesFull,
-} from '@/server/models/settings/favorites';
+} from '~/server/models/settings/favorites';
 
 import type { SettingsRepository } from './repository';
 import { parseSettings } from './settings';

@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 
-import { useFrameButtons } from '@/web/commands/useDesktopMenu';
+import { useFrameButtons } from '~/web/commands/useDesktopMenu';
 
 import './assets/expanded-navigation.css';
 

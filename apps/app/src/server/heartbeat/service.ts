@@ -2,12 +2,12 @@ import type { HeartbeatInput, HeartbeatSettings } from '@visor/shared/heartbeat'
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { AgentSettings } from '@visor/shared/types';
 
-import { ownerOf } from '@/server/auth/owner';
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { checkChosenModel } from '@/server/chats/chosen-model';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { startBackgroundTask } from '@/server/runtime/harness';
-import { reviveCutOff } from '@/server/runtime/revive';
+import { ownerOf } from '~/server/auth/owner';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { checkChosenModel } from '~/server/chats/chosen-model';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { startBackgroundTask } from '~/server/runtime/harness';
+import { reviveCutOff } from '~/server/runtime/revive';
 
 import { HeartbeatDoc, heartbeatSettings, publicHeartbeat } from './documents';
 import type { HeartbeatTask } from './task';

@@ -1,8 +1,8 @@
 import { TextAttributes } from '@opentui/core';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import type { RunningProcess } from '@visor/cli-shared/types/common';
 
-import type { RunningProcess } from '../../types/common';
 import { getPortColor } from './kill-process-colors';
 
 type PortTableProps = {

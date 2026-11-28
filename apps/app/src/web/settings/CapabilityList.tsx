@@ -12,7 +12,7 @@ import {
   TreeItemContent,
 } from 'react-aria-components';
 
-import { useRememberHeights } from '@/web/shared/remembered-heights';
+import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import {
   type CapabilityGroup,

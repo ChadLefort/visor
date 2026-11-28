@@ -17,15 +17,15 @@ import { TERMINAL_CHAT_EVENTS, TerminalChatKeyStepsSchema } from '@visor/shared/
 import { TerminalInputSchema, TerminalSizeSchema } from '@visor/shared/terminals';
 import { type Context, Hono } from 'hono';
 
-import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
-import { ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
+import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
+import { ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
 import {
   createTerminalChatService,
   parseChatStreamQuery,
   type TerminalChatService,
-} from '@/server/terminal-chat/service';
-import type { AgentLaunch, AgentLauncher } from '@/server/terminals/agents';
-import { writeKeySteps } from '@/server/terminals/key-steps';
+} from '~/server/terminal-chat/service';
+import type { AgentLaunch, AgentLauncher } from '~/server/terminals/agents';
+import { writeKeySteps } from '~/server/terminals/key-steps';
 
 import type { RexBridge, RexPaneInfo } from './bridge';
 import { rexFailure } from './control';

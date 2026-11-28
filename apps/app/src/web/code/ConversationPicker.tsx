@@ -10,7 +10,7 @@ import {
   type Selection,
 } from 'react-aria-components';
 
-import { NEW_SIDE_CHAT } from '@/web/side-chats/side-chat';
+import { NEW_SIDE_CHAT } from '~/web/side-chats/side-chat';
 
 import type { Conversation } from './ask-agent';
 

@@ -1,3 +1,4 @@
+import { colorTokens } from '@visor/frame/build/tokens';
 import {
   DEFAULT_FRAME_LAYOUT,
   FRAME_BRIGHTNESS_DEFAULT,
@@ -22,8 +23,6 @@ import {
 import { packEntityCards } from '@visor/shared/frame-layout';
 import type { FrameServers } from '@visor/shared/frame-servers';
 import type { FrameVacuumMap, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
-
-import { colorTokens } from '../../build/tokens';
 
 const HOUR = 3_600_000;
 

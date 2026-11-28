@@ -10,9 +10,9 @@ import {
 } from '@earendil-works/pi-durable';
 import type { CalendarSources } from '@visor/shared/calendar-sources';
 
-import { createCalendarActions } from '@/server/calendar/actions';
-import { createTodoActions } from '@/server/todos/actions';
-import { ItemDoc } from '@/server/workflow/documents';
+import { createCalendarActions } from '~/server/calendar/actions';
+import { createTodoActions } from '~/server/todos/actions';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import { createOwnerPlanningExtension } from './owner-tools';
 

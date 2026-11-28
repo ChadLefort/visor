@@ -3,9 +3,8 @@ import { join } from 'node:path';
 
 import { getPackageManager, getPackageManagerLockfile } from '@visor/cli-shared/managed/plan';
 import type { ManagedProvider } from '@visor/cli-shared/managed/provider';
+import { readPackageJson } from '@visor/cli-shared/utils/package-json';
 import { runCapture } from '@visor/cli-shared/utils/shell';
-
-import { readPackageJson } from '../../utils/package-json';
 
 type DiagnosticCheck = {
   label: string;

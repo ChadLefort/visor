@@ -3,7 +3,7 @@ import { isAbsolute, join } from 'node:path';
 
 import { parse } from 'yaml';
 
-import { jiraSiteOrigin } from '@/server/integrations/external-links';
+import { jiraSiteOrigin } from '~/server/integrations/external-links';
 
 const MAX_CONFIG_BYTES = 64 * 1024;
 

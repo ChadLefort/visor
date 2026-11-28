@@ -3,7 +3,7 @@ import { todoStartKind } from '@visor/shared/todo-start';
 import type { Project } from '@visor/shared/types';
 import type { WorkflowChoice } from '@visor/shared/workflow-config';
 
-import { instanceStatus } from '@/web/orchestration/instances';
+import { instanceStatus } from '~/web/orchestration/instances';
 
 /** A linked instance as a picker offers it: what it can do with the work, and whether it can. */
 type Choice = { url: string; status: string; pickable: boolean };

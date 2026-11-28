@@ -11,7 +11,7 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { useDashboardPart } from '@/web/data/dashboard';
+import { useDashboardPart } from '~/web/data/dashboard';
 
 type ScriptPickerProps = {
   value?: string;

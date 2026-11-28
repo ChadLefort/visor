@@ -2,7 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { type ConversationId, defineDoc, type DocumentReader } from '@earendil-works/pi-durable';
 import type { CouncilMember, CouncilProposal, CouncilRun } from '@visor/shared/council';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 /**
  * A member as the run keeps it: what the panel shows, and its answer for the reviewers. A worker

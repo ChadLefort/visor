@@ -3,9 +3,9 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { DashboardApp } from '@/server/dashboard/route';
-import { fallbackPolling } from '@/web/data/event-stream';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
+import type { DashboardApp } from '~/server/dashboard/route';
+import { fallbackPolling } from '~/web/data/event-stream';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
 
 const dashboard = hc<DashboardApp>('/api');
 

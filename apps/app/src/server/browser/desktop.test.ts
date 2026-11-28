@@ -6,7 +6,7 @@ import type { ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-dura
 import { configure } from '@logtape/logtape';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { loggingConfig } from '@/server/logging/logging';
+import { loggingConfig } from '~/server/logging/logging';
 
 import { createDesktopBrowsers, desktopBrowserMarker } from './desktop';
 import { createBrowserTools } from './tools';

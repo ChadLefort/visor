@@ -13,9 +13,9 @@ import { twoFactor } from 'better-auth/plugins/two-factor';
 import { username } from 'better-auth/plugins/username';
 import { eq } from 'drizzle-orm';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import * as schema from '@/server/database/schema';
-import { sessionContext } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import * as schema from '~/server/database/schema';
+import { sessionContext } from '~/server/database/schema';
 
 import { baseAuthOptions } from './engine-options';
 import { readPasswordHash } from './passwords/password-hash';

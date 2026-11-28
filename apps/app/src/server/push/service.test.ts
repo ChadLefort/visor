@@ -4,8 +4,8 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { type ApnsRelayRequest, ApnsRelayRequestSchema } from '@visor/shared/push';
 import type { Ticket } from '@visor/shared/types';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { fakeInterval } from '@/server/interval.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { fakeInterval } from '~/server/interval.fixture';
 
 import { parseSubscription } from './config';
 import { envelopeKey, openEnvelope } from './envelope.fixture';

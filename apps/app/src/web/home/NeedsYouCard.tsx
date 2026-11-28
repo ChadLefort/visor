@@ -10,22 +10,22 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ShieldCheck } from 'lucide-react';
 import { type FC, type ReactNode, useEffect, useRef } from 'react';
 
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { chatView } from '@/web/router/workspace-state';
-import { useTicketAction } from '@/web/runs/ticket-actions';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { chatView } from '~/web/router/workspace-state';
+import { useTicketAction } from '~/web/runs/ticket-actions';
 import {
   type AttentionItem,
   attentionPlace,
   attentionState,
   isRemote,
   useOpenAttention,
-} from '@/web/tickets/attention';
-import { AttentionIcon } from '@/web/tickets/AttentionIcon';
-import { needMenu } from '@/web/tickets/need-dismissals';
-import { NeedIcon } from '@/web/tickets/NeedIcon';
-import type { Need } from '@/web/tickets/needs-you';
-import { useOpenNeed } from '@/web/tickets/needs-you-target';
-import { NeedsMenu } from '@/web/tickets/NeedsMenu';
+} from '~/web/tickets/attention';
+import { AttentionIcon } from '~/web/tickets/AttentionIcon';
+import { needMenu } from '~/web/tickets/need-dismissals';
+import { NeedIcon } from '~/web/tickets/NeedIcon';
+import type { Need } from '~/web/tickets/needs-you';
+import { useOpenNeed } from '~/web/tickets/needs-you-target';
+import { NeedsMenu } from '~/web/tickets/NeedsMenu';
 
 import { rowsThatFit, useHomeCardSize } from './home-card-size';
 import { ConversationLink, HomeCard, HomeEmpty } from './HomeCard';

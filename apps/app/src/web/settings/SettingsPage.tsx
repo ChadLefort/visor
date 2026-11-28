@@ -5,9 +5,9 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { type FC, useState } from 'react';
 
-import { AuthGate } from '@/web/auth/AuthGate';
-import { NavigationSidebar } from '@/web/dashboard/resize/NavigationSidebar';
-import { useSidebarWidthSync } from '@/web/dashboard/resize/useSidebarWidthSync';
+import { AuthGate } from '~/web/auth/AuthGate';
+import { NavigationSidebar } from '~/web/dashboard/resize/NavigationSidebar';
+import { useSidebarWidthSync } from '~/web/dashboard/resize/useSidebarWidthSync';
 
 import { SettingsDraft } from './SettingsDraft';
 import { SettingsNav, SettingsResults } from './SettingsNav';

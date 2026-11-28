@@ -6,15 +6,15 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { setArchived } from '@/server/archive/archive';
+import { setArchived } from '~/server/archive/archive';
 import {
   createFixtureModels,
   openFixtureApplication,
   seedProjects,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { BoardDoc, requireItem } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
 import { readBoardItems } from './board-items';
 

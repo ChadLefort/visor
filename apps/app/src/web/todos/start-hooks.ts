@@ -6,10 +6,10 @@ import { workflowChoices } from '@visor/shared/workflow-config';
 import { toast } from '@visor/ui/toast';
 import { useRef, useState } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { useInstanceChoices } from '@/web/orchestration/instances';
-import { linkOptions } from '@/web/settings/instances/link-hooks';
-import { useSettings } from '@/web/settings/useSettings';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { useInstanceChoices } from '~/web/orchestration/instances';
+import { linkOptions } from '~/web/settings/instances/link-hooks';
+import { useSettings } from '~/web/settings/useSettings';
 
 import { useStartTodoWorkflow } from './hooks';
 import { openThere } from './open-there';

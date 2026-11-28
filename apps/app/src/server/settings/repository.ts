@@ -9,16 +9,16 @@ import {
 import type { SettingsFile } from '@visor/shared/settings-file';
 import * as z from 'zod/mini';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { settings } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { settings } from '~/server/database/schema';
 import {
   type ChosenModelRepository,
   createChosenModelRepository,
-} from '@/server/models/settings/chosen-models';
+} from '~/server/models/settings/chosen-models';
 import {
   createFavoriteRepository,
   type FavoriteRepository,
-} from '@/server/models/settings/favorites';
+} from '~/server/models/settings/favorites';
 
 import { createSettingsFiles, openSettingsFiles, type SettingsFiles } from './file-settings';
 import { defaultSettings, parseSettings } from './settings';

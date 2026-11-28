@@ -3,7 +3,7 @@ import { RemovableRunsSchema, RemovedSchema } from '@visor/shared/chats';
 import { post, request, ticketPath } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 

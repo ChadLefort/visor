@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { Loading } from '@visor/ui/ui';
 import type { FC } from 'react';
 
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
-import { usageQuery } from '@/web/usage/usage-query';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { usageQuery } from '~/web/usage/usage-query';
 
 import { useModelLogins } from './api';
 import { ProviderPicker } from './ProviderPicker';

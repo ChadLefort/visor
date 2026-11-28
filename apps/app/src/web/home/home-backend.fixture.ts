@@ -8,11 +8,11 @@ import { type Todo, TodoInputSchema } from '@visor/shared/todo-list';
 import type { Ticket } from '@visor/shared/types';
 import type { ViewId } from '@visor/shared/views';
 
-import { fixtureEvent } from '@/web/calendar/event.fixture';
-import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { answerNeeds } from '@/web/tickets/needs-backend.fixture';
-import { todo } from '@/web/todos/todo.fixture';
+import { fixtureEvent } from '~/web/calendar/event.fixture';
+import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { answerNeeds } from '~/web/tickets/needs-backend.fixture';
+import { todo } from '~/web/todos/todo.fixture';
 
 export const MINUTE = 60_000;
 

@@ -13,8 +13,8 @@ import {
 } from '@earendil-works/pi-durable';
 import { isRecord } from '@visor/shared/json-shape';
 
-import { abortTask, startBackgroundTask } from '@/server/runtime/harness';
-import { serialize } from '@/server/runtime/serialize';
+import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
+import { serialize } from '~/server/runtime/serialize';
 
 import type { McpToolResult } from './agent-mcp';
 import { MCP_CALL_ENTRY } from './call-entry';

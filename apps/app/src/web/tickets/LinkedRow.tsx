@@ -7,13 +7,13 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC } from 'react';
 import { GridListItem } from 'react-aria-components';
 
-import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
-import { rowKey } from '@/web/conversation-list/row-key';
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
-import { useOpenOnInstance } from '@/web/instances/useOpenOnInstance';
-import { RunRows, RunsPill } from '@/web/orchestration/RunFold';
-import { useLinkedRunFold } from '@/web/orchestration/useRunFold';
-import { useIsLinked } from '@/web/settings/instances/link-hooks';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
+import { rowKey } from '~/web/conversation-list/row-key';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
+import { useOpenOnInstance } from '~/web/instances/useOpenOnInstance';
+import { RunRows, RunsPill } from '~/web/orchestration/RunFold';
+import { useLinkedRunFold } from '~/web/orchestration/useRunFold';
+import { useIsLinked } from '~/web/settings/instances/link-hooks';
 
 import { linkedRowKey, openRemote, remoteInstanceName } from './attention';
 import { AttentionIcon } from './AttentionIcon';

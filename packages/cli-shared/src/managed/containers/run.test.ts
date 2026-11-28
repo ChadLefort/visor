@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { advanceTime } from '../../timers.fixture';
+import { advanceTime } from '@visor/cli-shared/timers.fixture';
 
 await mock.module('execa', () => ({ execa: mock() }));
 await mock.module('./context', () => ({ contextEnv: async () => ({}) }));

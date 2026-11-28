@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import { useRememberedFilter } from '@/web/router/remembered-search';
-import { VimKeys } from '@/web/vim/VimKeys.fixture';
+import { useRememberedFilter } from '~/web/router/remembered-search';
+import { VimKeys } from '~/web/vim/VimKeys.fixture';
 
 import { SidebarFilters, SidebarSearch } from '../SidebarSearch';
 import { FilterBar, FilterSelect } from './FilterChips';

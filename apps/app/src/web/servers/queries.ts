@@ -3,7 +3,7 @@ import { BESZEL_POLL_MS, type ServerRange } from '@visor/shared/integrations/bes
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { BeszelApp } from '@/server/beszel/route';
+import type { BeszelApp } from '~/server/beszel/route';
 
 const api = hc<BeszelApp>('/api');
 

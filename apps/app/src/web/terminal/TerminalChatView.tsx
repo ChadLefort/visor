@@ -29,18 +29,18 @@ import {
   useState,
 } from 'react';
 
-import { ComposerForm } from '@/web/conversation/composer/ComposerForm';
-import { parseCommand, type SlashCommand } from '@/web/conversation/composer/slash-commands';
-import { MessageItem } from '@/web/conversation/messages/MessageItem';
-import { TimelineItems } from '@/web/conversation/TimelineItems';
-import { ModelPicker } from '@/web/runs/model/ModelPicker';
-import { ThinkingPicker } from '@/web/runs/model/ThinkingPicker';
-import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
-import { contextColor, contextPercent } from '@/web/runs/statusline/color';
-import { contextText } from '@/web/runs/statusline/format';
-import { ContextDetails, StatusDetails } from '@/web/runs/statusline/StatusDetails';
-import '@/web/conversation/assets/outline.css';
-import '@/web/runs/assets/statusline.css';
+import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
+import { parseCommand, type SlashCommand } from '~/web/conversation/composer/slash-commands';
+import { MessageItem } from '~/web/conversation/messages/MessageItem';
+import { TimelineItems } from '~/web/conversation/TimelineItems';
+import { ModelPicker } from '~/web/runs/model/ModelPicker';
+import { ThinkingPicker } from '~/web/runs/model/ThinkingPicker';
+import { AccountLimits } from '~/web/runs/statusline/AccountLimits';
+import { contextColor, contextPercent } from '~/web/runs/statusline/color';
+import { contextText } from '~/web/runs/statusline/format';
+import { ContextDetails, StatusDetails } from '~/web/runs/statusline/StatusDetails';
+import '~/web/conversation/assets/outline.css';
+import '~/web/runs/assets/statusline.css';
 
 import {
   type ActiveTerminalChatHarness,

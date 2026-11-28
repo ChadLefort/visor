@@ -6,10 +6,10 @@ import { workspace } from '@visor/editor/workspace/store';
 import { useEffect } from 'react';
 import { useStore } from 'zustand';
 
-import { useConversationRow } from '@/web/archive/archive';
-import { useDashboard } from '@/web/data/dashboard';
-import type { DashboardSearch } from '@/web/router/search';
-import { useDashboardView, useSelectedTicket } from '@/web/router/workspace-state';
+import { useConversationRow } from '~/web/archive/archive';
+import { useDashboard } from '~/web/data/dashboard';
+import type { DashboardSearch } from '~/web/router/search';
+import { useDashboardView, useSelectedTicket } from '~/web/router/workspace-state';
 
 // Where the owner was before Code, so closing it goes back there rather than to the last file.
 let outsideCode: string | undefined;

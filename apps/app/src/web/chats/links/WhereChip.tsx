@@ -17,17 +17,17 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { PullStatus } from '@/web/github/parts';
-import { pullsOptions } from '@/web/github/queries';
-import { JiraStatus } from '@/web/jira/JiraStatus';
-import { useBoardIssuesOptions } from '@/web/jira/useBoardIssues';
-import { worktreesOptions } from '@/web/repositories/worktrees';
+import { PullStatus } from '~/web/github/parts';
+import { pullsOptions } from '~/web/github/queries';
+import { JiraStatus } from '~/web/jira/JiraStatus';
+import { useBoardIssuesOptions } from '~/web/jira/useBoardIssues';
+import { worktreesOptions } from '~/web/repositories/worktrees';
 
 import { ChooseFolder } from './ChooseFolder';
 import { GlobalPlaces } from './GlobalPlaces';
 import type { FolderChoice } from './useFolderChoice';
 import { type Place, placeLabel, worktreePull } from './useNewChatLinks';
-import '@/web/runs/assets/toolbar.css';
+import '~/web/runs/assets/toolbar.css';
 
 const PLACE_ICONS = {
   folder: Folder,

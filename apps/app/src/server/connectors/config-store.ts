@@ -1,6 +1,6 @@
 import type * as z from 'zod';
 
-import type { SecretRow } from '@/server/database/secret-rows';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 import { readConnectorSecret, secretsAtOrigin } from './secrets';
 

@@ -3,9 +3,9 @@ import type { HomeCard } from '@visor/shared/home-cards';
 import { type FC, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
 
-import { useDashboard } from '@/web/data/dashboard';
-import { hiddenBy, useHomeCards } from '@/web/home/home-layout';
-import { useViewsOff } from '@/web/views/useViews';
+import { useDashboard } from '~/web/data/dashboard';
+import { hiddenBy, useHomeCards } from '~/web/home/home-layout';
+import { useViewsOff } from '~/web/views/useViews';
 
 import { useCardSources } from './card-sources';
 import { type CardChanges } from './CardSettings';

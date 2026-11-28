@@ -5,7 +5,7 @@ import { Button } from '@visor/ui/controls';
 import { toast } from '@visor/ui/toast';
 import type { FC } from 'react';
 
-import { CopyCode } from '@/web/shared/CopyCode';
+import { CopyCode } from '~/web/shared/CopyCode';
 
 import { ConnectorSection } from './ConnectorSection';
 import { useCreateHomepageKey, useRemoveHomepageKey } from './homepage-hooks';

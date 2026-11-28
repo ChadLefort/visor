@@ -6,13 +6,13 @@ import { join } from 'node:path';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { eq } from 'drizzle-orm';
 
-import { createApiHandler } from '@/server/api';
-import { openOwnedStore } from '@/server/database/owned-store';
-import { session } from '@/server/database/schema';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { openApplication } from '@/server/runtime/application';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { createApiHandler } from '~/server/api';
+import { openOwnedStore } from '~/server/database/owned-store';
+import { session } from '~/server/database/schema';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { openApplication } from '~/server/runtime/application';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { createLocalFixture } from './local.fixture';
 import { openProfileAuthentication } from './service';

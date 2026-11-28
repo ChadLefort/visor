@@ -6,8 +6,8 @@ import { exists } from '@visor/shared/profile-files.node';
 import { backupsFolder } from '@visor/shared/profile-folders.node';
 import { Hono } from 'hono';
 
-import { type ApiEnv, failure } from '@/lib/http/middleware.server';
-import { type BackendRestart, createBackendRestart } from '@/server/local-backend/restart';
+import { type ApiEnv, failure } from '~/lib/http/middleware.server';
+import { type BackendRestart, createBackendRestart } from '~/server/local-backend/restart';
 
 import { createBackup } from './backups';
 import { pretendPlace, put, temporaryHome } from './backups.fixture';

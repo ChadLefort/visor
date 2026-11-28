@@ -2,7 +2,7 @@ import { type QueryClient, queryOptions } from '@tanstack/react-query';
 import { BackendStatusSchema, LinkedBackendsSchema } from '@visor/shared/link';
 import { ApiError, errorText, request } from '@visor/ui/api';
 
-import { waitForNewBoot } from '@/web/shared/reconnect';
+import { waitForNewBoot } from '~/web/shared/reconnect';
 
 type Progress = (url: string, message: string) => void;
 

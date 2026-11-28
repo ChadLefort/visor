@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { UNCONSTRAINED_AUTHORITY } from '@/server/link/unconstrained-authority.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { UNCONSTRAINED_AUTHORITY } from '~/server/link/unconstrained-authority.fixture';
 
 import { createCertificates } from './certificates';
 import { createGroupCertificates, type GroupAuthority } from './group';

@@ -18,10 +18,10 @@ import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
 import { type CSSProperties, type FC, lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Checkbox, Form, Label, TextField } from 'react-aria-components';
 
-import '@/web/settings/assets/checkbox.css';
-import { AUTH_METHODS_KEY, SESSION_KEY } from '@/web/data/query-keys';
-import { eyeOf, readAlong } from '@/web/shared/mascot-eye';
-import { TypedText } from '@/web/shared/TypedText';
+import '~/web/settings/assets/checkbox.css';
+import { AUTH_METHODS_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { eyeOf, readAlong } from '~/web/shared/mascot-eye';
+import { TypedText } from '~/web/shared/TypedText';
 
 import {
   getAuthMethods,

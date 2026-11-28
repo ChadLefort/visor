@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
-import { PaneMissing } from '@/server/browser/desktop';
-import { PaneRefusedError } from '@/server/link/pane';
+import { PaneMissing } from '~/server/browser/desktop';
+import { PaneRefusedError } from '~/server/link/pane';
 
 import { CAKE, MAC, paneBrowser, relayedPanesFixture, STUDIO } from './link.fixture';
 

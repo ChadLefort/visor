@@ -4,7 +4,7 @@ import {
   openNavigation,
   sidebarRoot,
   test,
-} from '@/web/shell/sidebar-routes-page.fixture';
+} from '~/web/shell/sidebar-routes-page.fixture';
 
 // Row heights need layout at desktop and phone widths; the rest is in Archive.test.tsx.
 for (const width of [1100, 390])

@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { clearPersistedStores } from '@visor/ui/state/persisted';
 import { toast } from '@visor/ui/toast';
 
-import { unsubscribePush } from '@/web/notifications/push-subscription';
-import { preferences } from '@/web/preferences/store';
+import { unsubscribePush } from '~/web/notifications/push-subscription';
+import { preferences } from '~/web/preferences/store';
 
 import { signOut } from './auth-client';
 import { replaceSession } from './session-cache';

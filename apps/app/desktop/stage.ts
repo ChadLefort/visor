@@ -8,7 +8,7 @@ import { describeBuild } from '@visor/shared/build-version';
 import { bundleLayout, DESKTOP_RUNTIME, desktopPlatform } from '@visor/shared/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 
-import { FRAME_APP } from '@/server/frame/page-root';
+import { FRAME_APP } from '~/server/frame/page-root';
 
 import { externalizeServerPackages } from '../src/build/server-externals';
 import { stageAgentDesktop } from './agent-desktop';

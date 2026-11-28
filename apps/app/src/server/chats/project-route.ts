@@ -1,8 +1,8 @@
 import { RepositoryFolderQuerySchema } from '@visor/shared/repositories';
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody, queryOf } from '@/lib/http/middleware.server';
-import { parseEditProject, parseProjectPath, parseProjectPaths } from '@/server/chats/projects';
+import { type ApiEnv, parsedBody, queryOf } from '~/lib/http/middleware.server';
+import { parseEditProject, parseProjectPath, parseProjectPaths } from '~/server/chats/projects';
 
 import type { createProjectActionsView } from './project-runtime';
 

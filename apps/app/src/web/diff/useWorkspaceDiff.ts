@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { DiffScope } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 
-import { conversation, keyed } from '@/web/data/conversations';
+import { conversation, keyed } from '~/web/data/conversations';
 
 import { parsePatch } from './parse-patch';
 

@@ -1,4 +1,4 @@
-import { capture } from '@/server/processes/capture';
+import { capture } from '~/server/processes/capture';
 
 const COMMANDS: Partial<Record<NodeJS.Platform, string[]>> = {
   darwin: ['/usr/bin/trash'],

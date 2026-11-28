@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { hashKey } from '@/server/auth/key-hash';
+import { hashKey } from '~/server/auth/key-hash';
 
 type PrivateLaunchClaim = { claim: string; origin: string; expiresAt: number };
 

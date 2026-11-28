@@ -1,8 +1,8 @@
 import type { Context } from '@earendil-works/chord/context';
 import { type ConversationId, defineDoc, type ToolExecutionApi } from '@earendil-works/pi-durable';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import { readOwner } from '@/server/workflow/documents';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { readOwner } from '~/server/workflow/documents';
 
 import { browserDebuggerUrl, type Cdp, connect, endpointUrl, metadata, record } from './cdp';
 

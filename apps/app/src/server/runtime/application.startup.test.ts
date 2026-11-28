@@ -6,11 +6,11 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 
-import { ChatPrunerDoc } from '@/server/chats/prune';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import type { DiscordGateway } from '@/server/discord/gateway';
-import { JiraDoc } from '@/server/jira/jira';
-import { BoardDoc } from '@/server/workflow/documents';
+import { ChatPrunerDoc } from '~/server/chats/prune';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import type { DiscordGateway } from '~/server/discord/gateway';
+import { JiraDoc } from '~/server/jira/jira';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import { createFixtureModels, openFixtureApplication } from './application.fixture';
 import { loadConfig } from './config.fixture';

@@ -6,11 +6,11 @@ import { Bone, skeleton, wave } from '@visor/ui/Skeleton';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, useState } from 'react';
 
-import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
-import { useSidebarSearchState } from '@/web/router/sidebar-search-state';
-import { SidebarFilters, SidebarSearch } from '@/web/shared/SidebarSearch';
-import { readHeadedSections, useListsShape, useRememberLists } from '@/web/shell/sidebar-shape';
-import { SidebarListSkeleton, SkeletonRows } from '@/web/shell/SidebarListSkeleton';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
+import { useSidebarSearchState } from '~/web/router/sidebar-search-state';
+import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
+import { readHeadedSections, useListsShape, useRememberLists } from '~/web/shell/sidebar-shape';
+import { SidebarListSkeleton, SkeletonRows } from '~/web/shell/SidebarListSkeleton';
 
 import { PullStateIcon } from './parts';
 import { pullOptions, pullsOptions } from './queries';

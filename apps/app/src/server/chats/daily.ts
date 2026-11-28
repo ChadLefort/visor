@@ -1,8 +1,8 @@
 import type { SendNote } from '@visor/shared/send-notes';
 import type { AgentSettings, ChatOrigin } from '@visor/shared/types';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import type { Engine } from '@/server/workflow/engine';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { Engine } from '~/server/workflow/engine';
 
 type DailyChat = {
   key: string;

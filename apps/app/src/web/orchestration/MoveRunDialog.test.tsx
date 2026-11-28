@@ -7,8 +7,8 @@ import type { Run, Split } from '@visor/shared/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 
-import { snapshotKey } from '@/web/data/query-keys';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { snapshotKey } from '~/web/data/query-keys';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { answerInstances } from './instances-data.fixture';
 import { RunsPanel } from './RunsPanel';

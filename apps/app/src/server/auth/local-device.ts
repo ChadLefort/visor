@@ -5,8 +5,8 @@ import { lstat, unlink } from 'node:fs/promises';
 import { isMissing } from '@visor/shared/fs-errors';
 import { and, eq } from 'drizzle-orm';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { deviceBinding } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { deviceBinding } from '~/server/database/schema';
 import {
   isPrivate,
   privateFilePath,
@@ -14,7 +14,7 @@ import {
   readPrivateFile,
   syncPrivateParent,
   writePrivateFile,
-} from '@/server/files/private-files';
+} from '~/server/files/private-files';
 
 import { hashKey, keyMatches } from './key-hash';
 

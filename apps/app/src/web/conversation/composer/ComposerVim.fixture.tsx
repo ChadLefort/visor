@@ -14,12 +14,12 @@ import { setKeybindings } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY, SESSION_KEY } from '@/web/data/query-keys';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { useWithdrawMessage } from '@/web/runs/ticket-actions';
-import { LeaderKeys } from '@/web/vim/LeaderKeys';
+import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { useWithdrawMessage } from '~/web/runs/ticket-actions';
+import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 import { QuoteProvider } from '../QuoteContext';
 import { Composer } from './Composer';

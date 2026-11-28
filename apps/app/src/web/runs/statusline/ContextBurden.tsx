@@ -5,7 +5,7 @@ import { ChevronRight } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Button, Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
-import { conversation, keyed } from '@/web/data/conversations';
+import { conversation, keyed } from '~/web/data/conversations';
 
 import { formatTokens } from '../session-usage-format';
 

@@ -1,6 +1,6 @@
 import type { Todo, TodoProgress } from '@visor/shared/todo-list';
 
-import { includesText } from '@/web/shared/filters/filters';
+import { includesText } from '~/web/shared/filters/filters';
 
 import type { TodoState } from './todo-state';
 import type { TodosSearch } from './todos-search';

@@ -15,7 +15,7 @@ import { APIError } from 'better-auth/api';
 import { verifyPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 
-import type { OwnedStore } from '@/server/database/owned-store';
+import type { OwnedStore } from '~/server/database/owned-store';
 import {
   deviceBinding,
   passkey,
@@ -23,8 +23,8 @@ import {
   session,
   sessionContext,
   user,
-} from '@/server/database/schema';
-import { createSqliteFacade } from '@/server/database/sqlite-facade';
+} from '~/server/database/schema';
+import { createSqliteFacade } from '~/server/database/sqlite-facade';
 
 import { createClaimStore, verifyPkceS256 } from './claim-store';
 import { type Authentication, createAuthEngine } from './engine';

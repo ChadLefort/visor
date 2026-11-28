@@ -16,9 +16,9 @@ import { SEND_ENTRY } from '@visor/shared/send-notes';
 import type { ConversationTodo } from '@visor/shared/todos';
 import type { PullRequest, Stage, Ticket, WorkspaceRuntime } from '@visor/shared/types';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import type { PlanningSources } from '@/server/planning/sources';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import type { PlanningSources } from '~/server/planning/sources';
 
 type Board = {
   tickets: Record<string, ConversationId>;

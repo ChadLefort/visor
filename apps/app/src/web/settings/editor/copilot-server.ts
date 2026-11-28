@@ -3,7 +3,7 @@ import type { CopilotServerStatus } from '@visor/shared/code/copilot';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { CopilotServerApp } from '@/server/code/lsp/copilot-route';
+import type { CopilotServerApp } from '~/server/code/lsp/copilot-route';
 
 const KEY = ['copilot-server'] as const;
 const DOWNLOAD_KEY = [...KEY, 'download'] as const;

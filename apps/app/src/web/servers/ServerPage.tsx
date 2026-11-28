@@ -26,10 +26,10 @@ import { serverOptions } from './queries';
 import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
 import { RANGE_SPANS } from './text';
 
-import '@/web/panels/assets/panels.css';
+import '~/web/panels/assets/panels.css';
 import './assets/servers.css';
 
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 /** Containers shown before Show all. */
 const CONTAINERS_SHOWN = 8;

@@ -8,10 +8,10 @@ import type { AgentSettings } from '@visor/shared/types';
 import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
 
-import { activitySnapshot } from '@/web/conversation/activity-data.fixture';
-import { DASHBOARD_KEY, modelCatalogKey, snapshotKey } from '@/web/data/query-keys';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
+import { DASHBOARD_KEY, modelCatalogKey, snapshotKey } from '~/web/data/query-keys';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { RunStatusline } from './RunStatusline';
 

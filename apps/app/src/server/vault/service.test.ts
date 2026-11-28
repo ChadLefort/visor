@@ -2,7 +2,7 @@ import { expect, mock, test } from 'bun:test';
 
 import type { VaultStatus } from '@visor/shared/integrations/vault';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import type { Vault } from './bitwarden';
 import { createVaultConfigStore } from './config';

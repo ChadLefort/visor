@@ -2,11 +2,11 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { openApplication } from '@/server/runtime/application';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createSettingsRepository } from '@/server/settings/repository';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { openApplication } from '~/server/runtime/application';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createSettingsRepository } from '~/server/settings/repository';
 
 import { createApiHandler } from './api';
 

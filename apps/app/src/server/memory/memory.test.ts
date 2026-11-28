@@ -14,18 +14,18 @@ import {
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createChatSearch } from '@/server/conversations/search';
-import { MemoryDoc } from '@/server/memory/documents';
-import { parseMemoryChange } from '@/server/memory/files';
-import { giveProjectChatsMemory } from '@/server/memory/startup';
-import type { Application } from '@/server/runtime/application';
+import { createChatSearch } from '~/server/conversations/search';
+import { MemoryDoc } from '~/server/memory/documents';
+import { parseMemoryChange } from '~/server/memory/files';
+import { giveProjectChatsMemory } from '~/server/memory/startup';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
   seedProjects,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const cleanup: (() => Promise<void>)[] = [];

@@ -8,7 +8,7 @@ import {
 } from '@visor/shared/terminal-chat';
 import { SSE_EVENTS } from '@visor/shared/transport';
 
-import { type StreamEntries, useEventStream } from '@/web/data/event-stream';
+import { type StreamEntries, useEventStream } from '~/web/data/event-stream';
 
 import { type ActiveTerminalChatHarness, terminalChatEventsUrl } from './api';
 

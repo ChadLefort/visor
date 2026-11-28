@@ -4,7 +4,7 @@ import { type ConversationId, defineTool, type ToolRegistration } from '@earendi
 import { obj, str } from '@earendil-works/pi-schema';
 import type { McpTier } from '@visor/shared/tool-catalog';
 
-import { textOutput } from '@/server/tools/text-output';
+import { textOutput } from '~/server/tools/text-output';
 
 import { visorTools } from './tools';
 

@@ -26,8 +26,8 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { CopyCode } from '@/web/shared/CopyCode';
-import { useExpired } from '@/web/shared/useExpired';
+import { CopyCode } from '~/web/shared/CopyCode';
+import { useExpired } from '~/web/shared/useExpired';
 
 import { shortFingerprint } from './frame-app-text';
 import { useCreateFrameSetup, useRenameFrame, useRevokeFrame } from './frame-hooks';

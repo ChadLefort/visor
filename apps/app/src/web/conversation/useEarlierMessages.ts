@@ -4,7 +4,7 @@ import type { Message } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { useState } from 'react';
 
-import { conversation, keyed } from '@/web/data/conversations';
+import { conversation, keyed } from '~/web/data/conversations';
 
 // The server reads at most this many pages of earlier messages at once.
 const MAX_EARLIER_PAGES = 50;

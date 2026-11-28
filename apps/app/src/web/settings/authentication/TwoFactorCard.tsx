@@ -22,9 +22,9 @@ import {
   regenerateBackupCodes,
   startTwoFactorSetup,
   verifyTwoFactorTotp,
-} from '@/web/auth/auth-client';
-import { AUTHENTICATION_KEY } from '@/web/data/query-keys';
-import { CopyCode } from '@/web/shared/CopyCode';
+} from '~/web/auth/auth-client';
+import { AUTHENTICATION_KEY } from '~/web/data/query-keys';
+import { CopyCode } from '~/web/shared/CopyCode';
 
 type TwoFactorCardProps = {
   passwordConfigured: boolean;

@@ -17,7 +17,7 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import {
   applyAssignee,
@@ -36,8 +36,8 @@ import { PersonAvatar } from './PersonAvatar';
 import { assignableOptions, issueOptions, issues, transitionsOptions } from './queries';
 import { statusStage } from './status';
 import { useJiraBoard } from './useJiraBoard';
-import '@/web/runs/assets/toolbar.css';
-import '@/web/shared/assets/stage.css';
+import '~/web/runs/assets/toolbar.css';
+import '~/web/shared/assets/stage.css';
 import './assets/status.css';
 
 /**

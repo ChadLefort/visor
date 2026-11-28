@@ -6,9 +6,9 @@ import type {
   DeploySelection,
 } from '@visor/shared/deploy';
 
-import type { CliCapabilitiesReader } from '@/server/cli/capabilities';
-import type { CliInUse } from '@/server/cli/executable';
-import type { DeployJson } from '@/server/deploy/deploy';
+import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
+import type { CliInUse } from '~/server/cli/executable';
+import type { DeployJson } from '~/server/deploy/deploy';
 
 // A stand-in for `visor deploy-json`: the same apps and environments, a plan by the same shape and
 // dispatches that point at the demo's Actions runs, so nothing reaches GitHub.

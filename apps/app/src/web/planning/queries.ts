@@ -3,7 +3,7 @@ import { LinkedPlanningSchema } from '@visor/shared/planning';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { PlanningApp } from '@/server/planning/route';
+import type { PlanningApp } from '~/server/planning/route';
 
 const api = hc<PlanningApp>('/api').planning;
 

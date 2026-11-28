@@ -6,8 +6,8 @@ import type { MemorySettings } from '@visor/shared/memory';
 import type { SpeechStatus } from '@visor/shared/speech';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 // Each Bot tab while its reads are held, then once they land: nothing moves, and the skeleton has
 // the rows the content does.

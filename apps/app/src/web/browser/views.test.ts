@@ -5,7 +5,7 @@ import { waitFor } from '@testing-library/react';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import { keepBrowserProfile, projectProfile } from './profiles';
 import {

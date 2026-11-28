@@ -6,13 +6,13 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 
-import { ProjectsDoc } from '@/server/chats/projects';
-import { fakeCodeIndexes } from '@/server/code/search/code-index.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
-import { createSpeech } from '@/server/speech/speech';
-import { BoardDoc } from '@/server/workflow/documents';
+import { ProjectsDoc } from '~/server/chats/projects';
+import { fakeCodeIndexes } from '~/server/code/search/code-index.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
+import { createSpeech } from '~/server/speech/speech';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import { type Application, openApplication } from './application';
 import { type ApplicationOptions } from './options';

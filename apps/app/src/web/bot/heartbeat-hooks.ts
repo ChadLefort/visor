@@ -3,7 +3,7 @@ import type { HeartbeatSettings, HeartbeatView } from '@visor/shared/heartbeat';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { HeartbeatApp } from '@/server/heartbeat/route';
+import type { HeartbeatApp } from '~/server/heartbeat/route';
 
 const api = hc<HeartbeatApp>('/api');
 

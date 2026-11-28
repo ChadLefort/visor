@@ -3,7 +3,7 @@ import { type DiffScope } from '@visor/shared/types';
 import { FolderGit2 } from 'lucide-react';
 import { type FC, useState } from 'react';
 
-import { DEFAULT_SCOPE } from '@/web/diff/scopes';
+import { DEFAULT_SCOPE } from '~/web/diff/scopes';
 
 import { ChatGitTab, type ChatGitView } from './ChatGitPanel';
 import { CompareWithWorkingTree } from './compare-context';

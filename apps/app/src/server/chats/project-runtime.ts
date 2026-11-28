@@ -1,9 +1,9 @@
 import { isChat } from '@visor/shared/types';
 
-import { createProjectActions, type ProjectActions } from '@/server/chats/projects';
-import { readBoardItems } from '@/server/conversations/board-items';
-import type { FolderRules } from '@/server/folders/owner-folders';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { createProjectActions, type ProjectActions } from '~/server/chats/projects';
+import { readBoardItems } from '~/server/conversations/board-items';
+import type { FolderRules } from '~/server/folders/owner-folders';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { createProjectIcons } from './project-icon';
 

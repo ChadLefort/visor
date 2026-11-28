@@ -55,4 +55,4 @@ export const PermissionsSection: FC = () => {
   );
 };
 
-import '@/web/shared/assets/setup-controls.css';
+import '~/web/shared/assets/setup-controls.css';

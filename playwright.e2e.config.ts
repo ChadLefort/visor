@@ -2,8 +2,8 @@ import { resolve } from 'node:path';
 
 import { defineConfig } from '@playwright/test';
 
-import { DEMO_NOW } from './apps/app/e2e/clock';
 import { VISUAL } from './apps/app/e2e/visual/capture.fixture';
+import { DEMO_NOW } from './apps/app/src/demo/clock';
 import { sharedConfig } from './tooling/playwright-shared';
 
 // End-to-end and visual tests: the whole app on the demo, which this config starts for the run.

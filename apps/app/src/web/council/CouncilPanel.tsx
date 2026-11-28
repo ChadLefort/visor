@@ -18,9 +18,9 @@ import {
 import { type FC, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 
-import { ProgressSection } from '@/web/conversation/ProgressSection';
-import { AgentRuntime, AgentSheet } from '@/web/runs/agents/AgentSheet';
-import { useNow } from '@/web/shared/useNow';
+import { ProgressSection } from '~/web/conversation/ProgressSection';
+import { AgentRuntime, AgentSheet } from '~/web/runs/agents/AgentSheet';
+import { useNow } from '~/web/shared/useNow';
 
 import { useStopCouncil } from './council-api';
 import {
@@ -33,7 +33,7 @@ import {
   STATE_WORDS,
 } from './council-run';
 import { CouncilDiff } from './CouncilDiff';
-import '@/web/orchestration/assets/runs-panel.css';
+import '~/web/orchestration/assets/runs-panel.css';
 import './assets/council.css';
 
 const STATE_ICONS: Record<CouncilMember['state'], LucideIcon> = {

@@ -3,7 +3,7 @@ import { isAbsolute } from 'node:path';
 import { SHARING_STATES } from '@visor/shared/sharing';
 import * as z from 'zod';
 
-import { createSerial } from '@/server/runtime/serialize';
+import { createSerial } from '~/server/runtime/serialize';
 
 import { DEFAULT_HOSTNAME, isLanAddress, LOCAL_HOSTNAME } from './rules';
 import { LanSharingCleanupError, startLanSharing } from './sharing';

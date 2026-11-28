@@ -11,13 +11,13 @@ import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 
-import { editorHost } from '@/web/code/editor-host';
-import { BulkActions } from '@/web/conversation-actions/BulkActions';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
+import { editorHost } from '~/web/code/editor-host';
+import { BulkActions } from '~/web/conversation-actions/BulkActions';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
 
 import { Workspace } from './Workspace';
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';

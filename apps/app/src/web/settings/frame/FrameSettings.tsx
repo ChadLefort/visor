@@ -5,7 +5,7 @@ import { ExternalLink } from 'lucide-react';
 import type { FC } from 'react';
 import { Link } from 'react-aria-components';
 
-import { useRememberCounts } from '@/web/settings/remembered-counts';
+import { useRememberCounts } from '~/web/settings/remembered-counts';
 
 import { BrightnessCard } from './BrightnessCard';
 import { FRAME_CHANGES, useFrameChange, useShownFrame } from './frame-save';

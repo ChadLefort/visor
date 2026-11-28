@@ -5,9 +5,9 @@ import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import { getLogger } from '@logtape/logtape';
 import { singleQuote } from '@visor/shared/shell-quote';
 
-import { canonicalPath } from '@/server/files/access';
-import { safeEnvironment } from '@/server/processes/environment';
-import { absoluteFolders } from '@/server/setup/search-path';
+import { canonicalPath } from '~/server/files/access';
+import { safeEnvironment } from '~/server/processes/environment';
+import { absoluteFolders } from '~/server/setup/search-path';
 
 import { compileSandboxRules, everCompiled, type SandboxRule } from './rules';
 

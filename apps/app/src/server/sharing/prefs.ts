@@ -4,7 +4,7 @@ import { PEM_MAX } from '@visor/shared/certificates';
 import { SHORT_NAME } from '@visor/shared/network-names';
 import * as z from 'zod';
 
-import type { SecretRow } from '@/server/database/secret-rows';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 const PrefsSchema = z.object({
   /** Tells this instance apart from others on the network, whatever they're called. */

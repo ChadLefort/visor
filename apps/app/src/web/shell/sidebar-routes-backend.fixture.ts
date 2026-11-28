@@ -1,9 +1,9 @@
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import type { NeedDismissal } from '@visor/shared/needs-you-dismissals';
 
-import { archivedBackend } from '@/web/archive/archived-backend.fixture';
-import { deliverySettingsFixture, settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { answerNeeds } from '@/web/tickets/needs-backend.fixture';
+import { archivedBackend } from '~/web/archive/archived-backend.fixture';
+import { deliverySettingsFixture, settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { answerNeeds } from '~/web/tickets/needs-backend.fixture';
 
 import {
   sidebarArchived,

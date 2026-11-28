@@ -9,7 +9,7 @@ import {
   test,
 } from '@visor/testing/browser.fixture';
 
-import { fixtureEvent } from '@/web/calendar/event.fixture';
+import { fixtureEvent } from '~/web/calendar/event.fixture';
 
 // Stays in a browser: phone safe areas, sheets, touch, geometry, animations and typing in
 // CodeMirror.

@@ -11,8 +11,8 @@ import {
 } from '@earendil-works/pi-durable';
 import type { CronInput } from '@visor/shared/crons';
 
-import type { AutomaticRunGate } from '@/server/automation/gate';
-import { ItemDoc, ParentDoc } from '@/server/workflow/documents';
+import type { AutomaticRunGate } from '~/server/automation/gate';
+import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
 import { createCronActions } from './actions';
 import { createCronTask, type StartCronChat } from './task';

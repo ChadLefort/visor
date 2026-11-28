@@ -7,8 +7,8 @@ import { type ConversationId, defineTool, type ToolExecutionApi } from '@earendi
 import { int, obj, opt, type Static, str } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import type { CodeFinders } from '@/server/code/search/finders';
-import { hiddenBy, type SandboxRule } from '@/server/sandbox/rules';
+import type { CodeFinders } from '~/server/code/search/finders';
+import { hiddenBy, type SandboxRule } from '~/server/sandbox/rules';
 
 import { addAgentComment, addCommentReply, resolveComment } from './code-comments';
 import { readOwnedItem, requireItem, type StoredItem } from './documents';

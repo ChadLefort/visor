@@ -7,7 +7,7 @@ import type {
 } from '@visor/shared/frame';
 import { record } from '@visor/shared/json-shape';
 
-import { localDay, machineTimeZone } from '@/server/chats/day-chats';
+import { localDay, machineTimeZone } from '~/server/chats/day-chats';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
 import { type HomeSocket, text } from '../socket';

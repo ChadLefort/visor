@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { isChatKey, movedItemView } from '@/web/router/workspace-state';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { isChatKey, movedItemView } from '~/web/router/workspace-state';
 
 it('a chat whose local task started is a ticket, and a ticket continued as a chat is a chat', () => {
   const chat = 'chat-12345678-1234-4234-8234-123456789abc';

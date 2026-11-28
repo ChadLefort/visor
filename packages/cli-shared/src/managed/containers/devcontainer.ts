@@ -1,11 +1,11 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
+import { writeJsonFile } from '@visor/cli-shared/utils/json-file';
+import { listeningScript, READY_TIMEOUT_MS } from '@visor/cli-shared/utils/ports';
 import { MAX_PORT } from '@visor/shared/network';
 import { z } from 'zod';
 
-import { writeJsonFile } from '../../utils/json-file';
-import { listeningScript, READY_TIMEOUT_MS } from '../../utils/ports';
 import { exists, hasPackages } from '../files';
 import { ASTRO_DEV_ENV } from '../generic-provider';
 import { containerPackageCommands, planServices } from '../plan';

@@ -2,18 +2,18 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toasts } from '@visor/ui/Toasts';
 import { createRoot } from 'react-dom/client';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import '@/web/settings/assets/settings.css';
-import '@/web/shared/assets/setup-controls.css';
-import { InstanceSwitcher } from '@/web/instances/InstanceSwitcher';
-import { useNotificationPreference } from '@/web/notifications/useNotifications';
-import { LinkSettings } from '@/web/settings/instances/LinkSettings';
+import '~/web/settings/assets/settings.css';
+import '~/web/shared/assets/setup-controls.css';
+import { InstanceSwitcher } from '~/web/instances/InstanceSwitcher';
+import { useNotificationPreference } from '~/web/notifications/useNotifications';
+import { LinkSettings } from '~/web/settings/instances/LinkSettings';
 
 import { PermissionsSection } from './PermissionsSection';
 

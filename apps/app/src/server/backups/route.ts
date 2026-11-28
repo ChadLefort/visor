@@ -7,7 +7,7 @@ import {
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
-import { type ApiEnv, jsonBody, paramOf } from '@/lib/http/middleware.server';
+import { type ApiEnv, jsonBody, paramOf } from '~/lib/http/middleware.server';
 
 import type { BackupService } from './service';
 

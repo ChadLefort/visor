@@ -3,11 +3,11 @@ import { UPLOAD_ID } from '@visor/shared/uploads';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf, parsedBody } from '@/lib/http/middleware.server';
-import { audioFile } from '@/lib/http/response.server';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import type { createSpeechActions } from '@/server/speech/actions';
-import { saveListen } from '@/server/speech/listen';
+import { type ApiEnv, jsonBody, paramOf, parsedBody } from '~/lib/http/middleware.server';
+import { audioFile } from '~/lib/http/response.server';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import type { createSpeechActions } from '~/server/speech/actions';
+import { saveListen } from '~/server/speech/listen';
 
 import { parseVoiceChoice, saveVoice } from './chosen-voice';
 import { parseListen } from './listen';

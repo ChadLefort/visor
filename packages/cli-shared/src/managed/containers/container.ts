@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, join, posix } from 'node:path';
 
+import { HELD_LOCK, writeJsonFile } from '@visor/cli-shared/utils/json-file';
+import { listeningScript, READY_TIMEOUT_MS } from '@visor/cli-shared/utils/ports';
 import type { ManagedEndpoint as Endpoint } from '@visor/shared/managed-services';
 import { MAX_PORT, MIN_MANAGED_PORT } from '@visor/shared/network';
 import { singleQuote } from '@visor/shared/shell-quote';
@@ -9,8 +11,6 @@ import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 import { z } from 'zod';
 
-import { HELD_LOCK, writeJsonFile } from '../../utils/json-file';
-import { listeningScript, READY_TIMEOUT_MS } from '../../utils/ports';
 import { exists, hasPackages } from '../files';
 import { planServices } from '../plan';
 import { type ContainerPlan, hostRequired, ManagedError, type ManagedProvider } from '../provider';

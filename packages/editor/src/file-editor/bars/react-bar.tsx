@@ -3,8 +3,6 @@ import type { EditorView, Panel } from '@codemirror/view';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import '../../finder/assets/finder.css';
-import '../../finder/assets/replace.css';
 import './assets/bars.css';
 
 /** One open file's editor state, for a bar to follow as it changes. */

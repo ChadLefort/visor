@@ -1,8 +1,8 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { mergeCookies } from '@/server/auth/local.fixture';
-import { createAuthRoutes } from '@/server/auth/route';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { mergeCookies } from '~/server/auth/local.fixture';
+import { createAuthRoutes } from '~/server/auth/route';
 
 import {
   deleteOidcConfig,

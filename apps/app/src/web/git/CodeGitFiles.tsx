@@ -9,7 +9,7 @@ import { ArrowLeft } from 'lucide-react';
 import { type FC, use } from 'react';
 import { createStore, useStore } from 'zustand';
 
-import type { OutsideTree } from '@/web/diff/DiffBrowser';
+import type { OutsideTree } from '~/web/diff/DiffBrowser';
 
 import { ChangeTree } from './ChangeTree';
 import { commitQuery, statusQuery } from './git-api';

@@ -7,13 +7,13 @@ import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import { NEEDS_EVENT } from '@visor/shared/needs-you-rows';
 import type { Todo } from '@visor/shared/todo-list';
 
-import { needsDependencies } from '@/server/needs/needs.fixture';
-import { createNeeds } from '@/server/needs/service';
-import { DASHBOARD_KEY, NEEDS_KEY } from '@/web/data/query-keys';
-import { pullsOptions } from '@/web/github/queries';
-import { boardIssuesOptions } from '@/web/jira/queries';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { browserTimeZone } from '@/web/shared/time-zone';
+import { needsDependencies } from '~/server/needs/needs.fixture';
+import { createNeeds } from '~/server/needs/service';
+import { DASHBOARD_KEY, NEEDS_KEY } from '~/web/data/query-keys';
+import { pullsOptions } from '~/web/github/queries';
+import { boardIssuesOptions } from '~/web/jira/queries';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { browserTimeZone } from '~/web/shared/time-zone';
 
 /** What a fixture's Needs you is made from; anything left out answers with nothing. */
 export type NeedsSources = {

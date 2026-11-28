@@ -2,8 +2,8 @@ import { appIconPng, mascotPng, touchIconPng } from '@visor/brand/image.node';
 import { mascotIconSvg } from '@visor/brand/svg';
 import { APP_ICON, NOTIFICATION_ICON, pwaIconPath } from '@visor/shared/web-shell';
 
-import { securityHeaders } from '@/lib/http/response.server';
-import { requestOrigin } from '@/server/auth/request-policy';
+import { securityHeaders } from '~/lib/http/response.server';
+import { requestOrigin } from '~/server/auth/request-policy';
 
 import { ICON_MARKS, manifest, serviceWorker } from './documents';
 import { offlineCsp, offlineHtml } from './offline-page';

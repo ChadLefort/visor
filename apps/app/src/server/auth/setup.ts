@@ -1,8 +1,8 @@
 import { createInterface } from 'node:readline/promises';
 
-import { reportCommandFailure } from '@/server/logging/logging';
-import { resolveDatabase } from '@/server/runtime/config';
-import { defaultSettings } from '@/server/settings/settings';
+import { reportCommandFailure } from '~/server/logging/logging';
+import { resolveDatabase } from '~/server/runtime/config';
+import { defaultSettings } from '~/server/settings/settings';
 
 import { bootstrapOwner } from './owner-store';
 import { passwordPrompt } from './passwords/password-prompt';

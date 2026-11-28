@@ -16,11 +16,11 @@ import {
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { createLocalFixture } from '@/server/auth/local.fixture';
-import { AWAY_RETRY_MS } from '@/server/cache/away';
-import { createMemorySecretRows, type SecretRow } from '@/server/database/secret-rows';
-import { fakeInterval } from '@/server/interval.fixture';
-import { createAuthority } from '@/server/sharing/authority';
+import { createLocalFixture } from '~/server/auth/local.fixture';
+import { AWAY_RETRY_MS } from '~/server/cache/away';
+import { createMemorySecretRows, type SecretRow } from '~/server/database/secret-rows';
+import { fakeInterval } from '~/server/interval.fixture';
+import { createAuthority } from '~/server/sharing/authority';
 
 import { type Field, parseShared, RELINK } from './config';
 import { type LinkCaller, readGroup, sealGroup } from './group-document';

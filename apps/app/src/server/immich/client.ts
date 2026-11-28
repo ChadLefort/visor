@@ -2,7 +2,7 @@ import { FRAME_LIMITS, FRAME_RECENT_PHOTOS, type FrameAlbum } from '@visor/share
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { requestExternal, unexpectedAnswer } from '@/server/connectors/external-request';
+import { requestExternal, unexpectedAnswer } from '~/server/connectors/external-request';
 
 import type { ImmichConfig } from './config';
 

@@ -5,8 +5,8 @@ import { existsSync } from 'node:fs';
 import type { SqliteExecutor } from '@earendil-works/pi-durable/storage/sqlite';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { createSettingsRepository } from '@/server/settings/repository';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { createSettingsRepository } from '~/server/settings/repository';
 
 import { DatabaseAccess } from './access';
 import { createSqliteFacade } from './sqlite-facade';

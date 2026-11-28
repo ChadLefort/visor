@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
 import { type ReactNode, useState } from 'react';
 
-import { useSession } from '@/web/auth/queries';
-import { conversation, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { useSession } from '~/web/auth/queries';
+import { conversation, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 import type { Question } from './presentation';
 import { QuestionForm } from './QuestionForm';

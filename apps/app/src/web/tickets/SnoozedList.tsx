@@ -5,11 +5,11 @@ import { displayTime } from '@visor/ui/display-time';
 import { AlarmClockOff } from 'lucide-react';
 import { type FC } from 'react';
 
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { useSnoozeConversation } from '@/web/notifications/snooze';
-import { useSectionFold } from '@/web/preferences/useSectionFold';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
-import { SectionToggle } from '@/web/shared/SectionToggle';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { useSnoozeConversation } from '~/web/notifications/snooze';
+import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
+import { SectionToggle } from '~/web/shared/SectionToggle';
 
 import { linkedRowKey } from './attention';
 import { useLinkedItems } from './linked-items';

@@ -20,12 +20,12 @@ import { LoaderCircle, MessageSquare, Sparkles } from 'lucide-react';
 import { type FC, useEffect, useRef, useState } from 'react';
 import { Form } from 'react-aria-components';
 
-import { useUnavailable } from '@/web/runs/model/availability';
-import { ModelPicker } from '@/web/runs/model/ModelPicker';
-import { useAvailableModelCatalog } from '@/web/runs/model/queries';
-import { settingsOptions } from '@/web/settings/data';
-import { showSetting, usePendingSettings, useSettingChanges } from '@/web/settings/setting-changes';
-import { useTextEditor } from '@/web/shared/useTextEditor';
+import { useUnavailable } from '~/web/runs/model/availability';
+import { ModelPicker } from '~/web/runs/model/ModelPicker';
+import { useAvailableModelCatalog } from '~/web/runs/model/queries';
+import { settingsOptions } from '~/web/settings/data';
+import { showSetting, usePendingSettings, useSettingChanges } from '~/web/settings/setting-changes';
+import { useTextEditor } from '~/web/shared/useTextEditor';
 
 import { gitCalls, gitTargetKey } from './git-api';
 

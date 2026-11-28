@@ -40,14 +40,14 @@ import {
   saveOidcConfig,
   startOidcLink,
   unlinkOidc,
-} from '@/web/auth/auth-client';
-import { CopyCode } from '@/web/shared/CopyCode';
+} from '~/web/auth/auth-client';
+import { CopyCode } from '~/web/shared/CopyCode';
 
 import type { OidcReturnState } from '../routes';
 import '../assets/checkbox.css';
 
 const OidcPresetIcon = lazy(() =>
-  import('@/web/auth/oidc-presets').then((module) => ({ default: module.OidcPresetIcon })),
+  import('~/web/auth/oidc-presets').then((module) => ({ default: module.OidcPresetIcon })),
 );
 
 type OidcSettingsCardProps = {

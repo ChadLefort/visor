@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 
-import { clearSentReview, reviewDraftOf } from '@/web/shared/review/draft';
-import { readViewed, review, saveViewed } from '@/web/shared/review/store';
+import { clearSentReview, reviewDraftOf } from '~/web/shared/review/draft';
+import { readViewed, review, saveViewed } from '~/web/shared/review/store';
 
 const saved = memoryStorage();
 

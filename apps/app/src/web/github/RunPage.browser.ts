@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { DEMO_GITHUB_JOBS, demoGh } from '@/demo/integrations';
-import { createGithubPanel } from '@/server/github/panel';
-import { pageBoxes, settledOn } from '@/web/panels/page-boxes.fixture';
+import { DEMO_GITHUB_JOBS, demoGh } from '~/demo/integrations';
+import { createGithubPanel } from '~/server/github/panel';
+import { pageBoxes, settledOn } from '~/web/panels/page-boxes.fixture';
 
 // The demo's failed run loads into the place its skeleton held: the header, both jobs' cards, their
 // steps, and the failed step's log, which is a read of its own after the run's.

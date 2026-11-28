@@ -2,8 +2,8 @@ import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { personalSection, requirePersonal } from '@/server/chats/capabilities';
-import { textOutput } from '@/server/tools/text-output';
+import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { textOutput } from '~/server/tools/text-output';
 
 import { describeFailure, fenced, type Scripts } from './scripts';
 

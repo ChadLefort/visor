@@ -3,7 +3,7 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 import { eventually } from '@visor/testing/eventually.fixture';
 import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 
-import { preferences } from '@/web/preferences/store';
+import { preferences } from '~/web/preferences/store';
 
 import { followVimPreference, setVimMode, setVimPreference } from './vim-preference';
 

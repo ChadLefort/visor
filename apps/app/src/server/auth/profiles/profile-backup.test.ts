@@ -5,7 +5,7 @@ import { chmod, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { openOwnedStore } from '@/server/database/owned-store';
+import { openOwnedStore } from '~/server/database/owned-store';
 
 import { backupPinnedProfile } from './profile-backup';
 

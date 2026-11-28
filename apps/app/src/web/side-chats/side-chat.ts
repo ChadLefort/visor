@@ -2,9 +2,9 @@ import type { QueryClient } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
 import { createStore, useStore } from 'zustand';
 
-import type { NewChat } from '@/web/chats/hooks';
-import { conversations } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import type { NewChat } from '~/web/chats/hooks';
+import { conversations } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 /** Where Send now can go besides a conversation: a chat it starts, which opens beside the page. */
 export const NEW_SIDE_CHAT = 'new-side-chat';

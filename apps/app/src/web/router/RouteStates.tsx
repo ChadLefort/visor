@@ -5,7 +5,7 @@ import { copyText } from '@visor/ui/useCopy';
 import { Compass, RotateCcw, TriangleAlert } from 'lucide-react';
 import type { FC } from 'react';
 
-import { PageRowsSkeleton } from '@/web/panels/PageSkeletons';
+import { PageRowsSkeleton } from '~/web/panels/PageSkeletons';
 
 import { isChunkLoadError } from './new-build';
 

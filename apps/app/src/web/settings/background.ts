@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/r
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { BackgroundApp } from '@/server/local-backend/background-route';
+import type { BackgroundApp } from '~/server/local-backend/background-route';
 
 const api = hc<BackgroundApp>('/api');
 

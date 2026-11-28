@@ -5,7 +5,7 @@ import { screen, waitFor } from '@testing-library/react';
 import type { PushSettingsView } from '@visor/shared/push';
 import { Toasts } from '@visor/ui/Toasts';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { NotificationSettings } from './NotificationSettings';

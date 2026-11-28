@@ -7,9 +7,9 @@ import { Check, CircleAlert, CircleCheck, RefreshCw } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 
-import { WorkflowMapping } from '@/web/jira/WorkflowMapping';
-import { JiraKeyProjects } from '@/web/settings/JiraKeyProjects';
-import '@/web/settings/assets/jira-settings.css';
+import { WorkflowMapping } from '~/web/jira/WorkflowMapping';
+import { JiraKeyProjects } from '~/web/settings/JiraKeyProjects';
+import '~/web/settings/assets/jira-settings.css';
 
 import { useRefreshBackend } from './api';
 import { JIRA_PARTS, type JiraSetup } from './jira-setup';

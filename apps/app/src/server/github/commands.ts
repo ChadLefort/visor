@@ -7,8 +7,8 @@ import type { ExecutionEnv, ShellExecOptions } from '@earendil-works/pi-durable/
 import { branchBelongsTo, OBJECT_ID } from '@visor/shared/github';
 import { CHAT_ID, isTaskKey } from '@visor/shared/tasks/local-tasks';
 
-import { capture } from '@/server/processes/capture';
-import { gitCommand, gitEnvironment } from '@/server/processes/git';
+import { capture } from '~/server/processes/capture';
+import { gitCommand, gitEnvironment } from '~/server/processes/git';
 
 import { ghFailure, startFailure } from './failures';
 import { boundJobLog } from './rest';

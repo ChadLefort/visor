@@ -6,8 +6,8 @@ import { APIError } from 'better-auth/api';
 import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
 import { and, desc, eq } from 'drizzle-orm';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { passkey as passkeyTable, sessionContext } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { passkey as passkeyTable, sessionContext } from '~/server/database/schema';
 
 import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';

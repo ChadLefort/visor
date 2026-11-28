@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import type { Device } from '@visor/shared/devices';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { captureBytes } from '@/server/processes/capture';
+import { captureBytes } from '~/server/processes/capture';
 
 import { androidDevices, parseAdbDevices, parseAvdName, parseAvds, parseSimulators } from './list';
 import {

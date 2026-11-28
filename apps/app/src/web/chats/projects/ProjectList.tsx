@@ -11,16 +11,16 @@ import { type FC, useId, useState } from 'react';
 import { Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { ConversationList } from '@/web/conversation-list/ConversationList';
-import { useDashboardPart } from '@/web/data/dashboard';
-import type { ProjectSplit } from '@/web/orchestration/fold';
-import { isPinned, pinMenuItem, pinnedKeys, useSetPin } from '@/web/pins/hooks';
-import { layout, setProjectFolded } from '@/web/preferences/layout';
-import { useSectionFold } from '@/web/preferences/useSectionFold';
-import { repositoryName } from '@/web/repositories/RepositoryPicker';
-import { SectionToggle } from '@/web/shared/SectionToggle';
-import { linkedRowKey } from '@/web/tickets/attention';
-import { LinkedRow } from '@/web/tickets/LinkedRow';
+import { ConversationList } from '~/web/conversation-list/ConversationList';
+import { useDashboardPart } from '~/web/data/dashboard';
+import type { ProjectSplit } from '~/web/orchestration/fold';
+import { isPinned, pinMenuItem, pinnedKeys, useSetPin } from '~/web/pins/hooks';
+import { layout, setProjectFolded } from '~/web/preferences/layout';
+import { useSectionFold } from '~/web/preferences/useSectionFold';
+import { repositoryName } from '~/web/repositories/RepositoryPicker';
+import { SectionToggle } from '~/web/shared/SectionToggle';
+import { linkedRowKey } from '~/web/tickets/attention';
+import { LinkedRow } from '~/web/tickets/LinkedRow';
 
 import { ChatItem } from '../ChatItem';
 import { useEditProject, useStartNewChat } from '../hooks';

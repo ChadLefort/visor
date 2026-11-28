@@ -2,7 +2,7 @@ import type { Project, Ticket } from '@visor/shared/types';
 import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import type { FC } from 'react';
 
-import { useArchivedMatches } from '@/web/archive/archive';
+import { useArchivedMatches } from '~/web/archive/archive';
 
 import { useProjectActions } from '../hooks';
 

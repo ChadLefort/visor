@@ -8,9 +8,9 @@ import {
   isLogLevel,
 } from '@logtape/logtape';
 
-import { memoPromise } from '@/server/cache/promises';
-import { errorReportSink } from '@/server/error-reports/log-sink';
-import { errorReporter } from '@/server/error-reports/reporter';
+import { memoPromise } from '~/server/cache/promises';
+import { errorReportSink } from '~/server/error-reports/log-sink';
+import { errorReporter } from '~/server/error-reports/reporter';
 
 import { redactedConsoleSink } from './redaction';
 

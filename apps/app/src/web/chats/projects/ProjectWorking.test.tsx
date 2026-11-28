@@ -11,12 +11,12 @@ import {
 import { PROJECT_COLORS } from '@visor/shared/projects';
 import type { Project, Ticket } from '@visor/shared/types';
 
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { setProjectFolded } from '@/web/preferences/layout';
-import { renderWebComponent } from '@/web/testing/render.fixture';
-import { useLinkedItems } from '@/web/tickets/linked-items';
-import { itemNeed } from '@/web/tickets/needs-you';
-import { PriorityList } from '@/web/tickets/PriorityList';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { setProjectFolded } from '~/web/preferences/layout';
+import { renderWebComponent } from '~/web/testing/render.fixture';
+import { useLinkedItems } from '~/web/tickets/linked-items';
+import { itemNeed } from '~/web/tickets/needs-you';
+import { PriorityList } from '~/web/tickets/PriorityList';
 
 import { ProjectList } from './ProjectList';
 

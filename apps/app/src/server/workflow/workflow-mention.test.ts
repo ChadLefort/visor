@@ -7,15 +7,15 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import type { Application } from '@/server/runtime/application';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
   seedProjects,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { ItemDoc, requireItem } from './documents';
 import { createTicketRoutes } from './route';

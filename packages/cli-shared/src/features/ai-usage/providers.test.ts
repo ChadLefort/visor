@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, mock } from 'bun:test';
 
-import { restoreEnv } from '../../env.fixture';
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;

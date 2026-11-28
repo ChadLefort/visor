@@ -13,10 +13,10 @@ import { Brain, ChevronDown, FolderGit2, Workflow } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { ListBox, ListBoxItem, Select, SelectValue } from 'react-aria-components';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { ModelPicker } from '@/web/runs/model/ModelPicker';
-import { useAvailableModelCatalog } from '@/web/runs/model/queries';
-import { useSettings } from '@/web/settings/useSettings';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { ModelPicker } from '~/web/runs/model/ModelPicker';
+import { useAvailableModelCatalog } from '~/web/runs/model/queries';
+import { useSettings } from '~/web/settings/useSettings';
 
 import './assets/line-choices.css';
 

@@ -4,7 +4,7 @@ import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/
 import { VIEWS } from '@visor/shared/views';
 import { BriefcaseBusiness, Laptop, Plug, SlidersHorizontal, Sparkles, Wrench } from 'lucide-react';
 
-import { lendPaneLabel } from '@/web/browser/this-computer';
+import { lendPaneLabel } from '~/web/browser/this-computer';
 
 import type { SettingsGroupProps } from './draft';
 

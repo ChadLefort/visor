@@ -9,9 +9,9 @@ import { ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Disclosure, DisclosurePanel } from 'react-aria-components';
 
-import { DiffBrowser, type DiffSurface, type OutsideTree } from '@/web/diff/DiffBrowser';
-import { parsePatch } from '@/web/diff/parse-patch';
-import { useReviewDraft } from '@/web/shared/review/draft';
+import { DiffBrowser, type DiffSurface, type OutsideTree } from '~/web/diff/DiffBrowser';
+import { parsePatch } from '~/web/diff/parse-patch';
+import { useReviewDraft } from '~/web/shared/review/draft';
 
 import { askVisor } from './ask-visor';
 import { AuthorAvatar } from './AuthorAvatar';

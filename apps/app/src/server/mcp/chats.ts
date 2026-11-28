@@ -1,9 +1,9 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { ItemDoc } from '@/server/workflow/documents';
-import type { Engine } from '@/server/workflow/engine';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { ItemDoc } from '~/server/workflow/documents';
+import type { Engine } from '~/server/workflow/engine';
 
 import type { McpIdentity, McpTokens } from './tokens';
 

@@ -1,9 +1,9 @@
 import { isAbsolute } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
-import { strictArguments } from '@/server/cli/arguments';
-import { privateFilePath } from '@/server/files/private-files';
-import { reportCommandFailure } from '@/server/logging/logging';
+import { strictArguments } from '~/server/cli/arguments';
+import { privateFilePath } from '~/server/files/private-files';
+import { reportCommandFailure } from '~/server/logging/logging';
 
 import { readOsIdentityProvider } from '../os-identity';
 import { enrollExistingLocalOwner } from './offline-enrollment';

@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { getLocalTimeZone } from '@internationalized/date';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 // The first of two files component-reset.test.ts runs in one process with TZ=UTC: it reads the
 // zone before it renders in another, as an earlier file's code would.

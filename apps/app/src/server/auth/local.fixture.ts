@@ -2,8 +2,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { openOwnedStore } from '@/server/database/owned-store';
+import { hashKey } from '~/server/auth/key-hash';
+import { openOwnedStore } from '~/server/database/owned-store';
 
 import { bootstrapLocalProfile } from './profiles/local-profile';
 import { transportHeaders } from './request-policy';

@@ -7,16 +7,16 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { PlanningSource } from '@visor/shared/planning';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { calendarDraft } from '@/server/calendar/calendar.fixture';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { calendarDraft } from '~/server/calendar/calendar.fixture';
 import {
   chatKey,
   openPlanningFixture,
   otherPlanningOwner,
   planningOwner,
-} from '@/server/planning/actions.fixture';
-import { BoardDoc } from '@/server/workflow/documents';
-import type { AdmissionLink, Engine } from '@/server/workflow/engine';
+} from '~/server/planning/actions.fixture';
+import { BoardDoc } from '~/server/workflow/documents';
+import type { AdmissionLink, Engine } from '~/server/workflow/engine';
 
 import { createChatStarter, parseNewChat } from './actions';
 

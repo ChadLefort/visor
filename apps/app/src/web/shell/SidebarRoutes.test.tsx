@@ -4,7 +4,7 @@ import { expect, it } from 'bun:test';
 import { Outlet } from '@tanstack/react-router';
 import { screen, waitFor } from '@testing-library/react';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { sidebarRoutesBackend } from './sidebar-routes-backend.fixture';
 import { expectedRows } from './sidebar-routes-data.fixture';

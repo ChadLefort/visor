@@ -4,7 +4,7 @@ import { createHash, createSign, generateKeyPairSync, randomBytes } from 'node:c
 import { isPasskeyOriginSupported } from '@visor/shared/auth';
 import { eq } from 'drizzle-orm';
 
-import { passkey, session } from '@/server/database/schema';
+import { passkey, session } from '~/server/database/schema';
 
 import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';

@@ -7,11 +7,11 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { defaultHeartbeat } from '@visor/shared/heartbeat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { HeartbeatDoc } from '@/server/heartbeat/documents';
-import type { Application } from '@/server/runtime/application';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { crashTask, cutOffTask } from '@/server/runtime/revive.fixture';
+import { HeartbeatDoc } from '~/server/heartbeat/documents';
+import type { Application } from '~/server/runtime/application';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { crashTask, cutOffTask } from '~/server/runtime/revive.fixture';
 
 const cleanup: (() => Promise<void>)[] = [];
 

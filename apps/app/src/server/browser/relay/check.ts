@@ -2,8 +2,8 @@ import { randomBytes } from 'node:crypto';
 
 import { PANE_CHECK_WAIT_MS, paneCheckUrl, type PaneSeen } from '@visor/shared/browser-pane-check';
 
-import { connect } from '@/server/browser/cdp';
-import type { Target } from '@/server/browser/desktop';
+import { connect } from '~/server/browser/cdp';
+import type { Target } from '~/server/browser/desktop';
 
 export const createPaneChecks = ({
   origin,

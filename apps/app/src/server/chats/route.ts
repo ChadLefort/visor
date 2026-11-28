@@ -10,8 +10,8 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import { sideChatContext } from '@visor/shared/side-chat';
 import { Hono } from 'hono';
 
-import { type ApiEnv, jsonBody } from '@/lib/http/middleware.server';
-import { TICKET } from '@/server/conversations/paths';
+import { type ApiEnv, jsonBody } from '~/lib/http/middleware.server';
+import { TICKET } from '~/server/conversations/paths';
 
 import { type ChatStarter, NEW_CHAT_ERROR } from './actions';
 

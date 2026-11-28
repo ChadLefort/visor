@@ -2,8 +2,8 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 
-import { refetchUnlessStreamed } from '@/web/data/event-stream';
-import { DASHBOARD_KEY, snapshotKey } from '@/web/data/query-keys';
+import { refetchUnlessStreamed } from '~/web/data/event-stream';
+import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
 
 export const updateDashboard = (client: QueryClient, update: (dashboard: Dashboard) => Dashboard) =>
   client.setQueryData<Dashboard>(DASHBOARD_KEY, (dashboard) => dashboard && update(dashboard));

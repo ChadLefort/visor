@@ -3,8 +3,8 @@ import { SSE_EVENTS } from '@visor/shared/transport';
 import { type Context, Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, queryOf } from '@/lib/http/middleware.server';
-import { ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
+import { type ApiEnv, queryOf } from '~/lib/http/middleware.server';
+import { ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
 
 import type { ChangeListener } from './folder-changes';
 import type { createCodeView } from './view';

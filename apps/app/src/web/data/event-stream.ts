@@ -13,8 +13,8 @@ import {
 import { useEffect, useId, useState } from 'react';
 import * as z from 'zod/mini';
 
-import { reportStream } from '@/web/data/connection-health';
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { reportStream } from '~/web/data/connection-health';
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 type EventStreamState = {
   path: string | null;

@@ -4,8 +4,8 @@ import { lateRunGrace, nextRun } from '@visor/shared/cron-schedule';
 import type { CronRun } from '@visor/shared/crons';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
-import type { AutomaticRunGate } from '@/server/automation/gate';
-import { abortTask } from '@/server/runtime/harness';
+import type { AutomaticRunGate } from '~/server/automation/gate';
+import { abortTask } from '~/server/runtime/harness';
 
 import { type ChatState, CronsDoc, recordRun, runChat, type StoredCron } from './documents';
 

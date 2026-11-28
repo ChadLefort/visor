@@ -4,9 +4,9 @@ import { SectionRule } from '@visor/cli-shared/components/SectionRule';
 import { Spinner } from '@visor/cli-shared/components/Spinner';
 import { providerColors, useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
+import type { NavigationRestore } from '@visor/cli-shared/types/common';
+import type { View } from '@visor/cli-shared/types/view';
 
-import type { NavigationRestore } from '../../types/common';
-import type { View } from '../../types/view';
 import { HomeSection, Note, UsageRow, WorktreeRow } from './HomeParts';
 import { NEEDS_YOU_ROW_LEAD, NeedsYouRow } from './NeedsYou';
 import { useHome } from './useHome';

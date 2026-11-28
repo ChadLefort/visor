@@ -8,16 +8,16 @@ import {
 } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import '@/web/instances/assets/instances.css';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
+import '~/web/instances/assets/instances.css';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 import { InstanceSwitcher } from './InstanceSwitcher';
 import { NavigationMenuExamples } from './NavigationMenuExamples.fixture';

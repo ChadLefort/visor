@@ -2,7 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import type { RexAction, RexActionName, RexActionResult } from '@visor/shared/rex';
 import * as z from 'zod/mini';
 
-import type { AgentLaunch } from '@/server/terminals/agents';
+import type { AgentLaunch } from '~/server/terminals/agents';
 
 import { AnySchema, callTerminal, type RexControl, RexError, rexFailure } from './control';
 import { TERMINAL } from './protocol';

@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import type { createBrowserActions } from '@/server/browser/actions';
-import { remoteImageResponse } from '@/server/images/remote-image';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import type { createBrowserActions } from '~/server/browser/actions';
+import { remoteImageResponse } from '~/server/images/remote-image';
 
 export const createBrowserRoutes = (
   app: Pick<ReturnType<typeof createBrowserActions>, 'favicon'>,

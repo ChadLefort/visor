@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
 
-import { hashKey } from '@/server/auth/key-hash';
+import { hashKey } from '~/server/auth/key-hash';
 
 import { prepareDesktopProfile } from './profile';
 

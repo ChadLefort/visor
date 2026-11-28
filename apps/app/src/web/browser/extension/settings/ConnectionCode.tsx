@@ -1,8 +1,8 @@
 import { displayTime } from '@visor/ui/display-time';
 import type { FC } from 'react';
 
-import { CopyCode } from '@/web/shared/CopyCode';
-import { useExpired } from '@/web/shared/useExpired';
+import { CopyCode } from '~/web/shared/CopyCode';
+import { useExpired } from '~/web/shared/useExpired';
 
 type ConnectionCodeProps = { code: string; expiresAt: number };
 

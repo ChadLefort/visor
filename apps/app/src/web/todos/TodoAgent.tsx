@@ -1,7 +1,7 @@
 import { type Todo, todoSeries } from '@visor/shared/todo-list';
 import type { FC } from 'react';
 
-import { AgentRow } from '@/web/planning/AgentRow';
+import { AgentRow } from '~/web/planning/AgentRow';
 
 import { todoDateTime } from './todo-dates';
 

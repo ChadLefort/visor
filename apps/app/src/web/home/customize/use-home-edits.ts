@@ -3,8 +3,8 @@ import { toast } from '@visor/ui/toast';
 import { useEffect, useRef, useState } from 'react';
 import * as z from 'zod/mini';
 
-import { HOME_CARD_INFO } from '@/web/home/home-card-kinds';
-import { useSettingChanges } from '@/web/settings/setting-changes';
+import { HOME_CARD_INFO } from '~/web/home/home-card-kinds';
+import { useSettingChanges } from '~/web/settings/setting-changes';
 
 import {
   addCard,

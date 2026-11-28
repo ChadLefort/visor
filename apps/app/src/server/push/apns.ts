@@ -5,7 +5,7 @@ import {
   ApnsRelayResponseSchema,
 } from '@visor/shared/push';
 
-import { unreachableReason } from '@/server/link/peer-call';
+import { unreachableReason } from '~/server/link/peer-call';
 
 /** `refused`: the relay took no credential for the phone, as after its secret changed. */
 export type ApnsResult = 'sent' | 'gone' | 'failed' | 'refused';

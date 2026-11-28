@@ -4,12 +4,12 @@ import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { type FC, useState } from 'react';
 import { Checkbox } from 'react-aria-components';
 
-import { snapshotKey } from '@/web/data/query-keys';
+import { snapshotKey } from '~/web/data/query-keys';
 
 import { removeTitle } from './remove-name';
 import { type RunName, runsChoice, useRemovableRuns, useRemoveWithRuns } from './remove-runs';
 import { RemoveText } from './RemoveText';
-import '@/web/settings/assets/checkbox.css';
+import '~/web/settings/assets/checkbox.css';
 
 type RunsChoiceProps = {
   runs: readonly RunName[];

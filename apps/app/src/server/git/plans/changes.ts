@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import type { GitSelection } from '@visor/shared/git';
 
-import { refuseIgnored } from '@/server/code/files/code-access';
+import { refuseIgnored } from '~/server/code/files/code-access';
 
 import { hunkPatch } from '../diffs';
 import { tag } from '../reflog';

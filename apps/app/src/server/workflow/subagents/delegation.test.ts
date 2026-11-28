@@ -21,14 +21,14 @@ import { ConversationSnapshotSchema } from '@visor/shared/conversation';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 
-import type { Application } from '@/server/runtime/application';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
   seedProjects,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { BoardDoc, ItemDoc, ParentDoc, TodosDoc } from '../documents';
 import { PRIMARY_ONLY } from '../primary-only';

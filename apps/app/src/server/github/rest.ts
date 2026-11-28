@@ -1,8 +1,8 @@
 import { logLineParts } from '@visor/shared/ci/log';
 import { CI_LOG_MAX_BYTES } from '@visor/shared/ci/view';
 
-import { memoPromise } from '@/server/cache/promises';
-import { capture } from '@/server/processes/capture';
+import { memoPromise } from '~/server/cache/promises';
+import { capture } from '~/server/processes/capture';
 
 import { fetchFailure, GithubFailure, httpFailure, startFailure } from './failures';
 

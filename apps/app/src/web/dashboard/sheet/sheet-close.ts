@@ -1,6 +1,6 @@
 import { isEditable } from '@visor/ui/vim/keys';
 
-import { overSideScroller } from '@/web/shared/layout/side-scroller';
+import { overSideScroller } from '~/web/shared/layout/side-scroller';
 
 import { classify, releaseOpens, type SheetSide } from './sheet-swipe';
 

@@ -4,8 +4,8 @@ import {
   folderRepositories,
   isRepository,
   type RepositoryProvider,
-} from '@/server/repositories/repositories';
-import type { SettingsRepository } from '@/server/settings/repository';
+} from '~/server/repositories/repositories';
+import type { SettingsRepository } from '~/server/settings/repository';
 
 import type { ProjectActions } from './projects';
 

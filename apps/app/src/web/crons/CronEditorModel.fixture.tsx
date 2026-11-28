@@ -3,8 +3,8 @@ import type { ModelCatalog } from '@visor/shared/conversation';
 import type { Cron } from '@visor/shared/crons';
 import type { Dashboard } from '@visor/shared/dashboard';
 
-import { modelCatalogKey } from '@/web/data/query-keys';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { modelCatalogKey } from '~/web/data/query-keys';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 /** A cron saved on a model OpenAI turned down, or, if `missing`, one whose provider isn't signed in here. */
 export const cronModelFixture = (missing: boolean) => {

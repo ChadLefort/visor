@@ -2,7 +2,7 @@ import type { FrameCard } from '@visor/shared/frame';
 import { centerOffset, entityDomain } from '@visor/shared/frame-layout';
 import type { FC } from 'react';
 
-import { useNow } from '@/web/shared/useNow';
+import { useNow } from '~/web/shared/useNow';
 
 import { cardPlace, clockFace } from './layout-editor';
 

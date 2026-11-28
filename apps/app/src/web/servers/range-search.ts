@@ -2,7 +2,7 @@ import { redirect } from '@tanstack/react-router';
 import { ServerRangeSchema } from '@visor/shared/integrations/beszel';
 import { param, searchSchema } from '@visor/ui/search-params';
 
-import { rememberSearch, restoredSearch } from '@/web/router/remembered-search';
+import { rememberSearch, restoredSearch } from '~/web/router/remembered-search';
 
 /** The Servers pages' search: the span their charts cover. */
 export const ServersSearchSchema = searchSchema({ range: param(ServerRangeSchema) });

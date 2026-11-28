@@ -1,8 +1,8 @@
 import { realpath } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 
-import { assetResponse } from '@/lib/compression.server';
-import { securityHeaders } from '@/lib/http/response.server';
+import { assetResponse } from '~/lib/compression.server';
+import { securityHeaders } from '~/lib/http/response.server';
 
 // The file's real path, when it stays inside the client build after any symlinks resolve.
 const containedAsset = async (clientRoot: string, target: string) => {

@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import type { Session } from '@visor/shared/auth';
 
-import { SESSION_KEY } from '@/web/data/query-keys';
+import { SESSION_KEY } from '~/web/data/query-keys';
 
 import { replaceSession } from './session-cache';
 

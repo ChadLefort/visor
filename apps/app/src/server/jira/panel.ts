@@ -21,8 +21,8 @@ import {
 import { list, record, text } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { createPromiseCache } from '@/server/cache/promises';
-import { readImageResponse } from '@/server/images/remote-image';
+import { createPromiseCache } from '~/server/cache/promises';
+import { readImageResponse } from '~/server/images/remote-image';
 
 import { markdownToAdf } from './adf';
 import { descriptionEdit, descriptionMedia } from './description';

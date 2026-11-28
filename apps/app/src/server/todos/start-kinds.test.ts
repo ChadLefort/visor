@@ -12,10 +12,10 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import type { Todo } from '@visor/shared/todo-list';
 import type { TodoEdit } from '@visor/shared/todo-requests';
 
-import { setArchived } from '@/server/archive/archive';
-import type { SyncRecord } from '@/server/link/record-store';
-import { createLinkedRecords } from '@/server/planning/linked-records';
-import { settleChat } from '@/server/runtime/application.fixture';
+import { setArchived } from '~/server/archive/archive';
+import type { SyncRecord } from '~/server/link/record-store';
+import { createLinkedRecords } from '~/server/planning/linked-records';
+import { settleChat } from '~/server/runtime/application.fixture';
 
 import { goingOn, keysOn, random, words } from './start-checks.fixture';
 import { cleanups, closeTodos, type Fixture, fixture, pressFailing } from './todos.fixture';

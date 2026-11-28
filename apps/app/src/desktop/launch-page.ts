@@ -2,7 +2,7 @@ import { INTRO_MS, SCAN, SCAN_MS } from '@visor/brand/intro';
 import { MASCOT_PARTS, MASCOT_VIEW_BOX, STARTUP_MARK_SIZE, toneColor } from '@visor/brand/mascot';
 import type { LaunchColors } from '@visor/shared/appearance/launch-colors';
 
-import { introEyeKeyframes } from '@/web/pwa/launch-intro';
+import { introEyeKeyframes } from '~/web/pwa/launch-intro';
 
 const paths = (
   layers: readonly { tone: Parameters<typeof toneColor>[0]; d: string }[],

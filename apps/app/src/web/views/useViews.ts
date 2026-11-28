@@ -8,11 +8,11 @@ import {
 } from '@visor/shared/views';
 import { useEffect } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { useInstalledTools } from '@/web/data/installed-tools';
-import { showList, usePendingSettings } from '@/web/settings/setting-changes';
-import { useSettings } from '@/web/settings/useSettings';
-import { desktopBridge } from '@/web/shared/desktop-bridge';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { useInstalledTools } from '~/web/data/installed-tools';
+import { showList, usePendingSettings } from '~/web/settings/setting-changes';
+import { useSettings } from '~/web/settings/useSettings';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 type Sidebar = { order?: readonly string[]; off?: readonly string[] };
 

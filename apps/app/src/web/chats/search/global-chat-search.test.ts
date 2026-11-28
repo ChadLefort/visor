@@ -2,8 +2,8 @@ import { expect, it } from 'bun:test';
 
 import type { Ticket } from '@visor/shared/types';
 
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
-import { applyFilter, countFilters } from '@/web/shared/filters/filters';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { applyFilter, countFilters } from '~/web/shared/filters/filters';
 
 import { GLOBAL_CONVERSATION_FILTERS, searchConversations } from './global-chat-search';
 

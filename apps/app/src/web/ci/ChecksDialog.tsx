@@ -8,7 +8,7 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import type * as React from 'react';
 import { lazy, Suspense, useState } from 'react';
 
-import { CiStatusIcon } from '@/web/github/CiStatusIcon';
+import { CiStatusIcon } from '~/web/github/CiStatusIcon';
 
 import { ciViewOptions } from './queries';
 import './assets/ci.css';

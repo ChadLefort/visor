@@ -3,8 +3,8 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { Site } from '@visor/shared/sites';
 import { useEffect } from 'react';
 
-import { useGoneConversations } from '@/web/archive/archive';
-import { desktopBridge, onAnotherInstance } from '@/web/shared/desktop-bridge';
+import { useGoneConversations } from '~/web/archive/archive';
+import { desktopBridge, onAnotherInstance } from '~/web/shared/desktop-bridge';
 
 import { useOwnProfileKeys } from './profiles';
 import { sitesQuery } from './sites';

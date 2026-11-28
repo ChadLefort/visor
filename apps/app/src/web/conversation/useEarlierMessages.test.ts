@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 
 import type { Message } from '@visor/shared/types';
 
-import { joinMessages, keepSlid } from '@/web/conversation/useEarlierMessages';
+import { joinMessages, keepSlid } from '~/web/conversation/useEarlierMessages';
 
 const messages = (...ids: string[]): Message[] =>
   ids.map((id) => ({ id, role: 'assistant', text: id }));

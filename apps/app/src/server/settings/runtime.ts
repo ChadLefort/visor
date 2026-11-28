@@ -1,8 +1,8 @@
 import type { SettingsSnapshot, SettingsUpdate, SettingsValues } from '@visor/shared/settings';
 
-import { createApplicationModelState } from '@/server/models/application-models';
-import { type ApplicationOptions } from '@/server/runtime/options';
-import { type ReadSettings, type SettingsRepository } from '@/server/settings/repository';
+import { createApplicationModelState } from '~/server/models/application-models';
+import { type ApplicationOptions } from '~/server/runtime/options';
+import { type ReadSettings, type SettingsRepository } from '~/server/settings/repository';
 
 export const openSettings = async ({
   config,

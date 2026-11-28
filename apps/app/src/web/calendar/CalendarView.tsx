@@ -20,7 +20,7 @@ import {
 } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { layout, setFold } from '@/web/preferences/layout';
+import { layout, setFold } from '~/web/preferences/layout';
 
 import { useAgendaBones, useRememberAgenda } from './agenda-shape';
 import {

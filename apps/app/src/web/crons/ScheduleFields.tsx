@@ -7,7 +7,7 @@ import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
 import { DateInput, DateSegment, Label, RadioGroup, TimeField } from 'react-aria-components';
 
-import { DayPicker } from '@/web/shared/DayPicker';
+import { DayPicker } from '~/web/shared/DayPicker';
 
 import { type ScheduleDraft, type ScheduleKind, timeRow } from './schedule-draft';
 

@@ -1,7 +1,7 @@
 import type { CalendarDate } from '@internationalized/date';
 
-import { snoozeConversation } from '@/server/notices/cleared';
-import type { Application } from '@/server/runtime/application';
+import { snoozeConversation } from '~/server/notices/cleared';
+import type { Application } from '~/server/runtime/application';
 
 import { type DemoClock, demoClock } from './calendar';
 

@@ -6,14 +6,14 @@ import { join } from 'node:path';
 import { LINK_SYNC_PATH } from '@visor/shared/link';
 import { isApiPath } from '@visor/shared/web-shell';
 
-import { prepareDesktopProfile } from '@/desktop/profile';
-import { clientAssetResponse } from '@/lib/http/client-assets.server';
-import { securityHeaders } from '@/lib/http/response.server';
-import { hashKey } from '@/server/auth/key-hash';
-import type { PreparedLocalProfile } from '@/server/auth/profiles/prepared-profile';
-import { rejectUntrustedRequest } from '@/server/auth/request-policy';
-import { openOwnedStore } from '@/server/database/owned-store';
-import { framePageResponse } from '@/server/frame/page';
+import { prepareDesktopProfile } from '~/desktop/profile';
+import { clientAssetResponse } from '~/lib/http/client-assets.server';
+import { securityHeaders } from '~/lib/http/response.server';
+import { hashKey } from '~/server/auth/key-hash';
+import type { PreparedLocalProfile } from '~/server/auth/profiles/prepared-profile';
+import { rejectUntrustedRequest } from '~/server/auth/request-policy';
+import { openOwnedStore } from '~/server/database/owned-store';
+import { framePageResponse } from '~/server/frame/page';
 
 import {
   type DesktopServerEntry,

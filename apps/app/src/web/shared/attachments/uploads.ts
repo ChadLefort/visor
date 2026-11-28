@@ -2,7 +2,7 @@ import { MAX_UPLOAD_BYTES } from '@visor/shared/uploads';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { UploadsApp } from '@/server/uploads/route';
+import type { UploadsApp } from '~/server/uploads/route';
 
 import { base64 } from './images';
 

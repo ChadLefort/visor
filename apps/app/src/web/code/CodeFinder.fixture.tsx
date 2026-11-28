@@ -9,11 +9,11 @@ import { EditorHostContext } from '@visor/editor/host';
 import { editorSettings } from '@visor/editor/settings/store';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { editorHost } from './editor-host';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/editor/testing/browser/assets/code.css';
@@ -22,9 +22,9 @@ import { CodeFile } from '@visor/editor/testing/browser/CodeFile.tsx';
 import { available, runShortcut } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { setVimMode } from '@/web/keys/vim-preference';
-import { LeaderKeys } from '@/web/vim/LeaderKeys';
-import { useVimNavigation } from '@/web/vim/useVimNavigation';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { LeaderKeys } from '~/web/vim/LeaderKeys';
+import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import { HostedCodeFinder } from './HostedCodeFinder';
 

@@ -4,7 +4,7 @@ import { type RefObject, useEffect } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-import { sizeOf } from '@/web/shared/element-size';
+import { sizeOf } from '~/web/shared/element-size';
 
 // What a run last looked like on this device, so the next visit's skeleton lands the run without moving.
 

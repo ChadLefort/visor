@@ -2,14 +2,14 @@ import { ExtensionCapabilitySchema, type ExtensionCapture } from '@visor/shared/
 import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser-extension-client';
 import { Hono } from 'hono';
 
-import { type ApiEnv, apiHeaders, failure } from '@/lib/http/middleware.server';
+import { type ApiEnv, apiHeaders, failure } from '~/lib/http/middleware.server';
 import {
   createExtensionClientRoutes,
   createExtensionOwnerRoutes,
-} from '@/server/browser-extension/route';
-import { createBrowserExtension } from '@/server/browser-extension/service';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { defaultSettings } from '@/server/settings/settings';
+} from '~/server/browser-extension/route';
+import { createBrowserExtension } from '~/server/browser-extension/service';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { defaultSettings } from '~/server/settings/settings';
 
 import { extensionPick, extensionTicket } from './extension-draft.fixture';
 

@@ -26,10 +26,10 @@ import {
 import { createRoot } from 'react-dom/client';
 import { useStore } from 'zustand';
 
-import { setVimMode } from '@/web/keys/vim-preference';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { preferences } from '@/web/preferences/store';
-import { MarkdownEditor } from '@/web/shared/markdown-editor/MarkdownEditor';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { preferences } from '~/web/preferences/store';
+import { MarkdownEditor } from '~/web/shared/markdown-editor/MarkdownEditor';
 
 import { useLeaderKeys } from './useLeaderKeys';
 import { useVimNavigation } from './useVimNavigation';

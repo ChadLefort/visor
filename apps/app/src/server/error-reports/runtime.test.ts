@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import type { SettingsRepository } from '@/server/settings/repository';
+import type { SettingsRepository } from '~/server/settings/repository';
 
 import { createErrorReports } from './runtime';
 

@@ -16,9 +16,9 @@ import { type SettingsFile, settingsFileProblem } from '@visor/shared/settings-f
 import { eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { settings } from '@/server/database/schema';
-import { writeFileAtomic } from '@/server/files/write-atomic';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { settings } from '~/server/database/schema';
+import { writeFileAtomic } from '~/server/files/write-atomic';
 
 import {
   CONFIG_VERSION,

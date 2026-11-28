@@ -28,7 +28,7 @@ import {
 } from '@visor/shared/frame-layout';
 import type { CSSProperties } from 'react';
 
-import { type GridEditMode, stepBox } from '@/web/shared/grid-edit';
+import { type GridEditMode, stepBox } from '~/web/shared/grid-edit';
 
 /** Which screen the grid editor shows: a tab by its id, or the cards over the idle photos. */
 export const IDLE_SCREEN = 'idle';

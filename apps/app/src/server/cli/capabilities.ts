@@ -1,7 +1,7 @@
 import { type CliCapabilities, readCliCapabilities } from '@visor/shared/cli-capabilities';
 
-import { cliBuild, cliExecutable } from '@/server/cli/executable';
-import { capture } from '@/server/processes/capture';
+import { cliBuild, cliExecutable } from '~/server/cli/executable';
+import { capture } from '~/server/processes/capture';
 
 /**
  * Asks a CLI what it offers and hands back its answer, still unchecked. It throws when the probe

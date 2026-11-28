@@ -3,9 +3,9 @@ import type { DeleteLocalTaskInput } from '@visor/shared/tasks/local-tasks';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { LocalTasksApp } from '@/server/local-tasks/route';
-import { snapshotKey } from '@/web/data/query-keys';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import type { LocalTasksApp } from '~/server/local-tasks/route';
+import { snapshotKey } from '~/web/data/query-keys';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const tasks = hc<LocalTasksApp>('/api')['local-tasks'];
 

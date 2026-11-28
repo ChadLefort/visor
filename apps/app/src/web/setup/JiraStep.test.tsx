@@ -5,10 +5,10 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 
-import { SESSION_KEY } from '@/web/data/query-keys';
-import { jiraBackend } from '@/web/jira/jira-backend.fixture';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { SESSION_KEY } from '~/web/data/query-keys';
+import { jiraBackend } from '~/web/jira/jira-backend.fixture';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { SetupPage } from './SetupPage';
 

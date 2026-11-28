@@ -5,9 +5,9 @@ import { memoryStorage } from '@visor/testing/memory-storage.fixture';
 import { toastQueue, toastViews } from '@visor/ui/toast';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { recentFolders, rememberFolder } from '@/web/chats/links/folders';
-import { SESSION_KEY } from '@/web/data/query-keys';
-import { preferences } from '@/web/preferences/store';
+import { recentFolders, rememberFolder } from '~/web/chats/links/folders';
+import { SESSION_KEY } from '~/web/data/query-keys';
+import { preferences } from '~/web/preferences/store';
 
 import { useSignOut } from './useSignOut';
 

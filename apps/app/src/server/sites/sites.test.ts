@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test';
 
 import type { Ticket, TicketService } from '@visor/shared/types';
 
-import type { DevServer } from '@/server/browser/dev-servers';
+import type { DevServer } from '~/server/browser/dev-servers';
 
 import { createSites } from './sites';
 

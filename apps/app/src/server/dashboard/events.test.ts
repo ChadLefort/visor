@@ -9,20 +9,20 @@ import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
 import type { TerminalChatStatus } from '@visor/shared/terminal-chat';
 import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/transport';
 
-import { createBrowserActions } from '@/server/browser/actions';
-import { createChatPanes } from '@/server/browser/panes';
-import { MAC, relayedPanesFixture } from '@/server/browser/relay/link.fixture';
-import { JiraDoc } from '@/server/jira/jira';
-import { createProviderUsage } from '@/server/models/usage/provider-usage';
-import type { Application } from '@/server/runtime/application';
+import { createBrowserActions } from '~/server/browser/actions';
+import { createChatPanes } from '~/server/browser/panes';
+import { MAC, relayedPanesFixture } from '~/server/browser/relay/link.fixture';
+import { JiraDoc } from '~/server/jira/jira';
+import { createProviderUsage } from '~/server/models/usage/provider-usage';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { TodosDoc } from '@/server/workflow/documents';
-import type { Engine } from '@/server/workflow/engine';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { TodosDoc } from '~/server/workflow/documents';
+import type { Engine } from '~/server/workflow/engine';
 
 import { createEvents } from './events';
 import { createDashboardRoutes } from './route';

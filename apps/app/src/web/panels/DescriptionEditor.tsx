@@ -6,8 +6,8 @@ import { toast } from '@visor/ui/toast';
 import type { ComponentProps, FC } from 'react';
 import { Form } from 'react-aria-components';
 
-import { draftSave } from '@/web/shared/markdown-editor/editor-save';
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
+import { draftSave } from '~/web/shared/markdown-editor/editor-save';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
 type DescriptionEditorProps = {
   /** The description as it is, which the editor starts from. */

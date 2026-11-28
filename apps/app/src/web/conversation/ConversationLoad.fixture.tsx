@@ -19,23 +19,23 @@ import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { createRoot } from 'react-dom/client';
 
-import { ticketLinksOptions } from '@/web/ci/queries';
-import { CommandPalette } from '@/web/commands/CommandPalette';
-import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '@/web/data/query-keys';
-import { issueOptions } from '@/web/jira/queries';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
+import { ticketLinksOptions } from '~/web/ci/queries';
+import { CommandPalette } from '~/web/commands/CommandPalette';
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY, snapshotKey } from '~/web/data/query-keys';
+import { issueOptions } from '~/web/jira/queries';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
-import { App } from '@/web/dashboard/App';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { AppKeys } from '@/web/vim/LeaderKeys';
+import { App } from '~/web/dashboard/App';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { AppKeys } from '~/web/vim/LeaderKeys';
 
 import { activitySnapshot } from './activity-data.fixture';
 

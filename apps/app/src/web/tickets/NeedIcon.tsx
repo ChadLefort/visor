@@ -11,9 +11,9 @@ import {
 } from 'lucide-react';
 import type { FC } from 'react';
 
-import { CALENDAR_ICON_TABLE, calendarLook } from '@/web/calendar/calendar-style';
-import { useCalendars } from '@/web/calendar/hooks';
-import { useReadable } from '@/web/calendar/useReadable';
+import { CALENDAR_ICON_TABLE, calendarLook } from '~/web/calendar/calendar-style';
+import { useCalendars } from '~/web/calendar/hooks';
+import { useReadable } from '~/web/calendar/useReadable';
 
 import './assets/needs-you.css';
 

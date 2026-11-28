@@ -11,11 +11,11 @@ import {
   FeedCardBone,
   IconButtonBone,
   TextBone,
-} from '@/web/panels/PageSkeletons';
+} from '~/web/panels/PageSkeletons';
 
 import { type AsideSection, pullKey, useRememberedPull } from './pull-shape';
 
-import '@/web/panels/assets/panels.css';
+import '~/web/panels/assets/panels.css';
 import './assets/github.css';
 import './assets/skeletons.css';
 

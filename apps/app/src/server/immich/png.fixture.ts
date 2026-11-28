@@ -1,6 +1,6 @@
 import { deflateSync } from 'node:zlib';
 
-import type { Rgba } from '@/server/images/png';
+import type { Rgba } from '~/server/images/png';
 
 const chunk = (type: string, data: Uint8Array) => {
   const out = new Uint8Array(12 + data.length);

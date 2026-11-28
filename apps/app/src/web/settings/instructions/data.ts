@@ -10,9 +10,9 @@ import type {
   InstructionsApp,
   ProjectInstructionsApp,
   SubagentFilesApp,
-} from '@/server/instructions/route';
-import { AGENT_DEFINITIONS_KEY } from '@/web/conversation/mentions/agent-definitions';
-import { COUNCILS_KEY } from '@/web/council/council-api';
+} from '~/server/instructions/route';
+import { AGENT_DEFINITIONS_KEY } from '~/web/conversation/mentions/agent-definitions';
+import { COUNCILS_KEY } from '~/web/council/council-api';
 
 export const instructionsApi = hc<InstructionsApp>('/api');
 

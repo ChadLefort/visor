@@ -3,7 +3,7 @@ import { viewById, type ViewId } from '@visor/shared/views';
 import { Empty } from '@visor/ui/ui';
 import type { FC, ReactNode } from 'react';
 
-import { useViewOn } from '@/web/views/useViews';
+import { useViewOn } from '~/web/views/useViews';
 
 type TurnedOffProps = { view: ViewId };
 

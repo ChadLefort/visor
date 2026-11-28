@@ -10,7 +10,7 @@ import { type FrameSensorDays, type FrameSensorHistory } from '@visor/shared/fra
 import type { FrameIconName } from '@visor/shared/frame-icons';
 import { RequestError } from '@visor/shared/responses';
 
-import { decodePng } from '@/server/images/png';
+import { decodePng } from '~/server/images/png';
 
 import type { HomeAssistantClient } from '../client';
 import type { HomeAssistantLive, LiveChange } from '../live';

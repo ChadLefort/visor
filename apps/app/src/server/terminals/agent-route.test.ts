@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { AGENT_TERMINAL } from '@visor/shared/terminals';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
+import { mountRoutes } from '~/lib/http/routes.fixture';
 
 import { createAgentLauncher } from './agents';
 import { createTerminalRoutes } from './route';

@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { useSession } from '@/web/auth/queries';
+import { useSession } from '~/web/auth/queries';
 
 import { useKeymapSync } from './hooks';
 

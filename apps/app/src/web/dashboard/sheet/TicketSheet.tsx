@@ -1,8 +1,8 @@
 import { type Dashboard } from '@visor/shared/dashboard';
 import { Menu as MenuIcon } from 'lucide-react';
 
-import { SideSheet } from '@/web/dashboard/sheet/SideSheet';
-import { Sidebar } from '@/web/shell/Sidebar';
+import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
+import { Sidebar } from '~/web/shell/Sidebar';
 
 export const TicketSheet = ({
   dashboard,

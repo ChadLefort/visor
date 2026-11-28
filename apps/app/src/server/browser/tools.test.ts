@@ -13,8 +13,8 @@ import type {
 } from '@earendil-works/pi-durable';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
-import { toolSearchTool } from '@/server/runtime/tool-search';
-import type { NewLogin, Vault } from '@/server/vault/bitwarden';
+import { toolSearchTool } from '~/server/runtime/tool-search';
+import type { NewLogin, Vault } from '~/server/vault/bitwarden';
 
 import { CommandTimedOut } from './cdp';
 import type { BrowserConfig } from './page';

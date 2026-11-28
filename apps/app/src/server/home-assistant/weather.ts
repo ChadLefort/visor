@@ -4,7 +4,7 @@ import {
   HomeWeatherSchema,
 } from '@visor/shared/integrations/home-assistant';
 
-import { memoPromise } from '@/server/cache/promises';
+import { memoPromise } from '~/server/cache/promises';
 
 import type { HomeAssistantClient } from './client';
 

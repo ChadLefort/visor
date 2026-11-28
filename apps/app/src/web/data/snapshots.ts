@@ -4,9 +4,9 @@ import { ConversationSnapshotSchema } from '@visor/shared/conversation';
 import { VIEW_STREAMS } from '@visor/shared/transport';
 import { call, ticketPath } from '@visor/ui/api';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { fallbackPolling, useEventStream } from '@/web/data/event-stream';
-import { controlledTabsKey, snapshotKey } from '@/web/data/query-keys';
+import { conversation, keyed } from '~/web/data/conversations';
+import { fallbackPolling, useEventStream } from '~/web/data/event-stream';
+import { controlledTabsKey, snapshotKey } from '~/web/data/query-keys';
 
 export const snapshotOptions = (key: string) =>
   queryOptions({

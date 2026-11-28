@@ -6,7 +6,7 @@ import {
 } from '@visor/shared/frame-update';
 import { RequestError, WorkflowControlError } from '@visor/shared/responses';
 
-import { securityHeaders } from '@/lib/http/response.server';
+import { securityHeaders } from '~/lib/http/response.server';
 
 import type { FrameAppFile } from './app-file';
 import type { FramePresence } from './presence';

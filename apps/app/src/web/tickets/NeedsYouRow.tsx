@@ -9,9 +9,9 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, type RefObject, useRef, useState } from 'react';
 import { GridListItem } from 'react-aria-components';
 
-import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
-import { currentRow } from '@/web/conversation-list/row';
-import { InstanceUnanswered } from '@/web/instances/InstanceUnanswered';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
+import { currentRow } from '~/web/conversation-list/row';
+import { InstanceUnanswered } from '~/web/instances/InstanceUnanswered';
 
 import { needMenu } from './need-dismissals';
 import { NeedIcon } from './NeedIcon';

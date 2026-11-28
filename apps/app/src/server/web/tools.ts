@@ -13,7 +13,7 @@ import { toMarkdown } from 'mdast-util-to-markdown';
 import { parse } from 'parse5';
 import * as z from 'zod';
 
-import { textOutput } from '@/server/tools/text-output';
+import { textOutput } from '~/server/tools/text-output';
 
 type WebPreferences = {
   webSearchProvider?: WebSearchProvider;

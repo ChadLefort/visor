@@ -8,8 +8,8 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { drizzle } from 'drizzle-orm/bun-sqlite';
 import lockfile from 'proper-lockfile';
 
-import { isPrivate, type PrivateKind } from '@/server/files/private-files';
-import { timeStartup } from '@/server/runtime/startup-timing';
+import { isPrivate, type PrivateKind } from '~/server/files/private-files';
+import { timeStartup } from '~/server/runtime/startup-timing';
 
 import { DatabaseAccess } from './access';
 import { migrateDatabase } from './migrate';

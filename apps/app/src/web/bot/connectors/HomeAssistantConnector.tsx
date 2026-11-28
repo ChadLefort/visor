@@ -6,7 +6,7 @@ import { toast } from '@visor/ui/toast';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 
-import { CopyCode } from '@/web/shared/CopyCode';
+import { CopyCode } from '~/web/shared/CopyCode';
 
 import { VoiceModel } from '../VoiceModel';
 import type { HomeDraft } from './connectors-draft';

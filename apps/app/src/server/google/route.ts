@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody } from '@/lib/http/middleware.server';
-import { parseGoogleUpdate } from '@/server/google/config';
+import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
+import { parseGoogleUpdate } from '~/server/google/config';
 
 import type { openGoogle } from './runtime';
 

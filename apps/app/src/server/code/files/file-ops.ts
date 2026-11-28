@@ -6,9 +6,9 @@ import type { CodeFile } from '@visor/shared/code/code';
 import { isMissing } from '@visor/shared/fs-errors';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { type Handle, openDirectory, readAccess } from '@/server/files/access';
-import { safeEnvironment } from '@/server/processes/environment';
-import { homeDirectory } from '@/server/runtime/home';
+import { type Handle, openDirectory, readAccess } from '~/server/files/access';
+import { safeEnvironment } from '~/server/processes/environment';
+import { homeDirectory } from '~/server/runtime/home';
 
 import { codeEntry } from './code-access';
 import { oneAtATime, revisionOf } from './revision';

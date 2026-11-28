@@ -2,11 +2,11 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { createLocalFixture } from '@/server/auth/local.fixture';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { openApplication } from '@/server/runtime/application';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { createLocalFixture } from '~/server/auth/local.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { openApplication } from '~/server/runtime/application';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { createApiHandler } from '../api';
 

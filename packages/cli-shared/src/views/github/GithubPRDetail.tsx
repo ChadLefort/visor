@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { AsyncResultView } from '@visor/cli-shared/components/AsyncResultView';
 import { fetchPRDetail } from '@visor/cli-shared/features/github/api';
 import { resultQuery } from '@visor/cli-shared/query-client';
+import type { View } from '@visor/cli-shared/types/view';
 
-import type { View } from '../../types/view';
 import { GithubPRDetailContent } from './GithubPRDetailContent';
 
 type GithubPRDetailProps = {

@@ -6,7 +6,7 @@ import { DialogTrigger, type PopoverProps } from 'react-aria-components';
 
 import type { LinkSearchProps } from './LinkSearch';
 import { linkTitle } from './offer';
-import '@/web/runs/assets/toolbar.css';
+import '~/web/runs/assets/toolbar.css';
 import './assets/link-picker.css';
 
 // As tall as the app's menus get (`.popover`), or the room the window has, whichever is less. React

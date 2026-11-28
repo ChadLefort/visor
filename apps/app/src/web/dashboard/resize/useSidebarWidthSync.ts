@@ -6,8 +6,8 @@ import {
   cachedSidebarWidths,
   subscribeSidebarCommits,
   syncSidebarWidths,
-} from '@/web/preferences/sidebar-widths';
-import { useAppearance, useSaveAppearance } from '@/web/themes/apply';
+} from '~/web/preferences/sidebar-widths';
+import { useAppearance, useSaveAppearance } from '~/web/themes/apply';
 
 export const useSidebarWidthSync = () => {
   const appearance = useAppearance();

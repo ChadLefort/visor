@@ -4,10 +4,10 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { ComponentType, FC } from 'react';
 import { RadioGroup } from 'react-aria-components';
 
-import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { FilterMenu, type MenuOption } from '@/web/shared/filters/FilterMenu';
-import { SidebarSearch } from '@/web/shared/SidebarSearch';
+import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { FilterMenu, type MenuOption } from '~/web/shared/filters/FilterMenu';
+import { SidebarSearch } from '~/web/shared/SidebarSearch';
 
 import type { WorkState } from './todo-filters';
 import { TODO_SEARCH, type TodoFilterControls } from './useTodoFilters';

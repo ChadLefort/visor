@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 
-import { errorMessage } from '../../utils/error-message';
+import { errorMessage } from '@visor/cli-shared/utils/error-message';
+
 import { ManagedError } from '../provider';
 import { ContainerFailure, redact } from './run';
 

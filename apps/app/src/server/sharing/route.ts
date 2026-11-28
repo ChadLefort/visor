@@ -6,7 +6,7 @@ import {
 } from '@visor/shared/sharing';
 import { Hono } from 'hono';
 
-import { type ApiEnv, jsonBody, queryOf } from '@/lib/http/middleware.server';
+import { type ApiEnv, jsonBody, queryOf } from '~/lib/http/middleware.server';
 
 import type { SharingService } from './service';
 

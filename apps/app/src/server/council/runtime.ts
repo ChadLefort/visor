@@ -5,12 +5,12 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import type { ApplyCouncil, EditCouncil } from '@visor/shared/council';
 import type { WorkflowStage } from '@visor/shared/workflow-config';
 
-import { profilePaths } from '@/server/database/profile-paths';
-import type { ApplicationModelState } from '@/server/models/application-models';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import type { ReadSettings } from '@/server/settings/repository';
-import type { DefinitionScope } from '@/server/workflow/definition-catalog';
-import type { Engine } from '@/server/workflow/engine';
+import { profilePaths } from '~/server/database/profile-paths';
+import type { ApplicationModelState } from '~/server/models/application-models';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import type { ReadSettings } from '~/server/settings/repository';
+import type { DefinitionScope } from '~/server/workflow/definition-catalog';
+import type { Engine } from '~/server/workflow/engine';
 
 import { applyCouncil } from './decide';
 import { applyCouncilMention, newChatCouncil } from './mention';

@@ -17,9 +17,9 @@ import {
   peers,
   settle,
   TOWER,
-} from '@/server/orchestration/peer-runs.fixture';
-import type { Application } from '@/server/runtime/application';
-import { loadConfig } from '@/server/runtime/config.fixture';
+} from '~/server/orchestration/peer-runs.fixture';
+import type { Application } from '~/server/runtime/application';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { TodoListDoc } from './documents';
 import { keysOn } from './start-checks.fixture';

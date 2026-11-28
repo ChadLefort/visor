@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import type { BackgroundStatus } from '@visor/shared/background';
 import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 
-import { sharedProfilePaths } from '@/server/database/profile-paths';
+import { sharedProfilePaths } from '~/server/database/profile-paths';
 
 import { writeFileAtomic } from '../files/write-atomic';
 import { capture } from '../processes/capture';

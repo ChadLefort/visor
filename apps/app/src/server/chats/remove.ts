@@ -7,13 +7,13 @@ import type { RemovableRuns, RemoveConversation } from '@visor/shared/chats';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Message } from '@visor/shared/types';
 
-import { generatedImagesFolder } from '@/server/images/folder';
-import { SplitDoc, type StoredRun } from '@/server/orchestration/documents';
-import type { Config } from '@/server/runtime/config';
-import { snapshotMessages } from '@/server/runtime/snapshot/snapshot-messages';
-import { removeMessageUploads, type Uploads } from '@/server/uploads/uploads';
-import { ItemDoc } from '@/server/workflow/documents';
-import type { Engine } from '@/server/workflow/engine';
+import { generatedImagesFolder } from '~/server/images/folder';
+import { SplitDoc, type StoredRun } from '~/server/orchestration/documents';
+import type { Config } from '~/server/runtime/config';
+import { snapshotMessages } from '~/server/runtime/snapshot/snapshot-messages';
+import { removeMessageUploads, type Uploads } from '~/server/uploads/uploads';
+import { ItemDoc } from '~/server/workflow/documents';
+import type { Engine } from '~/server/workflow/engine';
 
 const logger = getLogger(['visor', 'chats', 'remove']);
 

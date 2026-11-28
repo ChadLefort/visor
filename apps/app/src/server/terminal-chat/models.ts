@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { isRecord, text } from '@visor/shared/json-shape';
 import type { TerminalChatHarness, TerminalChatModel } from '@visor/shared/terminal-chat';
 
-import { which } from '@/server/setup/search-path';
+import { which } from '~/server/setup/search-path';
 
 import { parseOpenCodeModelState } from './adapters/opencode';
 

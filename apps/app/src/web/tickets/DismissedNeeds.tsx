@@ -8,8 +8,8 @@ import { Undo2 } from 'lucide-react';
 import { type FC, useEffect, useId, useRef, useState } from 'react';
 import { Disclosure, DisclosurePanel, GridList, GridListItem } from 'react-aria-components';
 
-import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
-import { mutateWithRetry } from '@/web/shared/mutate-with-retry';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
+import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { dismissalText, useWriteDismissals } from './need-dismissals';
 import { NeedKindIcon } from './NeedIcon';

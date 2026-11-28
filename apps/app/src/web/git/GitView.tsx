@@ -1,7 +1,7 @@
 import type { GitTarget } from '@visor/shared/git';
 import type { FC } from 'react';
 
-import type { OutsideTree } from '@/web/diff/DiffBrowser';
+import type { OutsideTree } from '~/web/diff/DiffBrowser';
 
 import { ChangeView } from './ChangeView';
 import { CommitView } from './CommitView';

@@ -8,8 +8,8 @@ import {
 } from '@earendil-works/pi-durable';
 import { isChat, type Ticket } from '@visor/shared/types';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 /**
  * A reply to something the owner said on another surface, by what they said there: on its way,

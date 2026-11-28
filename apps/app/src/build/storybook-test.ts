@@ -3,7 +3,7 @@ import { resolve, sep } from 'node:path';
 import { chromeExecutable } from '@visor/testing/chrome';
 import { chromium } from 'playwright';
 
-import { THEME_CONTRAST } from '../../.storybook/contrast';
+import { THEME_CONTRAST } from './contrast';
 
 const started = performance.now();
 const root = resolve('storybook-static');

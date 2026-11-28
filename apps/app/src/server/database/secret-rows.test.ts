@@ -1,7 +1,7 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { openOwnedStore } from '@/server/database/owned-store';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { openOwnedStore } from '~/server/database/owned-store';
 
 import { createSecretRows } from './secret-rows';
 

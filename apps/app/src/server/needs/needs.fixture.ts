@@ -2,7 +2,7 @@ import type { GithubPull, GithubPulls } from '@visor/shared/github';
 import type { JiraIssue } from '@visor/shared/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 
-import { dashboard } from '@/server/frame/today.fixture';
+import { dashboard } from '~/server/frame/today.fixture';
 
 import type { NeedsDependencies } from './service';
 

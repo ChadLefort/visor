@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
-import type { GwsRunner } from '@/server/google/gws';
-import type { Application } from '@/server/runtime/application';
+import type { GwsRunner } from '~/server/google/gws';
+import type { Application } from '~/server/runtime/application';
 
 import { demoClock, type DemoTime, eventsBetween } from './calendar';
 

@@ -11,7 +11,7 @@ import {
 import { maskSecrets } from '@visor/shared/secret-text';
 import { type ChatOrigin, isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 
-import { clip } from '@/server/chats/text';
+import { clip } from '~/server/chats/text';
 
 import type { ApnsResult } from './apns';
 import type { ApnsStartToken } from './config';

@@ -3,9 +3,9 @@ import { expect, it } from 'bun:test';
 import { QueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@visor/shared/types';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { chatView } from '@/web/router/workspace-state';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { chatView } from '~/web/router/workspace-state';
 
 import { ARCHIVED_KEY, cachedConversation } from './archive';
 

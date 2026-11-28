@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { GithubPull, GithubPulls, GithubRun } from '@visor/shared/github';
 import { expect, fakeBackend, test } from '@visor/testing/browser.fixture';
 
-import { pageBoxes, settledOn } from '@/web/panels/page-boxes.fixture';
+import { pageBoxes, settledOn } from '~/web/panels/page-boxes.fixture';
 
 const pull = (
   number: number,

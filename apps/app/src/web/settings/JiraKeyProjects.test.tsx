@@ -5,8 +5,8 @@ import { screen, within } from '@testing-library/react';
 import type { SettingsValues } from '@visor/shared/settings';
 import { DEFAULT_WORKFLOW, RESEARCH_ONLY_WORKFLOW } from '@visor/shared/workflow-config';
 
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { JiraKeyProjects } from './JiraKeyProjects';

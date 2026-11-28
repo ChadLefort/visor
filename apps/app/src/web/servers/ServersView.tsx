@@ -17,8 +17,8 @@ import { ExternalLink, TriangleAlert } from 'lucide-react';
 import { type FC, useEffect } from 'react';
 import { useStore } from 'zustand';
 
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
-import { useNow } from '@/web/shared/useNow';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { useNow } from '~/web/shared/useNow';
 
 import { Sparkline } from './charts';
 import { NetworkRate, RangePicker } from './parts';
@@ -26,7 +26,7 @@ import { serversOptions } from './queries';
 import { ServerMeter, ServerMeterSkeleton } from './ServerMeter';
 import { RANGE_SPANS, systemNotices } from './text';
 
-import '@/web/panels/assets/panels.css';
+import '~/web/panels/assets/panels.css';
 import './assets/servers.css';
 
 const peakOf = (card: ServerCard) => Math.max(0, ...card.spark.map(([, value]) => value));

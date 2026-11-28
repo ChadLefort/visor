@@ -4,17 +4,17 @@ import { type Todo, TODO_ID, TodoSchema } from '@visor/shared/todo-list';
 import { sameWords } from '@visor/shared/todo-start';
 import type * as z from 'zod/mini';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import type { EventMoved } from '@/server/calendar/actions';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import type { EventMoved } from '~/server/calendar/actions';
 import {
   CalendarDoc,
   publicCalendarEvent,
   type StoredCalendarEvent,
-} from '@/server/calendar/documents';
-import type { RecordStore, SyncRecord } from '@/server/link/record-store';
-import { isNewerRecord } from '@/server/link/records';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { keepStarts, type StoredTodo, TodoListDoc } from '@/server/todos/documents';
+} from '~/server/calendar/documents';
+import type { RecordStore, SyncRecord } from '~/server/link/record-store';
+import { isNewerRecord } from '~/server/link/records';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { keepStarts, type StoredTodo, TodoListDoc } from '~/server/todos/documents';
 
 import { TombstonesDoc } from './tombstones';
 

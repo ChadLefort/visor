@@ -11,13 +11,13 @@ import { toast } from '@visor/ui/toast';
 import { CircleCheck, MessageSquare, Reply } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { refreshDashboard, updateDashboard } from '@/web/data/update-dashboard';
-import { Avatar } from '@/web/profile/Avatar';
-import { Markdown } from '@/web/shared/markdown/Markdown';
-import { ReviewCommentCard, ReviewCommentEditor } from '@/web/shared/review/Comment';
-import { useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import { conversation, keyed } from '~/web/data/conversations';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
+import { Avatar } from '~/web/profile/Avatar';
+import { Markdown } from '~/web/shared/markdown/Markdown';
+import { ReviewCommentCard, ReviewCommentEditor } from '~/web/shared/review/Comment';
+import { useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 import { sendToConversation } from './ask-agent';
 import {

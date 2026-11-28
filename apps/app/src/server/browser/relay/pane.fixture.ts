@@ -1,9 +1,9 @@
 import { PANE_CHECK_PATH, type PaneSeen } from '@visor/shared/browser-pane-check';
 
-import { desktopBrowserMarker } from '@/server/browser/desktop';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
-import { createLinkService } from '@/server/link/service';
+import { desktopBrowserMarker } from '~/server/browser/desktop';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
+import { createLinkService } from '~/server/link/service';
 
 import { CAKE, MAC, PNG, STUDIO } from './link.fixture';
 

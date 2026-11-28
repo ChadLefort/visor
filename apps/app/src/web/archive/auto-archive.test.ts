@@ -5,7 +5,7 @@ import type { JiraBoard, JiraIssue } from '@visor/shared/jira-panel';
 import { DELIVERY_BOARD } from '@visor/shared/jira-panel.fixture';
 import type { Ticket } from '@visor/shared/types';
 
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import { archiveCandidates, autoArchiveReasons, pullsToSettle } from './auto-archive';
 

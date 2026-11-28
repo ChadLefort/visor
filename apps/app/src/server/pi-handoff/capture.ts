@@ -4,7 +4,7 @@ import { RequestError } from '@visor/shared/responses';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { isChat } from '@visor/shared/types';
 
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { capturePiForkSource } from './context';
 

@@ -3,8 +3,8 @@ import { Modal } from '@visor/ui/controls';
 import { type FC, useMemo } from 'react';
 import { Dialog, ModalOverlay } from 'react-aria-components';
 
-import { swipeToClose } from '@/web/dashboard/sheet/sheet-close';
-import '@/web/dashboard/assets/mobile.css';
+import { swipeToClose } from '~/web/dashboard/sheet/sheet-close';
+import '~/web/dashboard/assets/mobile.css';
 
 import { ChangedFileTree } from './ChangedFileTree';
 

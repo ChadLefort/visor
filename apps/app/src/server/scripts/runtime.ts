@@ -1,7 +1,7 @@
-import { profileFolders } from '@/server/database/profile-paths';
-import type { GoogleAccount } from '@/server/google/account';
-import type { GoogleConfigStore } from '@/server/google/config';
-import type { HomeAssistantConfigStore } from '@/server/home-assistant/config';
+import { profileFolders } from '~/server/database/profile-paths';
+import type { GoogleAccount } from '~/server/google/account';
+import type { GoogleConfigStore } from '~/server/google/config';
+import type { HomeAssistantConfigStore } from '~/server/home-assistant/config';
 
 import { createScripts } from './scripts';
 

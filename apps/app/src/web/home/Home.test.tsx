@@ -6,12 +6,12 @@ import type { HomeCard } from '@visor/shared/home-cards';
 import type { Todo } from '@visor/shared/todo-list';
 import { testQueryClient } from '@visor/testing/render.fixture';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { renderWebComponent } from '@/web/testing/render.fixture';
-import { seedNeeds } from '@/web/tickets/needs-backend.fixture';
-import { todo } from '@/web/todos/todo.fixture';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { renderWebComponent } from '~/web/testing/render.fixture';
+import { seedNeeds } from '~/web/tickets/needs-backend.fixture';
+import { todo } from '~/web/todos/todo.fixture';
 
 import { homeBackend, MINUTE, noonZone, SERVERS } from './home-backend.fixture';
 import { HomeProviders, homeRoutes, HomeShell } from './Home.fixture';

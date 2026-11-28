@@ -1,7 +1,7 @@
 import type { BrowserTabInput } from '@visor/shared/conversation';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { PaneRefusedError } from '@/server/link/pane';
+import { PaneRefusedError } from '~/server/link/pane';
 
 import { type DesktopBrowsers, PaneMissing } from './desktop';
 import type { RelayedPanes } from './relay/client';

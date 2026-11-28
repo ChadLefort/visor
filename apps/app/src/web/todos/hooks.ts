@@ -7,11 +7,11 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
 
-import type { TodosApp } from '@/server/todos/route';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { refreshDashboard, updateDashboard } from '@/web/data/update-dashboard';
-import { writeAction } from '@/web/data/write-action';
-import { invalidatePlanning } from '@/web/planning/queries';
+import type { TodosApp } from '~/server/todos/route';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { refreshDashboard, updateDashboard } from '~/web/data/update-dashboard';
+import { writeAction } from '~/web/data/write-action';
+import { invalidatePlanning } from '~/web/planning/queries';
 
 import { cachedTodo, placeTodo } from './data';
 import { placeProgress, refreshTodoProgress, startsUnstarted } from './progress-cache';

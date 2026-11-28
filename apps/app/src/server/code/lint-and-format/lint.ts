@@ -3,8 +3,8 @@ import { basename, dirname, join } from 'node:path';
 import type { CodeLintProblem } from '@visor/shared/code/code';
 import { LRUCache } from 'lru-cache';
 
-import { capture } from '@/server/processes/capture';
-import { safeEnvironment } from '@/server/processes/environment';
+import { capture } from '~/server/processes/capture';
+import { safeEnvironment } from '~/server/processes/environment';
 
 const LINT_TIMEOUT_MS = 5_000;
 

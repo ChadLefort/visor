@@ -3,18 +3,18 @@ import { DEFAULT_WINDOW_LOOK, WindowLookSchema } from '@visor/shared/appearance/
 import type { LinkMember } from '@visor/shared/link';
 import { parseRequest } from '@visor/shared/responses';
 
-import { readWindowLook, writeWindowLook } from '@/desktop/window-look';
-import { parseAppearanceInput } from '@/server/appearance/appearance';
+import { readWindowLook, writeWindowLook } from '~/desktop/window-look';
+import { parseAppearanceInput } from '~/server/appearance/appearance';
 import {
   parseKeybindingsInput,
   readKeybindings,
   readVim,
   saveKeybindings,
   saveVim,
-} from '@/server/keybindings/keybindings';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import type { SettingsRepository } from '@/server/settings/repository';
-import type { SharingService } from '@/server/sharing/service';
+} from '~/server/keybindings/keybindings';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import type { SettingsRepository } from '~/server/settings/repository';
+import type { SharingService } from '~/server/sharing/service';
 
 import type { Field } from './config';
 import { createLinkService, type LinkService } from './service';

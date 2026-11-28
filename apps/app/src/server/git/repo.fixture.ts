@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'node:path';
 
 import type { GitAction, GitActionResult, GitTarget } from '@visor/shared/git';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { createMemoryAvatarRows } from './avatar-rows';
 import { createAvatars } from './avatars';

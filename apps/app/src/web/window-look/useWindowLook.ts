@@ -3,7 +3,7 @@ import { useLayoutEffect } from 'react';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';
 
-import { desktopBridge, useDesktopBridge } from '@/web/shared/desktop-bridge';
+import { desktopBridge, useDesktopBridge } from '~/web/shared/desktop-bridge';
 
 const windowLook = createStore<{ look?: WindowLook }>()(() => ({}));
 

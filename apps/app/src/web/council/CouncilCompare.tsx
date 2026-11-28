@@ -13,8 +13,8 @@ import { GitCompare } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Label, Radio, RadioGroup } from 'react-aria-components';
 
-import { ChoiceChip } from '@/web/orchestration/LineChoices';
-import { Markdown } from '@/web/shared/markdown/Markdown';
+import { ChoiceChip } from '~/web/orchestration/LineChoices';
+import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { useApplyCouncil } from './council-api';
 import { changedWorkers, landedWords, STATE_WORDS } from './council-run';

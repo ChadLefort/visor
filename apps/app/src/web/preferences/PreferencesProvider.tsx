@@ -3,7 +3,7 @@ import { UiPreferencesContext } from '@visor/ui/preferences/context';
 import type { ReactNode } from 'react';
 import { useStore } from 'zustand';
 
-import { setVimPreference } from '@/web/keys/vim-preference';
+import { setVimPreference } from '~/web/keys/vim-preference';
 
 import { layout, setSymbolMapWidth } from './layout';
 import { commitSidebarWidth, setSidebarWidth, useSidebarWidth } from './sidebar-widths';

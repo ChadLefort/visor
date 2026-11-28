@@ -2,15 +2,15 @@ import { useQuery } from '@tanstack/react-query';
 import type { GitTarget } from '@visor/shared/git';
 import { type FC, useEffect, useEffectEvent, useMemo, useState } from 'react';
 
-import { useServedInPhone } from '@/web/commands/phone-host';
-import type { DiffSurface } from '@/web/diff/DiffBrowser';
-import { useThemeSync } from '@/web/themes/apply';
+import { useServedInPhone } from '~/web/commands/phone-host';
+import type { DiffSurface } from '~/web/diff/DiffBrowser';
+import { useThemeSync } from '~/web/themes/apply';
 
 import { ChangeView } from './ChangeView';
 import { CommitView } from './CommitView';
 import { commitQuery, fileDiffQuery, type GitSide } from './git-api';
 import { phoneFile, phoneGit } from './phone-git';
-import '@/web/diff/assets/phone-changes.css';
+import '~/web/diff/assets/phone-changes.css';
 
 type PhoneGitFileProps = {
   target: GitTarget;

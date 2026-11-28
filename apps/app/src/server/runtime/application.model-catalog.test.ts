@@ -6,11 +6,11 @@ import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import { createAuthFixture } from '@/server/auth/auth.fixture';
-import { storeLocalTask } from '@/server/local-tasks/local-tasks.fixture';
-import { createSettingsRepository } from '@/server/settings/repository';
-import { parseSettings } from '@/server/settings/settings';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { createAuthFixture } from '~/server/auth/auth.fixture';
+import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
+import { createSettingsRepository } from '~/server/settings/repository';
+import { parseSettings } from '~/server/settings/settings';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import type { Application } from './application';
 import { openFixtureApplication, seedProjects } from './application.fixture';

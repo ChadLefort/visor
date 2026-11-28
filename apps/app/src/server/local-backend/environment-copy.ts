@@ -5,7 +5,7 @@ import { getLogger } from '@logtape/logtape';
 import { BUNDLE_ID } from '@visor/shared/desktop-runtime';
 import * as z from 'zod';
 
-import { runningBundle } from '@/server/runtime/app-bundle';
+import { runningBundle } from '~/server/runtime/app-bundle';
 
 import type { VolatileParts } from './environment-changes';
 

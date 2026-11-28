@@ -12,11 +12,11 @@ import {
 import type { CSSProperties, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { linkedView } from '@/web/orchestration/instances-data.fixture';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { linkedView } from '~/web/orchestration/instances-data.fixture';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
@@ -28,25 +28,25 @@ import { NavigationSheet } from '@visor/ui/navigation-sheet';
 import { themeCss } from '@visor/ui/themes/css';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 
-import { CodeRoute } from '@/web/code/CodeRoute';
-import { editorHost } from '@/web/code/editor-host';
-import { BulkActions } from '@/web/conversation-actions/BulkActions';
-import { SideSheet } from '@/web/dashboard/sheet/SideSheet';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { DashboardSearchSchema } from '@/web/router/search';
+import { CodeRoute } from '~/web/code/CodeRoute';
+import { editorHost } from '~/web/code/editor-host';
+import { BulkActions } from '~/web/conversation-actions/BulkActions';
+import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { DashboardSearchSchema } from '~/web/router/search';
 
 import { ExpandedNavigationProvider } from './ExpandedNavigation';
-import '@/web/dashboard/assets/focus.css';
-import '@/web/dashboard/assets/sidebar-resize.css';
+import '~/web/dashboard/assets/focus.css';
+import '~/web/dashboard/assets/sidebar-resize.css';
 import { Toasts } from '@visor/ui/Toasts';
 
-import { useDashboard } from '@/web/data/dashboard';
-import { boardIssuesOptions } from '@/web/jira/queries';
-import { useDashboardView, useSelectedTicket } from '@/web/router/workspace-state';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { deliverySettingsFixture } from '@/web/settings/fixtures.test-utils';
-import { holdDockedSidebar, holdWorkspaceMain } from '@/web/shell/workspace-elements';
-import { useVimNavigation } from '@/web/vim/useVimNavigation';
+import { useDashboard } from '~/web/data/dashboard';
+import { boardIssuesOptions } from '~/web/jira/queries';
+import { useDashboardView, useSelectedTicket } from '~/web/router/workspace-state';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { deliverySettingsFixture } from '~/web/settings/fixtures.test-utils';
+import { holdDockedSidebar, holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { useVimNavigation } from '~/web/vim/useVimNavigation';
 
 import { Sidebar } from './Sidebar';
 import { seedCodeSidebar } from './sidebar-code-data.fixture';

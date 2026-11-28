@@ -1,11 +1,11 @@
 import type { Locator, Page } from '@playwright/test';
 import { fakeBackend } from '@visor/testing/browser.fixture';
 
-import { calendarBackend } from '@/web/calendar/calendar-backend.fixture';
-import { homeBackend } from '@/web/home/home-backend.fixture';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
-import { memoryOverview } from '@/web/settings/memory/memory.fixture';
-import { openSettings } from '@/web/settings/settings-layout.fixture';
+import { calendarBackend } from '~/web/calendar/calendar-backend.fixture';
+import { homeBackend } from '~/web/home/home-backend.fixture';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { memoryOverview } from '~/web/settings/memory/memory.fixture';
+import { openSettings } from '~/web/settings/settings-layout.fixture';
 
 import { expect, test } from './sidebar-routes-page.fixture';
 

@@ -16,7 +16,7 @@ import {
   useState,
 } from 'react';
 
-import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
+import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 
 import { type ActiveTerminalChatHarness, shellRoutes } from './api';
 import { clampTerminalHeight, useTerminalHeight } from './height';

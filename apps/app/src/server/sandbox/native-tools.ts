@@ -15,7 +15,7 @@ import {
   ProviderDoc,
 } from '@earendil-works/pi-durable';
 
-import { providerTraits } from '@/server/models/provider-traits';
+import { providerTraits } from '~/server/models/provider-traits';
 
 import { sandboxedConversation } from './tools';
 

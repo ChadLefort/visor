@@ -1,6 +1,6 @@
 import { delimiter, isAbsolute, join } from 'node:path';
 
-import { homeDirectory } from '@/server/runtime/home';
+import { homeDirectory } from '~/server/runtime/home';
 
 /** Where the owner's own commands go, and where Visor links the CLIs it carries. */
 export const userBinFolder = (home = homeDirectory()) => join(home, '.local/bin');

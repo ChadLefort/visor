@@ -1,4 +1,4 @@
-import { ownerPushPass } from '@/server/workspaces/push-hook';
+import { ownerPushPass } from '~/server/workspaces/push-hook';
 
 import { tag } from '../reflog';
 import { READ_TIMEOUT_MS } from '../run';

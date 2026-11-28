@@ -13,8 +13,8 @@ import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
 import type { TerminalSize } from '@visor/shared/terminals';
 import * as z from 'zod/mini';
 
-import { createSerial } from '@/server/runtime/serialize';
-import type { AgentLaunch } from '@/server/terminals/agents';
+import { createSerial } from '~/server/runtime/serialize';
+import type { AgentLaunch } from '~/server/terminals/agents';
 
 import {
   createSession,

@@ -9,8 +9,8 @@ import {
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
 import type { ShellCommand } from '@visor/shared/shell-command';
 
-import { abortTask } from '@/server/runtime/harness';
-import type { ShellPreparationApi } from '@/server/sandbox/tools';
+import { abortTask } from '~/server/runtime/harness';
+import type { ShellPreparationApi } from '~/server/sandbox/tools';
 
 import { SHELL_CONTEXT_ENTRY, ShellCommandDoc } from './documents';
 

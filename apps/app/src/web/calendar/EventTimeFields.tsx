@@ -5,7 +5,7 @@ import { TimeZoneField } from '@visor/ui/TimeZoneField';
 import type { FC } from 'react';
 import { Switch } from 'react-aria-components';
 
-import { tryParse } from '@/web/shared/try-parse';
+import { tryParse } from '~/web/shared/try-parse';
 
 import { changeAllDay, eventProblems, moveStart } from './event-draft';
 import type { EventForm } from './useEventForm';

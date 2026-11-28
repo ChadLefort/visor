@@ -3,8 +3,8 @@ import { PANE_OPERATIONS, type PaneOperation } from '@visor/shared/browser-pane-
 import { Hono } from 'hono';
 import type * as z from 'zod/mini';
 
-import { jsonBody, noQuery } from '@/lib/http/middleware.server';
-import { linked, type LinkedEnv } from '@/server/link/middleware';
+import { jsonBody, noQuery } from '~/lib/http/middleware.server';
+import { linked, type LinkedEnv } from '~/server/link/middleware';
 
 import type { LentPanes } from './host';
 

@@ -1,14 +1,14 @@
 import type { AuthenticationSource } from '@visor/shared/auth';
 import { and, eq, inArray, like, ne, notExists } from 'drizzle-orm';
 
-import type { OwnedStore } from '@/server/database/owned-store';
+import type { OwnedStore } from '~/server/database/owned-store';
 import {
   deviceBinding,
   mcpClients,
   session,
   sessionContext,
   verification,
-} from '@/server/database/schema';
+} from '~/server/database/schema';
 
 export const revokeSessionsBySource = (
   store: Pick<OwnedStore, 'db'>,

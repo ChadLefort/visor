@@ -9,7 +9,7 @@ import { toast } from '@visor/ui/toast';
 import { type FC, type ReactNode, useId, useState } from 'react';
 import { Label, Switch, Text, TextField } from 'react-aria-components';
 
-import { CopyCode } from '@/web/shared/CopyCode';
+import { CopyCode } from '~/web/shared/CopyCode';
 
 import { useRememberCounts } from '../remembered-counts';
 import { INSTANCE_COUNT_KEYS } from './count-keys';

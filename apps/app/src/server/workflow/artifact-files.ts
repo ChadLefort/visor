@@ -6,8 +6,8 @@ import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { ArtifactKind } from '@visor/shared/artifacts';
 import { codeImageType } from '@visor/shared/images/local-images';
 
-import type { SandboxRule } from '@/server/sandbox/rules';
-import { conversationEnvironment } from '@/server/sandbox/tools';
+import type { SandboxRule } from '~/server/sandbox/rules';
+import { conversationEnvironment } from '~/server/sandbox/tools';
 
 type Options = { api: ToolExecutionApi; context: Context; rules: readonly SandboxRule[] };
 

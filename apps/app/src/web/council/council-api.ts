@@ -10,7 +10,7 @@ import {
 import { ApiError, post, request, ticketPath } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
-import { snapshotKey } from '@/web/data/query-keys';
+import { snapshotKey } from '~/web/data/query-keys';
 
 const CouncilsSchema = z.object({ councils: z.array(CouncilDefinitionSchema) });
 

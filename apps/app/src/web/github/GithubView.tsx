@@ -15,13 +15,13 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { BookMarked, Link2, RefreshCw } from 'lucide-react';
 import { type FC, type ReactNode, useEffect } from 'react';
 
-import { useInstalledTools } from '@/web/data/installed-tools';
-import { DeploySkeleton } from '@/web/deploy/DeploySkeleton';
-import { DeployView } from '@/web/deploy/DeployView';
-import { CountBone, TextBone } from '@/web/panels/PageSkeletons';
-import { PageTabs } from '@/web/panels/PageTabs';
-import { FilterChips, FilteredEmpty, FilterSelect } from '@/web/shared/filters/FilterChips';
-import { ClearFilters, FilterMenu, type MenuOption } from '@/web/shared/filters/FilterMenu';
+import { useInstalledTools } from '~/web/data/installed-tools';
+import { DeploySkeleton } from '~/web/deploy/DeploySkeleton';
+import { DeployView } from '~/web/deploy/DeployView';
+import { CountBone, TextBone } from '~/web/panels/PageSkeletons';
+import { PageTabs } from '~/web/panels/PageTabs';
+import { FilterChips, FilteredEmpty, FilterSelect } from '~/web/shared/filters/FilterChips';
+import { ClearFilters, FilterMenu, type MenuOption } from '~/web/shared/filters/FilterMenu';
 import {
   applyFilter,
   countFilters,
@@ -29,10 +29,10 @@ import {
   type FilterOption,
   includesText,
   valueOptions,
-} from '@/web/shared/filters/filters';
-import { PageSearch } from '@/web/shared/filters/PageSearch';
-import { useTypedFilter } from '@/web/shared/filters/useTypedFilter';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
+} from '~/web/shared/filters/filters';
+import { PageSearch } from '~/web/shared/filters/PageSearch';
+import { useTypedFilter } from '~/web/shared/filters/useTypedFilter';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { CiStatusIcon } from './CiStatusIcon';
 import {
@@ -59,7 +59,7 @@ import { pullHistoryOptions, pullsOptions, runsOptions } from './queries';
 import { StackGroup } from './StackGroup';
 import { stackEntries } from './stacks';
 import { COUNTED_TABS, GITHUB_TABS, type GithubTab } from './tabs';
-import '@/web/panels/assets/panels.css';
+import '~/web/panels/assets/panels.css';
 import './assets/github.css';
 
 const byRepository = <T extends { repository: string }>(items: T[]) => {

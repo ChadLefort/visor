@@ -1,9 +1,9 @@
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import '@/web/chats/assets/chat.css';
+import '~/web/chats/assets/chat.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   type AnyRootRoute,
@@ -20,10 +20,10 @@ import { Toasts } from '@visor/ui/Toasts';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
-import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
-import { VimKeys } from '@/web/vim/VimKeys.fixture';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { useWindowLayout } from '~/web/shared/layout/useWindowLayout';
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { VimKeys } from '~/web/vim/VimKeys.fixture';
 
 import { HomeOverview } from './HomeOverview';
 

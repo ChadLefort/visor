@@ -19,8 +19,8 @@ import {
   Popover,
 } from 'react-aria-components';
 
-import { runHeaderProps } from '@/web/runs/header-pane';
-import type { usePaneJump } from '@/web/vim/usePaneJump';
+import { runHeaderProps } from '~/web/runs/header-pane';
+import type { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { lifecycleSteps } from './lifecycle-steps';
 import './assets/lifecycle.css';

@@ -18,7 +18,7 @@ it('names the npm package behind an import, not paths or the runtime', () => {
   expect(packageOf('@pierre/diffs/worker/worker.js?worker')).toBe('@pierre/diffs');
   expect(packageOf('shiki/core')).toBe('shiki');
   expect(packageOf('./local')).toBeUndefined();
-  expect(packageOf('@/web/app')).toBeUndefined();
+  expect(packageOf('~/web/app')).toBeUndefined();
   expect(packageOf('node:fs')).toBeUndefined();
   expect(packageOf('bun:test')).toBeUndefined();
   expect(packageOf('bun')).toBeUndefined();
@@ -33,12 +33,9 @@ it.each([
   ['apps/browser-extension/src/a.ts', '@visor/app/src/server/runtime/config'],
   ['packages/shared/src/a.ts', '../../cli-shared/src/managed/provider'],
   ['packages/ui/src/a.ts', '../../../apps/app/src/web/app'],
-  ['packages/ui/src/a.ts', '@/web/app'],
   ['packages/brand/src/a.ts', '../../../apps/site/src/Hero'],
-  ['packages/design-system/tooling/a.ts', '@/web/app'],
   ['packages/design-system/tooling/a.ts', '../../../apps/app/src/web/app'],
   ['apps/cli/src/a.ts', '../../app/src/server/runtime/config'],
-  ['apps/cli/src/a.ts', '@/server/runtime/config'],
   ['packages/cli-shared/src/a.ts', '@visor/ui/controls'],
   ['packages/cli-shared/src/a.ts', '@visor/cli/src/index'],
   ['apps/cli/src/a.ts', '@visor/testing/eventually.fixture'],
@@ -55,7 +52,9 @@ it('lets apps use packages, and the CLI share the protocol and its own implement
     ['apps/cli/src/a.test.ts', '@visor/testing/eventually.fixture'],
     ['packages/cli-shared/src/a.test.tsx', '@visor/testing/eventually.fixture'],
     ['apps/app/src/web/a.ts', '@visor/ui/controls'],
-    ['apps/app/src/web/a.ts', '@/web/app'],
+    ['apps/app/src/web/a.ts', '~/web/app'],
+    ['apps/cli/src/a.ts', '~/server/runtime/config'],
+    ['packages/ui/src/a.ts', '~/controls'],
     ['apps/app/src/web/a.ts', '../server/route'],
     ['packages/editor/src/a.ts', '@visor/ui/controls'],
     ['packages/ui/src/a.ts', '@visor/design-system/tokens.json'],
@@ -69,7 +68,6 @@ it('lets apps use packages, and the CLI share the protocol and its own implement
 const siteDeclares = new Set(['react', 'lucide-react']);
 
 it.each([
-  ['apps/site/src/App.tsx', '@/web/app'],
   ['apps/site/src/App.tsx', '../../app/src/web/app'],
   ['apps/site/src/App.tsx', '@visor/editor/code-view/shiki'],
   ['apps/site/src/App.tsx', '@visor/cli/src/index'],

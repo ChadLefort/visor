@@ -3,7 +3,7 @@ import { TODO_ID } from '@visor/shared/todo-list';
 import { param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 
-import { CalendarPage } from '@/web/calendar/CalendarPage';
+import { CalendarPage } from '~/web/calendar/CalendarPage';
 
 export const Route = createFileRoute('/_workspace/calendar')({
   component: CalendarPage,

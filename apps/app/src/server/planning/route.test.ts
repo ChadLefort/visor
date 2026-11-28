@@ -3,9 +3,9 @@ import { expect, mock, test } from 'bun:test';
 import type { Context } from '@earendil-works/chord/context';
 import { Hono } from 'hono';
 
-import { type ApiEnv, failure } from '@/lib/http/middleware.server';
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { FIXTURE_OWNER } from '@/server/runtime/application.fixture';
+import { type ApiEnv, failure } from '~/lib/http/middleware.server';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { FIXTURE_OWNER } from '~/server/runtime/application.fixture';
 
 import { createPlanningRoutes } from './route';
 

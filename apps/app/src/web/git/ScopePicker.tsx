@@ -5,7 +5,7 @@ import { ChevronDown } from 'lucide-react';
 import { type FC, useRef, useState } from 'react';
 import { ListBox, ListBoxItem, Popover, Select, SelectValue } from 'react-aria-components';
 
-import { scopeLabels } from '@/web/diff/scopes';
+import { scopeLabels } from '~/web/diff/scopes';
 
 import { CommitPicker } from './CommitPicker';
 

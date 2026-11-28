@@ -5,11 +5,11 @@ import { type Cron, CRON_ID, CronInputSchema, SCRIPT_TIMEOUT_MINUTES } from '@vi
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import * as z from 'zod/mini';
 
-import { isUnattended } from '@/server/automation/gate';
-import { personalSection, requirePersonal } from '@/server/chats/capabilities';
-import { sandboxedConversation } from '@/server/sandbox/tools';
-import { textOutput } from '@/server/tools/text-output';
-import { readOwnedItem } from '@/server/workflow/documents';
+import { isUnattended } from '~/server/automation/gate';
+import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { sandboxedConversation } from '~/server/sandbox/tools';
+import { textOutput } from '~/server/tools/text-output';
+import { readOwnedItem } from '~/server/workflow/documents';
 
 import type { CronActions } from './actions';
 import { parseCronEdit, parseCronInput } from './documents';

@@ -9,8 +9,8 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 
-import type { EditorSave } from '@/web/shared/markdown-editor/editor-save';
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
+import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
 
 import { EDITOR_PLACE } from './data';
 import { DeleteDefinition, RenameDefinition } from './DefinitionDialogs';

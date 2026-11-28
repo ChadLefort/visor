@@ -18,8 +18,8 @@ import { ITEM_LABELS } from './calendar-items';
 import { calendarLook, lookStyle } from './calendar-style';
 import { CalendarItemIcon } from './CalendarItemIcon';
 import { useReadable } from './useReadable';
-import '@/web/settings/assets/checkbox.css';
-import '@/web/settings/assets/settings.css';
+import '~/web/settings/assets/checkbox.css';
+import '~/web/settings/assets/settings.css';
 
 type FilterOptionProps = {
   value: string;

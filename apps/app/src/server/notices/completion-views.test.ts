@@ -8,7 +8,7 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi
 import { priorityItems } from '@visor/shared/priority';
 import type { Ticket } from '@visor/shared/types';
 
-import { readTicketStates } from '@/server/conversations/tickets';
+import { readTicketStates } from '~/server/conversations/tickets';
 import {
   clearNotices,
   markCompletionViewed,
@@ -17,15 +17,15 @@ import {
   readCompletionViews,
   readSnoozedTickets,
   snoozeConversation,
-} from '@/server/notices/cleared';
+} from '~/server/notices/cleared';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
 const later = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();

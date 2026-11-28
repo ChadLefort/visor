@@ -11,13 +11,13 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
 import { eq } from 'drizzle-orm';
 
-import { createApiHandler } from '@/server/api';
-import { createAuthRoutes } from '@/server/auth/route';
-import { account, secrets, session, user } from '@/server/database/schema';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { openApplication } from '@/server/runtime/application';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createMemorySettings } from '@/server/settings/settings.fixture';
+import { createApiHandler } from '~/server/api';
+import { createAuthRoutes } from '~/server/auth/route';
+import { account, secrets, session, user } from '~/server/database/schema';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { openApplication } from '~/server/runtime/application';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
 import { OIDC_PROVIDER_ID, OIDC_SECRET_KEY, writeStoredOidc } from './oidc-store';

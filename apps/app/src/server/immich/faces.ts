@@ -6,7 +6,7 @@ import { getLogger } from '@logtape/logtape';
 import { FRAME_PHOTO_FOCUS } from '@visor/shared/frame';
 import * as z from 'zod';
 
-import { within } from '@/server/cache/promises';
+import { within } from '~/server/cache/promises';
 
 import {
   type ImmichClient,

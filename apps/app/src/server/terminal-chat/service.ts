@@ -17,8 +17,8 @@ import {
   type TerminalChatState,
 } from '@visor/shared/terminal-chat';
 
-import { homeDirectory } from '@/server/runtime/home';
-import { createSerial } from '@/server/runtime/serialize';
+import { homeDirectory } from '~/server/runtime/home';
+import { createSerial } from '~/server/runtime/serialize';
 
 import { antigravityAdapter } from './adapters/antigravity';
 import { claudeAdapter } from './adapters/claude';

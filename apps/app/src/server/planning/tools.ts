@@ -9,7 +9,7 @@ import {
 import { obj } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { readOwnedItem } from '@/server/workflow/documents';
+import { readOwnedItem } from '~/server/workflow/documents';
 
 import type { PlanningContext } from './context';
 

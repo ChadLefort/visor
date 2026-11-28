@@ -1,6 +1,6 @@
 import { remoteWaitingLabel, type Ticket } from '@visor/shared/types';
 
-import { orchestratorReason } from '@/web/orchestration/runs';
+import { orchestratorReason } from '~/web/orchestration/runs';
 
 /**
  * What a conversation waits on the owner for, in a row's words: a chat it started on another

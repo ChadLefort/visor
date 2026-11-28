@@ -2,9 +2,9 @@ import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
 import { isLoopbackHost } from '@visor/shared/network';
 import { Hono } from 'hono';
 
-import type { PublicEnv } from '@/lib/http/middleware.server';
-import { json } from '@/lib/http/response.server';
-import { requestPolicy } from '@/server/auth/request-policy';
+import type { PublicEnv } from '~/lib/http/middleware.server';
+import { json } from '~/lib/http/response.server';
+import { requestPolicy } from '~/server/auth/request-policy';
 
 import type { AgentMcp } from './agent-mcp';
 import { bearerToken, type McpTokens } from './tokens';

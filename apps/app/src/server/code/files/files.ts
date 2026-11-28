@@ -4,7 +4,7 @@ import type { CodeFile, CodeFileSaveRequest } from '@visor/shared/code/code';
 import { codeImageType } from '@visor/shared/images/local-images';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import type { Handle } from '@/server/files/access';
+import type { Handle } from '~/server/files/access';
 
 import { formatCodeText } from '../lint-and-format/format';
 import { codeEntry, openCodeFile } from './code-access';

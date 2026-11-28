@@ -2,7 +2,7 @@ import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/Skeleton';
 import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
 
-import { ConversationRowContent } from '@/web/conversation-list/ConversationRowContent';
+import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 
 type SkeletonRowsProps = {
   rows: number;

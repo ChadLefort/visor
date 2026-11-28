@@ -1,7 +1,7 @@
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { VoiceId } from '@visor/shared/speech';
 
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { readVoice } from './chosen-voice';
 import { readListen } from './listen';

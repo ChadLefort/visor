@@ -22,14 +22,14 @@ import { type CSSProperties, type FC, useState } from 'react';
 import { Dialog, Heading, ModalOverlay, ToggleButton } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { SidebarResize } from '@/web/dashboard/resize/SidebarResize';
-import { useDashboard } from '@/web/data/dashboard';
-import { DiffViewer } from '@/web/diff/DiffViewer';
-import { DEFAULT_SCOPE } from '@/web/diff/scopes';
-import { ToolbarEnd } from '@/web/diff/toolbar-end';
-import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
-import { ExpandedRail } from '@/web/shell/ExpandedNavigation';
-import { jumpTo } from '@/web/vim/usePaneJump';
+import { SidebarResize } from '~/web/dashboard/resize/SidebarResize';
+import { useDashboard } from '~/web/data/dashboard';
+import { DiffViewer } from '~/web/diff/DiffViewer';
+import { DEFAULT_SCOPE } from '~/web/diff/scopes';
+import { ToolbarEnd } from '~/web/diff/toolbar-end';
+import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
+import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
+import { jumpTo } from '~/web/vim/usePaneJump';
 
 import { ChangeView } from './ChangeView';
 import { ChatGitPanel, type ChatGitView } from './ChatGitPanel';

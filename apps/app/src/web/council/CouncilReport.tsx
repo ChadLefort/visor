@@ -5,14 +5,14 @@ import { Check, Users } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Checkbox } from 'react-aria-components';
 
-import { useMessageQuote } from '@/web/conversation/QuoteContext';
-import { snapshotOptions } from '@/web/data/snapshots';
-import { Markdown } from '@/web/shared/markdown/Markdown';
+import { useMessageQuote } from '~/web/conversation/QuoteContext';
+import { snapshotOptions } from '~/web/data/snapshots';
+import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { CouncilCompare } from './CouncilCompare';
 import { type Finding, fixMessage, parseReport, reportFindings, severityTone } from './findings';
 import { ReviewTabs } from './ReviewTabs';
-import '@/web/settings/assets/checkbox.css';
+import '~/web/settings/assets/checkbox.css';
 import './assets/council.css';
 
 const BADGE_TONES = {

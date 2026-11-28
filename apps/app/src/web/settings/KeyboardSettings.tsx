@@ -33,8 +33,8 @@ import {
 } from 'react';
 import { Dialog, DialogTrigger, Popover, TextField } from 'react-aria-components';
 
-import { useDashboard } from '@/web/data/dashboard';
-import { useSaveKeybindings } from '@/web/keys/hooks';
+import { useDashboard } from '~/web/data/dashboard';
+import { useSaveKeybindings } from '~/web/keys/hooks';
 
 import { PanelFilter, SettingsPanel } from './SettingsPanel';
 import { usePinnedKeys } from './usePinnedKeys';

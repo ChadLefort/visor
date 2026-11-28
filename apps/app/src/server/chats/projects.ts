@@ -15,20 +15,20 @@ import {
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 import type { Project, RefusedProject } from '@visor/shared/types';
 
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import {
   checkOwnerFolder,
   checkOwnerTarget,
   folderRefusals,
   type FolderRules,
   realFolder,
-} from '@/server/folders/owner-folders';
+} from '~/server/folders/owner-folders';
 import {
   folderRepositories,
   isRepository,
   ownsRepository,
-} from '@/server/repositories/repositories';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+} from '~/server/repositories/repositories';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { checkoutOf } from './repository-identity';
 

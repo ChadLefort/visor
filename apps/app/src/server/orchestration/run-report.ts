@@ -12,10 +12,10 @@ import {
 } from '@visor/shared/types';
 import { fallbackStageName, findStage, type WorkflowOf } from '@visor/shared/workflow-config';
 
-import { clip } from '@/server/chats/text';
-import { lastAssistantText, pendingQuestion } from '@/server/chats/turn-end';
-import { abortTask } from '@/server/runtime/harness';
-import { requireItem, type StoredItem } from '@/server/workflow/documents';
+import { clip } from '~/server/chats/text';
+import { lastAssistantText, pendingQuestion } from '~/server/chats/turn-end';
+import { abortTask } from '~/server/runtime/harness';
+import { requireItem, type StoredItem } from '~/server/workflow/documents';
 
 import { noteRuns, RUN_REPORT_ENTRY, runCopy, SplitDoc, type StoredRun } from './documents';
 import type { RunWatchInput } from './split';

@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { DevicesApp } from '@/server/devices/route';
+import type { DevicesApp } from '~/server/devices/route';
 
 export const devicesApi = hc<DevicesApp>('/api');
 

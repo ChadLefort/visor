@@ -14,7 +14,9 @@ const { createBranch, createWorktree, listWorktrees, removeWorktree, validateWor
   await import('@visor/cli-shared/features/worktrees/git');
 
 const { runCapture } = await import('@visor/cli-shared/utils/shell');
-const { expectOkResult, mockCommandResult } = await import('../../command-test.fixture');
+
+const { expectOkResult, mockCommandResult } =
+  await import('@visor/cli-shared/command-test.fixture');
 
 const mockGitResult = (result: { exitCode: number; stdout: string; stderr: string }) => {
   mockCommandResult(runCapture as Mock<typeof runCapture>, result);

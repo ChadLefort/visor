@@ -2,7 +2,7 @@ import { type CodeChanges, CodeChangesSchema } from '@visor/shared/code/code';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { SSE_EVENTS } from '@visor/shared/transport';
 
-import { keepOpen } from '@/web/data/event-stream';
+import { keepOpen } from '~/web/data/event-stream';
 
 type Listener = (changes: CodeChanges) => void;
 

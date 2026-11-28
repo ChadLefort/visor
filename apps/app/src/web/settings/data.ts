@@ -11,7 +11,7 @@ import { ApiError, call, request } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
-import type { CapabilitiesApp } from '@/server/setup/route';
+import type { CapabilitiesApp } from '~/server/setup/route';
 
 export const SETTINGS_KEY = ['settings'] as const;
 export const SETTINGS_SAVE_KEY = ['settings', 'save'] as const;

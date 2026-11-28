@@ -4,10 +4,10 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { CI_LOG_MAX_BYTES, ciLogViewSchema } from '@visor/shared/ci/view';
 import { Hono } from 'hono';
 
-import type { ApiEnv } from '@/lib/http/middleware.server';
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { cleanJobLog } from '@/server/github/commands';
-import { prefixJobLog } from '@/server/github/rest';
+import type { ApiEnv } from '~/lib/http/middleware.server';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { cleanJobLog } from '~/server/github/commands';
+import { prefixJobLog } from '~/server/github/rest';
 
 import { type CiScope, createCiViewService } from './ci-view';
 import { openCiViewFixture } from './ci-view.fixture';

@@ -12,11 +12,11 @@ import { voiceMessage } from '@visor/shared/speech';
 import { needsOwner } from '@visor/shared/types';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createTaskClock } from '@/server/runtime/task-clock.fixture';
-import type { Speech } from '@/server/speech/speech';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createTaskClock } from '~/server/runtime/task-clock.fixture';
+import type { Speech } from '~/server/speech/speech';
 
 import { type DiscordConfig, parseDiscordUpdate } from './config';
 import type {

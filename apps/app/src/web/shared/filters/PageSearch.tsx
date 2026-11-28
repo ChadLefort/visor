@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
-import { SidebarSearchSlot } from '@/web/shared/sidebar-search-slot';
-import { SidebarSearch } from '@/web/shared/SidebarSearch';
+import { SidebarSearchSlot } from '~/web/shared/sidebar-search-slot';
+import { SidebarSearch } from '~/web/shared/SidebarSearch';
 
 import './assets/page-search.css';
 

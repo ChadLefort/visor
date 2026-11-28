@@ -3,10 +3,10 @@ import { join } from 'node:path';
 
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { repositoryIdentity } from '@/server/chats/repository-identity';
-import { checkOwnerFolder, type FolderRules } from '@/server/folders/owner-folders';
-import { capture } from '@/server/processes/capture';
-import { gitEnvironment } from '@/server/processes/git';
+import { repositoryIdentity } from '~/server/chats/repository-identity';
+import { checkOwnerFolder, type FolderRules } from '~/server/folders/owner-folders';
+import { capture } from '~/server/processes/capture';
+import { gitEnvironment } from '~/server/processes/git';
 
 /** A repository as its origin remote names it, taken apart: its host, then each part of its path. */
 export type RepositoryAddress = { host: string; path: readonly string[] };

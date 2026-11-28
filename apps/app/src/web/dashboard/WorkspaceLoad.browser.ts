@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, type OpenFixture, test } from '@visor/testing/browser.fixture';
 
-import { sidebarRoutesBackend } from '@/web/shell/sidebar-routes-backend.fixture';
+import { sidebarRoutesBackend } from '~/web/shell/sidebar-routes-backend.fixture';
 
 const FIXTURE = new URL('./Workspace.fixture.tsx', import.meta.url);
 

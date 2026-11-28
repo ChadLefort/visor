@@ -8,20 +8,20 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createApiHandler } from '@/server/api';
-import { createLocalFixture } from '@/server/auth/local.fixture';
-import { fakeChrome, stopFakeChromes } from '@/server/browser/context.fixture';
-import { createDesktopBrowsers } from '@/server/browser/desktop';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { savedLinks } from '@/server/link/link-state.fixture';
-import type { Application } from '@/server/runtime/application';
+import { createApiHandler } from '~/server/api';
+import { createLocalFixture } from '~/server/auth/local.fixture';
+import { fakeChrome, stopFakeChromes } from '~/server/browser/context.fixture';
+import { createDesktopBrowsers } from '~/server/browser/desktop';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { savedLinks } from '~/server/link/link-state.fixture';
+import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
   openFixtureApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createSettingsRepository } from '@/server/settings/repository';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createSettingsRepository } from '~/server/settings/repository';
 
 import { CAKE, MAC } from './link.fixture';
 import { fakePane } from './pane.fixture';

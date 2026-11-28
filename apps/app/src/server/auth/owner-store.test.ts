@@ -5,9 +5,9 @@ import { basename, dirname, join } from 'node:path';
 
 import { eq } from 'drizzle-orm';
 
-import { openOwnedStore } from '@/server/database/owned-store';
-import { account, secrets, user } from '@/server/database/schema';
-import { defaultSettings } from '@/server/settings/settings';
+import { openOwnedStore } from '~/server/database/owned-store';
+import { account, secrets, user } from '~/server/database/schema';
+import { defaultSettings } from '~/server/settings/settings';
 
 import { createAuthFixture } from './auth.fixture';
 import { createAuthEngine } from './engine';

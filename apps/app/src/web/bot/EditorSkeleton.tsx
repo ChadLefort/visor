@@ -1,7 +1,7 @@
 import { Lines } from '@visor/ui/Skeleton';
 import type { FC } from 'react';
 
-import { EditorBarBones } from '@/web/shared/markdown-editor/EditorBones';
+import { EditorBarBones } from '~/web/shared/markdown-editor/EditorBones';
 
 type EditorSkeletonProps = { label: string; lines: number; offset?: number };
 

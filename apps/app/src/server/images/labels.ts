@@ -2,7 +2,7 @@ import type { ImageContent, Message, TextContent } from '@earendil-works/pi-ai';
 import { defineExtension, GenerationTask, hook } from '@earendil-works/pi-durable';
 import { IMAGE_TYPES } from '@visor/shared/images/attachments';
 
-import { sniffImageType } from '@/server/images/sniff';
+import { sniffImageType } from '~/server/images/sniff';
 
 // 24 base64 characters decode to 18 bytes, enough for every signature `sniffImageType` reads.
 const HEAD_LENGTH = 24;

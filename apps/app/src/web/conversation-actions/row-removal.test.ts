@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { generalTicket, task as localTask } from '@/web/local-tasks/test-fixtures';
+import { generalTicket, task as localTask } from '~/web/local-tasks/test-fixtures';
 
 import { taskForRemoval } from './row-removal';
 

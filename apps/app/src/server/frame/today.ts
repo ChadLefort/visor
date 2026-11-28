@@ -17,10 +17,10 @@ import { signature } from '@visor/shared/signature';
 import { isChat, needsOwner, stageNameOf, type Ticket } from '@visor/shared/types';
 import { sidebarLayout, viewOn } from '@visor/shared/views';
 
-import { clip } from '@/server/chats/text';
-import { badgeOf } from '@/server/frame/badge';
-import { frameReadable } from '@/server/frame/readable';
-import { type Clock, needViews } from '@/server/needs/rows';
+import { clip } from '~/server/chats/text';
+import { badgeOf } from '~/server/frame/badge';
+import { frameReadable } from '~/server/frame/readable';
+import { type Clock, needViews } from '~/server/needs/rows';
 
 /** Where a frame's need came from, so its actions map to the real operation. */
 export type NeedSource =

@@ -10,10 +10,10 @@ import { toast } from '@visor/ui/toast';
 import { type FC, useEffect, useEffectEvent } from 'react';
 import { DateInput, DateSegment, Form, Label, Switch, TimeField } from 'react-aria-components';
 
-import { VoiceModel } from '@/web/bot/VoiceModel';
-import { DayPicker } from '@/web/shared/DayPicker';
-import { browserTimeZone } from '@/web/shared/time-zone';
-import { useNow } from '@/web/shared/useNow';
+import { VoiceModel } from '~/web/bot/VoiceModel';
+import { DayPicker } from '~/web/shared/DayPicker';
+import { browserTimeZone } from '~/web/shared/time-zone';
+import { useNow } from '~/web/shared/useNow';
 
 import { useRunReview, useSaveReview } from './memory-api';
 import { REVIEW_ABOUT, REVIEW_TITLE } from './memory-parts';

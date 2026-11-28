@@ -6,7 +6,7 @@ import {
   noteStartupBuild,
   readyFlagWithTiming,
   takeReadyFlag,
-} from '@/server/runtime/startup-timing';
+} from '~/server/runtime/startup-timing';
 
 import type { DesktopServerEntry } from './application';
 import { defaultBackendResources, parseDaemonArguments } from './arguments';
@@ -35,14 +35,14 @@ const loadDaemonModules = async () => {
     { homeDirectory },
     { hostPlatform },
   ] = await Promise.all([
-    import('@/server/database/profile-paths'),
+    import('~/server/database/profile-paths'),
     import('../auth/profiles/shared-profile'),
     import('./application'),
     import('./log-file'),
-    import('@/server/runtime/build-version'),
-    import('@/server/backups/startup'),
-    import('@/server/backups/place'),
-    import('@/server/runtime/home'),
+    import('~/server/runtime/build-version'),
+    import('~/server/backups/startup'),
+    import('~/server/backups/place'),
+    import('~/server/runtime/home'),
     import('@visor/shared/profile-files.node'),
   ]);
 

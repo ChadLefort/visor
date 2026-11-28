@@ -7,7 +7,7 @@ import { Checkbox, CheckboxGroup, Label } from 'react-aria-components';
 import { ChoiceChip } from './LineChoices';
 import { useRunWorkflows } from './run-workflows';
 import { useCombineRuns } from './split-api';
-import '@/web/settings/assets/checkbox.css';
+import '~/web/settings/assets/checkbox.css';
 
 type CombineDialogProps = {
   orchestrator: string;

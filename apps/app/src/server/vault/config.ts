@@ -2,8 +2,8 @@ import { type VaultUpdate, VaultUpdateSchema } from '@visor/shared/integrations/
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
-import { connectorStore, secretsAtOrigin } from '@/server/connectors/secrets';
-import type { SecretRow } from '@/server/database/secret-rows';
+import { connectorStore, secretsAtOrigin } from '~/server/connectors/secrets';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 /**
  * The agent's own Vaultwarden account: where it is, its API key and master password, and the

@@ -10,20 +10,20 @@ import type { NeedDismissalInput } from '@visor/shared/needs-you-dismissals';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { Hono } from 'hono';
 
-import { failure, type PublicEnv } from '@/lib/http/middleware.server';
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { fakeInterval } from '@/server/interval.fixture';
-import { linkForSharing, pairingSelf } from '@/server/link/application-link';
-import type { LinkCaller } from '@/server/link/group-document';
-import { createLinkedServerRoutes } from '@/server/link/keyed-route';
-import { createPairing } from '@/server/link/pairing';
-import { createLinkService } from '@/server/link/service';
-import { memoryDismissals } from '@/server/notices/dismissal-store.fixture';
-import { createDismissalSync } from '@/server/notices/dismissal-sync';
-import { createAuthority, issueOwnLeaf } from '@/server/sharing/authority';
-import type { SharingControl } from '@/server/sharing/listener';
-import { createSharingService } from '@/server/sharing/service';
-import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-runtime';
+import { failure, type PublicEnv } from '~/lib/http/middleware.server';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { fakeInterval } from '~/server/interval.fixture';
+import { linkForSharing, pairingSelf } from '~/server/link/application-link';
+import type { LinkCaller } from '~/server/link/group-document';
+import { createLinkedServerRoutes } from '~/server/link/keyed-route';
+import { createPairing } from '~/server/link/pairing';
+import { createLinkService } from '~/server/link/service';
+import { memoryDismissals } from '~/server/notices/dismissal-store.fixture';
+import { createDismissalSync } from '~/server/notices/dismissal-sync';
+import { createAuthority, issueOwnLeaf } from '~/server/sharing/authority';
+import type { SharingControl } from '~/server/sharing/listener';
+import { createSharingService } from '~/server/sharing/service';
+import type { SharingOptions, SharingStatus } from '~/server/sharing/sharing-runtime';
 
 import { checkInstances } from './check';
 

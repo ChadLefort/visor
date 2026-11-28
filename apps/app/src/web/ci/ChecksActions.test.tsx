@@ -4,9 +4,9 @@ import { expect, it } from 'bun:test';
 import { type AnyRootRoute, createRoute, Outlet } from '@tanstack/react-router';
 import { screen, waitFor, within } from '@testing-library/react';
 
-import { PullChecks } from '@/web/github/PullChecks';
-import { generalTicket } from '@/web/local-tasks/test-fixtures';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { PullChecks } from '~/web/github/PullChecks';
+import { generalTicket } from '~/web/local-tasks/test-fixtures';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { checksApi, type ChecksApiOptions } from './checks-api.fixture';
 import { ChecksButton } from './ChecksDialog';

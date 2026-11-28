@@ -6,8 +6,8 @@ import type { Ticket } from '@visor/shared/types';
 import { restoreAfterTest } from '@visor/testing/render.fixture';
 import { type FC, useState } from 'react';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { BrowserPane } from './BrowserPane';
 

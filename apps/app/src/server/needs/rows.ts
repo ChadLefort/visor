@@ -22,7 +22,7 @@ import { linkedPlace, priorityItems, type RemoteItem, remoteItems } from '@visor
 import type { Todo } from '@visor/shared/todo-list';
 import { isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 
-import { clip } from '@/server/chats/text';
+import { clip } from '~/server/chats/text';
 
 export type Clock = { now: number; timeZone: string };
 

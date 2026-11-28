@@ -5,7 +5,7 @@ import { parseEnv } from 'node:util';
 
 import { SCRIPT_TIMEOUT_MINUTES } from '@visor/shared/crons';
 
-import { killWithGrace, signalGroup } from '@/lib/process-termination.server';
+import { killWithGrace, signalGroup } from '~/lib/process-termination.server';
 
 /** Each stream keeps this much, so a chatty script can't flood the prompt. */
 const OUTPUT_LIMIT = 64_000;

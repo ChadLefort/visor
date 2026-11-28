@@ -19,44 +19,44 @@ import { Toasts } from '@visor/ui/Toasts';
 import { TooltipInset } from '@visor/ui/tooltip-inset';
 import { lazy, Suspense, useEffect } from 'react';
 
-import { ExtensionReceiver } from '@/web/browser/extension/ExtensionReceiver';
-import { CommandPalette } from '@/web/commands/CommandPalette';
-import { PhoneHostContext, PhoneHostSearchSchema, usePhoneHost } from '@/web/commands/phone-host';
-import { useDesktopFrame, useDesktopMenu } from '@/web/commands/useDesktopMenu';
-import { BulkActions } from '@/web/conversation-actions/BulkActions';
-import { ErrorReportsGate } from '@/web/error-reports/ErrorReportsGate';
-import { InstanceFrame } from '@/web/instances/InstanceFrame';
-import { InstanceLinks } from '@/web/instances/InstanceLinks';
-import { useFrameInsets } from '@/web/instances/useFrameInsets';
-import { useResume } from '@/web/instances/useResume';
-import { KeymapSync } from '@/web/keys/KeymapSync';
-import { NotificationListener } from '@/web/notifications/useNotificationNavigation';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { launchIntroScript } from '@/web/pwa/launch-intro';
-import { LaunchIntro } from '@/web/pwa/LaunchIntro';
-import { registerPwa } from '@/web/pwa/registration';
-import { splashLinks, splashStyle } from '@/web/pwa/splash';
-import { DesktopHistory } from '@/web/router/DesktopHistory';
-import { PairingPrompt } from '@/web/settings/instances/PairingPrompt';
-import { useDesktopBridge } from '@/web/shared/desktop-bridge';
-import { useScrollActivity } from '@/web/shared/layout/useScrollActivity';
-import { useToastInset } from '@/web/shared/layout/useToastInset';
-import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
-import { AppKeys } from '@/web/vim/LeaderKeys';
-import { useWindowLookSync } from '@/web/window-look/useWindowLook';
-import '@/web/assets/styles/react-aria.css';
-import '@/web/assets/styles/styles.css';
+import { ExtensionReceiver } from '~/web/browser/extension/ExtensionReceiver';
+import { CommandPalette } from '~/web/commands/CommandPalette';
+import { PhoneHostContext, PhoneHostSearchSchema, usePhoneHost } from '~/web/commands/phone-host';
+import { useDesktopFrame, useDesktopMenu } from '~/web/commands/useDesktopMenu';
+import { BulkActions } from '~/web/conversation-actions/BulkActions';
+import { ErrorReportsGate } from '~/web/error-reports/ErrorReportsGate';
+import { InstanceFrame } from '~/web/instances/InstanceFrame';
+import { InstanceLinks } from '~/web/instances/InstanceLinks';
+import { useFrameInsets } from '~/web/instances/useFrameInsets';
+import { useResume } from '~/web/instances/useResume';
+import { KeymapSync } from '~/web/keys/KeymapSync';
+import { NotificationListener } from '~/web/notifications/useNotificationNavigation';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { launchIntroScript } from '~/web/pwa/launch-intro';
+import { LaunchIntro } from '~/web/pwa/LaunchIntro';
+import { registerPwa } from '~/web/pwa/registration';
+import { splashLinks, splashStyle } from '~/web/pwa/splash';
+import { DesktopHistory } from '~/web/router/DesktopHistory';
+import { PairingPrompt } from '~/web/settings/instances/PairingPrompt';
+import { useDesktopBridge } from '~/web/shared/desktop-bridge';
+import { useScrollActivity } from '~/web/shared/layout/useScrollActivity';
+import { useToastInset } from '~/web/shared/layout/useToastInset';
+import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
+import { AppKeys } from '~/web/vim/LeaderKeys';
+import { useWindowLookSync } from '~/web/window-look/useWindowLook';
+import '~/web/assets/styles/react-aria.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
-import '@/web/assets/styles/desktop-frame.css';
-import '@/web/assets/styles/phone-host.css';
-import '@/web/shared/layout/assets/scrollbars.css';
+import '~/web/assets/styles/desktop-frame.css';
+import '~/web/assets/styles/phone-host.css';
+import '~/web/shared/layout/assets/scrollbars.css';
 
 // A production build drops the import along with the flag, so none of it ships.
 const Devtools = import.meta.env.DEV
-  ? lazy(() => import('@/web/devtools/Devtools').then((module) => ({ default: module.Devtools })))
+  ? lazy(() => import('~/web/devtools/Devtools').then((module) => ({ default: module.Devtools })))
   : undefined;
 
 // End-to-end tests wait for this before they click: effects run once React has hydrated the page.

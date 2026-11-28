@@ -25,13 +25,13 @@ import {
   TextField,
 } from 'react-aria-components';
 
-import { VoiceModel } from '@/web/bot/VoiceModel';
-import { useDashboardPart } from '@/web/data/dashboard';
-import { useInstalledTools } from '@/web/data/installed-tools';
-import { RepositoryPicker } from '@/web/repositories/RepositoryPicker';
-import { draftSave } from '@/web/shared/markdown-editor/editor-save';
-import { LazyMarkdownEditor } from '@/web/shared/markdown-editor/LazyMarkdownEditor';
-import { browserTimeZone } from '@/web/shared/time-zone';
+import { VoiceModel } from '~/web/bot/VoiceModel';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { useInstalledTools } from '~/web/data/installed-tools';
+import { RepositoryPicker } from '~/web/repositories/RepositoryPicker';
+import { draftSave } from '~/web/shared/markdown-editor/editor-save';
+import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
+import { browserTimeZone } from '~/web/shared/time-zone';
 
 import { CronContext } from './CronContext';
 import { DeleteCron } from './DeleteCron';

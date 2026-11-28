@@ -1,9 +1,9 @@
 import { delimiter, dirname, join } from 'node:path';
 
-import { resolveEditorBinary } from '@/desktop/editor-binary';
-import { safeEnvironment } from '@/server/processes/environment';
-import { homeDirectory } from '@/server/runtime/home';
-import { absoluteFolders } from '@/server/setup/search-path';
+import { resolveEditorBinary } from '~/desktop/editor-binary';
+import { safeEnvironment } from '~/server/processes/environment';
+import { homeDirectory } from '~/server/runtime/home';
+import { absoluteFolders } from '~/server/setup/search-path';
 
 import { type LanguageServer } from './sessions';
 

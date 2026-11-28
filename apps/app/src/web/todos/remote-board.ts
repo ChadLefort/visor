@@ -1,8 +1,8 @@
 import type { Todo } from '@visor/shared/todo-list';
 import { useState } from 'react';
 
-import { switchInstance } from '@/web/instances/useInstances';
-import { useSettings } from '@/web/settings/useSettings';
+import { switchInstance } from '~/web/instances/useInstances';
+import { useSettings } from '~/web/settings/useSettings';
 
 /**
  * The linked instance a synced todo's local task runs on, by the name the instance list gives it,

@@ -5,20 +5,20 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import { type AgentSettings, modelReference } from '@visor/shared/types';
 
-import { gateImageTool } from '@/server/images/availability';
-import { modelOption } from '@/server/models/agent';
-import { type FastMode } from '@/server/models/fast-mode';
+import { gateImageTool } from '~/server/images/availability';
+import { modelOption } from '~/server/models/agent';
+import { type FastMode } from '~/server/models/fast-mode';
 import {
   type ApplicationModels,
   type ApplicationModelsOptions,
   createApplicationModels,
   type ModelLoadPhase,
-} from '@/server/models/model-runtime';
-import { logResponsePhases } from '@/server/models/response-phases';
-import { piPackages } from '@/server/models/settings/package-providers';
-import { guardStalls } from '@/server/models/stall-guard';
-import type { Config } from '@/server/runtime/config';
-import type { NativeToolsGate } from '@/server/sandbox/native-tools';
+} from '~/server/models/model-runtime';
+import { logResponsePhases } from '~/server/models/response-phases';
+import { piPackages } from '~/server/models/settings/package-providers';
+import { guardStalls } from '~/server/models/stall-guard';
+import type { Config } from '~/server/runtime/config';
+import type { NativeToolsGate } from '~/server/sandbox/native-tools';
 
 const logger = getLogger(['visor', 'models']);
 // Beside the backend's startup line, which has the same category.

@@ -4,7 +4,7 @@ import { UnitNumberField } from '@visor/ui/UnitNumberField';
 import type { FC } from 'react';
 import { FieldError, Label, TextField } from 'react-aria-components';
 
-import { HelpTip } from '@/web/shared/HelpTip';
+import { HelpTip } from '~/web/shared/HelpTip';
 
 import type { SettingsGroupProps } from './draft';
 

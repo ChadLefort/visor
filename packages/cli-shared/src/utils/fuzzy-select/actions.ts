@@ -1,7 +1,6 @@
 import type { SelectMenuItem } from '@visor/cli-shared/components/SelectMenu';
+import type { NavigationRestore } from '@visor/cli-shared/types/common';
 import { restoreValue } from '@visor/cli-shared/utils/navigation-restore';
-
-import type { NavigationRestore } from '../../types/common';
 
 type CreateFuzzySelectActionsOptions = {
   total: number;

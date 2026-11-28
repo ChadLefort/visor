@@ -6,12 +6,12 @@ import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/provid
 import * as openai from '@earendil-works/pi-ai/providers/openai';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
-import type { Application } from '@/server/runtime/application';
+import type { Application } from '~/server/runtime/application';
 import {
   openFixtureApplication as openApplication,
   settleChat,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 

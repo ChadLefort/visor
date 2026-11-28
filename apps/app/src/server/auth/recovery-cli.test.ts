@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 import { eq } from 'drizzle-orm';
 
-import { openOwnedStore } from '@/server/database/owned-store';
+import { openOwnedStore } from '~/server/database/owned-store';
 import {
   account,
   passkey,
@@ -16,8 +16,8 @@ import {
   twoFactor,
   user,
   verification,
-} from '@/server/database/schema';
-import { runBackendCli } from '@/server/local-backend/cli';
+} from '~/server/database/schema';
+import { runBackendCli } from '~/server/local-backend/cli';
 
 import { hashKey } from './key-hash';
 import { fromThisMachine } from './local.fixture';

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { MAX_EDIT_DIFF_LENGTH } from '@visor/shared/code/edit-diff';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
+import { mountRoutes } from '~/lib/http/routes.fixture';
 
 import { createEditDiffRoutes } from './edit-diff';
 

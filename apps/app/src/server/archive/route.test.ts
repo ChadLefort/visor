@@ -3,12 +3,12 @@ import { afterEach, expect, it, setSystemTime } from 'bun:test';
 import { type ArchivedPage, ArchivedPageSchema } from '@visor/shared/archive';
 import { DashboardSchema } from '@visor/shared/dashboard';
 
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 import {
   type CountedApplication,
   openCountedApplication,
   seedChats,
-} from '@/server/work-count.fixture';
+} from '~/server/work-count.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 

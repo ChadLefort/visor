@@ -13,8 +13,8 @@ import { newNotices, notificationUrl, taskNotices } from '@visor/shared/notices'
 import type { PushNotice } from '@visor/shared/push';
 import { repliedWhereAsked, type Ticket, type TicketStatus } from '@visor/shared/types';
 
-import { machineTimeZone } from '@/server/chats/day-chats';
-import { clip } from '@/server/chats/text';
+import { machineTimeZone } from '~/server/chats/day-chats';
+import { clip } from '~/server/chats/text';
 
 export const chatNoticePath = (key: string) => `/chat/${encodeURIComponent(key)}`;
 

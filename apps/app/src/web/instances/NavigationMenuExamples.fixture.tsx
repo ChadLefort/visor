@@ -1,12 +1,12 @@
 import { FolderPicker } from '@visor/editor/testing/tree/FolderPicker.tsx';
 import { useState } from 'react';
 
-import { ArtifactViewer } from '@/web/artifacts/ArtifactViewer';
-import { ProjectList } from '@/web/chats/projects/ProjectList';
-import { DeployView } from '@/web/deploy/DeployView';
-import { JiraStack } from '@/web/jira/JiraStack';
-import '@/web/chats/assets/chat.css';
-import '@/web/runs/assets/toolbar.css';
+import { ArtifactViewer } from '~/web/artifacts/ArtifactViewer';
+import { ProjectList } from '~/web/chats/projects/ProjectList';
+import { DeployView } from '~/web/deploy/DeployView';
+import { JiraStack } from '~/web/jira/JiraStack';
+import '~/web/chats/assets/chat.css';
+import '~/web/runs/assets/toolbar.css';
 
 const JiraFixture = () => {
   const [action, setAction] = useState('');

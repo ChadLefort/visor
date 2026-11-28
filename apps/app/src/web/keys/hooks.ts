@@ -12,13 +12,13 @@ import { toast } from '@visor/ui/toast';
 import { hc } from 'hono/client';
 import { useEffect } from 'react';
 
-import type { KeybindingsApp } from '@/server/keybindings/route';
-import { useDashboard } from '@/web/data/dashboard';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { updateDashboard } from '@/web/data/update-dashboard';
-import { followVimPreference } from '@/web/keys/vim-preference';
-import { desktopBridge } from '@/web/shared/desktop-bridge';
-import { useMenuViews } from '@/web/views/useViews';
+import type { KeybindingsApp } from '~/server/keybindings/route';
+import { useDashboard } from '~/web/data/dashboard';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { updateDashboard } from '~/web/data/update-dashboard';
+import { followVimPreference } from '~/web/keys/vim-preference';
+import { desktopBridge } from '~/web/shared/desktop-bridge';
+import { useMenuViews } from '~/web/views/useViews';
 
 const api = hc<KeybindingsApp>('/api');
 

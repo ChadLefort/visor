@@ -13,37 +13,37 @@ import { lazy, Suspense, use, useState } from 'react';
 import { MenuItem, Separator, Text } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { ArtifactsProvider } from '@/web/artifacts/ArtifactsContext';
-import { useStartNewChat } from '@/web/chats/hooks';
-import { unseenChats } from '@/web/chats/unseen-chats';
-import { ConversationSkeleton, RunSkeleton } from '@/web/conversation/ConversationSkeleton';
-import { ConversationMentions } from '@/web/conversation/mentions/conversation-mentions';
-import { FocusToggle } from '@/web/dashboard/FocusToggle';
-import { focusToggle, type LayoutToggle, terminalToggle } from '@/web/dashboard/layout-toggles';
-import { SidebarResize } from '@/web/dashboard/resize/SidebarResize';
-import { SideSheet } from '@/web/dashboard/sheet/SideSheet';
-import { TicketSheet } from '@/web/dashboard/sheet/TicketSheet';
-import { useLiveSnapshot } from '@/web/data/snapshots';
-import { useFramedInstance } from '@/web/instances/frame';
-import { useConversationSeen } from '@/web/notifications/useConversationSeen';
-import { useDetailsHidden } from '@/web/preferences/layout';
-import { isChatKey, useTerminalLayout } from '@/web/router/workspace-state';
-import { RunPanelContext, type RunPanelTab, runPanelTab, tabFor } from '@/web/runs/run-panel';
-import { useRememberRunShape } from '@/web/runs/run-shape';
-import { RunHeader, RunTitle } from '@/web/runs/RunHeader';
-import { RunPanel } from '@/web/runs/RunPanel';
-import { SidePaneContext, useRunSpace, useSidePanes } from '@/web/runs/side-panes/layout';
-import { SidePaneToggle } from '@/web/runs/side-panes/SidePane';
-import type { SidePaneVisibility } from '@/web/runs/side-panes/state';
-import { RunToolbar } from '@/web/runs/toolbar/RunToolbar';
-import { Conversation } from '@/web/views/preload';
+import { ArtifactsProvider } from '~/web/artifacts/ArtifactsContext';
+import { useStartNewChat } from '~/web/chats/hooks';
+import { unseenChats } from '~/web/chats/unseen-chats';
+import { ConversationSkeleton, RunSkeleton } from '~/web/conversation/ConversationSkeleton';
+import { ConversationMentions } from '~/web/conversation/mentions/conversation-mentions';
+import { FocusToggle } from '~/web/dashboard/FocusToggle';
+import { focusToggle, type LayoutToggle, terminalToggle } from '~/web/dashboard/layout-toggles';
+import { SidebarResize } from '~/web/dashboard/resize/SidebarResize';
+import { SideSheet } from '~/web/dashboard/sheet/SideSheet';
+import { TicketSheet } from '~/web/dashboard/sheet/TicketSheet';
+import { useLiveSnapshot } from '~/web/data/snapshots';
+import { useFramedInstance } from '~/web/instances/frame';
+import { useConversationSeen } from '~/web/notifications/useConversationSeen';
+import { useDetailsHidden } from '~/web/preferences/layout';
+import { isChatKey, useTerminalLayout } from '~/web/router/workspace-state';
+import { RunPanelContext, type RunPanelTab, runPanelTab, tabFor } from '~/web/runs/run-panel';
+import { useRememberRunShape } from '~/web/runs/run-shape';
+import { RunHeader, RunTitle } from '~/web/runs/RunHeader';
+import { RunPanel } from '~/web/runs/RunPanel';
+import { SidePaneContext, useRunSpace, useSidePanes } from '~/web/runs/side-panes/layout';
+import { SidePaneToggle } from '~/web/runs/side-panes/SidePane';
+import type { SidePaneVisibility } from '~/web/runs/side-panes/state';
+import { RunToolbar } from '~/web/runs/toolbar/RunToolbar';
+import { Conversation } from '~/web/views/preload';
 
 const BrowserPane = lazy(() =>
-  import('@/web/browser/BrowserPane').then((module) => ({ default: module.BrowserPane })),
+  import('~/web/browser/BrowserPane').then((module) => ({ default: module.BrowserPane })),
 );
 
 const DevicePane = lazy(() =>
-  import('@/web/devices/DevicePane').then((module) => ({ default: module.DevicePane })),
+  import('~/web/devices/DevicePane').then((module) => ({ default: module.DevicePane })),
 );
 
 const RunPanelSheet = ({

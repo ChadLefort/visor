@@ -8,8 +8,8 @@ import {
 } from '@visor/shared/calendar';
 import { parseRequest, WorkflowControlError } from '@visor/shared/responses';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 export type StoredCalendarEvent = CalendarEvent & { owner: OwnerPrincipal };
 

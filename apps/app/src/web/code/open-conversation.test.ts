@@ -2,8 +2,8 @@ import { expect, it, mock } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
 
 import { openConversation } from './open-conversation';
 

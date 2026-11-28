@@ -2,7 +2,7 @@ import type { ManagedService } from '@visor/shared/managed-services';
 import { type Site, siteId } from '@visor/shared/sites';
 import type { Ticket } from '@visor/shared/types';
 
-import type { DevServer } from '@/server/browser/dev-servers';
+import type { DevServer } from '~/server/browser/dev-servers';
 
 const portOf = (address: string) => Number(URL.parse(address)?.port);
 

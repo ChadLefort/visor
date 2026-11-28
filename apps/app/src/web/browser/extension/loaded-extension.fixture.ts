@@ -3,12 +3,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Page } from '@playwright/test';
-
 import {
   buildLoadedExtension,
   extensionId,
   pressAction,
-} from '../../../../../browser-extension/loaded-extension.fixture';
+} from '@visor/browser-extension/loaded-extension.fixture';
+
 import { expect, type ExtensionDraft, test as base } from './extension-draft-page.fixture';
 
 // The page the extension captures from, served apart from Visor and reached as `localhost`, so

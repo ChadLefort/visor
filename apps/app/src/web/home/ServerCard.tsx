@@ -6,8 +6,8 @@ import { formatPercent, formatUsage, statusText } from '@visor/shared/integratio
 import { errorText } from '@visor/ui/api';
 import type { FC } from 'react';
 
-import { NetworkRate } from '@/web/servers/parts';
-import { ServerMeter } from '@/web/servers/ServerMeter';
+import { NetworkRate } from '~/web/servers/parts';
+import { ServerMeter } from '~/web/servers/ServerMeter';
 
 import { ConnectBeszel } from './ConnectBeszel';
 import { ServerBones } from './home-bones';

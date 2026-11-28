@@ -6,9 +6,9 @@ import { needsOwner } from '@visor/shared/types';
 import { DEFAULT_WORKFLOW, runStages, workflowLookup } from '@visor/shared/workflow-config';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createChatRemovalRoutes } from '@/server/chats/route';
-import { BoardDoc, requireItem } from '@/server/workflow/documents';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createChatRemovalRoutes } from '~/server/chats/route';
+import { BoardDoc, requireItem } from '~/server/workflow/documents';
 
 import { SplitDoc } from './documents';
 import {

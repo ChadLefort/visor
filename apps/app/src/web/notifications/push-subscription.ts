@@ -2,9 +2,9 @@ import { PushSettingsViewSchema } from '@visor/shared/push';
 import { call, post } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { PushApp } from '@/server/push/route';
-import { inInstanceFrame } from '@/web/instances/frame';
-import { inDesktopApp } from '@/web/shared/desktop-bridge';
+import type { PushApp } from '~/server/push/route';
+import { inInstanceFrame } from '~/web/instances/frame';
+import { inDesktopApp } from '~/web/shared/desktop-bridge';
 
 const api = hc<PushApp>('/api');
 

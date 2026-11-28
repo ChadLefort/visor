@@ -12,7 +12,7 @@ import { Minus, Plus, Undo2 } from 'lucide-react';
 import { type FC, use, useState } from 'react';
 import { SharedElementTransition, Toolbar } from 'react-aria-components';
 
-import { ToolbarEnd } from '@/web/diff/toolbar-end';
+import { ToolbarEnd } from '~/web/diff/toolbar-end';
 
 import { useGitActions } from './git-actions';
 import { fileDiffQuery, type GitSide, statusQuery } from './git-api';

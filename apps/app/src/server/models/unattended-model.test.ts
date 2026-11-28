@@ -12,9 +12,9 @@ import type { Dashboard } from '@visor/shared/dashboard';
 import { missingReason, modelNeeds } from '@visor/shared/models/model-availability';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createNoticeWatch } from '@/server/push/notices';
-import { openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
+import { createNoticeWatch } from '~/server/push/notices';
+import { openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { createModelAvailability, noteResponse } from './model-availability';
 

@@ -3,12 +3,12 @@ import { randomUUID } from 'node:crypto';
 import { defineDoc } from '@earendil-works/pi-durable';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
-import { linkDayChat, localDay, machineTimeZone } from '@/server/chats/day-chats';
-import { askOnSurface, failUnsettled, recordReplied } from '@/server/chats/surface-replies';
-import { type ChatTurn, turnFinished, turnMessages } from '@/server/chats/turn';
-import { pendingQuestion } from '@/server/chats/turn-end';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
-import type { FeatureContext } from '@/server/runtime/feature-context';
+import { linkDayChat, localDay, machineTimeZone } from '~/server/chats/day-chats';
+import { askOnSurface, failUnsettled, recordReplied } from '~/server/chats/surface-replies';
+import { type ChatTurn, turnFinished, turnMessages } from '~/server/chats/turn';
+import { pendingQuestion } from '~/server/chats/turn-end';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { spokenQuestion, spokenReply } from './speech';
 

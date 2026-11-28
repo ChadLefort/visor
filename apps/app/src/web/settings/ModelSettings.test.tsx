@@ -5,7 +5,7 @@ import type { SettingsValues } from '@visor/shared/settings';
 import type { ModelOption } from '@visor/shared/types';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { modelCatalogKey } from '@/web/data/query-keys';
+import { modelCatalogKey } from '~/web/data/query-keys';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { ModelSettings } from './ModelSettings';

@@ -3,7 +3,7 @@ import { defineTask } from '@earendil-works/pi-durable';
 import { memberTitle } from '@visor/shared/council';
 import { type CouncilReport, hasStages } from '@visor/shared/types';
 
-import { ItemDoc, type StoredItem } from '@/server/workflow/documents';
+import { ItemDoc, type StoredItem } from '~/server/workflow/documents';
 
 import { measureWorkers, prepareWorktrees } from './changes';
 import {

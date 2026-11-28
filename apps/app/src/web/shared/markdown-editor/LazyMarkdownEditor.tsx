@@ -1,7 +1,7 @@
 import { preloadable } from '@visor/ui/preloadable';
 import { type ComponentProps, Suspense } from 'react';
 
-import { ImageAttachments } from '@/web/shared/attachments/ImageAttachments';
+import { ImageAttachments } from '~/web/shared/attachments/ImageAttachments';
 
 import { editorHeightProps, useEditorHeight } from './editor-height';
 import { EditorBarBones, ToolbarBones } from './EditorBones';

@@ -12,18 +12,18 @@ import type { StageAgentProgress } from '@visor/shared/stage-agents';
 import type { Ticket } from '@visor/shared/types';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '@/web/data/query-keys';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { RunStatusline } from '@/web/runs/statusline/RunStatusline';
+import { DASHBOARD_KEY, modelCatalogKey, SESSION_KEY } from '~/web/data/query-keys';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { RunStatusline } from '~/web/runs/statusline/RunStatusline';
 
 import { ConversationMentions } from '../mentions/conversation-mentions';
 import { QuoteProvider } from '../QuoteContext';
 import { Composer } from './Composer';
 import { useComposerDraft } from './useComposerDraft';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';

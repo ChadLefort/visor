@@ -4,8 +4,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import release from '../../apps/app/desktop/release.json';
-import { VOICES } from '../../apps/app/src/server/speech/voices';
+import release from '@visor/app/desktop/release.json';
+import { VOICES } from '@visor/app/src/server/speech/voices';
+
 import { copyrightLines, type Flag, type Licensed, type Text } from './licenses';
 
 /** A licensed thing a download carries, with where it applies and anything the reader should know. */

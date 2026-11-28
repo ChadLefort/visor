@@ -6,7 +6,7 @@ import type { FolderSuggestion } from '@visor/shared/folders';
 import { contains } from '@visor/shared/paths.node';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { abbreviateHome, expandHome } from '@/server/files/paths';
+import { abbreviateHome, expandHome } from '~/server/files/paths';
 
 /** The machine's own folders, which no chat or project works in, on macOS and Linux. */
 const SYSTEM_FOLDERS = [

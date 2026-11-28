@@ -8,7 +8,7 @@ import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import { type SettingsFile, settingsFileProblem } from '@visor/shared/settings-file';
 
-import type { OwnedStore } from '@/server/database/owned-store';
+import type { OwnedStore } from '~/server/database/owned-store';
 
 import { ConfigFileError, patchConfig, writeConfigFile } from './config-file';
 import { readLocalFile, writeLocalFile } from './local-file';

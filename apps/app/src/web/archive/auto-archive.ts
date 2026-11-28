@@ -14,13 +14,13 @@ import { viewById } from '@visor/shared/views';
 import { call } from '@visor/ui/api';
 import { useEffect, useRef } from 'react';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { pullHistoryOptions, pullsOptions } from '@/web/github/queries';
-import { boardIssuesOptions } from '@/web/jira/queries';
-import { useDefaultJiraBoard } from '@/web/jira/useJiraBoard';
-import { pinnedKeys } from '@/web/pins/hooks';
-import { useViews } from '@/web/views/useViews';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { pullHistoryOptions, pullsOptions } from '~/web/github/queries';
+import { boardIssuesOptions } from '~/web/jira/queries';
+import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
+import { pinnedKeys } from '~/web/pins/hooks';
+import { useViews } from '~/web/views/useViews';
 
 import { archiveApi } from './archive';
 

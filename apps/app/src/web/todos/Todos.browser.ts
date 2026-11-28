@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, fakeBackend, test, typeSequence } from '@visor/testing/browser.fixture';
 
-import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
+import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 
 import { todo } from './todo.fixture';
 import { todosBackend, type TodosSeed } from './todos-backend.fixture';

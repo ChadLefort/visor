@@ -10,18 +10,18 @@ import type { SettingsValues } from '@visor/shared/settings';
 import { LRUCache } from 'lru-cache';
 import type * as z from 'zod/mini';
 
-import { ResponseTooLarge } from '@/server/browser/cdp';
-import { createDesktopBrowsers } from '@/server/browser/desktop';
-import { type ResolveHost, resolveHost } from '@/server/browser/local-address';
+import { ResponseTooLarge } from '~/server/browser/cdp';
+import { createDesktopBrowsers } from '~/server/browser/desktop';
+import { type ResolveHost, resolveHost } from '~/server/browser/local-address';
 import {
   newPageMemory,
   offThisComputer,
   type PageMemory,
   type Scope,
   webUrl,
-} from '@/server/browser/page';
-import { BrowserRefusal, replyTooLarge } from '@/server/browser/refusal';
-import type { LinkService } from '@/server/link/service';
+} from '~/server/browser/page';
+import { BrowserRefusal, replyTooLarge } from '~/server/browser/refusal';
+import type { LinkService } from '~/server/link/service';
 
 import { createPaneChecks } from './check';
 import {

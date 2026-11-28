@@ -19,10 +19,10 @@ import {
   SelectValue,
 } from 'react-aria-components';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { LinkChips } from '@/web/planning/LinkChips';
-import { repositoryName } from '@/web/repositories/RepositoryPicker';
-import '@/web/link-picker/assets/link-picker.css';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { LinkChips } from '~/web/planning/LinkChips';
+import { repositoryName } from '~/web/repositories/RepositoryPicker';
+import '~/web/link-picker/assets/link-picker.css';
 
 import type { SettingsGroupProps } from './draft';
 

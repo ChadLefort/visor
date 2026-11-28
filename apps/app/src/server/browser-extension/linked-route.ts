@@ -10,8 +10,8 @@ import {
 import { EXTENSION_LINK_OPERATIONS } from '@visor/shared/browser-extension-linked';
 import { Hono } from 'hono';
 
-import { noQuery } from '@/lib/http/middleware.server';
-import { linked, type LinkedEnv } from '@/server/link/middleware';
+import { noQuery } from '~/lib/http/middleware.server';
+import { linked, type LinkedEnv } from '~/server/link/middleware';
 
 import { deliveryFailure } from './delivery-error';
 import { operationBody } from './route';

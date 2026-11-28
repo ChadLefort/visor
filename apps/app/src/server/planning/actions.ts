@@ -2,11 +2,11 @@ import type { Tx } from '@earendil-works/pi-durable';
 import { type PlanningSource, PlanningSourceSchema } from '@visor/shared/planning';
 import { parseRequest } from '@visor/shared/responses';
 
-import { ownerOf } from '@/server/auth/owner';
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { linkEventConversation } from '@/server/calendar/actions';
-import type { FeatureContext } from '@/server/runtime/feature-context';
-import { linkTodoConversation } from '@/server/todos/actions';
+import { ownerOf } from '~/server/auth/owner';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { linkEventConversation } from '~/server/calendar/actions';
+import type { FeatureContext } from '~/server/runtime/feature-context';
+import { linkTodoConversation } from '~/server/todos/actions';
 
 type PlanningActionOptions = FeatureContext & {
   owner?: OwnerPrincipal;

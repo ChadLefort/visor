@@ -5,10 +5,10 @@ import { createModels } from '@earendil-works/pi-ai/models';
 import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import type { CalendarEvent } from '@visor/shared/calendar';
 
-import { createCalendarActions } from '@/server/calendar/actions';
-import { calendarDraft } from '@/server/calendar/calendar.fixture';
-import { createTodoActions } from '@/server/todos/actions';
-import { TodoListDoc } from '@/server/todos/documents';
+import { createCalendarActions } from '~/server/calendar/actions';
+import { calendarDraft } from '~/server/calendar/calendar.fixture';
+import { createTodoActions } from '~/server/todos/actions';
+import { TodoListDoc } from '~/server/todos/documents';
 
 import { createLinkedRecords } from './linked-records';
 

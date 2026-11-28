@@ -16,13 +16,13 @@ import {
 } from '@visor/shared/link';
 import { PUSH_RELAY_PATH } from '@visor/shared/push';
 
-import { createLocalFixture } from '@/server/auth/local.fixture';
-import { createOwnerPhoto, MAX_PHOTO_BYTES } from '@/server/auth/owner-photo';
-import { createMemorySecretRows, type SecretRows } from '@/server/database/secret-rows';
-import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createSettingsRepository } from '@/server/settings/repository';
+import { createLocalFixture } from '~/server/auth/local.fixture';
+import { createOwnerPhoto, MAX_PHOTO_BYTES } from '~/server/auth/owner-photo';
+import { createMemorySecretRows, type SecretRows } from '~/server/database/secret-rows';
+import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createSettingsRepository } from '~/server/settings/repository';
 
 import { createApiHandler } from './api';
 

@@ -2,8 +2,8 @@ import type { TextContent } from '@earendil-works/pi-ai';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import type { CommitMessageComplete } from '@/server/git/commit-message';
-import type { ReadSettings } from '@/server/settings/repository';
+import type { CommitMessageComplete } from '~/server/git/commit-message';
+import type { ReadSettings } from '~/server/settings/repository';
 
 import type { ApplicationModelState } from './application-models';
 

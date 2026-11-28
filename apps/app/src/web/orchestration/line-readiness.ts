@@ -3,7 +3,7 @@ import { instanceRefusal } from '@visor/shared/instance-refusal';
 import { mentionInstances } from '@visor/shared/mentions';
 import type { RunInstances, SplitLine } from '@visor/shared/orchestration';
 
-import { linkOptions } from '@/web/settings/instances/link-hooks';
+import { linkOptions } from '~/web/settings/instances/link-hooks';
 
 import { repositoryInstancesOptions } from './instances';
 

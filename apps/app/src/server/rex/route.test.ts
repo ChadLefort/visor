@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createTerminalChatService } from '@/server/terminal-chat/service';
-import { createAgentLauncher } from '@/server/terminals/agents';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createTerminalChatService } from '~/server/terminal-chat/service';
+import { createAgentLauncher } from '~/server/terminals/agents';
 
 import { createRexBridge } from './bridge';
 import { rexFixture } from './bridge.fixture';

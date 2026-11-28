@@ -15,7 +15,7 @@ import {
   type ThinkingLevel,
 } from '@visor/shared/types';
 
-import { modelOption } from '@/server/models/agent';
+import { modelOption } from '~/server/models/agent';
 import {
   DEFINITION_COUNT_LIMIT,
   type DefinitionScope,
@@ -24,7 +24,7 @@ import {
   readFrontmatter,
   readStampedFile,
   type StampCache,
-} from '@/server/workflow/definition-catalog';
+} from '~/server/workflow/definition-catalog';
 
 export type AgentDefinition = {
   name: string;

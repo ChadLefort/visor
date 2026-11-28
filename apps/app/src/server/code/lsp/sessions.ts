@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { getLogger } from '@logtape/logtape';
 import type { LspProvider } from '@visor/shared/code/lsp-providers';
 
-import { killWithGrace } from '@/lib/process-termination.server';
-import { safeEnvironment } from '@/server/processes/environment';
+import { killWithGrace } from '~/lib/process-termination.server';
+import { safeEnvironment } from '~/server/processes/environment';
 
 import { createCrashGuard } from './crash-guard';
 import { createFrameReader, frame } from './frames';

@@ -10,8 +10,8 @@ import {
 import { and, eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { account, secrets } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { account, secrets } from '~/server/database/schema';
 
 import { revokeSessionsBySource } from './local-sessions';
 

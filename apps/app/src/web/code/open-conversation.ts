@@ -3,9 +3,9 @@ import { useNavigate } from '@tanstack/react-router';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { ITEM_PATHS } from '@visor/shared/web-shell';
 
-import { cachedConversation } from '@/web/archive/archive';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { chatView } from '@/web/router/workspace-state';
+import { cachedConversation } from '~/web/archive/archive';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { chatView } from '~/web/router/workspace-state';
 
 type Navigate = ReturnType<typeof useNavigate>;
 

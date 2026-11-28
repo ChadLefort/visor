@@ -1,7 +1,7 @@
 import type { ToolExecutionResult } from '@earendil-works/pi-durable';
 import { MAX_IMAGE_LENGTH } from '@visor/shared/images/attachments';
 
-import { textOutput } from '@/server/tools/text-output';
+import { textOutput } from '~/server/tools/text-output';
 
 import { sniffImageType } from './sniff';
 

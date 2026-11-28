@@ -1,9 +1,8 @@
 import { expect, it } from 'bun:test';
 
 import { INTRO_MS, SCAN_MS } from '@visor/brand/intro';
-
-import { currentColors } from '~/theme/colors';
-import { halfBlocks, introPixels, markPixels, scanEye } from '~/theme/logo';
+import { currentColors } from '@visor/cli-shared/theme/colors';
+import { halfBlocks, introPixels, markPixels, scanEye } from '@visor/cli-shared/theme/logo';
 
 const { primary } = currentColors();
 const accent = [1, 3, 5].map((at) => Number.parseInt(primary.slice(at, at + 2), 16));

@@ -2,9 +2,9 @@ import { ApplyCouncilSchema, EditCouncilSchema } from '@visor/shared/council';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { type ApiEnv, jsonBody, paramOf, queryOf } from '@/lib/http/middleware.server';
-import { TICKET } from '@/server/conversations/paths';
-import type { Application } from '@/server/runtime/application.ts';
+import { type ApiEnv, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
+import { TICKET } from '~/server/conversations/paths';
+import type { Application } from '~/server/runtime/application.ts';
 
 const RUN = `${TICKET}/council/runs/:run` as const;
 

@@ -7,13 +7,13 @@ import type {
 } from '@visor/shared/code/code';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { type ProjectActions } from '@/server/chats/projects';
-import type { CodeFileSave } from '@/server/code/files/files';
-import { codeFolderCheck, codeFolders } from '@/server/code/folders';
-import { readEditorConfig } from '@/server/code/lint-and-format/editorconfig';
-import { createCodeFinders } from '@/server/code/search/finders';
-import { readBoardItems } from '@/server/conversations/board-items';
-import { type CommitCounts } from '@/server/runtime/commits';
+import { type ProjectActions } from '~/server/chats/projects';
+import type { CodeFileSave } from '~/server/code/files/files';
+import { codeFolderCheck, codeFolders } from '~/server/code/folders';
+import { readEditorConfig } from '~/server/code/lint-and-format/editorconfig';
+import { createCodeFinders } from '~/server/code/search/finders';
+import { readBoardItems } from '~/server/conversations/board-items';
+import { type CommitCounts } from '~/server/runtime/commits';
 
 const searchCodeFolder = async (
   codeFinders: ReturnType<typeof createCodeFinders>,

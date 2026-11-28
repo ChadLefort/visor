@@ -26,14 +26,14 @@ import {
 } from 'react';
 import { FileTrigger, Form, Pressable, ToggleButton } from 'react-aria-components';
 
-import { setVimPreference } from '@/web/keys/vim-preference';
-import { PINNED_BAR } from '@/web/shared/layout/pinned-bar';
-import { useRoomAbove } from '@/web/shared/layout/useRoomAbove';
-import { useSpeechReady } from '@/web/speech/hooks';
-import { RecordButton } from '@/web/speech/RecordButton';
-import { useVoiceInput } from '@/web/speech/useVoiceInput';
-import { FOCUS_COMPOSER } from '@/web/vim/command-ids';
-import { usePaneJump } from '@/web/vim/usePaneJump';
+import { setVimPreference } from '~/web/keys/vim-preference';
+import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
+import { useRoomAbove } from '~/web/shared/layout/useRoomAbove';
+import { useSpeechReady } from '~/web/speech/hooks';
+import { RecordButton } from '~/web/speech/RecordButton';
+import { useVoiceInput } from '~/web/speech/useVoiceInput';
+import { FOCUS_COMPOSER } from '~/web/vim/command-ids';
+import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { MentionMenu } from '../mentions/MentionMenu';
 import { type ComposerMentions, useMentionMenu } from '../mentions/useMentionMenu';

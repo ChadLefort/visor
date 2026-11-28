@@ -2,7 +2,7 @@ import { queryOptions } from '@tanstack/react-query';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
-import type { RepositoriesApp } from '@/server/repositories/route';
+import type { RepositoriesApp } from '~/server/repositories/route';
 
 const repositories = hc<RepositoriesApp>('/api').repositories;
 

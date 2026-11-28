@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { DEFAULT_FRAME_LAYOUT, type FrameCard, type FrameLayout } from '@visor/shared/frame';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 
 import { createFrameSettings } from './settings';
 

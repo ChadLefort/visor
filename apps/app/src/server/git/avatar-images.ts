@@ -1,7 +1,7 @@
 import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { fetchImage, type RemoteImage } from '@/server/images/remote-image';
+import { fetchImage, type RemoteImage } from '~/server/images/remote-image';
 
 import { sourceOf } from './avatar-keys';
 import { REFRESH_MS, RETRY_MS } from './avatar-rows';

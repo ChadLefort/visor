@@ -7,14 +7,14 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { withFiles } from '@visor/shared/uploads';
 
-import { profilePaths } from '@/server/database/profile-paths';
+import { profilePaths } from '~/server/database/profile-paths';
 import {
   createFixtureModels,
   FIXTURE_OWNER,
   openFixtureApplication,
-} from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { createUploads } from '@/server/uploads/uploads';
+} from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { createUploads } from '~/server/uploads/uploads';
 
 const cleanup: (() => Promise<void>)[] = [];
 

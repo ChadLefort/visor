@@ -3,8 +3,8 @@ import { join, sep } from 'node:path';
 
 import { LRUCache } from 'lru-cache';
 
-import { sniffImageType } from '@/server/images/sniff';
-import { captureGit } from '@/server/processes/git';
+import { sniffImageType } from '~/server/images/sniff';
+import { captureGit } from '~/server/processes/git';
 
 // Raster icons cannot load scripts or remote resources from a project's SVG.
 const ICON_NAMES = [

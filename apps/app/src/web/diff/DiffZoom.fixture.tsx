@@ -4,14 +4,14 @@ import { Modal } from '@visor/ui/controls';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-import { useVisualViewport } from '@/web/shared/layout/useVisualViewport';
-import { useReviewDraft } from '@/web/shared/review/draft';
+import { useVisualViewport } from '~/web/shared/layout/useVisualViewport';
+import { useReviewDraft } from '~/web/shared/review/draft';
 
 import { DiffBrowser } from './DiffBrowser';
 

@@ -4,8 +4,8 @@ import { beforeEach, expect, test } from 'bun:test';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { boardChoice } from './board-choice';
 import { BoardPicker } from './BoardPicker';

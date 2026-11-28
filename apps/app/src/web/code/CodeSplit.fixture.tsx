@@ -6,11 +6,11 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { editorHost, preloadEditorHost } from './editor-host';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/editor/testing/browser/assets/code.css';
@@ -25,8 +25,8 @@ import { EditorTabs } from '@visor/editor/testing/tabs/EditorTabs.tsx';
 import { runShortcut, useRegisteredCommands } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 
-import { setVimMode } from '@/web/keys/vim-preference';
-import { LeaderKeys } from '@/web/vim/LeaderKeys';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { LeaderKeys } from '~/web/vim/LeaderKeys';
 
 const asked = new URLSearchParams(location.search);
 

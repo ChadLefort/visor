@@ -9,8 +9,8 @@ import { toastViews } from '@visor/ui/toast';
 import type { FC } from 'react';
 
 // Loaded up front, so the card's own import of the editor resolves within openEditor's act.
-import '@/web/shared/markdown-editor/MarkdownEditor';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import '~/web/shared/markdown-editor/MarkdownEditor';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { IssueDescription } from './IssueDescription';
 import { issueOptions } from './queries';

@@ -3,8 +3,8 @@ import { Button } from '@visor/ui/controls';
 import { ChevronLeft } from 'lucide-react';
 import type { FC } from 'react';
 
-import { SaveState } from '@/web/settings/frame/SaveState';
-import { changesTo, SETTING_CHANGES } from '@/web/settings/setting-changes';
+import { SaveState } from '~/web/settings/frame/SaveState';
+import { changesTo, SETTING_CHANGES } from '~/web/settings/setting-changes';
 
 // Settings' other switches save through the same changes, so the bar counts only Home's.
 const homeCardsChange = changesTo('homeCards');

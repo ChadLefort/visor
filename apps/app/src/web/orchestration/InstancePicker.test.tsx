@@ -6,7 +6,7 @@ import type { SplitLine } from '@visor/shared/orchestration';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import { type FC, useState } from 'react';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { InstancePicker } from './InstancePicker';
 import { answerInstances } from './instances-data.fixture';

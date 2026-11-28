@@ -2,8 +2,8 @@ import type { Project } from '@visor/shared/types';
 import { MascotMark } from '@visor/ui/MascotMark';
 import type { FC } from 'react';
 
-import { HomeOverview } from '@/web/home/HomeOverview';
-import { TypedText } from '@/web/shared/TypedText';
+import { HomeOverview } from '~/web/home/HomeOverview';
+import { TypedText } from '~/web/shared/TypedText';
 
 import { ProjectIcon } from './projects/ProjectIcon';
 

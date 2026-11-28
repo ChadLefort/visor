@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import * as z from 'zod/mini';
 
-import { writeFileAtomic } from '@/server/files/write-atomic';
+import { writeFileAtomic } from '~/server/files/write-atomic';
 
 // Beside the profile, as the window's look is, since the launcher reads it before any backend runs.
 const FILE = 'desktop-environment.json';

@@ -1,9 +1,9 @@
 import type { BackendStatus, LinkMember, LinkView } from '@visor/shared/link';
 import type { Nearby } from '@visor/shared/sharing';
 
-import { knock } from '@/server/link/peer-call';
-import { certificateError } from '@/server/link/tls-errors';
-import { certificateFingerprint } from '@/server/sharing/authority';
+import { knock } from '~/server/link/peer-call';
+import { certificateError } from '~/server/link/tls-errors';
+import { certificateFingerprint } from '~/server/sharing/authority';
 
 import type { InstancesReport, MemberCheck } from './check-report';
 

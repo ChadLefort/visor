@@ -3,10 +3,10 @@ import { existsSync } from 'node:fs';
 import { chmod, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { LOCAL_LAUNCH_COMPLETE_PATH } from '@/server/auth/launch/local-launch-route';
-import { prepareLocalProfile } from '@/server/auth/profiles/prepared-profile';
-import { defaultSettings } from '@/server/settings/settings';
+import { hashKey } from '~/server/auth/key-hash';
+import { LOCAL_LAUNCH_COMPLETE_PATH } from '~/server/auth/launch/local-launch-route';
+import { prepareLocalProfile } from '~/server/auth/profiles/prepared-profile';
+import { defaultSettings } from '~/server/settings/settings';
 
 import {
   bindRuntimeListener,

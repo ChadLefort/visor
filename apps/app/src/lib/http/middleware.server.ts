@@ -6,7 +6,7 @@ import type { Context, ErrorHandler, MiddlewareHandler } from 'hono';
 import { createMiddleware } from 'hono/factory';
 import type * as z from 'zod';
 
-import type { OwnerSession } from '@/server/auth/principal';
+import type { OwnerSession } from '~/server/auth/principal';
 
 import { publicFailure } from '../public-error.server';
 import { logRequest } from './request-log.server';

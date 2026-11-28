@@ -2,8 +2,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 import { contains } from '@visor/shared/paths.node';
 
-import { profileFolders } from '@/server/database/profile-paths';
-import { canonicalPath } from '@/server/files/access';
+import { profileFolders } from '~/server/database/profile-paths';
+import { canonicalPath } from '~/server/files/access';
 
 /**
  * A path the sandbox hides from a conversation's tools, opens again inside a hidden one, or opens

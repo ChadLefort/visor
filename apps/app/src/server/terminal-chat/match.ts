@@ -3,7 +3,7 @@ import { realpath } from 'node:fs/promises';
 import { contains } from '@visor/shared/paths.node';
 import type { TerminalChatState } from '@visor/shared/terminal-chat';
 
-import { runBoundedCommand } from '@/server/terminals/run-bounded';
+import { runBoundedCommand } from '~/server/terminals/run-bounded';
 
 import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from './adapters/types';
 import { readBoundedTail } from './safe-fs';

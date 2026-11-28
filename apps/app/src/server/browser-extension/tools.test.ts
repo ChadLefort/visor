@@ -16,9 +16,9 @@ import type {
   ExtensionControlOutput,
 } from '@visor/shared/browser-extension-control';
 
-import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
-import { loadConfig } from '@/server/runtime/config.fixture';
-import { ItemDoc, ParentDoc } from '@/server/workflow/documents';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import { loadConfig } from '~/server/runtime/config.fixture';
+import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
 import { createExtensionControlService } from './control-service';
 import { createConnectedTabExtension } from './tools';

@@ -4,7 +4,7 @@ import { type MentionInstance, mentionInstances } from '@visor/shared/mentions';
 import { type RunInstances, RunInstancesSchema } from '@visor/shared/orchestration';
 import { request } from '@visor/ui/api';
 
-import { linkOptions } from '@/web/settings/instances/link-hooks';
+import { linkOptions } from '~/web/settings/instances/link-hooks';
 
 type RepositoryInstance = RunInstances['instances'][number];
 

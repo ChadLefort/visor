@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 
-import type { ApiEnv } from '@/lib/http/middleware.server';
+import type { ApiEnv } from '~/lib/http/middleware.server';
 
 import type { createErrorReports } from './runtime';
 

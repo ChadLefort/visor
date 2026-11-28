@@ -7,7 +7,7 @@ import {
   setSidePaneOpen,
   type SidePaneVisibility,
   useSidePaneOpen,
-} from '@/web/runs/side-panes/state';
+} from '~/web/runs/side-panes/state';
 
 // A phone's screen, width over height, until a device shows its own: iPhone 17's and a Pixel's.
 const SCREEN_SHAPES: Record<DevicePlatform, number> = { ios: 1206 / 2622, android: 1080 / 2400 };

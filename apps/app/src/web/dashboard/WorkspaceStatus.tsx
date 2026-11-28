@@ -13,16 +13,16 @@ import {
 } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 
-import type { useSignOut } from '@/web/auth/useSignOut';
-import { openCommandPalette } from '@/web/commands/CommandPalette';
-import { type ConnectionHealth, useConnectionHealth } from '@/web/data/connection-health';
-import type { useEventStream } from '@/web/data/event-stream';
-import { Notifications } from '@/web/notifications/Notifications';
-import { useOpenNotification } from '@/web/notifications/useNotificationNavigation';
-import { type AttentionItem, useWorking } from '@/web/tickets/attention';
-import { AttentionMenu } from '@/web/tickets/AttentionMenu';
-import { type Need, useNeeds } from '@/web/tickets/needs-you';
-import { NeedsMenu } from '@/web/tickets/NeedsMenu';
+import type { useSignOut } from '~/web/auth/useSignOut';
+import { openCommandPalette } from '~/web/commands/CommandPalette';
+import { type ConnectionHealth, useConnectionHealth } from '~/web/data/connection-health';
+import type { useEventStream } from '~/web/data/event-stream';
+import { Notifications } from '~/web/notifications/Notifications';
+import { useOpenNotification } from '~/web/notifications/useNotificationNavigation';
+import { type AttentionItem, useWorking } from '~/web/tickets/attention';
+import { AttentionMenu } from '~/web/tickets/AttentionMenu';
+import { type Need, useNeeds } from '~/web/tickets/needs-you';
+import { NeedsMenu } from '~/web/tickets/NeedsMenu';
 
 const DOWN_LABELS = { reconnecting: 'Reconnecting...', offline: 'Offline, retrying' };
 

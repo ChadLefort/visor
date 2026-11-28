@@ -15,15 +15,15 @@ import { Button } from '@visor/ui/controls';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
-import { fakeDesktopBridge } from '@/desktop/bridge.fixture';
-import { addPick, pendingPicks } from '@/web/browser/picks';
-import { Composer } from '@/web/conversation/composer/Composer';
-import { useComposerDraft } from '@/web/conversation/composer/useComposerDraft';
-import { QuoteProvider } from '@/web/conversation/QuoteContext';
-import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY, SESSION_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { DashboardSearchSchema } from '@/web/router/search';
-import { SETTINGS_KEY } from '@/web/settings/data';
+import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { addPick, pendingPicks } from '~/web/browser/picks';
+import { Composer } from '~/web/conversation/composer/Composer';
+import { useComposerDraft } from '~/web/conversation/composer/useComposerDraft';
+import { QuoteProvider } from '~/web/conversation/QuoteContext';
+import { DASHBOARD_KEY, EXTENSION_PAIRINGS_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { DashboardSearchSchema } from '~/web/router/search';
+import { SETTINGS_KEY } from '~/web/settings/data';
 
 import { extensionPick, extensionTicket as ticket } from './extension-draft.fixture';
 import { ExtensionReceiver } from './ExtensionReceiver';

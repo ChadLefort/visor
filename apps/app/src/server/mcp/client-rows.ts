@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { mcpClients } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { mcpClients } from '~/server/database/schema';
 
 export type McpClientRow = typeof mcpClients.$inferSelect;
 

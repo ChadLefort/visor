@@ -2,7 +2,7 @@ import type { JiraPerson } from '@visor/shared/jira-panel';
 import { UserRound } from 'lucide-react';
 import type { FC } from 'react';
 
-import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
+import { PhotoAvatar } from '~/web/shared/PhotoAvatar';
 
 export const PersonAvatar: FC<{ person?: JiraPerson; size?: number }> = ({ person, size = 24 }) => {
   if (!person) return <UserRound size={size - 6} className="avatar-empty" aria-hidden="true" />;

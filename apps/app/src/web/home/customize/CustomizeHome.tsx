@@ -2,15 +2,15 @@ import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import type { FC } from 'react';
 
-import { AuthGate } from '@/web/auth/AuthGate';
-import { useSettings } from '@/web/settings/useSettings';
+import { AuthGate } from '~/web/auth/AuthGate';
+import { useSettings } from '~/web/settings/useSettings';
 
 import { HomeEditor } from './HomeEditor';
 import { TopBar } from './TopBar';
-import '@/web/home/assets/home.css';
-import '@/web/settings/assets/settings.css';
-import '@/web/settings/frame/frame-settings.css';
-import '@/web/settings/frame/screens.css';
+import '~/web/home/assets/home.css';
+import '~/web/settings/assets/settings.css';
+import '~/web/settings/frame/frame-settings.css';
+import '~/web/settings/frame/screens.css';
 import './customize-home.css';
 
 // Home's cards read from the settings, which the page asks for itself when opened on its own.

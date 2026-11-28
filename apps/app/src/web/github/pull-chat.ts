@@ -3,9 +3,9 @@ import type { GithubHotSpot, GithubPullDetail, GithubPullReview } from '@visor/s
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
 import { toast } from '@visor/ui/toast';
 
-import { useDashboard } from '@/web/data/dashboard';
-import { useLinkedConversations } from '@/web/panels/LinkedItems';
-import { openSideChat, startSideChat } from '@/web/side-chats/side-chat';
+import { useDashboard } from '~/web/data/dashboard';
+import { useLinkedConversations } from '~/web/panels/LinkedItems';
+import { openSideChat, startSideChat } from '~/web/side-chats/side-chat';
 
 import { pullFolder } from './pull-send';
 import { readPullReview } from './queries';

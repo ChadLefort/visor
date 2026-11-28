@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path';
 import type { Context } from '@earendil-works/chord/context';
 import { getLogger } from '@logtape/logtape';
 
-import { worktreeFolderOf } from '@/server/chats/projects';
-import { ItemDoc } from '@/server/workflow/documents';
+import { worktreeFolderOf } from '~/server/chats/projects';
+import { ItemDoc } from '~/server/workflow/documents';
 
 import type { Runtime } from './coordinator';
 import {

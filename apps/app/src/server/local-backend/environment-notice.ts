@@ -1,6 +1,6 @@
 import type { EnvironmentNotice } from '@visor/shared/background';
 
-import type { LaunchEnvironment } from '@/server/runtime/launch-timing';
+import type { LaunchEnvironment } from '~/server/runtime/launch-timing';
 
 let notice: EnvironmentNotice | undefined;
 

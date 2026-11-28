@@ -4,7 +4,7 @@ import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
 import { Label, Text, TextField } from 'react-aria-components';
 
-import { useDesktopRestart } from '@/web/commands/useDesktopMenu';
+import { useDesktopRestart } from '~/web/commands/useDesktopMenu';
 
 import type { SettingsGroupProps } from '../draft';
 import { useRememberedCount } from '../remembered-counts';

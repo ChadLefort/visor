@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { type GithubPull, uniquePulls } from '@visor/shared/github';
 
-import { countFilters } from '@/web/shared/filters/filters';
+import { countFilters } from '~/web/shared/filters/filters';
 
 import { AUTHORED_FILTERS, GithubSearchSchema, HISTORY_FILTERS, REVIEW_FILTERS } from './filters';
 import { githubSidebar } from './sidebar';

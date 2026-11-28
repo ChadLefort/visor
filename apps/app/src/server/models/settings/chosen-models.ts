@@ -1,8 +1,8 @@
 import { type ChosenModels, ChosenModelsSchema } from '@visor/shared/models/model-preferences';
 import * as z from 'zod/mini';
 
-import type { OwnedStore } from '@/server/database/owned-store';
-import { chosenModels } from '@/server/database/schema';
+import type { OwnedStore } from '~/server/database/owned-store';
+import { chosenModels } from '~/server/database/schema';
 
 export type ChosenModelRepository = {
   /** The providers the owner narrowed and the models each offers, or undefined before a choice. */

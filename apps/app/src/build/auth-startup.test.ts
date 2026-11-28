@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { childHome, removeChildHomes, runBun } from '@/lib/bun-child.fixture';
+import { childHome, removeChildHomes, runBun } from '~/lib/bun-child.fixture';
 
 afterEach(removeChildHomes);
 

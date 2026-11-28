@@ -3,8 +3,8 @@ import { obj, str } from '@earendil-works/pi-schema';
 import { voiceMessage } from '@visor/shared/speech';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 
-import { personalSection, requirePersonal } from '@/server/chats/capabilities';
-import { textOutput } from '@/server/tools/text-output';
+import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { textOutput } from '~/server/tools/text-output';
 
 import { speakable } from './speakable';
 import type { Speech } from './speech';

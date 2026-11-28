@@ -11,9 +11,9 @@ import {
 import { Layers } from 'lucide-react';
 import type { CSSProperties, FC } from 'react';
 
-import '@/web/shared/assets/stage.css';
-import { PhotoAvatar } from '@/web/shared/PhotoAvatar';
-import { StatusMark } from '@/web/shared/StatusMark';
+import '~/web/shared/assets/stage.css';
+import { PhotoAvatar } from '~/web/shared/PhotoAvatar';
+import { StatusMark } from '~/web/shared/StatusMark';
 
 import { PULL_STATES } from './stage';
 

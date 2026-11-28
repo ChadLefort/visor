@@ -16,7 +16,7 @@ import { DEFINITION_FILE_LIMIT } from '@visor/shared/definition-files';
 import { isMissing } from '@visor/shared/fs-errors';
 import { RequestError } from '@visor/shared/responses';
 
-import { latestByName } from '@/server/workflow/definition-catalog';
+import { latestByName } from '~/server/workflow/definition-catalog';
 
 import { canWrite } from './instructions';
 

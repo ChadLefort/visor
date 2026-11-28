@@ -13,7 +13,7 @@ import {
   type WorkflowSettings,
 } from '@visor/shared/workflow-config';
 
-import type { ReadSettings } from '@/server/settings/repository';
+import type { ReadSettings } from '~/server/settings/repository';
 
 import { moveToWorkflow, workflowFixed } from './choose-workflow';
 import { ItemDoc, requireItem, type StoredItem } from './documents';

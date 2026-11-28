@@ -3,7 +3,7 @@ import { access } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { absoluteFolders, installFolders } from '@/server/setup/search-path';
+import { absoluteFolders, installFolders } from '~/server/setup/search-path';
 
 const APP_CLIS: Readonly<Record<string, string | undefined>> = {
   code: 'Visual Studio Code.app/Contents/Resources/app/bin/code',

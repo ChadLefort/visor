@@ -1,8 +1,8 @@
 import type { SettingsValues } from '@visor/shared/settings';
 import { isGeneralChat } from '@visor/shared/types';
 
-import type { Vault } from '@/server/vault/bitwarden';
-import { readOwnedItem } from '@/server/workflow/documents';
+import type { Vault } from '~/server/vault/bitwarden';
+import { readOwnedItem } from '~/server/workflow/documents';
 
 import { BrowserUnreachable } from './cdp';
 import { chromePages, openChromePage } from './context';

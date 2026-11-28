@@ -21,7 +21,7 @@ import type { JsonRpcMessage } from '@earendil-works/pi-mcp';
 import { createInMemoryTransportPair } from '@earendil-works/pi-mcp/testing';
 import { obj } from '@earendil-works/pi-schema';
 
-import { createMcpServers, type McpServerConfig } from '@/server/mcp/servers';
+import { createMcpServers, type McpServerConfig } from '~/server/mcp/servers';
 
 import type { SpanHandle, SpanOptions } from './reporter';
 import { createRunStats, createRunStatsExtension, observeRunEnds, ownToolNames } from './run-stats';

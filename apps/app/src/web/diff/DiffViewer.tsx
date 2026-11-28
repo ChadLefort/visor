@@ -10,10 +10,10 @@ import { toast } from '@visor/ui/toast';
 import { GitBranch, RefreshCw } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
 
-import { sendToConversation } from '@/web/code/ask-agent';
-import { useSnapshot } from '@/web/data/snapshots';
-import { QueryErrorNotice } from '@/web/shared/QueryErrorNotice';
-import { useReviewDraft } from '@/web/shared/review/draft';
+import { sendToConversation } from '~/web/code/ask-agent';
+import { useSnapshot } from '~/web/data/snapshots';
+import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { useReviewDraft } from '~/web/shared/review/draft';
 
 import { useDiffComments } from './comment-diff-threads';
 import { DiffBrowser } from './DiffBrowser';

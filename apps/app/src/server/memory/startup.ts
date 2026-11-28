@@ -9,7 +9,7 @@ import {
 } from '@earendil-works/pi-durable';
 import { isGeneralChat } from '@visor/shared/types';
 
-import { BoardDoc, ItemDoc } from '@/server/workflow/documents';
+import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import { MemoryDoc } from './documents';
 

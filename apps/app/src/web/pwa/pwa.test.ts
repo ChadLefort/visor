@@ -7,7 +7,7 @@ import { INTRO_MS } from '@visor/brand/intro';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import { ONE_DARK } from '@visor/shared/appearance/themes';
 
-import { resumePage } from '@/web/instances/recovery';
+import { resumePage } from '~/web/instances/recovery';
 
 import { manifest, serviceWorker } from './documents';
 import { launchIntroCss, launchIntroScript } from './launch-intro';

@@ -13,7 +13,7 @@ import type {
 } from '@visor/shared/git';
 import { RequestError } from '@visor/shared/responses';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
+import type { OwnerPrincipal } from '~/server/auth/principal';
 
 import { type AuthorsReader, createAuthorsReader } from './authors';
 import type { GitAvatars } from './avatars';

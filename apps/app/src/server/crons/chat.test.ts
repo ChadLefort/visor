@@ -3,10 +3,10 @@ import { expect, mock, test } from 'bun:test';
 import type { CronInput } from '@visor/shared/crons';
 import type { Message } from '@visor/shared/types';
 
-import type { ChatTurn } from '@/server/chats/turn';
-import type { UnattendedAgent } from '@/server/models/unattended-model';
-import type { Scripts } from '@/server/scripts/scripts';
-import type { Engine } from '@/server/workflow/engine';
+import type { ChatTurn } from '~/server/chats/turn';
+import type { UnattendedAgent } from '~/server/models/unattended-model';
+import type { Scripts } from '~/server/scripts/scripts';
+import type { Engine } from '~/server/workflow/engine';
 
 import { createCronChatStarter, type ResolveCronContext } from './chat';
 import { parseCronEdit, parseCronInput, type StoredCron } from './documents';

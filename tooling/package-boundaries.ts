@@ -55,7 +55,7 @@ const TEST_FILE = /\.(test|stories|fixture|browser)\.tsx?$/;
 
 /** The npm package a bare specifier names; undefined for paths and the runtime's own modules. */
 export const packageOf = (specifier: string) => {
-  if (/^(?:\.|\/|@\/)/.test(specifier) || specifier.startsWith('bun:') || isBuiltin(specifier))
+  if (/^(?:\.|\/|~\/)/.test(specifier) || specifier.startsWith('bun:') || isBuiltin(specifier))
     return undefined;
 
   const parts = specifier.split('?')[0]?.split('/') ?? [];
@@ -87,8 +87,7 @@ export const packageViolations = (root: string) => {
         const sibling = /^@visor\/([^/]+)/.exec(specifier)?.[1];
         const npm = packageOf(specifier);
 
-        if (specifier.startsWith('@/')) violations.push(`${at} imports the app: ${specifier}`);
-        else if (
+        if (
           specifier.startsWith('.') &&
           relative(directory, resolve(dirname(file), specifier)).startsWith('..')
         )
@@ -163,8 +162,6 @@ const SITE = 'apps/site';
 export const siteImportViolation = (file: string, specifier: string, declared: Set<string>) => {
   const npm = packageOf(specifier);
 
-  if (specifier.startsWith('@/')) return `${file} imports the app: ${specifier}`;
-
   if (specifier.startsWith('.') && !join(dirname(file), specifier).startsWith(`${SITE}/`))
     return `${file} reaches out of ${SITE}: ${specifier}`;
 
@@ -208,7 +205,9 @@ const FRAME = 'apps/frame';
 export const frameImportViolation = (file: string, specifier: string) => {
   const npm = packageOf(specifier);
 
-  if (!npm?.startsWith('@visor/') || FRAME_PACKAGES.has(npm)) return undefined;
+  // The frame naming its own files crosses nothing.
+  if (!npm?.startsWith('@visor/') || npm === '@visor/frame' || FRAME_PACKAGES.has(npm))
+    return undefined;
 
   if (npm === '@visor/testing' && testOnly(file)) return undefined;
 
@@ -273,7 +272,12 @@ const workspaceOf = (path: string) => /^(?:apps|packages)\/[^/]+/.exec(path)?.[0
 const importTarget = (file: string, specifier: string) => {
   if (specifier.startsWith('.')) return join(dirname(file), specifier);
 
-  if (specifier.startsWith('@/')) return `apps/app/src/${specifier.slice(2)}`;
+  // Every workspace's `~/` is its own `src`.
+  if (specifier.startsWith('~/')) {
+    const workspace = workspaceOf(file);
+
+    return workspace && `${workspace}/src/${specifier.slice(2)}`;
+  }
 
   const npm = packageOf(specifier);
 

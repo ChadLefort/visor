@@ -1,12 +1,12 @@
 import type { GoogleUpdate } from '@visor/shared/integrations/google';
 
-import { type SecretRows } from '@/server/database/secret-rows';
-import { createGoogleAccount, type GoogleAccount } from '@/server/google/account';
-import { createGoogleCalendar } from '@/server/google/calendar';
-import { createGoogleConfigStore, type GoogleConfigStore } from '@/server/google/config';
-import { createGwsRunner } from '@/server/google/gws';
-import { createGoogleService } from '@/server/google/service';
-import { type ApplicationOptions } from '@/server/runtime/options';
+import { type SecretRows } from '~/server/database/secret-rows';
+import { createGoogleAccount, type GoogleAccount } from '~/server/google/account';
+import { createGoogleCalendar } from '~/server/google/calendar';
+import { createGoogleConfigStore, type GoogleConfigStore } from '~/server/google/config';
+import { createGwsRunner } from '~/server/google/gws';
+import { createGoogleService } from '~/server/google/service';
+import { type ApplicationOptions } from '~/server/runtime/options';
 
 // The agent's own Google account, used through gws with tokens minted from its saved login.
 export const createGoogleServices = (secrets: SecretRows, options: ApplicationOptions) => {

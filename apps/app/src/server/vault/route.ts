@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 
-import { type ApiEnv, parsedBody } from '@/lib/http/middleware.server';
-import { parseVaultUpdate } from '@/server/vault/config';
+import { type ApiEnv, parsedBody } from '~/lib/http/middleware.server';
+import { parseVaultUpdate } from '~/server/vault/config';
 
 import type { createVaultService } from './service';
 

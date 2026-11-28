@@ -19,8 +19,8 @@ import {
   type TicketState,
 } from '@visor/shared/types';
 
-import { configureModel } from '@/server/models/agent-model';
-import { requireItem } from '@/server/workflow/documents';
+import { configureModel } from '~/server/models/agent-model';
+import { requireItem } from '~/server/workflow/documents';
 
 /** Where a chat another linked instance asked for came from, which it reports back to. */
 export const linkedFromOf = (caller: LinkMember, { origin }: LinkedChatRequest): LinkedFrom => ({

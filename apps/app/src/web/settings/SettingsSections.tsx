@@ -1,7 +1,7 @@
 import { type FC, use } from 'react';
 import { Form } from 'react-aria-components';
 
-import { PermissionsSection } from '@/web/settings/permissions/PermissionsSection';
+import { PermissionsSection } from '~/web/settings/permissions/PermissionsSection';
 
 import { CapabilitySettings } from './CapabilitySettings';
 import { SettingsDraftContext } from './draft-context';

@@ -5,15 +5,15 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { type FC, lazy, Suspense, use, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 
-import { EvidenceSkeleton } from '@/web/conversation/ConversationSkeleton';
-import { hasCheckout } from '@/web/git/checkout';
-import { EvidencePanel } from '@/web/views/preload';
+import { EvidenceSkeleton } from '~/web/conversation/ConversationSkeleton';
+import { hasCheckout } from '~/web/git/checkout';
+import { EvidencePanel } from '~/web/views/preload';
 
 import { RUN_PANEL_TABS, RunPanelContext } from './run-panel';
 import './assets/run-panel.css';
 
 const ChatGit = lazy(() =>
-  import('@/web/git/ChatGit').then((module) => ({ default: module.ChatGit })),
+  import('~/web/git/ChatGit').then((module) => ({ default: module.ChatGit })),
 );
 
 type RunPanelProps = { ticket: Ticket; snapshot?: ConversationSnapshot; dashboard?: Dashboard };

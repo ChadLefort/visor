@@ -11,7 +11,7 @@ import {
 import { singleQuote } from '@visor/shared/shell-quote';
 import * as z from 'zod';
 
-import { capture } from '@/server/processes/capture';
+import { capture } from '~/server/processes/capture';
 
 import { resolveEditorBinary } from './editor-binary';
 

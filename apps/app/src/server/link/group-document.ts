@@ -7,8 +7,8 @@ import {
 import type { LinkMember } from '@visor/shared/link';
 import * as z from 'zod';
 
-import { AuthoritySchema } from '@/server/sharing/authority';
-import { LOCAL_HOSTNAME } from '@/server/sharing/rules';
+import { AuthoritySchema } from '~/server/sharing/authority';
+import { LOCAL_HOSTNAME } from '~/server/sharing/rules';
 
 import {
   PublicKeySchema,

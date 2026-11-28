@@ -2,7 +2,7 @@ import { ExtensionDeliveryError } from '@visor/shared/browser-extension';
 import { ExtensionControlRefusedError } from '@visor/shared/browser-extension-control';
 import type { ErrorHandler } from 'hono';
 
-import { failure } from '@/lib/http/middleware.server';
+import { failure } from '~/lib/http/middleware.server';
 
 export const deliveryFailure: ErrorHandler = (error, context) => {
   if (error instanceof ExtensionDeliveryError)

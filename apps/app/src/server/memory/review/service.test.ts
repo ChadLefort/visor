@@ -11,9 +11,9 @@ import { defaultMemoryReview } from '@visor/shared/memory';
 import { WorkflowControlError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { MemoryDoc } from '@/server/memory/documents';
-import { reviveCutOffTasks } from '@/server/runtime/revive';
-import { crashTask, cutOffTask } from '@/server/runtime/revive.fixture';
+import { MemoryDoc } from '~/server/memory/documents';
+import { reviveCutOffTasks } from '~/server/runtime/revive';
+import { crashTask, cutOffTask } from '~/server/runtime/revive.fixture';
 
 import { nextReview } from './schedule';
 import { createMemoryReviewService } from './service';

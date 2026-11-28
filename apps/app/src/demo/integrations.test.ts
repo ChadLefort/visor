@@ -11,8 +11,8 @@ import {
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
-import { createJiraWatcher, JiraDoc } from '@/server/jira/jira';
-import { createJiraPanel } from '@/server/jira/panel';
+import { createJiraWatcher, JiraDoc } from '~/server/jira/jira';
+import { createJiraPanel } from '~/server/jira/panel';
 
 import { demoJiraReader, demoJiraRest } from './integrations';
 import { DEMO_JIRA_BOARD } from './jira-boards';

@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { hashPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 
-import { session, twoFactor } from '@/server/database/schema';
+import { session, twoFactor } from '~/server/database/schema';
 
 import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
 import { storePasswordHash } from './passwords/password-hash';

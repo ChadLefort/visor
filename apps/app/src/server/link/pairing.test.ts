@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { plainFingerprint } from '@visor/shared/certificates';
 import { LINK_VERSION } from '@visor/shared/link';
 
-import { certificateFingerprint, createAuthority } from '@/server/sharing/authority';
+import { certificateFingerprint, createAuthority } from '~/server/sharing/authority';
 
 import { inviteCode } from './config';
 import { createPairing, matchingCode, type PairingOptions } from './pairing';

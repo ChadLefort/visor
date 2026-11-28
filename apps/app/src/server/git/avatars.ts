@@ -2,9 +2,9 @@ import { randomBytes } from 'node:crypto';
 
 import { GIT_AVATAR_PATH, type GitAuthorPerson } from '@visor/shared/git';
 
-import { memoPromise } from '@/server/cache/promises';
-import type { SecretRow } from '@/server/database/secret-rows';
-import type { GithubFetch } from '@/server/github/rest';
+import { memoPromise } from '~/server/cache/promises';
+import type { SecretRow } from '~/server/database/secret-rows';
+import type { GithubFetch } from '~/server/github/rest';
 
 import { type AvatarImageDependencies, createAvatarImages } from './avatar-images';
 import { hashOf, noreplyKey, toneOf } from './avatar-keys';

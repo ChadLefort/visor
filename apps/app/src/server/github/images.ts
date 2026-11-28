@@ -1,7 +1,7 @@
 import { githubImageUrl } from '@visor/shared/images/github-images';
 import { RASTER_IMAGE_TYPES } from '@visor/shared/images/local-images';
 
-import { fetchVetted, readImageResponse, type RemoteImage } from '@/server/images/remote-image';
+import { fetchVetted, readImageResponse, type RemoteImage } from '~/server/images/remote-image';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 

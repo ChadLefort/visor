@@ -1,9 +1,5 @@
 import { join } from 'node:path';
 
-import { formatBytes } from '@visor/shared/bytes';
-import { backupsFolder } from '@visor/shared/profile-folders.node';
-import { PI_AGENT } from '@visor/shared/profile-layout';
-
 import {
   backupFolder,
   backupSize,
@@ -11,10 +7,14 @@ import {
   pruneAll,
   readBackups,
   refuseDuringTrial,
-} from '../../apps/app/src/server/backups/backups';
-import { piLeftOutNote } from '../../apps/app/src/server/backups/contents';
-import { piAgentFolder } from '../../apps/app/src/server/backups/place';
-import { restoreFromBackup } from '../../apps/app/src/server/backups/restore';
+} from '@visor/app/src/server/backups/backups';
+import { piLeftOutNote } from '@visor/app/src/server/backups/contents';
+import { piAgentFolder } from '@visor/app/src/server/backups/place';
+import { restoreFromBackup } from '@visor/app/src/server/backups/restore';
+import { formatBytes } from '@visor/shared/bytes';
+import { backupsFolder } from '@visor/shared/profile-folders.node';
+import { PI_AGENT } from '@visor/shared/profile-layout';
+
 import type { Profile } from './files';
 
 const place = async (profile: Profile) => ({

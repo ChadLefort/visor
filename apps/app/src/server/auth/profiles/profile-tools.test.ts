@@ -13,10 +13,10 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-import { hashKey } from '@/server/auth/key-hash';
-import { openOwnedStore } from '@/server/database/owned-store';
-import { account } from '@/server/database/schema';
-import { defaultSettings } from '@/server/settings/settings';
+import { hashKey } from '~/server/auth/key-hash';
+import { openOwnedStore } from '~/server/database/owned-store';
+import { account } from '~/server/database/schema';
+import { defaultSettings } from '~/server/settings/settings';
 
 import { createLocalFixture } from '../local.fixture';
 import { openProfileAuthentication } from '../service';

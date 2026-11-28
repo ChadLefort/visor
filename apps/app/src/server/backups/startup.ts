@@ -6,9 +6,9 @@ import { knownCommit } from '@visor/shared/build-version';
 import { type Platform } from '@visor/shared/profile-files.node';
 import { backupsFolder } from '@visor/shared/profile-folders.node';
 
-import { PROFILE_LOCK_STALE_MS, profileHeld } from '@/server/database/owned-store';
-import { sharedProfilePaths } from '@/server/database/profile-paths';
-import { configureLogging } from '@/server/logging/logging';
+import { PROFILE_LOCK_STALE_MS, profileHeld } from '~/server/database/owned-store';
+import { sharedProfilePaths } from '~/server/database/profile-paths';
+import { configureLogging } from '~/server/logging/logging';
 
 import { type BackupPlace, createBackup, pruneAutomatic, removeUnfinished } from './backups';
 import { backupParts, copySize, piLeftOutNote } from './contents';

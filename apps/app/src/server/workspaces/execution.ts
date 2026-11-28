@@ -7,10 +7,10 @@ import { isMissing } from '@visor/shared/fs-errors';
 import { ManagedRequests } from '@visor/shared/managed-protocol';
 import { singleQuote } from '@visor/shared/shell-quote';
 
-import { cliExecutable } from '@/server/cli/executable';
-import type { ShellPreparationApi } from '@/server/sandbox/tools';
-import { readOwner, WorkspaceDoc } from '@/server/workflow/documents';
-import { shellCommandWords } from '@/server/workflow/shell-execution';
+import { cliExecutable } from '~/server/cli/executable';
+import type { ShellPreparationApi } from '~/server/sandbox/tools';
+import { readOwner, WorkspaceDoc } from '~/server/workflow/documents';
+import { shellCommandWords } from '~/server/workflow/shell-execution';
 
 const HOST_TOOLS = new Set(['git', 'gh', 'jira']);
 // Commands that run the same anywhere, like `cd` or the `echo` that feeds managed its JSON.

@@ -6,8 +6,8 @@ import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { GitCommitHorizontal } from 'lucide-react';
 import type { FC } from 'react';
 
-import { scopeLabels } from '@/web/diff/scopes';
-import { useWorkspaceDiff } from '@/web/diff/useWorkspaceDiff';
+import { scopeLabels } from '~/web/diff/scopes';
+import { useWorkspaceDiff } from '~/web/diff/useWorkspaceDiff';
 
 import { ScopeChanges } from './ChangesTab';
 import type { GitSide } from './git-api';

@@ -4,8 +4,8 @@ import { expect, it } from 'bun:test';
 import { screen } from '@testing-library/react';
 import { keysFor } from '@visor/ui/keys/keymap';
 
-import { preferences } from '@/web/preferences/store';
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { preferences } from '~/web/preferences/store';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 // The second file, after reset-first.fixture.tsx in the same process: nothing it did is left.
 const VimState = () => <p>Vim {preferences.getState().vim ? 'on' : 'off'}</p>;

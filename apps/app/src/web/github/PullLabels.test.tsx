@@ -7,7 +7,7 @@ import type { GithubLabelChange } from '@visor/shared/github';
 import { renderComponent } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
 
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { PullLabels } from './PullLabels';
 import { pullOptions } from './queries';

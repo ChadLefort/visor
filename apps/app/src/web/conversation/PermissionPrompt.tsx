@@ -7,8 +7,8 @@ import { ShieldQuestion } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import { ListBox, ListBoxItem } from 'react-aria-components';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { conversation, keyed } from '~/web/data/conversations';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 import './assets/question.css';
 

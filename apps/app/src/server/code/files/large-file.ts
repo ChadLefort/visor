@@ -3,7 +3,7 @@ import { ReadableStream as WebReadableStream } from 'node:stream/web';
 
 import type { CodeFile } from '@visor/shared/code/code';
 
-import type { Handle } from '@/server/files/access';
+import type { Handle } from '~/server/files/access';
 
 import { MAX_FILE_SIZE } from './revision';
 import {

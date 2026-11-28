@@ -4,10 +4,10 @@ import { dismissSent, markSent } from '@visor/editor/comments/snippets';
 import type { AgentCard, NativeComments, SentCard } from '@visor/editor/host';
 import { type CodeComment, commentEndLine, commentLine } from '@visor/shared/code/comments';
 
-import type { PhoneHost } from '@/web/commands/phone-host';
-import { snapshotOptions } from '@/web/data/snapshots';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { assertFitsMessage, feedbackMessage } from '@/web/shared/review/feedback';
+import type { PhoneHost } from '~/web/commands/phone-host';
+import { snapshotOptions } from '~/web/data/snapshots';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { assertFitsMessage, feedbackMessage } from '~/web/shared/review/feedback';
 
 import { conversationsFrom } from './ask-agent';
 import { quoted, takesReply } from './comment-threads';

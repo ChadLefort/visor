@@ -1,6 +1,7 @@
 import { afterEach, expect, it, mock } from 'bun:test';
 
-import { restoreEnv } from '../../env.fixture';
+import { restoreEnv } from '@visor/cli-shared/env.fixture';
+
 import type { ContainerRun } from './run';
 
 const originalEnv = { ...process.env };

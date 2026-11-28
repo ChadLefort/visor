@@ -1,17 +1,16 @@
 import { TextAttributes } from '@opentui/core';
+import { usePaneFocused } from '@visor/cli-shared/app/focus';
+import { usePane } from '@visor/cli-shared/app/pane';
+import { formatDuration } from '@visor/cli-shared/cli/history';
+import { KeyHint } from '@visor/cli-shared/components/KeyHint';
+import { Spinner } from '@visor/cli-shared/components/Spinner';
+import type { DevWorktree, Stage } from '@visor/cli-shared/features/dev-containers/dev-containers';
+import { useViewKeyboard } from '@visor/cli-shared/hooks/useViewKeyboard';
+import type { Failure } from '@visor/cli-shared/managed/containers/failure';
+import { type CliColors, useHex } from '@visor/cli-shared/theme/colors';
+import { icons } from '@visor/cli-shared/theme/icons';
 import type { ManagedEndpoint } from '@visor/shared/managed-services';
 import { type ReactNode, useEffect, useState } from 'react';
-
-import { usePaneFocused } from '../../app/focus';
-import { usePane } from '../../app/pane';
-import { formatDuration } from '../../cli/history';
-import { KeyHint } from '../../components/KeyHint';
-import { Spinner } from '../../components/Spinner';
-import type { DevWorktree, Stage } from '../../features/dev-containers/dev-containers';
-import { useViewKeyboard } from '../../hooks/useViewKeyboard';
-import type { Failure } from '../../managed/containers/failure';
-import { type CliColors, useHex } from '../../theme/colors';
-import { icons } from '../../theme/icons';
 
 type Hint = { key: string; label: string };
 

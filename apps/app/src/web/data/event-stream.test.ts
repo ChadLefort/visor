@@ -4,7 +4,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { type HeldValue, splitChanges } from '@visor/shared/snapshot-patch';
 import * as z from 'zod/mini';
 
-import { openEventStream, refetchUnlessStreamed } from '@/web/data/event-stream';
+import { openEventStream, refetchUnlessStreamed } from '~/web/data/event-stream';
 
 const present = z.unknown().check(z.refine(Boolean));
 

@@ -42,8 +42,8 @@ import {
   paramOf,
   type PublicEnv,
   stillSignedIn,
-} from '@/lib/http/middleware.server';
-import { json, ownedEventStream, type StreamHooks } from '@/lib/http/response.server';
+} from '~/lib/http/middleware.server';
+import { json, ownedEventStream, type StreamHooks } from '~/lib/http/response.server';
 
 import { createFrameCameraRoutes } from './camera-route';
 import type { Frame } from './service';

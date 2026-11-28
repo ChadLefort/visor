@@ -2,10 +2,10 @@ import { type QueryClient, skipToken, useQuery } from '@tanstack/react-query';
 import { ConversationSnapshotSchema } from '@visor/shared/conversation';
 import { type HeldValue, splitChanges } from '@visor/shared/snapshot-patch';
 
-import { openEventStream } from '@/web/data/event-stream';
-import { modelCatalogKey } from '@/web/data/query-keys';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { openEventStream } from '~/web/data/event-stream';
+import { modelCatalogKey } from '~/web/data/query-keys';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { activitySnapshot } from './activity-data.fixture';
 import { Conversation } from './Conversation';

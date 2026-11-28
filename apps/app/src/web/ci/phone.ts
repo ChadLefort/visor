@@ -3,9 +3,9 @@ import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toast';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { snapshotKey } from '@/web/data/query-keys';
-import { refreshDashboard } from '@/web/data/update-dashboard';
+import { conversation, keyed } from '~/web/data/conversations';
+import { snapshotKey } from '~/web/data/query-keys';
+import { refreshDashboard } from '~/web/data/update-dashboard';
 
 export const usePhone = (ticket: Ticket) => {
   const client = useQueryClient();

@@ -1,7 +1,7 @@
 import type { HomeCardKind } from '@visor/shared/home-cards';
 import { Activity, Clock, CloudSun, type LucideIcon, ShieldCheck } from 'lucide-react';
 
-import { VIEW_ICONS } from '@/web/views/view-icons';
+import { VIEW_ICONS } from '~/web/views/view-icons';
 
 export type HomeCardInfo = { title: string; icon: LucideIcon; hint: string };
 

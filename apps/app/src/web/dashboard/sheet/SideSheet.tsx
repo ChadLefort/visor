@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { type CSSProperties, type FC, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
-import { useSidebarWidth } from '@/web/preferences/sidebar-widths';
+import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 
 import { SidebarResize } from '../resize/SidebarResize';
 import { swipeToClose } from './sheet-close';

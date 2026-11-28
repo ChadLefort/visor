@@ -6,10 +6,10 @@ import type { Ticket } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
-import { conversation, keyed } from '@/web/data/conversations';
-import { DASHBOARD_KEY, snapshotKey } from '@/web/data/query-keys';
-import { refreshDashboard } from '@/web/data/update-dashboard';
-import { confirmInto, useOptimisticChanges } from '@/web/shared/useOptimisticChanges';
+import { conversation, keyed } from '~/web/data/conversations';
+import { DASHBOARD_KEY, snapshotKey } from '~/web/data/query-keys';
+import { refreshDashboard } from '~/web/data/update-dashboard';
+import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
 
 const ChatLinkChangeSchema = z.discriminatedUnion('kind', [
   z.object({

@@ -4,21 +4,21 @@ import { linkedProjectKeys } from '@visor/shared/jira-panel';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { Project } from '@visor/shared/types';
 
-import { createCliCapabilities } from '@/server/cli/capabilities';
-import { cliInUse } from '@/server/cli/executable';
-import { createDeploy, deployJson } from '@/server/deploy/deploy';
-import { createGithubPanel } from '@/server/github/panel';
-import { createPullReview } from '@/server/github/pull-review';
-import { createGithubFetch } from '@/server/github/rest';
-import type { InstalledTools } from '@/server/integrations/installed-tools-route';
-import { createJiraView } from '@/server/jira/board-reads';
-import { createJiraBoards } from '@/server/jira/boards';
-import { createInProgressReader } from '@/server/jira/jira';
-import { createTicketFinder } from '@/server/jira/tickets';
-import { createRepositoryProvider } from '@/server/repositories/repositories';
-import { type ApplicationOptions } from '@/server/runtime/options';
-import { type ReadSettings } from '@/server/settings/repository';
-import { which } from '@/server/setup/search-path';
+import { createCliCapabilities } from '~/server/cli/capabilities';
+import { cliInUse } from '~/server/cli/executable';
+import { createDeploy, deployJson } from '~/server/deploy/deploy';
+import { createGithubPanel } from '~/server/github/panel';
+import { createPullReview } from '~/server/github/pull-review';
+import { createGithubFetch } from '~/server/github/rest';
+import type { InstalledTools } from '~/server/integrations/installed-tools-route';
+import { createJiraView } from '~/server/jira/board-reads';
+import { createJiraBoards } from '~/server/jira/boards';
+import { createInProgressReader } from '~/server/jira/jira';
+import { createTicketFinder } from '~/server/jira/tickets';
+import { createRepositoryProvider } from '~/server/repositories/repositories';
+import { type ApplicationOptions } from '~/server/runtime/options';
+import { type ReadSettings } from '~/server/settings/repository';
+import { which } from '~/server/setup/search-path';
 
 export const createIntegrations = (
   options: Pick<

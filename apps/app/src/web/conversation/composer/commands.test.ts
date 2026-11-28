@@ -4,7 +4,7 @@ import type { AgentStatus } from '@visor/shared/conversation';
 import { findModel } from '@visor/shared/models/model-search';
 import type { Ticket } from '@visor/shared/types';
 
-import { choose, preferences } from '@/web/preferences/store';
+import { choose, preferences } from '~/web/preferences/store';
 
 import { composerCommands, newChatCommands } from './commands';
 

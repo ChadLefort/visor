@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { type FC, useEffect } from 'react';
 
-import { useAuthenticated } from '@/web/auth/queries';
+import { useAuthenticated } from '~/web/auth/queries';
 
 import { applyErrorReports } from './apply';
 import { errorReportsOptions } from './data';

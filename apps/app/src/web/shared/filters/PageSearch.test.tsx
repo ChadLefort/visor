@@ -5,7 +5,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { isMac } from '@visor/ui/keys/keymap';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { pageSearchClient, PageSearchFixture, pageSearchRoutes } from './PageSearch.fixture';
 

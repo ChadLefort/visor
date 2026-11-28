@@ -8,12 +8,12 @@ import { PanelLeft, Settings } from 'lucide-react';
 import { Fragment } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useDashboardPart } from '@/web/data/dashboard';
-import { useDashboardView } from '@/web/router/workspace-state';
-import { dueTodayCount } from '@/web/todos/due-count';
-import { useViews } from '@/web/views/useViews';
-import { VIEW_ICONS } from '@/web/views/view-icons';
-import { usePaneJump } from '@/web/vim/usePaneJump';
+import { useDashboardPart } from '~/web/data/dashboard';
+import { useDashboardView } from '~/web/router/workspace-state';
+import { dueTodayCount } from '~/web/todos/due-count';
+import { useViews } from '~/web/views/useViews';
+import { VIEW_ICONS } from '~/web/views/view-icons';
+import { usePaneJump } from '~/web/vim/usePaneJump';
 
 import { useExpandedRail } from './ExpandedNavigation';
 import { SidebarToggle } from './SidebarToggle';

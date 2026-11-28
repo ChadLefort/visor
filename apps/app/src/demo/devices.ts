@@ -2,8 +2,8 @@ import { join } from 'node:path';
 
 import type { Device, DeviceList } from '@visor/shared/devices';
 
-import { unavailable } from '@/server/devices/catalog';
-import type { Devices } from '@/server/devices/service';
+import { unavailable } from '~/server/devices/catalog';
+import type { Devices } from '~/server/devices/service';
 
 /** The chamber board after TEST-436's change, as Safari shows it on the demo's iPhone. */
 const SCREEN = join(import.meta.dir, 'assets/phone-chambers.jpg');

@@ -1,6 +1,6 @@
 import { defineExtension } from '@earendil-works/pi-durable';
 
-import { personalSection } from '@/server/chats/capabilities';
+import { personalSection } from '~/server/chats/capabilities';
 
 import type { DiscordReplyTask } from './reply-task';
 

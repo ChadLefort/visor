@@ -10,21 +10,21 @@ import {
 import { Button } from '@visor/ui/controls';
 import { createRoot } from 'react-dom/client';
 
-import { DEMO_JIRA_BOARD } from '@/demo/jira-boards';
-import { ProjectsHome } from '@/web/chats/projects/ProjectsHome';
-import { CronsView } from '@/web/crons/CronsView';
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PullPage } from '@/web/github/PullPage';
-import { IssuePage } from '@/web/jira/IssuePage';
-import { JiraView } from '@/web/jira/JiraView';
-import { JiraSearchSchema } from '@/web/jira/search';
-import { setVimMode } from '@/web/keys/vim-preference';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import { SETTINGS_KEY } from '@/web/settings/data';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import { ProjectsHome } from '~/web/chats/projects/ProjectsHome';
+import { CronsView } from '~/web/crons/CronsView';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PullPage } from '~/web/github/PullPage';
+import { IssuePage } from '~/web/jira/IssuePage';
+import { JiraView } from '~/web/jira/JiraView';
+import { JiraSearchSchema } from '~/web/jira/search';
+import { setVimMode } from '~/web/keys/vim-preference';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { SETTINGS_KEY } from '~/web/settings/data';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';

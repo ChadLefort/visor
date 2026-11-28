@@ -4,9 +4,9 @@ import type { LinkView } from '@visor/shared/link';
 import type { LinkedNeedsNow } from '@visor/shared/linked-needs';
 import type { Message } from '@visor/shared/types';
 
-import { machineTimeZone } from '@/server/chats/day-chats';
-import type { Panels } from '@/server/integrations/panel-http';
-import type { TodoActions } from '@/server/todos/actions';
+import { machineTimeZone } from '~/server/chats/day-chats';
+import type { Panels } from '~/server/integrations/panel-http';
+import type { TodoActions } from '~/server/todos/actions';
 
 import { createNeeds } from './service';
 

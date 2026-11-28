@@ -5,9 +5,9 @@ import { LinkedNowSchema } from '@visor/shared/link';
 import type { Ticket } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
-import { manyArchivedChats } from '@/web/archive/archived-backend.fixture';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { orchestratorChats } from '@/web/orchestration/runs-data.fixture';
+import { manyArchivedChats } from '~/web/archive/archived-backend.fixture';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { orchestratorChats } from '~/web/orchestration/runs-data.fixture';
 
 export const sidebarRouteDashboard: Dashboard = {
   ...dashboard,

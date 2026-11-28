@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { settingsFixture } from './fixtures.test-utils';
 import { useRerunSetup } from './rerun-setup';

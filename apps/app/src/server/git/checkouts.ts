@@ -5,8 +5,8 @@ import { conversationsOf, type Dashboard } from '@visor/shared/dashboard';
 import type { GitTarget } from '@visor/shared/git';
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { workCheckout } from '@/server/workspaces/diff';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { workCheckout } from '~/server/workspaces/diff';
 
 import type { GitAvatars } from './avatars';
 import type { CommitMessageComplete } from './commit-message';

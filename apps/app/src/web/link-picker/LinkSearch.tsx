@@ -25,9 +25,9 @@ import {
   Text,
 } from 'react-aria-components';
 
-import { ProjectIcon } from '@/web/chats/projects/ProjectIcon';
-import { PullStatus } from '@/web/github/parts';
-import { JiraStatus } from '@/web/jira/JiraStatus';
+import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
+import { PullStatus } from '~/web/github/parts';
+import { JiraStatus } from '~/web/jira/JiraStatus';
 
 import type { LinkChoice, LinkKind, PullResult, TicketResult } from './link-choice';
 import { itemChoice, linkGroups, type LinkItem } from './link-groups';

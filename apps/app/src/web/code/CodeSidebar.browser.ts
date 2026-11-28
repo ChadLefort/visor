@@ -8,7 +8,7 @@ import {
   expect,
   navigate,
   test,
-} from '@/web/shell/sidebar-routes-page.fixture';
+} from '~/web/shell/sidebar-routes-page.fixture';
 
 const needsYouInSheet = (page: Page) =>
   page.locator('.side-sheet-overlay [role="grid"][aria-label="Needs you"]');

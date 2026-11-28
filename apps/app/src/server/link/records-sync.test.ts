@@ -9,8 +9,8 @@ import {
   LinkViewSchema,
 } from '@visor/shared/link';
 
-import { createMemorySecretRows } from '@/server/database/secret-rows';
-import { fakeInterval } from '@/server/interval.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { fakeInterval } from '~/server/interval.fixture';
 
 import type { LinkCaller } from './group-document';
 import { receivedCall } from './link-state.fixture';

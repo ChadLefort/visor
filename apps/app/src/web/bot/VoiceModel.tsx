@@ -14,10 +14,10 @@ import {
   Switch,
 } from 'react-aria-components';
 
-import { type Unavailable, unavailableModel, useModelMarks } from '@/web/runs/model/availability';
-import { ModelPicker } from '@/web/runs/model/ModelPicker';
-import { ModelUnavailable } from '@/web/runs/model/ModelUnavailable';
-import { useAvailableModelCatalog } from '@/web/runs/model/queries';
+import { type Unavailable, unavailableModel, useModelMarks } from '~/web/runs/model/availability';
+import { ModelPicker } from '~/web/runs/model/ModelPicker';
+import { ModelUnavailable } from '~/web/runs/model/ModelUnavailable';
+import { useAvailableModelCatalog } from '~/web/runs/model/queries';
 
 import './assets/voice-model.css';
 

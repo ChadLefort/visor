@@ -1,8 +1,8 @@
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
-import '@/web/assets/styles/styles.css';
-import { holdWorkspaceMain } from '@/web/shell/workspace-elements';
-import { useThemeSync } from '@/web/themes/apply';
-import { VimKeys } from '@/web/vim/VimKeys.fixture';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import '~/web/assets/styles/styles.css';
+import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
+import { useThemeSync } from '~/web/themes/apply';
+import { VimKeys } from '~/web/vim/VimKeys.fixture';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';

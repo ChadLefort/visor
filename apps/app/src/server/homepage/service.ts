@@ -7,9 +7,9 @@ import {
   type Ticket,
 } from '@visor/shared/types';
 
-import { bearerMatches, createBearerKey } from '@/server/auth/key-hash';
-import { localDay } from '@/server/chats/day-chats';
-import type { SecretRow } from '@/server/database/secret-rows';
+import { bearerMatches, createBearerKey } from '~/server/auth/key-hash';
+import { localDay } from '~/server/chats/day-chats';
+import type { SecretRow } from '~/server/database/secret-rows';
 
 /** A ticket, task or chat by its state; an archived one is left out of the counts. */
 type StateItem = Pick<Ticket, 'kind' | 'status' | 'archivedAt'>;

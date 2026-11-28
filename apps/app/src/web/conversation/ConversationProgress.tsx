@@ -9,9 +9,9 @@ import { ChevronRight, Circle, CircleCheck, CircleDot } from 'lucide-react';
 import type * as React from 'react';
 import { Disclosure, DisclosurePanel, Heading } from 'react-aria-components';
 
-import { CouncilPanel } from '@/web/council/CouncilPanel';
-import { RunsPanel } from '@/web/orchestration/RunsPanel';
-import { StageAgents } from '@/web/runs/agents/StageAgents';
+import { CouncilPanel } from '~/web/council/CouncilPanel';
+import { RunsPanel } from '~/web/orchestration/RunsPanel';
+import { StageAgents } from '~/web/runs/agents/StageAgents';
 
 import { ProgressSection } from './ProgressSection';
 import type { ReviewFile } from './review-threads/open-threads';

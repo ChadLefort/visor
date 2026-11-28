@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { serialize } from '@/server/runtime/serialize';
+import { serialize } from '~/server/runtime/serialize';
 
 /** The largest file the editor opens or saves. */
 export const MAX_FILE_BYTES = 2 * 1024 * 1024;

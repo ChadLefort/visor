@@ -4,9 +4,9 @@ import { QueryClient } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { pullHistoryOptions, pullsOptions } from '@/web/github/queries';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { pullHistoryOptions, pullsOptions } from '~/web/github/queries';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 import { watchDashboardLinks } from './dashboard-links';
 

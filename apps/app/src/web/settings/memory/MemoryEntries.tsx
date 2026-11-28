@@ -5,7 +5,7 @@ import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Check, Plus, TriangleAlert } from 'lucide-react';
 import { type FC, type RefObject, useEffect, useRef } from 'react';
 
-import { Markdown } from '@/web/shared/markdown/Markdown';
+import { Markdown } from '~/web/shared/markdown/Markdown';
 
 import { orderedEntries } from './entries';
 import { EntryEditor } from './EntryEditor';

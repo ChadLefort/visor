@@ -4,8 +4,8 @@ import type { AgentCard, SentCard } from '@visor/editor/host';
 import { commentEndLine } from '@visor/shared/code/comments';
 import type { DiffScope } from '@visor/shared/types';
 
-import { useFolderComments } from '@/web/code/comment-threads';
-import { AgentCommentCard, SentCommentCard } from '@/web/code/CommentCards';
+import { useFolderComments } from '~/web/code/comment-threads';
+import { AgentCommentCard, SentCommentCard } from '~/web/code/CommentCards';
 
 import type { DiffThread } from './DiffBrowser';
 import { diffLineText } from './review';

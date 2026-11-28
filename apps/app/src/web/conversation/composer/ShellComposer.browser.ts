@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test, typeSequence } from '@visor/testing/browser.fixture';
 
-import { serveSyntaxWorker } from '@/web/testing/syntax-worker.fixture';
+import { serveSyntaxWorker } from '~/web/testing/syntax-worker.fixture';
 
 // Stays in a browser: it types into the CodeMirror composer and checks computed colors and phone
 // layout.

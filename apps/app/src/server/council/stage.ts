@@ -5,7 +5,7 @@ import { getLogger } from '@logtape/logtape';
 import type { Council, CouncilOutcome, EditCouncil } from '@visor/shared/council';
 import type { WorkflowStage } from '@visor/shared/workflow-config';
 
-import type { StoredItem } from '@/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 import { CouncilDoc } from './documents';
 import { proposeCouncil } from './proposal';

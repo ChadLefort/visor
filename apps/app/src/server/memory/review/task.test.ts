@@ -12,9 +12,9 @@ import { defaultMemoryReview } from '@visor/shared/memory';
 import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import type { AutomaticRunGate } from '@/server/automation/gate';
-import type { ChatTurn } from '@/server/chats/turn';
-import { MemoryDoc, verdictOf } from '@/server/memory/documents';
+import type { AutomaticRunGate } from '~/server/automation/gate';
+import type { ChatTurn } from '~/server/chats/turn';
+import { MemoryDoc, verdictOf } from '~/server/memory/documents';
 
 import { reviewPrompt } from './prompt';
 import { createMemoryReviewTask, type MemoryReviewDependencies, type ReviewMemory } from './task';

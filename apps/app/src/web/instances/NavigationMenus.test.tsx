@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
 
-import { renderWebComponent } from '@/web/testing/render.fixture';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { NavigationMenuExamples } from './NavigationMenuExamples.fixture';
 

@@ -2,11 +2,11 @@ import { expect, test } from 'bun:test';
 
 import { WorkflowControlError } from '@visor/shared/responses';
 
-import { demoJiraRest } from '@/demo/integrations';
-import { DEMO_JIRA_BOARD } from '@/demo/jira-boards';
-import { mountRoutes } from '@/lib/http/routes.fixture';
-import { createPanelRoutes } from '@/server/integrations/panel-http.fixture';
-import { settingsFixture } from '@/web/settings/fixtures.test-utils';
+import { demoJiraRest } from '~/demo/integrations';
+import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
+import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createPanelRoutes } from '~/server/integrations/panel-http.fixture';
+import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { memoryJira } from './boards.fixture';
 import { JIRA_READ_FAILED, JiraError } from './panel';

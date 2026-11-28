@@ -9,8 +9,8 @@ import {
   type MemoryVerdict,
 } from '@visor/shared/memory';
 
-import type { OwnerPrincipal } from '@/server/auth/principal';
-import { LATEST_DOC_OPTIONS } from '@/server/database/document-options';
+import type { OwnerPrincipal } from '~/server/auth/principal';
+import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
 const KEPT_RUNS = 12;
 

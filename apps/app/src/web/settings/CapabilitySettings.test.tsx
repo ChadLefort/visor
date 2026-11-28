@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, waitFor, within } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { defaultSettings } from '@/server/settings/settings';
+import { defaultSettings } from '~/server/settings/settings';
 
 import { capabilitiesFixture } from './capabilities.fixture';
 import { CapabilitySettings } from './CapabilitySettings';

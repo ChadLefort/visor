@@ -3,7 +3,7 @@ import { call, errorText } from '@visor/ui/api';
 import { hc } from 'hono/client';
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import type { SpeechApp } from '@/server/speech/route';
+import type { SpeechApp } from '~/server/speech/route';
 
 const speech = hc<SpeechApp>('/api').speech;
 

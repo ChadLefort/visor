@@ -2,9 +2,9 @@ import { expect, it } from 'bun:test';
 
 import { parseDate } from '@internationalized/date';
 
-import { cronFixture } from '@/web/crons/sidebar-conversations.fixture';
-import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
-import { todo } from '@/web/todos/todo.fixture';
+import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
+import { dashboard, generalTicket } from '~/web/local-tasks/test-fixtures';
+import { todo } from '~/web/todos/todo.fixture';
 
 import {
   calendarItems,

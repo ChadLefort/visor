@@ -18,19 +18,19 @@ import { Button } from '@visor/ui/controls';
 import { themeCss } from '@visor/ui/themes/css';
 import { createRoot } from 'react-dom/client';
 
-import { DASHBOARD_KEY } from '@/web/data/query-keys';
-import { PreferencesProvider } from '@/web/preferences/PreferencesProvider';
+import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
-import '@/web/assets/styles/styles.css';
+import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
-import { GithubSearchSchema } from '@/web/github/filters';
-import { GithubView } from '@/web/github/GithubView';
-import { JiraView } from '@/web/jira/JiraView';
-import { boardIssuesOptions, boardSubtasksOptions } from '@/web/jira/queries';
-import { JiraSearchSchema } from '@/web/jira/search';
-import { dashboard } from '@/web/local-tasks/test-fixtures';
+import { GithubSearchSchema } from '~/web/github/filters';
+import { GithubView } from '~/web/github/GithubView';
+import { JiraView } from '~/web/jira/JiraView';
+import { boardIssuesOptions, boardSubtasksOptions } from '~/web/jira/queries';
+import { JiraSearchSchema } from '~/web/jira/search';
+import { dashboard } from '~/web/local-tasks/test-fixtures';
 
 const issues: JiraIssue[] = [
   {
