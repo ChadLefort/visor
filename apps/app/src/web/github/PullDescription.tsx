@@ -11,6 +11,49 @@ import { Markdown } from '~/web/shared/markdown/Markdown';
 import { Avatar } from './parts';
 import { github, pullOptions, pullParam } from './queries';
 
+type PullDescriptionEditorProps = {
+  repository: string;
+  number: number;
+  body: string;
+  mentions: ComponentProps<typeof DescriptionEditor>['mentions'];
+  onDone: () => void;
+};
+
+const PullDescriptionEditor: FC<PullDescriptionEditorProps> = ({
+  repository,
+  number,
+  body,
+  mentions,
+  onDone,
+}) => {
+  const client = useQueryClient();
+  const options = pullOptions(repository, number);
+
+  return (
+    <DescriptionEditor
+      body={body}
+      placeholder="Describe this pull request, and type @ to mention someone"
+      maxLength={65_000}
+      mentions={mentions}
+      save={(text) =>
+        call(
+          github.pulls[':owner'][':name'][':number'].description.$post({
+            param: pullParam(repository, number),
+            json: { body: text },
+          }),
+        )
+      }
+      onSaved={(text) => {
+        client.setQueryData(options.queryKey, (detail) =>
+          detail ? { ...detail, body: text } : detail,
+        );
+        void client.invalidateQueries({ queryKey: options.queryKey });
+      }}
+      onDone={onDone}
+    />
+  );
+};
+
 type PullDescriptionProps = {
   repository: string;
   number: number;
@@ -26,8 +69,6 @@ export const PullDescription: FC<PullDescriptionProps> = ({
   mentions,
 }) => {
   const [editing, setEditing] = useState(false);
-  const client = useQueryClient();
-  const options = pullOptions(repository, number);
 
   return (
     <article className="feed-card">
@@ -46,25 +87,11 @@ export const PullDescription: FC<PullDescriptionProps> = ({
         )}
       </header>
       {editing && (
-        <DescriptionEditor
+        <PullDescriptionEditor
+          repository={repository}
+          number={number}
           body={data.body}
-          placeholder="Describe this pull request, and type @ to mention someone"
-          maxLength={65_000}
           mentions={mentions}
-          save={(text) =>
-            call(
-              github.pulls[':owner'][':name'][':number'].description.$post({
-                param: pullParam(repository, number),
-                json: { body: text },
-              }),
-            )
-          }
-          onSaved={(text) => {
-            client.setQueryData(options.queryKey, (detail) =>
-              detail ? { ...detail, body: text } : detail,
-            );
-            void client.invalidateQueries({ queryKey: options.queryKey });
-          }}
           onDone={() => setEditing(false)}
         />
       )}

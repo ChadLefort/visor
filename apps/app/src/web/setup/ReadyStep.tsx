@@ -59,21 +59,44 @@ const ProjectsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
 
 const count = (done: number, total: number, noun: string) => `${done} of ${total} ${noun}`;
 
+const ToolsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
+  const tools = useToolChecks().data;
+
+  if (!tools) return null;
+
+  const needed = neededTools(tools);
+
+  return (
+    <SummaryRow step="tools" label="Tools" ready={needed.ready === needed.total} onEdit={onEdit}>
+      {count(needed.ready, needed.total, 'ready')}
+    </SummaryRow>
+  );
+};
+
+const SkillsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
+  const skills = useSkillChecks().data?.skills;
+
+  if (!skills?.length) return null;
+
+  const installed = skills.filter((skill) => skill.installed).length;
+
+  return (
+    <SummaryRow step="skills" label="Skills" ready={installed === skills.length} onEdit={onEdit}>
+      {count(installed, skills.length, 'installed')}
+    </SummaryRow>
+  );
+};
+
 export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
   const name = useOwnerName();
   const photo = useOwnerPhoto().data;
   const logins = useModelLogins().data;
-  const tools = useToolChecks().data;
-  const skills = useSkillChecks().data;
   const chosen = { ...value, ...implicitModel(value, logins) };
   const theme = resolveTheme(useAppearance() ?? DEFAULT_APPEARANCE);
 
   const model = logins?.models.find(
     (item) => item.provider === chosen.provider && item.id === chosen.model,
   );
-
-  const needed = tools && neededTools(tools);
-  const skillsInstalled = skills?.skills.filter((skill) => skill.installed).length;
 
   return (
     <>
@@ -90,28 +113,10 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
         <SummaryRow step="models" label="Model" ready={Boolean(chosen.model)} onEdit={onEdit}>
           {model?.name ?? chosen.model ?? 'Not signed in yet'}
         </SummaryRow>
-        {needed && (
-          <SummaryRow
-            step="tools"
-            label="Tools"
-            ready={needed.ready === needed.total}
-            onEdit={onEdit}
-          >
-            {count(needed.ready, needed.total, 'ready')}
-          </SummaryRow>
-        )}
+        <ToolsSummary onEdit={onEdit} />
         <ProjectsSummary onEdit={onEdit} />
         <JiraSummary value={value} onEdit={onEdit} />
-        {skills && skills.skills.length > 0 && skillsInstalled !== undefined && (
-          <SummaryRow
-            step="skills"
-            label="Skills"
-            ready={skillsInstalled === skills.skills.length}
-            onEdit={onEdit}
-          >
-            {count(skillsInstalled, skills.skills.length, 'installed')}
-          </SummaryRow>
-        )}
+        <SkillsSummary onEdit={onEdit} />
       </ul>
       <p className="setup-footnote">
         Settings has the rest when you want it: workflow stages, which models the picker offers,

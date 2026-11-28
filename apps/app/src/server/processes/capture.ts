@@ -151,6 +151,27 @@ export const captureBytes = async (
   }
 };
 
+const readRecords = async (
+  stream: ReadableStream<Uint8Array>,
+  separator: string,
+  each: (record: string) => void,
+) => {
+  const decoder = new TextDecoder();
+  let rest = '';
+
+  for await (const chunk of stream) {
+    const records = (rest + decoder.decode(chunk, { stream: true })).split(separator);
+
+    rest = records.pop() ?? '';
+
+    for (const record of records) each(record);
+  }
+
+  rest += decoder.decode();
+
+  if (rest) each(rest);
+};
+
 export const captureRecords = async (
   command: readonly string[],
   separator: string,
@@ -181,26 +202,8 @@ export const captureRecords = async (
     control.stop();
   });
 
-  const decoder = new TextDecoder();
-
-  const read = async () => {
-    let rest = '';
-
-    for await (const chunk of child.stdout) {
-      const records = (rest + decoder.decode(chunk, { stream: true })).split(separator);
-
-      rest = records.pop() ?? '';
-
-      for (const record of records) each(record);
-    }
-
-    rest += decoder.decode();
-
-    if (rest) each(rest);
-  };
-
   try {
-    const [code] = await Promise.all([child.exited, read()]);
+    const [code] = await Promise.all([child.exited, readRecords(child.stdout, separator, each)]);
 
     control.releaseAfterExit(() => void err.release?.());
 

@@ -7,6 +7,7 @@ import {
   type ConversationId,
   createRegistry,
   Harness,
+  type Report,
   type RunningTask,
   type Storage,
   type Task,
@@ -42,6 +43,26 @@ export const openStorage = async (config: Config, storage?: Storage) => {
 
 export type ProfileSetup = (tx: Tx, root: ConversationId) => Promise<void>;
 
+const logDurableReport = (report: Report, runStats: RunStats) => {
+  const task = 'task' in report ? report.task : undefined;
+  const logger = getLogger(['visor', 'durable']);
+  const running = task && runStats.modelOf(task.conversationId);
+
+  if (!task) {
+    logger.error('Pi Durable reported {type}.', { type: report.kind, error: report.error });
+
+    return;
+  }
+
+  logger.error('Pi Durable reported {type} for {kind} {id}.', {
+    type: report.kind,
+    kind: task.kind,
+    id: task.id,
+    error: report.error,
+    ...running,
+  });
+};
+
 export const openHarness = async (
   storage: Storage,
   models: Models,
@@ -71,25 +92,7 @@ export const openHarness = async (
       },
       env: async ({ cwd }) => chatShell(await folderOrHome(cwd)),
       now,
-      onReport: (report) => {
-        const task = 'task' in report ? report.task : undefined;
-        const logger = getLogger(['visor', 'durable']);
-        const running = task && runStats.modelOf(task.conversationId);
-
-        if (!task) {
-          logger.error('Pi Durable reported {type}.', { type: report.kind, error: report.error });
-
-          return;
-        }
-
-        logger.error('Pi Durable reported {type} for {kind} {id}.', {
-          type: report.kind,
-          kind: task.kind,
-          id: task.id,
-          error: report.error,
-          ...running,
-        });
-      },
+      onReport: (report) => logDurableReport(report, runStats),
     },
     context,
   );

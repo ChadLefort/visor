@@ -626,6 +626,26 @@ export type TerminalChatPeek = {
   tools: ParsedTranscript['tools'];
 };
 
+const readPeekTranscript = async (
+  adapter: TranscriptAdapter,
+  root: string,
+  selected: TranscriptCandidate,
+  home: string,
+) => {
+  if (adapter.readSession)
+    return { parsed: await adapter.readSession(selected.id, home, PEEK_LIMIT), raw: '' };
+
+  const safe = await assertSafeTranscriptFile(root, selected.filePath).catch(() => undefined);
+
+  if (!safe) return undefined;
+
+  const initial = await readBoundedTail(safe.path).catch(() => undefined);
+
+  if (!initial) return undefined;
+
+  return { parsed: adapter.parse(initial.text, PEEK_LIMIT), raw: initial.text };
+};
+
 // What a pane's agent last asked or wants to run, without holding its session as a viewer does.
 const peekTranscript = async (
   matcher: ReturnType<typeof createSessionMatcher>,
@@ -652,34 +672,19 @@ const peekTranscript = async (
 
   if (!match.selected) return { harness, name: info.name, tools: [] };
 
-  let parsed: ParsedTranscript;
-  let raw = '';
+  const read = await readPeekTranscript(adapter, root, match.selected, currentHome);
 
-  if (adapter.readSession) {
-    parsed = await adapter.readSession(match.selected.id, currentHome, PEEK_LIMIT);
-  } else {
-    const safe = await assertSafeTranscriptFile(root, match.selected.filePath).catch(
-      () => undefined,
-    );
-
-    if (!safe) return { harness, name: info.name, tools: [] };
-
-    const initial = await readBoundedTail(safe.path).catch(() => undefined);
-
-    if (!initial) return { harness, name: info.name, tools: [] };
-
-    raw = initial.text;
-    parsed = adapter.parse(raw, PEEK_LIMIT);
-  }
+  if (!read) return { harness, name: info.name, tools: [] };
 
   // The chat view reads the same enriched transcript, so both see the same prompt.
-  if (adapter.enrich)
-    parsed = await adapter.enrich(parsed, {
-      sessionId: match.selected.id,
-      raw,
-      home: currentHome,
-      limit: PEEK_LIMIT,
-    });
+  const parsed = adapter.enrich
+    ? await adapter.enrich(read.parsed, {
+        sessionId: match.selected.id,
+        raw: read.raw,
+        home: currentHome,
+        limit: PEEK_LIMIT,
+      })
+    : read.parsed;
 
   return {
     harness,

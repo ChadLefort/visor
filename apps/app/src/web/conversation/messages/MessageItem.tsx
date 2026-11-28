@@ -40,6 +40,24 @@ import '../assets/skill.css';
 import { TOOL_BATCH } from '../tools/tool-batches';
 import { ToolCallRow } from '../tools/ToolActivity';
 
+type SkillInvocationProps = { skill: NonNullable<ReturnType<typeof skillInvocation>> };
+
+const SkillInvocation = ({ skill }: SkillInvocationProps) => (
+  <>
+    <details className="skill-invocation">
+      <summary>
+        <BookOpen size={15} aria-hidden="true" />
+        <span>
+          Skill <strong className="mono">{skill.name}</strong>
+        </span>
+      </summary>
+      <p className="mono skill-invocation-path">{skill.location}</p>
+      <Markdown text={skill.body} />
+    </details>
+    {skill.request}
+  </>
+);
+
 const MessageText = ({ message }: { message: Message }) => {
   if (message.role !== 'user') return <Markdown text={message.text} highlightCode />;
 
@@ -66,22 +84,7 @@ const MessageText = ({ message }: { message: Message }) => {
 
   const skill = skillInvocation(message.text);
 
-  if (skill)
-    return (
-      <>
-        <details className="skill-invocation">
-          <summary>
-            <BookOpen size={15} aria-hidden="true" />
-            <span>
-              Skill <strong className="mono">{skill.name}</strong>
-            </span>
-          </summary>
-          <p className="mono skill-invocation-path">{skill.location}</p>
-          <Markdown text={skill.body} />
-        </details>
-        {skill.request}
-      </>
-    );
+  if (skill) return <SkillInvocation skill={skill} />;
 
   const text = hideCommentIds(message.text);
 

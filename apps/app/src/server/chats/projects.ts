@@ -273,6 +273,30 @@ const requireRepositoryFolder = async (options: ProjectOptions, path: string) =>
 const addProject = async (options: ProjectOptions, path: string) =>
   include(options, [await requireRepositoryFolder(options, path)]);
 
+const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
+  const worktreeFolder =
+    input.worktreeFolder && (await checkOwnerTarget(input.worktreeFolder, options.folderRules()));
+
+  await options.root().commit(async (tx) => {
+    const { projects } = await tx.doc(ProjectsDoc, options.root().id);
+    const project = Object.hasOwn(projects, input.path) ? projects[input.path] : undefined;
+
+    if (!project) throw new WorkflowControlError('stale', 'This project is no longer available.');
+
+    project.name = input.name.trim();
+    project.color = input.color;
+    project.icon = input.icon;
+
+    if (worktreeFolder) project.worktreeFolder = worktreeFolder;
+    else delete project.worktreeFolder;
+
+    if (input.workflow) project.workflow = input.workflow;
+    else delete project.workflow;
+
+    delete project.worktreeRefused;
+  }, options.context);
+};
+
 /** This instance's checkout of a repository, by its origin remote, among the owner's projects. */
 export const checkoutFor = async (feature: FeatureContext, repository: string) =>
   checkoutOf(await projectFolders(feature.harness(), feature.root(), feature.context), repository);
@@ -328,27 +352,7 @@ export const createProjectActions = (
   findRepositories: async ({ folder }: { folder: string }) =>
     offeredRepositories(folder, options.folderRules()),
   editProject: async (input: EditProjectDto) => {
-    const worktreeFolder =
-      input.worktreeFolder && (await checkOwnerTarget(input.worktreeFolder, options.folderRules()));
-
-    await options.root().commit(async (tx) => {
-      const { projects } = await tx.doc(ProjectsDoc, options.root().id);
-      const project = Object.hasOwn(projects, input.path) ? projects[input.path] : undefined;
-
-      if (!project) throw new WorkflowControlError('stale', 'This project is no longer available.');
-
-      project.name = input.name.trim();
-      project.color = input.color;
-      project.icon = input.icon;
-
-      if (worktreeFolder) project.worktreeFolder = worktreeFolder;
-      else delete project.worktreeFolder;
-
-      if (input.workflow) project.workflow = input.workflow;
-      else delete project.workflow;
-
-      delete project.worktreeRefused;
-    }, options.context);
+    await editProject(options, input);
 
     return { ok: true as const };
   },

@@ -45,38 +45,42 @@ type ReviewDependencies = {
 };
 
 /** The review's task, from which memories it checks and how it starts the chat that checks one. */
+// The memories that are on, each with the entries the owner hasn't already kept.
+const reviewMemories = async ({
+  late,
+  files,
+  projects,
+}: Pick<ReviewDependencies, 'late' | 'files' | 'projects'>) => {
+  const state = await late.harness().snapshot(MemoryDoc, late.root().id, late.context);
+
+  const found = await Promise.all(
+    memoriesOf(await projects())
+      .filter(({ id }) => memoryOn(state, id))
+      .map(async ({ id, kind, name }): Promise<ReviewMemory> => {
+        const entries = entriesOf(await files.read(id)).filter(
+          (text) => !verdictOf(state, id, text)?.kept,
+        );
+
+        const project = kind === 'project' ? id : undefined;
+
+        return {
+          id,
+          name,
+          ...(project ? { project } : {}),
+          entries,
+          stamp: stampOf(entries, project ? await headOf(project) : ''),
+        };
+      }),
+  );
+
+  return found.filter(({ entries }) => entries.length);
+};
+
 export const createMemoryReview = (
   { late, files, projects, agent }: ReviewDependencies,
   readTurn: ChatTurnReader,
   gate: AutomaticRunGate,
 ) => {
-  // The memories that are on, each with the entries the owner hasn't already kept.
-  const memories = async () => {
-    const state = await late.harness().snapshot(MemoryDoc, late.root().id, late.context);
-
-    const found = await Promise.all(
-      memoriesOf(await projects())
-        .filter(({ id }) => memoryOn(state, id))
-        .map(async ({ id, kind, name }): Promise<ReviewMemory> => {
-          const entries = entriesOf(await files.read(id)).filter(
-            (text) => !verdictOf(state, id, text)?.kept,
-          );
-
-          const project = kind === 'project' ? id : undefined;
-
-          return {
-            id,
-            name,
-            ...(project ? { project } : {}),
-            entries,
-            stamp: stampOf(entries, project ? await headOf(project) : ''),
-          };
-        }),
-    );
-
-    return found.filter(({ entries }) => entries.length);
-  };
-
   // A project's folder and where its worktrees go, which a review reads and never changes.
   const checkouts = async (project: string) => [
     ...new Set([
@@ -87,7 +91,7 @@ export const createMemoryReview = (
   ];
 
   return createMemoryReviewTask({
-    memories,
+    memories: () => reviewMemories({ late, files, projects }),
     // A sandboxed chat that only reads: in the project for its own memory, outside every project
     // for the rest. A model it can no longer run falls back to the default, and the chat says so.
     startChat: async (chat, memory, prompt, settings, owner) => {

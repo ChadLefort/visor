@@ -164,9 +164,28 @@ const Seconds: FC<CardProps> = ({ view, change }) => (
   </NumberField>
 );
 
+const Order: FC<CardProps> = ({ view, change }) => (
+  <div className="sp-stack">
+    <span className="sp-label">Order</span>
+    <Segmented
+      inline
+      label="Order"
+      options={FRAME_PHOTO_ORDERS}
+      value={view.photoOrder}
+      onChange={(photoOrder) =>
+        change(
+          { photoOrder },
+          `Photos show ${FRAME_PHOTO_ORDERS.find((order) => order.id === photoOrder)?.label.toLowerCase()}.`,
+        )
+      }
+      disabled={false}
+    />
+  </div>
+);
+
 /** Photos: Recent photos or an Immich album and a few of its photos, their order, time and fit. */
 export const PhotosCard: FC<CardProps> = (props) => {
-  const { view, live, change } = props;
+  const { view, live } = props;
   const title = useId();
   const albums = useFrameAlbums(view.immich.configured);
 
@@ -205,22 +224,7 @@ export const PhotosCard: FC<CardProps> = (props) => {
         </div>
       )}
       <div className="sp-row sp-wrap">
-        <div className="sp-stack">
-          <span className="sp-label">Order</span>
-          <Segmented
-            inline
-            label="Order"
-            options={FRAME_PHOTO_ORDERS}
-            value={view.photoOrder}
-            onChange={(photoOrder) =>
-              change(
-                { photoOrder },
-                `Photos show ${FRAME_PHOTO_ORDERS.find((order) => order.id === photoOrder)?.label.toLowerCase()}.`,
-              )
-            }
-            disabled={false}
-          />
-        </div>
+        <Order {...props} />
         <Seconds {...props} />
       </div>
       <Fit {...props} />

@@ -111,22 +111,20 @@ const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: 
   return { call, picture };
 };
 
-export const createHomeAssistantClient = (
+const cachedHomeInfo = (
   config: () => Promise<HomeAssistantConfig>,
-  fetchImpl: typeof fetch = fetch,
+  read: () => Promise<HomeInfo>,
 ) => {
-  const { call, picture } = createTransport(config, fetchImpl);
   let cachedInfo:
     { url: string; token: string; expiresAt: number; promise: Promise<HomeInfo> } | undefined;
 
-  // The Connectors page waits on this, so a home that's down fails fast.
-  const info = async ({ fresh = false } = {}): Promise<HomeInfo> => {
+  return async ({ fresh = false } = {}): Promise<HomeInfo> => {
     const { url, token } = await config();
 
     if (!url || !token) {
       cachedInfo = undefined;
 
-      return call<HomeInfo>('/api/config', {}, 5000);
+      return read();
     }
 
     const now = Date.now();
@@ -140,7 +138,7 @@ export const createHomeAssistantClient = (
     )
       return cachedInfo.promise;
 
-    const promise = call<HomeInfo>('/api/config', {}, 5000).catch((error: unknown) => {
+    const promise = read().catch((error: unknown) => {
       if (cachedInfo?.promise === promise) cachedInfo = undefined;
 
       throw error;
@@ -150,6 +148,13 @@ export const createHomeAssistantClient = (
 
     return promise;
   };
+};
+
+export const createHomeAssistantClient = (
+  config: () => Promise<HomeAssistantConfig>,
+  fetchImpl: typeof fetch = fetch,
+) => {
+  const { call, picture } = createTransport(config, fetchImpl);
 
   return {
     configured: async () => {
@@ -157,7 +162,8 @@ export const createHomeAssistantClient = (
 
       return Boolean(url && token);
     },
-    info,
+    // The Connectors page waits on this, so a home that's down fails fast.
+    info: cachedHomeInfo(config, () => call<HomeInfo>('/api/config', {}, 5000)),
     states: () => call<EntityState[]>('/api/states'),
     state: (entityId: string) => call<EntityState>(`/api/states/${encodeURIComponent(entityId)}`),
     services: () => call<ServiceDomain[]>('/api/services'),

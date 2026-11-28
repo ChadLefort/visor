@@ -58,6 +58,35 @@ const declineList = (declined: string[] | undefined, name: string, checked: bool
   return next.length ? next : undefined;
 };
 
+type SkillsMeterProps = { skills: SkillCheck[]; declined: string[] | undefined };
+
+const SkillsMeter: FC<SkillsMeterProps> = ({ skills, declined }) => {
+  const installed = skills.filter((skill) => skill.installed).length;
+
+  const chosen = skills.filter(
+    (skill) => !skill.installed && !declined?.includes(skill.name),
+  ).length;
+
+  return (
+    <div className="setup-summary-bar">
+      <Meter
+        className="setup-meter"
+        aria-label="Installed skills"
+        value={installed}
+        minValue={0}
+        maxValue={skills.length}
+        valueLabel={`${installed} of ${skills.length} installed`}
+      >
+        {({ percentage }) => <span style={{ width: `${percentage}%` }} />}
+      </Meter>
+      <span role="status">
+        {installed} of {skills.length} installed
+        {chosen > 0 && `, ${chosen} to install`}
+      </span>
+    </div>
+  );
+};
+
 /**
  * The skills Visor's stages lean on, each checked unless the owner unchecked it before. Continuing
  * installs the checked ones into the owner's own skills folder.
@@ -65,11 +94,6 @@ const declineList = (declined: string[] | undefined, name: string, checked: bool
 export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
   const checks = useSkillChecks();
   const skills = checks.data?.skills ?? [];
-  const installed = skills.filter((skill) => skill.installed).length;
-
-  const chosen = skills.filter(
-    (skill) => !skill.installed && !value.declinedSkills?.includes(skill.name),
-  ).length;
 
   if (checks.data && skills.length === 0)
     return (
@@ -81,24 +105,7 @@ export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
 
   return (
     <>
-      {checks.data && (
-        <div className="setup-summary-bar">
-          <Meter
-            className="setup-meter"
-            aria-label="Installed skills"
-            value={installed}
-            minValue={0}
-            maxValue={skills.length}
-            valueLabel={`${installed} of ${skills.length} installed`}
-          >
-            {({ percentage }) => <span style={{ width: `${percentage}%` }} />}
-          </Meter>
-          <span role="status">
-            {installed} of {skills.length} installed
-            {chosen > 0 && `, ${chosen} to install`}
-          </span>
-        </div>
-      )}
+      {checks.data && <SkillsMeter skills={skills} declined={value.declinedSkills} />}
       {checks.isPending && <Loading label="Checking skills" rows={4} />}
       {checks.error && <QueryErrorNotice query={checks} />}
       {checks.data && (

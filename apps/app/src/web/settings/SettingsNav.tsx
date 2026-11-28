@@ -149,6 +149,20 @@ const SectionList: FC<SectionListProps> = ({ sections, values }) => (
   </div>
 );
 
+type SearchCountProps = { sections: readonly Section[]; query: string };
+
+const SearchCount: FC<SearchCountProps> = ({ sections, query }) => {
+  const found = searchSettings(sections, query);
+  const count = found.reduce((total, { results: matched }) => total + matched.length, 0);
+
+  return (
+    <p className="settings-search-count" role="status">
+      {count === 1 ? '1 match' : `${count} matches`} in{' '}
+      {found.length === 1 ? '1 section' : `${found.length} sections`}.
+    </p>
+  );
+};
+
 type SettingsNavProps = {
   sections: readonly Section[];
   values?: SettingsValues;
@@ -177,8 +191,6 @@ export const SettingsNav: FC<SettingsNavProps> = ({
 
   useSidebarCommand(layout);
 
-  const found = searchSettings(sections, query);
-  const count = found.reduce((total, { results: matched }) => total + matched.length, 0);
   const contentId = useId();
 
   return (
@@ -210,12 +222,7 @@ export const SettingsNav: FC<SettingsNavProps> = ({
         {query.trim() && results && (
           <SettingsResults sections={sections} query={query} onOpen={() => onQueryChange('')} />
         )}
-        {query.trim() && !results && (
-          <p className="settings-search-count" role="status">
-            {count === 1 ? '1 match' : `${count} matches`} in{' '}
-            {found.length === 1 ? '1 section' : `${found.length} sections`}.
-          </p>
-        )}
+        {query.trim() && !results && <SearchCount sections={sections} query={query} />}
         {!query.trim() && <SectionList sections={sections} values={values} />}
       </div>
     </nav>

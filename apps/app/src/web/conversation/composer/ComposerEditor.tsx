@@ -156,16 +156,40 @@ const useMentionChips = (
   }, [view, settings, instances, conversations, models, agents, definitions, files]);
 };
 
+const useComposerLanguage = (
+  view: RefObject<EditorView | null>,
+  settings: EditorSettings,
+  bash: boolean | undefined,
+) => {
+  const { theme } = useSyntaxTheme();
+  const languageKey = bash ? theme : null;
+  const appliedLanguage = useRef<{ view: EditorView; key: typeof languageKey } | null>(null);
+
+  useLayoutEffect(() => {
+    const editor = view.current;
+
+    if (!editor) return;
+
+    const current = appliedLanguage.current?.view === editor ? appliedLanguage.current.key : null;
+
+    if (current === languageKey) return;
+
+    appliedLanguage.current = { view: editor, key: languageKey };
+    editor.dispatch({
+      effects: settings.language.reconfigure(
+        languageKey ? fileSyntax({ language: 'bash', theme: languageKey }) : composerMarkdown(),
+      ),
+    });
+  }, [view, settings, languageKey]);
+};
+
 /**
  * The message box: plain Markdown underneath, drawn the way it'll read once sent. Enter belongs to
  * the composer; Shift+Enter starts a new line and carries on a list or quote.
  */
 export const ComposerEditor: FC<ComposerEditorProps> = (props) => {
   const { value, label, placeholder, isDisabled, menu, vim, mentions, ref, bash } = props;
-  const { theme } = useSyntaxTheme();
   const view = useRef<EditorView>(null);
-  const languageKey = bash ? theme : null;
-  const appliedLanguage = useRef<{ view: EditorView; key: typeof languageKey } | null>(null);
 
   const [settings] = useState<EditorSettings>(() => ({
     mentions: new Compartment(),
@@ -200,24 +224,7 @@ export const ComposerEditor: FC<ComposerEditorProps> = (props) => {
   });
 
   useImperativeHandle(ref, () => fieldFor(() => view.current), []);
-
-  useLayoutEffect(() => {
-    const editor = view.current;
-
-    if (!editor) return;
-
-    const current = appliedLanguage.current?.view === editor ? appliedLanguage.current.key : null;
-
-    if (current === languageKey) return;
-
-    appliedLanguage.current = { view: editor, key: languageKey };
-    editor.dispatch({
-      effects: settings.language.reconfigure(
-        languageKey ? fileSyntax({ language: 'bash', theme: languageKey }) : composerMarkdown(),
-      ),
-    });
-  }, [settings, languageKey]);
-
+  useComposerLanguage(view, settings, bash);
   useMentionChips(view, settings, mentions);
 
   return <div ref={host} className="composer-editor" data-bash={bash || undefined} />;

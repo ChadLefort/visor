@@ -35,6 +35,31 @@ const shown = ({ id, name, tier, createdAt, lastUsedAt }: McpClientRow): McpClie
   ...(lastUsedAt ? { lastUsedAt: lastUsedAt.getTime() } : {}),
 });
 
+const mcpClients = (rows: McpClientRows, now: () => number) => ({
+  list: async () => (await rows.all()).map(shown),
+  create: async ({ name, tier }: Pick<McpClient, 'name' | 'tier'>): Promise<CreatedMcpClient> => {
+    const token = mint();
+
+    const row: McpClientRow = {
+      id: randomUUID(),
+      name,
+      tokenHash: hash(token),
+      tier,
+      conversationId: null,
+      createdAt: new Date(now()),
+      lastUsedAt: null,
+    };
+
+    if (!(await rows.insert(row)))
+      throw new RequestError('invalid-request', `An MCP client named ${name} already exists.`);
+
+    return { client: shown(row), token };
+  },
+  revoke: (name: string) => rows.remove(name),
+  setChat: (id: string, conversationId: ConversationId) =>
+    rows.update(id, { conversationId: Number(conversationId) }),
+});
+
 export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.now) => {
   const chats = new Map<string, ConversationId>();
   const hashes = new Map<ConversationId, string>();
@@ -85,33 +110,7 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
 
       return { kind: 'client', client, tier: client.tier };
     },
-    clients: {
-      list: async () => (await rows.all()).map(shown),
-      create: async ({
-        name,
-        tier,
-      }: Pick<McpClient, 'name' | 'tier'>): Promise<CreatedMcpClient> => {
-        const token = mint();
-
-        const row: McpClientRow = {
-          id: randomUUID(),
-          name,
-          tokenHash: hash(token),
-          tier,
-          conversationId: null,
-          createdAt: new Date(now()),
-          lastUsedAt: null,
-        };
-
-        if (!(await rows.insert(row)))
-          throw new RequestError('invalid-request', `An MCP client named ${name} already exists.`);
-
-        return { client: shown(row), token };
-      },
-      revoke: (name: string) => rows.remove(name),
-      setChat: (id: string, conversationId: ConversationId) =>
-        rows.update(id, { conversationId: Number(conversationId) }),
-    },
+    clients: mcpClients(rows, now),
   };
 };
 

@@ -99,6 +99,64 @@ const pointsHere = (address: string, { origin, port }: OwnAddress) => {
   );
 };
 
+const serverOf = (
+  name: string,
+  value: unknown,
+  own: OwnAddress,
+  env: NodeJS.ProcessEnv,
+): McpServerConfig[] => {
+  const parsedEntry = McpEntrySchema.safeParse(value);
+
+  if (!parsedEntry.success || !/^[\w-]{1,40}$/.test(name)) return [];
+
+  const entry = parsedEntry.data;
+
+  if (entry.enabled === false) return [];
+
+  const base = {
+    name,
+    ...(entry.description === undefined ? {} : { description: entry.description }),
+    exposure: exposure(entry.exposure) ?? 'codemode',
+    toolExposure: Object.fromEntries(
+      Object.entries(entry.toolExposure).flatMap(([tool, value]) => {
+        const chosen = exposure(value);
+
+        return chosen ? [[tool, chosen]] : [];
+      }),
+    ),
+    timeoutMs: (entry.timeout ?? 60) * 1000,
+  };
+
+  if (entry.url !== undefined && pointsHere(entry.url, own)) {
+    logger.info('MCP server {name} points at this Visor, so its chats do not load it.', { name });
+
+    return [];
+  }
+
+  if (entry.url !== undefined)
+    return [
+      {
+        ...base,
+        transport: 'http',
+        url: entry.url,
+        headers: expand(strings(entry.headers), env),
+      },
+    ];
+
+  if (entry.command === undefined) return [];
+
+  return [
+    {
+      ...base,
+      transport: 'stdio',
+      command: entry.command,
+      args: entry.args.filter((arg) => typeof arg === 'string'),
+      env: expand(strings(entry.env), env),
+      ...(entry.cwd === undefined ? {} : { cwd: entry.cwd }),
+    },
+  ];
+};
+
 /**
  * The servers in Pi's own `mcp.json`, so the Pi CLI and this app share one configuration. Entries with
  * `enabled: false` stay off; Settings can turn the others off too. An entry for this Visor itself,
@@ -121,58 +179,7 @@ export const readMcpConfig = (
 
   const servers = McpFileSchema.parse(parsed).mcpServers;
 
-  return Object.entries(servers).flatMap(([name, value]): McpServerConfig[] => {
-    const parsedEntry = McpEntrySchema.safeParse(value);
-
-    if (!parsedEntry.success || !/^[\w-]{1,40}$/.test(name)) return [];
-
-    const entry = parsedEntry.data;
-
-    if (entry.enabled === false) return [];
-
-    const base = {
-      name,
-      ...(entry.description === undefined ? {} : { description: entry.description }),
-      exposure: exposure(entry.exposure) ?? 'codemode',
-      toolExposure: Object.fromEntries(
-        Object.entries(entry.toolExposure).flatMap(([tool, value]) => {
-          const chosen = exposure(value);
-
-          return chosen ? [[tool, chosen]] : [];
-        }),
-      ),
-      timeoutMs: (entry.timeout ?? 60) * 1000,
-    };
-
-    if (entry.url !== undefined && pointsHere(entry.url, own)) {
-      logger.info('MCP server {name} points at this Visor, so its chats do not load it.', { name });
-
-      return [];
-    }
-
-    if (entry.url !== undefined)
-      return [
-        {
-          ...base,
-          transport: 'http',
-          url: entry.url,
-          headers: expand(strings(entry.headers), env),
-        },
-      ];
-
-    if (entry.command === undefined) return [];
-
-    return [
-      {
-        ...base,
-        transport: 'stdio',
-        command: entry.command,
-        args: entry.args.filter((arg) => typeof arg === 'string'),
-        env: expand(strings(entry.env), env),
-        ...(entry.cwd === undefined ? {} : { cwd: entry.cwd }),
-      },
-    ];
-  });
+  return Object.entries(servers).flatMap(([name, value]) => serverOf(name, value, own, env));
 };
 
 /** A tool's exposure: an exact name wins, then the first matching `*` pattern, then the server's. */

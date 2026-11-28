@@ -176,13 +176,10 @@ const holdEarlierOpen = (
   if (opening && inEarlier(element, details)) setFollowing(element, follow, false);
 };
 
-const useFollowOnResize = (
+const useReadingEarlier = (
   viewport: RefObject<HTMLDivElement | null>,
   follow: RefObject<Follow>,
-  setLocation: Dispatch<SetStateAction<Location>>,
 ) => {
-  const router = useRouter();
-
   useEffect(() => {
     const element = viewport.current;
 
@@ -210,6 +207,34 @@ const useFollowOnResize = (
         setFollowing(element, follow, false);
     };
 
+    element.addEventListener('click', onClick, true);
+    element.addEventListener('focusin', onFocusIn);
+    element.addEventListener('pointerdown', onPointerDown);
+    addEventListener('pointerup', onPointerUp);
+    addEventListener('pointercancel', onPointerUp);
+
+    return () => {
+      element.removeEventListener('click', onClick, true);
+      element.removeEventListener('focusin', onFocusIn);
+      element.removeEventListener('pointerdown', onPointerDown);
+      removeEventListener('pointerup', onPointerUp);
+      removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [viewport, follow]);
+};
+
+const useFollowOnResize = (
+  viewport: RefObject<HTMLDivElement | null>,
+  follow: RefObject<Follow>,
+  setLocation: Dispatch<SetStateAction<Location>>,
+) => {
+  const router = useRouter();
+
+  useEffect(() => {
+    const element = viewport.current;
+
+    if (!element) return;
+
     setFollowing(element, follow, follow.current.on);
 
     // Whatever grew or shrank, the transcript or its box, it pins after layout and before paint.
@@ -233,21 +258,10 @@ const useFollowOnResize = (
     // than what it shows, so it pins again once that's done.
     const restored = router.subscribe('onRendered', () => pin(element, follow, setLocation));
 
-    element.addEventListener('click', onClick, true);
-    element.addEventListener('focusin', onFocusIn);
-    element.addEventListener('pointerdown', onPointerDown);
-    addEventListener('pointerup', onPointerUp);
-    addEventListener('pointercancel', onPointerUp);
-
     return () => {
       restored();
       observer.disconnect();
       changes.disconnect();
-      element.removeEventListener('click', onClick, true);
-      element.removeEventListener('focusin', onFocusIn);
-      element.removeEventListener('pointerdown', onPointerDown);
-      removeEventListener('pointerup', onPointerUp);
-      removeEventListener('pointercancel', onPointerUp);
     };
   }, [router, viewport, follow, setLocation]);
 };
@@ -342,6 +356,7 @@ export const useConversationScroll = () => {
   const owner = useOwnerScroll(viewport, follow);
 
   useFollowOnResize(viewport, follow, setLocation);
+  useReadingEarlier(viewport, follow);
 
   const onScroll = () => {
     const element = viewport.current;

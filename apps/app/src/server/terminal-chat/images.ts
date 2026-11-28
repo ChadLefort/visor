@@ -30,46 +30,47 @@ const resolveImageMimeType = (
 ): ImageAttachment['mimeType'] | undefined =>
   asImageMimeType(declared?.trim().toLowerCase()) ?? asImageMimeType(imageType(uri));
 
+const loadLocalImage = async (
+  cache: Map<string, ImageAttachment>,
+  root: string,
+  ref: PendingLocalImage,
+): Promise<ImageAttachment | undefined> => {
+  const mimeType = resolveImageMimeType(ref.uri, ref.mimeType);
+
+  if (!mimeType) return undefined;
+
+  const safe = await assertSafeTranscriptFile(root, ref.uri).catch(() => undefined);
+
+  if (!safe || safe.size === 0 || safe.size > MAX_RAW_IMAGE_BYTES) return undefined;
+
+  const cacheKey = `${safe.path}:${safe.mtimeMs}`;
+  const cached = cache.get(cacheKey);
+
+  if (cached) return cached;
+
+  const buffer = await readFile(safe.path).catch(() => undefined);
+
+  if (!buffer || buffer.length === 0 || buffer.length > MAX_RAW_IMAGE_BYTES) return undefined;
+
+  const data = buffer.toString('base64');
+
+  if (data.length > MAX_IMAGE_LENGTH) return undefined;
+
+  const attachment: ImageAttachment = { mimeType, data };
+
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = cache.keys().next();
+
+    if (!oldest.done) cache.delete(oldest.value);
+  }
+
+  cache.set(cacheKey, attachment);
+
+  return attachment;
+};
+
 export const createLocalImageLoader = () => {
   const cache = new Map<string, ImageAttachment>();
-
-  const loadOne = async (
-    root: string,
-    ref: PendingLocalImage,
-  ): Promise<ImageAttachment | undefined> => {
-    const mimeType = resolveImageMimeType(ref.uri, ref.mimeType);
-
-    if (!mimeType) return undefined;
-
-    const safe = await assertSafeTranscriptFile(root, ref.uri).catch(() => undefined);
-
-    if (!safe || safe.size === 0 || safe.size > MAX_RAW_IMAGE_BYTES) return undefined;
-
-    const cacheKey = `${safe.path}:${safe.mtimeMs}`;
-    const cached = cache.get(cacheKey);
-
-    if (cached) return cached;
-
-    const buffer = await readFile(safe.path).catch(() => undefined);
-
-    if (!buffer || buffer.length === 0 || buffer.length > MAX_RAW_IMAGE_BYTES) return undefined;
-
-    const data = buffer.toString('base64');
-
-    if (data.length > MAX_IMAGE_LENGTH) return undefined;
-
-    const attachment: ImageAttachment = { mimeType, data };
-
-    if (cache.size >= MAX_CACHE_ENTRIES) {
-      const oldest = cache.keys().next();
-
-      if (!oldest.done) cache.delete(oldest.value);
-    }
-
-    cache.set(cacheKey, attachment);
-
-    return attachment;
-  };
 
   const attach = async (
     root: string,
@@ -99,7 +100,7 @@ export const createLocalImageLoader = () => {
         if (remaining <= 0) return message;
 
         const loaded = (
-          await Promise.all(refs.slice(0, remaining).map((ref) => loadOne(root, ref)))
+          await Promise.all(refs.slice(0, remaining).map((ref) => loadLocalImage(cache, root, ref)))
         ).filter((item): item is ImageAttachment => Boolean(item));
 
         if (loaded.length === 0) return message;

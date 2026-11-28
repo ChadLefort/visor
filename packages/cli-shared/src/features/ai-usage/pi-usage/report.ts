@@ -36,23 +36,23 @@ const MetricSchema = z.object({
   currency: z.string().optional(),
 });
 
+const ReportSchema = z.object({
+  providerId: z.string(),
+  accountLabel: z.string().optional(),
+  buckets: z.array(BucketSchema),
+  metrics: z.array(MetricSchema),
+});
+
 const AnswerSchema = z.discriminatedUnion('status', [
-  z.object({
-    status: z.literal('ready'),
-    providerId: z.string(),
-    report: z.object({
-      providerId: z.string(),
-      accountLabel: z.string().optional(),
-      buckets: z.array(BucketSchema),
-      metrics: z.array(MetricSchema),
-    }),
-  }),
+  z.object({ status: z.literal('ready'), providerId: z.string(), report: ReportSchema }),
   z.object({ status: z.literal('unavailable'), reason: z.string() }),
 ]);
 
 type Bucket = z.infer<typeof BucketSchema>;
 
 type Metric = z.infer<typeof MetricSchema>;
+
+type Report = z.infer<typeof ReportSchema>;
 
 /** Why a sign-in couldn't be used: it has to be renewed, or it couldn't be refreshed just now. */
 export type AuthProblem = 'sign-in' | 'transient';
@@ -149,6 +149,33 @@ const REASONS: Record<string, ProviderUsageErrorReason> = {
   'protocol-error': 'provider-error',
 };
 
+const readyResult = (
+  provider: ReturnType<typeof piUsageProvider>,
+  { buckets, metrics, accountLabel }: Report,
+): ProviderResult => {
+  const mainGroup = buckets[0]?.groupId;
+  // An allowance with no amounts at all has no limit, like Copilot's unlimited plans.
+  const limited = buckets.filter((bucket) => !isUnlimited(bucket));
+
+  const readings = [
+    ...buckets
+      .filter(isUnlimited)
+      .map(({ label }) => ({ label: usageText(label), value: 'Unlimited' })),
+    ...metrics.filter((metric) => metric.id !== 'reset-credits').flatMap(toReading),
+  ];
+
+  const accountName = accountLabel === undefined ? '' : usageText(accountLabel);
+
+  return {
+    ...createNotConfiguredResult(provider),
+    status: 'success',
+    limits: limited.map((bucket) => toLimit(bucket, mainGroup)),
+    ...(readings.length ? { readings } : {}),
+    ...(accountName ? { accountName } : {}),
+    ...bankedResets(metrics),
+  };
+};
+
 /**
  * One provider's account from pi-usage's answer. A provider pi-usage can't read, or one with no
  * credential in Pi, has none. A sign-in pi-usage can't use any more has to be signed in again.
@@ -166,33 +193,10 @@ export const toProviderResult = (
 
   const { data } = parsed;
 
-  if (data.status === 'ready') {
-    if (data.providerId !== family || data.report.providerId !== family)
-      return createProviderErrorResult(provider, 'Usage unavailable');
-
-    const { buckets, metrics, accountLabel } = data.report;
-    const mainGroup = buckets[0]?.groupId;
-    // An allowance with no amounts at all has no limit, like Copilot's unlimited plans.
-    const limited = buckets.filter((bucket) => !isUnlimited(bucket));
-
-    const readings = [
-      ...buckets
-        .filter(isUnlimited)
-        .map(({ label }) => ({ label: usageText(label), value: 'Unlimited' })),
-      ...metrics.filter((metric) => metric.id !== 'reset-credits').flatMap(toReading),
-    ];
-
-    const accountName = accountLabel === undefined ? '' : usageText(accountLabel);
-
-    return {
-      ...createNotConfiguredResult(provider),
-      status: 'success',
-      limits: limited.map((bucket) => toLimit(bucket, mainGroup)),
-      ...(readings.length ? { readings } : {}),
-      ...(accountName ? { accountName } : {}),
-      ...bankedResets(metrics),
-    };
-  }
+  if (data.status === 'ready')
+    return data.providerId === family && data.report.providerId === family
+      ? readyResult(provider, data.report)
+      : createProviderErrorResult(provider, 'Usage unavailable');
 
   const keyOnly = signIn === 'key' && OAUTH_ONLY.has(family);
 

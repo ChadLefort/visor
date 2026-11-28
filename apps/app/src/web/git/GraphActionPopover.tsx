@@ -56,6 +56,51 @@ const NameForm: FC<NameFormProps> = ({ build, choose }) => {
   );
 };
 
+type ConfirmStageProps = Pick<PopoverState, 'choose' | 'close' | 'confirm'> & {
+  stage: Extract<PopoverState['open']['stage'], { kind: 'preview' | 'agent' }>;
+};
+
+const ConfirmStage: FC<ConfirmStageProps> = ({ stage, choose, close, confirm }) => {
+  const { preview, action } = stage;
+  const agent = stage.kind === 'agent';
+  const instead = agent ? undefined : insteadOf(preview);
+
+  return (
+    <>
+      <div className="git-offer-preview">
+        {agent ? (
+          <p className="git-preview-note">{stage.message}</p>
+        ) : (
+          <PreviewBody preview={preview} onAlternative={choose} />
+        )}
+      </div>
+      <div className="git-offer-actions">
+        <Button className="button button-quiet" onPress={close}>
+          Cancel
+        </Button>
+        {instead ? (
+          <Button
+            className="button button-primary"
+            autoFocus
+            onPress={() => choose(instead.action)}
+          >
+            {instead.label}
+          </Button>
+        ) : (
+          <Button
+            className={preview.lost.length ? 'button button-danger' : 'button button-primary'}
+            isDisabled={Boolean(preview.refused)}
+            autoFocus
+            onPress={() => confirm(action, preview, agent)}
+          >
+            {agent ? 'Run anyway' : actionVerb(action)}
+          </Button>
+        )}
+      </div>
+    </>
+  );
+};
+
 type StageViewProps = { state: PopoverState };
 
 const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm } }) => {
@@ -98,44 +143,7 @@ const StageView: FC<StageViewProps> = ({ state: { open, choose, close, confirm }
       </p>
     );
 
-  const { preview, action } = stage;
-  const agent = stage.kind === 'agent';
-  const instead = agent ? undefined : insteadOf(preview);
-
-  return (
-    <>
-      <div className="git-offer-preview">
-        {agent ? (
-          <p className="git-preview-note">{stage.message}</p>
-        ) : (
-          <PreviewBody preview={preview} onAlternative={choose} />
-        )}
-      </div>
-      <div className="git-offer-actions">
-        <Button className="button button-quiet" onPress={close}>
-          Cancel
-        </Button>
-        {instead ? (
-          <Button
-            className="button button-primary"
-            autoFocus
-            onPress={() => choose(instead.action)}
-          >
-            {instead.label}
-          </Button>
-        ) : (
-          <Button
-            className={preview.lost.length ? 'button button-danger' : 'button button-primary'}
-            isDisabled={Boolean(preview.refused)}
-            autoFocus
-            onPress={() => confirm(action, preview, agent)}
-          >
-            {agent ? 'Run anyway' : actionVerb(action)}
-          </Button>
-        )}
-      </div>
-    </>
-  );
+  return <ConfirmStage stage={stage} choose={choose} close={close} confirm={confirm} />;
 };
 
 type GraphActionPopoverProps = { state: PopoverState };

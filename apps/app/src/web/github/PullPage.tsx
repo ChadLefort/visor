@@ -729,6 +729,21 @@ const MergeStatus: FC<{ data: GithubPullDetail }> = ({ data }) => {
   );
 };
 
+const ChecksSection: FC<PullSectionProps> = ({ route: { owner, repo, number }, data }) => (
+  <section className="page-aside-section">
+    <h2>Checks</h2>
+    <Link
+      className="aside-link"
+      to="/github/$owner/$repo/pull/$number"
+      params={{ owner, repo, number }}
+      search={(previous) => ({ ...previous, tab: 'checks' })}
+    >
+      <CiStatusIcon state={data.pull.checks} />
+      {data.checks.length ? checkSummary(data.checks) : 'No checks yet'}
+    </Link>
+  </section>
+);
+
 const PullAside: FC<PullSectionProps & Pick<PullPageState, 'status'>> = ({
   route,
   data,
@@ -764,18 +779,7 @@ const PullAside: FC<PullSectionProps & Pick<PullPageState, 'status'>> = ({
       {data.stack && (
         <PullStack stack={data.stack} owner={owner} repo={repo} current={route.pullNumber} />
       )}
-      <section className="page-aside-section">
-        <h2>Checks</h2>
-        <Link
-          className="aside-link"
-          to="/github/$owner/$repo/pull/$number"
-          params={{ owner, repo, number }}
-          search={(previous) => ({ ...previous, tab: 'checks' })}
-        >
-          <CiStatusIcon state={data.pull.checks} />
-          {data.checks.length ? checkSummary(data.checks) : 'No checks yet'}
-        </Link>
-      </section>
+      <ChecksSection route={route} data={data} />
       <section className="page-aside-section">
         <h2>Merge</h2>
         <MergeStatus data={data} />

@@ -125,6 +125,29 @@ const discoverClaude = (cwd: string | undefined, home: string) =>
     readMeta: claudeMeta,
   });
 
+const recordClaudeToolResults = (content: unknown[], id: string, state: TranscriptParseState) => {
+  content.forEach((block, index) => {
+    if (!isRecord(block) || block.type !== 'tool_result') return;
+
+    const callId = text(block.tool_use_id);
+    const open = callId ? state.openTools.get(callId) : undefined;
+
+    if (callId) state.openTools.delete(callId);
+
+    const output = extractTextBlocks(block.content);
+
+    state.messages.push(
+      toolResultMessage(
+        `${id}:res:${index}`,
+        callId || `${id}:${index}`,
+        open?.name ?? 'tool',
+        output,
+        block.is_error === true,
+      ),
+    );
+  });
+};
+
 const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) => {
   const content = record(entry.message).content;
 
@@ -167,26 +190,7 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
     });
   }
 
-  content.forEach((block, index) => {
-    if (!isRecord(block) || block.type !== 'tool_result') return;
-
-    const callId = text(block.tool_use_id);
-    const open = callId ? state.openTools.get(callId) : undefined;
-
-    if (callId) state.openTools.delete(callId);
-
-    const output = extractTextBlocks(block.content);
-
-    state.messages.push(
-      toolResultMessage(
-        `${id}:res:${index}`,
-        callId || `${id}:${index}`,
-        open?.name ?? 'tool',
-        output,
-        block.is_error === true,
-      ),
-    );
-  });
+  recordClaudeToolResults(content, id, state);
 };
 
 const handleClaudeAssistant = (entry: Raw, id: string, state: TranscriptParseState) => {

@@ -160,11 +160,50 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
   );
 };
 
+const RefreshBoards: FC<{ unsaved: boolean }> = ({ unsaved }) => {
+  const list = useBoardList();
+  const refresh = useRefreshBoards();
+
+  return (
+    <>
+      <div className="jira-refresh" data-setting-id="jira.refresh">
+        <span className="jira-settings-note">
+          Boards and columns read{' '}
+          {list.data ? relativeTime(list.data.readAt) : <InlineBone chars={14} />}.
+        </span>
+        <Button
+          className="button"
+          isDisabled={refresh.isPending || unsaved}
+          onPress={() => refresh.mutate()}
+        >
+          <RefreshCw
+            size={16}
+            aria-hidden="true"
+            className={refresh.isPending ? 'spin' : undefined}
+          />
+          Refresh boards
+        </Button>
+      </div>
+      {unsaved && (
+        <p className="jira-settings-note">Save or discard your changes to refresh the boards.</p>
+      )}
+      {refresh.data?.failed && (
+        <p className="notice notice-warning" role="status">
+          <TriangleAlert size={16} aria-hidden="true" />
+          <span>
+            Jira didn't answer for {orList(refresh.data.failed)}, so{' '}
+            {refresh.data.failed.length === 1 ? 'it keeps' : 'they keep'} the columns read before.
+            Try again in a moment.
+          </span>
+        </p>
+      )}
+    </>
+  );
+};
+
 // Map it is for the default board, so it puts the workflow back on that board.
 const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...props }) => {
   const { value } = props;
-  const list = useBoardList();
-  const refresh = useRefreshBoards();
   const keys = linkedProjectKeys([value.jiraBoard, ...(value.jiraBoards ?? [])]);
 
   const unmapped = boardWarnings(value.jiraBoard).flatMap((item) =>
@@ -188,37 +227,7 @@ const BoardSection: FC<SectionProps & { onMap: () => void }> = ({ onMap, ...prop
         onChange={props.onChange}
         disabled={props.disabled}
       />
-      <div className="jira-refresh" data-setting-id="jira.refresh">
-        <span className="jira-settings-note">
-          Boards and columns read{' '}
-          {list.data ? relativeTime(list.data.readAt) : <InlineBone chars={14} />}.
-        </span>
-        <Button
-          className="button"
-          isDisabled={refresh.isPending || props.unsaved}
-          onPress={() => refresh.mutate()}
-        >
-          <RefreshCw
-            size={16}
-            aria-hidden="true"
-            className={refresh.isPending ? 'spin' : undefined}
-          />
-          Refresh boards
-        </Button>
-      </div>
-      {props.unsaved && (
-        <p className="jira-settings-note">Save or discard your changes to refresh the boards.</p>
-      )}
-      {refresh.data?.failed && (
-        <p className="notice notice-warning" role="status">
-          <TriangleAlert size={16} aria-hidden="true" />
-          <span>
-            Jira didn't answer for {orList(refresh.data.failed)}, so{' '}
-            {refresh.data.failed.length === 1 ? 'it keeps' : 'they keep'} the columns read before.
-            Try again in a moment.
-          </span>
-        </p>
-      )}
+      <RefreshBoards unsaved={props.unsaved} />
       {unmapped.map((item) => (
         <p key={item.column} className="notice notice-warning" role="status">
           <TriangleAlert size={16} aria-hidden="true" />

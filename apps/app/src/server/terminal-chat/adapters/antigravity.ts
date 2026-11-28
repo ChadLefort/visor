@@ -181,13 +181,7 @@ const antigravityMeta = async (filePath: string) => {
   return { cwd, title, hasUserInput };
 };
 
-const discoverAntigravity = async (
-  cwd: string | undefined,
-  home: string,
-): Promise<TranscriptCandidate[]> => {
-  const root = antigravityRoot(home);
-  const summaries = readConversationSummaries(home);
-
+const listTranscripts = async (root: string, summaries: Map<string, ConversationSummary>) => {
   const dirs = (await readdir(root, { withFileTypes: true }).catch(() => [])).filter((entry) =>
     entry.isDirectory(),
   );
@@ -223,6 +217,15 @@ const discoverAntigravity = async (
     });
   }
 
+  return files;
+};
+
+const discoverAntigravity = async (
+  cwd: string | undefined,
+  home: string,
+): Promise<TranscriptCandidate[]> => {
+  const root = antigravityRoot(home);
+  const files = await listTranscripts(root, readConversationSummaries(home));
   const recent = files.toSorted((a, b) => b.mtimeMs - a.mtimeMs).slice(0, MAX_CONVERSATIONS);
   const all: TranscriptCandidate[] = [];
 

@@ -54,6 +54,30 @@ const refusedStream = (model: Model<Api>) => {
 const STREAMS = new Set(['stream', 'streamSimple']);
 const COMPLETIONS = new Set(['complete', 'completeSimple']);
 
+type Refused = (model: Model<Api>, options?: { sessionId?: string }) => boolean;
+
+const gateModels = (models: Models, refused: Refused): Models =>
+  new Proxy(models, {
+    get: (target, property) => {
+      const value: unknown = Reflect.get(target, property);
+
+      if (typeof value !== 'function' || typeof property !== 'string') return value;
+
+      const call = (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
+        value.call(target, model, request, options);
+
+      if (STREAMS.has(property))
+        return (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
+          refused(model, options) ? refusedStream(model) : call(model, request, options);
+
+      if (COMPLETIONS.has(property))
+        return (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
+          refused(model, options) ? Promise.resolve(refusal(model)) : call(model, request, options);
+
+      return value;
+    },
+  });
+
 /**
  * Keeps a sandboxed conversation off the providers whose own tools would run outside the sandbox,
  * and keeps those providers to answering messages. Pi Durable sends the same stream options for
@@ -92,36 +116,11 @@ export const createNativeToolsGate = () => {
     ],
   });
 
-  const refused = (model: Model<Api>, options?: { sessionId?: string }) =>
+  const refused: Refused = (model, options) =>
     providerTraits(model.provider).ownTools === true &&
     !(options?.sessionId && open.has(options.sessionId));
 
-  return {
-    extension,
-    models: (models: Models): Models =>
-      new Proxy(models, {
-        get: (target, property) => {
-          const value: unknown = Reflect.get(target, property);
-
-          if (typeof value !== 'function' || typeof property !== 'string') return value;
-
-          const call = (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
-            value.call(target, model, request, options);
-
-          if (STREAMS.has(property))
-            return (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
-              refused(model, options) ? refusedStream(model) : call(model, request, options);
-
-          if (COMPLETIONS.has(property))
-            return (model: Model<Api>, request: unknown, options?: { sessionId?: string }) =>
-              refused(model, options)
-                ? Promise.resolve(refusal(model))
-                : call(model, request, options);
-
-          return value;
-        },
-      }),
-  };
+  return { extension, models: (models: Models) => gateModels(models, refused) };
 };
 
 export type NativeToolsGate = ReturnType<typeof createNativeToolsGate>;

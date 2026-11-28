@@ -1,3 +1,4 @@
+import type { Database } from 'bun:sqlite';
 import { join } from 'node:path';
 
 import { type ImageAttachment, MAX_IMAGES } from '@visor/shared/images/attachments';
@@ -303,6 +304,43 @@ const handleOpenCodeAssistant = (
   }
 };
 
+const readOpenCodeRows = (db: Database, sessionId: string, windowLimit: number) => {
+  const total =
+    db
+      .query<{ count: number }, [string]>(
+        'SELECT COUNT(*) as count FROM message WHERE session_id = ?',
+      )
+      .get(sessionId)?.count ?? 0;
+
+  const messageRows = db
+    .query<MessageRow, [string, number]>(
+      'SELECT id, time_created, data FROM message WHERE session_id = ? ORDER BY time_created DESC, id DESC LIMIT ?',
+    )
+    .all(sessionId, windowLimit)
+    .reverse();
+
+  const partsByMessage = new Map<string, PartRow[]>();
+
+  if (messageRows.length > 0) {
+    const placeholders = messageRows.map(() => '?').join(', ');
+
+    const partRows = db
+      .query<PartRow, string[]>(
+        `SELECT id, message_id, time_created, data FROM part WHERE session_id = ? AND message_id IN (${placeholders}) ORDER BY time_created ASC, id ASC`,
+      )
+      .all(sessionId, ...messageRows.map((row) => row.id));
+
+    for (const part of partRows) {
+      const list = partsByMessage.get(part.message_id) ?? [];
+
+      list.push(part);
+      partsByMessage.set(part.message_id, list);
+    }
+  }
+
+  return { total, messageRows, partsByMessage };
+};
+
 const readOpenCodeSession = async (
   sessionId: string,
   home: string,
@@ -317,40 +355,11 @@ const readOpenCodeSession = async (
   if (!db) return { messages: [], tools: [], hasEarlier: false };
 
   try {
-    const windowLimit = Math.max(limit * 4, MIN_MESSAGE_WINDOW);
-
-    const total =
-      db
-        .query<{ count: number }, [string]>(
-          'SELECT COUNT(*) as count FROM message WHERE session_id = ?',
-        )
-        .get(safeId)?.count ?? 0;
-
-    const messageRows = db
-      .query<MessageRow, [string, number]>(
-        'SELECT id, time_created, data FROM message WHERE session_id = ? ORDER BY time_created DESC, id DESC LIMIT ?',
-      )
-      .all(safeId, windowLimit)
-      .reverse();
-
-    const partsByMessage = new Map<string, PartRow[]>();
-
-    if (messageRows.length > 0) {
-      const placeholders = messageRows.map(() => '?').join(', ');
-
-      const partRows = db
-        .query<PartRow, string[]>(
-          `SELECT id, message_id, time_created, data FROM part WHERE session_id = ? AND message_id IN (${placeholders}) ORDER BY time_created ASC, id ASC`,
-        )
-        .all(safeId, ...messageRows.map((row) => row.id));
-
-      for (const part of partRows) {
-        const list = partsByMessage.get(part.message_id) ?? [];
-
-        list.push(part);
-        partsByMessage.set(part.message_id, list);
-      }
-    }
+    const { total, messageRows, partsByMessage } = readOpenCodeRows(
+      db,
+      safeId,
+      Math.max(limit * 4, MIN_MESSAGE_WINDOW),
+    );
 
     const state = createParseState();
 

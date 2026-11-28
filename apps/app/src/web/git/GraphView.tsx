@@ -62,6 +62,45 @@ const useGraphFilters = () => {
   };
 };
 
+type ActiveFiltersProps = { graph: ReturnType<typeof useGraphFilters> };
+
+const ActiveFilters: FC<ActiveFiltersProps> = ({ graph }) => {
+  if (!graph.focus.length && !graph.authors.length) return null;
+
+  return (
+    <div className="git-filter-chips" role="group" aria-label="Active filters">
+      <ToggleButton className="filter-chip" isSelected={graph.hide} onChange={graph.setHide}>
+        Hide others
+      </ToggleButton>
+      {graph.focus.map((name) => (
+        <FilterChip
+          key={name}
+          label="Focus"
+          value={name}
+          onRemove={() => graph.toggleFocus(name)}
+        />
+      ))}
+      {graph.authors.map((author) => (
+        <FilterChip
+          key={author.email}
+          label="Author"
+          value={author.name}
+          leading={<AuthorAvatar author={author} size={16} />}
+          onRemove={() => graph.setAuthors(graph.authors.filter((other) => other !== author))}
+        />
+      ))}
+      <ClearFilters
+        active
+        onClear={() => {
+          graph.setFocus([]);
+          graph.setAuthors([]);
+          graph.setHide(false);
+        }}
+      />
+    </div>
+  );
+};
+
 type GraphViewProps = {
   target: GitTarget;
   onOpenCommit: (row: GitGraphRow) => void;
@@ -74,7 +113,6 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit, onAsked })
   const status = useQuery(statusQuery(target));
   const actions = useGitActions(target);
   const rowKeys = useRowKeys();
-  const narrowed = graph.focus.length > 0 || graph.authors.length > 0;
 
   return (
     <section className="git-graph-view" aria-label="Graph" onKeyDown={rowKeys}>
@@ -91,38 +129,7 @@ export const GraphView: FC<GraphViewProps> = ({ target, onOpenCommit, onAsked })
         </ToggleButton>
         {use(ToolbarEnd)}
       </header>
-      {narrowed && (
-        <div className="git-filter-chips" role="group" aria-label="Active filters">
-          <ToggleButton className="filter-chip" isSelected={graph.hide} onChange={graph.setHide}>
-            Hide others
-          </ToggleButton>
-          {graph.focus.map((name) => (
-            <FilterChip
-              key={name}
-              label="Focus"
-              value={name}
-              onRemove={() => graph.toggleFocus(name)}
-            />
-          ))}
-          {graph.authors.map((author) => (
-            <FilterChip
-              key={author.email}
-              label="Author"
-              value={author.name}
-              leading={<AuthorAvatar author={author} size={16} />}
-              onRemove={() => graph.setAuthors(graph.authors.filter((other) => other !== author))}
-            />
-          ))}
-          <ClearFilters
-            active
-            onClear={() => {
-              graph.setFocus([]);
-              graph.setAuthors([]);
-              graph.setHide(false);
-            }}
-          />
-        </div>
-      )}
+      <ActiveFilters graph={graph} />
       <GraphRows
         target={target}
         filters={search.filters}

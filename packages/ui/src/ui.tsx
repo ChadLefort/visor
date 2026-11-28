@@ -1,13 +1,17 @@
 import { STARTUP_MARK_SIZE } from '@visor/brand/mascot';
 import type { TicketStatus } from '@visor/shared/types';
 import { Radio } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { lazy, type ReactNode, Suspense } from 'react';
 
 import { MascotMark } from './MascotMark';
 import { useWorkingPet } from './pets/useWorkingPet';
-import { WorkingPet } from './pets/WorkingPet';
 import { Bone, lineWidth, range, skeleton, wave } from './Skeleton';
 import { TICKET_STATUS } from './status-presentation';
+
+// A pet's frames come with its module, so they load once a pet first shows, not with the first page.
+const WorkingPet = lazy(() =>
+  import('./pets/WorkingPet').then((module) => ({ default: module.WorkingPet })),
+);
 
 type StatusIconProps = {
   status: TicketStatus;
@@ -16,11 +20,7 @@ type StatusIconProps = {
   pet?: { key: string; provider?: string };
 };
 
-export const StatusIcon = ({ status, label, pet }: StatusIconProps) => {
-  const found = useWorkingPet(status, pet?.provider, pet?.key ?? '');
-
-  if (found) return <WorkingPet pet={found} label={label ?? TICKET_STATUS.running.label} />;
-
+const StatusGlyph = ({ status, label }: Omit<StatusIconProps, 'pet'>) => {
   const Icon = TICKET_STATUS[status].icon;
 
   return (
@@ -32,6 +32,19 @@ export const StatusIcon = ({ status, label, pet }: StatusIconProps) => {
         aria-label={label ?? TICKET_STATUS[status].label}
       />
     </span>
+  );
+};
+
+export const StatusIcon = ({ status, label, pet }: StatusIconProps) => {
+  const found = useWorkingPet(status, pet?.provider, pet?.key ?? '');
+  const glyph = <StatusGlyph status={status} {...(label ? { label } : {})} />;
+
+  if (!found) return glyph;
+
+  return (
+    <Suspense fallback={glyph}>
+      <WorkingPet pet={found} label={label ?? TICKET_STATUS.running.label} />
+    </Suspense>
   );
 };
 

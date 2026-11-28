@@ -117,6 +117,40 @@ const activeBranch = (entries: Raw[]): Raw[] => {
   return branch.reverse();
 };
 
+const handlePiAssistant = (msg: Raw, id: string, state: TranscriptParseState) => {
+  const usage = record(msg.usage);
+
+  const tokens =
+    positiveNumber(usage.input) +
+      positiveNumber(usage.cacheRead) +
+      positiveNumber(usage.cacheWrite) || positiveNumber(usage.totalTokens);
+
+  if (tokens > 0) state.contextTokens = tokens;
+
+  parseAssistantBlocks(msg, id, state, 'toolCall', 'arguments');
+  recordThinkingLevel(state, msg.thinkingLevel);
+
+  // Keep `provider/model` intact so provider usage and switcher matching work after assistant turns.
+  const qualified = qualifyProviderModel(text(msg.provider), text(msg.model));
+
+  if (qualified) state.model = qualified;
+
+  const stopReason = text(msg.stopReason);
+
+  if (stopReason === 'error' || stopReason === 'aborted') {
+    state.thinking = undefined;
+
+    const detail = text(msg.errorMessage).trim();
+
+    state.messages.push({
+      id: `${id}:${stopReason}`,
+      role: 'system',
+      text: detail || (stopReason === 'error' ? 'Model request failed.' : 'Operation aborted.'),
+      ...(stopReason === 'error' ? { error: true } : {}),
+    });
+  }
+};
+
 const handlePiMessage = (msg: Raw, id: string, state: TranscriptParseState) => {
   const role = text(msg.role);
 
@@ -138,37 +172,7 @@ const handlePiMessage = (msg: Raw, id: string, state: TranscriptParseState) => {
   }
 
   if (role === 'assistant') {
-    const usage = record(msg.usage);
-
-    const tokens =
-      positiveNumber(usage.input) +
-        positiveNumber(usage.cacheRead) +
-        positiveNumber(usage.cacheWrite) || positiveNumber(usage.totalTokens);
-
-    if (tokens > 0) state.contextTokens = tokens;
-
-    parseAssistantBlocks(msg, id, state, 'toolCall', 'arguments');
-    recordThinkingLevel(state, msg.thinkingLevel);
-
-    // Keep `provider/model` intact so provider usage and switcher matching work after assistant turns.
-    const qualified = qualifyProviderModel(text(msg.provider), text(msg.model));
-
-    if (qualified) state.model = qualified;
-
-    const stopReason = text(msg.stopReason);
-
-    if (stopReason === 'error' || stopReason === 'aborted') {
-      state.thinking = undefined;
-
-      const detail = text(msg.errorMessage).trim();
-
-      state.messages.push({
-        id: `${id}:${stopReason}`,
-        role: 'system',
-        text: detail || (stopReason === 'error' ? 'Model request failed.' : 'Operation aborted.'),
-        ...(stopReason === 'error' ? { error: true } : {}),
-      });
-    }
+    handlePiAssistant(msg, id, state);
 
     return;
   }

@@ -346,11 +346,35 @@ const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows, view } }
   );
 };
 
-export const TodosPage: FC = () => {
-  const page = useTodosPage();
+const TodosHeading: FC<TodoGroupsProps> = ({ page }) => {
   const ticketProjects = useTicketProjects();
   // An empty page has nothing to filter; while it loads, the outline says whether it was.
   const wasEmpty = useOutline().includes('empty');
+
+  return (
+    <header className="todos-heading">
+      <h1>Todos</h1>
+      <span className="todos-open-count">{page.loaded && `${page.view.counts.open} open`}</span>
+      {/* A pane of its own, below the title row's buttons and above the list. */}
+      <div className="todos-capture" {...{ [VIM.pane]: true }}>
+        <QuickCapture
+          Links={CaptureLinks}
+          ticketIn={(title) => typedTicketKey(title, ticketProjects)}
+        />
+      </div>
+      <GroupBy controls={page.controls} />
+      {!(page.loaded ? page.empty : wasEmpty) && (
+        <TodoFilterBar
+          controls={page.controls}
+          counts={page.loaded ? page.view.counts : undefined}
+        />
+      )}
+    </header>
+  );
+};
+
+export const TodosPage: FC = () => {
+  const page = useTodosPage();
   const settling = useSettling();
 
   return (
@@ -360,24 +384,7 @@ export const TodosPage: FC = () => {
       ref={watchReflow}
       data-settling={settling || undefined}
     >
-      <header className="todos-heading">
-        <h1>Todos</h1>
-        <span className="todos-open-count">{page.loaded && `${page.view.counts.open} open`}</span>
-        {/* A pane of its own, below the title row's buttons and above the list. */}
-        <div className="todos-capture" {...{ [VIM.pane]: true }}>
-          <QuickCapture
-            Links={CaptureLinks}
-            ticketIn={(title) => typedTicketKey(title, ticketProjects)}
-          />
-        </div>
-        <GroupBy controls={page.controls} />
-        {!(page.loaded ? page.empty : wasEmpty) && (
-          <TodoFilterBar
-            controls={page.controls}
-            counts={page.loaded ? page.view.counts : undefined}
-          />
-        )}
-      </header>
+      <TodosHeading page={page} />
       {page.loaded ? (
         <div
           className="todos-list"

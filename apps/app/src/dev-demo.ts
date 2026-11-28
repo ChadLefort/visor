@@ -424,6 +424,30 @@ try {
     });
   };
 
+  // A chat about TEST-428 in the project links the ticket and a pull request while working in
+  // the checkout, and a chat stays busy for a minute. A general chat sits in Chat.
+  const seedChats = async () => {
+    await app.chats.createChat(
+      parseNewChat({ content: 'Draft a short changelog entry for this week.', mode: 'folder' }),
+    );
+    await app.chats.createChat(
+      parseNewChat({
+        content: 'People land back on /login after signing in. Can you fix it? It is TEST-428.',
+        folder: repository,
+        mode: 'folder',
+      }),
+    );
+    // It links the ticket partway through its turn, which stamps it, so it ends before the next.
+    await demoIdle(app);
+    await app.chats.createChat(
+      parseNewChat({
+        content: 'Look over the chamber board and take your time.',
+        folder: repository,
+        mode: 'folder',
+      }),
+    );
+  };
+
   // Once TEST-436's research is done, the owner shares the design mockup in the conversation.
   const shareMockupLater = () =>
     (async () => {
@@ -459,28 +483,7 @@ try {
     await demoIdle(app);
 
     await setDefaultMode('auto');
-
-    // A chat about TEST-428 in the project links the ticket and a pull request while working in
-    // the checkout, and a chat stays busy for a minute. A general chat sits in Chat.
-    await app.chats.createChat(
-      parseNewChat({ content: 'Draft a short changelog entry for this week.', mode: 'folder' }),
-    );
-    await app.chats.createChat(
-      parseNewChat({
-        content: 'People land back on /login after signing in. Can you fix it? It is TEST-428.',
-        folder: repository,
-        mode: 'folder',
-      }),
-    );
-    // It links the ticket partway through its turn, which stamps it, so it ends before the next.
-    await demoIdle(app);
-    await app.chats.createChat(
-      parseNewChat({
-        content: 'Look over the chamber board and take your time.',
-        folder: repository,
-        mode: 'folder',
-      }),
-    );
+    await seedChats();
 
     await app.memory.save({
       soul: 'You are Visor, a calm and precise assistant with a dry sense of humor. Keep answers short, say what you did, and ask before anything you cannot undo.',

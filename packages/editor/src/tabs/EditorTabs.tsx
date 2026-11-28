@@ -85,12 +85,11 @@ const goneFiles = async (client: QueryClient, folder: string, paths: string[]) =
   return read.flat();
 };
 
-// A file that's gone closes its tab, and the tree catches up then too. The tabs look at the list
-// again whenever the folder's watch hears a removal or a rescan, whether or not a file is showing.
-const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
+// The tabs look at the list again whenever the folder's watch hears a removal or a rescan, whether
+// or not a file is showing.
+const useTabsTree = (folder: string) => {
   const client = useQueryClient();
   const { watchFolderChanges } = useEditorHost();
-  const tree = codeTreeOptions(folder).queryKey;
   const { paths } = useFolderTabs(folder);
 
   // The watch hears removals, but not a commit, which moves HEAD without touching a file; open
@@ -111,6 +110,15 @@ const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
     [client, folder, watchFolderChanges],
   );
 
+  return check.data;
+};
+
+// A file that's gone closes its tab, and the tree catches up then too.
+const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
+  const client = useQueryClient();
+  const tree = codeTreeOptions(folder).queryKey;
+  const data = useTabsTree(folder);
+
   const close = useEffectEvent((gone: string[]) => {
     for (const path of gone) {
       closeTab(folder, path);
@@ -122,8 +130,6 @@ const useRemovedFiles = ({ folder, file, onClosed }: EditorTabsProps) => {
 
     void client.invalidateQueries({ queryKey: tree, exact: true });
   });
-
-  const { data } = check;
 
   useEffect(() => {
     // Files missing from a partial list may still be there.

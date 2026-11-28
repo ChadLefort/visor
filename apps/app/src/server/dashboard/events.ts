@@ -100,6 +100,41 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
   };
 };
 
+// A conversation's stream rereads after a commit to it or its subagents, or to the board that
+// finds it by key, not while another conversation streams its reply.
+const snapshotStream =
+  (context: EventsContext) => (request: Request, key: string, conversationId: ConversationId) => {
+    const { app, authenticated, finish } = context;
+    const pace = followReplyPace();
+    const live = followLive(app, conversationId, pace);
+    const finished = finish(request);
+
+    return viewStream(context, request, {
+      event: VIEW_STREAMS.snapshot.event,
+      value: snapshotReader(app, key, pace),
+      authorized: () => authenticated(request),
+      intervalMs: 150,
+      commits: () =>
+        conversationCommits(app.commits, conversationId) +
+        conversationCommits(app.commits, app.root.id) +
+        live.changes(),
+      onClose: () => {
+        live.stop();
+        finished?.();
+      },
+      // Streaming text and tool output change many times a second; the messages far less often.
+      split: 'messages',
+      // Each message comes from a stored entry, which never changes, but for a shell command's,
+      // which shows how it ended once it has; its output streams in `shells` meanwhile.
+      stable: (item) => !runningShell(item),
+      // The heading's Chrome chip reads its tabs again when one is granted or let go.
+      notices: (notify) =>
+        app.browserExtension.control.subscribe((changed) => {
+          if (changed === key) notify(VIEW_STREAMS.snapshot.notice, { key });
+        }),
+    });
+  };
+
 export const createEvents = (context: EventsContext) => {
   const { app, authenticated, finish } = context;
 
@@ -147,40 +182,7 @@ export const createEvents = (context: EventsContext) => {
     });
   };
 
-  // A conversation's stream rereads after a commit to it or its subagents, or to the board that
-  // finds it by key, not while another conversation streams its reply.
-  const snapshot = (request: Request, key: string, conversationId: ConversationId) => {
-    const pace = followReplyPace();
-    const live = followLive(app, conversationId, pace);
-    const finished = finish(request);
-
-    return viewStream(context, request, {
-      event: VIEW_STREAMS.snapshot.event,
-      value: snapshotReader(app, key, pace),
-      authorized: () => authenticated(request),
-      intervalMs: 150,
-      commits: () =>
-        conversationCommits(app.commits, conversationId) +
-        conversationCommits(app.commits, app.root.id) +
-        live.changes(),
-      onClose: () => {
-        live.stop();
-        finished?.();
-      },
-      // Streaming text and tool output change many times a second; the messages far less often.
-      split: 'messages',
-      // Each message comes from a stored entry, which never changes, but for a shell command's,
-      // which shows how it ended once it has; its output streams in `shells` meanwhile.
-      stable: (item) => !runningShell(item),
-      // The heading's Chrome chip reads its tabs again when one is granted or let go.
-      notices: (notify) =>
-        app.browserExtension.control.subscribe((changed) => {
-          if (changed === key) notify(VIEW_STREAMS.snapshot.notice, { key });
-        }),
-    });
-  };
-
-  return { dashboard, snapshot };
+  return { dashboard, snapshot: snapshotStream(context) };
 };
 
 export type Events = ReturnType<typeof createEvents>;

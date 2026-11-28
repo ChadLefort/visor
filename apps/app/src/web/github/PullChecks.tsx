@@ -164,6 +164,36 @@ const ExternalDetail: FC<{ check: GithubCheck }> = ({ check }) => (
   </section>
 );
 
+type WorkflowChecksProps = {
+  workflow: string;
+  checks: GithubCheck[];
+  selected: GithubCheck | undefined;
+  onSelect: (check: GithubCheck) => void;
+};
+
+const WorkflowChecks: FC<WorkflowChecksProps> = ({ workflow, checks, selected, onSelect }) => (
+  <section className="checks-run">
+    <header>
+      <span>{workflow}</span>
+    </header>
+    <ul>
+      {checks.map((check) => (
+        <li key={checkKey(check)}>
+          <Button
+            className="checks-job"
+            {...{ [VIM.item]: true }}
+            data-selected={selected === check || undefined}
+            onPress={() => onSelect(check)}
+          >
+            <CiStatusIcon state={check.state} size={15} />
+            {check.name}
+          </Button>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
+
 type PullChecksProps = { repository: string; checks: GithubCheck[]; toolbar?: ReactNode };
 
 export const PullChecks: FC<PullChecksProps> = ({ repository, checks, toolbar }) => {
@@ -193,26 +223,13 @@ export const PullChecks: FC<PullChecksProps> = ({ repository, checks, toolbar })
             {...{ [VIM.pane]: true, [VIM.list]: true }}
           >
             {sorted.map(({ workflow, checks: items }) => (
-              <section key={workflow} className="checks-run">
-                <header>
-                  <span>{workflow}</span>
-                </header>
-                <ul>
-                  {items.map((check) => (
-                    <li key={checkKey(check)}>
-                      <Button
-                        className="checks-job"
-                        {...{ [VIM.item]: true }}
-                        data-selected={selected === check || undefined}
-                        onPress={() => setChosen(check)}
-                      >
-                        <CiStatusIcon state={check.state} size={15} />
-                        {check.name}
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <WorkflowChecks
+                key={workflow}
+                workflow={workflow}
+                checks={items}
+                selected={selected}
+                onSelect={setChosen}
+              />
             ))}
           </nav>
           {selected?.runId !== undefined && selected.jobId !== undefined ? (

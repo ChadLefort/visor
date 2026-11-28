@@ -280,6 +280,48 @@ const NoticeText: FC<NoticeTextProps> = ({ notice }) => (
   </p>
 );
 
+type SignInMethodsProps = {
+  details: AuthenticationMetadata;
+  connected: boolean;
+  oidcReturn?: OidcReturnState;
+  onClearOidcReturn?: () => void;
+  onChanged?: () => Promise<unknown> | void;
+};
+
+const SignInMethods: FC<SignInMethodsProps> = ({
+  details,
+  connected,
+  oidcReturn,
+  onClearOidcReturn,
+  onChanged,
+}) => (
+  <Suspense fallback={null}>
+    <TwoFactorCard
+      passwordConfigured={details.passwordConfigured}
+      enabled={Boolean(details.twoFactorEnabled)}
+      connected={connected}
+      onChanged={onChanged}
+    />
+    <PasskeysCard
+      passwordConfigured={details.passwordConfigured}
+      passkeyOrigins={
+        details.passkeyOrigins ?? (details.passkeysAvailable === false ? [] : undefined)
+      }
+      connected={connected}
+      onChanged={onChanged}
+    />
+    <OidcSettingsCard
+      passwordConfigured={details.passwordConfigured}
+      oidc={details.oidc}
+      {...(details.publicOrigin ? { publicOrigin: details.publicOrigin } : {})}
+      oidcReturn={oidcReturn}
+      onClearOidcReturn={onClearOidcReturn}
+      connected={connected}
+      onChanged={onChanged}
+    />
+  </Suspense>
+);
+
 type SecurityDisclosureProps = {
   details: AuthenticationMetadata | null;
   connected: boolean;
@@ -319,31 +361,13 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
         </Button>
         <DisclosurePanel className="auth-security-panel">
           {open && details && (
-            <Suspense fallback={null}>
-              <TwoFactorCard
-                passwordConfigured={details.passwordConfigured}
-                enabled={Boolean(details.twoFactorEnabled)}
-                connected={connected}
-                onChanged={onChanged}
-              />
-              <PasskeysCard
-                passwordConfigured={details.passwordConfigured}
-                passkeyOrigins={
-                  details.passkeyOrigins ?? (details.passkeysAvailable === false ? [] : undefined)
-                }
-                connected={connected}
-                onChanged={onChanged}
-              />
-              <OidcSettingsCard
-                passwordConfigured={details.passwordConfigured}
-                oidc={details.oidc}
-                {...(details.publicOrigin ? { publicOrigin: details.publicOrigin } : {})}
-                oidcReturn={oidcReturn}
-                onClearOidcReturn={onClearOidcReturn}
-                connected={connected}
-                onChanged={onChanged}
-              />
-            </Suspense>
+            <SignInMethods
+              details={details}
+              connected={connected}
+              oidcReturn={oidcReturn}
+              onClearOidcReturn={onClearOidcReturn}
+              onChanged={onChanged}
+            />
           )}
         </DisclosurePanel>
       </Disclosure>
