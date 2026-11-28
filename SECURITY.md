@@ -23,9 +23,12 @@ Only the latest release receives fixes.
 
 Bypassing any of these boundaries is a vulnerability:
 
-- **Sign-in.** Visor listens on `127.0.0.1` until you share it, and access beyond loopback requires the owner's password. Reaching Visor or acting as the owner without signing in counts, from the network or another local user.
-- **Other origins.** A web page, published agent artifact or browser extension acting as the owner against Visor, or a linked instance exceeding its link scope.
-- **The sandbox.** A sandboxed chat or cron reading hidden paths, modifying read-only paths or running commands outside the sandbox.
+- **Sign-in.** Visor listens on `127.0.0.1` until you share it, and refuses to answer beyond this machine at a plain `http` address. Beyond loopback the owner signs in with the password (plus a two-factor code when enabled), a passkey, or the linked identity provider; passkeys and single sign-on don't ask for the two-factor code. Adding a passkey or an identity provider requires the current password. This machine's device sign-in is never accepted on a request from another machine. Reaching Visor or acting as the owner without signing in counts, from the network or another local user.
+- **The MCP endpoint.** `/api/mcp` takes only a token the owner created or one Visor minted for an Antigravity chat, on loopback as anywhere else. Calling a tool without a token, with a revoked one, above the token's tier, or in a chat other than the token's counts.
+- **Other origins.** A web page, published agent artifact or browser extension acting as the owner against Visor.
+- **Link scope.** Linked instances belong to one owner and act as that owner on each other: a member can sign the owner in on another member, start and continue chats and runs there, restart its backend, send notifications through the leader and change shared settings, the password hash included. Something that isn't a current member doing any of this counts, as does a removed member still doing it, a member changing who is in the group or who leads without the leader's signature, or a member getting a certificate authority that could vouch for names outside `.local` and private addresses pinned, served or trusted. Every call between members is signed for one instance, one path, one body and one minute.
+- **The iPhone app.** The app trusting a certificate, or sending the owner's password or session, to a Visor the owner didn't confirm; Visor's own certificate authority vouching for a host that isn't Visor's; or a notification, widget or Siri action acting without the phone being unlocked. The app acts on a notification only when the owner's server signed it for that phone, and a terminal or approval answer only applies to the prompt or stage it showed.
+- **The sandbox.** A sandboxed chat or cron reading hidden paths, modifying read-only paths, running commands outside the sandbox, or reading an MCP token or reaching the control socket that creates them.
 - **The workflow guard.** Staged work running a command that merges a PR, deploys, pushes the default branch or edits files during a read-only stage.
 - **Secrets.** Credentials or file contents appearing in logs, browser downloads or requests to services you did not connect.
 
@@ -36,7 +39,16 @@ Bypassing any of these boundaries is a vulnerability:
 - Documented sandbox limits. The sandbox protects listed secret stores, not the whole machine or the network.
 - Documented workflow guard limits. The guard inspects top-level commands, not what invoked scripts do internally. Protect your default branch on GitHub as well.
 - The local DevTools port of the desktop browser pane or a configured Chrome instance. Chrome exposes DevTools locally without auth, so other local processes can reach it.
-- Per-IP sign-in rate limiting shared by clients behind one reverse proxy.
+- A reverse proxy on the same machine making its clients look local: they share one sign-in rate limit, and device sign-in can't tell them apart.
+- Anything a process holding a valid MCP token does within that token's tier. A client token is briefly visible to other local users in the process list while `visor mcp connect claude` runs.
+- On Linux, the sandbox can't block Visor's own port; the MCP token and sign-in are the boundary there.
+- An Antigravity model's own shell and file tools. They run outside the workflow guard and the sandbox; the guard covers only the calls Antigravity makes to Visor's tools.
+- Browsers sending cookies by host, not port: a program serving another port on the same host can receive the session cookie if you visit it in the same browser profile. Visor refuses background requests from other ports' pages, but not a replayed cookie.
+- DNS rebinding between Visor's check and the browser's own lookup when opening a page-named favicon or a lent pane address.
+- iPhone notifications go through the publisher's relay and Apple, which can read the alert text after Visor masks what looks like a secret. Anyone holding a phone's push token can make an unsigned alert appear; the app won't act on it.
+- Phone setup on port 3140 is plain HTTP; only the certificate fingerprint in the QR code and in Settings is out of a network attacker's reach. A removed instance keeps what it already synced, so change the password after removing a machine you no longer control.
+- Two-factor backup codes and the authenticator secret are encrypted with a key in the same profile database. Reading that database is already owner access.
+- A person holding an unlocked phone that is signed in.
 - Prompt injection staying within what the agent was already allowed to do. Report it when it crosses one of the boundaries above.
 - Attacks that require already running as the owner's local user account.
 - Local source builds signed ad hoc or with a [local signing identity](https://visor.chadlefort.com/docs/install/from-source/#keep-macos-permissions-across-builds). Those signatures only preserve macOS permissions on your own Mac and do not establish third-party trust. Official releases are Developer ID signed and notarized, with `.sha256` checksums beside each download.
