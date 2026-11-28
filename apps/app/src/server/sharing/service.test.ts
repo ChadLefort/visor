@@ -248,6 +248,9 @@ test('the proxy address a group knew this instance by stays its own once the gro
   const linked = fixture({ rows, linked: true, linkedAddress: 'https://lab.home.example' });
 
   await linked.service.setEnabled(true);
+  // While that group reaches it there, there's nothing of the owner's own to clear.
+  expect((await linked.service.setOwnAddress(null)).ownAddress).toBeUndefined();
+  expect((await linked.service.view()).url).toBe('https://lab.home.example');
   linked.service.close();
 
   // Linked again from Nearby, the group knows it by its network name.
@@ -258,6 +261,9 @@ test('the proxy address a group knew this instance by stays its own once the gro
     url: 'https://lab.home.example',
     ownAddress: 'https://lab.home.example',
   });
+  // Cleared, it goes back to where this group reaches it.
+  expect((await again.service.setOwnAddress(null)).url).toBe('https://visor-lab-mac.local:3141');
+  await again.service.setOwnAddress('https://lab.home.example');
   expect(await again.service.trustedOrigins()).toEqual([
     'https://lab.home.example',
     'https://visor-lab-mac.local:3141',

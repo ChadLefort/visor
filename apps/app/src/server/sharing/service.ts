@@ -202,7 +202,10 @@ const viewOf = async (parts: Parts): Promise<SharingView> => {
     ...(url ? { url } : {}),
     name,
     hostname: status.url ? new URL(status.url).hostname : networkHostname(name),
-    ...(saved.ownAddress ? { ownAddress: saved.ownAddress } : {}),
+    // The address the group reaches it by is kept as its own, and isn't the owner's to clear.
+    ...(saved.ownAddress && saved.ownAddress !== parts.linkedAddress()
+      ? { ownAddress: saved.ownAddress }
+      : {}),
     certificate: own ? 'own' : 'visor',
     phones: saved.phones,
     publishing: parts.mdns.publishing(),
