@@ -74,7 +74,7 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
               isDisabled={action.isPending}
               onPress={() =>
                 action.mutate(
-                  { action: 'approve' },
+                  { action: 'approve', stage: ticket.stage },
                   {
                     onError: (error) =>
                       toast.error(`Couldn't start ${stageNameOf(ticket, ticket.stage)}`, { error }),

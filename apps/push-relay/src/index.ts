@@ -5,11 +5,16 @@ import {
   ApnsRelayRequestSchema,
 } from '@visor/shared/push';
 
+/** A Cloudflare Workers rate limiting binding, as `ratelimits` in wrangler.jsonc declares it. */
+export type RateLimit = { limit: (options: { key: string }) => Promise<{ success: boolean }> };
+
 export type RelayEnv = {
   APNS_KEY?: string;
   APNS_KEY_ID?: string;
   APNS_TEAM_ID?: string;
   APNS_TOPIC?: string;
+  IP_LIMIT?: RateLimit;
+  TOKEN_LIMIT?: RateLimit;
 };
 
 type RelayOptions = {
@@ -23,6 +28,8 @@ type SigningConfig = {
   teamId: string;
   topic: string;
 };
+
+type RelayConfig = SigningConfig & { ipLimit: RateLimit; tokenLimit: RateLimit };
 
 const HOSTS: Record<ApnsEnvironment, string> = {
   production: 'api.push.apple.com',
@@ -64,13 +71,17 @@ const pemToDer = (pem: string): Uint8Array<ArrayBuffer> => {
   return bytes;
 };
 
-const signingConfig = (env: RelayEnv): SigningConfig | undefined => {
+// Without its rate limits the relay would sign for anyone as fast as they ask, so it needs both.
+const relayConfig = (env: RelayEnv): RelayConfig | undefined => {
   const key = env.APNS_KEY?.trim();
   const keyId = env.APNS_KEY_ID?.trim();
   const teamId = env.APNS_TEAM_ID?.trim();
   const topic = env.APNS_TOPIC?.trim();
+  const { IP_LIMIT: ipLimit, TOKEN_LIMIT: tokenLimit } = env;
 
-  return key && keyId && teamId && topic ? { key, keyId, teamId, topic } : undefined;
+  return key && keyId && teamId && topic && ipLimit && tokenLimit
+    ? { key, keyId, teamId, topic, ipLimit, tokenLimit }
+    : undefined;
 };
 
 const hex = (buffer: ArrayBuffer) =>
@@ -151,29 +162,42 @@ const createTokenCache = (now: () => number) => {
   };
 };
 
+const refusal = (status: number, error: string) => Response.json({ error }, { status });
+
+const TOO_LARGE = () => refusal(413, 'Payload too large.');
+const TOO_MANY = () => refusal(429, 'Too many pushes. Try again in a minute.');
+
+// Checked before a byte of the body is read. A browser page can post text or a form to another
+// site without asking, but JSON makes it ask first, and the relay never says yes.
+const refuseUnread = (request: Request) => {
+  if (!/^application\/json\b/i.test(request.headers.get('content-type') ?? ''))
+    return refusal(415, 'Send JSON.');
+
+  const declared = request.headers.get('content-length') ?? '';
+
+  if (!/^\d+$/.test(declared)) return refusal(411, 'Send a Content-Length.');
+
+  return Number(declared) > MAX_BODY_BYTES ? TOO_LARGE() : undefined;
+};
+
 const parsePushBody = async (
   request: Request,
 ): Promise<{ ok: true; data: ApnsRelayRequest } | { ok: false; response: Response }> => {
   const text = await request.text();
 
-  if (encoder.encode(text).byteLength > MAX_BODY_BYTES)
-    return { ok: false, response: Response.json({ error: 'Payload too large.' }, { status: 413 }) };
+  if (encoder.encode(text).byteLength > MAX_BODY_BYTES) return { ok: false, response: TOO_LARGE() };
 
   let raw: unknown;
 
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, response: Response.json({ error: 'Invalid JSON body.' }, { status: 400 }) };
+    return { ok: false, response: refusal(400, 'Invalid JSON body.') };
   }
 
   const parsed = ApnsRelayRequestSchema.safeParse(raw);
 
-  if (!parsed.success)
-    return {
-      ok: false,
-      response: Response.json({ error: 'Invalid APNs relay payload.' }, { status: 400 }),
-    };
+  if (!parsed.success) return { ok: false, response: refusal(400, 'Invalid APNs relay payload.') };
 
   return { ok: true, data: parsed.data };
 };
@@ -188,21 +212,33 @@ export const createRelayHandler = (options: RelayOptions = {}) => {
       const url = new URL(request.url);
 
       if (request.method === 'GET' && url.pathname === `${APNS_RELAY_PUSH_PATH}/health`)
-        return Response.json({ ok: true, configured: Boolean(signingConfig(env)) });
+        return Response.json({ ok: true, configured: Boolean(relayConfig(env)) });
 
       if (request.method !== 'POST' || url.pathname !== APNS_RELAY_PUSH_PATH)
-        return Response.json({ error: 'Not found.' }, { status: 404 });
+        return refusal(404, 'Not found.');
 
-      const config = signingConfig(env);
+      const config = relayConfig(env);
 
-      if (!config)
-        return Response.json({ error: 'APNs relay is not configured.' }, { status: 503 });
+      if (!config) return refusal(503, 'APNs relay is not configured.');
+
+      // Cloudflare sets this on every request it passes on; anything without it shares one budget.
+      const caller = request.headers.get('cf-connecting-ip') ?? 'unknown';
+
+      if (!(await config.ipLimit.limit({ key: caller })).success) return TOO_MANY();
+
+      const unread = refuseUnread(request);
+
+      if (unread) return unread;
 
       const body = await parsePushBody(request);
 
       if (!body.ok) return body.response;
 
-      const { token, environment, type, payload, collapseId } = body.data;
+      const { environment, type, payload, collapseId } = body.data;
+      const token = body.data.token.toLowerCase();
+
+      if (!(await config.tokenLimit.limit({ key: token })).success) return TOO_MANY();
+
       const bearer = await tokens.get(config);
       const topic =
         type === 'liveactivity' ? `${config.topic}.push-type.liveactivity` : config.topic;
@@ -232,7 +268,7 @@ export const createRelayHandler = (options: RelayOptions = {}) => {
 
         if (reason === 'ExpiredProviderToken' || reason === 'InvalidProviderToken') tokens.clear();
 
-        return { status: upstream.status, reason };
+        return { status: upstream.status, reason, environment: target };
       };
 
       try {
@@ -249,9 +285,10 @@ export const createRelayHandler = (options: RelayOptions = {}) => {
         return Response.json({
           status: result.status,
           ...(result.reason ? { reason: result.reason } : {}),
+          environment: result.environment,
         });
       } catch {
-        return Response.json({ error: 'APNs could not be reached.' }, { status: 502 });
+        return refusal(502, 'APNs could not be reached.');
       }
     },
   };

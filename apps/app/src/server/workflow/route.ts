@@ -2,6 +2,7 @@ import type { ConversationId } from '@earendil-works/pi-durable';
 import { PermissionAnswerSchema } from '@visor/shared/agent-turn';
 import {
   AgentMessageSchema,
+  ApproveInputSchema,
   CompactInputSchema,
   ConversationMessageSchema,
   ModeInputSchema,
@@ -302,8 +303,8 @@ const createWorkflowRoutes = (app: Conversations) =>
         return c.json(ok);
       },
     )
-    .post(`${TICKET}/approve`, async (c) => {
-      await app.conversations.approve(c.req.param('key'));
+    .post(`${TICKET}/approve`, jsonBody(ApproveInputSchema), async (c) => {
+      await app.conversations.approve(c.req.param('key'), c.req.valid('json').stage);
 
       return c.json(ok);
     })

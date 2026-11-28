@@ -13,6 +13,13 @@
   "vars": {
     "APNS_TOPIC": "com.visor.ios",
   },
+  // Anyone on the internet can reach this Worker, so it counts pushes for each caller address and
+  // for each device token. Cloudflare counts within one of its locations, over 60 seconds. A Visor
+  // with twenty phones sends each a notice and a Live Activity update at once, well under these.
+  "ratelimits": [
+    { "name": "IP_LIMIT", "namespace_id": "3140", "simple": { "limit": 300, "period": 60 } },
+    { "name": "TOKEN_LIMIT", "namespace_id": "3141", "simple": { "limit": 60, "period": 60 } },
+  ],
   "routes": [{ "pattern": "visor.chadlefort.com/push*", "zone_name": "chadlefort.com" }],
   "workers_dev": false,
   "preview_urls": false,

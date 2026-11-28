@@ -93,6 +93,8 @@ public struct NotificationButtons: Decodable, Sendable {
 
   public let actions: Actions
   public let categories: [String: [String]]
+  /// The fields of an alert the app acts on, which the server signs along with its category.
+  let signedKeys: [String]
 
   public static var server: NotificationButtons { Contract.shared.notifications }
 }

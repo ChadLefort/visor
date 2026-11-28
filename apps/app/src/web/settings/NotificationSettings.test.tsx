@@ -10,9 +10,20 @@ import { renderWebComponent } from '@/web/testing/render.fixture';
 import { settingsFixture } from './fixtures.test-utils';
 import { NotificationSettings } from './NotificationSettings';
 
-const view = (apns: boolean, apnsRelay = true, forward?: string): PushSettingsView => ({
+const PHONE = {
+  id: '0123456789abcdef',
+  kind: 'phone',
+  addedAt: '2026-11-27T12:00:00.000Z',
+} as const;
+
+const view = (
+  apns: boolean,
+  apnsRelay = true,
+  forward?: string,
+  devices: PushSettingsView['devices'] = [PHONE],
+): PushSettingsView => ({
   publicKey: 'vapid',
-  devices: 1,
+  devices,
   apns,
   ...(apnsRelay ? { apnsRelay: true } : {}),
   ...(forward ? { forward } : {}),
@@ -25,6 +36,7 @@ const renderNotifications = async (
   },
 ) => {
   const toggles: boolean[] = [];
+  const removed: string[] = [];
   let enabled = initial.apns;
 
   const page = await renderWebComponent(
@@ -50,6 +62,12 @@ const renderNotifications = async (
           return Response.json(view(enabled, initial.apnsRelay ?? true, initial.forward));
         }
 
+        if (pathname === '/api/push/devices/remove') {
+          removed.push(((await request.json()) as { id: string }).id);
+
+          return Response.json(view(enabled, true, undefined, []));
+        }
+
         return undefined;
       },
     },
@@ -57,7 +75,7 @@ const renderNotifications = async (
 
   await screen.findByText(initial.forward ? /forwards its notifications/ : /1 device gets them/);
 
-  return { ...page, toggles };
+  return { ...page, toggles, removed };
 };
 
 it('renders System alerts above iPhone notifications and toggles the push relay', async () => {
@@ -112,4 +130,26 @@ it('keeps the iPhone toggle off and reports an error when saving fails', async (
 
   await screen.findByText(/Relay failed\./);
   expect(toggle.checked).toBe(false);
+});
+
+it('says what the relay and Apple can read, and that likely secrets are masked', async () => {
+  await renderNotifications();
+
+  const said = screen.getByText(/The relay and Apple get your device token/).textContent;
+
+  expect(said).toMatch(/the command or file an agent is waiting on/);
+  expect(said).toMatch(/masks what looks like a token, key or password/);
+});
+
+it('lists the devices that get notifications and removes one by its id', async () => {
+  const page = await renderNotifications();
+  const devices = screen.getByRole('list', { name: 'Devices that get notifications' });
+
+  expect(devices.textContent).toMatch(/iPhone app/);
+
+  await page.user.click(screen.getByRole('button', { name: 'Remove iPhone app' }));
+
+  await screen.findByText(/No devices yet/);
+  expect(page.removed).toEqual([PHONE.id]);
+  expect(screen.queryByRole('list', { name: 'Devices that get notifications' })).toBeNull();
 });

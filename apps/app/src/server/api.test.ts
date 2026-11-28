@@ -364,14 +364,20 @@ const ticketActionGuardTests = () => {
     expect(setMode).not.toHaveBeenCalled();
     expect(message).not.toHaveBeenCalled();
 
-    expect((await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', {})).status).toBe(200);
+    expect(
+      (await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', { stage: 7 })).status,
+    ).toBe(400);
+    expect(
+      (await request('/api/tickets/PROJ-1234/approve', cookie, 'POST', { stage: 'plan' })).status,
+    ).toBe(200);
     expect(
       (await request('/api/tickets/PROJ-1234/mode', cookie, 'POST', { mode: 'auto' })).status,
     ).toBe(200);
     expect((await request('/api/tickets/PROJ-1234/messages', cookie, 'POST', reply)).status).toBe(
       202,
     );
-    expect(approve).toHaveBeenCalledWith('PROJ-1234');
+    expect(approve).toHaveBeenCalledTimes(1);
+    expect(approve).toHaveBeenCalledWith('PROJ-1234', 'plan');
     expect(setMode).toHaveBeenCalledWith('PROJ-1234', 'auto');
     expect(message).toHaveBeenCalledWith('PROJ-1234', reply.content, 'steer', reply.requestId, [], {
       handOffs: [],

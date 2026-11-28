@@ -197,11 +197,17 @@ describe('stage workflow', () => {
 
     expect(ticket).toMatchObject({ status: 'approval', stage: 'branch' });
 
-    await app.conversations.approve('PROJ-1');
+    await app.conversations.approve('PROJ-1', 'branch');
     ticket = await settle(app, 'PROJ-1');
 
     expect(ticket).toMatchObject({ status: 'approval', stage: 'reproduce' });
     expect(stages(ticket)).toEqual(['research:completed', 'branch:completed']);
+
+    // An Approve still on the phone from the branch stage doesn't start the one waiting now.
+    await expect(app.conversations.approve('PROJ-1', 'branch')).rejects.toThrow(
+      'This ticket has moved on to another stage.',
+    );
+    expect(await settle(app, 'PROJ-1')).toMatchObject({ status: 'approval', stage: 'reproduce' });
 
     const workflow = (await app.conversations.snapshot('PROJ-1')).messages.filter(
       (message) => message.source === 'workflow',

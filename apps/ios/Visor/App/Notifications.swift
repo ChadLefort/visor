@@ -62,7 +62,7 @@ enum Notifications {
     let actions: [String: UNNotificationAction] = [
       "approve": UNNotificationAction(identifier: approve, title: "Approve", options: [.authenticationRequired]),
       "reply": UNTextInputNotificationAction(
-        identifier: reply, title: "Reply", options: [], textInputButtonTitle: "Send",
+        identifier: reply, title: "Reply", options: [.authenticationRequired], textInputButtonTitle: "Send",
         textInputPlaceholder: "Reply to Visor"),
       "stop": UNNotificationAction(identifier: stop, title: "Stop", options: [.authenticationRequired, .destructive]),
       "rexAllow": UNNotificationAction(identifier: rexAllow, title: "Allow", options: [.authenticationRequired]),
@@ -103,7 +103,52 @@ enum Notifications {
     for waiting in waitingForDevice { waiting.resume(returning: hex) }
     waitingForDevice = []
 
-    tell(client) { try await $0.registerPush(hex, environment: environment) }
+    guard let client else { return }
+
+    // Quiet on failure, like `tell`: without the key, notices only open the app until the next launch.
+    Task {
+      if let key = try? await client.registerPush(hex, environment: environment),
+        let stored = try? JSONEncoder().encode(PushKey(origin: client.server.origin, key: key))
+      {
+        try? Keychain.write(stored, for: pushKeyAccount, protection: .afterFirstUnlockThisDeviceOnly)
+      }
+
+      // Signing out made the server forget this phone's push-to-start token, and iOS only hands it
+      // over again when it changes.
+      if let start = Activity<VisorActivityAttributes>.pushToStartToken {
+        try? await client.registerActivityStart(Self.hex(start), device: hex, environment: environment)
+      }
+    }
+  }
+
+  /// The key this phone's own Visor signs its alerts with, kept with that Visor's address so a key
+  /// from one server never vouches for another's notices.
+  nonisolated private struct PushKey: Codable {
+    let origin: URL
+    let key: String
+  }
+
+  private static let pushKeyAccount = "visor.push_key"
+
+  private static func pushKey(for client: VisorClient?) -> String? {
+    guard
+      let client, let data = Keychain.read(pushKeyAccount),
+      let stored = try? JSONDecoder().decode(PushKey.self, from: data), stored.origin == client.server.origin
+    else { return nil }
+
+    return stored.key
+  }
+
+  /// Asks `client`'s Visor to forget this phone's token. A Visor that can't be reached keeps it until
+  /// Apple tells it the phone is gone.
+  static func unregister(from client: VisorClient?) async {
+    if let client, let device { try? await client.unregisterPush(device) }
+  }
+
+  /// Ends notifications on this phone itself, after signing out of its own Visor.
+  static func forget() {
+    Keychain.delete(pushKeyAccount)
+    UIApplication.shared.unregisterForRemoteNotifications()
   }
 
   /// Sends what the app reports on its own to this phone's own Visor, whichever one is shown. It stays
@@ -138,30 +183,46 @@ enum Notifications {
   }()
 
   static func handle(_ response: UNNotificationResponse, app: AppModel) async {
-    let info = response.notification.request.content.userInfo
-    let key = info["key"] as? String
+    let content = response.notification.request.content
+
+    // Anyone who learns this phone's token can send it a notification, so one that its own Visor
+    // didn't sign, or that has expired, only opens the app.
+    guard
+      let push = SignedPush(
+        userInfo: content.userInfo, category: content.categoryIdentifier, pushKey: pushKey(for: app.homeClient))
+    else {
+      switch response.actionIdentifier {
+      case UNNotificationDefaultActionIdentifier: app.show([])
+      case UNNotificationDismissActionIdentifier: break
+      default: app.failure = "That notification is too old to act on. Open Visor to respond."
+      }
+
+      return
+    }
 
     if let rexAction = rexAction(for: response) {
-      await respondRex(rexAction, info: info, app: app)
+      await respondRex(rexAction, push: push, app: app)
 
       return
     }
 
     switch response.actionIdentifier {
     case approve:
-      if let key { await act("Couldn't approve", app) { try await app.approve(key, on: $0) } }
+      if let key = push.key {
+        await act("Couldn't approve", app) { try await app.approve(key, stage: push.stage, on: $0) }
+      }
     case stop:
-      if let key { await act("Couldn't stop", app) { try await $0.stop(key) } }
+      if let key = push.key { await act("Couldn't stop", app) { try await $0.stop(key) } }
     case reply:
-      if let key, let text = (response as? UNTextInputNotificationResponse)?.userText, !text.isEmpty {
+      if let key = push.key, let text = (response as? UNTextInputNotificationResponse)?.userText, !text.isEmpty {
         await act("Couldn't reply", app) { try await $0.sendMessage(text, to: key) }
       }
     default:
-      if let key {
+      if let key = push.key {
         app.openFound(.chat(key))
-      } else if let path = info["path"] as? String, let deepLink = DeepLink.fromPath(path) {
+      } else if let deepLink = push.path.flatMap(DeepLink.fromPath) {
         app.openFound(deepLink)
-      } else if let link = (info["url"] as? String).flatMap(URL.init(string:)), link.scheme == "https" {
+      } else if let link = push.url.flatMap(URL.init(string:)), link.scheme == "https" {
         // A notice another linked instance relayed opens its screen here when it's in the group,
         // and that instance's page in the browser otherwise.
         if !(await app.openRelayed(link)) { await UIApplication.shared.open(link) }
@@ -187,25 +248,31 @@ enum Notifications {
     }
   }
 
-  private static func respondRex(_ action: RexRespondAction, info: [AnyHashable: Any], app: AppModel) async {
+  private static func respondRex(_ action: RexRespondAction, push: SignedPush, app: AppModel) async {
     do {
-      guard let target = try await rexTarget(from: info, app: app) else { return }
+      guard let target = try await rexTarget(from: push, app: app) else { return }
 
-      _ = try await RexConnection.respond(
-        target.client, session: target.session, block: target.block, action: action)
+      let result = try await RexConnection.respond(
+        target.client, session: target.session, block: target.block, action: action, promptId: push.promptId)
+
+      if result.stale == true {
+        app.failure = "The terminal has moved on from that prompt. Open it to answer what it asks now."
+      } else if !result.ok {
+        app.failure = "Couldn't respond to terminal."
+      }
     } catch {
       app.failure = "Couldn't respond to terminal: \(error.localizedDescription)"
     }
   }
 
   private static func rexTarget(
-    from info: [AnyHashable: Any], app: AppModel
+    from push: SignedPush, app: AppModel
   ) async throws -> (client: VisorClient, session: String, block: String)? {
-    if let path = info["path"] as? String, case .rex(let session, let block) = DeepLink.fromPath(path) {
+    if let path = push.path, case .rex(let session, let block) = DeepLink.fromPath(path) {
       return (try app.ownClient(), session, block)
     }
 
-    if let link = (info["url"] as? String).flatMap(URL.init(string:)),
+    if let link = push.url.flatMap(URL.init(string:)),
       link.scheme == "https",
       case .rex(let session, let block) = DeepLink.fromPath(link.path(percentEncoded: true)),
       let instance = await app.relayedMember(for: link)

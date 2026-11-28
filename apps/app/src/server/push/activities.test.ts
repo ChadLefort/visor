@@ -98,3 +98,29 @@ it('names the waiting run in the start alert, or else the first', () => {
     },
   });
 });
+
+it('masks what looks like a secret in what an activity shows, since the relay and Apple read it', () => {
+  const [one] = cases;
+
+  if (!one) throw new Error('No case');
+
+  const secret = 'ghp_0123456789abcdefghijABCDEFGHIJ';
+
+  const shown = activityContent(inputOf(one));
+
+  const content = activityContent({
+    ...inputOf(one),
+    previous: shown,
+    conversations: [
+      z.parse(TicketSchema, {
+        ...one.tickets[0],
+        summary: `Rotate ${secret}`,
+        status: 'blocked',
+        blocker: `The push failed with token=${secret}`,
+      }),
+    ],
+  });
+
+  expect(content?.runs[0]?.title).toBe('Rotate [REDACTED]');
+  expect(content?.detail).toBe('The push failed with token=[REDACTED]');
+});

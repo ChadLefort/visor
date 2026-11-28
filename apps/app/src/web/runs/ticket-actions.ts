@@ -9,7 +9,9 @@ import { conversation, keyed } from '@/web/data/conversations';
 import { refreshDashboard } from '@/web/data/update-dashboard';
 
 type TicketAction =
-  | { action: 'approve' | 'stop' | 'open-browser' | 'stop-browser' | 'remove' }
+  | { action: 'stop' | 'open-browser' | 'stop-browser' | 'remove' }
+  /** The stage shown waiting, so the approval can't start one that came after it. */
+  | { action: 'approve'; stage: string }
   | { action: 'send-now'; id: string }
   | { action: 'send-all-now'; ids: string[] }
   | { action: 'mode'; mode: WorkflowMode }
@@ -23,6 +25,8 @@ const send = (key: string, command: TicketAction) => {
       return conversation[command.action].$post({ ...keyed(key), json: { id: command.id } });
     case 'mode':
       return conversation.mode.$post({ ...keyed(key), json: { mode: command.mode } });
+    case 'approve':
+      return conversation.approve.$post({ ...keyed(key), json: { stage: command.stage } });
     case 'compact':
       return conversation.compact.$post({
         ...keyed(key),

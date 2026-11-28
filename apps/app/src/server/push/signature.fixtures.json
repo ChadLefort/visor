@@ -1,0 +1,49 @@
+[
+  {
+    "name": "a chat notice with its approval stage",
+    "pushKey": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "fields": {
+      "category": "VISOR_APPROVAL",
+      "exp": 1795000000,
+      "key": "PROJ-7",
+      "path": "/development/PROJ-7",
+      "stage": "plan"
+    },
+    "text": "{\"category\":\"VISOR_APPROVAL\",\"exp\":1795000000,\"key\":\"PROJ-7\",\"path\":\"/development/PROJ-7\",\"stage\":\"plan\"}",
+    "sig": "xDPLpMjbS6xr8GFZb6ON4cOkMOeA-ZK8r_a39iCjUow"
+  },
+  {
+    "name": "a reminder with only a path",
+    "pushKey": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+    "fields": {
+      "exp": 1795000000,
+      "path": "/calendar?date=2026-11-27&event=standup%201"
+    },
+    "text": "{\"exp\":1795000000,\"path\":\"/calendar?date=2026-11-27&event=standup%201\"}",
+    "sig": "UDQFViZAaLH5REP6lroitzqjvbT03wLU9Fo_KjuajOk"
+  },
+  {
+    "name": "a linked terminal prompt",
+    "pushKey": "_-7dzLuqmYh3ZlVEMyIRAP_u3cy7qpmId2ZVRDMiEQA",
+    "fields": {
+      "category": "VISOR_REX_QUESTION_2",
+      "exp": 1795000001,
+      "promptId": "0123456789abcdef",
+      "url": "https://mac.example.com/rex/session%3A1/block%3A2"
+    },
+    "text": "{\"category\":\"VISOR_REX_QUESTION_2\",\"exp\":1795000001,\"promptId\":\"0123456789abcdef\",\"url\":\"https://mac.example.com/rex/session%3A1/block%3A2\"}",
+    "sig": "fdyOXYJh3_BQUZ9Rpv8WBnTZScR6o9MlTxWTKgfRz3w"
+  },
+  {
+    "name": "text JSON has to escape, and text it leaves alone",
+    "pushKey": "_-7dzLuqmYh3ZlVEMyIRAP_u3cy7qpmId2ZVRDMiEQA",
+    "fields": {
+      "category": "VISOR_QUESTION",
+      "exp": 1,
+      "key": "say \"hi\"\\ / café 日本 😀\n\ttab\u0001\u007f\u2028",
+      "path": "/chat/a%2Fb"
+    },
+    "text": "{\"category\":\"VISOR_QUESTION\",\"exp\":1,\"key\":\"say \\\"hi\\\"\\\\ / café 日本 😀\\n\\ttab\\u0001\u007f\u2028\",\"path\":\"/chat/a%2Fb\"}",
+    "sig": "cT_9Spqj86r5GNxPKlUET1Q7l0uOI9QrHbp90EZMh9w"
+  }
+]

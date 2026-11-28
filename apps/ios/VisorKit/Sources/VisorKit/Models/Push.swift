@@ -1,8 +1,18 @@
 import Foundation
 
 extension VisorClient {
-  public func registerPush(_ token: String, environment: String) async throws {
-    try await send("/api/push/apns/register", ["token": token, "environment": environment])
+  /// Hands over this phone's device token and answers the key the server will sign its alerts with.
+  public func registerPush(_ token: String, environment: String) async throws -> String {
+    nonisolated struct Answer: Decodable { let pushKey: String }
+
+    return try await post(
+      "/api/push/apns/register", ["token": token, "environment": environment], as: Answer.self
+    ).pushKey
+  }
+
+  /// Signing out: the server stops sending to this phone.
+  public func unregisterPush(_ token: String) async throws {
+    try await send("/api/push/apns/unregister", ["token": token])
   }
 
   public func registerActivity(_ token: String, device: String, environment: String) async throws {

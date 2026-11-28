@@ -71,7 +71,7 @@ const TicketRow: FC<{ item: Ticket; dashboard: Dashboard }> = ({ item, dashboard
           isDisabled={action.isPending}
           onPress={() =>
             action.mutate(
-              { action: 'approve' },
+              { action: 'approve', stage: item.stage },
               {
                 onError: (error) =>
                   toast.error(`Couldn't start ${stageNameOf(item, item.stage)}`, { error }),

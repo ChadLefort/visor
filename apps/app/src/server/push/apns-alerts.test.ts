@@ -3,7 +3,14 @@ import { expect, it } from 'bun:test';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Ticket } from '@visor/shared/types';
 
-import { alertMessage, categoryOf, noticeConversation, relayedMessage } from './apns-alerts';
+import {
+  alertMessage,
+  categoryOf,
+  noticeConversation,
+  relayedMessage,
+  signedAlert,
+} from './apns-alerts';
+import { signatureOf } from './signature';
 
 const ticket = (patch: Partial<Ticket>): Ticket => ({
   key: 'PROJ-7',
@@ -59,13 +66,14 @@ it('sends a reminder with only its path, and a linked instance’s notice with n
     tag: 'event-1',
   };
 
-  expect(alertMessage(notice).payload).toEqual({
+  expect(alertMessage(notice)).toEqual({
+    collapseId: 'event-1',
     aps: {
       alert: { title: 'Standup is starting', body: 'Calendar' },
       sound: 'default',
       'thread-id': 'event-1',
     },
-    path: '/calendar',
+    fields: { path: '/calendar' },
   });
 
   expect(
@@ -75,49 +83,96 @@ it('sends a reminder with only its path, and a linked instance’s notice with n
       'https://mac.example.com event-1',
     ),
   ).toEqual({
-    type: 'alert',
     collapseId: 'https://mac.example.com event-1',
-    payload: {
-      aps: {
-        alert: { title: 'MacBook · Standup is starting', body: 'Calendar' },
-        sound: 'default',
-        'thread-id': 'https://mac.example.com event-1',
-      },
-      url: 'https://mac.example.com/calendar',
+    aps: {
+      alert: { title: 'MacBook · Standup is starting', body: 'Calendar' },
+      sound: 'default',
+      'thread-id': 'https://mac.example.com event-1',
     },
+    fields: { url: 'https://mac.example.com/calendar' },
   });
+});
 
+it('keeps a terminal notice’s actions and the prompt they answer, here and from a linked instance', () => {
   const rexNotice = {
     title: 'Antigravity needs approval · visor',
     body: '$ bun run test',
     path: '/rex/session%3A1/block%3A2',
     tag: 'rex:block:2',
     category: 'VISOR_REX_APPROVAL' as const,
+    promptId: '0123456789abcdef',
   };
 
-  expect(alertMessage(rexNotice).payload).toEqual({
-    aps: {
-      alert: { title: rexNotice.title, body: rexNotice.body },
-      sound: 'default',
-      'thread-id': 'rex:block:2',
-      category: 'VISOR_REX_APPROVAL',
-    },
-    path: rexNotice.path,
+  const own = alertMessage(rexNotice);
+
+  expect(own.aps.category).toBe('VISOR_REX_APPROVAL');
+  expect(own.fields).toEqual({ path: rexNotice.path, promptId: rexNotice.promptId });
+
+  const relayed = relayedMessage(
+    rexNotice,
+    `https://mac.example.com${rexNotice.path}`,
+    `https://mac.example.com ${rexNotice.tag}`,
+  );
+
+  expect(relayed.aps.category).toBe('VISOR_REX_APPROVAL');
+  expect(relayed.fields).toEqual({
+    url: `https://mac.example.com${rexNotice.path}`,
+    promptId: rexNotice.promptId,
+  });
+});
+
+it('names the stage an approval asks for, and no stage on any other notice', () => {
+  const notice = {
+    title: 'Add phone pushes',
+    body: 'Plan is ready',
+    path: '/development/PROJ-7',
+    tag: 'a',
+  };
+
+  expect(alertMessage(notice, ticket({ status: 'approval', stage: 'plan' })).fields).toEqual({
+    key: 'PROJ-7',
+    stage: 'plan',
+    path: '/development/PROJ-7',
+  });
+  expect(alertMessage(notice, ticket({ status: 'blocked', stage: 'plan' })).fields).toEqual({
+    key: 'PROJ-7',
+    path: '/development/PROJ-7',
+  });
+});
+
+it('signs an alert for one phone over everything the phone acts on, good for a day', () => {
+  const pushKey = Buffer.alloc(32, 7).toString('base64url');
+  const now = Date.parse('2026-11-27T12:00:00Z');
+
+  const alert = alertMessage(
+    { title: 'Add phone pushes', body: 'Plan is ready', path: '/development/PROJ-7', tag: 'a' },
+    ticket({ status: 'approval', stage: 'plan' }),
+  );
+
+  const { payload, collapseId, type } = signedAlert(alert, pushKey, now);
+  const exp = now / 1000 + 24 * 60 * 60;
+
+  expect({ type, collapseId }).toEqual({ type: 'alert', collapseId: 'a' });
+  expect(payload).toEqual({
+    aps: alert.aps,
+    key: 'PROJ-7',
+    stage: 'plan',
+    path: '/development/PROJ-7',
+    exp,
+    sig: signatureOf(
+      {
+        category: 'VISOR_APPROVAL',
+        exp,
+        key: 'PROJ-7',
+        path: '/development/PROJ-7',
+        stage: 'plan',
+      },
+      pushKey,
+    ),
   });
 
-  expect(
-    relayedMessage(
-      { ...rexNotice, title: `MacBook · ${rexNotice.title}` },
-      `https://mac.example.com${rexNotice.path}`,
-      `https://mac.example.com ${rexNotice.tag}`,
-    ).payload,
-  ).toEqual({
-    aps: {
-      alert: { title: `MacBook · ${rexNotice.title}`, body: rexNotice.body },
-      sound: 'default',
-      'thread-id': `https://mac.example.com ${rexNotice.tag}`,
-      category: 'VISOR_REX_APPROVAL',
-    },
-    url: `https://mac.example.com${rexNotice.path}`,
-  });
+  // The buttons a notice shows are signed with it, so one can't be dressed as another.
+  const plain = signedAlert({ ...alert, aps: { ...alert.aps, category: undefined } }, pushKey, now);
+
+  expect(plain.payload.sig).not.toBe(payload.sig);
 });

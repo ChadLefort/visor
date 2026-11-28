@@ -9,6 +9,7 @@ import { fakeInterval } from '@/server/interval.fixture';
 
 import { parseSubscription } from './config';
 import { createPushService } from './service';
+import { signatureOf } from './signature';
 import { toBase64Url } from './web-push';
 
 const chat = (status: Ticket['status']): Ticket => ({
@@ -114,7 +115,7 @@ it('sends a finished chat to subscribed devices and forgets devices that are gon
     subscription: await browserSubscription('https://web.push.apple.com/device-1'),
     origin: 'https://pi.example.com',
   });
-  expect(push.settings().devices).toBe(1);
+  expect(push.settings().devices).toHaveLength(1);
 
   respond(410);
   finish();
@@ -122,7 +123,7 @@ it('sends a finished chat to subscribed devices and forgets devices that are gon
 
   expect(posted.map((request) => request.url)).toEqual(['https://web.push.apple.com/device-1']);
   expect(posted[0]?.headers.get('content-encoding')).toBe('aes128gcm');
-  expect(push.settings().devices).toBe(0);
+  expect(push.settings().devices).toHaveLength(0);
 });
 
 it('pushes nothing about a chat someone has in view, and nothing while the desktop app is in front', async () => {
@@ -660,32 +661,42 @@ const staged = (status: Ticket['status'], stage: string): Ticket => ({
 
 const fakeApnsRelay = () => {
   const requests: ApnsRelayRequest[] = [];
+  const browsers: string[] = [];
   const waiters: ((request: ApnsRelayRequest) => void)[] = [];
-  let reply: (request: ApnsRelayRequest) => { status: number; reason?: string } = () => ({
-    status: 200,
-  });
+
+  type Answer = { status: number; reason?: string; environment?: ApnsRelayRequest['environment'] };
+
+  let reply: (request: ApnsRelayRequest) => Answer = () => ({ status: 200 });
 
   return {
     requests,
-    answer: (next: (request: ApnsRelayRequest) => { status: number; reason?: string }) => {
+    /** Where anything that wasn't for the relay went: a browser's push service. */
+    browsers,
+    answer: (next: (request: ApnsRelayRequest) => Answer) => {
       reply = next;
     },
     nextRequest: () =>
       new Promise<ApnsRelayRequest>((resolve) => {
         waiters.push(resolve);
       }),
-    fetch: (async (_input, init) => {
+    fetch: (async (input, init) => {
+      if (!String(input).startsWith('https://visor-push.example.com')) {
+        browsers.push(String(input));
+
+        return new Response(null, { status: 201 });
+      }
+
       const request = JSON.parse(String(init?.body ?? '{}')) as ApnsRelayRequest;
 
       requests.push(request);
       waiters.shift()?.(request);
 
-      return Response.json(reply(request));
+      return Response.json({ environment: request.environment, ...reply(request) });
     }) as typeof fetch,
   };
 };
 
-const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')]) => {
+const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')], link?: Link) => {
   const apns = fakeApnsRelay();
   const row = createMemorySecretRows()('push');
   let current: Dashboard = {
@@ -701,7 +712,8 @@ const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')
     row,
     dashboard: async () => current,
     quietChats: async () => new Set(),
-    instances: async () => [],
+    instances: async () => [{ name: 'MacBook', url: 'https://pi-mac.example.com' }],
+    ...(link ? { link } : {}),
     apnsRelayUrl: 'https://visor-push.example.com',
     fetch: apns.fetch,
   });
@@ -719,11 +731,19 @@ const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')
   };
 };
 
-it('sends each notice to iPhones with its actions and conversation, and forgets one Apple says is gone', async () => {
+it('sends each notice to iPhones with its actions and conversation, signed with that phone’s key, and forgets one Apple says is gone', async () => {
   const { push, apns, show } = await phones();
 
-  await push.registerPhone({ token: phoneToken.toUpperCase(), environment: 'development' });
-  expect(push.settings()).toMatchObject({ devices: 1, apns: true, apnsRelay: true });
+  const { pushKey } = await push.registerPhone({
+    token: phoneToken.toUpperCase(),
+    environment: 'development',
+  });
+
+  expect(push.settings()).toMatchObject({
+    devices: [{ kind: 'phone' }],
+    apns: true,
+    apnsRelay: true,
+  });
 
   show({ chats: [{ ...chat('approval') }] });
   await push.fire();
@@ -735,7 +755,10 @@ it('sends each notice to iPhones with its actions and conversation, and forgets 
     type: 'alert',
     collapseId: 'chat-1',
   });
-  expect(apns.requests[0]?.payload).toEqual({
+
+  const { exp, sig, ...shown } = apns.requests[0]?.payload as { exp: number; sig: string };
+
+  expect(shown).toEqual({
     aps: {
       alert: { title: 'Morning briefing', body: 'Waiting for approval' },
       sound: 'default',
@@ -743,8 +766,15 @@ it('sends each notice to iPhones with its actions and conversation, and forgets 
       category: 'VISOR_APPROVAL',
     },
     key: 'chat-1',
+    stage: 'research',
     path: '/chat/chat-1',
   });
+  expect(sig).toBe(
+    signatureOf(
+      { category: 'VISOR_APPROVAL', exp, key: 'chat-1', path: '/chat/chat-1', stage: 'research' },
+      pushKey,
+    ),
+  );
 
   apns.answer(() => ({ status: 410, reason: 'Unregistered' }));
   show({ chats: [chat('running')] });
@@ -753,7 +783,303 @@ it('sends each notice to iPhones with its actions and conversation, and forgets 
   await push.fire();
 
   expect(apns.requests).toHaveLength(2);
-  expect(push.settings().devices).toBe(0);
+  expect(push.settings().devices).toHaveLength(0);
+});
+
+it('gives each phone its own key, kept as it registers again, and signs each phone’s alert with its own', async () => {
+  const { push, apns, show } = await phones();
+  const other = 'cd'.repeat(32);
+  const first = await push.registerPhone({ token: phoneToken, environment: 'production' });
+  const second = await push.registerPhone({ token: other, environment: 'production' });
+
+  expect(Buffer.from(first.pushKey, 'base64url')).toHaveLength(32);
+  expect(second.pushKey).not.toBe(first.pushKey);
+  expect(await push.registerPhone({ token: phoneToken, environment: 'production' })).toEqual(first);
+
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  const keys = { [phoneToken]: first.pushKey, [other]: second.pushKey };
+
+  expect(apns.requests.map((request) => request.token).toSorted()).toEqual([phoneToken, other]);
+
+  for (const { token, payload } of apns.requests) {
+    const { exp, sig } = payload as { exp: number; sig: string };
+
+    expect(sig).toBe(
+      signatureOf(
+        { category: 'VISOR_FINISHED', exp, key: 'chat-1', path: '/chat/chat-1' },
+        keys[token] ?? '',
+      ),
+    );
+  }
+});
+
+it('forgets a phone stored before alerts were signed, which has no key to sign with', async () => {
+  const row = createMemorySecretRows()('push');
+
+  await row.write({
+    apnsEnabled: true,
+    apnsDevices: [{ token: phoneToken, environment: 'production' }],
+  });
+
+  const push = fakePush({
+    row,
+    dashboard: async () => ({
+      tickets: [],
+      chats: [],
+      jira: { enabled: false, baseline: false },
+      archivedCount: 0,
+      doneTodos: 0,
+      capabilities: { chrome: false },
+    }),
+    quietChats: async () => new Set(),
+    instances: async () => [],
+    apnsRelayUrl: 'https://visor-push.example.com',
+    fetch: fakeApnsRelay().fetch,
+  });
+
+  await push.start();
+
+  expect(push.settings().devices).toEqual([]);
+});
+
+it('masks what looks like a secret in a notice on its way to phones, here and from a linked instance', async () => {
+  const signed = new Headers({ 'x-visor-instance': 'https://pi-mac.example.com' });
+  const secret = 'ghp_0123456789abcdefghijABCDEFGHIJ';
+
+  const { push, apns } = await phones([], [chat('running')], {
+    forward: () => undefined,
+    sender: (headers) => headers.get('x-visor-instance') ?? undefined,
+  });
+
+  await push.registerPhone({ token: phoneToken, environment: 'production' });
+
+  const notice = {
+    title: `Claude needs approval · token=${secret}`,
+    body: `$ deploy --with ${secret} --now`,
+    path: '/rex/session-1/block-2',
+    tag: 'rex:block-2',
+    category: 'VISOR_REX_APPROVAL' as const,
+  };
+
+  const own = apns.nextRequest();
+
+  push.announce(notice);
+
+  const said = (request: ApnsRelayRequest) =>
+    (request.payload.aps as { alert: { title: string; body: string } }).alert;
+
+  expect(said(await own)).toEqual({
+    title: 'Claude needs approval · token=[REDACTED]',
+    body: '$ deploy --with [REDACTED] --now',
+  });
+
+  expect(await push.relay(signed, notice)).toBe(true);
+  expect(said(apns.requests[1] as ApnsRelayRequest)).toEqual({
+    title: 'MacBook · Claude needs approval · token=[REDACTED]',
+    body: '$ deploy --with [REDACTED] --now',
+  });
+});
+
+it('masks what looks like a secret in a notice it forwards to the instance that leads', async () => {
+  const mac = setup([], {
+    forward: () => ({ url: 'https://visor-tower.example.com', headers: {} }),
+    sender: () => undefined,
+  });
+
+  await mac.push.start();
+  mac.finish();
+  mac.push.announce({
+    title: 'Link request',
+    body: 'password=hunter2hunter2',
+    path: '/settings/instances',
+    tag: 'link',
+  });
+  await mac.push.fire();
+
+  expect(mac.posted.map(({ body }) => (JSON.parse(body) as { body: string }).body)).toEqual([
+    'password=[REDACTED]',
+    'Replied',
+  ]);
+});
+
+it('sends a terminal notice to phones only, since no browser has a page for it', async () => {
+  const signed = new Headers({ 'x-visor-instance': 'https://pi-mac.example.com' });
+
+  const { push, apns } = await phones([], [chat('running')], {
+    forward: () => undefined,
+    sender: (headers) => headers.get('x-visor-instance') ?? undefined,
+  });
+
+  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  await push.subscribe({
+    subscription: await browserSubscription('https://fcm.googleapis.com/fcm/send/browser'),
+    origin: 'https://visor-tower.example.com',
+  });
+
+  const rex = {
+    title: 'Claude needs approval',
+    body: '$ bun run test',
+    path: '/rex/session-1/block-2',
+    tag: 'rex:block-2',
+    category: 'VISOR_REX_APPROVAL' as const,
+  };
+
+  const toPhone = apns.nextRequest();
+
+  push.announce(rex);
+  expect((await toPhone).payload).toMatchObject({ path: rex.path });
+  expect(await push.relay(signed, rex)).toBe(true);
+  expect(apns.requests).toHaveLength(2);
+  expect(apns.browsers).toEqual([]);
+
+  // A notice with a page the browser can show still reaches it.
+  expect(await push.relay(signed, { ...rex, path: '/chat/chat-9', category: undefined })).toBe(
+    true,
+  );
+  expect(apns.browsers).toEqual(['https://fcm.googleapis.com/fcm/send/browser']);
+});
+
+it('keeps a notice of Visor’s own off phones and browsers while the desktop app is in front', async () => {
+  const { push, apns } = await phones();
+
+  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  await push.subscribe({
+    subscription: await browserSubscription('https://fcm.googleapis.com/fcm/send/browser'),
+    origin: 'https://visor-tower.example.com',
+  });
+
+  const notice = { title: 'Link with Tower?', body: 'Open Settings', path: '/settings/instances' };
+
+  push.presence({ page: 'desk-page-01', desktopFocused: true });
+  push.announce({ ...notice, tag: 'at-desk' });
+  push.presence({ page: 'desk-page-01', desktopFocused: false });
+
+  const away = apns.nextRequest();
+
+  push.announce({ ...notice, tag: 'away' });
+
+  expect((await away).collapseId).toBe('away');
+  expect(apns.requests).toHaveLength(1);
+  expect(apns.browsers).toHaveLength(1);
+});
+
+it('limits how many notices one linked instance has sent on each minute', async () => {
+  const mac = new Headers({ 'x-visor-instance': 'https://pi-mac.example.com' });
+  const tower = new Headers({ 'x-visor-instance': 'https://tower.example.com' });
+  const apns = fakeApnsRelay();
+
+  const push = fakePush({
+    row: createMemorySecretRows()('push'),
+    dashboard: async () => ({
+      tickets: [],
+      chats: [],
+      jira: { enabled: false, baseline: false },
+      archivedCount: 0,
+      doneTodos: 0,
+      capabilities: { chrome: false },
+    }),
+    quietChats: async () => new Set(),
+    instances: async () => [
+      { name: 'MacBook', url: 'https://pi-mac.example.com' },
+      { name: 'Tower', url: 'https://tower.example.com' },
+    ],
+    link: {
+      forward: () => undefined,
+      sender: (headers) => headers.get('x-visor-instance') ?? undefined,
+    },
+    apnsRelayUrl: 'https://visor-push.example.com',
+    fetch: apns.fetch,
+  });
+
+  setSystemTime(new Date('2026-11-27T12:00:00Z'));
+  await push.start();
+  await push.setApnsEnabled(true);
+  await push.registerPhone({ token: phoneToken, environment: 'production' });
+
+  const notice = (tag: string) => ({ title: 'Done', body: 'Ready', path: '/chat/chat-1', tag });
+
+  for (let sent = 0; sent < 30; sent++)
+    expect(await push.relay(mac, notice(`n${sent}`))).toBe(true);
+
+  await expect(push.relay(mac, notice('flood'))).rejects.toMatchObject({ status: 503 });
+  expect(apns.requests).toHaveLength(30);
+
+  expect(await push.relay(tower, notice('other'))).toBe(true);
+
+  setSystemTime(new Date('2026-11-27T12:01:01Z'));
+  expect(await push.relay(mac, notice('later'))).toBe(true);
+  expect(apns.requests).toHaveLength(32);
+});
+
+it('lists the browsers and phones without their tokens, and stops sending to one the owner removes or that signs out', async () => {
+  const { push, apns, row, show } = await phones([], [chat('running')]);
+  const other = 'cd'.repeat(32);
+
+  setSystemTime(new Date('2026-11-27T12:00:00Z'));
+  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  await push.registerPhone({ token: other, environment: 'production' });
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: other });
+  await push.subscribe({
+    subscription: await browserSubscription('https://fcm.googleapis.com/fcm/send/browser'),
+    origin: 'https://visor-tower.example.com',
+  });
+
+  const { devices } = push.settings();
+  const id = expect.stringMatching(/^[\da-f]{16}$/);
+  const addedAt = '2026-11-27T12:00:00.000Z';
+
+  expect(devices).toEqual([
+    { id, kind: 'browser', service: 'fcm.googleapis.com', addedAt },
+    { id, kind: 'phone', addedAt },
+    { id, kind: 'phone', addedAt },
+  ]);
+  expect(JSON.stringify(devices)).not.toMatch(/abab|cdcd|fcm\/send/);
+
+  const [browser, phone] = devices;
+
+  expect((await push.removeDevice(phone?.id ?? '')).devices).toHaveLength(2);
+  expect(await row.read()).toMatchObject({
+    apnsDevices: [{ token: other }],
+    activities: [],
+    activityStarts: [{ device: other }],
+  });
+
+  await push.unregisterPhone(other.toUpperCase());
+  expect(await row.read()).toMatchObject({ apnsDevices: [], activityStarts: [] });
+
+  expect((await push.removeDevice(browser?.id ?? '')).devices).toEqual([]);
+
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  expect(apns.requests).toEqual([]);
+  expect(apns.browsers).toEqual([]);
+});
+
+it('remembers the environment Apple took a phone’s push in, and sends there from then on', async () => {
+  const { push, apns, row, show } = await phones();
+
+  await push.registerPhone({ token: phoneToken, environment: 'production' });
+
+  apns.answer(() => ({ status: 200, environment: 'development' }));
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  expect(await row.read()).toMatchObject({
+    apnsDevices: [{ token: phoneToken, environment: 'development' }],
+  });
+
+  show({ chats: [chat('running')] });
+  await push.fire();
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  expect(
+    apns.requests.flatMap((request) => (request.type === 'alert' ? [request.environment] : [])),
+  ).toEqual(['production', 'development']);
 });
 
 it('keeps notices about the conversation in view, or all of them while the desktop is in front, off iPhones', async () => {

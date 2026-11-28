@@ -146,5 +146,8 @@ export type RexRespondResult = z.infer<typeof RexRespondResultSchema>;
 export const rexNoticePath = (session: string, block: string) =>
   `/rex/${encodeURIComponent(session)}/${encodeURIComponent(block)}`;
 
+/** Whether a notice opens a Rex pane, which only the iPhone app has a screen for. */
+export const isRexNoticePath = (path: string) => path.startsWith('/rex/');
+
 /** Canonical pane identifier used for Rex session matching and presence suppression. */
 export const rexPaneKey = (session: string, block: string) => `rex:${session}:${block}`;

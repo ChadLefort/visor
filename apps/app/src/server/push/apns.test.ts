@@ -9,18 +9,24 @@ const alert = {
   payload: { aps: { alert: { title: 'Hi', body: 'There' } } },
 };
 
-it('posts alerts and Live Activities to the APNs relay and classifies Apple responses', async () => {
+it('posts alerts and Live Activities to the APNs relay, classifies Apple responses, and says when a token moved environment', async () => {
   const sent: { url: string; body: Record<string, unknown> }[] = [];
-  let response = () => Response.json({ status: 200 });
+  const moves: [string, string][] = [];
+  let response = () => Response.json({ status: 200, environment: 'production' });
 
-  const sender = createApnsRelaySender('https://visor-push.example.com/', (async (input, init) => {
-    sent.push({
-      url: String(input),
-      body: JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>,
-    });
+  const sender = createApnsRelaySender('https://visor-push.example.com/', {
+    fetch: (async (input, init) => {
+      sent.push({
+        url: String(input),
+        body: JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>,
+      });
 
-    return response();
-  }) as typeof fetch);
+      return response();
+    }) as typeof fetch,
+    moved: async (token, environment) => {
+      moves.push([token, environment]);
+    },
+  });
 
   expect(await sender.send(phone, { ...alert, collapseId: 'chat-1' })).toBe('sent');
   expect(sent[0]).toEqual({
@@ -34,22 +40,35 @@ it('posts alerts and Live Activities to the APNs relay and classifies Apple resp
     },
   });
 
-  response = () => Response.json({ status: 410, reason: 'Unregistered' });
+  const environment = 'production';
+
+  response = () => Response.json({ status: 410, reason: 'Unregistered', environment });
   expect(await sender.send(phone, alert)).toBe('gone');
 
-  response = () => Response.json({ status: 400, reason: 'BadDeviceToken' });
+  response = () => Response.json({ status: 400, reason: 'BadDeviceToken', environment });
   expect(await sender.send(phone, alert)).toBe('gone');
 
-  response = () => Response.json({ status: 429, reason: 'TooManyRequests' });
+  response = () => Response.json({ status: 429, reason: 'TooManyRequests', environment });
   expect(await sender.send(phone, alert)).toBe('failed');
 
-  response = () => new Response('down', { status: 503 });
+  // The relay's own refusals, as when it limits a caller, never read as the phone being gone.
+  response = () => Response.json({ error: 'Too many pushes.' }, { status: 429 });
   expect(await sender.send(phone, alert)).toBe('failed');
 
   response = () => new Response('<html>not json</html>', { status: 200 });
   expect(await sender.send(phone, alert)).toBe('failed');
 
-  response = () => Response.json({ status: 200 });
+  // Apple refused in the other environment too, so the token stays where it was.
+  response = () =>
+    Response.json({ status: 400, reason: 'BadDeviceToken', environment: 'development' });
+  expect(await sender.send(phone, alert)).toBe('gone');
+  expect(moves).toEqual([]);
+
+  response = () => Response.json({ status: 200, environment: 'development' });
+  expect(await sender.send(phone, alert)).toBe('sent');
+  expect(moves).toEqual([[phone.token, 'development']]);
+
+  response = () => Response.json({ status: 200, environment });
 
   const liveActivity = {
     type: 'liveactivity' as const,
@@ -66,9 +85,12 @@ it('posts alerts and Live Activities to the APNs relay and classifies Apple resp
 });
 
 it('returns failed when the APNs relay cannot be reached', async () => {
-  const sender = createApnsRelaySender('https://visor-push.example.com', (async () => {
-    throw new Error('network down');
-  }) as unknown as typeof fetch);
+  const sender = createApnsRelaySender('https://visor-push.example.com', {
+    fetch: (async () => {
+      throw new Error('network down');
+    }) as unknown as typeof fetch,
+    moved: async () => {},
+  });
 
   expect(await sender.send(phone, alert)).toBe('failed');
 });

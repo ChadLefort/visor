@@ -3,8 +3,10 @@ import {
   ApnsActivityStartSchema,
   ApnsRegisterSchema,
   ApnsToggleSchema,
+  ApnsUnregisterSchema,
   PRESENCE_EVERY_MS,
   PUSH_RELAY_PATH,
+  PushDeviceRemoveSchema,
   PushPresenceSchema,
 } from '@visor/shared/push';
 import { Hono } from 'hono';
@@ -26,12 +28,20 @@ export const createPushRoutes = (push: ReturnType<typeof createPushService>) =>
     .post('/push/unsubscribe', jsonBody(UnsubscribeSchema), async (c) =>
       c.json(await push.unsubscribe(c.req.valid('json'))),
     )
+    .post('/push/devices/remove', jsonBody(PushDeviceRemoveSchema), async (c) =>
+      c.json(await push.removeDevice(c.req.valid('json').id)),
+    )
     .post('/push/apns/enabled', jsonBody(ApnsToggleSchema), async (c) =>
       c.json(await push.setApnsEnabled(c.req.valid('json').enabled)),
     )
     .post('/push/apns/register', jsonBody(ApnsRegisterSchema), async (c) =>
       c.json(await push.registerPhone(c.req.valid('json'))),
     )
+    .post('/push/apns/unregister', jsonBody(ApnsUnregisterSchema), async (c) => {
+      await push.unregisterPhone(c.req.valid('json').token);
+
+      return c.json({ ok: true } as const);
+    })
     .post('/push/apns/activity', jsonBody(ApnsActivitySchema), async (c) => {
       await push.registerActivity(c.req.valid('json'));
 

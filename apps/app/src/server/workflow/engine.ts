@@ -703,12 +703,15 @@ const releasePushes = async (
 
 // The instruction goes in before the item runs again, under a request for this approval, so a
 // retry after a failure between them sends it once.
-const approve = async (options: EngineOptions, key: string) => {
+const approve = async (options: EngineOptions, key: string, shown?: string) => {
   const conversation = await conversationFor(options, key);
   const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
 
   if (item?.status !== 'approval')
     throw new WorkflowControlError('stale', 'This ticket is not waiting for approval.');
+
+  if (shown !== undefined && shown !== item.stage)
+    throw new WorkflowControlError('stale', 'This ticket has moved on to another stage.');
 
   const { stage } = item;
   // Every move into approval records a result, so its time names this approval.
@@ -1192,7 +1195,8 @@ export const createEngine = (options: EngineOptions) => {
       handOff(options, starts, key, content, pull, requestId),
     addTodo: (key: string, subject: string) => addTodo(options, key, subject),
     warmServices: (key: string) => warmServices(options, starts, key),
-    approve: (key: string) => approve(options, key),
+    /** `shown` is the stage the owner saw waiting, which an approval for another is refused by. */
+    approve: (key: string, shown?: string) => approve(options, key, shown),
     stop: (key: string) => stop(options, key),
     compact: (key: string, instructions?: string) => compact(options, key, instructions),
     withdraw: (key: string, id: string) => withdraw(options, key, id),

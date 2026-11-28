@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import { getLogger } from '@logtape/logtape';
 import type { Dashboard } from '@visor/shared/dashboard';
 import type { Instance } from '@visor/shared/instances';
@@ -8,20 +10,30 @@ import {
   type ApnsEnvironment,
   type ApnsRegister,
   PUSH_RELAY_PATH,
+  type PushDeviceView,
   type PushNotice,
   PushNoticeSchema,
   type PushPresence,
   type PushSettingsView,
 } from '@visor/shared/push';
-import { parseRequest } from '@visor/shared/responses';
+import { parseRequest, RequestError } from '@visor/shared/responses';
+import { isRexNoticePath } from '@visor/shared/rex';
+import { maskSecrets } from '@visor/shared/secret-text';
 
 import type { SecretRow } from '@/server/database/secret-rows';
 import { PEER_CALL_MS } from '@/server/link/peer-call';
 import { certificateError } from '@/server/link/tls-errors';
+import { createRateLimit } from '@/server/runtime/rate-limit';
 
 import { createActivitySync } from './activities';
-import { type ApnsMessage, createApnsRelaySender } from './apns';
-import { alertMessage, noticeConversation, relayedMessage } from './apns-alerts';
+import { createApnsRelaySender } from './apns';
+import {
+  type Alert,
+  alertMessage,
+  noticeConversation,
+  relayedMessage,
+  signedAlert,
+} from './apns-alerts';
 import {
   type ApnsStartToken,
   deviceFrom,
@@ -32,6 +44,7 @@ import {
 } from './config';
 import { createNoticeWatch, nextNotice } from './notices';
 import { createPresence } from './presence';
+import { createPushKey } from './signature';
 import { createVapidKeys, sendPush, type VapidKeys } from './web-push';
 
 const logger = getLogger(['visor', 'push', 'service']);
@@ -73,6 +86,8 @@ type PushState = {
   apnsRelay?: ReturnType<typeof createApnsRelaySender>;
   activities: ReturnType<typeof createActivitySync>;
   config: PushConfig;
+  /** How often each linked instance may still have a notice sent on, by its address. */
+  relayLimits: Map<string, () => boolean>;
   polling: boolean;
   /** Whether anything listened at the last poll; the first poll that has someone only takes stock. */
   listening: boolean;
@@ -86,6 +101,9 @@ type PushState = {
 };
 
 type DevicePayload = { title: string; body: string; url: string; tag: string };
+
+/** What one linked instance may have sent on to the leader's browsers and phones each minute. */
+const RELAYED_PER_MINUTE = 30;
 
 const apnsRelayOf = (state: PushState) => (state.config.apnsEnabled ? state.apnsRelay : undefined);
 
@@ -133,12 +151,30 @@ const vapid = async (state: PushState): Promise<VapidKeys> => {
   return keys;
 };
 
+// Stands for a device where the owner removes it, since its endpoint or token is what sends to it.
+const deviceId = (address: string) =>
+  createHash('sha256').update(address).digest('hex').slice(0, 16);
+
+const listed = ({ devices, apnsDevices }: PushConfig): PushDeviceView[] => [
+  ...devices.map(({ endpoint, addedAt }) => ({
+    id: deviceId(endpoint),
+    kind: 'browser' as const,
+    service: new URL(endpoint).hostname,
+    ...(addedAt ? { addedAt } : {}),
+  })),
+  ...apnsDevices.map(({ token, registeredAt }) => ({
+    id: deviceId(token),
+    kind: 'phone' as const,
+    addedAt: registeredAt,
+  })),
+];
+
 const view = ({ config, options, apnsRelay, startError }: PushState): PushSettingsView => {
   const forward = options.link?.forward()?.url;
 
   return {
     publicKey: config.vapid?.publicKey ?? '',
-    devices: config.devices.length + config.apnsDevices.length,
+    devices: listed(config),
     apns: config.apnsEnabled,
     ...(apnsRelay ? { apnsRelay: true } : {}),
     ...(forward ? { forward } : {}),
@@ -146,11 +182,12 @@ const view = ({ config, options, apnsRelay, startError }: PushState): PushSettin
   };
 };
 
-const sendToDevices = async (state: PushState, payload: DevicePayload) => {
+// The web has no page for a Rex pane, so a browser's notice about one would open nothing.
+const sendToDevices = async (state: PushState, payload: DevicePayload, path: string) => {
   const keys = state.config.vapid;
   const devices = state.config.devices;
 
-  if (!keys || !devices.length) return;
+  if (!keys || !devices.length || isRexNoticePath(path)) return;
 
   const results = await Promise.all(
     devices.map((device) =>
@@ -175,13 +212,17 @@ const sendToDevices = async (state: PushState, payload: DevicePayload) => {
     });
 };
 
-const sendToPhones = async (state: PushState, message: ApnsMessage) => {
+const sendToPhones = async (state: PushState, alert: Alert) => {
   const relay = apnsRelayOf(state);
   const phones = state.config.apnsDevices;
 
   if (!relay || !phones.length) return;
 
-  const results = await Promise.all(phones.map((phone) => relay.send(phone, message)));
+  const now = Date.now();
+
+  const results = await Promise.all(
+    phones.map((phone) => relay.send(phone, signedAlert(alert, phone.pushKey, now))),
+  );
 
   const gone = new Set(
     phones.flatMap((phone, index) => (results[index] === 'gone' ? [phone.token] : [])),
@@ -221,16 +262,30 @@ const forward = async ({ options }: PushState, notice: PushNotice) => {
     });
 };
 
+// Every notice leaves Visor for a push service, the relay, Apple or another instance, so what
+// looks like a secret in its words is masked on the way out.
+const masked = <T extends { title: string; body: string }>(notice: T): T => ({
+  ...notice,
+  title: maskSecrets(notice.title),
+  body: maskSecrets(notice.body),
+});
+
 // A notice of Visor's own, like a link request, has no conversation and so no actions on the phone.
-const notify = (state: PushState, notice: PushNotice, dashboard?: Dashboard) =>
-  Promise.allSettled([
-    sendToDevices(state, { ...notice, url: notice.path }),
+// While this instance's desktop app is in front, the owner's at it, so nothing goes to a phone.
+const notify = async (state: PushState, said: PushNotice, dashboard?: Dashboard) => {
+  if (state.presence.desktopFocused()) return;
+
+  const notice = masked(said);
+
+  await Promise.allSettled([
+    sendToDevices(state, { ...notice, url: notice.path }, notice.path),
     sendToPhones(
       state,
       alertMessage(notice, dashboard && noticeConversation(dashboard, notice.path)),
     ),
     forward(state, notice),
   ]);
+};
 
 // Live Activities follow their conversations whether or not the owner is looking; only a start,
 // which alerts, waits for the owner to be away from what it's about.
@@ -340,8 +395,7 @@ const poll = async (state: PushState) => {
       state.read = { commits, held, until: readAgainAt(dashboard, now, external) };
 
     // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
-    // While this instance's desktop app is in front, the owner's at it, so nothing goes to a phone.
-    if (state.listening && !state.presence.desktopFocused())
+    if (state.listening)
       await Promise.all(notices.map((notice) => notify(state, notice, dashboard)));
 
     await syncActivities(state, dashboard, now, seen);
@@ -356,13 +410,26 @@ const poll = async (state: PushState) => {
 };
 
 const subscribe = async (state: PushState, input: PushSubscribe) => {
-  const device = deviceFrom(input);
+  const device = { ...deviceFrom(input), addedAt: new Date().toISOString() };
   const others = state.config.devices.filter((item) => item.endpoint !== device.endpoint);
 
   await takeStock(state).catch(() => {
     // A new subscription can still be saved when the initial dashboard read fails.
   });
   await save(state, { ...state.config, devices: [...others, device].slice(-MAX_DEVICES) });
+
+  return view(state);
+};
+
+const removeDevice = async (state: PushState, id: string) => {
+  const phones = new Set(
+    state.config.apnsDevices.flatMap(({ token }) => (deviceId(token) === id ? [token] : [])),
+  );
+
+  await save(state, {
+    ...withoutPhones(state.config, phones),
+    devices: state.config.devices.filter(({ endpoint }) => deviceId(endpoint) !== id),
+  });
 
   return view(state);
 };
@@ -382,7 +449,14 @@ const relay = async (state: PushState, headers: Headers, input: unknown) => {
 
   if (!instance) return false;
 
-  const notice = parseRequest(PushNoticeSchema, input, 'Send a title, body, path and tag.');
+  const allowed = state.relayLimits.get(instance.url) ?? createRateLimit(RELAYED_PER_MINUTE);
+
+  state.relayLimits.set(instance.url, allowed);
+
+  if (!allowed())
+    throw new RequestError('unavailable', 'Too many notifications. Try again in a minute.');
+
+  const notice = masked(parseRequest(PushNoticeSchema, input, 'Send a title, body, path and tag.'));
 
   const relayed = {
     title: `${instance.name} · ${notice.title}`,
@@ -392,7 +466,7 @@ const relay = async (state: PushState, headers: Headers, input: unknown) => {
   };
 
   await Promise.all([
-    sendToDevices(state, relayed),
+    sendToDevices(state, relayed, notice.path),
     sendToPhones(
       state,
       relayedMessage({ ...notice, title: relayed.title }, relayed.url, relayed.tag),
@@ -411,16 +485,41 @@ const readAgain = async (state: PushState, next: PushConfig) => {
   state.read = undefined;
 };
 
-const registerPhone = async (state: PushState, { token, environment }: ApnsRegister) => {
-  const phone = { token: token.toLowerCase(), environment };
-  const others = state.config.apnsDevices.filter((item) => item.token !== phone.token);
+// The app registers each time it opens. Its key stays the same across those, so the notices
+// already on its screen keep working.
+const registerPhone = async (state: PushState, input: ApnsRegister) => {
+  const token = input.token.toLowerCase();
+  const known = state.config.apnsDevices.find((item) => item.token === token);
+  const others = state.config.apnsDevices.filter((item) => item.token !== token);
+
+  const phone = {
+    token,
+    environment: input.environment,
+    pushKey: known?.pushKey ?? createPushKey(),
+    registeredAt: known?.registeredAt ?? new Date().toISOString(),
+  };
 
   await readAgain(state, {
     ...state.config,
     apnsDevices: [...others, phone].slice(-MAX_DEVICES),
   });
 
-  return view(state);
+  return { pushKey: phone.pushKey };
+};
+
+const unregisterPhone = (state: PushState, token: string) =>
+  save(state, withoutPhones(state.config, new Set([token.toLowerCase()])));
+
+const moveEnvironment = (state: PushState, token: string, environment: ApnsEnvironment) => {
+  const moved = <T extends ApnsRegister>(list: T[]) =>
+    list.map((item) => (item.token === token ? { ...item, environment } : item));
+
+  return save(state, {
+    ...state.config,
+    apnsDevices: moved(state.config.apnsDevices),
+    activities: moved(state.config.activities),
+    activityStarts: moved(state.config.activityStarts),
+  });
 };
 
 // The app sends activity tokens without an environment; they share their own phone's.
@@ -476,7 +575,14 @@ export const createPushService = (options: PushOptions) => {
     options,
     watch: createNoticeWatch(),
     presence: createPresence(),
-    ...(relayUrl ? { apnsRelay: createApnsRelaySender(relayUrl, options.fetch) } : {}),
+    ...(relayUrl
+      ? {
+          apnsRelay: createApnsRelaySender(relayUrl, {
+            fetch: options.fetch,
+            moved: (token, environment) => moveEnvironment(state, token, environment),
+          }),
+        }
+      : {}),
     activities: createActivitySync(),
     config: {
       devices: [],
@@ -485,6 +591,7 @@ export const createPushService = (options: PushOptions) => {
       activities: [],
       activityStarts: [],
     },
+    relayLimits: new Map(),
     polling: false,
     listening: false,
   };
@@ -517,7 +624,11 @@ export const createPushService = (options: PushOptions) => {
     settings: () => view(state),
     subscribe: (input: PushSubscribe) => subscribe(state, input),
     unsubscribe: (input: { endpoint?: string }) => unsubscribe(state, input),
+    /** Stops sending to a browser or phone the owner removed in Settings. */
+    removeDevice: (id: string) => removeDevice(state, id),
+    /** Takes a phone's token and answers the key its alerts will be signed with. */
     registerPhone: (input: ApnsRegister) => registerPhone(state, input),
+    unregisterPhone: (token: string) => unregisterPhone(state, token),
     /** A Live Activity's update token, which the conversation's changes are pushed to. */
     registerActivity: (input: ApnsActivity) => registerActivity(state, input),
     /** The token that lets a run that begins while the app is closed start its Live Activity. */

@@ -548,6 +548,7 @@ extension AppModel {
   }
 
   private func signOut(reason: String?, pendingTwoFactor: PendingTwoFactor?, rememberServer: Server?) {
+    Notifications.forget()
     self.pendingTwoFactor = pendingTwoFactor
     signInServer = rememberServer
     signedOutReason = reason
@@ -561,6 +562,7 @@ extension AppModel {
   /// sign-out is best effort: a Visor out of reach never keeps the owner signed in here.
   private func leave(_ client: VisorClient?) {
     Task {
+      await Notifications.unregister(from: client)
       try? await client?.signOut()
     }
     AppGroup.save(.empty)

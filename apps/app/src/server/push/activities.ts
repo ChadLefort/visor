@@ -2,16 +2,18 @@ import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { statusLine } from '@visor/shared/needs-you-words';
 import {
+  type ApnsRegister,
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
 } from '@visor/shared/push';
+import { maskSecrets } from '@visor/shared/secret-text';
 import { type ChatOrigin, isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 
 import { clip } from '@/server/chats/text';
 
 import type { ApnsMessage, ApnsResult } from './apns';
-import type { ApnsDevice, ApnsStartToken } from './config';
+import type { ApnsStartToken } from './config';
 
 type RunStatus = 'running' | 'approval' | 'blocked' | 'question' | 'reply' | 'completed' | 'done';
 
@@ -46,6 +48,9 @@ export type ActivityContent = {
   detail: string;
 };
 
+// The relay and Apple read what an activity shows, so what looks like a secret is masked first.
+const shown = (text: string, limit: number) => clip(maskSecrets(text), limit);
+
 const activityStatus = (ticket: Ticket): RunStatus => {
   if (
     ticket.status === 'running' ||
@@ -73,7 +78,7 @@ const activityLine = (ticket: Ticket) => (unreadReply(ticket) ? 'New reply' : st
 // What it needs from the owner, or what it's doing, as `Ticket.activityDetail` in the iPhone app:
 // an approval says what its last stage found.
 const detailOf = (ticket: Ticket) =>
-  clip(
+  shown(
     ticket.blocker ??
       ticket.question ??
       (ticket.status === 'approval' ? ticket.results.at(-1)?.summary : undefined) ??
@@ -94,7 +99,7 @@ const shows = (ticket: Ticket, now: number) =>
 const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
   const run = {
     key: ticket.key,
-    title: clip(ticket.summary, LIVE_ACTIVITY_LIMITS.title),
+    title: shown(ticket.summary, LIVE_ACTIVITY_LIMITS.title),
     status: unreadReply(ticket) ? ('reply' as const) : activityStatus(ticket),
     startedAt,
   };
@@ -102,7 +107,7 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
   if (isChat(ticket))
     return {
       ...run,
-      stage: clip(activityLine(ticket), LIVE_ACTIVITY_LIMITS.stage),
+      stage: shown(activityLine(ticket), LIVE_ACTIVITY_LIMITS.stage),
       stageIndex: 0,
       stageCount: 1,
       chat: true,
@@ -110,7 +115,7 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
 
   return {
     ...run,
-    stage: clip(stageNameOf(ticket, ticket.stage), LIVE_ACTIVITY_LIMITS.stage),
+    stage: shown(stageNameOf(ticket, ticket.stage), LIVE_ACTIVITY_LIMITS.stage),
     stageIndex: Math.max(
       ticket.stages.findIndex((stage) => stage.id === ticket.stage),
       0,
@@ -194,7 +199,7 @@ export const endedContent = (
 
     // Its stage is what it was doing, which would still say "Working".
     return ticket && !finished(status)
-      ? [{ ...run, status, stage: clip(statusLine(ticket), LIVE_ACTIVITY_LIMITS.stage) }]
+      ? [{ ...run, status, stage: shown(statusLine(ticket), LIVE_ACTIVITY_LIMITS.stage) }]
       : [];
   });
 
@@ -245,7 +250,7 @@ export const startMessage = (content: ActivityContent, now: number) => {
   });
 };
 
-type Send = (device: ApnsDevice, message: ApnsMessage) => Promise<ApnsResult>;
+type Send = (device: ApnsRegister, message: ApnsMessage) => Promise<ApnsResult>;
 
 type SyncInput = {
   dashboard: Dashboard;

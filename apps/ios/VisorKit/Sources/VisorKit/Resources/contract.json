@@ -6490,7 +6490,14 @@
         "rexOption3",
         "rexReply"
       ]
-    }
+    },
+    "signedKeys": [
+      "key",
+      "path",
+      "promptId",
+      "stage",
+      "url"
+    ]
   },
   "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\.",
   "errorReportScrub": {

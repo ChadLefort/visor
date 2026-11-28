@@ -11,12 +11,28 @@ export const DEFAULT_APNS_RELAY_URL = 'https://visor.chadlefort.com';
 /** Path on the APNs relay Worker that signs and forwards one notification to Apple. */
 export const APNS_RELAY_PUSH_PATH = '/push';
 
+const PushDeviceIdSchema = z.string().check(z.regex(/^[\da-f]{16}$/));
+
+/** One browser or phone that gets notifications, named without its token or keys. */
+export const PushDeviceViewSchema = z.object({
+  /** Stands for the device when the owner removes it. */
+  id: PushDeviceIdSchema,
+  kind: z.enum(['browser', 'phone']),
+  /** The push service a browser subscribed with, like `fcm.googleapis.com`. */
+  service: z.optional(z.string()),
+  addedAt: z.optional(z.string()),
+});
+
+export type PushDeviceView = z.infer<typeof PushDeviceViewSchema>;
+
+export const PushDeviceRemoveSchema = z.strictObject({ id: PushDeviceIdSchema });
+
 /** Phone notifications as Settings shows them; keys are never sent back. */
 export const PushSettingsViewSchema = z.object({
   /** The VAPID key browsers subscribe with. */
   publicKey: z.string(),
-  /** How many browsers and phones get this instance's notifications. */
-  devices: z.number(),
+  /** The browsers and phones that get this instance's notifications. */
+  devices: z.array(PushDeviceViewSchema),
   /** Whether iPhone push notifications are enabled on this instance. */
   apns: z.boolean(),
   /** Whether this instance has a push relay configured for iPhone notifications. */
@@ -69,6 +85,8 @@ export const PushNoticeSchema = z.strictObject({
   ),
   tag: z.string().check(z.maxLength(200)),
   category: z.optional(ApnsCategorySchema),
+  /** Names the terminal prompt the notice shows, so an answer to it can't land on a later one. */
+  promptId: z.optional(z.string().check(z.regex(/^[\da-f]{16}$/))),
 });
 
 export type PushNotice = z.infer<typeof PushNoticeSchema>;
@@ -102,15 +120,36 @@ export const ApnsPushTypeSchema = z.enum(['alert', 'liveactivity']);
 
 export type ApnsPushType = z.infer<typeof ApnsPushTypeSchema>;
 
-const hasApsObject = (payload: Record<string, unknown>) =>
-  typeof payload.aps === 'object' && payload.aps !== null && !Array.isArray(payload.aps);
+/**
+ * What an alert says to do, beside `aps`: the conversation, page or linked instance it opens, and
+ * the terminal prompt or workflow stage its buttons answer. The phone acts on these, and on the
+ * category in `aps`, only under a signature made with the key it got when it registered.
+ */
+export const APNS_SIGNED_KEYS = ['key', 'path', 'promptId', 'stage', 'url'] as const;
+
+export type ApnsSignedFields = Partial<Record<(typeof APNS_SIGNED_KEYS)[number], string>> & {
+  category?: string;
+  /** Unix seconds after which the phone no longer acts on it. */
+  exp: number;
+};
+
+/** How long a delivered alert's buttons and link keep working. */
+export const APNS_SIGNATURE_LIFETIME_S = 24 * 60 * 60;
+
+const APNS_PAYLOAD_KEYS: ReadonlySet<string> = new Set(['aps', 'exp', 'sig', ...APNS_SIGNED_KEYS]);
+
+const isApnsPayload = (payload: Record<string, unknown>) =>
+  typeof payload.aps === 'object' &&
+  payload.aps !== null &&
+  !Array.isArray(payload.aps) &&
+  Object.keys(payload).every((key) => APNS_PAYLOAD_KEYS.has(key));
 
 /** What Visor sends to the stateless APNs relay Worker so it can sign and forward to Apple. */
 export const ApnsRelayRequestSchema = z.strictObject({
   token: ApnsTokenSchema,
   environment: ApnsEnvironmentSchema,
   type: ApnsPushTypeSchema,
-  payload: z.record(z.string(), z.unknown()).check(z.refine(hasApsObject)),
+  payload: z.record(z.string(), z.unknown()).check(z.refine(isApnsPayload)),
   collapseId: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
 });
 
@@ -120,6 +159,8 @@ export type ApnsRelayRequest = z.infer<typeof ApnsRelayRequestSchema>;
 export const ApnsRelayResponseSchema = z.object({
   status: z.number(),
   reason: z.optional(z.string()),
+  /** Which of Apple's environments answered, which is the token's own when it took the push. */
+  environment: ApnsEnvironmentSchema,
 });
 
 /** The iPhone app's device token, and whether it was built for Apple's sandbox. */
@@ -129,6 +170,9 @@ export const ApnsRegisterSchema = z.strictObject({
 });
 
 export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
+
+/** The phone signing out, so this instance stops sending to it. */
+export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
 
 /**
  * A phone's Live Activity update or push-to-start token paired with the device token of the phone

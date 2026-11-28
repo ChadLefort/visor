@@ -1,6 +1,7 @@
 import { getLogger } from '@logtape/logtape';
 import {
   APNS_RELAY_PUSH_PATH,
+  type ApnsEnvironment,
   type ApnsPushType,
   type ApnsRegister,
   type ApnsRelayRequest,
@@ -41,53 +42,74 @@ const logRefusal = (type: ApnsMessage['type'], response: { status: number; reaso
     });
 };
 
+type SenderOptions = {
+  fetch?: typeof fetch;
+  /**
+   * Apple took a push in the other environment than the token was stored with, as for a Release
+   * build signed with a Development profile, so later pushes can go there first.
+   */
+  moved: (token: string, environment: ApnsEnvironment) => Promise<void>;
+};
+
 /**
  * Sends APNs alerts and Live Activities through Visor's stateless Cloudflare Worker push relay.
  */
-export const createApnsRelaySender = (relayUrl: string, send: typeof fetch = fetch) => {
+export const createApnsRelaySender = (
+  relayUrl: string,
+  { fetch: send = fetch, moved }: SenderOptions,
+) => {
   const endpoint = `${relayUrl.replace(/\/+$/, '')}${APNS_RELAY_PUSH_PATH}`;
+
+  const post = async (device: ApnsRegister, message: ApnsMessage) => {
+    const body: ApnsRelayRequest = {
+      token: device.token,
+      environment: device.environment,
+      type: message.type,
+      payload: message.payload,
+      ...(message.collapseId ? { collapseId: message.collapseId } : {}),
+    };
+
+    try {
+      const response = await send(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        redirect: 'error',
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+
+      const parsed = ApnsRelayResponseSchema.safeParse(await response.json().catch(() => null));
+
+      if (!response.ok || !parsed.success) {
+        logger.warning('The APNs relay refused a {type} push: {status}', {
+          type: message.type,
+          status: response.status,
+        });
+
+        return undefined;
+      }
+
+      logRefusal(message.type, parsed.data);
+
+      return parsed.data;
+    } catch (error) {
+      logger.warning('A {type} push could not reach the APNs relay: {reason}', {
+        type: message.type,
+        reason: unreachableReason(error),
+      });
+
+      return undefined;
+    }
+  };
 
   return {
     send: async (device: ApnsRegister, message: ApnsMessage): Promise<ApnsResult> => {
-      const body: ApnsRelayRequest = {
-        token: device.token,
-        environment: device.environment,
-        type: message.type,
-        payload: message.payload,
-        ...(message.collapseId ? { collapseId: message.collapseId } : {}),
-      };
+      const answer = await post(device, message);
 
-      try {
-        const response = await send(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
-          redirect: 'error',
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
+      if (answer?.status === 200 && answer.environment !== device.environment)
+        await moved(device.token, answer.environment);
 
-        const parsed = ApnsRelayResponseSchema.safeParse(await response.json().catch(() => null));
-
-        if (!response.ok || !parsed.success) {
-          logger.warning('The APNs relay refused a {type} push: {status}', {
-            type: message.type,
-            status: response.status,
-          });
-
-          return 'failed';
-        }
-
-        logRefusal(message.type, parsed.data);
-
-        return resultOf(parsed.data);
-      } catch (error) {
-        logger.warning('A {type} push could not reach the APNs relay: {reason}', {
-          type: message.type,
-          reason: unreachableReason(error),
-        });
-
-        return 'failed';
-      }
+      return answer ? resultOf(answer) : 'failed';
     },
   };
 };

@@ -110,7 +110,7 @@ const useComposerCommands = ({
     agent,
     {
       ...targets,
-      approve: () => action.mutate({ action: 'approve' }),
+      approve: () => action.mutate({ action: 'approve', stage: ticket.stage }),
       setMode: (mode) => action.mutate({ action: 'mode', mode }),
       stop: () => action.mutate({ action: 'stop' }),
       compact: (instructions) => action.mutate({ action: 'compact', instructions }),

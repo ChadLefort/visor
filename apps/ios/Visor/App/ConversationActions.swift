@@ -28,8 +28,8 @@ extension AppModel {
 
   /// Starts the stage a conversation waits on. Every Approve comes here: Needs you, the
   /// conversation, the Live Activity, Siri and notifications.
-  func approve(_ key: String, on client: VisorClient) async throws {
-    try await client.approve(key)
+  func approve(_ key: String, stage: String? = nil, on client: VisorClient) async throws {
+    try await client.approve(key, stage: stage)
     NeedsSnippetIntent.reload()
   }
 

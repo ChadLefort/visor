@@ -190,8 +190,17 @@ const SECTIONS: {
   {
     section: 'notifications',
     answers: {
-      '/api/push': { publicKey: 'fixture-key', devices: 2, apns: false, apnsRelay: true },
+      '/api/push': {
+        publicKey: 'fixture-key',
+        devices: [
+          { id: '0123456789abcdef', kind: 'phone', addedAt: '2026-11-27T12:00:00.000Z' },
+          { id: 'fedcba9876543210', kind: 'phone', addedAt: '2026-11-20T12:00:00.000Z' },
+        ],
+        apns: false,
+        apnsRelay: true,
+      },
     },
+    counts: { pushDevices: 2 },
     loaded: '2 devices get them.',
   },
   {

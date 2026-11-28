@@ -97,6 +97,8 @@ public enum RexRespondAction: Sendable, Equatable {
     let kind: String
     var index: Int?
     var text: String?
+    /// Names the prompt being answered, so the server refuses once the pane asks something else.
+    var promptId: String?
   }
 
   var body: Body {
@@ -367,11 +369,15 @@ public struct RexConnection: TerminalTransport {
 
   @discardableResult
   public static func respond(
-    _ client: VisorClient, session: String, block: String, action: RexRespondAction
+    _ client: VisorClient, session: String, block: String, action: RexRespondAction, promptId: String? = nil
   ) async throws -> RexRespondResult {
-    try await client.post(
+    var body = action.body
+
+    body.promptId = promptId
+
+    return try await client.post(
       "/api/rex/blocks/\(VisorClient.escape(session))/\(VisorClient.escape(block))/respond",
-      action.body)
+      body)
   }
 
   private func path(_ action: String) -> String {

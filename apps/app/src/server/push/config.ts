@@ -6,13 +6,16 @@ import * as z from 'zod';
 import { fromBase64Url, type PushSubscription, type VapidKeys } from './web-push';
 
 /** A subscribed browser, with the page origin it subscribed from as the VAPID contact. */
-export type Device = PushSubscription & { origin: string };
+export type Device = PushSubscription & { origin: string; addedAt?: string };
 
-/** An iPhone's APNs device or push-to-start token, with the APNs environment its build uses. */
-export type ApnsDevice = ApnsRegister;
+/**
+ * An iPhone's APNs device token with the APNs environment its build uses, and the key its alerts
+ * are signed with, which only that phone was told.
+ */
+export type ApnsDevice = ApnsRegister & { pushKey: string; registeredAt: string };
 
 /** A Live Activity's or push-to-start token, with the device token of the phone it's on. */
-export type ApnsStartToken = ApnsDevice & { device: string };
+export type ApnsStartToken = ApnsRegister & { device: string };
 
 export type PushConfig = {
   vapid?: VapidKeys;
@@ -63,6 +66,7 @@ const DeviceSchema = z.object({
   p256dh: decodedLength(65),
   auth: decodedLength(16),
   origin: z.string().refine((origin) => Boolean(instanceOrigin(origin))),
+  addedAt: z.iso.datetime().optional(),
 });
 
 // Keys this instance made, kept in its own secrets. Keys made before web-push were kept as a JWK,
@@ -87,6 +91,15 @@ const StoredSchema = z
   })
   .catch({});
 
+// A phone stored before alerts were signed has no key, so it's gone until its app registers again,
+// which it does each time it opens.
+const PhoneSchema = z.object({
+  token: ApnsTokenSchema,
+  environment: ApnsRegisterSchema.shape.environment,
+  pushKey: decodedLength(32),
+  registeredAt: z.iso.datetime(),
+});
+
 const StartTokenSchema = z.object({
   token: ApnsTokenSchema,
   environment: ApnsRegisterSchema.shape.environment,
@@ -107,7 +120,7 @@ const listOf = <T>(value: unknown, read: (item: unknown) => T | undefined, max: 
 };
 
 const apnsDeviceOf = (item: unknown): ApnsDevice | undefined => {
-  const parsed = ApnsRegisterSchema.safeParse(item);
+  const parsed = PhoneSchema.safeParse(item);
 
   return parsed.success ? parsed.data : undefined;
 };

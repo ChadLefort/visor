@@ -9,6 +9,7 @@ import { useNotificationPreference } from '@/web/notifications/useNotifications'
 
 import type { SettingsGroupProps } from './draft';
 import { SettingsDraftContext } from './draft-context';
+import { NotificationDevices } from './NotificationDevices';
 import { PUSH_KEY, usePush, useSetApnsEnabled } from './push-hooks';
 import { ReminderSettings } from './ReminderSettings';
 import { InlineBone } from './SettingsBones';
@@ -19,19 +20,24 @@ const devicesText = ({ devices, forward }: PushSettingsView) => {
   if (forward)
     return `This machine forwards its notifications to ${host(forward)}, which delivers them to your devices.`;
 
-  if (devices) return devices === 1 ? '1 device gets them.' : `${devices} devices get them.`;
+  if (devices.length)
+    return devices.length === 1 ? '1 device gets them.' : `${devices.length} devices get them.`;
 
   return 'No devices yet.';
 };
+
+// What leaves this machine is said in full, since the relay's operator and Apple can read it.
+const RELAY_SEES =
+  'The relay and Apple get your device token and the words of each notification: chat and ticket titles, questions and their options, and the command or file an agent is waiting on. Visor masks what looks like a token, key or password first. The relay logs and stores nothing.';
 
 const iphoneDescription = (data: PushSettingsView | undefined) => {
   if (data && !data.apnsRelay)
     return 'Disabled on this server because no push relay URL is configured.';
 
   if (data?.forward)
-    return `Managed on ${host(data.forward)}. Turn this on in Settings there so forwarded alerts reach your iPhone through Visor's Cloudflare Worker relay. The relay logs and stores nothing.`;
+    return `Managed on ${host(data.forward)}. Turn this on in Settings there so forwarded alerts reach your iPhone through Visor's Cloudflare Worker relay. ${RELAY_SEES}`;
 
-  return "Send alerts and Live Activities to the Visor iPhone app. Notification text and your device token go through Visor's Cloudflare Worker relay so Apple can deliver them. The relay logs and stores nothing.";
+  return `Send alerts and Live Activities to the Visor iPhone app through Visor's Cloudflare Worker relay, so Apple can deliver them. ${RELAY_SEES}`;
 };
 
 const SystemAlertsSwitch: FC = () => {
@@ -111,6 +117,7 @@ export const NotificationSettings: FC<SettingsGroupProps> = (group) => {
         <IphoneNotificationsSwitch data={push.data} loading={push.isPending} />
         <ReminderSettings {...group} />
       </fieldset>
+      <NotificationDevices devices={push.data?.devices} />
     </Form>
   );
 };

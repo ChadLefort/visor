@@ -19,6 +19,7 @@ node_modules/
 xcuserdata/
 /apps/site/dist/
 /apps/site/.wrangler/
+/apps/push-relay/.wrangler/
 /apps/site/.astro/
 /apps/app/build/
 /apps/app/out/
@@ -47,6 +48,9 @@ xcuserdata/
 *.key
 *.p12
 *.pfx
+*.p8
+.dev.vars
+.dev.vars.*
 
 # Local profiles, session exports and database backups
 .data/

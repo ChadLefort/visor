@@ -28,3 +28,14 @@ export const useSetApnsEnabled = () => {
       toast.error(`Couldn't turn ${enabled ? 'on' : 'off'} iPhone notifications`, { error }),
   });
 };
+
+export const useRemovePushDevice = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string): Promise<PushSettingsView> =>
+      call(api.push.devices.remove.$post({ json: { id } })),
+    onSuccess: (view) => client.setQueryData(PUSH_KEY, view),
+    onError: (error) => toast.error("Couldn't remove the device", { error }),
+  });
+};

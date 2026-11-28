@@ -46,7 +46,7 @@ it('takes what an open page shows, and refuses a report it can’t read', async 
   expect(reports).toHaveLength(1);
 });
 
-it('toggles iPhone notifications, takes device and Live Activity tokens, and refuses ones it can’t use', async () => {
+it('toggles iPhone notifications, takes and forgets device and Live Activity tokens, and refuses ones it can’t use', async () => {
   const calls: [string, unknown][] = [];
 
   const record = (name: string) => async (input?: unknown) => {
@@ -57,7 +57,13 @@ it('toggles iPhone notifications, takes device and Live Activity tokens, and ref
 
   const push = {
     setApnsEnabled: record('enabled'),
-    registerPhone: record('register'),
+    removeDevice: record('remove'),
+    unregisterPhone: record('unregister'),
+    registerPhone: async (input: unknown) => {
+      calls.push(['register', input]);
+
+      return { pushKey: 'key-for-this-phone' };
+    },
     registerActivity: record('activity'),
     registerActivityStart: record('start'),
   } as unknown as PushService;
@@ -65,7 +71,7 @@ it('toggles iPhone notifications, takes device and Live Activity tokens, and ref
   const routes = mountRoutes('/api', createPushRoutes(push));
 
   const send = (path: string, body: unknown) =>
-    routes.request(`/api/push/apns/${path}`, {
+    routes.request(`/api/push/${path.startsWith('devices') ? '' : 'apns/'}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -77,7 +83,12 @@ it('toggles iPhone notifications, takes device and Live Activity tokens, and ref
   expect((await send('enabled', { enabled: false })).status).toBe(200);
   expect((await send('enabled', { enabled: 'yes' })).status).toBe(400);
 
-  expect((await send('register', { token, environment: 'production' })).status).toBe(200);
+  const registered = await send('register', { token, environment: 'production' });
+
+  expect(registered.status).toBe(200);
+  expect(await registered.json()).toEqual({ pushKey: 'key-for-this-phone' });
+  expect((await send('unregister', { token })).status).toBe(200);
+  expect((await send('devices/remove', { id: '0123456789abcdef' })).status).toBe(200);
   expect((await send('activity', { token, device: token })).status).toBe(200);
   expect(
     (await send('activity-start', { token, device: token, environment: 'development' })).status,
@@ -87,6 +98,10 @@ it('toggles iPhone notifications, takes device and Live Activity tokens, and ref
     ['register', { token: 'not-hex', environment: 'production' }],
     ['register', { token, environment: 'staging' }],
     ['register', { token: 'abc', environment: 'production' }],
+    ['unregister', { token: 'not-hex' }],
+    ['unregister', {}],
+    // A device is removed by the id Settings lists it under, never by its token.
+    ['devices/remove', { id: token }],
     // A phone has one activity for all its runs, so none is named.
     ['activity', { key: 'PROJ-7', token, device: token }],
     // Without the phone's own token, it couldn't be forgotten with the phone.
@@ -100,6 +115,8 @@ it('toggles iPhone notifications, takes device and Live Activity tokens, and ref
     ['enabled', true],
     ['enabled', false],
     ['register', { token, environment: 'production' }],
+    ['unregister', token],
+    ['remove', '0123456789abcdef'],
     ['activity', { token, device: token }],
     ['start', { token, device: token, environment: 'development' }],
   ]);

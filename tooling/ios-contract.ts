@@ -89,6 +89,7 @@ import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration
 import {
   APNS_ACTIONS,
   APNS_CATEGORIES,
+  APNS_SIGNED_KEYS,
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
@@ -368,7 +369,11 @@ export const iosContract = () =>
       // What the app reads for itself before any Visor answers: nearby badges, notification
       // buttons, and where generate_image says it saved a picture.
       instanceIcons: INSTANCE_ICONS,
-      notifications: { actions: APNS_ACTIONS, categories: APNS_CATEGORIES },
+      notifications: {
+        actions: APNS_ACTIONS,
+        categories: APNS_CATEGORIES,
+        signedKeys: APNS_SIGNED_KEYS,
+      },
       savedImage: pattern(SAVED_IMAGE),
       errorReportScrub: errorReportScrub(),
       errorReportingOffVariables: REPORTING_OFF_VARIABLES,
