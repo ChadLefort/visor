@@ -48,7 +48,12 @@ const outgoing = {
   state: 'confirm',
 };
 
-const openInstances = async (page: Page, openFixture: OpenFixture, sent: [string, unknown][]) => {
+const openInstances = async (
+  page: Page,
+  openFixture: OpenFixture,
+  sent: [string, unknown][],
+  width = 1280,
+) => {
   let view = sharing;
   let pairing: object = { incoming: [] };
 
@@ -104,7 +109,7 @@ const openInstances = async (page: Page, openFixture: OpenFixture, sent: [string
 
     return undefined;
   });
-  await openSettingsLayout(page, openFixture, 'instances', 1280, 900);
+  await openSettingsLayout(page, openFixture, 'instances', width, 900);
   await expect(page.getByRole('heading', { name: 'Share on this network' })).toBeVisible();
 };
 
@@ -157,6 +162,34 @@ test('Nearby links a Visor with a code to type on it', async ({ page, openFixtur
   ]);
   expect(sent).toContainEqual(['/api/link/pairing/confirm', { id: outgoing.id }]);
 });
+
+for (const [device, width] of [
+  ['a phone', 390],
+  ['a desktop', 1280],
+] as const)
+  test(`a Nearby row keeps its Link button in line with its text on ${device}`, async ({
+    page,
+    openFixture,
+  }) => {
+    await openInstances(page, openFixture, [], width);
+
+    const row = page.locator('#nearby li', { hasText: 'Annex' });
+
+    const [name, button, box] = await Promise.all([
+      row.getByText('Annex', { exact: true }).boundingBox(),
+      row.getByRole('button', { name: 'Link Annex' }).boundingBox(),
+      row.boundingBox(),
+    ]);
+
+    if (!name || !button || !box) throw new Error('The Nearby row isn’t laid out.');
+
+    // Under the text on a phone, beside it on a desktop, and never past the row's edges.
+    if (width === 390) expect(Math.round(button.x)).toBe(Math.round(name.x));
+    else expect(button.y).toBeLessThan(name.y + name.height);
+
+    expect(button.x).toBeGreaterThanOrEqual(box.x);
+    expect(button.x + button.width).toBeLessThanOrEqual(box.x + box.width);
+  });
 
 test('Add a phone shows a QR code, and the hint follows the phone', async ({
   page,

@@ -76,9 +76,10 @@ it('shares the owner’s name and password hash, and takes only a real hash', as
 
   const hash = await fields.password.read();
 
-  expect(hash).toMatch(/^[0-9a-f]{32}:[0-9a-f]{128}$/);
+  expect(hash).toEqual({ hash: expect.stringMatching(/^[0-9a-f]{32}:[0-9a-f]{128}$/) });
   await expect(fields.password.write('not a hash')).rejects.toThrow('hash');
-  expect(await fields.password.read()).toBe(hash);
+  await expect(fields.password.write({ hash: 'not a hash' })).rejects.toThrow('hash');
+  expect(await fields.password.read()).toEqual(hash);
 
   await expect(fields.name.write(7)).rejects.toThrow('text');
   await expect(fields.photo.write(7)).rejects.toThrow('base64');

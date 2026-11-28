@@ -34,18 +34,13 @@ import {
   revokeCurrentDeviceCredential,
   verifyLocalDevice,
 } from './local-device';
-import {
-  disableLocalTrust,
-  endPasswordTrust,
-  forgetTrustedBrowsers,
-  revokeNonLocalSessions,
-} from './local-sessions';
+import { disableLocalTrust, forgetTrustedBrowsers, revokeNonLocalSessions } from './local-sessions';
 import { createOidcEngine, type OidcEngine } from './oidc-engine';
 import { createOidcStore, type OidcStore } from './oidc-store';
 import { createOwnerPhoto } from './owner-photo';
 import { readOwnerRow } from './owner-store';
 import { createPasskeyEngine, type PasskeyEngine } from './passkey-engine';
-import { readPasswordHash } from './passwords/password-hash';
+import { passwordChanged, readPasswordHash } from './passwords/password-hash';
 import { validateLocalOwnerName } from './policy';
 import type { OwnerPrincipal, OwnerSession } from './principal';
 import { linkedProfileFields } from './profiles/linked-profile';
@@ -514,7 +509,7 @@ const changeOwnerPassword = (
       throw new RequestError('internal-error', 'Password could not be changed.', { cause: error });
     }
 
-    endPasswordTrust(context.store, context.principal.id, authenticated.sessionId);
+    passwordChanged(context.store, context.principal.id, authenticated.sessionId);
   });
 
 const checkOwnerPassword = (context: AuthContext, password: string, signal?: AbortSignal) =>

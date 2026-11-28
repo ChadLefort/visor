@@ -50,9 +50,13 @@ const logger = getLogger(['visor', 'link', 'trade']);
 
 /**
  * Where a shared value lives on this instance. A read gives undefined while it's still the default,
- * and writing null puts the default back. A write throws for a value it won't keep.
+ * and writing null puts the default back. A write is told the group's value it replaces, none when
+ * this instance had no say in the group yet, as on joining. It throws for a value it won't keep.
  */
-export type FieldStore = { read: () => Promise<unknown>; write: (value: unknown) => Promise<void> };
+export type FieldStore = {
+  read: () => Promise<unknown>;
+  write: (value: unknown, replaced?: unknown) => Promise<void>;
+};
 
 export type LinkOptions = {
   row: SecretRow;
@@ -424,11 +428,16 @@ export const unlink = async (state: LinkState) => {
 
 // Whether the value went in here. A storage failure is tried again on the next trade; a value this
 // instance turned down as invalid waits for a newer one.
-const install = async (state: LinkState, field: Field, entry: { value: unknown; at: number }) => {
+const install = async (
+  state: LinkState,
+  field: Field,
+  entry: { value: unknown; at: number },
+  replaced: unknown,
+) => {
   if (state.rejected.get(field) === entry.at) return false;
 
   try {
-    await state.options.fields[field]?.write(entry.value);
+    await state.options.fields[field]?.write(entry.value, replaced);
     state.rejected.delete(field);
 
     return true;
@@ -464,7 +473,7 @@ export const adopt = async (
   for (const field of changed) {
     const entry = merged[field];
 
-    if (entry && (await install(state, field, entry))) continue;
+    if (entry && (await install(state, field, entry, previous[field]?.value))) continue;
 
     // Still the old value here, so it's kept as it was. Marked as taken, the unchanged value would
     // read as a newer edit and undo the change everywhere.

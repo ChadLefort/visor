@@ -51,10 +51,12 @@ const wired = (wire: Wire, client: string): typeof fetch =>
     return Response.json(body, { status: answer?.status ?? 500 });
   }) as typeof fetch;
 
+type Own = Awaited<ReturnType<PairingOptions['own']>>;
+
 const side = (
   url: string,
   ca: string,
-  name: string,
+  own: string | Own,
   wire: Wire,
   linked = false,
   local?: string,
@@ -70,7 +72,7 @@ const side = (
 
   const options: PairingOptions = {
     self: async () => ({ url, ca }),
-    own: async () => ({ name }),
+    own: async () => (typeof own === 'string' ? { name: own } : own),
     holder: async () => undefined,
     found: async (row) => ({ url: row.url, ca: row.ca, ...(local ? { local } : {}) }),
     link: {
@@ -95,8 +97,8 @@ const side = (
 
 const pair = () => {
   const toStudio: Wire = { sent: [] };
-  const lab = side(LAB, labCa, 'Lab Mac', toStudio);
-  const studio = side(STUDIO, studioCa, 'Studio', {});
+  const lab = side(LAB, labCa, { name: 'Lab Mac', icon: 'apple' }, toStudio);
+  const studio = side(STUDIO, studioCa, { name: 'Studio', icon: 'linux' }, {});
 
   studio.pairing.ready();
   toStudio.to = studio.pairing;
@@ -156,8 +158,10 @@ test('Studio joins Lab Mac once its owner types the code Lab Mac shows and Lab M
 
   expect(code).toMatch(/^\d{6}$/);
   expect(studio.pairing.view().incoming).toEqual([
-    { id: started.outgoing?.id ?? '', name: 'Lab Mac', url: LAB, state: 'confirm' },
+    { id: started.outgoing?.id ?? '', name: 'Lab Mac', icon: 'apple', url: LAB, state: 'confirm' },
   ]);
+  // Each side shows the other's badge, as its Nearby row does.
+  expect(started.outgoing).toMatchObject({ name: 'Studio', icon: 'linux' });
   expect(studio.calls.notes).toEqual([
     { body: 'Type the code Lab Mac shows, in Settings, Instances.', tag: 'link request' },
   ]);

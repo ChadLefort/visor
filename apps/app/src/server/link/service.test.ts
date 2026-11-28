@@ -15,17 +15,19 @@ import {
 import type { NeedsYouItem } from '@visor/shared/needs-you';
 import { WorkflowControlError } from '@visor/shared/responses';
 
+import { createLocalFixture } from '@/server/auth/local.fixture';
 import { AWAY_RETRY_MS } from '@/server/cache/away';
 import { createMemorySecretRows, type SecretRow } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 import { createAuthority } from '@/server/sharing/authority';
 
-import { parseShared, RELINK } from './config';
+import { type Field, parseShared, RELINK } from './config';
 import { type LinkCaller, readGroup, sealGroup } from './group-document';
 import { receivedCall, sealedGroup, signedPost } from './link-state.fixture';
 import { BRIEF_CALL_MS } from './peer-call';
 import { createLinkService, type LinkService } from './service';
 import { newSigningKeys, type SigningKeys } from './signing';
+import type { FieldStore } from './trade';
 import { UNCONSTRAINED_AUTHORITY } from './unconstrained-authority.fixture';
 
 type Node = {
@@ -117,7 +119,12 @@ const network = () => {
 
   const fetcher = fetchFrom(nodes);
 
-  const add = async (url: string, name: string, values: Record<string, unknown> = {}) => {
+  const add = async (
+    url: string,
+    name: string,
+    values: Record<string, unknown> = {},
+    profile: Partial<Record<Field, FieldStore>> = {},
+  ) => {
     const node = {
       url,
       values: { ...values },
@@ -160,6 +167,7 @@ const network = () => {
           keybindings: store('keybindings'),
           password: store('password'),
           appearance: store('appearance'),
+          ...profile,
         },
         backendRestart: {
           status: () => ({
@@ -338,6 +346,63 @@ test('backend control requires linked identity and targets only current members'
   await expect(macbook.service.restartBackend({ url: imacUrl, bootId: 'iMac-0' })).rejects.toThrow(
     'linked instance',
   );
+});
+
+// Real owner profiles behind the password, so a password session there is one a change would end.
+const ownerProfile = async (password: string) => {
+  const f = await createLocalFixture();
+  const local = await f.login();
+
+  await f.auth.setPassword(local.headers, password);
+
+  const signIn = async (with_: string) =>
+    f.cookieHeaders(
+      await f.auth.signIn(new Headers({ origin: f.origin }), {
+        username: f.owner.username,
+        password: with_,
+      }),
+    );
+
+  return { ...f, local: local.headers, signIn, password: f.auth.linkedFields().password };
+};
+
+test('joining keeps password sessions signed in, and a password changed elsewhere ends them', async () => {
+  const mac = await ownerProfile('fixture-mac-password');
+  const cake = await ownerProfile('fixture-cake-password');
+
+  try {
+    // Changed on the leader before Cake joins, so its password comes with a change already made.
+    await mac.auth.changePassword(mac.local, 'fixture-mac-password', 'fixture-mac-changed');
+
+    const lan = await cake.signIn('fixture-cake-password');
+    const net = network();
+    const leader = await net.add(towerUrl, 'Mac', {}, { password: mac.password });
+    const joining = await net.add(macbookUrl, 'Cake', {}, { password: cake.password });
+    const { code } = await leader.service.invite({ origin: towerUrl });
+
+    await joining.service.join({ code, origin: macbookUrl });
+    await joining.tick();
+    await leader.tick();
+
+    expect(await cake.password.read()).toEqual(await mac.password.read());
+    expect((await cake.auth.session(lan))?.authSource).toBe('password');
+
+    const again = await cake.signIn('fixture-mac-changed');
+
+    await leader.tick();
+    expect(await cake.auth.session(again)).not.toBeNull();
+
+    await mac.auth.changePassword(mac.local, 'fixture-mac-changed', 'fixture-mac-latest');
+    await leader.tick();
+
+    expect(await cake.password.read()).toEqual(await mac.password.read());
+    expect(await cake.auth.session(lan)).toBeNull();
+    expect(await cake.auth.session(again)).toBeNull();
+    expect(await cake.auth.session(cake.local)).not.toBeNull();
+  } finally {
+    await mac.close();
+    await cake.close();
+  }
 });
 
 test('joining takes the group’s settings and keeps its own where the group has none', async () => {

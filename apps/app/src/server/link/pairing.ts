@@ -135,11 +135,12 @@ const StepSchema = z.discriminatedUnion('step', [
 
 type Step = z.infer<typeof StepSchema>;
 
+// The asked side introduces itself as the asking one does, so each shows the other's badge.
 const RequestAnswerSchema = z.object({
   id: PairingIdSchema,
   ca: AuthoritySchema,
   nonce: NonceSchema,
-  name: InstanceNameSchema,
+  ...FromSchema.omit({ url: true }).shape,
 });
 
 const CheckAnswerSchema = z.object({ matched: z.boolean() });
@@ -281,6 +282,8 @@ const start = async (state: PairingState, row: NearbyRow) => {
   state.outgoing = {
     id: answer.id,
     name: answer.name,
+    ...(answer.color ? { color: answer.color } : {}),
+    ...(answer.icon ? { icon: answer.icon } : {}),
     url: found.url,
     at,
     ca: answer.ca,
@@ -418,7 +421,7 @@ const requested = async (
 
   return {
     status: 200,
-    body: { id, ca: self.ca, nonce: mine, name: (await state.options.own()).name },
+    body: { id, ca: self.ca, nonce: mine, ...(await state.options.own()) },
   };
 };
 

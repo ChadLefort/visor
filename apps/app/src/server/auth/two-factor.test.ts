@@ -410,7 +410,10 @@ it('stops trusting browsers when the password changes online or offline', async 
 
   const again = trustCookieOf(await signInWithTotp(f, next, await totpCode(totpURI, -1)));
 
-  storePasswordHash(f.store, f.owner.id, await hashPassword(password));
+  storePasswordHash(f.store, f.owner.id, await hashPassword(password), {
+    at: Date.now(),
+    signOut: true,
+  });
 
   expect((await trustedSignIn(f, password, again)).asked).toBe(true);
 });

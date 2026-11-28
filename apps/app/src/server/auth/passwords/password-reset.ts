@@ -22,7 +22,7 @@ export const resetOwnerPassword = async (database: string, password: string) => 
     const hash = await hashPassword(password);
 
     await store.assertOwner();
-    storePasswordHash(store, principal.id, hash);
+    storePasswordHash(store, principal.id, hash, { at: Date.now(), signOut: true });
   } finally {
     await store.close();
   }
