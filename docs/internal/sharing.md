@@ -49,6 +49,7 @@ Migrating from custom TLS files to Visor's CA without re-pairing a frame:
 ## Advertising and Nearby
 
 - Publishes `_visor._tcp` (`dns-sd -R` or `avahi-publish`) alongside `_https._tcp` with TXT fields `id`, `url`, `name`, look, and `ca`.
+- On Linux, Avahi also publishes the `.local` name's addresses: the IPv4 one and an IPv6 one from the same interface (its link-local address, or another when it has none). Without an AAAA record, macOS waits 5 s for one on every lookup, which runs Mac-to-Linux link calls past their deadlines. Both are read again on each 30 s check, so a changed address is re-advertised.
 - Re-checks the LAN IP every 30 s and restarts sharing if it changed.
 - Nearby browses briefly, Zod-validates TXT records, and caches for 5 s. Linking treats TXT data as untrusted and re-verifies it.
 - Anything on the LAN can advertise any id, name or badge, so a Nearby row is keyed by id, CA fingerprint and address together: a copied id shows as a second row and never replaces the first. Only rows with a `.local` address and a CA fingerprint are listed, since that is all code-matched linking can pin, and Settings shows each row's hostname and the start of its fingerprint.

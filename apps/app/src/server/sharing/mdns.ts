@@ -1,3 +1,5 @@
+import { networkInterfaces } from 'node:os';
+
 import { getLogger } from '@logtape/logtape';
 import { HTTPS_SERVICE, VISOR_SERVICE } from '@visor/shared/network-names';
 import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
@@ -6,6 +8,7 @@ import { capture } from '@/server/processes/capture';
 import { searchPath } from '@/server/setup/search-path';
 
 import { avahiFound, browsedNames, lookedUpPairs } from './browse';
+import { ipv6Beside } from './lan-address';
 
 const logger = getLogger(['visor', 'sharing', 'mdns']);
 
@@ -35,6 +38,8 @@ export type MdnsTools = {
   run: Run;
   which: (name: string) => string | undefined;
   stopMatching: (pattern: string) => void;
+  /** This machine's network interfaces; tests pass a fake. */
+  interfaces?: typeof networkInterfaces;
 };
 
 const DNS_SD = '/usr/bin/dns-sd';
@@ -147,7 +152,7 @@ const bonjour = ({ run, stopMatching }: MdnsTools) => ({
 });
 
 // Linux publishes with Avahi when it's installed, the services pointing at the network name.
-const avahi = ({ platform, run, which, stopMatching }: MdnsTools) => {
+const avahi = ({ platform, run, which, stopMatching, interfaces }: MdnsTools) => {
   // Looked up each time, so Avahi installed while Visor runs is used from then on.
   const publisher = () => (platform === 'linux' ? which('avahi-publish') : undefined);
 
@@ -173,9 +178,12 @@ const avahi = ({ platform, run, which, stopMatching }: MdnsTools) => {
       if (!publish) return [];
 
       const port = String(advert.port);
+      // Read each time sharing checks its address, so a new one is advertised in its place.
+      const ipv6 = ipv6Beside(advert.address, (interfaces ?? networkInterfaces)());
 
       return [
         [publish, '-a', '-R', advert.hostname, advert.address],
+        ...(ipv6 ? [[publish, '-a', '-R', advert.hostname, ipv6]] : []),
         [publish, '-s', '-H', advert.hostname, 'Visor', HTTPS_SERVICE, port],
         [
           publish,

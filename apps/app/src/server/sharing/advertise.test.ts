@@ -1,10 +1,40 @@
 import { expect, test } from 'bun:test';
+import type { NetworkInterfaceInfo, networkInterfaces } from 'node:os';
 
 import { createAdvertiser } from './advertise';
 import { mdnsFor } from './mdns';
 
-const linux = (which: (name: string) => string | undefined) =>
-  mdnsFor({ platform: 'linux', which, run: async () => '', stopMatching: () => {} });
+type Interfaces = ReturnType<typeof networkInterfaces>;
+
+const linux = (which: (name: string) => string | undefined, interfaces: Interfaces = {}) =>
+  mdnsFor({
+    platform: 'linux',
+    which,
+    run: async () => '',
+    stopMatching: () => {},
+    interfaces: () => interfaces,
+  });
+
+const MAC = '00:00:00:00:00:00';
+
+const ipv4 = (address: string): NetworkInterfaceInfo => ({
+  address,
+  family: 'IPv4',
+  netmask: '255.255.255.0',
+  mac: MAC,
+  internal: false,
+  cidr: null,
+});
+
+const ipv6 = (address: string): NetworkInterfaceInfo => ({
+  address,
+  family: 'IPv6',
+  netmask: 'ffff:ffff:ffff:ffff::',
+  mac: MAC,
+  internal: false,
+  cidr: null,
+  scopeid: 2,
+});
 
 const advert = {
   id: '0123456789abcdef',
@@ -33,6 +63,48 @@ test('Linux advertises the name, HTTPS and Visor itself with Avahi, when it has 
     ],
   ]);
   expect(linux(() => undefined).advertCommands(advert)).toEqual([]);
+});
+
+test('Linux also gives the name an IPv6 address from the same interface, so a Mac never waits for one', () => {
+  const publish = () => '/usr/bin/avahi-publish';
+
+  const addresses = (interfaces: Interfaces) =>
+    linux(publish, interfaces)
+      .advertCommands(advert)
+      .filter((command) => command[1] === '-a')
+      .map((command) => command.at(-1));
+
+  const wifi = [ipv4('10.0.1.30'), ipv6('2001:db8::30'), ipv6('fe80::30')];
+
+  expect(addresses({ wlan0: wifi, eth0: [ipv6('fe80::99')] })).toEqual(['10.0.1.30', 'fe80::30']);
+  expect(addresses({ wlan0: wifi.slice(0, 2) })).toEqual(['10.0.1.30', '2001:db8::30']);
+  expect(addresses({ wlan0: wifi.slice(0, 1), eth0: [ipv6('fe80::99')] })).toEqual(['10.0.1.30']);
+
+  // A new IPv6 address on the next check is published in place of the old one.
+  const interfaces = { wlan0: wifi };
+  const spawned: string[][] = [];
+
+  const advertiser = createAdvertiser(
+    mdnsFor({
+      platform: 'linux',
+      which: publish,
+      run: async () => '',
+      stopMatching: () => {},
+      interfaces: () => interfaces,
+    }),
+    (command) => {
+      spawned.push(command);
+
+      return { kill: () => {} };
+    },
+  );
+
+  advertiser.update(advert);
+  interfaces.wlan0 = [ipv4('10.0.1.30'), ipv6('fe80::31')];
+  advertiser.update(advert);
+  expect(spawned.filter((command) => command[1] === '-a').map((command) => command.at(-1))).toEqual(
+    ['10.0.1.30', 'fe80::30', '10.0.1.30', 'fe80::31'],
+  );
 });
 
 test("Linux clears the publishers a dead backend left, and only Visor's", () => {

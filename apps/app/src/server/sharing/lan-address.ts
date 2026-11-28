@@ -1,3 +1,5 @@
+import type { NetworkInterfaceInfo } from 'node:os';
+
 import { capture } from '@/server/processes/capture';
 
 import { isLanAddress } from './rules';
@@ -78,4 +80,21 @@ export const discoverLanAddress = async (
   }
 
   return address;
+};
+
+/**
+ * An IPv6 address on the interface with this IPv4 one: its link-local address, or another when it
+ * has none. A `.local` name with no IPv6 address keeps macOS waiting seconds for one on each lookup.
+ */
+export const ipv6Beside = (
+  ipv4: string,
+  interfaces: Partial<Record<string, NetworkInterfaceInfo[]>>,
+) => {
+  const own = Object.values(interfaces).find((items) =>
+    items?.some((item) => item.family === 'IPv4' && item.address === ipv4),
+  );
+
+  const ipv6 = own?.filter((item) => item.family === 'IPv6' && !item.internal) ?? [];
+
+  return (ipv6.find((item) => item.address.startsWith('fe80:')) ?? ipv6[0])?.address;
 };
