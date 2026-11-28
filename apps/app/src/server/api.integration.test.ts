@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage, UserEntry } from '@earendil-works/pi-durable';
+import { MERMAID_SCRIPT_PATH } from '@visor/shared/artifacts';
 import { SERVER_API_LEVEL } from '@visor/shared/auth';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
@@ -27,7 +28,6 @@ import {
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 import { sharingClientHeader } from '@/server/sharing/sharing';
-import { MERMAID_SCRIPT_PATH } from '@/server/workflow/artifacts';
 import { BoardDoc, TodosDoc } from '@/server/workflow/documents';
 
 import { createApiHandler } from './api';

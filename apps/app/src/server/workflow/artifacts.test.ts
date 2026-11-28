@@ -7,11 +7,12 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage, type ToolExecutionApi } from '@earendil-works/pi-durable';
+import { MERMAID_SCRIPT_PATH } from '@visor/shared/artifacts';
 
 import { createFixtureModels, openFixtureApplication } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 
-import { artifactResponse, createArtifactTool, MERMAID_SCRIPT_PATH } from './artifacts';
+import { artifactResponse, createArtifactTool } from './artifacts';
 import { ArtifactContentDoc, ArtifactsDoc, ArtifactVersionDoc, BoardDoc } from './documents';
 
 const cleanup: (() => Promise<void>)[] = [];

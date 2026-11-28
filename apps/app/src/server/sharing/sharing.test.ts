@@ -8,6 +8,7 @@ import { brotliDecompressSync } from 'node:zlib';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
+import { MERMAID_SCRIPT_PATH } from '@visor/shared/artifacts';
 import {
   LINK_EXTENSION_AUTHORIZE,
   LINK_EXTENSION_CAPTURE,
@@ -28,7 +29,6 @@ import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
 import { createLinkService } from '@/server/link/service';
 import { createMcpRoute } from '@/server/mcp/route';
-import { MERMAID_SCRIPT_PATH } from '@/server/workflow/artifacts';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 

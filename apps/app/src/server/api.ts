@@ -1,3 +1,4 @@
+import { MERMAID_SCRIPT_PATH } from '@visor/shared/artifacts';
 import { EXTENSION_CLIENT_PATH } from '@visor/shared/browser-extension-client';
 import { EDITOR_API_ROOT } from '@visor/shared/code/paths';
 import { linkedPullUrls } from '@visor/shared/dashboard';
@@ -99,7 +100,7 @@ import { createTerminalRoutes } from '@/server/terminals/route';
 import { createTodoRoutes } from '@/server/todos/route';
 import { createUploadRoutes } from '@/server/uploads/route';
 import { createVaultRoutes } from '@/server/vault/route';
-import { MERMAID_SCRIPT_PATH, mermaidScriptResponse } from '@/server/workflow/artifacts';
+import { mermaidScriptResponse } from '@/server/workflow/artifacts';
 import { createTicketRoutes } from '@/server/workflow/route';
 import { createWorkspaceRoutes } from '@/server/workspaces/route';
 

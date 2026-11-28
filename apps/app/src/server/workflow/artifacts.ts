@@ -3,7 +3,12 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool, type DocumentReader } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
-import { ARTIFACT_ID, ARTIFACT_KINDS, type ArtifactKind } from '@visor/shared/artifacts';
+import {
+  ARTIFACT_ID,
+  ARTIFACT_KINDS,
+  type ArtifactKind,
+  MERMAID_SCRIPT_PATH,
+} from '@visor/shared/artifacts';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import mermaidScript from 'mermaid/dist/mermaid.min.js' with { type: 'text' };
 
@@ -201,9 +206,6 @@ const mermaidPage = (title: string, source: string) => `<!doctype html>
 <script>mermaid.initialize({ startOnLoad: true, theme: 'dark' });</script>
 </body>
 </html>`;
-
-/** Where Visor serves its own copy of Mermaid, the pinned package's self-contained build, to diagrams. */
-export const MERMAID_SCRIPT_PATH = '/api/artifacts/mermaid.min.js';
 
 const BODIES: Record<ArtifactKind, (title: string, content: string) => Body> = {
   html: (_title, content) => ({ body: content, type: 'text/html; charset=utf-8' }),
