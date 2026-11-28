@@ -6,7 +6,6 @@ import {
   LinkRestartSchema,
   LinkSyncChoiceSchema,
   PairingChoiceSchema,
-  PairingCodeSchema,
   PairingStartSchema,
 } from '@visor/shared/link';
 import { Hono } from 'hono';
@@ -27,11 +26,11 @@ export const createLinkRoutes = (
       c.json(await pairing.start(c.req.valid('json'))),
     )
     .post('/link/pairing/ready', (c) => c.json(pairing.ready()))
-    .post('/link/pairing/code', jsonBody(PairingCodeSchema), (c) =>
-      c.json(pairing.enter(c.req.valid('json').code)),
+    .post('/link/pairing/approve', jsonBody(PairingChoiceSchema), async (c) =>
+      c.json(await pairing.approve(c.req.valid('json').id)),
     )
-    .post('/link/pairing/confirm', jsonBody(PairingChoiceSchema), async (c) =>
-      c.json(await pairing.confirm(c.req.valid('json').id)),
+    .post('/link/pairing/deny', jsonBody(PairingChoiceSchema), async (c) =>
+      c.json(await pairing.deny(c.req.valid('json').id)),
     )
     .post('/link/pairing/cancel', jsonBody(PairingChoiceSchema), async (c) =>
       c.json(await pairing.cancel(c.req.valid('json').id)),

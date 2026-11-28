@@ -1520,7 +1520,21 @@ describe('linked instances over HTTP', () => {
 
     expect((await request('/api/link')).status).toBe(401);
 
+    // Only a signed-in owner approves another Visor's request to link.
+    const approve = (headers: Record<string, string>) =>
+      request('/api/link/pairing/approve', {
+        method: 'POST',
+        headers: { ...headers, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: 'a'.repeat(32) }),
+      });
+
+    expect((await approve({})).status).toBe(401);
+
     const { cookie } = await login();
+
+    expect(await (await approve({ Cookie: cookie })).json()).toMatchObject({
+      error: 'That link request has ended.',
+    });
 
     expect(await (await request('/api/link', { headers: { Cookie: cookie } })).json()).toEqual({
       linked: false,

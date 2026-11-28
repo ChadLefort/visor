@@ -86,11 +86,10 @@ Linked instances now sign every call to each other, and groups made by earlier v
 ### With a matching code
 
 1. On the Visor you want to add, open Settings, Instances and leave it open. A Visor takes link requests only while that page is open on it.
-2. On the instance that should lead, click **Link** beside the peer under Nearby. It shows a six-digit code.
-3. On the peer, type that code into the prompt and press **Link**. The peer never shows the code itself: typing it is what proves you are reading it off the Visor you meant to link.
-4. Back on the first instance, once the peer says the code matches, press **Link**.
+2. On the instance that should lead, check the peer's address and certificate under Nearby against what the peer shows under **Share on this network**, then click **Link**. It shows a six-digit code.
+3. The peer asks in every Visor tab signed in to it, and on your phone as a notification: "Mac M3 wants to link", with a code. If it's the same code, press **Approve**. If not, or you didn't start it, press **Deny**.
 
-The code is worked out from both certificate authorities, both addresses and random numbers each side picked, so a device in between that changes any of them makes the code wrong. Five wrong codes end the request; start again from Nearby.
+That's all: the first instance finishes linking by itself, and the peer joins its whole group. The code is worked out from both certificate authorities, both addresses and random numbers each side picked, so a device in between that changes any of them makes the codes differ. A request ends after three minutes; start again from Nearby.
 
 Linked instances trust each other's certificates automatically, and the joining instance adopts the group's CA so phones trusting one instance trust all of them. An instance already in a group must leave it before linking this way.
 

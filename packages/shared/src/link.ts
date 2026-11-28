@@ -85,7 +85,7 @@ export const LINK_TODO_PATH = '/api/link/peer/todo';
 export const LINK_DISMISSALS_PATH = '/api/link/peer/dismissals';
 /**
  * Linking with a matching code, before the two are linked: the steps carry no keys or secrets
- * until both owners confirm, so this one route takes no key and is rate limited instead.
+ * until the owner approves, so this one route takes no key and is rate limited instead.
  */
 export const LINK_PAIR_PATH = '/api/link/peer/pair';
 /** A linked instance asks the one holding the group's authority to issue its certificate. */
@@ -337,7 +337,7 @@ export type PairingSide = {
   url: string;
   color?: InstanceColor;
   icon?: InstanceIcon;
-  /** The six digits to type on the other Visor; only the side that started the link shows them. */
+  /** The six digits both Visors show, for the owner to compare before approving. */
   code?: string;
   state: 'confirm' | 'waiting' | 'linked' | 'failed';
   error?: string;
@@ -346,7 +346,7 @@ export type PairingSide = {
 export type PairingView = {
   /** One this instance started, from Nearby. */
   outgoing?: PairingSide;
-  /** Those other instances started with this one, each waiting for the digits it shows. */
+  /** Those other instances started with this one, each waiting for the owner to approve or deny. */
   incoming: PairingSide[];
 };
 
@@ -357,9 +357,6 @@ export const PairingStartSchema = z.strictObject({
   url: z.string().check(z.maxLength(2048)),
   local: z.optional(z.string().check(z.maxLength(2048))),
 });
-
-/** The six digits another Visor shows, typed here. */
-export const PairingCodeSchema = z.strictObject({ code: z.string().check(z.regex(/^\d{6}$/)) });
 
 export const PairingIdSchema = z.string().check(z.regex(/^[0-9a-f]{32}$/));
 

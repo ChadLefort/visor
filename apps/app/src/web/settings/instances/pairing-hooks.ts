@@ -59,12 +59,12 @@ export const useStartPairing = () =>
     call(pairing.$post({ json: { id, ca, url, ...(local ? { local } : {}) } })),
   );
 
-/** The owner typed the six digits another Visor shows. */
-export const useEnterPairingCode = () =>
-  usePairingChange((code: string) => call(pairing.code.$post({ json: { code } })));
+/** The owner saw the same digits on the Visor that asked. */
+export const useApprovePairing = () =>
+  usePairingChange((id: string) => call(pairing.approve.$post({ json: { id } })));
 
-export const useConfirmPairing = () =>
-  usePairingChange((id: string) => call(pairing.confirm.$post({ json: { id } })));
+export const useDenyPairing = () =>
+  usePairingChange((id: string) => call(pairing.deny.$post({ json: { id } })));
 
 export const useCancelPairing = () =>
   usePairingChange((id: string) => call(pairing.cancel.$post({ json: { id } })));

@@ -666,7 +666,7 @@ const membership = (state: LinkState) => ({
   invite: ({ origin }: { origin?: string }) => invite(state, origin),
   accept: (input: unknown) => accept(state, input),
   join: ({ code, origin }: { code?: string; origin?: string }) => join(state, code, origin),
-  /** Joins with an invite another instance sent after its owner confirmed the matching code. */
+  /** Joins with an invite another instance sent once the owner approved the matching code here. */
   joinPinned: (code: string, origin: string, ca: string) => join(state, code, origin, ca),
   pin: (ca: string) => pin(state, ca),
   /** Asks the instance holding the group's authority to issue this one's certificate. */

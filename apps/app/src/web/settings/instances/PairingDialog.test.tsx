@@ -30,39 +30,44 @@ const open = (side: PairingSide, asked: boolean, answer: (body: unknown) => Resp
   return { ...page, sent };
 };
 
-test('the Visor that was asked takes the code its owner types, and never shows one', async () => {
-  const { user, sent } = open(lab, false, () =>
-    Response.json({ error: "That isn't the code it shows. Try again." }, { status: 400 }),
+test('the Visor that was asked shows the code and approves by its id', async () => {
+  const { user, sent } = open({ ...lab, code: '042137' }, false, () =>
+    Response.json({ error: 'That link request has ended.' }, { status: 400 }),
   );
-
-  const link = screen.getByRole('button', { name: 'Link' });
-  const code = screen.getByRole('textbox', { name: 'Code' });
 
   expect(screen.getByText(/Lab Mac at visor-lab\.local wants to link\./)).toBeDefined();
-  expect(link.hasAttribute('disabled')).toBe(true);
+  expect(screen.getByLabelText('Code 0 4 2 1 3 7').textContent).toBe('042 137');
+  expect(screen.queryByRole('textbox')).toBeNull();
 
-  await user.type(code, '12 34x5');
-  expect(link.hasAttribute('disabled')).toBe(true);
-
-  await user.type(code, '6');
-  await user.click(link);
-
+  await user.click(screen.getByRole('button', { name: 'Approve' }));
   await waitFor(() =>
-    expect(sent).toEqual([{ path: '/api/link/pairing/code', body: { code: '123456' } }]),
+    expect(sent).toEqual([{ path: '/api/link/pairing/approve', body: { id: lab.id } }]),
   );
-  expect(await screen.findByText("That isn't the code it shows. Try again.")).toBeDefined();
+  expect(await screen.findByText('That link request has ended.')).toBeDefined();
 });
 
-test('the Visor that asked shows the code to type on the other, and links by its id', async () => {
+test('the Visor that was asked denies by its id', async () => {
+  const { user, sent } = open({ ...lab, code: '042137' }, false, () =>
+    Response.json({ incoming: [] }),
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Deny' }));
+  await waitFor(() =>
+    expect(sent).toEqual([{ path: '/api/link/pairing/deny', body: { id: lab.id } }]),
+  );
+});
+
+test('the Visor that asked shows the same code and only waits, with nothing to press but Cancel', async () => {
   const { user, sent } = open({ ...lab, name: 'Studio', code: '042137' }, true, () =>
     Response.json({ incoming: [] }),
   );
 
   expect(screen.getByLabelText('Code 0 4 2 1 3 7').textContent).toBe('042 137');
-  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getByText('Approve it on Studio if it shows the same code:')).toBeDefined();
+  expect(screen.queryByRole('button', { name: 'Link' })).toBeNull();
 
-  await user.click(screen.getByRole('button', { name: 'Link' }));
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
   await waitFor(() =>
-    expect(sent).toEqual([{ path: '/api/link/pairing/confirm', body: { id: lab.id } }]),
+    expect(sent).toEqual([{ path: '/api/link/pairing/cancel', body: { id: lab.id } }]),
   );
 });

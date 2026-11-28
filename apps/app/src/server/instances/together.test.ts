@@ -370,7 +370,7 @@ test("Lab Mac joins Studio's group by invite and takes its certificate from Stud
   expect((await studio.sharing.view()).certificate).toBe('own');
 });
 
-test('Mac Mini links with Lab Mac by a matching code and joins the same authority', async () => {
+test('Mac Mini links with Lab Mac once its owner approves the matching code, and joins the whole group', async () => {
   const { lab, mini, studio } = nodes;
 
   mini.pairing.ready();
@@ -381,9 +381,15 @@ test('Mac Mini links with Lab Mac by a matching code and joins the same authorit
     url: mini.url,
   });
 
-  expect(mini.pairing.view().incoming).toMatchObject([{ url: lab.url, state: 'confirm' }]);
-  mini.pairing.enter(started.outgoing?.code ?? '');
-  await lab.pairing.confirm(started.outgoing?.id ?? '');
+  expect(mini.pairing.view().incoming).toMatchObject([
+    { url: lab.url, code: started.outgoing?.code, state: 'confirm' },
+  ]);
+  await mini.pairing.approve(started.outgoing?.id ?? '');
+
+  // Lab Mac answers Mac Mini's note at once and finishes linking it after.
+  for (let turn = 0; turn < 200 && mini.pairing.view().incoming[0]?.state === 'waiting'; turn += 1)
+    await Bun.sleep(5);
+
   await lab.link.fire();
   await mini.sharing.resume();
 
