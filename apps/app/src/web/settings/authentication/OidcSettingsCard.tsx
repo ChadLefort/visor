@@ -392,7 +392,7 @@ const OidcProviderFields: FC<OidcProviderFieldsProps> = ({
       <CopyCode
         label="Redirect URI"
         code={redirectUri}
-        description="Register this callback URL with your identity provider."
+        description="Register this callback URL with your identity provider. Visor sends the one at this instance's address in Settings, Instances."
       />
       <form.Field name="displayName">
         {(field) => {

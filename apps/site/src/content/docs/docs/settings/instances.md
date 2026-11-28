@@ -36,7 +36,7 @@ Sign in with your password once Visor opens. **Phones and browsers** shows how m
 
 ### Use your own address
 
-Choose **Use my own address instead** to reach Visor through a reverse proxy (like nginx or SWAG) on your private network. Enter the proxy's HTTPS address and forward traffic to port 3141 on this machine. Visor still advertises its `.local` name for discovery while directing phones and linked Visors to your custom URL. Choose **Go back to visor-m3.local** to revert.
+Choose **Use my own address instead** to reach Visor through a reverse proxy (like nginx or SWAG) on your private network. Enter the proxy's HTTPS address and forward traffic to port 3141 on this machine. Visor still advertises its `.local` name for discovery while directing phones and linked Visors to your custom URL. Choose **Go back to visor-m3.local** to revert. You can set or clear it while linked: the group keeps reaching the instance at the address it joined by. An instance that joined a group at an address other than its `.local` name, like the proxy's, keeps that as its own address after it leaves, so phones, Nearby and single sign-on callbacks don't fall back to the `.local` name.
 
 :::caution[Keep Visor off the public internet]
 We strongly recommend **not** exposing Visor directly to the public internet or through a publicly reachable reverse proxy; doing so is at your own risk. Visor has shell, file and connector access on your machine. For remote access away from home, keep Visor behind a private VPN such as **WireGuard** or **Tailscale** (and place any reverse proxy inside that private network).

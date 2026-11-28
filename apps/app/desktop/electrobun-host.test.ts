@@ -1,5 +1,7 @@
 import { expect, mock, test } from 'bun:test';
 
+import { linkedSignInPage } from '@visor/shared/link';
+
 import type { DesktopApplication } from '../src/desktop/host';
 
 // A stand-in for Electrobun's native side: what the window loads, the rules it navigates by, and
@@ -214,6 +216,36 @@ test("a new window for this Mac's or an instance's page loads here, and what the
     `${tower.url}/api/tickets/PROJ-1/artifacts/report`,
     'https://example.com/page',
   ]);
+});
+
+test("a switch to an instance's one-time sign-in loads in the window, and no other API page does", async () => {
+  attachDesktopHost(
+    { setup: { origin, instances: [tower] }, application: Promise.resolve(application()) },
+    createElectrobunHost(),
+  );
+
+  const { options, webview } = windows.at(-1) ?? { options: {}, webview: undefined };
+
+  if (!webview) throw new Error('No window opened.');
+
+  await Promise.resolve();
+  loaded(webview, `${origin}/`);
+
+  const before = webview.loads.length;
+  const signIn = linkedSignInPage('c'.repeat(43), '/chat/abc');
+
+  external.length = 0;
+
+  for (const page of [signIn, '/api/tickets/PROJ-1/artifacts/report'])
+    emit(events, `host-message-${webview.id}`, {
+      data: {
+        detail: { token: homeToken(options), kind: 'switch', payload: { url: tower.url, page } },
+      },
+    });
+
+  // An artifact named as the page to open is dropped for the instance's home, never shown here.
+  expect(webview.loads.slice(before)).toEqual([`${tower.url}${signIn}`, `${tower.url}/`]);
+  expect(external).toEqual([]);
 });
 
 const checkDetail = (nonce: string) =>

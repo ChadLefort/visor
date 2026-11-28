@@ -11,7 +11,12 @@ import {
   shortNameOf,
 } from '@visor/shared/network-names';
 import { WorkflowControlError } from '@visor/shared/responses';
-import { type Nearby, type SharingAuthority, type SharingView } from '@visor/shared/sharing';
+import {
+  isOwnAddress,
+  type Nearby,
+  type SharingAuthority,
+  type SharingView,
+} from '@visor/shared/sharing';
 import { renderSVG } from 'uqr';
 
 import type { SecretRow } from '@/server/database/secret-rows';
@@ -313,11 +318,31 @@ const keepGroupCertificate = async (parts: Parts) => {
 };
 
 /**
+ * A group reaches this instance at the address it joined by. One that isn't its network name, like
+ * a reverse proxy's, is the owner's own, so it's saved as that: leaving the group, or a group that
+ * ends, then never sends phones, Nearby and sign-in back to the `.local` name.
+ */
+const keepLinkedAddress = async (parts: Parts) => {
+  const saved = await parts.prefs.read();
+  const linked = parts.linkedAddress();
+
+  if (
+    saved.ownAddress ||
+    !linked ||
+    !isOwnAddress(linked) ||
+    isLocalHostname(new URL(linked).hostname)
+  )
+    return saved;
+
+  return parts.prefs.save({ ownAddress: linked });
+};
+
+/**
  * Keeps what's advertised in step with sharing, and shares again at the new address when the LAN
  * address changes, as it does when a laptop moves between networks.
  */
 const sync = async (parts: Parts) => {
-  const saved = await parts.prefs.read();
+  const saved = await keepLinkedAddress(parts);
   const current = parts.listener.current();
 
   if (saved.enabled === true && current) {
@@ -429,18 +454,18 @@ const syncAfter = async <T>(parts: Parts, work: Promise<T>) => {
 };
 
 /**
- * A linked instance the group knows by its network name keeps the name and address, or the others
- * would lose it. One the group knows by another address, like a reverse proxy's, may change them,
- * and so may one left alone in its group, with no others to lose it.
+ * A linked instance the group knows by its network name keeps the name, or the others would lose
+ * it. One the group knows by another address, like a reverse proxy's, may change it, and so may
+ * one left alone in its group, with no others to lose it.
  */
-const lockedByGroup = (parts: Parts, what: string) => {
+const nameLockedByGroup = (parts: Parts) => {
   const self = parts.linkedAddress();
   const host = self && URL.canParse(self) ? new URL(self).hostname : undefined;
   const others = parts.members().some((url) => url !== self);
 
   if (host && isLocalHostname(host) && others)
     throw refuse(
-      `The linked group knows this instance as ${host}. Leave it before changing ${what}.`,
+      `The linked group knows this instance as ${host}. Leave it before changing the network name.`,
     );
 };
 
@@ -485,7 +510,7 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
       }),
     setName: (short: string) =>
       serial(async () => {
-        lockedByGroup(parts, 'the network name');
+        nameLockedByGroup(parts);
 
         if (!(await parts.checkName(short)).available)
           throw refuse(`${networkHostname(short)} is taken by another device.`);
@@ -496,11 +521,13 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
 
         return view();
       }),
-    /** Sends phones and other Visors to the owner's own address, like a reverse proxy's, or back. */
+    /**
+     * Sends phones, Nearby and sign-in to the owner's own address, like a reverse proxy's, or back.
+     * The group goes on reaching a linked instance at the address it joined by, so this never
+     * waits on leaving.
+     */
     setOwnAddress: (address: string | null) =>
       serial(async () => {
-        lockedByGroup(parts, "this instance's address");
-
         await prefs.save({ ownAddress: address ?? undefined });
         await sync(parts).catch(warn('Checking what is advertised'));
 

@@ -224,7 +224,7 @@ test("this machine's own answer doesn't make its name taken", async () => {
   expect(await service.checkName('lab')).toEqual({ available: true });
 });
 
-test('renaming shares again under the new name, and a linked instance keeps its name', async () => {
+test('renaming shares again under the new name, and a linked instance keeps its name but may take its own address', async () => {
   const { service, shared } = fixture();
 
   await service.setEnabled(true);
@@ -236,18 +236,48 @@ test('renaming shares again under the new name, and a linked instance keeps its 
   const named = fixture({ linked: true, linkedAddress: 'https://visor-lab-mac.local:3141' });
 
   await expect(named.service.setName('tower')).rejects.toThrow('knows this instance as');
-  await expect(named.service.setOwnAddress('https://lab.home.example')).rejects.toThrow('Leave');
+  // Its own address is where phones and sign-in go, which the group never reaches it by.
+  expect((await named.service.setOwnAddress('https://lab.home.example')).url).toBe(
+    'https://lab.home.example',
+  );
+  expect((await named.service.setOwnAddress(null)).url).toBe('https://visor-lab-mac.local:3141');
 });
 
-test('an instance left alone in its group can take its own address, with no others to lose it', async () => {
+test('the proxy address a group knew this instance by stays its own once the group is gone', async () => {
+  const rows = createMemorySecretRows();
+  const linked = fixture({ rows, linked: true, linkedAddress: 'https://lab.home.example' });
+
+  await linked.service.setEnabled(true);
+  linked.service.close();
+
+  // Linked again from Nearby, the group knows it by its network name.
+  const again = fixture({ rows, linked: true, linkedAddress: 'https://visor-lab-mac.local:3141' });
+  const view = await again.service.setEnabled(true);
+
+  expect(view).toMatchObject({
+    url: 'https://lab.home.example',
+    ownAddress: 'https://lab.home.example',
+  });
+  expect(await again.service.trustedOrigins()).toEqual([
+    'https://lab.home.example',
+    'https://visor-lab-mac.local:3141',
+  ]);
+  again.service.close();
+
+  // A network name is the group's to know, never the owner's own address.
+  const named = fixture({ linked: true, linkedAddress: 'https://visor-lab-mac.local:3141' });
+
+  expect((await named.service.setEnabled(true)).ownAddress).toBeUndefined();
+  named.service.close();
+});
+
+test('an instance left alone in its group can rename, with no others to lose it', async () => {
   const self = 'https://visor-lab-mac.local:3141';
   const { service } = fixture({ linked: true, linkedAddress: self, members: [self] });
 
   await service.setEnabled(true);
 
-  expect((await service.setOwnAddress('https://lab.home.example')).ownAddress).toBe(
-    'https://lab.home.example',
-  );
+  expect((await service.setName('tower')).hostname).toBe('visor-tower.local');
 });
 
 test('a linked instance the group knows by its proxy address can rename, and its advert follows', async () => {
