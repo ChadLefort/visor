@@ -3,10 +3,9 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
-import { AgentDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import { MemoryStorage } from '@earendil-works/pi-durable';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createFakeTurn } from '@visor/antigravity/fake-turn';
 import type { TurnParts } from '@visor/antigravity/turn-tool';
@@ -21,7 +20,6 @@ import { openApplication } from '@/server/runtime/application';
 import { seedProjects } from '@/server/runtime/application.fixture';
 import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
-import { BoardDoc } from '@/server/workflow/documents';
 
 import { createApiHandler } from '../api';
 

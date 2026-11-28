@@ -571,20 +571,28 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
         Save your provider settings and link your account to enable single sign-on.
       </p>
     )}
-    <form.Field name="password">
-      {(field) => (
-        <PasswordField
-          label="Current password"
-          description="Saving or linking a provider needs your password, not just this session."
-          autoComplete="current-password"
-          value={field.state.value}
-          onChange={field.handleChange}
-          isDisabled={disabled}
-          isRequired
-        />
-      )}
-    </form.Field>
+    <OidcPasswordField form={form} disabled={disabled} />
   </>
+);
+
+// Saving or linking a provider plants a way to sign in, so it asks for the password again.
+const OidcPasswordField: FC<Pick<OidcCredentialFieldsProps, 'form' | 'disabled'>> = ({
+  form,
+  disabled,
+}) => (
+  <form.Field name="password">
+    {(field) => (
+      <PasswordField
+        label="Current password"
+        description="Saving or linking a provider needs your password, not just this session."
+        autoComplete="current-password"
+        value={field.state.value}
+        onChange={field.handleChange}
+        isDisabled={disabled}
+        isRequired
+      />
+    )}
+  </form.Field>
 );
 
 type OidcActionsRowProps = {

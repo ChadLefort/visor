@@ -290,6 +290,12 @@ const authContract = () => ({
   authEndpoints: AUTH_ENDPOINTS,
 });
 
+const errorReportsContract = () => ({
+  errorReportScrub: errorReportScrub(),
+  errorReportingOffVariables: REPORTING_OFF_VARIABLES,
+  errorReportFacts: ERROR_REPORT_FACTS,
+});
+
 const contractEvents = () => [
   ...new Set([
     ...Object.values(SSE_EVENTS),
@@ -375,9 +381,7 @@ export const iosContract = () =>
         signedKeys: APNS_SIGNED_KEYS,
       },
       savedImage: pattern(SAVED_IMAGE),
-      errorReportScrub: errorReportScrub(),
-      errorReportingOffVariables: REPORTING_OFF_VARIABLES,
-      errorReportFacts: ERROR_REPORT_FACTS,
+      ...errorReportsContract(),
     },
     null,
     2,
