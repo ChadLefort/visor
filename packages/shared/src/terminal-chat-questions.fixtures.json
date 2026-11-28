@@ -8,15 +8,38 @@
         "questions": [
           {
             "question": "Pick one",
-            "options": [{ "label": "Alpha" }, { "label": "Beta" }, { "label": "Gamma" }]
+            "options": [
+              {
+                "label": "Alpha"
+              },
+              {
+                "label": "Beta"
+              },
+              {
+                "label": "Gamma"
+              }
+            ]
           }
         ]
       },
-      "answers": [{ "selectedIndices": [2] }],
+      "answers": [
+        {
+          "selectedIndices": [2]
+        }
+      ],
       "steps": [
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "enter" }
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
       ]
     },
     {
@@ -27,14 +50,31 @@
         "questions": [
           {
             "question": "Pick one",
-            "options": [{ "label": "Only" }, { "label": "Second" }]
+            "options": [
+              {
+                "label": "Only"
+              },
+              {
+                "label": "Second"
+              }
+            ]
           }
         ]
       },
-      "answers": [{ "selectedIndices": [9] }],
+      "answers": [
+        {
+          "selectedIndices": [9]
+        }
+      ],
       "steps": [
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "enter" }
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
       ]
     },
     {
@@ -45,16 +85,40 @@
         "questions": [
           {
             "question": "Database?",
-            "options": [{ "label": "SQLite" }, { "label": "Postgres" }]
+            "options": [
+              {
+                "label": "SQLite"
+              },
+              {
+                "label": "Postgres"
+              }
+            ]
           }
         ]
       },
-      "answers": [{ "selectedIndices": [], "customText": "  DuckDB  " }],
+      "answers": [
+        {
+          "selectedIndices": [],
+          "customText": "  DuckDB  "
+        }
+      ],
       "steps": [
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "down" },
-        { "kind": "paste", "text": "DuckDB" },
-        { "kind": "key", "key": "enter" }
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "paste",
+          "text": "DuckDB"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
       ]
     },
     {
@@ -66,19 +130,54 @@
           {
             "question": "Features?",
             "multiSelect": true,
-            "options": [{ "label": "Auth" }, { "label": "Search" }, { "label": "Export" }]
+            "options": [
+              {
+                "label": "Auth"
+              },
+              {
+                "label": "Search"
+              },
+              {
+                "label": "Export"
+              }
+            ]
           }
         ]
       },
-      "answers": [{ "selectedIndices": [2, 0, 2, -1, 5] }],
+      "answers": [
+        {
+          "selectedIndices": [2, 0, 2, -1, 5]
+        }
+      ],
       "steps": [
-        { "kind": "key", "key": "space" },
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "space" },
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "enter" }
+        {
+          "kind": "key",
+          "key": "space"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "space"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
       ]
     },
     {
@@ -90,17 +189,44 @@
           {
             "question": "Features?",
             "multiSelect": true,
-            "options": [{ "label": "Auth" }, { "label": "Search" }]
+            "options": [
+              {
+                "label": "Auth"
+              },
+              {
+                "label": "Search"
+              }
+            ]
           }
         ]
       },
-      "answers": [{ "selectedIndices": [0], "customText": "Webhooks" }],
+      "answers": [
+        {
+          "selectedIndices": [0],
+          "customText": "Webhooks"
+        }
+      ],
       "steps": [
-        { "kind": "key", "key": "space" },
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "down" },
-        { "kind": "paste", "text": "Webhooks" },
-        { "kind": "key", "key": "enter" }
+        {
+          "kind": "key",
+          "key": "space"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "paste",
+          "text": "Webhooks"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
       ]
     },
     {
@@ -111,20 +237,326 @@
         "questions": [
           {
             "question": "First",
-            "options": [{ "label": "A" }, { "label": "B" }]
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              }
+            ]
           },
           {
             "question": "Second",
-            "options": [{ "label": "C" }, { "label": "D" }]
+            "options": [
+              {
+                "label": "C"
+              },
+              {
+                "label": "D"
+              }
+            ]
           }
         ]
       },
-      "answers": [{ "selectedIndices": [0] }, { "selectedIndices": [1] }],
+      "answers": [
+        {
+          "selectedIndices": [0]
+        },
+        {
+          "selectedIndices": [1]
+        }
+      ],
       "steps": [
-        { "kind": "key", "key": "enter" },
-        { "kind": "key", "key": "down" },
-        { "kind": "key", "key": "enter" },
-        { "kind": "key", "key": "enter" }
+        {
+          "kind": "key",
+          "key": "enter"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
+      ]
+    },
+    {
+      "name": "one question read off the screen confirms when it is the last one before Submit",
+      "question": {
+        "id": "q6b",
+        "submitMode": "tui-menu",
+        "confirm": true,
+        "questions": [
+          {
+            "question": "Second",
+            "options": [
+              {
+                "label": "C"
+              },
+              {
+                "label": "D"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": [
+        {
+          "selectedIndices": [1]
+        }
+      ],
+      "steps": [
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
+      ]
+    },
+    {
+      "name": "one question of several read off the screen answers only its own tab",
+      "question": {
+        "id": "q6c",
+        "submitMode": "tui-menu",
+        "confirm": false,
+        "questions": [
+          {
+            "question": "First",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": [
+        {
+          "selectedIndices": [0]
+        }
+      ],
+      "steps": [
+        {
+          "kind": "key",
+          "key": "enter"
+        }
+      ]
+    },
+    {
+      "name": "Codex submits after its last question, with no review to confirm",
+      "question": {
+        "id": "q6d",
+        "submitMode": "tui-menu",
+        "confirm": false,
+        "questions": [
+          {
+            "question": "First",
+            "options": [
+              {
+                "label": "A"
+              },
+              {
+                "label": "B"
+              }
+            ]
+          },
+          {
+            "question": "Second",
+            "options": [
+              {
+                "label": "C"
+              },
+              {
+                "label": "D"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": [
+        {
+          "selectedIndices": [0]
+        },
+        {
+          "selectedIndices": [1]
+        }
+      ],
+      "steps": [
+        {
+          "kind": "key",
+          "key": "enter"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
+      ]
+    },
+    {
+      "name": "a form's lone multi-select toggles with Space, moves on with Tab and confirms on Submit",
+      "question": {
+        "id": "q6e",
+        "submitMode": "tui-form",
+        "questions": [
+          {
+            "question": "Agents?",
+            "multiSelect": true,
+            "options": [
+              {
+                "label": "Build"
+              },
+              {
+                "label": "Plan"
+              },
+              {
+                "label": "Review"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": [
+        {
+          "selectedIndices": [0, 2]
+        }
+      ],
+      "steps": [
+        {
+          "kind": "key",
+          "key": "space"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "space"
+        },
+        {
+          "kind": "key",
+          "key": "tab"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
+      ]
+    },
+    {
+      "name": "a form's multi-select with its own answer commits it, then moves on with Tab",
+      "question": {
+        "id": "q6f",
+        "submitMode": "tui-form",
+        "questions": [
+          {
+            "question": "Agents?",
+            "multiSelect": true,
+            "options": [
+              {
+                "label": "Build"
+              },
+              {
+                "label": "Plan"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": [
+        {
+          "selectedIndices": [1],
+          "customText": "Docs"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "space"
+        },
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "paste",
+          "text": "Docs"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        },
+        {
+          "kind": "key",
+          "key": "tab"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
+      ]
+    },
+    {
+      "name": "a form's lone single-select answers with Enter and has no review",
+      "question": {
+        "id": "q6g",
+        "submitMode": "tui-form",
+        "questions": [
+          {
+            "question": "Mode?",
+            "options": [
+              {
+                "label": "Build"
+              },
+              {
+                "label": "Plan"
+              }
+            ]
+          }
+        ]
+      },
+      "answers": [
+        {
+          "selectedIndices": [1]
+        }
+      ],
+      "steps": [
+        {
+          "kind": "key",
+          "key": "down"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
       ]
     },
     {
@@ -136,18 +568,43 @@
           {
             "question": "Pick",
             "multiSelect": true,
-            "options": [{ "label": "One" }, { "label": "Two" }]
+            "options": [
+              {
+                "label": "One"
+              },
+              {
+                "label": "Two"
+              }
+            ]
           },
           {
             "question": "Note",
-            "options": [{ "label": "Skip" }]
+            "options": [
+              {
+                "label": "Skip"
+              }
+            ]
           }
         ]
       },
-      "answers": [{ "selectedIndices": [0, 1], "customText": "Extra" }, { "selectedIndices": [0] }],
+      "answers": [
+        {
+          "selectedIndices": [0, 1],
+          "customText": "Extra"
+        },
+        {
+          "selectedIndices": [0]
+        }
+      ],
       "steps": [
-        { "kind": "paste", "text": "One, Two, Extra\nSkip" },
-        { "kind": "key", "key": "enter" }
+        {
+          "kind": "paste",
+          "text": "One, Two, Extra\nSkip"
+        },
+        {
+          "kind": "key",
+          "key": "enter"
+        }
       ]
     },
     {
@@ -158,11 +615,20 @@
         "questions": [
           {
             "question": "Note",
-            "options": [{ "label": "Skip" }]
+            "options": [
+              {
+                "label": "Skip"
+              }
+            ]
           }
         ]
       },
-      "answers": [{ "selectedIndices": [], "customText": "   " }],
+      "answers": [
+        {
+          "selectedIndices": [],
+          "customText": "   "
+        }
+      ],
       "steps": []
     }
   ]

@@ -1,0 +1,137 @@
+import { describe, expect, test } from 'bun:test';
+
+import { claudeScreenQuestion } from './claude-screen';
+
+// Shapes copied from Claude Code's menu as a narrow Rex pane draws it.
+const firstTab = [
+  '⏺ Bash(for i in $(seq 1 150); do rex capture)',
+  '  ⎿  Running… (5s · timeout 5m 20s)',
+  '──────────────────────────────────────────────────',
+  '←  ☐ Agents  ☐ Threshold  ✔ Submit  →',
+  '',
+  '│ Chat mode can show questions from these agents.',
+  '│ Which should I wire up and test in this pass?',
+  '',
+  '\u001b[36m❯\u001b[0m 1. [ ] Claude Code',
+  '         Already read from its transcript; adds',
+  '         reading the screen',
+  '  2. [ ] Pi',
+  '         Your ask_user_question extension already works',
+  '  3. [ ] Type something',
+  '     Next',
+  '──────────────────────────────────────────────────',
+  '  4. Chat about this',
+  '',
+  'Enter to select · Tab/Arrow keys to navigate · Esc',
+  'to cancel',
+  '',
+].join('\n');
+
+const lastTab = [
+  '──────────────────────────────────────────────────',
+  '←  ☒ Agents  ☐ Threshold  ✔ Submit  →',
+  '',
+  '│ Lower the speech threshold to 0.02?',
+  '',
+  '❯ 1. Lower to 0.02 (Recommended)',
+  '     Catches softer speech',
+  '  2. Keep 0.03',
+  '  3. Type something.',
+  '──────────────────────────────────────────────────',
+  '  4. Chat about this',
+  ' ↑ 1 more line',
+  'Enter to select · Tab/Arrow keys to navigate · Esc to cancel',
+].join('\n');
+
+describe('claudeScreenQuestion', () => {
+  test('reads a multi-select tab, its header and the descriptions wrapped under each option', () => {
+    const question = claudeScreenQuestion(firstTab);
+
+    expect(question).toMatchObject({
+      submitMode: 'tui-menu',
+      questions: [
+        {
+          question:
+            'Chat mode can show questions from these agents. Which should I wire up and test in this pass?',
+          header: 'Agents',
+          multiSelect: true,
+          options: [
+            {
+              label: 'Claude Code',
+              description: 'Already read from its transcript; adds reading the screen',
+            },
+            { label: 'Pi', description: 'Your ask_user_question extension already works' },
+          ],
+        },
+      ],
+    });
+    expect(question?.confirm).toBeUndefined();
+  });
+
+  test('confirms after the last open tab, which Submit follows', () => {
+    expect(claudeScreenQuestion(lastTab)).toMatchObject({
+      confirm: true,
+      questions: [
+        {
+          question: 'Lower the speech threshold to 0.02?',
+          header: 'Threshold',
+          options: [{ label: 'Lower to 0.02 (Recommended)' }, { label: 'Keep 0.03' }],
+        },
+      ],
+    });
+  });
+
+  test('keeps a question its id while the cursor moves through its options', () => {
+    const moved = lastTab.replace('❯ 1. Lower', '  1. Lower').replace('  2. Keep', '❯ 2. Keep');
+
+    expect(claudeScreenQuestion(moved)?.id).toBe(claudeScreenQuestion(lastTab)?.id);
+  });
+
+  test('ignores a menu the conversation has moved past, and one scrolled past its first option', () => {
+    expect(claudeScreenQuestion(`${lastTab}\n\n⏺ Lowered it to 0.02.`)).toBeUndefined();
+    expect(
+      claudeScreenQuestion(
+        ['↑ 2. [✔] Pi', '  3. [ ] Type something', '❯    Next', '  4. Chat about this'].join('\n'),
+      ),
+    ).toBeUndefined();
+  });
+
+  test('reads a lone question through the cursor moves Rex draws its gaps with', () => {
+    const vt = [
+      '\u001b[0m─────────────────\r',
+      ' ☐ Commit \r',
+      '   \r',
+      '│ How should I commit this work?\r',
+      '\r',
+      '\u001b[38;2;153;153;153m❯\u001b[1C1.\u001b[1C\u001b[0mCommit\u001b[1Cboth\r',
+      "\u001b[2C\u001b[0m\u001b[38;2;153;153;153m2.\u001b[1C\u001b[0mDon't\u001b[1Ccommit\r",
+      '\u001b[2C3.\u001b[1CType\u001b[1Csomething.\r',
+      '\u001b[2C4.\u001b[1CChat\u001b[1Cabout\u001b[1Cthis\r',
+      'Enter to select · ↑/↓ to navigate · Esc to cancel\r',
+    ].join('\n');
+
+    expect(claudeScreenQuestion(vt)).toMatchObject({
+      questions: [
+        {
+          question: 'How should I commit this work?',
+          header: 'Commit',
+          options: [{ label: 'Commit both' }, { label: "Don't commit" }],
+        },
+      ],
+    });
+    expect(claudeScreenQuestion(vt)?.confirm).toBeUndefined();
+  });
+
+  test('ignores the review that follows the last answer', () => {
+    const review = [
+      '←  ☒ Agents  ☒ Threshold  ✔ Submit  →',
+      '',
+      'Review your answers',
+      '',
+      '❯ 1. Submit answers',
+      '  2. Cancel',
+    ].join('\n');
+
+    expect(claudeScreenQuestion(review)).toBeUndefined();
+  });
+});

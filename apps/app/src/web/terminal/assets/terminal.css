@@ -205,24 +205,6 @@
   background: var(--panel);
 }
 
-.terminal-chat-question-title {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.terminal-chat-question-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.terminal-chat-question-actions {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: var(--space-1);
-}
-
 .terminal-chat-session .runtime-details-text {
   max-width: 180px;
 }
