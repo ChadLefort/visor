@@ -133,7 +133,7 @@ const useHostOutOfReach = (frame: RefObject<HTMLIFrameElement | null>, opened?: 
   }, [frame, opened]);
 };
 
-/** Another instance, full screen inside the installed app, until its switcher comes back here. */
+/** Another instance, full screen inside this app, until its switcher comes back here. */
 export const InstanceFrame: FC = () => {
   const framed = useFramedInstance();
   const url = framed?.url;

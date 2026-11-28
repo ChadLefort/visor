@@ -5,19 +5,19 @@ import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { INSTANCE_QUERY, WORKER_MESSAGE } from '@visor/shared/web-shell';
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-import { framable, installedApp, resumeInstance, showInstance } from '~/web/instances/frame';
+import { framesInstance, resumeInstance, showInstance } from '~/web/instances/frame';
 import { type InstanceChoice, useListedInstances } from '~/web/instances/useInstances';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
-// Another instance's page from one of its notices: inside the installed app, or in this tab.
+// Another instance's page from one of its notices: inside this app, or in its place.
 const openInstancePage = (href: string, instances: InstanceChoice[]) => {
   const target = URL.canParse(href) ? new URL(href) : undefined;
 
   if (!target || !instances.some((instance) => instance.url === target.origin)) return;
 
   // Through the timer that gives up on it, so an unreachable one reaches the recovery screen.
-  if (installedApp() && framable(target.origin))
+  if (framesInstance(target.origin))
     resumeInstance(target.origin, `${target.pathname}${target.search}`);
   else window.location.assign(target.href);
 };

@@ -23,7 +23,7 @@ const frame = createStore<{ shown: Shown | null; opened: number }>()(() => ({
 const current = { ...frame, getInitialState: frame.getState };
 
 /**
- * The instance the installed app shows inside itself and the page it opened there, like a chat a
+ * The instance this app shows inside itself and the page it opened there, like a chat a
  * notification points at, or null while the app shows its own.
  */
 export const useFramedInstance = () => useStore(current, (state) => state.shown);
@@ -73,7 +73,8 @@ export const resumeInstance = (url: string, page: string) => {
   }, ANSWER_MS);
 };
 
-// iOS opens any other site from an installed app in a Safari sheet, so the app shows it itself.
+// iOS starts an installed app over at its home page whenever it's been closed, and opens any other
+// site from it in a Safari sheet.
 export const installedApp = () =>
   window.matchMedia('(display-mode: standalone)').matches ||
   ('standalone' in navigator && navigator.standalone === true);
@@ -94,6 +95,15 @@ export const framable = (url: string) => {
 
   return here.protocol === there.protocol && siteOf(here.hostname) === siteOf(there.hostname);
 };
+
+/**
+ * Whether this page shows another instance in its frame rather than leaving for it, as a switch
+ * does in the installed app and in a browser tab alike: one on this site, unless this page is open
+ * `elsewhere`, at an address the group doesn't know this instance by. Without that answer only the
+ * installed app tries the frame, since leaving it opens a Safari sheet; a tab just goes there.
+ */
+export const framesInstance = (url: string, elsewhere?: boolean) =>
+  framable(url) && (elsewhere === undefined ? installedApp() : !elsewhere);
 
 /** Shown inside another instance's app, which then does the switching. */
 export const inInstanceFrame = () => typeof window !== 'undefined' && window.parent !== window;

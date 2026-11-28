@@ -15,13 +15,21 @@
   display: none;
 }
 
+/*
+ * The sheet rests on the foot of the page's visible part, which React Aria measures against the
+ * page's own as --sheet-scroll-padding-y: iOS Safari's floating toolbar covers the rest, as the
+ * keyboard does. Lifted off the screen's edge, it shows its bottom corners and border.
+ */
 .bottom-sheet {
+  --sheet-lift: max(0px, var(--sheet-scroll-padding-y, 0px));
   width: 100%;
-  max-height: min(85dvh, calc(100dvh - env(safe-area-inset-top) - 16px));
+  max-height: min(85dvh, calc(var(--visual-viewport-height, 100dvh) - var(--safe-top) - 16px));
+  margin-bottom: var(--sheet-lift);
   overflow: clip;
   border: 1px solid var(--border);
-  border-bottom: 0;
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border-bottom-width: min(1px, var(--sheet-lift));
+  border-radius: var(--radius-xl) var(--radius-xl) min(var(--radius-xl), var(--sheet-lift))
+    min(var(--radius-xl), var(--sheet-lift));
   background: var(--panel);
   color: var(--text);
 }
@@ -30,9 +38,8 @@
   box-sizing: border-box;
   max-height: inherit;
   overflow-y: auto;
-  padding: 0 max(var(--space-3), env(safe-area-inset-right))
-    calc(var(--space-3) + env(safe-area-inset-bottom) + var(--sheet-scroll-padding-y, 0px))
-    max(var(--space-3), env(safe-area-inset-left));
+  padding: 0 max(var(--space-3), var(--safe-right)) calc(var(--space-3) + var(--safe-bottom))
+    max(var(--space-3), var(--safe-left));
   outline: none;
 }
 

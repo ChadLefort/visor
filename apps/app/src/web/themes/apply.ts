@@ -17,6 +17,7 @@ import type { AppearanceApp } from '~/server/appearance/route';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';
+import { followThemeColor } from '~/web/pwa/theme-color';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
@@ -27,6 +28,7 @@ export const drawTheme = (theme: Theme, preview = false) => {
   const css = themeCss(theme);
 
   themeSheet().replaceSync(css);
+  followThemeColor();
   setSyntaxTheme({ theme: theme.syntax, themeType: theme.scheme });
 
   if (preview) return;

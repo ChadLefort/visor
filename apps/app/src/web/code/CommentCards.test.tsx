@@ -10,6 +10,7 @@ import { toastViews } from '@visor/ui/toast';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { dashboard } from '~/web/local-tasks/test-fixtures';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { WithRouter } from '~/web/router/test-router.fixture';
 
 import { useFolderComments } from './comment-threads';
 import { AgentCommentCard } from './CommentCards';
@@ -76,11 +77,16 @@ const renderCards = () => {
 
   queryClient.setQueryData(DASHBOARD_KEY, withComments());
 
-  const view = renderComponent(<Cards />, {
-    wrapper: PreferencesProvider,
-    queryClient,
-    handleRequest: backend.handleRequest,
-  });
+  const view = renderComponent(
+    <WithRouter>
+      <Cards />
+    </WithRouter>,
+    {
+      wrapper: PreferencesProvider,
+      queryClient,
+      handleRequest: backend.handleRequest,
+    },
+  );
 
   const card = () => screen.queryByRole('article', { name: /comment on src\/turret\.ts:4/ });
 

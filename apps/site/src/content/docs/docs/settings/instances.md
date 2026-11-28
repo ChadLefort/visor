@@ -61,7 +61,7 @@ Give each instance a distinct name and badge (a colored initial, a hardware icon
 
 The switcher shows online (green), offline (red) and checking (gray) states, rechecking whenever opened; unreachable instances can't be selected. In the desktop app, **This Mac** stays first, and the app loads the instance list at startup.
 
-Installed phone web apps display the selected instance full screen. Instances only allow framing from listed peers on the same site (such as two subdomains under one domain), and require signing in once. An instance on another site, as two `.local` names are, is opened as a page instead, the way a browser tab switches; an iPhone may show it in a Safari sheet over the app.
+The web app, installed or in a browser tab, shows the selected instance full screen in place, without reloading. Instances only allow framing from listed peers on the same site (such as two subdomains under one domain), and require signing in once. An instance on another site, as two `.local` names are, is opened as a page instead; in the installed iPhone app it may show in a Safari sheet over the app. In a browser tab the address bar keeps the first instance's address, so reloading goes back to it.
 
 Run any cron or Discord bot on only one instance to avoid duplicate replies.
 

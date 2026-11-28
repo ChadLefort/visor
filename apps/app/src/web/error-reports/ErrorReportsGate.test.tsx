@@ -4,6 +4,7 @@ import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, waitFor } from '@testing-library/react';
 
+import { WithRouter } from '~/web/router/test-router.fixture';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
@@ -42,7 +43,9 @@ const open = (errorReports: boolean | undefined) => {
 
   return render(
     <QueryClientProvider client={client}>
-      <ErrorReportsGate />
+      <WithRouter>
+        <ErrorReportsGate />
+      </WithRouter>
     </QueryClientProvider>,
   );
 };

@@ -30,8 +30,8 @@ viewport.name = 'viewport';
 viewport.content = 'width=device-width, initial-scale=1';
 document.head.append(viewport);
 
-// The desktop window loads another instance in its place; the phone's installed app shows it in
-// its frame.
+// The desktop window loads another instance in its place; a phone shows it in its frame, in the
+// installed app and in a browser tab alike.
 if (params.has('desktop'))
   window.visorDesktop = fakeDesktopBridge({
     instances: [
@@ -42,7 +42,7 @@ if (params.has('desktop'))
       document.querySelector('output')?.replaceChildren(`${url}${page ?? '/'}`);
     },
   });
-else {
+else if (params.has('installed')) {
   const matchMedia = window.matchMedia.bind(window);
 
   window.matchMedia = (query) =>

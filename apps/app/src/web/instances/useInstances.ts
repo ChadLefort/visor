@@ -11,9 +11,8 @@ import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 import {
   askFrameToSwitch,
-  framable,
+  framesInstance,
   inInstanceFrame,
-  installedApp,
   resumeInstance,
   showInstance,
 } from './frame';
@@ -146,7 +145,11 @@ const answers = async (url: string) => {
 // A linked instance opens signed in, at a one-time page this one asks it for. `elsewhere` is a
 // page open at another address than the group knows its instance by, like a reverse proxy's set
 // after linking: the others list only that address in their CSP, so they refuse this page's frame.
-const opening = async (url: string, next: string) => {
+// It's unknown when the other didn't sign the owner in.
+const opening = async (
+  url: string,
+  next: string,
+): Promise<{ page: string; elsewhere?: boolean }> => {
   const here = window.location.origin;
 
   if (url === here || isLoopbackHost(new URL(url).hostname))
@@ -161,7 +164,7 @@ const opening = async (url: string, next: string) => {
       elsewhere: from !== here,
     };
   } catch {
-    return { page: next, elsewhere: false };
+    return { page: next };
   }
 };
 
@@ -212,9 +215,7 @@ export const switchInstance = async (
   const desktop = desktopBridge();
 
   if (desktop) desktop.switchInstance(url, page === '/' ? undefined : page);
-  // An instance that would refuse the frame is gone to as a browser tab goes: one on another site,
-  // or any while this page is open elsewhere.
-  else if (installedApp() && framable(url) && !elsewhere) {
+  else if (framesInstance(url, elsewhere)) {
     // An unanswered frame keeps recovery controls available, as when the app reopens.
     if (url === window.location.origin) {
       showInstance(null);

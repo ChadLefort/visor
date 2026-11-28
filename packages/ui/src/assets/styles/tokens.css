@@ -63,7 +63,12 @@
   /* Inside another instance's app, which hands its own insets in, since a frame's are always zero. */
   --safe-top: var(--frame-safe-top, env(safe-area-inset-top));
   --safe-right: var(--frame-safe-right, env(safe-area-inset-right));
-  --safe-bottom: var(--frame-safe-bottom, env(safe-area-inset-bottom));
+  /* Less what covers the page's foot below its visible part, like iOS Safari's floating toolbar,
+     which hides the home indicator. */
+  --safe-bottom: var(
+    --frame-safe-bottom,
+    max(0px, env(safe-area-inset-bottom) - (100dvh - var(--visual-viewport-height, 100dvh)))
+  );
   --safe-left: var(--frame-safe-left, env(safe-area-inset-left));
   /* Small text fields; phones get 16px, below which iOS zooms the page to a focused field. */
   --input-text: var(--text-sm);

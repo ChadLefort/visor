@@ -6,7 +6,6 @@ import {
   Outlet,
   Scripts,
 } from '@tanstack/react-router';
-import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import { TOUCH_ICON } from '@visor/shared/web-shell';
 import { jitlessScript } from '@visor/ui/api';
 import monoFont from '@visor/ui/assets/fonts/jetbrains-mono.woff2?url';
@@ -36,6 +35,7 @@ import { launchIntroScript } from '~/web/pwa/launch-intro';
 import { LaunchIntro } from '~/web/pwa/LaunchIntro';
 import { registerPwa } from '~/web/pwa/registration';
 import { splashLinks, splashStyle } from '~/web/pwa/splash';
+import { themeColorMeta, themeColorScript } from '~/web/pwa/theme-color';
 import { DesktopHistory } from '~/web/router/DesktopHistory';
 import { PairingPrompt } from '~/web/settings/instances/PairingPrompt';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
@@ -140,7 +140,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { title: 'Visor' },
-      { name: 'theme-color', content: LAUNCH_BACKGROUND },
+      themeColorMeta,
       // The web view starts dark, like the launch image, before the theme's stylesheet arrives.
       { name: 'color-scheme', content: 'dark' },
       { name: 'apple-mobile-web-app-capable', content: 'yes' },
@@ -174,6 +174,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     scripts: [
       { children: jitlessScript },
       { children: themeScript },
+      { children: themeColorScript },
       { children: launchIntroScript },
     ],
   }),

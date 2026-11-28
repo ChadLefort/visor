@@ -3,6 +3,8 @@ import { afterEach, expect, it, mock } from 'bun:test';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { WithRouter } from '~/web/router/test-router.fixture';
+
 import {
   framedInsets,
   heardFrom,
@@ -39,7 +41,9 @@ const stubWindow = (installed: boolean) => {
 const render = () =>
   renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
-      <InstanceFrame />
+      <WithRouter>
+        <InstanceFrame />
+      </WithRouter>
     </QueryClientProvider>,
   );
 
@@ -128,7 +132,7 @@ it('keeps an unanswered destination and ignores obsolete attempt timers', () => 
   expect(render()).toContain(`${mac}/chat/chat-1`);
 });
 
-it('moves a browser tab to the other instance like a link', async () => {
+it("takes a browser tab to an instance that didn't sign the owner in, which may refuse its frame", async () => {
   answer(true);
 
   const stub = stubWindow(false);
@@ -180,36 +184,41 @@ const signsInFrom = (from: string) => {
         })) as typeof fetch;
 };
 
-it('frames an instance beside it on the proxy domain, and leaves the app between a proxy and a .local name', async () => {
-  const stub = stubWindow(true);
+for (const [where, installed] of [
+  ['the installed app', true],
+  ['a browser tab', false],
+] as const) {
+  it(`frames an instance beside it on the proxy domain in ${where}, and leaves between a proxy and a .local name`, async () => {
+    const stub = stubWindow(installed);
 
-  stub.location.origin = cake;
-  signsInFrom(cake);
-  await switchInstance(m3);
-  expect(render()).toContain(`<iframe src="${m3}/api/auth/linked?claim=abc"`);
-  expect(stub.location.assign).not.toHaveBeenCalled();
+    stub.location.origin = cake;
+    signsInFrom(cake);
+    await switchInstance(m3);
+    expect(render()).toContain(`<iframe src="${m3}/api/auth/linked?claim=abc"`);
+    expect(stub.location.assign).not.toHaveBeenCalled();
 
-  await switchInstance(m1);
-  expect(stub.location.assign).toHaveBeenCalledWith(`${m1}/api/auth/linked?claim=abc`);
+    await switchInstance(m1);
+    expect(stub.location.assign).toHaveBeenCalledWith(`${m1}/api/auth/linked?claim=abc`);
 
-  showInstance(null);
-  stub.location.origin = m1;
-  signsInFrom(m1);
-  await switchInstance(cake);
-  expect(stub.location.assign).toHaveBeenLastCalledWith(`${cake}/api/auth/linked?claim=abc`);
-  expect(render()).toBe('');
-});
+    showInstance(null);
+    stub.location.origin = m1;
+    signsInFrom(m1);
+    await switchInstance(cake);
+    expect(stub.location.assign).toHaveBeenLastCalledWith(`${cake}/api/auth/linked?claim=abc`);
+    expect(render()).toBe('');
+  });
 
-it('leaves the app from a proxy address the group does not know this instance by, which the others would not let frame them', async () => {
-  const stub = stubWindow(true);
+  it(`leaves ${where} from a proxy address the group does not know this instance by, which the others would not let frame them`, async () => {
+    const stub = stubWindow(installed);
 
-  stub.location.origin = cake;
-  signsInFrom('https://visor-cake.local:3141');
-  await switchInstance(m3);
+    stub.location.origin = cake;
+    signsInFrom('https://visor-cake.local:3141');
+    await switchInstance(m3);
 
-  expect(stub.location.assign).toHaveBeenCalledWith(`${m3}/api/auth/linked?claim=abc`);
-  expect(render()).toBe('');
-});
+    expect(stub.location.assign).toHaveBeenCalledWith(`${m3}/api/auth/linked?claim=abc`);
+    expect(render()).toBe('');
+  });
+}
 
 it("stays put when the instance doesn't answer right before switching", async () => {
   const stub = stubWindow(false);
@@ -242,7 +251,7 @@ it('asks the app it is shown in to do the switching', async () => {
   expect(stub.location.assign).not.toHaveBeenCalled();
 });
 
-it('requests a sign-in that lands on the remote conversation', async () => {
+it('signs a browser tab in to the remote conversation and shows it inside the tab', async () => {
   const stub = stubWindow(false);
   const bodies: unknown[] = [];
 
@@ -259,9 +268,10 @@ it('requests a sign-in that lands on the remote conversation', async () => {
 
   expect(await switchInstance(mac, '/chat/chat-1')).toBe(true);
   expect(bodies).toEqual([{ url: mac, next: '/chat/chat-1' }]);
-  expect(stub.location.assign).toHaveBeenCalledWith(
-    `${mac}/api/auth/linked?claim=abc&next=%2Fchat%2Fchat-1`,
+  expect(render()).toContain(
+    `<iframe src="${mac}/api/auth/linked?claim=abc&amp;next=%2Fchat%2Fchat-1"`,
   );
+  expect(stub.location.assign).not.toHaveBeenCalled();
 });
 
 it('preserves the requested local conversation when returning from a phone frame', async () => {

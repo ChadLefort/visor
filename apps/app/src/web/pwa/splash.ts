@@ -1,5 +1,7 @@
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 
+import { edgeBackground, PHONE_TAB } from './theme-color';
+
 // iOS shows a launch image only when one matches the device exactly, so each screen gets its own.
 // Sizes are CSS pixels and the pixel ratio; iPads also open sideways.
 const PHONES = [
@@ -65,5 +67,6 @@ export const splashLinks = screens.map((screen) => {
 });
 
 // Until the stylesheets arrive, the page is the launch image's colour, so iOS fades from one to the
-// other without a white frame. It has no specificity, so the app's own background takes over.
-export const splashStyle = `:where(html){background:${LAUNCH_BACKGROUND};color-scheme:dark}`;
+// other without a white frame, or in a phone's browser tab the colour the app's edges take. It has
+// no specificity, so the app's own background takes over.
+export const splashStyle = `:where(html){background:${LAUNCH_BACKGROUND};color-scheme:dark}@media ${PHONE_TAB}{:where(html){background:${edgeBackground}}}`;

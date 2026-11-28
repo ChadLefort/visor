@@ -94,38 +94,42 @@ const open = async (
   await watch(page);
 };
 
-test.describe('in the phone app', () => {
+test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
 
-  test("a report's link to another instance opens it in the frame every time, and back comes in place", async ({
-    page,
-    openFixture,
-    studio,
-    popups,
-  }) => {
-    await open(page, openFixture, studio);
+  for (const [where, search] of [
+    ['the installed app', '&installed=1'],
+    ['a browser tab', ''],
+  ] as const)
+    test(`in ${where}, a report's link to another instance opens it in the frame every time, and back comes in place`, async ({
+      page,
+      openFixture,
+      studio,
+      popups,
+    }) => {
+      await open(page, openFixture, studio, search);
 
-    const link = page.getByRole('link', { name: 'Open it on Studio' });
-    const frame = page.locator('.instance-frame iframe');
-    const framed = page.frameLocator('.instance-frame iframe');
+      const link = page.getByRole('link', { name: 'Open it on Studio' });
+      const frame = page.locator('.instance-frame iframe');
+      const framed = page.frameLocator('.instance-frame iframe');
 
-    await expect(link).toHaveAttribute('href', `${studio.origin}/chat/chat-bags`);
+      await expect(link).toHaveAttribute('href', `${studio.origin}/chat/chat-bags`);
 
-    for (const round of [1, 2]) {
-      await link.click();
-      await expect(frame).toHaveJSProperty('src', `${studio.origin}/chat/chat-bags`);
-      await expect(frame).toHaveAttribute('data-loaded', 'true');
-      await expect(framed.getByRole('heading')).toHaveText("Studio's chat");
-      expect(studio.pages.filter((path) => path === '/chat/chat-bags')).toHaveLength(round);
+      for (const round of [1, 2]) {
+        await link.click();
+        await expect(frame).toHaveJSProperty('src', `${studio.origin}/chat/chat-bags`);
+        await expect(frame).toHaveAttribute('data-loaded', 'true');
+        await expect(framed.getByRole('heading')).toHaveText("Studio's chat");
+        expect(studio.pages.filter((path) => path === '/chat/chat-bags')).toHaveLength(round);
 
-      await framed.getByRole('button', { name: 'from Mac' }).click();
-      await expect(frame).toHaveCount(0);
-      await expect(page.getByText('At /chat/mac')).toBeVisible();
-    }
+        await framed.getByRole('button', { name: 'from Mac' }).click();
+        await expect(frame).toHaveCount(0);
+        await expect(page.getByText('At /chat/mac')).toBeVisible();
+      }
 
-    expect(popups).toEqual([]);
-    expect(await watched(page)).toEqual({ sameDocument: true, splashes: 0, blanks: 0 });
-  });
+      expect(popups).toEqual([]);
+      expect(await watched(page)).toEqual({ sameDocument: true, splashes: 0, blanks: 0 });
+    });
 });
 
 test("the desktop window switches to the link's instance, and another site still opens beside it", async ({

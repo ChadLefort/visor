@@ -1,3 +1,4 @@
+@import './styles/media.css';
 /*
  * Loading placeholders. Bones breathe in a wave from top to bottom; only opacity moves, so it stays
  * on the compositor. A skeleton waits a beat before showing, so a fast load never flashes.
@@ -88,6 +89,14 @@
   display: grid;
   place-items: center;
   background: var(--panel);
+}
+/* A phone's browser tab has no launch image, so it loads in the colour the app's edges take, which
+   Safari tints its bars from (apps/app/src/web/pwa/theme-color.ts). */
+@media (--phone) and (display-mode: browser) {
+  :root:has(.full-loading),
+  .full-loading {
+    background: var(--sidebar);
+  }
 }
 /*
  * Scan: the pupil looks out to the left, across to the right and back to centre inside the lens, a
