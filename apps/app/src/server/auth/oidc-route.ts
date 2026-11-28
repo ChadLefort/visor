@@ -1,22 +1,25 @@
 import {
   AUTH_ENDPOINTS,
-  MOBILE_CALLBACK_SCHEME,
   MOBILE_OIDC_ERROR_CODES,
   MobileRedeemSchema,
   NoInputSchema,
   OIDC_CALLBACK_PATH,
+  OidcLinkStartSchema,
+  OidcSaveSchema,
   OidcStartSchema,
   PkceCodeChallengeSchema,
 } from '@visor/shared/auth';
 import { isSafeNext } from '@visor/shared/link';
-import { MICROSOFT_TENANT_ISSUER_ERROR, OidcConfigInputSchema } from '@visor/shared/oidc';
+import { MICROSOFT_TENANT_ISSUER_ERROR } from '@visor/shared/oidc';
 import { Hono } from 'hono';
 
 import type { PublicEnv } from '@/lib/http/middleware.server';
 import { json, readBody } from '@/lib/http/response.server';
 
+import { type Attempts, tooManyAttempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
-import { redirectResponse } from './oidc-engine';
+import { mobileCallback, redirectResponse } from './oidc-engine';
+import { confirmPassword } from './password-confirmation';
 import type { ProfileAuthentication } from './service';
 
 const OIDC_FIELD_LABELS: Record<string, string> = {
@@ -26,6 +29,7 @@ const OIDC_FIELD_LABELS: Record<string, string> = {
   clientId: 'Client ID',
   clientSecret: 'Client secret',
   scopes: 'Scopes',
+  password: 'Current password',
 };
 
 const safeReturnPath = (path: string | undefined) =>
@@ -65,13 +69,36 @@ const redirectUrlJsonResponse = async (response: Response | null) => {
 
 type ResolveOidcOrigin = () => Promise<string>;
 
+type OidcRoute = {
+  auth: ProfileAuthentication;
+  attempts: Attempts;
+  origin: ResolveOidcOrigin;
+};
+
+// Each start saves a state row before anyone has signed in, so an address gets only so many.
+const startAttempt = (address: string) => `sso-start:${address}`;
+
 const handleStartLink = async (
   request: Request,
-  auth: ProfileAuthentication,
-  origin: ResolveOidcOrigin,
+  { auth, attempts, origin }: OidcRoute,
+  address: string,
 ) => {
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to link single sign-on.' });
+
+  const parsed = OidcLinkStartSchema.safeParse(await readBody(request));
+
+  if (!parsed.success) return json(400, { error: 'Provide your current password.' });
+
+  const refused = await confirmPassword(
+    auth,
+    attempts,
+    address,
+    parsed.data.password,
+    request.signal,
+  );
+
+  if (refused) return refused;
 
   const status = await auth.oidc.status(request.signal);
 
@@ -94,12 +121,14 @@ const handleStartLink = async (
 
 const handleStartSignIn = async (
   request: Request,
-  auth: ProfileAuthentication,
-  origin: ResolveOidcOrigin,
+  { auth, attempts, origin }: OidcRoute,
+  address: string,
 ) => {
   const parsed = OidcStartSchema.safeParse(await readBody(request));
 
   if (!parsed.success) return json(400, { error: 'Invalid single sign-on request.' });
+
+  if (!attempts.take(startAttempt(address))) return tooManyAttempts();
 
   const status = await auth.oidc.status(request.signal);
 
@@ -144,13 +173,14 @@ const handleMobileRedeem = async (request: Request, auth: ProfileAuthentication)
 
 const handleSaveConfig = async (
   request: Request,
-  auth: ProfileAuthentication,
+  { auth, attempts }: OidcRoute,
   closeStreams: () => void,
+  address: string,
 ) => {
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to configure single sign-on.' });
 
-  const parsed = OidcConfigInputSchema.safeParse(await readBody(request));
+  const parsed = OidcSaveSchema.safeParse(await readBody(request));
 
   if (!parsed.success) {
     const messages = [...new Set(parsed.error.issues.map(formatOidcIssue).filter(Boolean))];
@@ -160,20 +190,23 @@ const handleSaveConfig = async (
     });
   }
 
-  const status = await auth.oidc.save(parsed.data, request.signal);
+  const { password, ...config } = parsed.data;
+  const refused = await confirmPassword(auth, attempts, address, password, request.signal);
+
+  if (refused) return refused;
+
+  const status = await auth.oidc.save(config, request.signal);
 
   if (!status.enabled) closeStreams();
 
   return json(200, status);
 };
 
-export const createOidcRoutes = (
-  auth: ProfileAuthentication,
-  closeStreams: () => void,
-  origin: ResolveOidcOrigin = async () => auth.origin,
-) =>
-  new Hono<PublicEnv>()
-    .put('/api/auth/oidc', (c) => handleSaveConfig(c.req.raw, auth, closeStreams))
+export const createOidcRoutes = (route: OidcRoute, closeStreams: () => void) => {
+  const { auth } = route;
+
+  return new Hono<PublicEnv>()
+    .put('/api/auth/oidc', (c) => handleSaveConfig(c.req.raw, route, closeStreams, c.env.address))
     .delete('/api/auth/oidc', async (c) => {
       if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
         return json(401, { error: 'Sign in to remove single sign-on.' });
@@ -184,7 +217,7 @@ export const createOidcRoutes = (
 
       return c.json(status);
     })
-    .post('/api/auth/oidc/link/start', (c) => handleStartLink(c.req.raw, auth, origin))
+    .post('/api/auth/oidc/link/start', (c) => handleStartLink(c.req.raw, route, c.env.address))
     .post('/api/auth/oidc/unlink', async (c) => {
       if (!(await auth.session(c.req.raw.headers, c.req.raw.signal)))
         return json(401, { error: 'Sign in to unlink single sign-on.' });
@@ -199,74 +232,79 @@ export const createOidcRoutes = (
 
       return c.json(status);
     })
-    .post('/api/auth/oidc/start', (c) => handleStartSignIn(c.req.raw, auth, origin))
+    .post('/api/auth/oidc/start', (c) => handleStartSignIn(c.req.raw, route, c.env.address))
     .post(AUTH_ENDPOINTS.mobileRedeem, (c) => handleMobileRedeem(c.req.raw, auth));
+};
+
+// The identity provider sends the browser back to one origin, and the state cookie has to be set
+// there. Visor cannot see which origin a phone reached it by, so the first request always moves
+// to that origin, marked so the second starts the flow.
+const AT_CALLBACK_ORIGIN = 'at';
+
+const handleMobileStart = async (
+  request: Request,
+  { auth, attempts, origin }: OidcRoute,
+  address: string,
+) => {
+  const search = new URL(request.url).searchParams;
+  const codeChallenge = search.get('code_challenge') ?? '';
+
+  if (
+    search.get('code_challenge_method') !== 'S256' ||
+    !PkceCodeChallengeSchema.safeParse(codeChallenge).success
+  )
+    return mobileCallback({ error: MOBILE_OIDC_ERROR_CODES.invalidRequest });
+
+  const status = await auth.oidc.status(request.signal);
+
+  if (!status.configured || !status.enabled || !status.linked)
+    return mobileCallback({ error: MOBILE_OIDC_ERROR_CODES.oidcUnavailable });
+
+  const publicOrigin = await origin();
+
+  if (!search.has(AT_CALLBACK_ORIGIN)) {
+    search.set(AT_CALLBACK_ORIGIN, '1');
+
+    return redirectResponse(
+      `${publicOrigin}${AUTH_ENDPOINTS.oidcMobileStart}?${search}`,
+      undefined,
+      302,
+    );
+  }
+
+  if (!attempts.take(startAttempt(address))) return tooManyAttempts();
+
+  const response = await auth.oidc.startSignIn(
+    request.headers,
+    {
+      callbackURL: `${publicOrigin}/`,
+      errorCallbackURL: `${publicOrigin}/?oidc=error`,
+      rememberMe: true,
+      mobileCodeChallenge: codeChallenge,
+    },
+    publicOrigin,
+  );
+
+  const url = response?.ok ? await extractRedirectUrl(response) : null;
+
+  if (!response || !url)
+    return mobileCallback({ error: MOBILE_OIDC_ERROR_CODES.providerUnavailable });
+
+  return redirectResponse(url, copySetCookies(response), 302);
+};
 
 /**
  * Cross-site OIDC routes mounted before the foreign-origin check because IdP redirects arrive with
  * `sec-fetch-site: cross-site`.
  */
-export const createOidcCrossSiteRoutes = (
-  auth: ProfileAuthentication,
-  origin: ResolveOidcOrigin = async () => auth.origin,
-) =>
+export const createOidcCrossSiteRoutes = (route: OidcRoute) =>
   new Hono<PublicEnv>()
     .get(OIDC_CALLBACK_PATH, async (c) => {
-      const publicOrigin = await origin();
-      const response = await auth.oidc.handleCallback(c.req.raw, publicOrigin);
+      const publicOrigin = await route.origin();
+      const response = await route.auth.oidc.handleCallback(c.req.raw, publicOrigin);
 
       if (!response) return redirectResponse(`${publicOrigin}/?oidc=error`);
 
       return response;
     })
-    .get(AUTH_ENDPOINTS.oidcMobileStart, async (c) => {
-      const requestUrl = new URL(c.req.raw.url);
-      const codeChallenge = requestUrl.searchParams.get('code_challenge') ?? '';
-      const codeChallengeMethod = requestUrl.searchParams.get('code_challenge_method');
-
-      if (
-        codeChallengeMethod !== 'S256' ||
-        !PkceCodeChallengeSchema.safeParse(codeChallenge).success
-      ) {
-        return redirectResponse(
-          `${MOBILE_CALLBACK_SCHEME}?error=${MOBILE_OIDC_ERROR_CODES.invalidRequest}`,
-        );
-      }
-
-      const status = await auth.oidc.status(c.req.raw.signal);
-
-      if (!status.configured || !status.enabled || !status.linked) {
-        return redirectResponse(
-          `${MOBILE_CALLBACK_SCHEME}?error=${MOBILE_OIDC_ERROR_CODES.oidcUnavailable}`,
-        );
-      }
-
-      const publicOrigin = await origin();
-
-      const response = await auth.oidc.startSignIn(
-        c.req.raw.headers,
-        {
-          callbackURL: `${publicOrigin}/`,
-          errorCallbackURL: `${publicOrigin}/?oidc=error`,
-          rememberMe: true,
-          mobileCodeChallenge: codeChallenge,
-        },
-        publicOrigin,
-      );
-
-      if (!response || !response.ok) {
-        return redirectResponse(
-          `${MOBILE_CALLBACK_SCHEME}?error=${MOBILE_OIDC_ERROR_CODES.providerUnavailable}`,
-        );
-      }
-
-      const url = await extractRedirectUrl(response);
-
-      if (!url) {
-        return redirectResponse(
-          `${MOBILE_CALLBACK_SCHEME}?error=${MOBILE_OIDC_ERROR_CODES.providerUnavailable}`,
-        );
-      }
-
-      return redirectResponse(url, copySetCookies(response), 302);
-    });
+    .get(AUTH_ENDPOINTS.oidcMobileStart, (c) => handleMobileStart(c.req.raw, route, c.env.address));

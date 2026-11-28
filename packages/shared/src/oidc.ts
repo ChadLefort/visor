@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { isLoopbackHost } from './network';
+
 export const OIDC_PRESET_IDS = [
   'authentik',
   'authelia',
@@ -140,23 +142,41 @@ export const OIDC_PRESETS: readonly OidcPreset[] = [
 export const oidcPreset = (id: OidcPresetId): OidcPreset =>
   OIDC_PRESETS.find((preset) => preset.id === id) ?? OIDC_PRESETS[OIDC_PRESETS.length - 1]!;
 
+const WELL_KNOWN = '/.well-known/openid-configuration';
+
 export const oidcDiscoveryUrl = (issuerUrl: string) => {
   const trimmed = issuerUrl.trim().replace(/\/+$/, '');
 
-  return trimmed.endsWith('/.well-known/openid-configuration')
-    ? trimmed
-    : `${trimmed}/.well-known/openid-configuration`;
+  return trimmed.endsWith(WELL_KNOWN) ? trimmed : `${trimmed}${WELL_KNOWN}`;
 };
 
-const validHttpUrl = (value: string) => {
-  try {
-    const parsed = new URL(value);
+/** Whether the provider's discovery document names the issuer the owner saved. */
+export const oidcIssuerMatches = (saved: string, discovered: string) => {
+  const plain = (url: string) => url.trim().replace(/\/+$/, '');
+  const issuer = plain(saved);
 
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  return (
+    plain(discovered) ===
+    plain(issuer.endsWith(WELL_KNOWN) ? issuer.slice(0, -WELL_KNOWN.length) : issuer)
+  );
+};
+
+/** Identity providers answer over HTTPS; plain HTTP only reaches one on this machine. */
+export const isIssuerUrlAllowed = (value: string) => {
+  try {
+    const { protocol, hostname } = new URL(value.trim());
+
+    return protocol === 'https:' || (protocol === 'http:' && isLoopbackHost(hostname));
   } catch {
     return false;
   }
 };
+
+/**
+ * Where an identity provider flow hands the iPhone app its sign-in claim: a universal link, which
+ * iOS gives only to the app this domain names.
+ */
+export const MOBILE_SSO_CALLBACK = { host: 'visor.chadlefort.com', path: '/app/sso' } as const;
 
 const MICROSOFT_MULTI_TENANT_SEGMENTS = new Set(['common', 'organizations', 'consumers']);
 
@@ -189,7 +209,10 @@ const OidcIssuerUrlSchema = z.string().check(
   z.trim(),
   z.minLength(1),
   z.maxLength(OIDC_FIELD_LIMITS.issuerUrl),
-  z.refine(validHttpUrl, 'Enter a valid http(s) issuer URL.'),
+  z.refine(
+    isIssuerUrlAllowed,
+    'Enter an https issuer URL. Only a provider on this machine can use http.',
+  ),
   z.refine((value) => !isMicrosoftMultiTenantIssuer(value), MICROSOFT_TENANT_ISSUER_ERROR),
 );
 

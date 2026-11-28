@@ -285,6 +285,7 @@ const openInstance = async (
           ...init.headers,
         },
       }),
+      '127.0.0.1',
     );
   });
 

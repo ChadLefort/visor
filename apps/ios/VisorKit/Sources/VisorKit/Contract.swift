@@ -31,8 +31,8 @@ struct Contract: Decodable, Sendable {
   let sessionCookieSuffix: String
   let trustDeviceCookieSuffix: String
   let twoFactorCookieSuffix: String
-  let mobileCallbackScheme: String
-  let mobileCallbackUrlScheme: String
+  let appUrlScheme: String
+  let mobileSsoCallback: MobileSsoCallback
   let totpCodeLength: Int
   let backupCodeMinLength: Int
   let trustDeviceDays: Int
@@ -110,6 +110,12 @@ struct EventStreamRules: Decodable, Sendable {
 struct JiraStages: Decodable, Sendable {
   let named: [String: String]
   let categories: [String: String]
+}
+
+/// The universal link an identity provider flow ends on (`MOBILE_SSO_CALLBACK`).
+struct MobileSsoCallback: Decodable, Sendable {
+  let host: String
+  let path: String
 }
 
 struct MobileOidcErrorCodes: Decodable, Sendable {

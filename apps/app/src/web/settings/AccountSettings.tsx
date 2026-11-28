@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { Session } from '@visor/shared/auth';
 import { Button } from '@visor/ui/controls';
 import { LogOut } from 'lucide-react';
-import { type FC, useSyncExternalStore } from 'react';
+import type { FC } from 'react';
 
 import {
   getAuthenticationMetadata,
@@ -18,7 +18,6 @@ import { ProfileFields } from '@/web/profile/ProfileFields';
 import { RerunSetup } from '@/web/settings/RerunSetup';
 
 import { AuthenticationSettings } from './authentication/AuthenticationSettings';
-import type { OidcReturnState } from './routes';
 import type { SectionProps } from './sections';
 
 const useAuthenticationMetadata = (session: Session) => {
@@ -93,27 +92,16 @@ const Owner: FC<OwnerProps> = ({ session, saving }) => {
 };
 
 const useOidcReturnSearch = () => {
-  // Optional router lookup keeps direct unit probes of AccountSettings outside RouterProvider safe.
-  const router = useRouter({ warn: false });
+  const oidcReturn = useSearch({ strict: false, select: (search) => search.oidc });
+  const navigate = useNavigate();
 
-  const read = () =>
-    (router?.state.location.search as { oidc?: OidcReturnState } | undefined)?.oidc;
-
-  const oidcReturn = useSyncExternalStore(
-    (listener) => (router ? router.subscribe('onResolved', listener) : () => {}),
-    read,
-    read,
-  );
-
-  const clearOidcReturn = router
-    ? () => {
-        void router.navigate({
-          to: '.',
-          search: (previous) => ({ ...previous, oidc: undefined }),
-          replace: true,
-        });
-      }
-    : undefined;
+  const clearOidcReturn = () => {
+    void navigate({
+      to: '.',
+      search: (previous) => ({ ...previous, oidc: undefined }),
+      replace: true,
+    });
+  };
 
   return { oidcReturn, clearOidcReturn };
 };

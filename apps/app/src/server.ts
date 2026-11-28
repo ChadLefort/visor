@@ -39,12 +39,18 @@ const framingInstances = async (headers: Headers) => {
 
 type EntryOptions = Parameters<typeof handler.fetch>[1];
 
+// The built server names the client itself. Vite's dev server passes none, but the request it
+// hands over is srvx's, which carries the socket's address.
+const clientAddress = (request: Request, options: EntryOptions) =>
+  options?.context?.clientAddress ??
+  ('ip' in request && typeof request.ip === 'string' ? request.ip : undefined);
+
 const respond = async (request: Request, options: EntryOptions) => {
   const config = getRuntimeConfig();
 
   // The API checks its own Host, keys and Origin; only pages go through the checks below.
   if (isApiPath(new URL(request.url).pathname))
-    return (await getRuntime()).api.fetch(request, options?.context?.clientAddress);
+    return (await getRuntime()).api.fetch(request, clientAddress(request, options));
 
   const rejected = rejectUntrustedRequest(request, config);
 

@@ -88,7 +88,7 @@ const fixture = async () => {
       }),
     );
 
-  const signedIn = await request('/api/auth/sign-in/username', undefined, {
+  const signedIn = await request('/api/auth/sign-in', undefined, {
     method: 'POST',
     body: JSON.stringify(owner.credentials),
   });

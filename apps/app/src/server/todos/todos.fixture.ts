@@ -75,7 +75,7 @@ export const fixture = async ({
       }),
     );
 
-  const signedIn = await request('/api/auth/sign-in/username', undefined, owner.credentials);
+  const signedIn = await request('/api/auth/sign-in', undefined, owner.credentials);
   const cookie = signedIn.headers.get('set-cookie')?.split(';')[0];
 
   if (!cookie) throw new Error('Expected an owner session.');

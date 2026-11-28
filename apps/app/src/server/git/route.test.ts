@@ -69,7 +69,7 @@ const signedIn = async (loadImage?: (url: string) => Promise<RemoteImage | undef
       }),
     );
 
-  const session = await send('/api/auth/sign-in/username', undefined, {
+  const session = await send('/api/auth/sign-in', undefined, {
     method: 'POST',
     body: owner.credentials,
   });

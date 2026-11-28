@@ -69,7 +69,7 @@ test('a body still arriving at its deadline is cancelled and refused as too slow
     },
   });
 
-  const request = new Request('http://127.0.0.1/api/auth/sign-in/username', {
+  const request = new Request('http://127.0.0.1/api/auth/sign-in', {
     method: 'POST',
     body,
   });

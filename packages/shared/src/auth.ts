@@ -1,6 +1,6 @@
 import * as z from 'zod/mini';
 
-import { OidcPublicMethodSchema, OidcStatusSchema } from './oidc';
+import { OidcConfigInputSchema, OidcPublicMethodSchema, OidcStatusSchema } from './oidc';
 
 export const AuthenticationSourceSchema = z.enum(['password', 'passkey', 'oidc', 'trusted-local']);
 
@@ -21,6 +21,11 @@ export const AuthenticationMetadataSchema = z.strictObject({
 
 export type AuthenticationMetadata = z.infer<typeof AuthenticationMetadataSchema>;
 
+/**
+ * The sign-in buttons to show. A page names its own origin: a passkey works only on the origin it
+ * was made for, and the identity provider only sends a browser back to one origin. The iPhone app
+ * names none, since its SSO flow moves to that origin itself.
+ */
 export const AuthMethodsSchema = z.strictObject({
   password: z.boolean(),
   passkey: z.boolean(),
@@ -70,8 +75,8 @@ const PKCE_VERIFIER_MAX_LENGTH = 128;
 export const SESSION_COOKIE_SUFFIX = 'session_token';
 export const TRUST_DEVICE_COOKIE_SUFFIX = 'trust_device';
 export const TWO_FACTOR_COOKIE_SUFFIX = 'two_factor';
-export const MOBILE_CALLBACK_URL_SCHEME = 'visor';
-export const MOBILE_CALLBACK_SCHEME = `${MOBILE_CALLBACK_URL_SCHEME}://auth`;
+/** The iPhone app's own links, like `visor://chat/<key>`. */
+export const APP_URL_SCHEME = 'visor';
 
 export const MOBILE_OIDC_ERROR_CODES = {
   oidcUnavailable: 'oidc_unavailable',
@@ -86,7 +91,6 @@ export const OIDC_CALLBACK_PATH = '/api/auth/oidc/callback';
 export const AUTH_ENDPOINTS = {
   authMethods: '/api/auth/methods',
   signIn: '/api/auth/sign-in',
-  legacySignIn: '/api/auth/sign-in/username',
   twoFactorVerifyTotp: '/api/auth/two-factor/verify-totp',
   twoFactorVerifyBackup: '/api/auth/two-factor/verify-backup-code',
   oidcMobileStart: '/api/auth/oidc/mobile/start',
@@ -212,6 +216,7 @@ export const PasskeyRenameSchema = z.strictObject({
 export const PasskeyStartRegisterSchema = z.strictObject({
   name: z.optional(PasskeyNameSchema),
   origin: z.optional(PasskeyOriginSchema),
+  password: CurrentPasswordSchema,
 });
 
 export const PasskeyVerifyRegisterSchema = z.strictObject({
@@ -229,6 +234,10 @@ export const PasskeyVerifyAuthenticateSchema = z.strictObject({
   rememberMe: z.optional(z.boolean()),
   origin: z.optional(PasskeyOriginSchema),
 });
+
+export const OidcLinkStartSchema = z.strictObject({ password: CurrentPasswordSchema });
+
+export const OidcSaveSchema = z.extend(OidcConfigInputSchema, { password: CurrentPasswordSchema });
 
 export const OidcStartSchema = z.strictObject({
   rememberMe: z.optional(z.boolean()),

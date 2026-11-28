@@ -102,7 +102,7 @@ const start = async ({
   };
 
   const signIn = async () => {
-    const response = await request('/api/auth/sign-in/username', {
+    const response = await request('/api/auth/sign-in', {
       method: 'POST',
       body: JSON.stringify(auth.credentials),
     });

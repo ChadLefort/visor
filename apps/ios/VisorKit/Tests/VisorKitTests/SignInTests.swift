@@ -198,15 +198,13 @@ private func seenJSON() throws -> [String: JSONValue] {
     StubProtocol.handler = nil
     StubProtocol.answer = (
       200, [:],
-      ##"{"password":true,"passkey":true,"oidc":{"preset":"authentik","displayName":"Authentik","color":"#fd4b2d","ink":"#ffffff"}}"##
+      ##"{"password":true,"passkey":false,"oidc":{"preset":"authentik","displayName":"Authentik","color":"#fd4b2d","ink":"#ffffff"}}"##
     )
 
     let client = try stubbed("https://visor.example.com")
     let methods = try await client.authMethods()
 
     #expect(StubProtocol.seen?.url?.path == "/api/auth/methods")
-    #expect(methods.password)
-    #expect(methods.passkey)
     #expect(
       methods.oidc == OidcMethod(preset: "authentik", displayName: "Authentik", color: "#fd4b2d", ink: "#ffffff"))
 
@@ -255,25 +253,6 @@ private func seenJSON() throws -> [String: JSONValue] {
         == .signedIn(
           session: SessionCookie(name: "__Secure-visor.session_token", value: "fresh.sess"),
           trustDevice: SessionCookie(name: "__Secure-visor.trust_device", value: "rotated.trust")))
-  }
-
-  @Test func fallsBackToLegacySignInOnOlderServers() async throws {
-    defer { StubProtocol.handler = nil }
-
-    StubProtocol.handler = { request in
-      if request.url?.path == "/api/auth/sign-in" {
-        return (404, [:], #"{"error":"Endpoint not found."}"#)
-      }
-
-      return (200, ["Set-Cookie": "visor.session_token=legacy.tok; Path=/; HttpOnly"], #"{"ok":true}"#)
-    }
-
-    let result = try await stubbed("https://visor.example.com").signIn(username: "owner", password: "fixture-password")
-
-    #expect(StubProtocol.seen?.url?.path == "/api/auth/sign-in/username")
-    #expect(try seenJSON()["rememberMe"] == nil)
-    #expect(
-      result == .signedIn(session: SessionCookie(name: "visor.session_token", value: "legacy.tok"), trustDevice: nil))
   }
 
   @Test func returnsTwoFactorChallengeWithPendingCookie() async throws {
@@ -382,19 +361,21 @@ private func seenJSON() throws -> [String: JSONValue] {
   @Test func parsesMobileAuthCallbackClaimsAndErrors() throws {
     let codes = Contract.shared.mobileOidcErrorCodes
 
-    #expect(
-      MobileAuthCallback(try #require(URL(string: "visor://auth?claim=one-time-claim"))) == .claim("one-time-claim"))
-    #expect(
-      MobileAuthCallback(try #require(URL(string: "visor://auth?error=\(codes.oidcUnavailable)")))
-        == .error(codes.oidcUnavailable))
-    #expect(
-      MobileAuthCallback(try #require(URL(string: "visor://auth?error=\(codes.unauthorized)")))
-        == .error(codes.unauthorized))
-    #expect(MobileAuthCallback(try #require(URL(string: "visor://auth"))) == nil)
-    #expect(MobileAuthCallback(try #require(URL(string: "visor://auth?claim="))) == nil)
-    #expect(MobileAuthCallback(try #require(URL(string: "visor://auth?error="))) == nil)
-    #expect(MobileAuthCallback(try #require(URL(string: "visor://other?claim=abc"))) == nil)
-    #expect(MobileAuthCallback(try #require(URL(string: "https://auth?claim=abc"))) == nil)
+    let callback = "https://\(MobileAuthCallback.host)\(MobileAuthCallback.path)"
+
+    func parsed(_ link: String) throws -> MobileAuthCallback? { MobileAuthCallback(try #require(URL(string: link))) }
+
+    #expect(try parsed("\(callback)?claim=one-time-claim") == .claim("one-time-claim"))
+    #expect(try parsed("\(callback)?error=\(codes.oidcUnavailable)") == .error(codes.oidcUnavailable))
+    #expect(try parsed("\(callback)?error=\(codes.unauthorized)") == .error(codes.unauthorized))
+    #expect(try parsed(callback) == nil)
+    #expect(try parsed("\(callback)?claim=") == nil)
+    #expect(try parsed("\(callback)?error=") == nil)
+    // Only the app's own universal link carries a claim: no custom scheme, other host or other path.
+    #expect(try parsed("visor://auth?claim=abc") == nil)
+    #expect(try parsed("https://elsewhere.example\(MobileAuthCallback.path)?claim=abc") == nil)
+    #expect(try parsed("https://\(MobileAuthCallback.host)/app/other?claim=abc") == nil)
+    #expect(try parsed("http://\(MobileAuthCallback.host)\(MobileAuthCallback.path)?claim=abc") == nil)
 
     let knownCodes = [
       codes.oidcUnavailable,

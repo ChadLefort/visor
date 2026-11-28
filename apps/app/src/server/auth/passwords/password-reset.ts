@@ -1,19 +1,16 @@
 import { PASSWORD_LENGTH, PasswordSchema } from '@visor/shared/auth';
+import { RequestError } from '@visor/shared/responses';
 import { hashPassword } from 'better-auth/crypto';
 
 import { openOwnedStore } from '@/server/database/owned-store';
-import { reportCommandFailure } from '@/server/logging/logging';
-import { resolveDatabase } from '@/server/runtime/config';
 
 import { readOwnerRow } from '../owner-store';
 import { storePasswordHash } from './password-hash';
-import { passwordPrompt } from './password-prompt';
 
+/** Sets the owner's password with the backend stopped, as `visor auth reset-password` does. */
 export const resetOwnerPassword = async (database: string, password: string) => {
-  const parsed = PasswordSchema.safeParse(password);
-
-  if (!parsed.success)
-    throw new Error(`Use a password of ${PASSWORD_LENGTH}.`, { cause: parsed.error });
+  if (!PasswordSchema.safeParse(password).success)
+    throw new RequestError('invalid-request', `Password must be ${PASSWORD_LENGTH}.`);
 
   const store = await openOwnedStore({ database });
 
@@ -30,31 +27,3 @@ export const resetOwnerPassword = async (database: string, password: string) => 
     await store.close();
   }
 };
-
-const main = async () => {
-  if (process.argv.length > 2) throw new Error('Password reset takes no arguments.');
-
-  if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('A local TTY is required.');
-
-  const password = await passwordPrompt(`New password (${PASSWORD_LENGTH}; not echoed): `);
-  const confirmation = await passwordPrompt('Confirm password: ');
-
-  if (password !== confirmation) throw new Error('Passwords do not match.');
-
-  const database = resolveDatabase(process.env.VISOR_DATABASE);
-
-  await resetOwnerPassword(database, password);
-  console.log('Password reset. Other signed-in sessions have been signed out.');
-};
-
-if (import.meta.main) {
-  try {
-    await main();
-  } catch (error) {
-    await reportCommandFailure(
-      'password-reset',
-      'Password reset failed. Check the password, private profile permissions, and that the Visor backend is stopped.',
-      error,
-    );
-  }
-}

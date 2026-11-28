@@ -4,6 +4,7 @@ import {
   type AuthenticationSource,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  TRUST_DEVICE_DAYS,
 } from '@visor/shared/auth';
 import { APIError, createAuthEndpoint } from 'better-auth/api';
 import { setSessionCookie } from 'better-auth/cookies';
@@ -240,7 +241,7 @@ const buildPrimaryAuth = (input: EngineInput, authentication: AsyncLocalStorage<
     },
     plugins: [
       username({ immutableUsername: true }),
-      twoFactor({ issuer: 'Visor' }),
+      twoFactor({ issuer: 'Visor', trustDeviceMaxAge: TRUST_DEVICE_DAYS * 86_400 }),
       localOwnerPlugin(input, authentication),
     ],
     databaseHooks: databaseHooks(input, authentication),

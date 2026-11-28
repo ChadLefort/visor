@@ -327,6 +327,7 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
                 onChanged={onChanged}
               />
               <PasskeysCard
+                passwordConfigured={details.passwordConfigured}
                 passkeyOrigins={
                   details.passkeyOrigins ?? (details.passkeysAvailable === false ? [] : undefined)
                 }
@@ -334,6 +335,7 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
                 onChanged={onChanged}
               />
               <OidcSettingsCard
+                passwordConfigured={details.passwordConfigured}
                 oidc={details.oidc}
                 {...(details.publicOrigin ? { publicOrigin: details.publicOrigin } : {})}
                 oidcReturn={oidcReturn}

@@ -61,7 +61,7 @@ it('drains running password work before shutdown resolves and rejects new reques
     return Response.json({ ok: true });
   });
 
-  const response = request('/api/auth/sign-in/username', {
+  const response = request('/api/auth/sign-in', {
     method: 'POST',
     body: JSON.stringify(credentials),
   });
@@ -97,7 +97,7 @@ it('cancels and drains a stalled body reader even when its source cancellation n
     },
   });
 
-  const response = request('/api/auth/sign-in/username', { method: 'POST', body });
+  const response = request('/api/auth/sign-in', { method: 'POST', body });
 
   await reading.promise;
   await api.close();
@@ -115,7 +115,7 @@ it('distinguishes internal authentication failures without leaking SDK payloads 
     ),
   );
 
-  const response = await request('/api/auth/sign-in/username', {
+  const response = await request('/api/auth/sign-in', {
     method: 'POST',
     body: JSON.stringify(credentials),
   });
@@ -145,7 +145,7 @@ it('does not expose SQL, credential parameters, or arbitrary internal diagnostic
 it('classifies malformed settings as client errors without echoing supplied secrets or saving a partial value', async () => {
   const { request, credentials, settings } = await start();
 
-  const login = await request('/api/auth/sign-in/username', {
+  const login = await request('/api/auth/sign-in', {
     method: 'POST',
     body: JSON.stringify(credentials),
   });
@@ -178,7 +178,7 @@ it('classifies malformed settings as client errors without echoing supplied secr
 it('never replays an admitted application action after an unexpected partial failure', async () => {
   const { request, app, credentials } = await start();
 
-  const login = await request('/api/auth/sign-in/username', {
+  const login = await request('/api/auth/sign-in', {
     method: 'POST',
     body: JSON.stringify(credentials),
   });
@@ -210,7 +210,7 @@ it('answers HEAD as no route, so a read never runs for it', async () => {
 
   expect((await request('/api/session', { method: 'HEAD' })).status).toBe(401);
 
-  const login = await request('/api/auth/sign-in/username', {
+  const login = await request('/api/auth/sign-in', {
     method: 'POST',
     body: JSON.stringify(credentials),
   });

@@ -37,7 +37,22 @@ const WebAuthnAuthenticationOptionsSchema = z.looseObject({
 export const isTwoFactorChallenge = (value: SignInResponse): value is TwoFactorChallenge =>
   'twoFactorRedirect' in value && value.twoFactorRedirect === true;
 
-export const getAuthMethods = () => request(AUTH_ENDPOINTS.authMethods, AuthMethodsSchema);
+export const browserOrigin = () =>
+  typeof window === 'undefined' || !window.location?.origin || window.location.origin === 'null'
+    ? undefined
+    : window.location.origin;
+
+// The page says where it is open, so the server offers only what works there.
+export const getAuthMethods = () => {
+  const origin = browserOrigin();
+
+  return request(
+    origin
+      ? `${AUTH_ENDPOINTS.authMethods}?${new URLSearchParams({ origin })}`
+      : AUTH_ENDPOINTS.authMethods,
+    AuthMethodsSchema,
+  );
+};
 
 export const signIn = (username: string, password: string, rememberMe?: boolean) =>
   post(AUTH_ENDPOINTS.signIn, SignInResponseSchema, {
@@ -80,19 +95,16 @@ export const disableTwoFactor = (password: string) =>
 export const regenerateBackupCodes = (password: string) =>
   post('/api/auth/two-factor/backup-codes', TwoFactorBackupCodesResponseSchema, { password });
 
-export const browserOrigin = () =>
-  typeof window === 'undefined' || !window.location?.origin || window.location.origin === 'null'
-    ? undefined
-    : window.location.origin;
-
 export const listPasskeys = () => request('/api/auth/passkey/list', PasskeyListResponseSchema);
 
 export const startPasskeyRegistration = async (
+  password: string,
   name?: string,
 ): Promise<PublicKeyCredentialCreationOptionsJSON> => {
   const origin = browserOrigin();
 
   return (await post('/api/auth/passkey/register/options', WebAuthnRegistrationOptionsSchema, {
+    password,
     ...(name ? { name } : {}),
     ...(origin ? { origin } : {}),
   })) as PublicKeyCredentialCreationOptionsJSON;
@@ -140,17 +152,17 @@ export const verifyPasskeyAuthentication = (response: unknown, rememberMe?: bool
   });
 };
 
-export const saveOidcConfig = (config: OidcConfigInput) =>
+export const saveOidcConfig = (config: OidcConfigInput, password: string) =>
   request('/api/auth/oidc', OidcStatusSchema, {
     method: 'PUT',
-    body: JSON.stringify(config),
+    body: JSON.stringify({ ...config, password }),
   });
 
 export const deleteOidcConfig = () =>
   request('/api/auth/oidc', OidcStatusSchema, { method: 'DELETE' });
 
-export const startOidcLink = () =>
-  post('/api/auth/oidc/link/start', OidcRedirectResponseSchema, {});
+export const startOidcLink = (password: string) =>
+  post('/api/auth/oidc/link/start', OidcRedirectResponseSchema, { password });
 
 export const unlinkOidc = () => post('/api/auth/oidc/unlink', OidcStatusSchema, {});
 

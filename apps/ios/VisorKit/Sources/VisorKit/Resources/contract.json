@@ -5189,8 +5189,11 @@
   "sessionCookieSuffix": "session_token",
   "trustDeviceCookieSuffix": "trust_device",
   "twoFactorCookieSuffix": "two_factor",
-  "mobileCallbackScheme": "visor://auth",
-  "mobileCallbackUrlScheme": "visor",
+  "appUrlScheme": "visor",
+  "mobileSsoCallback": {
+    "host": "visor.chadlefort.com",
+    "path": "/app/sso"
+  },
   "totpCodeLength": 6,
   "backupCodeMinLength": 6,
   "trustDeviceDays": 30,
@@ -5220,7 +5223,6 @@
   "authEndpoints": {
     "authMethods": "/api/auth/methods",
     "signIn": "/api/auth/sign-in",
-    "legacySignIn": "/api/auth/sign-in/username",
     "twoFactorVerifyTotp": "/api/auth/two-factor/verify-totp",
     "twoFactorVerifyBackup": "/api/auth/two-factor/verify-backup-code",
     "oidcMobileStart": "/api/auth/oidc/mobile/start",

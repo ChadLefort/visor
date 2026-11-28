@@ -80,6 +80,7 @@ const fixture = async (origin?: string) => {
         },
         ...(data === undefined ? {} : { body: JSON.stringify(data) }),
       }),
+      '127.0.0.1',
     );
 
   const owner = (path: string, data?: unknown, method = 'POST') =>
@@ -117,7 +118,7 @@ const waitForCapture = (f: Awaited<ReturnType<typeof fixture>>, receiverId: stri
     { message: 'Expected a queued capture.' },
   );
 
-test('a valid LAN HTTP configuration starts Visor but refuses extension pairing with an actionable error', async () => {
+test('an HTTP origin beyond this machine refuses extension pairing with an actionable error', async () => {
   const network = spyOn(globalThis, 'fetch').mockRejectedValue(
     new Error('No network is permitted in this regression.'),
   );

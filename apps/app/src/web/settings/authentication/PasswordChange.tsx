@@ -63,7 +63,10 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
         data-setting-id="account.password"
       >
         <legend>Change password</legend>
-        <p className="settings-section-description">Signs out your other signed-in sessions.</p>
+        <p className="settings-section-description">
+          Signs out your other sessions and forgets browsers trusted to skip two-factor codes.
+          Passkeys and single sign-on stay, so remove any you do not recognize.
+        </p>
         {!connected && <p>Password changes are unavailable.</p>}
         <form.Field name="current">
           {(field) => (

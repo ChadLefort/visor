@@ -6,7 +6,6 @@ import Security
 struct AuthEndpoints: Decodable, Sendable {
   let authMethods: String
   let signIn: String
-  let legacySignIn: String
   let twoFactorVerifyTotp: String
   let twoFactorVerifyBackup: String
   let oidcMobileStart: String
@@ -45,17 +44,13 @@ public struct OidcMethod: Decodable, Sendable, Hashable {
   }
 }
 
-/// Available sign-in methods returned by `GET /api/auth/methods`.
+/// The sign-in methods `GET /api/auth/methods` offers beyond the password, which the app always asks for.
 public struct AuthMethods: Decodable, Sendable, Hashable {
-  public let password: Bool
-  public let passkey: Bool
   public let oidc: OidcMethod?
 
-  public static let passwordOnly = AuthMethods(password: true, passkey: false, oidc: nil)
+  public static let passwordOnly = AuthMethods(oidc: nil)
 
-  public init(password: Bool, passkey: Bool, oidc: OidcMethod?) {
-    self.password = password
-    self.passkey = passkey
+  public init(oidc: OidcMethod?) {
     self.oidc = oidc
   }
 }
@@ -107,20 +102,22 @@ public struct PkceChallenge: Sendable, Hashable {
   }
 }
 
-/// Callback returned to `ASWebAuthenticationSession` (`visor://auth?claim=…` or `visor://auth?error=…`).
-/// Parsed only inside an active sign-in session, never as an external deep link.
+/// The universal link `ASWebAuthenticationSession` ends on, with `?claim=…` or `?error=…`. iOS hands
+/// an https callback only to the app its domain names, so no other app can take the claim. Parsed
+/// only inside an active sign-in session, never as an external link.
 public enum MobileAuthCallback: Sendable, Hashable {
   case claim(String)
   case error(String)
 
-  /// The custom URL scheme `ASWebAuthenticationSession` listens for, from `contract.json`.
-  public static var urlScheme: String { Contract.shared.mobileCallbackUrlScheme }
+  /// The host and path `ASWebAuthenticationSession` waits for, from `contract.json`.
+  public static var host: String { Contract.shared.mobileSsoCallback.host }
+  public static var path: String { Contract.shared.mobileSsoCallback.path }
 
   public init?(_ url: URL) {
     guard
-      let expected = URL(string: Contract.shared.mobileCallbackScheme),
-      url.scheme?.lowercased() == expected.scheme?.lowercased(),
-      url.host()?.lowercased() == expected.host()?.lowercased(),
+      url.scheme?.lowercased() == "https",
+      url.host()?.lowercased() == Self.host,
+      url.path() == Self.path,
       let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
     else { return nil }
 
@@ -174,8 +171,7 @@ extension VisorClient {
   }
 
   /// Signs in with username and password, sending `rememberMe: true` and any saved `trust_device`
-  /// cookie so trusted devices skip 2FA. Falls back to `/api/auth/sign-in/username` on 404 for
-  /// older Visors.
+  /// cookie so trusted devices skip 2FA.
   public func signIn(
     username: String, password: String, trustDeviceCookie: SessionCookie? = nil
   ) async throws -> SignInResult {
@@ -193,18 +189,8 @@ extension VisorClient {
     let endpoints = Contract.shared.authEndpoints
     let body = try Self.encoder.encode(SignInBody(username: username, password: password, rememberMe: true))
     let extra = trustDeviceCookie.map { [$0] } ?? []
-    let responseData: Data
-    let response: HTTPURLResponse
-
-    do {
-      (responseData, response) = try await data(
-        for: request(endpoints.signIn, method: "POST", body: body, extraCookies: extra))
-    } catch let error as VisorError where error.status == 404 {
-      let legacyBody = try Self.encoder.encode(["username": username, "password": password])
-
-      (responseData, response) = try await data(
-        for: request(endpoints.legacySignIn, method: "POST", body: legacyBody))
-    }
+    let (responseData, response) = try await data(
+      for: request(endpoints.signIn, method: "POST", body: body, extraCookies: extra))
 
     if let challenge = try? Self.decoder.decode(ChallengeBody.self, from: responseData),
       challenge.twoFactorRedirect == true

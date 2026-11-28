@@ -17,7 +17,7 @@ import {
   LOCAL_LAUNCH_PATH,
 } from '@/server/auth/launch/local-launch-route';
 import type { OwnerSession } from '@/server/auth/principal';
-import { isApiPath, requestPolicy } from '@/server/auth/request-policy';
+import { isApiPath, networkHeaders, requestPolicy } from '@/server/auth/request-policy';
 import { createAuthRoutes } from '@/server/auth/route';
 import type { ProfileAuthentication } from '@/server/auth/service';
 import { createBackupRoutes } from '@/server/backups/route';
@@ -403,14 +403,14 @@ const createApi = (context: ApiContext) => {
 
 type Api = ReturnType<typeof createApi>;
 
-const handle = async (context: ApiContext, api: Api, request: Request, address = 'unknown') => {
+const handle = async (context: ApiContext, api: Api, request: Request, address: string) => {
   if (context.closed) return json(503, { error: 'Dashboard is shutting down.' });
 
   return api.fetch(request, { address: clientAddress(request, address) });
 };
 
 // The request the handler sees, aborted on close, and the cleanup that releases it.
-const admitRequest = ({ controllers, finishes }: ApiContext, request: Request) => {
+const admitRequest = ({ controllers, finishes }: ApiContext, request: Request, address: string) => {
   const controller = new AbortController();
   const abort = () => controller.abort();
 
@@ -424,7 +424,7 @@ const admitRequest = ({ controllers, finishes }: ApiContext, request: Request) =
   // GET, but no API route answers HEAD, so it goes in as OPTIONS, a method none answers either.
   const admitted = new Request(request.url, {
     method: request.method === 'HEAD' ? 'OPTIONS' : request.method,
-    headers: request.headers,
+    headers: networkHeaders(request.headers, clientAddress(request, address)),
     body: request.body,
     signal: controller.signal,
   });
@@ -441,7 +441,7 @@ const admitRequest = ({ controllers, finishes }: ApiContext, request: Request) =
   return { admitted, finish };
 };
 
-const admit = async (context: ApiContext, api: Api, request: Request, address?: string) => {
+const admit = async (context: ApiContext, api: Api, request: Request, address = 'unknown') => {
   const { operations } = context;
 
   if (context.closed || operations.size >= 256) {
@@ -454,7 +454,7 @@ const admit = async (context: ApiContext, api: Api, request: Request, address?: 
     });
   }
 
-  const { admitted, finish } = admitRequest(context, request);
+  const { admitted, finish } = admitRequest(context, request, address);
   const operation = handle(context, api, admitted, address);
 
   operations.add(operation);

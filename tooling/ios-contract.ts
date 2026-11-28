@@ -22,10 +22,9 @@ import {
   terminalPalette,
 } from '@visor/shared/appearance/themes';
 import {
+  APP_URL_SCHEME,
   AUTH_ENDPOINTS,
   BACKUP_CODE_MIN_LENGTH,
-  MOBILE_CALLBACK_SCHEME,
-  MOBILE_CALLBACK_URL_SCHEME,
   MOBILE_OIDC_ERROR_CODES,
   SESSION_COOKIE_SUFFIX,
   TOTP_CODE_LENGTH,
@@ -84,7 +83,7 @@ import {
 } from '@visor/shared/needs-you-rows';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { VISOR_SERVICE } from '@visor/shared/network-names';
-import { OIDC_PRESET_IDS } from '@visor/shared/oidc';
+import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/oidc';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
 import {
   APNS_ACTIONS,
@@ -280,8 +279,8 @@ const authContract = () => ({
   sessionCookieSuffix: SESSION_COOKIE_SUFFIX,
   trustDeviceCookieSuffix: TRUST_DEVICE_COOKIE_SUFFIX,
   twoFactorCookieSuffix: TWO_FACTOR_COOKIE_SUFFIX,
-  mobileCallbackScheme: MOBILE_CALLBACK_SCHEME,
-  mobileCallbackUrlScheme: MOBILE_CALLBACK_URL_SCHEME,
+  appUrlScheme: APP_URL_SCHEME,
+  mobileSsoCallback: MOBILE_SSO_CALLBACK,
   totpCodeLength: TOTP_CODE_LENGTH,
   backupCodeMinLength: BACKUP_CODE_MIN_LENGTH,
   trustDeviceDays: TRUST_DEVICE_DAYS,

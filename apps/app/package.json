@@ -23,7 +23,7 @@
     "start": "bun serve.ts",
     "setup": "bun src/build/setup.ts",
     "owner:setup": "bun src/server/auth/setup.ts",
-    "owner:reset-password": "bun src/server/auth/passwords/password-reset.ts",
+    "owner:reset-password": "bun src/server/auth/recovery-cli.ts reset-password",
     "auth": "bun src/server/auth/recovery-cli.ts",
     "backend:start": "bun src/server/local-backend/cli.ts start",
     "backend:status": "bun src/server/local-backend/cli.ts status",

@@ -50,7 +50,13 @@ for (const reason of ['expiry', 'revocation'] as const)
 
     headers.set('host', new URL(f.origin).host);
 
-    const response = await api.fetch(new Request(`${f.origin}/api/events`, { headers }));
+    const response = await api.fetch(
+      new Request(`${f.origin}/api/events`, { headers }),
+      '127.0.0.1',
+    );
+
+    expect(response.status).toBe(200);
+
     const reader = response.body?.getReader();
 
     if (!reader) throw new Error('Missing event stream.');
@@ -115,4 +121,56 @@ it('persists the real local session across a strict close/reopen and canonical a
     owner: f.owner,
     authSource: 'trusted-local',
   });
+});
+
+it("answers this machine's sign-in on this machine only", async () => {
+  const f = await createLocalFixture();
+
+  cleanups.push(f.close);
+
+  const config = loadConfig({});
+
+  const app = await openApplication({
+    config,
+    settings: createMemorySettings(config),
+    secrets: createMemorySecretRows(),
+    storage: new MemoryStorage(),
+  });
+
+  const api = createApiHandler(app, config, f.auth);
+
+  cleanups.push(async () => {
+    await api.close();
+    await app.close();
+  });
+
+  const device = await f.login();
+
+  await f.auth.setPassword(device.headers, 'fixture-network-password');
+
+  const password = f.cookieHeaders(
+    await f.auth.signIn(new Headers({ origin: f.origin }), {
+      username: f.owner.username,
+      password: 'fixture-network-password',
+    }),
+  );
+
+  const signedIn = async (headers: Headers, address: string) => {
+    const sent = new Headers(headers);
+
+    sent.set('host', new URL(f.origin).host);
+    // A client naming itself local changes nothing: the API writes the mark.
+    sent.delete('x-visor-network');
+
+    const response = await api.fetch(
+      new Request(`${f.origin}/api/session`, { headers: sent }),
+      address,
+    );
+
+    return ((await response.json()) as { authenticated: boolean }).authenticated;
+  };
+
+  expect(await signedIn(device.headers, '127.0.0.1')).toBe(true);
+  expect(await signedIn(password, '192.168.1.20')).toBe(true);
+  expect(await signedIn(device.headers, '192.168.1.20')).toBe(false);
 });

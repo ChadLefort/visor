@@ -13,7 +13,7 @@ import {
   prepareLocalProfile,
 } from '@/server/auth/profiles/prepared-profile';
 import { prepareWebLocalProfile } from '@/server/auth/profiles/web-profile';
-import { assertPasswordForBinding } from '@/server/auth/service';
+import { assertSafeBinding } from '@/server/auth/service';
 import type { OwnedStore } from '@/server/database/owned-store';
 import { sharedProfilePaths } from '@/server/database/profile-paths';
 import { createSecretRows } from '@/server/database/secret-rows';
@@ -393,7 +393,7 @@ const startRuntime = async (
 
   try {
     signal.throwIfAborted();
-    assertPasswordForBinding(config, await auth.metadata());
+    assertSafeBinding(config, await auth.metadata());
     signal.throwIfAborted();
 
     const opened = await openRuntimeApplication(profile, options, signal);
@@ -415,11 +415,6 @@ const startRuntime = async (
       logger.warning('Visor could not check the local network after login: {error}', { error }),
     );
     logger.info('Visor: {origin}', { origin: config.origin });
-
-    if (!config.origin.startsWith('https:'))
-      logger.warning(
-        'Use an HTTPS reverse proxy for network access. HTTP exposes credentials to network observers.',
-      );
 
     return { app, api, store, auth, profile };
   } catch (error) {
@@ -606,7 +601,7 @@ export const bindRuntimeListener = async <T>(bind: () => T): Promise<T> => {
   try {
     const runtime = await getRuntime();
 
-    assertPasswordForBinding(getRuntimeConfig(), await runtime.auth.metadata());
+    assertSafeBinding(getRuntimeConfig(), await runtime.auth.metadata());
     state.abort?.signal.throwIfAborted();
 
     const listener = await bind();

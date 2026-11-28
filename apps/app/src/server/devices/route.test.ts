@@ -150,7 +150,7 @@ const signedInApi = async (devices: Devices) => {
       }),
     );
 
-  const signedIn = await send('/api/auth/sign-in/username', undefined, {
+  const signedIn = await send('/api/auth/sign-in', undefined, {
     method: 'POST',
     body: JSON.stringify(owner.credentials),
   });

@@ -26,15 +26,15 @@ Check **Keep me signed in** on the sign-in form for a persistent 30-day session 
 | Authentication is temporarily unavailable. Try again shortly. | The backend couldn't check the password. Try again, then check logs.        |
 | Connection failed                                             | The browser can't reach the backend. Check that it's running.               |
 
-Changing your password signs out other password sessions while keeping device sign-in. If you forget it, stop the backend with `visor durable stop` and run `visor auth reset-password` (or `bun run owner:reset-password`) on its machine. See [password recovery](/docs/settings/machines/#change-or-recover-the-password) for details.
+Changing your password signs out every other session (password, passkey and single sign-on alike) and forgets browsers trusted to skip two-factor codes, while keeping device sign-in. Passkeys and a linked identity provider stay, so remove any you don't recognize. If you forget it, stop the backend with `visor durable stop` and run `visor auth reset-password` (or `bun run owner:reset-password`) on its machine. See [password recovery](/docs/settings/machines/#change-or-recover-the-password) for details.
 
 ## Two-factor authentication, passkeys and SSO
 
 Configure extra sign-in methods in Settings, Account:
 
-- **Two-factor authentication (2FA).** Requires a password first. Scan the QR code in an authenticator app, confirm with a 6-digit code, and save your backup codes. Checking **Trust this browser for 30 days** (or **Trust this iPhone for 30 days** on iOS) skips the 2FA prompt on that device for 30 days.
-- **Passkeys.** Register hardware keys or platform authenticators (Touch ID, Windows Hello) in Settings, Account, then use **Sign in with passkey** on the login page. Passkeys require device user verification (biometrics or a PIN) and a hostname (`localhost` or a domain name, not an IP address like `127.0.0.1`). A passkey is already two factors (the device and your biometrics or PIN), so signing in with one doesn't ask for your 2FA code.
-- **Single sign-on (OIDC).** Pick a preset (Authentik, Authelia, Pocket ID, Keycloak, Zitadel, Okta, Google, GitHub, Microsoft or Custom), copy the redirect URI into your identity provider, save your issuer and client details, and click **Connect and link account**. Microsoft Entra requires a concrete tenant GUID issuer URL rather than `/common/`. Visor binds SSO strictly to your single owner account (never creating extra users or matching unverified emails), shows the provider's icon and brand colors on the sign-in button, and always keeps your local password available as a fallback. Signing in with SSO doesn't ask for your Visor 2FA code either, so require MFA at your identity provider.
+- **Two-factor authentication (2FA).** Requires a password first. Scan the QR code in an authenticator app, confirm with a 6-digit code, and save your backup codes. Turning 2FA on signs out your other browsers, which signed in before a code was asked for. Each code works once, so wait for the next one if Visor says a code was already used. Checking **Trust this browser for 30 days** (or **Trust this iPhone for 30 days** on iOS) skips the 2FA prompt on that device for 30 days, until you change your password or turn 2FA off.
+- **Passkeys.** Requires a password first. Register hardware keys or platform authenticators (Touch ID, Windows Hello) in Settings, Account by typing your current password, then use **Sign in with passkey** on the login page. Passkeys require device user verification (biometrics or a PIN) and an address Visor is set up to answer at by name: `localhost`, its shared `.local` name or [your own address](/docs/settings/instances/#use-your-own-address), never an IP address like `127.0.0.1`. A passkey works only at the address it was added on, and the button shows only there. A passkey is already two factors (the device and your biometrics or PIN), so signing in with one doesn't ask for your 2FA code.
+- **Single sign-on (OIDC).** Pick a preset (Authentik, Authelia, Pocket ID, Keycloak, Zitadel, Okta, Google, GitHub, Microsoft or Custom), copy the redirect URI into your identity provider, save your issuer and client details, and click **Connect and link account**. Requires a password first, and saving or linking asks for your current password. The issuer must be an `https` address unless the provider runs on the same machine. Microsoft Entra requires a concrete tenant GUID issuer URL rather than `/common/`. Visor binds SSO strictly to your single owner account (never creating extra users or matching unverified emails), shows the provider's icon and brand colors on the sign-in button, and always keeps your local password available as a fallback. The sign-in button shows only at the address your identity provider sends you back to (the redirect URI's), and the iPhone app moves there by itself. Signing in with SSO doesn't ask for your Visor 2FA code either, so require MFA at your identity provider.
 
 ## Settings, Account
 
@@ -48,13 +48,13 @@ Signing out of the iPhone app ends its session on the server too and clears its 
 
 ## Reach Visor from your phone
 
-Visor listens only on `127.0.0.1` until shared, and sharing requires a password:
+Visor listens only on `127.0.0.1` until shared. Sharing requires a password, and Visor refuses to start if it is set to answer beyond this machine at a plain `http` address:
 
 1. Set a password in Settings, Account.
 2. Enable **Share on this network** in Settings, Instances.
 3. Click **Add a phone** and scan the QR code to trust Visor's certificate ([Add a phone](/docs/settings/instances/#add-a-phone)).
 4. Open Visor from your home screen and sign in with your password.
 
-For the native iPhone app, turn on **iPhone notifications** in Settings on your leading instance. For Safari Web Push instead, add Visor to the Home Screen first. See [notifications](/docs/settings/instances/#notifications) for how linked machines route alerts. Device sign-in never works over the network.
+For the native iPhone app, turn on **iPhone notifications** in Settings on your leading instance. For Safari Web Push instead, add Visor to the Home Screen first. See [notifications](/docs/settings/instances/#notifications) for how linked machines route alerts. Device sign-in never works over the network: Visor ignores its cookie on any request that didn't come from this machine.
 
 To reach Visor away from home, keep it behind a private VPN such as **WireGuard** or **Tailscale** rather than exposing it directly or through a public reverse proxy (see [Use your own address](/docs/settings/instances/#use-your-own-address)).

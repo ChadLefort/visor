@@ -12,6 +12,7 @@ import { EMPTY_OIDC_STATUS } from '@visor/shared/oidc';
 import { eq } from 'drizzle-orm';
 
 import { createApiHandler } from '@/server/api';
+import { createAuthRoutes } from '@/server/auth/route';
 import { account, secrets, session, user } from '@/server/database/schema';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { openApplication } from '@/server/runtime/application';
@@ -19,7 +20,7 @@ import { loadConfig } from '@/server/runtime/config.fixture';
 import { createMemorySettings } from '@/server/settings/settings.fixture';
 
 import { createLocalFixture, mergeCookies } from './local.fixture';
-import { OIDC_PROVIDER_ID, OIDC_SECRET_KEY } from './oidc-store';
+import { OIDC_PROVIDER_ID, OIDC_SECRET_KEY, writeStoredOidc } from './oidc-store';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import { totpCode } from './totp.fixture';
 
@@ -32,6 +33,7 @@ afterEach(async () => {
 const ISSUER = 'https://idp.example.invalid';
 const CLIENT_ID = 'visor-test-client';
 const CLIENT_SECRET = 'super-secret-client-secret';
+const MOBILE_CALLBACK = 'https://visor.chadlefort.com/app/sso';
 
 const createPkcePair = () => {
   const verifier = randomBytes(32).toString('base64url');
@@ -56,7 +58,7 @@ const signRs256Jwt = (claims: Record<string, unknown>, privateKey: KeyObject) =>
   return `${signingInput}.${signature}`;
 };
 
-const createMockIdp = async () => {
+const createMockIdp = async ({ issuer = ISSUER }: { issuer?: string } = {}) => {
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 
   const publicJwk = {
@@ -94,7 +96,7 @@ const createMockIdp = async () => {
 
     if (parsed.pathname === '/.well-known/openid-configuration') {
       return Response.json({
-        issuer: ISSUER,
+        issuer,
         authorization_endpoint: `${ISSUER}/authorize`,
         token_endpoint: `${ISSUER}/token`,
         userinfo_endpoint: `${ISSUER}/userinfo`,
@@ -121,7 +123,7 @@ const createMockIdp = async () => {
 
       const idToken = signRs256Jwt(
         {
-          iss: ISSUER,
+          iss: issuer,
           aud: CLIENT_ID,
           iat: nowSec,
           exp: nowSec + 300,
@@ -240,6 +242,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     method: 'PUT',
     cookie: ownerCookie,
     body: {
+      password,
       preset: 'authentik',
       displayName: '',
       issuerUrl: 'not-a-url',
@@ -259,6 +262,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     method: 'PUT',
     cookie: ownerCookie,
     body: {
+      password,
       preset: 'authentik',
       displayName: 'Home Authentik',
       issuerUrl: ISSUER,
@@ -294,7 +298,10 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
   expect((await (await f.send('/api/auth/methods', { method: 'GET' })).json()).oidc).toBeNull();
   expect((await f.send('/api/auth/oidc/start', { body: {} })).status).toBe(400);
 
-  const linkStart = await f.send('/api/auth/oidc/link/start', { cookie: ownerCookie, body: {} });
+  const linkStart = await f.send('/api/auth/oidc/link/start', {
+    cookie: ownerCookie,
+    body: { password },
+  });
 
   expect(linkStart.status).toBe(200);
 
@@ -487,7 +494,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
   });
 
   expect(missingPkce.status).toBe(303);
-  expect(missingPkce.headers.get('location')).toBe('visor://auth?error=invalid_request');
+  expect(missingPkce.headers.get('location')).toBe(`${MOBILE_CALLBACK}?error=invalid_request`);
 
   const wrongMethod = await f.send(
     `/api/auth/oidc/mobile/start?code_challenge=${'a'.repeat(43)}&code_challenge_method=plain`,
@@ -495,7 +502,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
   );
 
   expect(wrongMethod.status).toBe(303);
-  expect(wrongMethod.headers.get('location')).toBe('visor://auth?error=invalid_request');
+  expect(wrongMethod.headers.get('location')).toBe(`${MOBILE_CALLBACK}?error=invalid_request`);
 
   idp.setIdentity({ sub: 'sub-owner-1', email: 'owner@idp.example', name: 'IdP Owner' });
 
@@ -503,13 +510,22 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
   const sessionsBeforeMobile = f.store.db.select().from(session).all().length;
 
   const mobileClaim = async () => {
-    const mobileStart = await f.send(
+    const opened = await f.send(
       `/api/auth/oidc/mobile/start?code_challenge=${encodeURIComponent(pkce.challenge)}&code_challenge_method=S256`,
       {
         method: 'GET',
         headers: { 'sec-fetch-site': 'none' },
       },
     );
+
+    const moved = new URL(opened.headers.get('location')!);
+
+    expect(moved.origin).toBe(f.origin);
+
+    const mobileStart = await f.send(`${moved.pathname}${moved.search}`, {
+      method: 'GET',
+      headers: { 'sec-fetch-site': 'none' },
+    });
 
     expect(mobileStart.status).toBe(302);
 
@@ -533,7 +549,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
 
     const deepLink = new URL(mobileCallback.headers.get('location')!);
 
-    expect(deepLink.protocol).toBe('visor:');
+    expect(`${deepLink.origin}${deepLink.pathname}`).toBe(MOBILE_CALLBACK);
 
     return deepLink.searchParams.get('claim')!;
   };
@@ -590,6 +606,7 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
     method: 'PUT',
     cookie: ownerCookie,
     body: {
+      password,
       preset: 'authentik',
       displayName: 'Home Authentik',
       issuerUrl: ISSUER,
@@ -622,13 +639,16 @@ it('links a single owner OIDC identity through createApiHandler, enforces strict
 it('keeps the database free while the IdP token request is in flight', async () => {
   const idp = await createMockIdp();
   const f = await setupOidcApi();
+  const password = 'fixture-oidc-idle-password';
   const local = await f.login();
   const ownerCookie = local.headers.get('cookie') ?? '';
 
+  await f.auth.setPassword(local.headers, password);
   await f.send('/api/auth/oidc', {
     method: 'PUT',
     cookie: ownerCookie,
     body: {
+      password,
       preset: 'authentik',
       displayName: 'Home Authentik',
       issuerUrl: ISSUER,
@@ -638,7 +658,11 @@ it('keeps the database free while the IdP token request is in flight', async () 
     },
   });
 
-  const linkStart = await f.send('/api/auth/oidc/link/start', { cookie: ownerCookie, body: {} });
+  const linkStart = await f.send('/api/auth/oidc/link/start', {
+    cookie: ownerCookie,
+    body: { password },
+  });
+
   const linkUrl = new URL(((await linkStart.json()) as { url: string }).url);
   const linkCode = idp.issueCode(linkUrl);
 
@@ -666,4 +690,225 @@ it('keeps the database free while the IdP token request is in flight', async () 
   releaseToken.resolve();
 
   expect((await callback).headers.get('location')).toContain('oidc=linked');
+});
+
+type OidcFixture = Awaited<ReturnType<typeof setupOidcApi>>;
+
+type MockIdp = Awaited<ReturnType<typeof createMockIdp>>;
+
+const PASSWORD = 'fixture-oidc-owner-password';
+
+const saveProvider = (f: OidcFixture, cookie: string, issuerUrl = ISSUER) =>
+  f.send('/api/auth/oidc', {
+    method: 'PUT',
+    cookie,
+    body: {
+      password: PASSWORD,
+      preset: 'authentik',
+      displayName: 'Home Authentik',
+      issuerUrl,
+      clientId: CLIENT_ID,
+      clientSecret: CLIENT_SECRET,
+      enabled: true,
+    },
+  });
+
+// Takes a flow the server started through the provider and back to Visor's callback.
+const finishAtProvider = (
+  f: OidcFixture,
+  idp: MockIdp,
+  started: Response,
+  url: string,
+  jar = '',
+) => {
+  const authorize = new URL(url);
+
+  return f.send(
+    `/api/auth/oidc/callback?code=${encodeURIComponent(idp.issueCode(authorize))}&state=${encodeURIComponent(authorize.searchParams.get('state')!)}`,
+    {
+      method: 'GET',
+      cookie: mergeCookies(jar, started),
+      headers: { 'sec-fetch-site': 'cross-site' },
+    },
+  );
+};
+
+const startLink = (f: OidcFixture, cookie: string) =>
+  f.send('/api/auth/oidc/link/start', { cookie, body: { password: PASSWORD } });
+
+const linkOwner = async (f: OidcFixture, idp: MockIdp) => {
+  const local = await f.login();
+  const cookie = local.headers.get('cookie') ?? '';
+
+  await f.auth.setPassword(local.headers, PASSWORD);
+  await saveProvider(f, cookie);
+
+  const started = await startLink(f, cookie);
+  const { url } = (await started.json()) as { url: string };
+
+  return { cookie, linked: await finishAtProvider(f, idp, started, url, cookie) };
+};
+
+const linkedAccount = (f: OidcFixture) =>
+  f.store.db.select().from(account).where(eq(account.providerId, OIDC_PROVIDER_ID)).get();
+
+it('saves and links a provider only for an owner who types the current password', async () => {
+  await createMockIdp();
+
+  const f = await setupOidcApi();
+  const local = await f.login();
+  const cookie = local.headers.get('cookie') ?? '';
+
+  expect((await saveProvider(f, cookie)).status).toBe(409);
+
+  await f.auth.setPassword(local.headers, PASSWORD);
+
+  const provider = {
+    preset: 'authentik',
+    displayName: 'Planted',
+    issuerUrl: ISSUER,
+    clientId: CLIENT_ID,
+  };
+
+  const save = (body: object) => f.send('/api/auth/oidc', { method: 'PUT', cookie, body });
+
+  expect((await save(provider)).status).toBe(400);
+  expect((await save({ ...provider, password: 'not-the-password' })).status).toBe(401);
+  expect((await f.auth.metadata(local.headers)).oidc?.configured).toBe(false);
+  expect((await saveProvider(f, cookie)).status).toBe(200);
+
+  const link = (body: object) => f.send('/api/auth/oidc/link/start', { cookie, body });
+
+  expect((await link({})).status).toBe(400);
+  expect((await link({ password: 'not-the-password' })).status).toBe(401);
+  expect((await link({ password: PASSWORD })).status).toBe(200);
+});
+
+it('takes an identity provider over https only, unless it runs on this machine', async () => {
+  await createMockIdp();
+
+  const f = await setupOidcApi();
+  const local = await f.login();
+  const cookie = local.headers.get('cookie') ?? '';
+
+  await f.auth.setPassword(local.headers, PASSWORD);
+
+  expect((await saveProvider(f, cookie, 'http://idp.example.invalid')).status).toBe(400);
+  expect((await saveProvider(f, cookie, 'http://localhost:9000/realms/main')).status).toBe(200);
+
+  // An issuer saved before the rule, which the form no longer takes.
+  writeStoredOidc(f.store, {
+    preset: 'custom',
+    displayName: 'Old',
+    issuerUrl: 'http://idp.example.invalid',
+    clientId: CLIENT_ID,
+    scopes: ['openid'],
+    enabled: false,
+  });
+
+  expect((await startLink(f, cookie)).status).toBe(502);
+});
+
+it('refuses a discovery document that speaks for another issuer', async () => {
+  const idp = await createMockIdp({ issuer: 'https://attacker.example.invalid' });
+  const f = await setupOidcApi();
+  const { linked } = await linkOwner(f, idp);
+
+  expect(linked.headers.get('location')).toBe(`${f.origin}/settings/account?oidc=error`);
+  expect(linkedAccount(f)).toBeUndefined();
+});
+
+it("keeps none of the provider's tokens after linking or signing in", async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+  const { linked } = await linkOwner(f, idp);
+
+  expect(linked.headers.get('location')).toContain('oidc=linked');
+  expect(linkedAccount(f)).toMatchObject({ accessToken: null, refreshToken: null, idToken: null });
+
+  const started = await f.send('/api/auth/oidc/start', { body: {} });
+
+  const signedIn = await finishAtProvider(
+    f,
+    idp,
+    started,
+    ((await started.json()) as { url: string }).url,
+  );
+
+  expect(signedIn.headers.getSetCookie().some((c) => c.includes('session_token='))).toBe(true);
+  expect(linkedAccount(f)).toMatchObject({ accessToken: null, refreshToken: null, idToken: null });
+});
+
+it('limits how many sign-in flows one address can start', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+
+  await linkOwner(f, idp);
+
+  const web = () => f.send('/api/auth/oidc/start', { body: {} });
+
+  for (let i = 0; i < 10; i++) expect((await web()).status).toBe(200);
+
+  expect((await web()).status).toBe(429);
+
+  const phone = await f.send(
+    `/api/auth/oidc/mobile/start?code_challenge=${createPkcePair().challenge}&code_challenge_method=S256&at=1`,
+    { method: 'GET', headers: { 'sec-fetch-site': 'none' } },
+  );
+
+  expect(phone.status).toBe(429);
+});
+
+it('offers single sign-on only where the provider sends the browser back', async () => {
+  const idp = await createMockIdp();
+  const f = await setupOidcApi();
+
+  await linkOwner(f, idp);
+
+  const reached = 'https://visor.example.test';
+
+  const routes = createAuthRoutes(
+    f.auth,
+    async () => false,
+    () => {},
+    undefined,
+    async () => [reached],
+  );
+
+  const offered = async (query: string) =>
+    (
+      (await (
+        await routes.app.fetch(new Request(`${f.origin}/api/auth/methods${query}`), {
+          address: '127.0.0.1',
+        })
+      ).json()) as { oidc: object | null }
+    ).oidc;
+
+  expect(await offered(`?origin=${encodeURIComponent(reached)}`)).not.toBeNull();
+  expect(await offered(`?origin=${encodeURIComponent(f.origin)}`)).toBeNull();
+  // The iPhone app names no origin: its flow moves to the right one below.
+  expect(await offered('')).not.toBeNull();
+
+  const { challenge } = createPkcePair();
+
+  const opened = await routes.crossSiteApp.fetch(
+    new Request(
+      `${f.origin}/api/auth/oidc/mobile/start?code_challenge=${challenge}&code_challenge_method=S256`,
+    ),
+    { address: '192.168.1.20' },
+  );
+
+  expect(opened.headers.getSetCookie()).toEqual([]);
+
+  const moved = new URL(opened.headers.get('location')!);
+
+  expect(moved.origin).toBe(reached);
+
+  const begun = await routes.crossSiteApp.fetch(
+    new Request(`${f.origin}${moved.pathname}${moved.search}`),
+    { address: '192.168.1.20' },
+  );
+
+  expect(new URL(begun.headers.get('location')!).origin).toBe(ISSUER);
+  expect(begun.headers.getSetCookie().some((c) => c.includes('state='))).toBe(true);
 });

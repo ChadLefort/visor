@@ -65,7 +65,7 @@ test("a skill's slash-only switch needs a session, and writes the skill's own fi
     );
 
   const signedIn = await api.fetch(
-    new Request(`${config.origin}/api/auth/sign-in/username`, {
+    new Request(`${config.origin}/api/auth/sign-in`, {
       method: 'POST',
       headers: { Host: new URL(config.origin).host, Origin: config.origin },
       body: JSON.stringify(owner.credentials),

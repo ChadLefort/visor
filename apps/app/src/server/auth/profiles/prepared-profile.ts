@@ -9,7 +9,7 @@ import { parseSettings } from '@/server/settings/settings';
 
 import type { DeviceOptions } from '../local-device';
 import type { LocalOwnerName } from '../policy';
-import { assertPasswordForBinding, openProfileAuthentication } from '../service';
+import { assertSafeBinding, openProfileAuthentication } from '../service';
 import { bootstrapLocalProfile } from './local-profile';
 
 type LocalProfileInput = {
@@ -69,7 +69,7 @@ export const prepareLocalProfile = async (input: LocalProfileInput) => {
     if (!metadata.passwordConfigured && metadata.localTrust !== 'enabled')
       throw new Error('This passwordless profile requires explicit offline device recovery.');
 
-    assertPasswordForBinding(configuration, metadata);
+    assertSafeBinding(configuration, metadata);
 
     return {
       store,

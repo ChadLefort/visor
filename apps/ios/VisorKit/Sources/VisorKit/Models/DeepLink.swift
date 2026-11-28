@@ -20,7 +20,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
   /// A file in the web app's editor.
   case editor(folder: String, file: String)
 
-  private static var scheme: String { Contract.shared.mobileCallbackUrlScheme }
+  private static var scheme: String { Contract.shared.appUrlScheme }
 
   private static let plain: [String: DeepLink] = [
     "home": .home, "needs": .needs, "chats": .chats, "terminals": .terminals, "settings": .settings,

@@ -461,7 +461,7 @@ it('rejects foreign Host, Origin, Fetch-Site and originless mutations before the
     expect((await f.request('/', { headers })).status).toBe(403);
   }
 
-  expect((await f.request('/api/auth/sign-in/username', { method: 'POST' })).status).toBe(403);
+  expect((await f.request('/api/auth/sign-in', { method: 'POST' })).status).toBe(403);
   expect(f.requests).toHaveLength(0);
 });
 
@@ -519,9 +519,9 @@ it("lets a wall frame reach only the frame's page and API by the LAN address", a
   // Nothing else answers by address, and the frame's origin can't write to the named one.
   expect((await byAddress('/api/dashboard', { headers: own }))?.status).toBe(403);
   expect((await byAddress('/'))?.status).toBe(403);
-  expect(
-    (await byAddress('/api/auth/sign-in/username', { method: 'POST', headers: own }))?.status,
-  ).toBe(403);
+  expect((await byAddress('/api/auth/sign-in', { method: 'POST', headers: own }))?.status).toBe(
+    403,
+  );
   expect(
     (
       await byAddress('/api/frame/pair', {
@@ -1080,7 +1080,7 @@ it('preserves password sign-in bodies and session cookies, enforcing Secure on p
     },
   );
 
-  const response = await f.request('/api/auth/sign-in/username', {
+  const response = await f.request('/api/auth/sign-in', {
     method: 'POST',
     body: '{"password":"fixture"}',
     headers: {

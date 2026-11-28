@@ -12,10 +12,18 @@ import type { OidcConfigInput } from '@visor/shared/oidc';
 import { RequestError } from '@visor/shared/responses';
 import { isWebOrigin } from '@visor/shared/wire';
 import { APIError } from 'better-auth/api';
+import { verifyPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
-import { deviceBinding, passkey, secrets, sessionContext, user } from '@/server/database/schema';
+import {
+  deviceBinding,
+  passkey,
+  secrets,
+  session,
+  sessionContext,
+  user,
+} from '@/server/database/schema';
 import { createSqliteFacade } from '@/server/database/sqlite-facade';
 
 import { createClaimStore, verifyPkceS256 } from './claim-store';
@@ -26,7 +34,12 @@ import {
   revokeCurrentDeviceCredential,
   verifyLocalDevice,
 } from './local-device';
-import { disableLocalTrust, revokeNonLocalSessions } from './local-sessions';
+import {
+  disableLocalTrust,
+  endPasswordTrust,
+  forgetTrustedBrowsers,
+  revokeNonLocalSessions,
+} from './local-sessions';
 import { createOidcEngine, type OidcEngine } from './oidc-engine';
 import { createOidcStore, type OidcStore } from './oidc-store';
 import { createOwnerPhoto } from './owner-photo';
@@ -36,6 +49,8 @@ import { readPasswordHash } from './passwords/password-hash';
 import { validateLocalOwnerName } from './policy';
 import type { OwnerPrincipal, OwnerSession } from './principal';
 import { linkedProfileFields } from './profiles/linked-profile';
+import { cameOverNetwork } from './request-policy';
+import { codeWasUsed, rememberUsedCode } from './used-codes';
 
 type VerifiedOwnerSession = OwnerSession & {
   authSource: AuthenticationSource;
@@ -45,13 +60,22 @@ type LoadedOwnerSession = VerifiedOwnerSession & {
   deviceId: string | null;
 };
 
-export const assertPasswordForBinding = (
+/** Visor answers beyond this machine only at an HTTPS address, and only once a password is set. */
+export const assertSafeBinding = (
   binding: { host: string; origin: string },
   metadata: AuthenticationMetadata,
 ) => {
-  if (metadata.passwordConfigured) return;
+  const { protocol, hostname } = new URL(binding.origin);
 
-  if (!isLoopbackHost(binding.host) || !isLoopbackHost(new URL(binding.origin).hostname))
+  if (isLoopbackHost(binding.host) && isLoopbackHost(hostname)) return;
+
+  if (protocol !== 'https:')
+    throw new RequestError(
+      'invalid-request',
+      'Network access needs an https address. Put Visor behind an HTTPS reverse proxy, or share it on this network from Settings.',
+    );
+
+  if (!metadata.passwordConfigured)
     throw new RequestError(
       'invalid-request',
       'Configure an owner password before enabling network access.',
@@ -126,9 +150,10 @@ const readOwnerSession = async (
 
   if (!context || !VALID_AUTH_SOURCES.has(context.source)) return null;
 
+  // This machine's own sign-in never answers another machine, even one holding its cookie.
   if (
     context.source === 'trusted-local' &&
-    (!context.deviceId || (await verify()) !== context.deviceId)
+    (cameOverNetwork(headers) || !context.deviceId || (await verify()) !== context.deviceId)
   )
     return null;
 
@@ -224,6 +249,15 @@ const localTrust = (verified: boolean, bindings: { enabled: boolean }[]) => {
     : 'unavailable';
 };
 
+const twoFactorEnabled = ({ store, principal }: AuthContext) =>
+  Boolean(
+    store.db
+      .select({ twoFactorEnabled: user.twoFactorEnabled })
+      .from(user)
+      .where(eq(user.id, principal.id))
+      .get()?.twoFactorEnabled,
+  );
+
 const authMetadata = (
   context: AuthContext,
   headers = new Headers(),
@@ -237,12 +271,6 @@ const authMetadata = (
       .where(eq(deviceBinding.ownerId, context.principal.id))
       .all();
 
-    const ownerRow = context.store.db
-      .select({ twoFactorEnabled: user.twoFactorEnabled })
-      .from(user)
-      .where(eq(user.id, context.principal.id))
-      .get();
-
     const passkeyCount = context.store.db
       .select({ id: passkey.id })
       .from(passkey)
@@ -253,14 +281,17 @@ const authMetadata = (
       passwordConfigured: context.passwordConfigured(),
       localTrust: localTrust(Boolean(await context.verify()), bindings),
       authSource: authenticated?.authSource ?? null,
-      twoFactorEnabled: Boolean(ownerRow?.twoFactorEnabled),
+      twoFactorEnabled: twoFactorEnabled(context),
       passkeyCount,
       passkeysAvailable: isPasskeyOriginSupported(context.origin),
       oidc: context.oidcStore.status(),
     };
   });
 
-const authMethods = (context: AuthContext, passkeySupported?: boolean): Promise<AuthMethods> =>
+const authMethods = (
+  context: AuthContext,
+  shown: { passkey: boolean; oidc: boolean },
+): Promise<AuthMethods> =>
   context.store.access.run(() => {
     const hasPasskey = Boolean(
       context.store.db
@@ -273,10 +304,49 @@ const authMethods = (context: AuthContext, passkeySupported?: boolean): Promise<
 
     return {
       password: context.passwordConfigured(),
-      passkey: (passkeySupported ?? isPasskeyOriginSupported(context.origin)) && hasPasskey,
-      oidc: context.oidcStore.publicMethod(),
+      passkey: shown.passkey && hasPasskey,
+      oidc: shown.oidc ? context.oidcStore.publicMethod() : null,
     };
   });
+
+const ownerSessionIds = ({ store, principal }: AuthContext) =>
+  store.db
+    .select({ id: session.id })
+    .from(session)
+    .where(eq(session.userId, principal.id))
+    .all()
+    .map(({ id }) => id);
+
+const codeAlreadyUsed = () => Response.json({ code: 'CODE_ALREADY_USED' }, { status: 401 });
+
+// A code signs in once. The one that turns two-factor on also ends every other browser's session,
+// which signed in before a second factor was asked for.
+const verifyTotpOnce = async (
+  context: AuthContext,
+  headers: Headers,
+  body: { code: string; trustDevice?: boolean },
+  authenticated: LoadedOwnerSession | null,
+) => {
+  const { store, principal } = context;
+
+  if (codeWasUsed(store, principal.id, body.code)) return codeAlreadyUsed();
+
+  const before = authenticated && !twoFactorEnabled(context) ? ownerSessionIds(context) : null;
+  const response = await context.engine.verifyTOTP(headers, body, callerProvenance(authenticated));
+
+  if (!response.ok) return response;
+
+  rememberUsedCode(store, principal.id, body.code);
+
+  if (before && twoFactorEnabled(context))
+    revokeNonLocalSessions(
+      store,
+      principal.id,
+      ownerSessionIds(context).find((id) => !before.includes(id)),
+    );
+
+  return response;
+};
 
 const twoFactorAuth = (context: AuthContext) => {
   const runPrivileged = (
@@ -313,8 +383,10 @@ const twoFactorAuth = (context: AuthContext) => {
       body: { code: string; trustDevice?: boolean },
       signal?: AbortSignal,
     ) =>
-      runVerify(headers, signal, (provenance) =>
-        context.engine.verifyTOTP(headers, body, provenance),
+      context.store.access.run(
+        async () =>
+          verifyTotpOnce(context, headers, body, await readOwnerSession(context, headers)),
+        signal,
       ),
     verifyBackupCode: (
       headers: Headers,
@@ -325,9 +397,13 @@ const twoFactorAuth = (context: AuthContext) => {
         context.engine.verifyBackupCode(headers, body, provenance),
       ),
     disableTwoFactor: (headers: Headers, password: string, signal?: AbortSignal) =>
-      runPrivileged(headers, signal, (provenance) =>
-        context.engine.disableTwoFactor(headers, password, provenance),
-      ),
+      runPrivileged(headers, signal, async (provenance) => {
+        const response = await context.engine.disableTwoFactor(headers, password, provenance);
+
+        if (response.ok) forgetTrustedBrowsers(context.store, context.principal.id);
+
+        return response;
+      }),
     regenerateBackupCodes: (headers: Headers, password: string, signal?: AbortSignal) =>
       runPrivileged(headers, signal, () => context.engine.generateBackupCodes(headers, password)),
   };
@@ -438,8 +514,17 @@ const changeOwnerPassword = (
       throw new RequestError('internal-error', 'Password could not be changed.', { cause: error });
     }
 
-    revokeNonLocalSessions(context.store, context.principal.id, authenticated.sessionId);
+    endPasswordTrust(context.store, context.principal.id, authenticated.sessionId);
   });
+
+const checkOwnerPassword = (context: AuthContext, password: string, signal?: AbortSignal) =>
+  context.store.access.run(async () => {
+    const hash = readPasswordHash(context.store, context.principal.id);
+
+    if (!hash) return 'unset';
+
+    return (await verifyPassword({ hash, password })) ? 'confirmed' : 'incorrect';
+  }, signal);
 
 const revokeLocalTrust = async (context: AuthContext, headers: Headers) => {
   const { store, principal, options } = context;
@@ -546,7 +631,7 @@ const buildProfileAuth = (
   origin: context.origin,
   owner: context.principal,
   metadata: (headers?: Headers) => authMetadata(context, headers),
-  methods: (passkeySupported?: boolean) => authMethods(context, passkeySupported),
+  methods: (shown: { passkey: boolean; oidc: boolean }) => authMethods(context, shown),
   issuePrivateClaim: () => issuePrivateClaim(context),
   cancelPrivateClaim: (claim: string) => {
     context.claims.consume(claim);
@@ -556,6 +641,8 @@ const buildProfileAuth = (
   setPassword: (headers: Headers, password: string) => setOwnerPassword(context, headers, password),
   changePassword: (headers: Headers, currentPassword: string, newPassword: string) =>
     changeOwnerPassword(context, headers, currentPassword, newPassword),
+  checkPassword: (password: string, signal?: AbortSignal) =>
+    checkOwnerPassword(context, password, signal),
   revokeLocalTrust: (headers: Headers) => revokeLocalTrust(context, headers),
   rename: (name: string) => renameOwner(context, name),
   photo,

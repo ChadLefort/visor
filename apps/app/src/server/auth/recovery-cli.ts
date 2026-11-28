@@ -1,9 +1,10 @@
 import { isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
-import { PASSWORD_LENGTH, PasswordSchema } from '@visor/shared/auth';
+import { PASSWORD_LENGTH } from '@visor/shared/auth';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
-import { eq, like, or } from 'drizzle-orm';
+import { RequestError } from '@visor/shared/responses';
+import { eq, like } from 'drizzle-orm';
 
 import { strictArguments } from '@/server/cli/arguments';
 import { openOwnedStore, type OwnedStore, profileHeld } from '@/server/database/owned-store';
@@ -18,7 +19,7 @@ import {
 } from '@/server/database/schema';
 import { reportCommandFailure } from '@/server/logging/logging';
 
-import { revokeNonLocalSessions, revokeSessionsBySource } from './local-sessions';
+import { endPasswordTrust, revokeSessionsBySource } from './local-sessions';
 import { createOidcStore, writeStoredOidc } from './oidc-store';
 import { readOwnerRow } from './owner-store';
 import { readPasswordHash } from './passwords/password-hash';
@@ -210,13 +211,8 @@ const clearTwoFactor = (store: OwnedStore, ownerId: string) => {
     .set({ twoFactorEnabled: false, updatedAt: new Date() })
     .where(eq(user.id, ownerId))
     .run();
-  store.db
-    .delete(verification)
-    .where(
-      or(like(verification.identifier, '2fa-%'), like(verification.identifier, 'trust-device-%')),
-    )
-    .run();
-  revokeNonLocalSessions(store, ownerId);
+  store.db.delete(verification).where(like(verification.identifier, '2fa-%')).run();
+  endPasswordTrust(store, ownerId);
 };
 
 const clearPasskeys = (store: OwnedStore, ownerId: string) => {
@@ -275,21 +271,19 @@ const runResetPassword = async (database: string, dependencies: RecoveryCliDepen
 
   if (password !== confirmation) throw new AuthRecoveryCliError('Passwords do not match.');
 
-  if (!PasswordSchema.safeParse(password).success) {
-    throw new AuthRecoveryCliError(`Password must be ${PASSWORD_LENGTH}.`);
-  }
-
   try {
     await resetOwnerPassword(database, password);
   } catch (error) {
     if (isLockError(error))
       throw new AuthRecoveryCliError('Stop the backend first with visor durable stop.');
 
+    if (error instanceof RequestError) throw new AuthRecoveryCliError(error.message);
+
     throw error;
   }
 
   (dependencies.log ?? console.log)(
-    'Owner password reset. Non-local sessions have been signed out.',
+    'Owner password reset. Other sessions are signed out and trusted browsers forgotten.',
   );
 };
 

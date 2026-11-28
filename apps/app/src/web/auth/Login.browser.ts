@@ -70,7 +70,7 @@ test('renders Remember me, branded OIDC, passkey, and transitions cleanly into t
   page,
   openFixture,
 }) => {
-  await page.route('**/api/auth/methods', (route) =>
+  await page.route('**/api/auth/methods?*', (route) =>
     route.fulfill({
       contentType: 'application/json',
       body: JSON.stringify({

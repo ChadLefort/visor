@@ -66,7 +66,7 @@ const fixture = async (persistent = false) => {
       }),
     );
 
-  const signed = await request('auth/sign-in/username', owner.credentials);
+  const signed = await request('auth/sign-in', owner.credentials);
   const cookie = signed.headers.get('set-cookie')?.split(';')[0];
 
   if (!cookie) throw new Error('Missing fixture session.');

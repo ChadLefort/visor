@@ -25,9 +25,11 @@ const scrubCookies = (headers: Headers | undefined, names: readonly string[]) =>
  * Better Auth's signed `dont_remember` cookie through `setSessionCookie` so subsequent session
  * rotations (e.g. 2FA enable/disable) preserve the short-session choice.
  */
-export const applyRememberMeHook = (shouldRemember: () => boolean | undefined) =>
+export const applyRememberMeHook = (
+  shouldRemember: () => boolean | undefined | Promise<boolean | undefined>,
+) =>
   createAuthMiddleware(async (ctx) => {
-    const rememberMe = shouldRemember();
+    const rememberMe = await shouldRemember();
     const created = ctx.context.newSession;
 
     if (rememberMe === undefined || !created) return;

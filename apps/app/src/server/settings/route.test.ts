@@ -104,7 +104,7 @@ it('clears existing optional overrides through empty strings in settings request
   expect(saved.settings.instanceName).toBeUndefined();
 });
 
-it('requires a password for a network binding and preserves metadata failures as service failures', async () => {
+it('requires https and a password for a network binding and preserves metadata failures as service failures', async () => {
   const f = await createLocalFixture();
 
   cleanups.push(f.close);
@@ -121,14 +121,22 @@ it('requires a password for a network binding and preserves metadata failures as
     }),
   );
 
-  const send = (host: string) =>
+  const send = (host: string, origin = saved.settings.origin) =>
     app.request('/api/settings', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ revision: saved.revision, settings: { ...saved.settings, host } }),
+      body: JSON.stringify({
+        revision: saved.revision,
+        settings: { ...saved.settings, host, origin },
+      }),
     });
 
-  const refused = await send('0.0.0.0');
+  const plain = await send('0.0.0.0', 'http://192.0.2.10:4310');
+
+  expect(plain.status).toBe(400);
+  expect(await plain.json()).toMatchObject({ error: expect.stringContaining('https') });
+
+  const refused = await send('0.0.0.0', 'https://visor.example.invalid');
 
   expect(refused.status).toBe(400);
   expect(await refused.json()).toMatchObject({

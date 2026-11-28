@@ -43,7 +43,7 @@ const signIn = async (
   request: (path: string, init?: RequestInit) => Promise<Response>,
   credentials: unknown,
 ) => {
-  const response = await request('/api/auth/sign-in/username', {
+  const response = await request('/api/auth/sign-in', {
     method: 'POST',
     body: JSON.stringify(credentials),
   });
@@ -764,7 +764,7 @@ const originTests = () => {
     for (const headers of untrusted)
       expect(
         (
-          await request('/api/auth/sign-in/username', {
+          await request('/api/auth/sign-in', {
             method: 'POST',
             headers,
             body: JSON.stringify(credentials),
@@ -813,7 +813,7 @@ const apiOriginTests = () => {
     // With no Origin, a keyed route answers for its key, and every other write is refused.
     expect((await send(LINK_SYNC_PATH)).status).toBe(401);
     expect((await send(HOME_ASSISTANT_VOICE_PATH)).status).toBe(401);
-    expect((await send('/api/auth/sign-in/username')).status).toBe(403);
+    expect((await send('/api/auth/sign-in')).status).toBe(403);
     expect((await send('/api/settings')).status).toBe(403);
     expect((await send(LINK_SYNC_PATH, {}, 'PUT')).status).toBe(403);
 
@@ -844,7 +844,7 @@ const loginRateLimitTests = () => {
       expect(
         (
           await request(
-            '/api/auth/sign-in/username',
+            '/api/auth/sign-in',
             {
               method: 'POST',
               headers: { 'X-Forwarded-For': `127.1.1.${count}` },
@@ -857,10 +857,10 @@ const loginRateLimitTests = () => {
 
     const correct = { method: 'POST', body: JSON.stringify(credentials) };
 
-    expect((await request('/api/auth/sign-in/username', correct, '127.0.0.1')).status).toBe(429);
-    expect((await request('/api/auth/sign-in/username', correct, '127.0.0.2')).status).toBe(200);
+    expect((await request('/api/auth/sign-in', correct, '127.0.0.1')).status).toBe(429);
+    expect((await request('/api/auth/sign-in', correct, '127.0.0.2')).status).toBe(200);
     spyOn(Date, 'now').mockReturnValue(Date.now() + 60_001);
-    expect((await request('/api/auth/sign-in/username', correct, '127.0.0.1')).status).toBe(200);
+    expect((await request('/api/auth/sign-in', correct, '127.0.0.1')).status).toBe(200);
   });
 };
 
@@ -870,7 +870,7 @@ const proxyRateLimitTests = () => {
 
     const attempt = (client: string, password: string, address = '127.0.0.1') =>
       request(
-        '/api/auth/sign-in/username',
+        '/api/auth/sign-in',
         {
           method: 'POST',
           headers: sharingClientHeader(client),
@@ -894,7 +894,7 @@ const proxyRateLimitTests = () => {
     // A program on this machine sending its own name, without the proxy's secret, is just loopback.
     const unsigned = (client: string) =>
       request(
-        '/api/auth/sign-in/username',
+        '/api/auth/sign-in',
         {
           method: 'POST',
           headers: { 'x-visor-client': client },
@@ -921,7 +921,7 @@ const inputAndExpiryTests = () => {
       '{}',
       JSON.stringify({ ...credentials, userId: 'forged' }),
     ]) {
-      const response = await request('/api/auth/sign-in/username', { method: 'POST', body: input });
+      const response = await request('/api/auth/sign-in', { method: 'POST', body: input });
 
       expect(response.status).toBe(400);
       expect(await response.text()).not.toContain('private-password-malformed');
@@ -935,7 +935,7 @@ const inputAndExpiryTests = () => {
       },
     });
 
-    const response = await request('/api/auth/sign-in/username', { method: 'POST', body: output });
+    const response = await request('/api/auth/sign-in', { method: 'POST', body: output });
 
     expect(await response.json()).toEqual({
       code: 'invalid-request',

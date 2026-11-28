@@ -22,12 +22,11 @@ import { json, readBody } from '@/lib/http/response.server';
 import { handleLinkedSignIn } from '@/server/auth/profiles/linked-sign-in-route';
 import type { ProfileAuthentication } from '@/server/auth/service';
 
+import { type Attempts, createAttempts, passwordAttempt, tooManyAttempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import { createOidcCrossSiteRoutes, createOidcRoutes } from './oidc-route';
 import { createPasskeyRoutes } from './passkey-route';
 import { createTwoFactorRoutes } from './two-factor-route';
-
-type Attempts = Map<string, { count: number; until: number }>;
 
 const logger = getLogger(['visor', 'auth', 'route']);
 
@@ -115,20 +114,6 @@ const renameOwner = async (input: Record<string, unknown>, auth: ProfileAuthenti
   return json(200, { owner: await auth.rename(parsed.data.name) });
 };
 
-const takeAttempt = (attempts: Attempts, key: string) => {
-  const now = Date.now();
-
-  for (const [id, attempt] of attempts) if (attempt.until <= now) attempts.delete(id);
-
-  const attempt = attempts.get(key);
-
-  if ((attempt && attempt.count >= 10) || (!attempt && attempts.size >= 10_000)) return false;
-
-  attempts.set(key, { count: (attempt?.count ?? 0) + 1, until: now + 60_000 });
-
-  return true;
-};
-
 const handleSetPassword = async (request: Request, auth: ProfileAuthentication) => {
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to manage owner authentication.' });
@@ -153,14 +138,13 @@ const handleChangePassword = async (
       error: `Provide your current password and a new password of ${PASSWORD_LENGTH}.`,
     });
 
-  const key = `password-change:${address}`;
+  const key = passwordAttempt(address);
 
-  if (!takeAttempt(attempts, key))
-    return json(429, { error: 'Too many attempts. Try again in a minute.' });
+  if (!attempts.take(key)) return tooManyAttempts();
 
   await auth.changePassword(request.headers, change.data.currentPassword, change.data.newPassword);
 
-  attempts.delete(key);
+  attempts.forget(key);
   closeStreams();
 
   return json(200, { ok: true });
@@ -211,11 +195,23 @@ const resolvePasskeyOrigins = async (authOrigin: string, publicOrigins?: PublicO
 const resolvePrimaryOrigin = async (authOrigin: string, publicOrigins?: PublicOrigins) =>
   (await resolveTrustedOrigins(authOrigin, publicOrigins))[0] ?? authOrigin;
 
+const readAuthMethods = async ({ auth, publicOrigins }: AuthRouteContext, request: Request) => {
+  const page = new URL(request.url).searchParams.get('origin');
+  const trusted = await resolveTrustedOrigins(auth.origin, publicOrigins);
+
+  return json(
+    200,
+    await auth.methods({
+      passkey: Boolean(page && isPasskeyOriginSupported(page) && trusted.includes(page)),
+      oidc: !page || page === trusted[0],
+    }),
+  );
+};
+
 const signIn = async ({ auth, attempts }: AuthRouteContext, request: Request, address: string) => {
   const key = `sign-in:${address}`;
 
-  if (!takeAttempt(attempts, key))
-    return json(429, { error: 'Too many attempts. Try again in a minute.' });
+  if (!attempts.take(key)) return tooManyAttempts();
 
   const input = SignInSchema.safeParse(await readBody(request));
 
@@ -226,7 +222,7 @@ const signIn = async ({ auth, attempts }: AuthRouteContext, request: Request, ad
     auth,
   );
 
-  if (response.ok) attempts.delete(key);
+  if (response.ok) attempts.forget(key);
 
   return response;
 };
@@ -305,6 +301,12 @@ const readAuthMetadata = async (
   });
 };
 
+const oidcRoute = ({ auth, attempts, publicOrigins }: AuthRouteContext) => ({
+  auth,
+  attempts,
+  origin: () => resolvePrimaryOrigin(auth.origin, publicOrigins),
+});
+
 const createAuthApp = (context: AuthRouteContext) => {
   const { auth, closeStreams, attempts } = context;
 
@@ -312,11 +314,7 @@ const createAuthApp = (context: AuthRouteContext) => {
 
   return new Hono<PublicEnv>()
     .onError(failure)
-    .get(AUTH_ENDPOINTS.authMethods, async (c) => {
-      const passkeyOrigins = await resolvePasskeyOrigins(auth.origin, context.publicOrigins);
-
-      return c.json(await auth.methods(passkeyOrigins.length > 0));
-    })
+    .get(AUTH_ENDPOINTS.authMethods, (c) => readAuthMethods(context, c.req.raw))
     .get('/api/auth/metadata', (c) => readAuthMetadata(context, c.req.raw))
     .post('/api/auth/password', (c) => handleSetPassword(c.req.raw, auth))
     .post('/api/auth/password/change', (c) =>
@@ -336,22 +334,21 @@ const createAuthApp = (context: AuthRouteContext) => {
       });
     })
     .post(AUTH_ENDPOINTS.signIn, (c) => signIn(context, c.req.raw, c.env.address))
-    .post(AUTH_ENDPOINTS.legacySignIn, (c) => signIn(context, c.req.raw, c.env.address))
     .post('/api/auth/sign-out', (c) => signOut(context, c.req.raw))
     .get(LINKED_SIGN_IN_PATH, (c) => handleLinkedSignIn(c.req.raw, auth))
-    .route('/', createTwoFactorRoutes(auth, closeStreams))
+    .route('/', createTwoFactorRoutes(auth, closeStreams, attempts))
     .route(
       '/',
-      createPasskeyRoutes(auth, closeStreams, () =>
-        resolvePasskeyOrigins(auth.origin, context.publicOrigins),
+      createPasskeyRoutes(
+        {
+          auth,
+          attempts,
+          origins: () => resolvePasskeyOrigins(auth.origin, context.publicOrigins),
+        },
+        closeStreams,
       ),
     )
-    .route(
-      '/',
-      createOidcRoutes(auth, closeStreams, () =>
-        resolvePrimaryOrigin(auth.origin, context.publicOrigins),
-      ),
-    )
+    .route('/', createOidcRoutes(oidcRoute(context), closeStreams))
     .all('/api/auth/', endpointNotFound)
     .all('/api/auth/:rest{.+}', endpointNotFound);
 };
@@ -369,18 +366,16 @@ export const createAuthRoutes = (
     closeStreams,
     ...(signedOut ? { signedOut } : {}),
     ...(publicOrigins ? { publicOrigins } : {}),
-    attempts: new Map(),
+    attempts: createAttempts(),
   };
 
   const app = createAuthApp(context);
 
-  const crossSiteApp = createOidcCrossSiteRoutes(auth, () =>
-    resolvePrimaryOrigin(auth.origin, publicOrigins),
-  );
+  const crossSiteApp = createOidcCrossSiteRoutes(oidcRoute(context));
 
   return {
     app,
     crossSiteApp,
-    clearAttempts: () => context.attempts.clear(),
+    clearAttempts: context.attempts.clear,
   };
 };

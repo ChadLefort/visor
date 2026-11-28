@@ -113,7 +113,11 @@ it('exercises two-factor setup, passkey options, and OIDC config round-trips thr
 
   expect(await listPasskeys()).toEqual({ passkeys: [] });
 
-  const options = await startPasskeyRegistration('Work Mac');
+  await expect(startPasskeyRegistration('not-the-password', 'Work Mac')).rejects.toMatchObject({
+    code: 'incorrect-password',
+  });
+
+  const options = await startPasskeyRegistration(f.credentials.password, 'Work Mac');
 
   expect(options).toMatchObject({
     challenge: expect.any(String),
@@ -121,20 +125,26 @@ it('exercises two-factor setup, passkey options, and OIDC config round-trips thr
   });
 
   await expect(
-    saveOidcConfig({
-      preset: 'microsoft',
-      displayName: 'Microsoft',
-      issuerUrl: 'https://login.microsoftonline.com/common/v2.0',
-      clientId: 'ms-client',
-    }),
+    saveOidcConfig(
+      {
+        preset: 'microsoft',
+        displayName: 'Microsoft',
+        issuerUrl: 'https://login.microsoftonline.com/common/v2.0',
+        clientId: 'ms-client',
+      },
+      f.credentials.password,
+    ),
   ).rejects.toThrow(/tenant GUID/i);
 
-  const savedOidc = await saveOidcConfig({
-    preset: 'google',
-    displayName: 'Google',
-    issuerUrl: 'https://accounts.google.com',
-    clientId: 'google-client-id',
-  });
+  const savedOidc = await saveOidcConfig(
+    {
+      preset: 'google',
+      displayName: 'Google',
+      issuerUrl: 'https://accounts.google.com',
+      clientId: 'google-client-id',
+    },
+    f.credentials.password,
+  );
 
   expect(savedOidc).toMatchObject({
     configured: true,

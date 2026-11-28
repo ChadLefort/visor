@@ -86,7 +86,7 @@ const openRouteApplication = (config: Config, integrationCommands?: IntegrationC
 const signIn = async (
   request: (path: string, cookie?: string, method?: string) => Promise<Response>,
 ) => {
-  const response = await request('/api/auth/sign-in/username', undefined, 'POST');
+  const response = await request('/api/auth/sign-in', undefined, 'POST');
 
   expect(response.status).toBe(200);
 

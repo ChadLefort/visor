@@ -10,6 +10,7 @@ import { renderSVG } from 'uqr';
 import type { PublicEnv } from '@/lib/http/middleware.server';
 import { json, readBody } from '@/lib/http/response.server';
 
+import { type Attempts, passwordAttempt, tooManyAttempts } from './attempts';
 import { copySetCookies } from './cookie-utils';
 import type { ProfileAuthentication } from './service';
 
@@ -40,6 +41,9 @@ const twoFactorErrorResponse = async (response: Response) => {
   if (code === 'INVALID_TWO_FACTOR_COOKIE')
     return json(401, { error: 'Two-factor session expired. Sign in again.' }, headers);
 
+  if (code === 'CODE_ALREADY_USED')
+    return json(401, { error: 'That code was already used. Wait for the next one.' }, headers);
+
   if (code === 'INVALID_CODE' || code === 'INVALID_BACKUP_CODE')
     return json(401, { error: 'Invalid verification code.' }, headers);
 
@@ -66,7 +70,31 @@ const ownerSessionBody = (auth: ProfileAuthentication) => ({
   owner: auth.owner,
 });
 
-const handleSetup = async (request: Request, auth: ProfileAuthentication) => {
+type TwoFactorRoute = {
+  auth: ProfileAuthentication;
+  attempts: Attempts;
+  closeStreams: () => void;
+};
+
+// Counts a guess at a password or a code, and forgets the count once one was right. Answers
+// `limited` with the refusal when the address has none left.
+const counted = async (attempts: Attempts, key: string, check: () => Promise<Response>) => {
+  if (!attempts.take(key)) return { limited: tooManyAttempts() };
+
+  const response = await check();
+
+  if (response.ok) attempts.forget(key);
+
+  return { response };
+};
+
+const codeAttempt = (address: string) => `two-factor-code:${address}`;
+
+const handleSetup = async (
+  request: Request,
+  { auth, attempts }: TwoFactorRoute,
+  address: string,
+) => {
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to enable two-factor authentication.' });
 
@@ -81,7 +109,11 @@ const handleSetup = async (request: Request, auth: ProfileAuthentication) => {
       error: 'Configure an owner password before enabling two-factor authentication.',
     });
 
-  const response = await auth.setupTwoFactor(request.headers, parsed.data.password, request.signal);
+  const { response, limited } = await counted(attempts, passwordAttempt(address), () =>
+    auth.setupTwoFactor(request.headers, parsed.data.password, request.signal),
+  );
+
+  if (limited) return limited;
 
   if (!response.ok) return twoFactorErrorResponse(response);
 
@@ -101,24 +133,40 @@ const handleSetup = async (request: Request, auth: ProfileAuthentication) => {
   );
 };
 
-const handleVerifyTotp = async (request: Request, auth: ProfileAuthentication) => {
+const handleVerifyTotp = async (
+  request: Request,
+  { auth, attempts }: TwoFactorRoute,
+  address: string,
+) => {
   const parsed = TwoFactorVerifyTotpSchema.safeParse(await readBody(request));
 
   if (!parsed.success) return json(400, { error: 'Enter the 6-digit verification code.' });
 
-  const response = await auth.verifyTotp(request.headers, parsed.data, request.signal);
+  const { response, limited } = await counted(attempts, codeAttempt(address), () =>
+    auth.verifyTotp(request.headers, parsed.data, request.signal),
+  );
+
+  if (limited) return limited;
 
   if (!response.ok) return twoFactorErrorResponse(response);
 
   return json(200, ownerSessionBody(auth), copySetCookies(response));
 };
 
-const handleVerifyBackupCode = async (request: Request, auth: ProfileAuthentication) => {
+const handleVerifyBackupCode = async (
+  request: Request,
+  { auth, attempts }: TwoFactorRoute,
+  address: string,
+) => {
   const parsed = TwoFactorVerifyBackupSchema.safeParse(await readBody(request));
 
   if (!parsed.success) return json(400, { error: 'Enter a valid backup code.' });
 
-  const response = await auth.verifyBackupCode(request.headers, parsed.data, request.signal);
+  const { response, limited } = await counted(attempts, codeAttempt(address), () =>
+    auth.verifyBackupCode(request.headers, parsed.data, request.signal),
+  );
+
+  if (limited) return limited;
 
   if (!response.ok) return twoFactorErrorResponse(response);
 
@@ -127,8 +175,8 @@ const handleVerifyBackupCode = async (request: Request, auth: ProfileAuthenticat
 
 const handleDisable = async (
   request: Request,
-  auth: ProfileAuthentication,
-  closeStreams: () => void,
+  { auth, attempts, closeStreams }: TwoFactorRoute,
+  address: string,
 ) => {
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to disable two-factor authentication.' });
@@ -137,11 +185,11 @@ const handleDisable = async (
 
   if (!parsed.success) return json(400, { error: 'Provide your current password.' });
 
-  const response = await auth.disableTwoFactor(
-    request.headers,
-    parsed.data.password,
-    request.signal,
+  const { response, limited } = await counted(attempts, passwordAttempt(address), () =>
+    auth.disableTwoFactor(request.headers, parsed.data.password, request.signal),
   );
+
+  if (limited) return limited;
 
   if (!response.ok) return twoFactorErrorResponse(response);
 
@@ -150,7 +198,11 @@ const handleDisable = async (
   return json(200, { disabled: true }, copySetCookies(response));
 };
 
-const handleRegenerateBackupCodes = async (request: Request, auth: ProfileAuthentication) => {
+const handleRegenerateBackupCodes = async (
+  request: Request,
+  { auth, attempts }: TwoFactorRoute,
+  address: string,
+) => {
   if (!(await auth.session(request.headers, request.signal)))
     return json(401, { error: 'Sign in to regenerate backup codes.' });
 
@@ -158,11 +210,11 @@ const handleRegenerateBackupCodes = async (request: Request, auth: ProfileAuthen
 
   if (!parsed.success) return json(400, { error: 'Provide your current password.' });
 
-  const response = await auth.regenerateBackupCodes(
-    request.headers,
-    parsed.data.password,
-    request.signal,
+  const { response, limited } = await counted(attempts, passwordAttempt(address), () =>
+    auth.regenerateBackupCodes(request.headers, parsed.data.password, request.signal),
   );
+
+  if (limited) return limited;
 
   if (!response.ok) return twoFactorErrorResponse(response);
 
@@ -174,10 +226,23 @@ const handleRegenerateBackupCodes = async (request: Request, auth: ProfileAuthen
   return json(200, { backupCodes: data.backupCodes }, copySetCookies(response));
 };
 
-export const createTwoFactorRoutes = (auth: ProfileAuthentication, closeStreams: () => void) =>
-  new Hono<PublicEnv>()
-    .post('/api/auth/two-factor/setup', (c) => handleSetup(c.req.raw, auth))
-    .post(AUTH_ENDPOINTS.twoFactorVerifyTotp, (c) => handleVerifyTotp(c.req.raw, auth))
-    .post(AUTH_ENDPOINTS.twoFactorVerifyBackup, (c) => handleVerifyBackupCode(c.req.raw, auth))
-    .post('/api/auth/two-factor/disable', (c) => handleDisable(c.req.raw, auth, closeStreams))
-    .post('/api/auth/two-factor/backup-codes', (c) => handleRegenerateBackupCodes(c.req.raw, auth));
+export const createTwoFactorRoutes = (
+  auth: ProfileAuthentication,
+  closeStreams: () => void,
+  attempts: Attempts,
+) => {
+  const route = { auth, attempts, closeStreams };
+
+  return new Hono<PublicEnv>()
+    .post('/api/auth/two-factor/setup', (c) => handleSetup(c.req.raw, route, c.env.address))
+    .post(AUTH_ENDPOINTS.twoFactorVerifyTotp, (c) =>
+      handleVerifyTotp(c.req.raw, route, c.env.address),
+    )
+    .post(AUTH_ENDPOINTS.twoFactorVerifyBackup, (c) =>
+      handleVerifyBackupCode(c.req.raw, route, c.env.address),
+    )
+    .post('/api/auth/two-factor/disable', (c) => handleDisable(c.req.raw, route, c.env.address))
+    .post('/api/auth/two-factor/backup-codes', (c) =>
+      handleRegenerateBackupCodes(c.req.raw, route, c.env.address),
+    );
+};

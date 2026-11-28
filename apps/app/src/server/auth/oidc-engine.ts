@@ -1,20 +1,30 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
 import {
-  MOBILE_CALLBACK_SCHEME,
   MOBILE_OIDC_ERROR_CODES,
   OIDC_CALLBACK_PATH,
   PkceCodeChallengeSchema,
 } from '@visor/shared/auth';
-import { oidcDiscoveryUrl, oidcPreset } from '@visor/shared/oidc';
+import {
+  isIssuerUrlAllowed,
+  MOBILE_SSO_CALLBACK,
+  oidcDiscoveryUrl,
+  oidcIssuerMatches,
+  oidcPreset,
+} from '@visor/shared/oidc';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError } from 'better-auth/api';
+import {
+  addOAuthServerContext,
+  APIError,
+  createAuthMiddleware,
+  getOAuthState,
+} from 'better-auth/api';
 import { betterAuth, type BetterAuthOptions } from 'better-auth/minimal';
 import { eq } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
 import * as schema from '@/server/database/schema';
-import { session as sessionTable, sessionContext, verification } from '@/server/database/schema';
+import { session as sessionTable, sessionContext } from '@/server/database/schema';
 
 import { applyRememberMeHook } from './cookie-utils';
 import { baseAuthOptions } from './engine-options';
@@ -24,10 +34,20 @@ import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 const GITHUB_FETCH_TIMEOUT_MS = 10_000;
 const SYNTHETIC_EMAIL_SUFFIX = '@oidc.visor.invalid';
 
-type OidcCallbackContext = {
+/** What a flow is for, as Visor set it at the start and Better Auth carried it through the provider. */
+type OidcFlow = {
   isLink: boolean;
   rememberMe: boolean;
   mobileCodeChallenge?: string;
+};
+
+type OidcStart = Pick<OidcFlow, 'rememberMe' | 'mobileCodeChallenge'>;
+
+type OidcCallbackContext = {
+  /** Set while a sign-in starts, for the state Better Auth is about to save. */
+  start?: OidcStart;
+  /** Set once Better Auth has read a callback's state. */
+  flow?: OidcFlow;
   capturedEmail?: string | null;
   createdSessionId?: string;
 };
@@ -200,38 +220,80 @@ const serializedDrizzleAdapter = (
     });
 };
 
+// Better Auth keeps the state for the request it is handling, so this reads inside its hooks only.
+const readFlow = async (): Promise<OidcFlow | undefined> => {
+  const state = await getOAuthState();
+
+  if (!state) return undefined;
+
+  const challenge = PkceCodeChallengeSchema.safeParse(state.serverContext?.mobileCodeChallenge);
+
+  return {
+    isLink: Boolean(state.link),
+    rememberMe: state.serverContext?.rememberMe !== false,
+    ...(challenge.success ? { mobileCodeChallenge: challenge.data } : {}),
+  };
+};
+
+type HookContext = { context: { socialProviders: { id: string; issuer?: string }[] } } | null;
+
+// The discovery document decides which keys sign an ID token, so it has to speak for the issuer
+// the owner saved. Better Auth may fetch it again later, so this checks as trust is given.
+const assertSavedIssuer = (config: StoredOidcConfig, ctx: HookContext | undefined) => {
+  if (oidcPreset(config.preset).protocol !== 'oidc') return;
+
+  const issuer = ctx?.context.socialProviders.find(({ id }) => id === OIDC_PROVIDER_ID)?.issuer;
+
+  if (!issuer || !oidcIssuerMatches(config.issuerUrl, issuer)) throw new APIError('FORBIDDEN');
+};
+
+const WITHOUT_TOKENS = {
+  accessToken: null,
+  refreshToken: null,
+  idToken: null,
+  accessTokenExpiresAt: null,
+  refreshTokenExpiresAt: null,
+};
+
 const beforeOidcAccountCreate =
-  (input: OidcEngineInput, context: AsyncLocalStorage<OidcCallbackContext>, runDb: RunDb) =>
-  async (account: { userId: string; providerId: string }) => {
+  (input: OidcEngineInput, config: StoredOidcConfig, runDb: RunDb) =>
+  async <T extends { userId: string; providerId: string }>(account: T, ctx?: HookContext) => {
     if (
-      !context.getStore()?.isLink ||
+      !(await readFlow())?.isLink ||
       account.userId !== input.ownerId ||
       account.providerId !== OIDC_PROVIDER_ID
     )
       throw new APIError('FORBIDDEN');
 
+    assertSavedIssuer(config, ctx);
+
     // Single-owner invariant: replace any previous OIDC binding when re-linking.
     await runDb(() => {
       input.oidcStore.deleteLinkedAccount();
     });
+
+    // Visor never calls the provider again after sign-in, so its tokens are not kept.
+    return { data: { ...account, ...WITHOUT_TOKENS } };
   };
 
 const beforeOidcSessionCreate =
-  (input: OidcEngineInput, context: AsyncLocalStorage<OidcCallbackContext>, runDb: RunDb) =>
-  async <T extends { userId: string }>(session: T) => {
-    const state = context.getStore();
+  (input: OidcEngineInput, config: StoredOidcConfig, runDb: RunDb) =>
+  async <T extends { userId: string }>(session: T, ctx?: HookContext) => {
+    const flow = await readFlow();
     const current = await runDb(() => input.oidcStore.status());
 
     if (
-      !state ||
-      state.isLink ||
+      !flow ||
+      flow.isLink ||
       session.userId !== input.ownerId ||
       !current.enabled ||
       !current.linked
     )
       throw new APIError('UNAUTHORIZED');
 
-    if (!state.rememberMe && !state.mobileCodeChallenge) {
+    assertSavedIssuer(config, ctx);
+
+    if (!flow.rememberMe && !flow.mobileCodeChallenge) {
       return {
         data: {
           ...session,
@@ -243,6 +305,7 @@ const beforeOidcSessionCreate =
 
 const oidcDatabaseHooks = (
   input: OidcEngineInput,
+  config: StoredOidcConfig,
   context: AsyncLocalStorage<OidcCallbackContext>,
   runDb: RunDb,
 ): BetterAuthOptions['databaseHooks'] => ({
@@ -254,11 +317,12 @@ const oidcDatabaseHooks = (
     },
   },
   account: {
-    create: { before: beforeOidcAccountCreate(input, context, runDb) },
+    create: { before: beforeOidcAccountCreate(input, config, runDb) },
+    update: { before: async (account) => ({ data: { ...account, ...WITHOUT_TOKENS } }) },
   },
   session: {
     create: {
-      before: beforeOidcSessionCreate(input, context, runDb),
+      before: beforeOidcSessionCreate(input, config, runDb),
       after: async (session) => {
         const state = context.getStore();
 
@@ -305,48 +369,24 @@ const buildOidcAuth = async (
     },
     plugins: [genericOAuth({ config: [providerConfig(config, publicOrigin, context)] })],
     hooks: {
-      after: applyRememberMeHook(() => {
-        const state = context.getStore();
+      before: createAuthMiddleware(async () => {
+        const start = context.getStore()?.start;
 
-        return state && !state.isLink && !state.mobileCodeChallenge ? state.rememberMe : undefined;
+        if (start) await addOAuthServerContext(start);
+      }),
+      after: applyRememberMeHook(async () => {
+        const state = context.getStore();
+        const flow = await readFlow();
+
+        if (state?.start || !state || !flow) return undefined;
+
+        state.flow = flow;
+
+        return !flow.isLink && !flow.mobileCodeChallenge ? flow.rememberMe : undefined;
       }),
     },
-    databaseHooks: oidcDatabaseHooks(input, context, runDb),
+    databaseHooks: oidcDatabaseHooks(input, config, context, runDb),
   });
-};
-
-const peekStateMetadata = (store: OwnedStore, stateParam: string | null) => {
-  if (!stateParam) return { isLink: false, rememberMe: true };
-
-  const row = store.db
-    .select({ value: verification.value })
-    .from(verification)
-    .where(eq(verification.identifier, `auth-state:${stateParam}`))
-    .get();
-
-  if (!row) return { isLink: false, rememberMe: true };
-
-  try {
-    const parsed = JSON.parse(row.value) as {
-      link?: unknown;
-      rememberMe?: unknown;
-      mobileCodeChallenge?: unknown;
-    };
-
-    const mobileCodeChallenge =
-      typeof parsed.mobileCodeChallenge === 'string' &&
-      PkceCodeChallengeSchema.safeParse(parsed.mobileCodeChallenge).success
-        ? parsed.mobileCodeChallenge
-        : undefined;
-
-    return {
-      isLink: Boolean(parsed.link),
-      rememberMe: parsed.rememberMe !== false,
-      ...(mobileCodeChallenge ? { mobileCodeChallenge } : {}),
-    };
-  } catch {
-    return { isLink: false, rememberMe: true };
-  }
 };
 
 export const redirectResponse = (
@@ -361,21 +401,25 @@ export const redirectResponse = (
   return new Response(null, { status, headers: cookies });
 };
 
+export const mobileCallback = (answer: { claim: string } | { error: string }) =>
+  redirectResponse(
+    `https://${MOBILE_SSO_CALLBACK.host}${MOBILE_SSO_CALLBACK.path}?${new URLSearchParams(answer)}`,
+  );
+
 const finalizeMobileCallback = async (
   input: OidcEngineInput,
   state: OidcCallbackContext,
+  mobileCodeChallenge: string,
   response: Response,
   runDb: RunDb,
 ) => {
-  if (state.createdSessionId && state.mobileCodeChallenge) {
+  if (state.createdSessionId) {
     // Discard the browser session created during callback; the phone mints its own via /mobile/redeem.
     await runDb(() => {
       input.store.db.delete(sessionTable).where(eq(sessionTable.id, state.createdSessionId!)).run();
     });
 
-    const claim = input.issueMobileClaim(state.mobileCodeChallenge);
-
-    return redirectResponse(`${MOBILE_CALLBACK_SCHEME}?claim=${encodeURIComponent(claim)}`);
+    return mobileCallback({ claim: input.issueMobileClaim(mobileCodeChallenge) });
   }
 
   const location = response.headers.get('location') ?? '';
@@ -383,18 +427,25 @@ const finalizeMobileCallback = async (
   const error =
     location && URL.canParse(location) ? new URL(location).searchParams.get('error') : null;
 
-  return redirectResponse(
-    `${MOBILE_CALLBACK_SCHEME}?error=${encodeURIComponent(error || MOBILE_OIDC_ERROR_CODES.unauthorized)}`,
-  );
+  return mobileCallback({ error: error || MOBILE_OIDC_ERROR_CODES.unauthorized });
 };
 
 const finalizeCallbackResponse = async (
   input: OidcEngineInput,
   state: OidcCallbackContext,
-  response: Response,
+  answered: Response,
+  publicOrigin: string,
   runDb: RunDb,
 ) => {
-  if (state.isLink) {
+  // A refusal with no redirect would leave the browser on a blank page.
+  const response =
+    answered.status < 400
+      ? answered
+      : redirectResponse(
+          `${publicOrigin}${state.flow?.isLink ? '/settings/account' : '/'}?oidc=error`,
+        );
+
+  if (state.flow?.isLink) {
     const location = response.headers.get('location') ?? '';
 
     if (response.status >= 300 && response.status < 400 && location.includes('oidc=linked')) {
@@ -406,7 +457,8 @@ const finalizeCallbackResponse = async (
     return response;
   }
 
-  if (state.mobileCodeChallenge) return finalizeMobileCallback(input, state, response, runDb);
+  if (state.flow?.mobileCodeChallenge)
+    return finalizeMobileCallback(input, state, state.flow.mobileCodeChallenge, response, runDb);
 
   return response;
 };
@@ -429,6 +481,12 @@ const createOidcEngineLoader = (
     }));
 
     if (!snapshot.config) return null;
+
+    if (
+      oidcPreset(snapshot.config.preset).protocol === 'oidc' &&
+      !isIssuerUrlAllowed(snapshot.config.issuerUrl)
+    )
+      return null;
 
     if (cached?.revision !== snapshot.revision || cached.origin !== publicOrigin) {
       const entry = {
@@ -454,14 +512,12 @@ const runOidcCallback = async (
   input: OidcEngineInput,
   engine: BuiltOidcEngine,
   request: Request,
+  publicOrigin: string,
   context: AsyncLocalStorage<OidcCallbackContext>,
   runDb: RunDb,
 ) => {
   const url = new URL(request.url);
-
-  const state: OidcCallbackContext = await runDb(() =>
-    peekStateMetadata(input.store, url.searchParams.get('state')),
-  );
+  const state: OidcCallbackContext = {};
 
   // Route Better Auth's internal /api/auth/callback/oidc handler under Visor's callback path.
   const internalUrl = new URL(`/api/auth/callback/${OIDC_PROVIDER_ID}${url.search}`, input.origin);
@@ -474,7 +530,7 @@ const runOidcCallback = async (
 
   const response = await context.run(state, () => engine.handler(rewritten));
 
-  return finalizeCallbackResponse(input, state, response, runDb);
+  return finalizeCallbackResponse(input, state, response, publicOrigin, runDb);
 };
 
 type OidcLinkOptions = {
@@ -499,23 +555,19 @@ const startOidcLink = (engine: BuiltOidcEngine, headers: Headers, options: OidcL
     asResponse: true,
   });
 
-const startOidcSignIn = (engine: BuiltOidcEngine, headers: Headers, options: OidcSignInOptions) =>
-  engine.api.signInSocial({
-    headers,
-    body: {
-      provider: OIDC_PROVIDER_ID,
-      callbackURL: options.callbackURL,
-      errorCallbackURL: options.errorCallbackURL,
-      disableRedirect: true,
-      additionalData: {
-        rememberMe: options.rememberMe,
-        ...(options.mobileCodeChallenge
-          ? { mobileCodeChallenge: options.mobileCodeChallenge }
-          : {}),
-      },
-    },
-    asResponse: true,
-  });
+const startOidcSignIn = (
+  engine: BuiltOidcEngine,
+  context: AsyncLocalStorage<OidcCallbackContext>,
+  headers: Headers,
+  { callbackURL, errorCallbackURL, ...start }: OidcSignInOptions,
+) =>
+  context.run({ start }, () =>
+    engine.api.signInSocial({
+      headers,
+      body: { provider: OIDC_PROVIDER_ID, callbackURL, errorCallbackURL, disableRedirect: true },
+      asResponse: true,
+    }),
+  );
 
 export const createOidcEngine = (input: OidcEngineInput) => {
   const context = new AsyncLocalStorage<OidcCallbackContext>();
@@ -541,12 +593,12 @@ export const createOidcEngine = (input: OidcEngineInput) => {
     ) => {
       const engine = await getEngine(publicOrigin);
 
-      return engine ? startOidcSignIn(engine, headers, options) : null;
+      return engine ? startOidcSignIn(engine, context, headers, options) : null;
     },
     handleCallback: async (request: Request, publicOrigin = input.origin) => {
       const engine = await getEngine(publicOrigin);
 
-      return engine ? runOidcCallback(input, engine, request, context, runDb) : null;
+      return engine ? runOidcCallback(input, engine, request, publicOrigin, context, runDb) : null;
     },
   };
 };

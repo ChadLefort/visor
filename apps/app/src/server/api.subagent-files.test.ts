@@ -74,7 +74,7 @@ const fixture = async () => {
       }),
     );
 
-  const signedIn = await request('/api/auth/sign-in/username', owner.credentials);
+  const signedIn = await request('/api/auth/sign-in', owner.credentials);
   const cookie = signedIn.headers.get('set-cookie')?.split(';')[0];
 
   if (!cookie) throw new Error('Expected a session cookie.');

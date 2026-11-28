@@ -1,5 +1,6 @@
 import { AUTH_ENDPOINTS, OIDC_CALLBACK_PATH } from '@visor/shared/auth';
 import { LINKED_SIGN_IN_PATH } from '@visor/shared/link';
+import { isLoopbackAddress } from '@visor/shared/network';
 import { APP_ICON } from '@visor/shared/web-shell';
 
 import { json } from '@/lib/http/response.server';
@@ -21,6 +22,24 @@ export const isOfflineProbe = (request: Request) =>
   (request.method === 'GET' || request.method === 'HEAD') &&
   request.headers.get('sec-fetch-dest') === 'image' &&
   new URL(request.url).pathname === APP_ICON;
+
+const NETWORK_HEADER = 'x-visor-network';
+
+/**
+ * A request's headers, marked by the API when it came from another machine. The API writes the
+ * mark from the transport address, over whatever a client sent, so a session can tell.
+ */
+export const networkHeaders = (headers: Headers, address: string) => {
+  const marked = new Headers(headers);
+
+  marked.delete(NETWORK_HEADER);
+
+  if (!isLoopbackAddress(address)) marked.set(NETWORK_HEADER, '1');
+
+  return marked;
+};
+
+export const cameOverNetwork = (headers: Headers) => headers.has(NETWORK_HEADER);
 
 /** Whether the request came to `origin`'s host, by the transport Host, not headers a client forwards. */
 export const atHost = (request: Request, origin: string) =>

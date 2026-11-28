@@ -457,7 +457,7 @@ private final class OidcWebSession: NSObject, ASWebAuthenticationPresentationCon
 
     return try await withCheckedThrowingContinuation { continuation in
       let authSession = ASWebAuthenticationSession(
-        url: url, callback: .customScheme(MobileAuthCallback.urlScheme)
+        url: url, callback: .https(host: MobileAuthCallback.host, path: MobileAuthCallback.path)
       ) { callbackURL, error in
         if let callbackURL {
           continuation.resume(returning: callbackURL)

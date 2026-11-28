@@ -51,6 +51,7 @@ const OidcPresetIcon = lazy(() =>
 );
 
 type OidcSettingsCardProps = {
+  passwordConfigured: boolean;
   oidc?: OidcStatus;
   /** The address the identity provider returns to; linking must start there to keep its cookies. */
   publicOrigin?: string;
@@ -69,6 +70,8 @@ type OidcDraft = {
   clearClientSecret: boolean;
   scopes: string;
   enabled: boolean;
+  /** The owner's current password, which saving and linking both ask for again. */
+  password: string;
 };
 
 type OidcNotice = { error: boolean; text: string };
@@ -82,6 +85,7 @@ const draftFromStatus = (status: OidcStatus): OidcDraft => ({
   clearClientSecret: false,
   scopes: status.scopes.join(' '),
   enabled: status.enabled,
+  password: '',
 });
 
 const statusKey = (status: OidcStatus) =>
@@ -181,7 +185,9 @@ const visibleFieldError = (
 const checkOidcDraft = (draft: OidcDraft, linked: boolean) => {
   const parsed = OidcConfigInputSchema.safeParse(toConfigPayload(draft, linked));
 
-  return parsed.success ? undefined : (parsed.error.issues[0]?.message ?? 'Check provider fields.');
+  if (!parsed.success) return parsed.error.issues[0]?.message ?? 'Check provider fields.';
+
+  return draft.password ? undefined : 'Enter your current password.';
 };
 
 type PresetPickerProps = {
@@ -254,7 +260,8 @@ const useOidcMutations = (
   const [removeOpen, setRemoveOpen] = useState(false);
 
   const save = useMutation({
-    mutationFn: (draft: OidcDraft) => saveOidcConfig(toConfigPayload(draft, status.linked)),
+    mutationFn: (draft: OidcDraft) =>
+      saveOidcConfig(toConfigPayload(draft, status.linked), draft.password),
     onMutate: () => onNotice(null),
     onSuccess: async (saved) => {
       onStatus(saved, 'Single sign-on settings saved.');
@@ -264,8 +271,8 @@ const useOidcMutations = (
   });
 
   const link = useMutation({
-    mutationFn: async () => {
-      const { url } = await startOidcLink();
+    mutationFn: async (password: string) => {
+      const { url } = await startOidcLink(password);
 
       window.location.assign(url);
     },
@@ -564,6 +571,19 @@ const OidcCredentialFields: FC<OidcCredentialFieldsProps> = ({
         Save your provider settings and link your account to enable single sign-on.
       </p>
     )}
+    <form.Field name="password">
+      {(field) => (
+        <PasswordField
+          label="Current password"
+          description="Saving or linking a provider needs your password, not just this session."
+          autoComplete="current-password"
+          value={field.state.value}
+          onChange={field.handleChange}
+          isDisabled={disabled}
+          isRequired
+        />
+      )}
+    </form.Field>
   </>
 );
 
@@ -668,6 +688,7 @@ const OidcCardHeader: FC<OidcCardHeaderProps> = ({ status, notice }) => {
 };
 
 type OidcConfigFormProps = {
+  passwordConfigured: boolean;
   status: OidcStatus;
   publicOrigin?: string;
   notice: OidcNotice | null;
@@ -678,6 +699,7 @@ type OidcConfigFormProps = {
 };
 
 const OidcConfigForm: FC<OidcConfigFormProps> = ({
+  passwordConfigured,
   status,
   publicOrigin,
   notice,
@@ -687,7 +709,7 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
   onChanged,
 }) => {
   const mutations = useOidcMutations(status, onStatus, onNotice, onChanged);
-  const disabled = !connected || mutations.busy;
+  const disabled = !connected || !passwordConfigured || mutations.busy;
   const form = useOidcForm(status, disabled, (draft) => mutations.save.mutateAsync(draft));
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
@@ -704,6 +726,11 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
       data-setting-id="account.oidc"
     >
       <OidcCardHeader status={status} notice={notice} />
+      {!passwordConfigured && (
+        <p className="settings-section-description">
+          Set a password first to connect single sign-on.
+        </p>
+      )}
       <Form className="auth-oidc-form" method="post" onSubmit={onDraftSubmit(form)}>
         <OidcProviderFields
           form={form}
@@ -725,7 +752,7 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
           canSave={!disabled && canSubmit}
           disabled={disabled}
           {...(linkOrigin === pageOrigin ? {} : { linkAt: linkOrigin })}
-          onLink={() => mutations.link.mutate()}
+          onLink={() => mutations.link.mutate(form.state.values.password)}
           onUnlink={() => mutations.unlink.mutate()}
           onRequestRemove={() => {
             mutations.remove.reset();
@@ -757,6 +784,7 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
 };
 
 export const OidcSettingsCard: FC<OidcSettingsCardProps> = ({
+  passwordConfigured,
   oidc,
   publicOrigin,
   oidcReturn,
@@ -786,6 +814,7 @@ export const OidcSettingsCard: FC<OidcSettingsCardProps> = ({
   return (
     <OidcConfigForm
       key={statusKey(status)}
+      passwordConfigured={passwordConfigured}
       status={status}
       {...(publicOrigin ? { publicOrigin } : {})}
       notice={notice}

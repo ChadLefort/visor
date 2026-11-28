@@ -5,7 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import type { OwnedStore } from '@/server/database/owned-store';
 import { account } from '@/server/database/schema';
 
-import { revokeNonLocalSessions } from '../local-sessions';
+import { endPasswordTrust } from '../local-sessions';
 
 export const readPasswordHash = (store: Pick<OwnedStore, 'db'>, ownerId: string) =>
   store.db
@@ -16,7 +16,8 @@ export const readPasswordHash = (store: Pick<OwnedStore, 'db'>, ownerId: string)
 
 /**
  * Puts a new password hash on the owner's credential, making one if there's none, and signs out
- * other signed-in sessions while keeping trusted-local sessions. The caller holds the profile.
+ * other signed-in sessions and trusted browsers while keeping trusted-local sessions. The caller
+ * holds the profile.
  */
 export const storePasswordHash = (store: OwnedStore, ownerId: string, hash: string) => {
   const credentials = store.db
@@ -49,6 +50,6 @@ export const storePasswordHash = (store: OwnedStore, ownerId: string, hash: stri
         })
         .run();
 
-    revokeNonLocalSessions(store, ownerId);
+    endPasswordTrust(store, ownerId);
   });
 };

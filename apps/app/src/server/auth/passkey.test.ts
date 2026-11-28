@@ -11,6 +11,7 @@ import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import { createAuthRoutes } from './route';
 import { totpCode } from './totp.fixture';
 
+const PASSWORD = 'fixture-passkey-password';
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -207,6 +208,9 @@ const setupPasskeyFixture = async (
 it('registers, lists, renames, authenticates (rememberMe true & false), and revokes passkey sessions on delete', async () => {
   const f = await setupPasskeyFixture();
   const local = await f.login();
+
+  await f.auth.setPassword(local.headers, PASSWORD);
+
   const ownerCookie = local.headers.get('cookie') ?? '';
   const authenticator = createSoftwareAuthenticator(f.origin, new URL(f.origin).hostname);
 
@@ -221,7 +225,7 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
 
   const regOptionsRes = await f.send('/api/auth/passkey/register/options', {
     cookie: ownerCookie,
-    body: { name: 'MacBook Touch ID' },
+    body: { password: PASSWORD, name: 'MacBook Touch ID' },
   });
 
   expect(regOptionsRes.status).toBe(200);
@@ -261,8 +265,10 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
   expect(created.name).toBe('MacBook Touch ID');
   expect(created.createdAt).toEqual(expect.any(Number));
 
-  expect(await (await f.send('/api/auth/methods', { method: 'GET' })).json()).toEqual({
-    password: false,
+  expect(
+    await (await f.send(`/api/auth/methods?origin=${f.origin}`, { method: 'GET' })).json(),
+  ).toEqual({
+    password: true,
     passkey: true,
     oidc: null,
   });
@@ -372,8 +378,10 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
       .status,
   ).toBe(404);
   expect((await f.auth.metadata(local.headers)).passkeyCount).toBe(0);
-  expect(await (await f.send('/api/auth/methods', { method: 'GET' })).json()).toEqual({
-    password: false,
+  expect(
+    await (await f.send(`/api/auth/methods?origin=${f.origin}`, { method: 'GET' })).json(),
+  ).toEqual({
+    password: true,
     passkey: false,
     oidc: null,
   });
@@ -381,8 +389,9 @@ it('registers, lists, renames, authenticates (rememberMe true & false), and revo
 
 it('preserves rememberMe=false 24h session and session-only cookie across 2FA enable and disable rotations', async () => {
   const f = await setupPasskeyFixture();
-  const password = 'fixture-passkey-2fa-password';
+  const password = PASSWORD;
   const local = await f.login();
+
   const ownerCookie = local.headers.get('cookie') ?? '';
   const authenticator = createSoftwareAuthenticator(f.origin, new URL(f.origin).hostname);
 
@@ -390,7 +399,7 @@ it('preserves rememberMe=false 24h session and session-only cookie across 2FA en
 
   const regOpts = await f.send('/api/auth/passkey/register/options', {
     cookie: ownerCookie,
-    body: { name: 'Touch ID' },
+    body: { password: PASSWORD, name: 'Touch ID' },
   });
 
   const { challenge: regChallenge } = (await regOpts.json()) as { challenge: string };
@@ -483,6 +492,9 @@ it('reports passkeys unavailable and refuses registration/auth on IP literal ori
 
   const f = await setupPasskeyFixture('http://127.0.0.1:4310');
   const local = await f.login();
+
+  await f.auth.setPassword(local.headers, PASSWORD);
+
   const ownerCookie = local.headers.get('cookie') ?? '';
 
   f.store.db
@@ -501,15 +513,17 @@ it('reports passkeys unavailable and refuses registration/auth on IP literal ori
     .run();
 
   expect((await f.auth.metadata(local.headers)).passkeysAvailable).toBe(false);
-  expect(await (await f.send('/api/auth/methods', { method: 'GET' })).json()).toEqual({
-    password: false,
+  expect(
+    await (await f.send(`/api/auth/methods?origin=${f.origin}`, { method: 'GET' })).json(),
+  ).toEqual({
+    password: true,
     passkey: false,
     oidc: null,
   });
 
   const regRes = await f.send('/api/auth/passkey/register/options', {
     cookie: ownerCookie,
-    body: { name: 'Touch ID' },
+    body: { password: PASSWORD, name: 'Touch ID' },
   });
 
   expect(regRes.status).toBe(400);
@@ -529,6 +543,9 @@ it('supports passkeys over a configured reverse-proxy origin while refusing untr
   const proxyOrigin = 'https://visor-host.example.com';
   const f = await setupPasskeyFixture('http://127.0.0.1:4310', async () => [proxyOrigin]);
   const local = await f.login();
+
+  await f.auth.setPassword(local.headers, PASSWORD);
+
   const ownerCookie = local.headers.get('cookie') ?? '';
   const authenticator = createSoftwareAuthenticator(proxyOrigin, 'visor-host.example.com');
 
@@ -542,7 +559,7 @@ it('supports passkeys over a configured reverse-proxy origin while refusing untr
 
   const spoofedRes = await f.send('/api/auth/passkey/register/options', {
     cookie: ownerCookie,
-    body: { name: 'Spoofed', origin: 'https://evil.example.com' },
+    body: { password: PASSWORD, name: 'Spoofed', origin: 'https://evil.example.com' },
   });
 
   expect(spoofedRes.status).toBe(400);
@@ -552,7 +569,7 @@ it('supports passkeys over a configured reverse-proxy origin while refusing untr
 
   const regOptRes = await f.send('/api/auth/passkey/register/options', {
     cookie: ownerCookie,
-    body: { name: 'iPhone Face ID', origin: proxyOrigin },
+    body: { password: PASSWORD, name: 'iPhone Face ID', origin: proxyOrigin },
   });
 
   expect(regOptRes.status).toBe(200);
@@ -573,9 +590,17 @@ it('supports passkeys over a configured reverse-proxy origin while refusing untr
   });
 
   expect(regVerifyRes.status).toBe(200);
-  expect(await (await f.send('/api/auth/methods', { method: 'GET' })).json()).toMatchObject({
-    passkey: true,
-  });
+
+  const shown = async (origin: string) =>
+    (
+      (await (
+        await f.send(`/api/auth/methods?origin=${encodeURIComponent(origin)}`, { method: 'GET' })
+      ).json()) as { passkey: boolean }
+    ).passkey;
+
+  expect(await shown(proxyOrigin)).toBe(true);
+  expect(await shown(f.origin)).toBe(false);
+  expect(await shown('https://evil.example.com')).toBe(false);
 
   const authOptRes = await f.send('/api/auth/passkey/authenticate/options', {
     body: { origin: proxyOrigin },
@@ -596,4 +621,40 @@ it('supports passkeys over a configured reverse-proxy origin while refusing untr
   });
 
   expect(authVerifyRes.status).toBe(200);
+});
+
+it('adds a passkey only for an owner who types the current password', async () => {
+  const f = await setupPasskeyFixture();
+  const local = await f.login();
+  const cookie = local.headers.get('cookie') ?? '';
+
+  const start = (body: object) =>
+    f.send('/api/auth/passkey/register/options', { cookie, body: { name: 'Planted', ...body } });
+
+  const unset = await start({ password: PASSWORD });
+
+  expect(unset.status).toBe(409);
+
+  await f.auth.setPassword(local.headers, PASSWORD);
+
+  expect((await start({})).status).toBe(400);
+
+  const wrong = await start({ password: 'not-the-password' });
+
+  expect(wrong.status).toBe(401);
+  expect(wrong.headers.getSetCookie()).toEqual([]);
+  expect((await start({ password: PASSWORD })).status).toBe(200);
+
+  for (let i = 0; i < 10; i++) await start({ password: 'not-the-password' });
+
+  expect((await start({ password: PASSWORD })).status).toBe(429);
+});
+
+it('limits how many sign-in challenges one address can ask for', async () => {
+  const f = await setupPasskeyFixture();
+  const ask = () => f.send('/api/auth/passkey/authenticate/options', { body: {} });
+
+  for (let i = 0; i < 10; i++) expect((await ask()).status).toBe(200);
+
+  expect((await ask()).status).toBe(429);
 });

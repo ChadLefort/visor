@@ -198,7 +198,7 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
     content: [{ type: 'text', text: expect.stringContaining('url') }],
   });
 
-  const login = await request('/api/auth/sign-in/username', {
+  const login = await request('/api/auth/sign-in', {
     method: 'POST',
     body: JSON.stringify(fixture.credentials),
   });

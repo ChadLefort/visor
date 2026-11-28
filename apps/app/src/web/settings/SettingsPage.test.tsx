@@ -113,7 +113,7 @@ it('keeps the account’s own forms out of the settings form', async () => {
   expect(html).toContain('Sign out');
 });
 
-const authenticationActions = (client: QueryClient) => {
+const authenticationActions = async (client: QueryClient) => {
   let actions: ComponentProps<typeof AuthenticationSettings> | undefined;
 
   const Probe = () => {
@@ -146,9 +146,16 @@ const authenticationActions = (client: QueryClient) => {
     return null;
   };
 
+  const router = createRouter({
+    routeTree: createRootRoute({ validateSearch: SectionSearchSchema, component: Probe }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
+
+  await router.load();
+
   renderToStaticMarkup(
     <QueryClientProvider client={client}>
-      <Probe />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 
@@ -228,7 +235,7 @@ for (const action of ['password', 'change', 'revoke'] as const) {
       const { invalidate } = gates;
 
       try {
-        const actions = authenticationActions(client);
+        const actions = await authenticationActions(client);
 
         const request = actions[action]();
 

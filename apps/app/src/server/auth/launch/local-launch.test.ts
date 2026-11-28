@@ -46,7 +46,7 @@ it('allows opaque Origin only for a valid one-use form capability on the exact s
     });
 
   expect(
-    await handleLocalLaunch(request({}, '/api/auth/sign-in/username'), f.auth, f.origin),
+    await handleLocalLaunch(request({}, '/api/auth/sign-in'), f.auth, f.origin),
   ).toBeUndefined();
   expect(
     (await handleLocalLaunch(request({ method: 'GET', body: null }), f.auth, f.origin))?.status,

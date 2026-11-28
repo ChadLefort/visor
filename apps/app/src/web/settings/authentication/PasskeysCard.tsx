@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
+import { PasswordField } from '@visor/ui/PasswordField';
 import { Fingerprint, Pencil, Trash2 } from 'lucide-react';
 import { type FC, useState } from 'react';
 import { Form, Label, Link, TextField } from 'react-aria-components';
@@ -26,6 +27,7 @@ import {
 import { PASSKEYS_KEY } from '@/web/data/query-keys';
 
 type PasskeysCardProps = {
+  passwordConfigured: boolean;
   passkeyOrigins?: string[];
   connected?: boolean;
   onChanged?: () => Promise<unknown> | void;
@@ -53,10 +55,12 @@ const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const formatDate = (timestamp: number | null) =>
   timestamp ? DATE_FORMAT.format(new Date(timestamp)) : null;
 
-const registerPasskey = async (name?: string) => {
+type NewPasskey = { password: string; name?: string };
+
+const registerPasskey = async ({ password, name }: NewPasskey) => {
   const [{ startRegistration }, options] = await Promise.all([
     import('@simplewebauthn/browser'),
-    startPasskeyRegistration(name),
+    startPasskeyRegistration(password, name),
   ]);
 
   const response = await startRegistration({ optionsJSON: options });
@@ -194,19 +198,25 @@ const PasskeyRow: FC<PasskeyRowProps> = ({ passkey, disabled, onRenamed, onReque
 type PasskeyAddFormProps = {
   disabled: boolean;
   pending: boolean;
-  onAdd: (name?: string) => Promise<unknown>;
+  onAdd: (passkey: NewPasskey) => Promise<unknown>;
 };
 
 const PasskeyAddForm: FC<PasskeyAddFormProps> = ({ disabled, pending, onAdd }) => {
   const form = useForm({
-    ...draftForm({ name: '' }, () => undefined),
+    ...draftForm({ name: '', password: '' }, ({ password }) =>
+      password ? undefined : 'Enter your current password.',
+    ),
     onSubmit: async ({ value, formApi }) => {
       if (disabled) return;
 
-      await onAdd(value.name.trim() || undefined);
+      const name = value.name.trim();
+
+      await onAdd({ password: value.password, ...(name ? { name } : {}) });
       resetDraft(formApi);
     },
   });
+
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
   return (
     <Form className="passkey-add-form" onSubmit={onDraftSubmit(form)}>
@@ -225,7 +235,20 @@ const PasskeyAddForm: FC<PasskeyAddFormProps> = ({ disabled, pending, onAdd }) =
           </TextField>
         )}
       </form.Field>
-      <Button className="button button-primary" type="submit" isDisabled={disabled}>
+      <form.Field name="password">
+        {(field) => (
+          <PasswordField
+            label="Current password"
+            description="A new way to sign in needs your password, not just this session."
+            autoComplete="current-password"
+            value={field.state.value}
+            onChange={field.handleChange}
+            isDisabled={disabled}
+            isRequired
+          />
+        )}
+      </form.Field>
+      <Button className="button button-primary" type="submit" isDisabled={disabled || !canSubmit}>
         <Fingerprint size={16} aria-hidden="true" />
         {pending ? 'Waiting for passkey...' : 'Add passkey'}
       </Button>
@@ -245,7 +268,7 @@ const usePasskeys = (connected: boolean, onChanged?: () => Promise<unknown> | vo
   });
 
   const add = useMutation({
-    mutationFn: (name?: string) => registerPasskey(name),
+    mutationFn: registerPasskey,
     onSuccess: async ({ passkey }) => {
       client.setQueryData<PasskeySummary[]>(PASSKEYS_KEY, (current) => [
         passkey,
@@ -398,7 +421,31 @@ const RemovePasskeyDialog: FC<RemovePasskeyDialogProps> = ({
   </ConfirmDialog>
 );
 
+type PasskeyAddingProps = {
+  passwordConfigured: boolean;
+  availability: ReturnType<typeof passkeyAvailability>;
+  disabled: boolean;
+  pending: boolean;
+  onAdd: (passkey: NewPasskey) => Promise<unknown>;
+};
+
+const PasskeyAdding: FC<PasskeyAddingProps> = ({
+  passwordConfigured,
+  availability,
+  disabled,
+  pending,
+  onAdd,
+}) => {
+  if (!availability.canRegister) return <PasskeyUnavailableNotice availability={availability} />;
+
+  if (!passwordConfigured)
+    return <p className="settings-section-description">Set a password first to add a passkey.</p>;
+
+  return <PasskeyAddForm disabled={disabled} pending={pending} onAdd={onAdd} />;
+};
+
 export const PasskeysCard: FC<PasskeysCardProps> = ({
+  passwordConfigured,
   passkeyOrigins,
   connected = true,
   onChanged,
@@ -428,15 +475,13 @@ export const PasskeysCard: FC<PasskeysCardProps> = ({
           state.setRemoving(target);
         }}
       />
-      {availability.canRegister ? (
-        <PasskeyAddForm
-          disabled={disabled}
-          pending={state.add.isPending}
-          onAdd={(name) => state.add.mutateAsync(name)}
-        />
-      ) : (
-        <PasskeyUnavailableNotice availability={availability} />
-      )}
+      <PasskeyAdding
+        passwordConfigured={passwordConfigured}
+        availability={availability}
+        disabled={disabled}
+        pending={state.add.isPending}
+        onAdd={(passkey) => state.add.mutateAsync(passkey)}
+      />
       <RemovePasskeyDialog
         target={state.removing}
         pending={state.remove.isPending}

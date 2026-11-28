@@ -36,7 +36,7 @@ it('auto-fills preset defaults, shows the copyable Redirect URI, and saves confi
   let savedBody: unknown;
   const onChanged = mock(async () => {});
 
-  const { user } = renderComponent(<OidcSettingsCard onChanged={onChanged} />, {
+  const { user } = renderComponent(<OidcSettingsCard passwordConfigured onChanged={onChanged} />, {
     handleRequest: async (request) => {
       if (new URL(request.url).pathname === '/api/auth/oidc' && request.method === 'PUT') {
         savedBody = await request.json();
@@ -65,6 +65,8 @@ it('auto-fills preset defaults, shows the copyable Redirect URI, and saves confi
   expect(screen.getByRole<HTMLInputElement>('switch').disabled).toBe(true);
 
   await user.type(screen.getByLabelText('Client ID'), 'google-client-id');
+  expect(screen.getByRole('button', { name: 'Save settings' }).hasAttribute('disabled')).toBe(true);
+  await user.type(screen.getByLabelText('Current password'), 'fixture-owner-password');
   await user.click(screen.getByRole('button', { name: 'Save settings' }));
 
   expect(await screen.findByRole('status')).toBeTruthy();
@@ -75,13 +77,14 @@ it('auto-fills preset defaults, shows the copyable Redirect URI, and saves confi
     clientId: 'google-client-id',
     scopes: ['openid', 'profile', 'email'],
     enabled: false,
+    password: 'fixture-owner-password',
   });
   expect(screen.getByRole('button', { name: 'Connect & link account' })).toBeTruthy();
   expect(onChanged).toHaveBeenCalledTimes(1);
 });
 
 it('surfaces Zod field validation errors for invalid URLs and Microsoft multi-tenant issuers', async () => {
-  const { user } = renderComponent(<OidcSettingsCard />);
+  const { user } = renderComponent(<OidcSettingsCard passwordConfigured />);
 
   await user.click(screen.getByRole('button', { name: /identity provider/i }));
   await user.click(await screen.findByRole('option', { name: 'Microsoft' }));
@@ -92,7 +95,7 @@ it('surfaces Zod field validation errors for invalid URLs and Microsoft multi-te
   expect(issuer.placeholder).toBe('https://login.microsoftonline.com/<tenant-id>/v2.0');
 
   await user.type(issuer, 'not-a-url');
-  expect(screen.getByText(/valid http\(s\) issuer URL/i)).toBeTruthy();
+  expect(screen.getByText(/https issuer URL/i)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Save settings' }).hasAttribute('disabled')).toBe(true);
 
   await user.clear(issuer);
@@ -109,6 +112,7 @@ it('surfaces oidcReturn feedback, clears it via router callback, unlinks, and re
 
   const { user, rerender } = renderComponent(
     <OidcSettingsCard
+      passwordConfigured
       oidc={LINKED_STATUS}
       oidcReturn="linked"
       onClearOidcReturn={onClearOidcReturn}
@@ -137,6 +141,7 @@ it('surfaces oidcReturn feedback, clears it via router callback, unlinks, and re
 
   rerender(
     <OidcSettingsCard
+      passwordConfigured
       oidc={LINKED_STATUS}
       oidcReturn={undefined}
       onClearOidcReturn={onClearOidcReturn}
@@ -160,4 +165,37 @@ it('surfaces oidcReturn feedback, clears it via router callback, unlinks, and re
     expect(screen.getByRole('status').textContent).toBe('Single sign-on provider removed.');
   });
   expect(onChanged).toHaveBeenCalledTimes(2);
+});
+
+it('links with the password the owner typed, and waits for a password to exist at all', async () => {
+  let linkBody: unknown;
+
+  const { user, rerender } = renderComponent(
+    <OidcSettingsCard passwordConfigured oidc={CONFIGURED_UNLINKED} />,
+    {
+      handleRequest: async (request) => {
+        if (new URL(request.url).pathname === '/api/auth/oidc/link/start') {
+          linkBody = await request.json();
+
+          return Response.json(
+            { code: 'incorrect-password', error: 'Password is incorrect.' },
+            { status: 401 },
+          );
+        }
+      },
+    },
+  );
+
+  await user.type(screen.getByLabelText('Current password'), 'fixture-owner-password');
+  await user.click(screen.getByRole('button', { name: 'Connect & link account' }));
+
+  expect(await screen.findByText('Password is incorrect.')).toBeTruthy();
+  expect(linkBody).toEqual({ password: 'fixture-owner-password' });
+
+  rerender(<OidcSettingsCard passwordConfigured={false} oidc={CONFIGURED_UNLINKED} />);
+
+  expect(screen.getByText('Set a password first to connect single sign-on.')).toBeTruthy();
+  expect(
+    screen.getByRole('button', { name: 'Connect & link account' }).hasAttribute('disabled'),
+  ).toBe(true);
 });

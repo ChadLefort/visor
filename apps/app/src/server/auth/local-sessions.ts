@@ -1,8 +1,8 @@
 import type { AuthenticationSource } from '@visor/shared/auth';
-import { and, eq, inArray, ne, notExists } from 'drizzle-orm';
+import { and, eq, inArray, like, ne, notExists } from 'drizzle-orm';
 
 import type { OwnedStore } from '@/server/database/owned-store';
-import { deviceBinding, session, sessionContext } from '@/server/database/schema';
+import { deviceBinding, session, sessionContext, verification } from '@/server/database/schema';
 
 export const revokeSessionsBySource = (
   store: Pick<OwnedStore, 'db'>,
@@ -62,6 +62,24 @@ export const revokeNonLocalSessions = (
       ),
     )
     .run();
+};
+
+/** Forgets every browser and phone that asked to skip two-factor codes. */
+export const forgetTrustedBrowsers = (store: Pick<OwnedStore, 'db'>, ownerId: string) => {
+  store.db
+    .delete(verification)
+    .where(and(like(verification.identifier, 'trust-device-%'), eq(verification.value, ownerId)))
+    .run();
+};
+
+/** What a new password ends: sessions other than this machine's, and browsers trusted to skip codes. */
+export const endPasswordTrust = (
+  store: Pick<OwnedStore, 'db'>,
+  ownerId: string,
+  currentSessionId?: string,
+) => {
+  revokeNonLocalSessions(store, ownerId, currentSessionId);
+  forgetTrustedBrowsers(store, ownerId);
 };
 
 /**

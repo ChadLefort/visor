@@ -56,8 +56,9 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
 
   const onChanged = mock(async () => {});
   let stored: PasskeySummary[] = [INITIAL_PASSKEY];
+  let registration: { password?: string } = {};
 
-  const { user } = renderComponent(<PasskeysCard onChanged={onChanged} />, {
+  const { user } = renderComponent(<PasskeysCard passwordConfigured onChanged={onChanged} />, {
     handleRequest: async (request) => {
       const path = new URL(request.url).pathname;
 
@@ -75,6 +76,8 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
       }
 
       if (path === '/api/auth/passkey/register/options') {
+        registration = (await request.json()) as typeof registration;
+
         return Response.json({
           challenge: 'AQID',
           rp: { name: 'Visor', id: 'localhost' },
@@ -120,8 +123,11 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
   expect(await screen.findByText('Studio Mac')).toBeTruthy();
 
   await user.type(screen.getByLabelText('Passkey name (optional)'), 'YubiKey');
+  expect(screen.getByRole('button', { name: 'Add passkey' }).hasAttribute('disabled')).toBe(true);
+  await user.type(screen.getByLabelText('Current password'), 'fixture-owner-password');
   await user.click(screen.getByRole('button', { name: 'Add passkey' }));
   expect(await screen.findByText('YubiKey')).toBeTruthy();
+  expect(registration.password).toBe('fixture-owner-password');
   expect(createCredential).toHaveBeenCalledTimes(1);
 
   const removeButtons = screen.getAllByRole('button', { name: 'Remove' });
@@ -139,7 +145,7 @@ it('lists passkeys, renames inline, adds a new passkey via WebAuthn, and deletes
 });
 
 it('hides passkey registration and explains hostname requirement when unavailable on an IP host', async () => {
-  renderComponent(<PasskeysCard passkeyOrigins={[]} />, {
+  renderComponent(<PasskeysCard passwordConfigured passkeyOrigins={[]} />, {
     handleRequest: async (request) => {
       if (new URL(request.url).pathname === '/api/auth/passkey/list') {
         return Response.json({ passkeys: [] });
@@ -154,7 +160,25 @@ it('hides passkey registration and explains hostname requirement when unavailabl
 });
 
 it('explains how to configure the reverse-proxy hostname when the browser origin is not in passkeyOrigins', async () => {
-  renderComponent(<PasskeysCard passkeyOrigins={['https://visor-host.local:3141']} />, {
+  renderComponent(
+    <PasskeysCard passwordConfigured passkeyOrigins={['https://visor-host.local:3141']} />,
+    {
+      handleRequest: async (request) => {
+        if (new URL(request.url).pathname === '/api/auth/passkey/list') {
+          return Response.json({ passkeys: [] });
+        }
+      },
+    },
+  );
+
+  const status = await screen.findByRole('status');
+
+  expect(status.textContent).toContain('PUBLIC_ORIGIN');
+  expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
+});
+
+it('asks an owner with no password to set one before adding a passkey', async () => {
+  renderComponent(<PasskeysCard passwordConfigured={false} />, {
     handleRequest: async (request) => {
       if (new URL(request.url).pathname === '/api/auth/passkey/list') {
         return Response.json({ passkeys: [] });
@@ -162,8 +186,6 @@ it('explains how to configure the reverse-proxy hostname when the browser origin
     },
   });
 
-  const status = await screen.findByRole('status');
-
-  expect(status.textContent).toContain('PUBLIC_ORIGIN');
+  expect(await screen.findByText('Set a password first to add a passkey.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Add passkey' })).toBeNull();
 });

@@ -36,14 +36,14 @@ Logs rotate past 10 MB, keeping one backup (`backend.log.1`). The default level 
 
 ## Change or recover the password
 
-Change your password in Settings, Account with the current password. This signs out other password sessions while keeping device sign-in.
+Change your password in Settings, Account with the current password. This signs out every other session and forgets browsers trusted to skip two-factor codes, while keeping device sign-in.
 
 To recover local access (forgotten password, lost authenticator, broken OIDC provider or passkey lockout):
 
 1. Stop the backend on that machine (`systemctl --user stop visor` for systemd, or `bun run backend:stop`). Stopping drains active work, and recovery requires an idle profile.
 2. Run a recovery command from the checkout (or with the `visor` CLI):
    - `bun run auth status`: inspect owner sign-in state without printing secrets.
-   - `bun run owner:reset-password` (or `bun run auth reset-password`): set a new password and sign out password sessions.
+   - `bun run auth reset-password` (or `bun run owner:reset-password`, the same command): set a new password, sign out every session but this machine's and forget trusted browsers.
    - `bun run auth reset-2fa`: remove 2FA and trusted-device tokens.
    - `bun run auth clear-passkeys`: delete registered passkeys.
    - `bun run auth disable-oidc`: disable OIDC sign-in (add `--unlink` to remove the linked subject too).

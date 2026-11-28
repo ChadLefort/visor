@@ -11,7 +11,7 @@ import { openOwnedStore } from '@/server/database/owned-store';
 import { account, deviceBinding, session, user } from '@/server/database/schema';
 
 import { handleLocalLaunch, LOCAL_LAUNCH_PATH } from '../launch/local-launch-route';
-import { assertPasswordForBinding, openProfileAuthentication } from '../service';
+import { assertSafeBinding, openProfileAuthentication } from '../service';
 import { bootstrapLocalProfile } from './local-profile';
 
 const origin = 'http://127.0.0.1:4310';
@@ -112,11 +112,29 @@ it('creates a genuinely fresh named owner without an account, configured passwor
     }),
   ).rejects.toThrow();
   expect(() =>
-    assertPasswordForBinding(
-      { host: '0.0.0.0', origin },
+    assertSafeBinding(
+      { host: '0.0.0.0', origin: 'https://visor.example.invalid' },
       { passwordConfigured: false, localTrust: 'enabled', authSource: null },
     ),
   ).toThrow('password');
+});
+
+it('answers beyond this machine only at an https address', () => {
+  const owner = { passwordConfigured: true, localTrust: 'enabled', authSource: null } as const;
+
+  for (const binding of [
+    { host: '0.0.0.0', origin: 'http://192.0.2.10:4310' },
+    { host: '0.0.0.0', origin: 'http://127.0.0.1:4310' },
+    { host: '127.0.0.1', origin: 'http://visor.example.invalid' },
+  ])
+    expect(() => assertSafeBinding(binding, owner)).toThrow('https');
+
+  for (const binding of [
+    { host: '127.0.0.1', origin: 'http://127.0.0.1:4310' },
+    { host: '0.0.0.0', origin: 'https://visor.example.invalid' },
+    { host: '127.0.0.1', origin: 'https://visor.example.invalid' },
+  ])
+    expect(() => assertSafeBinding(binding, owner)).not.toThrow();
 });
 
 it('consumes a private capability once and creates a real persisted owner session with strict cookies', async () => {
@@ -252,7 +270,7 @@ it('allows password setup through the public API but never upgrades a remote pas
   await f.auth.setPassword(headers, 'fixture-chosen-owner-password');
   expect((await f.auth.metadata()).passwordConfigured).toBe(true);
   expect(() =>
-    assertPasswordForBinding(
+    assertSafeBinding(
       { host: '0.0.0.0', origin: 'https://visor.example.invalid' },
       { passwordConfigured: true, localTrust: 'enabled', authSource: null },
     ),

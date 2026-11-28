@@ -168,7 +168,7 @@ export const openCountedApplication = async ({ config, storage, ...options }: Co
       }),
     );
 
-  const signedIn = await fetchApi('POST', '/api/auth/sign-in/username', owner.credentials);
+  const signedIn = await fetchApi('POST', '/api/auth/sign-in', owner.credentials);
   const cookie = signedIn.headers.get('set-cookie')?.split(';')[0];
 
   if (!cookie) throw new Error(`The fixture owner could not sign in: ${signedIn.status}.`);
