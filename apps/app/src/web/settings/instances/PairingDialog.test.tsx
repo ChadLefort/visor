@@ -57,6 +57,17 @@ test('the Visor that was asked denies by its id', async () => {
   );
 });
 
+test('closing a finished link on the Visor that was asked forgets it, so it shows once', async () => {
+  const { user, sent } = open({ ...lab, state: 'linked' }, false, () =>
+    Response.json({ incoming: [] }),
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Done' }));
+  await waitFor(() =>
+    expect(sent).toEqual([{ path: '/api/link/pairing/cancel', body: { id: lab.id } }]),
+  );
+});
+
 test('the Visor that asked shows the same code and confirms it matches by its id', async () => {
   const { user, sent } = open({ ...lab, name: 'Studio', code: '042137' }, true, () =>
     Response.json({ incoming: [] }),

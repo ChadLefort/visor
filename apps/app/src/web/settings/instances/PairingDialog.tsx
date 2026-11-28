@@ -17,6 +17,8 @@ import {
 
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
+const finished = (side: PairingSide) => side.state === 'linked' || side.state === 'failed';
+
 type PairingDialogProps = {
   side?: PairingSide;
   /** Whether this instance asked to link, and confirms the codes match, or was asked, and approves. */
@@ -119,7 +121,7 @@ const Linking: FC<LinkingProps> = ({ side, asked, onClose }) => {
       {side.error && <ErrorNotice>{side.error}</ErrorNotice>}
       {confirming.error && <ErrorNotice>{errorText(confirming.error)}</ErrorNotice>}
       <Actions
-        done={side.state === 'linked' || side.state === 'failed'}
+        done={finished(side)}
         onClose={onClose}
         confirm={
           side.state === 'confirm'
@@ -140,10 +142,11 @@ export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, on
   const deny = useDenyPairing();
   const title = side ? message(side, asked).title : 'Link a Visor';
 
-  // Closing ends it on both sides: the side that asked cancels, the side asked denies.
+  // Closing ends it on both sides: the side that asked cancels, the side asked denies. One that
+  // finished is only forgotten, or every page this instance loads would show it again until it lapses.
   const close = () => {
-    if (side && asked) cancel.mutate(side.id);
-    else if (side && side.state !== 'linked' && side.state !== 'failed') deny.mutate(side.id);
+    if (side && (asked || finished(side))) cancel.mutate(side.id);
+    else if (side) deny.mutate(side.id);
 
     onClose();
   };
