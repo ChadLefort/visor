@@ -844,7 +844,6 @@ export const createFrame = (dependencies: FrameDependencies) => {
     ...photoActions(dependencies.photos, parts.settings, parts.photos),
     owner: ownerActions(parts, pairings, presence, appUpdates),
     appUpdates,
-    /** What a frame fetches to trust beside its pinned certificate. */
     authorities: () => frameAuthorities(dependencies),
     close: () => {
       hub.close();

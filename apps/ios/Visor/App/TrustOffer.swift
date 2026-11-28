@@ -11,7 +11,6 @@ struct TrustOffer: Identifiable {
   let id = UUID()
   let origin: URL
   let name: String?
-  /// The certificate's fingerprint, when there is one to trust.
   let fingerprint: String?
   /// Whether it would replace the certificate this phone trusts for its own Visor's address.
   let replaces: Bool

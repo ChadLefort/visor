@@ -61,7 +61,7 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
   }
 }
 
-private func stubConfiguration() -> URLSessionConfiguration {
+func stubConfiguration() -> URLSessionConfiguration {
   let configuration = URLSessionConfiguration.ephemeral
 
   configuration.protocolClasses = [StubProtocol.self]

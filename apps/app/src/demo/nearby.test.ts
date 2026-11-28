@@ -4,7 +4,7 @@ import { browseVisors } from '@/server/sharing/browse';
 import { mdnsFor } from '@/server/sharing/mdns';
 
 import { PEER } from './linked';
-import { demoMdnsTools, PEER_AUTHORITY } from './nearby';
+import { demoMdnsTools } from './nearby';
 
 test.each(['darwin', 'linux'])(
   'the demo finds only GLaDOS nearby on %s, with every name free',
@@ -17,7 +17,7 @@ test.each(['darwin', 'linux'])(
         name: PEER.name,
         url: PEER.url,
         icon: 'server',
-        ca: PEER_AUTHORITY,
+        ca: '676c61646f73'.padEnd(64, '0'),
       },
     ]);
     expect(await mdns.resolve('visor-chell.local')).toEqual([]);

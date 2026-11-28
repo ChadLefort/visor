@@ -383,7 +383,7 @@ public enum ServerTrust {
 
   /// The Visor CA, for a host that is Visor's own: its address, a linked instance's or a site it
   /// mirrors. Anywhere else, a CA that came from pairing could otherwise vouch for any site.
-  public static func anchor(_ authority: Data?, forHost host: String, in hosts: Set<String>) -> Data? {
+  static func anchor(_ authority: Data?, forHost host: String, in hosts: Set<String>) -> Data? {
     hosts.contains(where: { $0.lowercased() == host.lowercased() }) ? authority : nil
   }
 
@@ -504,7 +504,7 @@ public struct PairingLink: Sendable, Hashable {
       caURL?.scheme == "http" && caURL?.host()?.lowercased() == origin.host()?.lowercased() ? caURL : nil
   }
 
-  /// The CA's SHA-256 as Apple's certificate details write it, in pairs, to compare with the Mac's.
+  /// To compare with the fingerprint the Mac shows.
   public var fingerprint: String { CertificateFingerprint.shown(caHash) }
 
   /// What signing in through this link does to what the phone holds for `current`, its Visor now.
@@ -546,9 +546,8 @@ public enum PairingOffer: Sendable, Equatable {
   case newCertificate
 }
 
-/// A certificate's SHA-256 written for a person to compare.
+/// A certificate's SHA-256 in upper-case pairs, as Apple's certificate details show it.
 public enum CertificateFingerprint {
-  /// Upper-case pairs, as Apple's certificate details show a SHA-256.
   public static func shown(_ hex: String) -> String {
     let digits = Array(hex.uppercased())
 

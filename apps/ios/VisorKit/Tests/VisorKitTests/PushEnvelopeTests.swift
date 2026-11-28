@@ -85,10 +85,7 @@ extension StubbedNetworkTests {
     StubProtocol.handler = nil
     defer { StubProtocol.handler = nil }
 
-    let configuration = URLSessionConfiguration.ephemeral
-
-    configuration.protocolClasses = [StubProtocol.self]
-
+    let configuration = stubConfiguration()
     let relay = PushRelay(origin: try #require(URL(string: "https://relay.example")), configuration: configuration)
 
     StubProtocol.answer = (200, [:], #"{"challenge":"fixture-challenge"}"#)
@@ -145,13 +142,9 @@ extension StubbedNetworkTests {
     }
     defer { StubProtocol.handler = nil }
 
-    let configuration = URLSessionConfiguration.ephemeral
-
-    configuration.protocolClasses = [StubProtocol.self]
-
     let client = VisorClient(
       server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
-      configuration: configuration)
+      configuration: stubConfiguration())
 
     let key = try await client.registerPush("ab12", environment: "production") { renew in
       renew ? "renewed-credential" : "kept-credential"

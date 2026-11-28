@@ -10,7 +10,7 @@ import { PEER } from './linked';
 const { hostname: HOST, port: PORT } = new URL(PEER.url);
 
 /** The SHA-256 GLaDOS advertises for its certificate authority, which nothing ever checks here. */
-export const PEER_AUTHORITY = '676c61646f73'.padEnd(64, '0');
+const PEER_AUTHORITY = '676c61646f73'.padEnd(64, '0');
 
 const TXT = Object.entries({
   id: '676c61646f730001',

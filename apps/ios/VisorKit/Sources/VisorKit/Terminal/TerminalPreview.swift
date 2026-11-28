@@ -6,7 +6,6 @@ import CoreGraphics
 public struct TerminalPreview: Equatable, Sendable {
   /// The leftmost columns shown.
   public let columns: Int
-  /// The rows shown, top to bottom.
   public let rows: Range<Int>
   /// The card's size over the terminal's own, the same across and down.
   public let scale: CGFloat

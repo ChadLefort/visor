@@ -595,7 +595,6 @@ const useTerminalChatActions = (
     onSwitchToTerminal();
   };
 
-  // A level goes in after the agent's own command; none, or an agent that takes none, opens its menu.
   const thinking = (argument: string) => {
     const typed = terminalThinkingCommand(activeHarness, argument);
 

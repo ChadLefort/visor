@@ -16,7 +16,6 @@ struct ThinkingTrace: View {
         .font(.subheadline.italic())
         .foregroundStyle(Palette.dim)
         .lineLimit((folds && !open) || streaming ? ThinkingFold.lines : nil)
-        // While it streams, the cut comes off the start so the newest lines stay in view.
         .truncationMode(streaming ? .head : .tail)
         .textSelection(.enabled)
 

@@ -26,7 +26,6 @@ export const createLinkRoutes = (
     .post('/link/pairing', jsonBody(PairingStartSchema), async (c) =>
       c.json(await pairing.start(c.req.valid('json'))),
     )
-    // Settings, Instances is open, so this instance takes link requests for a while.
     .post('/link/pairing/ready', (c) => c.json(pairing.ready()))
     .post('/link/pairing/code', jsonBody(PairingCodeSchema), (c) =>
       c.json(pairing.enter(c.req.valid('json').code)),

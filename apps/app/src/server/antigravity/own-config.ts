@@ -12,9 +12,9 @@ const ConfigSchema = z.object({
 });
 
 /**
- * Earlier versions wrote a `visor` entry with no credential into Antigravity's own MCP config.
- * The endpoint refuses it now, and it would stand beside the entry each chat's server is handed, so
- * it goes. Every other entry, comment and the file's formatting stay as they were.
+ * Takes out the `visor` entry with no credential that Visor wrote into Antigravity's own MCP
+ * config: the endpoint refuses it, and it would stand beside the entry each chat's server is handed.
+ * Every other entry, comment and the file's formatting stay as they were.
  */
 export const removeOwnEntry = async (configFile: string, endpoint: string) => {
   let text: string;

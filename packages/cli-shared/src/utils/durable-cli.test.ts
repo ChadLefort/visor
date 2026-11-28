@@ -53,7 +53,7 @@ it('forwards every argument to the installed backend CLI and returns its exit co
 });
 
 it('passes only a minimal environment to the backend', async () => {
-  const blocked = ['DURABLE_ENV_MASCOT', 'NODE_OPTIONS', 'BUN_OPTIONS', 'OPENAI_API_KEY'];
+  const blocked = ['DURABLE_ENV_SENTINEL', 'NODE_OPTIONS', 'BUN_OPTIONS', 'OPENAI_API_KEY'];
 
   for (const key of blocked) process.env[key] = 'must-not-reach-backend';
 

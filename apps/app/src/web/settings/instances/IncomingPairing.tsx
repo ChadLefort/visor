@@ -2,7 +2,7 @@ import { type FC, lazy, Suspense, useState } from 'react';
 
 import { usePairing } from './pairing-hooks';
 
-// Loaded only when another Visor asks, so every page's first load stays as it was.
+// Loaded only when another Visor asks, so it stays out of every page's first load.
 const PairingDialog = lazy(() =>
   import('./PairingDialog').then((module) => ({ default: module.PairingDialog })),
 );

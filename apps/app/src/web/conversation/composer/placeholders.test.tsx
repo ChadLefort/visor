@@ -43,7 +43,7 @@ const samplePool = (read: () => string, mascot: boolean) => {
 const difference = (source: ReadonlySet<string>, base: ReadonlySet<string>) =>
   new Set([...source].filter((item) => !base.has(item)));
 
-test('picks disjoint everyday and the mascot pools, fills project names, and stays stable across renders', () => {
+test('picks disjoint everyday and mascot pools, fills project names, and stays stable across renders', () => {
   setSystemTime(new Date(2026, 10, 11, 14, 0));
 
   for (const read of [

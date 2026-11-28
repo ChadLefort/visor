@@ -276,7 +276,6 @@ const send = (
   });
 
 type CallOptions = {
-  /** Signed by this instance, as every call is but joining. */
   signed?: boolean;
   limit?: number;
   /** How long the other instance has to answer; a poll waits less than a trade. */

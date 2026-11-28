@@ -100,7 +100,7 @@ const processCwd = async (pid: number): Promise<string | undefined> => {
 
 type ForegroundProgram = { pid: number; program: string };
 
-/** Finds the foreground descendant of a Visor terminal shell using `ps` (250ms timeout). */
+/** Finds the foreground descendant of a Visor terminal shell using `ps`. */
 const foregroundProgram = async (pid: number): Promise<ForegroundProgram | undefined> => {
   if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
 
@@ -128,7 +128,6 @@ type Session = {
 type TerminalOptions = {
   shell?: string;
   environment?: () => Record<string, string | undefined>;
-  /** What runs in front of a shell, given its process id. */
   detect?: (pid: number) => Promise<ForegroundProgram | undefined>;
 };
 
@@ -141,7 +140,6 @@ type TerminalContext = {
   shell: string;
   environment: () => Record<string, string | undefined>;
   detect: (pid: number) => Promise<ForegroundProgram | undefined>;
-  /** Who hears each shell's harness change. */
   harnessListeners: Set<HarnessListener>;
 };
 
@@ -268,7 +266,7 @@ export const createTerminals = ({
     open: (id: string, cwd: string, size: TerminalSize) => openSession(context, id, cwd, size),
     subscribe: (id: string, listener: Listener) => subscribe(sessions, id, listener),
     close,
-    /** What runs in front of a shell, if it's open, and the folder it runs in (`lsof`, 250ms timeout). */
+    /** What runs in front of a shell, if it's open, and the folder it runs in (`lsof`). */
     foreground: async (id: string): Promise<(ForegroundProgram & { cwd?: string }) | undefined> => {
       const pid = sessions.get(id)?.process.pid;
       const found = pid ? await detect(pid) : undefined;

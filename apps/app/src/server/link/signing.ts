@@ -72,7 +72,7 @@ const NONCE_MS = 120_000;
 const MAX_NONCES = 50_000;
 
 /** What a signature covers: the call as its caller addressed it, and its exact bytes. */
-export type SignedCall = {
+type SignedCall = {
   method: string;
   /** The callee's origin as the caller addressed it. */
   origin: string;
@@ -125,7 +125,7 @@ export const callClaim = (headers: Headers, now: number) => {
     : undefined;
 };
 
-export type CallClaim = NonNullable<ReturnType<typeof callClaim>>;
+type CallClaim = NonNullable<ReturnType<typeof callClaim>>;
 
 export const callSigned = (publicKey: string, claim: CallClaim, call: SignedCall) =>
   textSigned(publicKey, callText(call, claim.timestamp, claim.nonce), claim.signature);

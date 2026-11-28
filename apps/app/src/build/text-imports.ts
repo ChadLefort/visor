@@ -9,14 +9,14 @@ import type { Plugin } from 'vite';
 const TEXT_IMPORTS = [
   // Resolves themes on the server.
   { importer: /\/packages\/ui\/src\/themes\/theme-tokens\.ts$/, source: /\.css$/ },
-  // Serves diagram artifacts Visor's own copy of Mermaid.
+  // Serves Visor's own copy of Mermaid to diagram artifacts.
   {
     importer: /\/apps\/app\/src\/server\/workflow\/artifacts\.ts$/,
     source: /^mermaid\/dist\/mermaid\.min\.js$/,
   },
 ];
 
-// A virtual id that no longer ends in the file's extension, so none of Vite's pipelines take it.
+// A virtual id that doesn't end in the file's extension, so none of Vite's pipelines take it.
 const PREFIX = '\0visor-text:';
 const SUFFIX = '.text';
 
