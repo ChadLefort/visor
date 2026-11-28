@@ -9,13 +9,13 @@ import { fromBase64Url, type PushSubscription, type VapidKeys } from './web-push
 export type Device = PushSubscription & { origin: string; addedAt?: string };
 
 /**
- * An iPhone's APNs device token with the APNs environment its build uses, and the key its alerts
- * are signed with, which only that phone was told.
+ * An iPhone's APNs device token with the APNs environment its build uses, the credential the relay
+ * gave it, and the key its alerts are sealed with, which only that phone was told.
  */
 export type ApnsDevice = ApnsRegister & { pushKey: string; registeredAt: string };
 
 /** A Live Activity's or push-to-start token, with the device token of the phone it's on. */
-export type ApnsStartToken = ApnsRegister & { device: string };
+export type ApnsStartToken = Pick<ApnsRegister, 'token' | 'environment'> & { device: string };
 
 export type PushConfig = {
   vapid?: VapidKeys;
@@ -91,11 +91,12 @@ const StoredSchema = z
   })
   .catch({});
 
-// A phone stored before alerts were signed has no key, so it's gone until its app registers again,
-// which it does each time it opens.
+// A phone stored before the relay gave out credentials has none, so it's gone until its app
+// registers again, which it does each time it opens.
 const PhoneSchema = z.object({
   token: ApnsTokenSchema,
   environment: ApnsRegisterSchema.shape.environment,
+  relayCredential: ApnsRegisterSchema.shape.relayCredential,
   pushKey: decodedLength(32),
   registeredAt: z.iso.datetime(),
 });

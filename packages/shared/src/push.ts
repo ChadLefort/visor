@@ -117,42 +117,135 @@ const ApnsEnvironmentSchema = z.enum(['development', 'production']);
 
 export type ApnsEnvironment = z.infer<typeof ApnsEnvironmentSchema>;
 
-export const ApnsPushTypeSchema = z.enum(['alert', 'liveactivity']);
+/**
+ * What a Live Activity has room for: the island and the Lock Screen fit three rows, which also keeps
+ * a push under the 4 KB APNs takes, and each row's title, stage and the lead's detail are clipped.
+ */
+export const LIVE_ACTIVITY_LIMITS = { runs: 3, title: 80, stage: 40, detail: 200 } as const;
 
-export type ApnsPushType = z.infer<typeof ApnsPushTypeSchema>;
+/** What every alert shows until the phone reads it, which is all Apple and the relay ever see. */
+export const ALERT_PLACEHOLDER = { title: 'Visor', body: "Open Visor to see what's new." } as const;
+
+/** What the phone shows in place of an alert it couldn't read. */
+export const ALERT_UNREADABLE_BODY = "A notification couldn't be read.";
 
 /**
- * What an alert says to do, beside `aps`: the conversation, page or linked instance it opens, and
- * the terminal prompt or workflow stage its buttons answer. The phone acts on these, and on the
- * category in `aps`, only under a signature made with the key it got when it registered.
+ * How an alert is sealed for one phone: AES-256-GCM under HKDF-SHA256 of the phone's push key, with
+ * no salt and this info, over this additional data. `push-envelope.fixtures.json` holds cases both
+ * ends read.
  */
-export const APNS_SIGNED_KEYS = ['key', 'path', 'promptId', 'stage', 'url'] as const;
+export const PUSH_ENVELOPE = { info: 'visor-push-enc-1', aad: 'visor-push-1' } as const;
 
-export type ApnsSignedFields = Partial<Record<(typeof APNS_SIGNED_KEYS)[number], string>> & {
-  category?: string;
-  /** Unix seconds after which the phone no longer acts on it. */
-  exp: number;
-};
+/** Set in an alert's userInfo only once the phone read it, so the app acts on nothing else. */
+export const APNS_VERIFIED_KEY = 'visor.verified';
 
 /** How long a delivered alert's buttons and link keep working. */
-export const APNS_SIGNATURE_LIFETIME_S = 24 * 60 * 60;
+export const APNS_ALERT_LIFETIME_S = 24 * 60 * 60;
 
-const APNS_PAYLOAD_KEYS: ReadonlySet<string> = new Set(['aps', 'exp', 'sig', ...APNS_SIGNED_KEYS]);
+/** The longest sealed alert that keeps the relay's payload within the 4 KB APNs takes. */
+export const APNS_ENVELOPE_MAX = 3800;
 
-const isApnsPayload = (payload: Record<string, unknown>) =>
-  typeof payload.aps === 'object' &&
-  payload.aps !== null &&
-  !Array.isArray(payload.aps) &&
-  Object.keys(payload).every((key) => APNS_PAYLOAD_KEYS.has(key));
+/**
+ * What an alert says once the phone opens it: what it shows, the conversation, page or linked
+ * instance a tap opens, the terminal prompt or workflow stage its buttons answer, and when it stops
+ * working, in Unix seconds.
+ */
+export const ApnsAlertContentSchema = z.strictObject({
+  title: z.string(),
+  body: z.string(),
+  exp: z.int(),
+  category: z.optional(ApnsCategorySchema),
+  threadId: z.optional(z.string()),
+  key: z.optional(z.string()),
+  path: z.optional(z.string()),
+  url: z.optional(z.string()),
+  promptId: z.optional(z.string()),
+  stage: z.optional(z.string()),
+});
 
-/** What Visor sends to the stateless APNs relay Worker so it can sign and forward to Apple. */
-export const ApnsRelayRequestSchema = z.strictObject({
+export type ApnsAlertContent = z.infer<typeof ApnsAlertContentSchema>;
+
+const LiveActivityRunSchema = z.strictObject({
+  key: z.string().check(z.minLength(1), z.maxLength(200)),
+  title: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.title)),
+  stage: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.stage)),
+  stageIndex: z.int().check(z.gte(0)),
+  stageCount: z.int().check(z.gte(1)),
+  /**
+   * `reply` for a chat whose finished reply the owner hasn't read. `completed` and `done` (stopped
+   * or waiting) only once the activity ends.
+   */
+  status: z.enum(['running', 'approval', 'blocked', 'question', 'reply', 'completed', 'done']),
+  /** Seconds since 1970. */
+  startedAt: z.int(),
+  /** Set only for a chat, which has no stages: its stage is its status line, as "Working". */
+  chat: z.optional(z.literal(true)),
+});
+
+/**
+ * The one Live Activity a phone shows for every run, as `RunsActivity` in the iPhone app: the runs
+ * it shows, how many run and wait on the owner in all, and what the lead run is doing or needs.
+ */
+export const LiveActivityContentSchema = z.strictObject({
+  runs: z.array(LiveActivityRunSchema).check(z.maxLength(LIVE_ACTIVITY_LIMITS.runs)),
+  running: z.int().check(z.gte(0)),
+  needs: z.int().check(z.gte(0)),
+  detail: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.detail)),
+});
+
+export type LiveActivityContent = z.infer<typeof LiveActivityContentSchema>;
+
+const liveActivityEvent = {
+  timestamp: z.int(),
+  'content-state': LiveActivityContentSchema,
+};
+
+// A Live Activity can't pass through the phone's service extension, so it goes to Apple as it is,
+// and the relay takes only what an activity shows.
+const LiveActivityApsSchema = z.discriminatedUnion('event', [
+  z.strictObject({ event: z.literal('update'), ...liveActivityEvent }),
+  z.strictObject({ event: z.literal('end'), ...liveActivityEvent, 'dismissal-date': z.int() }),
+  z.strictObject({
+    event: z.literal('start'),
+    ...liveActivityEvent,
+    'attributes-type': z.literal('VisorActivityAttributes'),
+    attributes: z.strictObject({}),
+    alert: z.strictObject({
+      title: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.title)),
+      body: z.string().check(z.maxLength(LIVE_ACTIVITY_LIMITS.detail)),
+    }),
+  }),
+]);
+
+/** What the relay gave a phone for its device token: base64url of an HMAC-SHA256. */
+const RelayCredentialSchema = z.string().check(z.regex(/^[\w-]{43}$/));
+
+const relayed = {
   token: ApnsTokenSchema,
   environment: ApnsEnvironmentSchema,
-  type: ApnsPushTypeSchema,
-  payload: z.record(z.string(), z.unknown()).check(z.refine(isApnsPayload)),
+  credential: RelayCredentialSchema,
   collapseId: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
-});
+};
+
+/**
+ * What Visor sends to the stateless APNs relay Worker, which checks the credential the phone got
+ * from it, then signs and forwards to Apple. An alert is sealed for the phone, and the relay puts
+ * its own placeholder in front. A Live Activity names the phone it's on, whose credential it
+ * carries.
+ */
+export const ApnsRelayRequestSchema = z.discriminatedUnion('type', [
+  z.strictObject({
+    type: z.literal('alert'),
+    ...relayed,
+    enc: z.string().check(z.regex(/^[\w-]+$/), z.maxLength(APNS_ENVELOPE_MAX)),
+  }),
+  z.strictObject({
+    type: z.literal('liveactivity'),
+    ...relayed,
+    device: ApnsTokenSchema,
+    payload: z.strictObject({ aps: LiveActivityApsSchema }),
+  }),
+]);
 
 export type ApnsRelayRequest = z.infer<typeof ApnsRelayRequestSchema>;
 
@@ -160,14 +253,47 @@ export type ApnsRelayRequest = z.infer<typeof ApnsRelayRequestSchema>;
 export const ApnsRelayResponseSchema = z.object({
   status: z.number(),
   reason: z.optional(z.string()),
-  /** Which of Apple's environments answered, which is the token's own when it took the push. */
+});
+
+/** Where the phone asks the relay for a challenge to attest its key over: `{ challenge }`. */
+export const APNS_RELAY_CHALLENGE_PATH = `${APNS_RELAY_PUSH_PATH}/challenge`;
+
+/** Where the phone trades an App Attest attestation for its credential: `{ credential }`. */
+export const APNS_RELAY_REGISTER_PATH = `${APNS_RELAY_PUSH_PATH}/register`;
+
+/**
+ * What the phone posts to the relay to prove it's Visor's app on a real Apple device. Its key was
+ * attested with clientDataHash = SHA-256 of the UTF-8 of challenge, token and environment joined,
+ * each as written here. keyId and attestation are standard base64, as App Attest hands them out;
+ * the challenge is base64url, as the relay gave it.
+ */
+export const AppAttestRegisterSchema = z.strictObject({
+  keyId: z.string().check(z.regex(/^[\d+/A-Za-z]{43}=$/)),
+  attestation: z
+    .string()
+    .check(
+      z.regex(/^(?:[\d+/A-Za-z]{4})+(?:[\d+/A-Za-z]{2}==|[\d+/A-Za-z]{3}=)?$/),
+      z.maxLength(12_000),
+    ),
+  challenge: z.string().check(z.regex(/^[\w-]{54}$/)),
+  token: ApnsTokenSchema,
   environment: ApnsEnvironmentSchema,
 });
 
-/** The iPhone app's device token, and whether it was built for Apple's sandbox. */
+/** What the relay answers at `APNS_RELAY_CHALLENGE_PATH`: base64url, good for five minutes. */
+export type AppAttestChallenge = { challenge: string };
+
+/** What the relay answers at `APNS_RELAY_REGISTER_PATH`, which the phone sends its Visor. */
+export type AppAttestCredential = { credential: string };
+
+/**
+ * The iPhone app's device token, whether it was built for Apple's sandbox, and the credential the
+ * relay gave it for them, which every push to it carries.
+ */
 export const ApnsRegisterSchema = z.strictObject({
   token: ApnsTokenSchema,
   environment: ApnsEnvironmentSchema,
+  relayCredential: RelayCredentialSchema,
 });
 
 export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
@@ -197,12 +323,6 @@ export const ApnsToggleSchema = z.strictObject({
 });
 
 export const LIVE_ACTIVITY_DISMISS_S = 15 * 60;
-
-/**
- * What a Live Activity has room for: the island and the Lock Screen fit three rows, which also keeps
- * a push under the 4 KB APNs takes, and each row's title, stage and the lead's detail are clipped.
- */
-export const LIVE_ACTIVITY_LIMITS = { runs: 3, title: 80, stage: 40, detail: 200 } as const;
 
 /** The heartbeat and memory run chats of their own in the background, which the owner never waits on. */
 export const LIVE_ACTIVITY_HIDDEN_ORIGINS = [

@@ -1,27 +1,22 @@
 import type { Dashboard } from '@visor/shared/dashboard';
 import { notificationUrl } from '@visor/shared/notices';
 import {
-  APNS_SIGNATURE_LIFETIME_S,
+  APNS_ALERT_LIFETIME_S,
+  type ApnsAlertContent,
   type ApnsCategory,
-  type ApnsSignedFields,
+  type ApnsRelayRequest,
   type PushNotice,
 } from '@visor/shared/push';
 import { needsOwnerDecision, type Ticket } from '@visor/shared/types';
 
-import type { ApnsMessage } from './apns';
+import type { ApnsDevice } from './config';
+import { sealAlert } from './envelope';
 import { chatNoticePath } from './notices';
-import { signatureOf } from './signature';
 
-/** An alert before it's signed for one phone: what it shows, and what a tap or button acts on. */
+/** An alert before it's sealed for one phone: what it shows, and what a tap or button acts on. */
 export type Alert = {
   collapseId: string;
-  aps: {
-    alert: { title: string; body: string };
-    sound: 'default';
-    'thread-id': string;
-    category?: ApnsCategory;
-  };
-  fields: Omit<ApnsSignedFields, 'category' | 'exp'>;
+  content: Omit<ApnsAlertContent, 'exp'>;
 };
 
 export const noticeConversation = (dashboard: Dashboard, path: string) =>
@@ -54,13 +49,11 @@ export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert =
 
   return {
     collapseId: notice.tag,
-    aps: {
-      alert: { title: notice.title, body: notice.body },
-      sound: 'default',
-      'thread-id': conversation?.key ?? notice.tag,
+    content: {
+      title: notice.title,
+      body: notice.body,
+      threadId: conversation?.key ?? notice.tag,
       ...(category ? { category } : {}),
-    },
-    fields: {
       ...(conversation ? { key: conversation.key } : {}),
       ...(conversation && category === 'VISOR_APPROVAL' ? { stage: conversation.stage } : {}),
       path: notice.path,
@@ -76,19 +69,32 @@ export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert =
  */
 export const relayedMessage = (notice: PushNotice, url: string, tag: string): Alert => ({
   collapseId: tag,
-  aps: {
-    alert: { title: notice.title, body: notice.body },
-    sound: 'default',
-    'thread-id': tag,
+  content: {
+    title: notice.title,
+    body: notice.body,
+    threadId: tag,
     ...(notice.category ? { category: notice.category } : {}),
+    ...(notice.promptId ? { promptId: notice.promptId } : {}),
+    url,
   },
-  fields: { ...(notice.promptId ? { promptId: notice.promptId } : {}), url },
 });
 
-/** An alert as one phone takes it, signed with that phone's key so it acts on nothing else. */
-export const signedAlert = ({ collapseId, aps, fields }: Alert, pushKey: string, now: number) => {
-  const exp = Math.floor(now / 1000) + APNS_SIGNATURE_LIFETIME_S;
-  const sig = signatureOf({ ...fields, category: aps.category, exp }, pushKey);
-
-  return { type: 'alert', collapseId, payload: { aps, ...fields, exp, sig } } satisfies ApnsMessage;
-};
+/**
+ * An alert as the relay takes it for one phone: sealed with that phone's key, so only it can read
+ * what it says or act on it, and with the credential the relay gave that phone.
+ */
+export const alertRequest = (
+  { collapseId, content }: Alert,
+  phone: ApnsDevice,
+  now: number,
+): Extract<ApnsRelayRequest, { type: 'alert' }> => ({
+  type: 'alert',
+  token: phone.token,
+  environment: phone.environment,
+  credential: phone.relayCredential,
+  enc: sealAlert(
+    { ...content, exp: Math.floor(now / 1000) + APNS_ALERT_LIFETIME_S },
+    phone.pushKey,
+  ),
+  collapseId,
+});

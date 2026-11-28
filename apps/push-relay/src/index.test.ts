@@ -1,10 +1,26 @@
 import { expect, it } from 'bun:test';
 
-import { APNS_RELAY_PUSH_PATH } from '@visor/shared/push';
+import {
+  ALERT_PLACEHOLDER,
+  APNS_ENVELOPE_MAX,
+  APNS_RELAY_CHALLENGE_PATH,
+  APNS_RELAY_PUSH_PATH,
+  APNS_RELAY_REGISTER_PATH,
+  type ApnsEnvironment,
+} from '@visor/shared/push';
 
+import { createTestAuthority } from './app-attest.fixture';
+import { credentialFor } from './credentials';
 import { createRelayHandler, type RateLimit, type RelayEnv } from './index';
 
 const allowAll: RateLimit = { limit: async () => ({ success: true }) };
+
+const RELAY_SECRET = 'relay-secret-for-tests';
+
+const credential = (token: string, environment: ApnsEnvironment = 'production') =>
+  credentialFor(RELAY_SECRET, token.toLowerCase(), environment);
+
+const ENC = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
 
 const makeSigningEnv = async (): Promise<{ env: RelayEnv; publicKey: CryptoKey }> => {
   const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
@@ -23,6 +39,8 @@ const makeSigningEnv = async (): Promise<{ env: RelayEnv; publicKey: CryptoKey }
       APNS_KEY_ID: 'ABC123DEFG',
       APNS_TEAM_ID: 'N4VK8ABGJL',
       APNS_TOPIC: 'com.visor.ios',
+      APP_ID: 'N4VK8ABGJL.com.visor.ios',
+      RELAY_SECRET: RELAY_SECRET,
       IP_LIMIT: allowAll,
       TOKEN_LIMIT: allowAll,
     },
@@ -30,8 +48,12 @@ const makeSigningEnv = async (): Promise<{ env: RelayEnv; publicKey: CryptoKey }
   };
 };
 
-const rawRequest = (text: string, headers: Record<string, string> = {}) =>
-  new Request(`https://visor.chadlefort.com${APNS_RELAY_PUSH_PATH}`, {
+const rawRequest = (
+  text: string,
+  headers: Record<string, string> = {},
+  path = APNS_RELAY_PUSH_PATH,
+) =>
+  new Request(`https://visor.chadlefort.com${path}`, {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -44,17 +66,74 @@ const rawRequest = (text: string, headers: Record<string, string> = {}) =>
 
 const pushRequest = (body: unknown) => rawRequest(JSON.stringify(body));
 
-const alertTo = (token: string, payload: Record<string, unknown> = {}) => ({
+const alertTo = async (token: string, extra: Record<string, unknown> = {}) => ({
   token,
   environment: 'production',
   type: 'alert',
-  payload: { aps: { alert: { title: 'Hi' } }, ...payload },
+  credential: await credential(token),
+  enc: ENC,
+  ...extra,
 });
 
 const fromBase64Url = (value: string) => {
   const padded = value.replaceAll('-', '+').replaceAll('_', '/');
 
   return Buffer.from(padded, 'base64');
+};
+
+const content = {
+  runs: [
+    {
+      key: 'PROJ-7',
+      title: 'Add phone pushes',
+      stage: 'Implement',
+      stageIndex: 1,
+      stageCount: 3,
+      status: 'running',
+      startedAt: 1_795_000_000,
+    },
+  ],
+  running: 1,
+  needs: 0,
+  detail: 'Implement',
+};
+
+const activityTo = async (
+  token: string,
+  device: string,
+  aps: Record<string, unknown> = { timestamp: 1, event: 'update', 'content-state': content },
+) => ({
+  token,
+  device,
+  environment: 'production',
+  type: 'liveactivity',
+  credential: await credential(device),
+  payload: { aps },
+});
+
+const placeholder = {
+  aps: {
+    alert: { title: ALERT_PLACEHOLDER.title, body: ALERT_PLACEHOLDER.body },
+    sound: 'default',
+    'mutable-content': 1,
+  },
+};
+
+const recordingApple = () => {
+  const sent: { url: string; headers: Headers; body: unknown }[] = [];
+
+  return {
+    sent,
+    fetch: (async (input, init) => {
+      sent.push({
+        url: String(input),
+        headers: new Headers(init?.headers),
+        body: JSON.parse(String(init?.body)),
+      });
+
+      return new Response('', { status: 200 });
+    }) as typeof fetch,
+  };
 };
 
 it('signs ES256 provider tokens, routes by environment, and forwards Apple responses', async () => {
@@ -79,17 +158,16 @@ it('signs ES256 provider tokens, routes by environment, and forwards Apple respo
   const token = 'ab'.repeat(32);
   const first = await handler.fetch(
     pushRequest({
-      token,
+      ...(await alertTo(token)),
       environment: 'development',
-      type: 'alert',
-      payload: { aps: { alert: { title: 'Hi', body: 'Ready' } } },
+      credential: await credential(token, 'development'),
       collapseId: 'rex:block-1',
     }),
     env,
   );
 
   expect(first.status).toBe(200);
-  expect(await first.json()).toEqual({ status: 200, environment: 'development' });
+  expect(await first.json()).toEqual({ status: 200 });
   expect(sent[0]?.url).toBe(`https://api.sandbox.push.apple.com/3/device/${token}`);
   expect(sent[0]?.headers.get('apns-topic')).toBe('com.visor.ios');
   expect(sent[0]?.headers.get('apns-push-type')).toBe('alert');
@@ -122,21 +200,11 @@ it('signs ES256 provider tokens, routes by environment, and forwards Apple respo
     new Response(JSON.stringify({ reason: 'ExpiredProviderToken' }), { status: 403 });
 
   const second = await handler.fetch(
-    pushRequest({
-      token: 'cd'.repeat(64),
-      environment: 'production',
-      type: 'liveactivity',
-      payload: { aps: { event: 'update' } },
-      collapseId: 'x'.repeat(80),
-    }),
+    pushRequest({ ...(await activityTo('cd'.repeat(64), token)), collapseId: 'x'.repeat(80) }),
     env,
   );
 
-  expect(await second.json()).toEqual({
-    status: 403,
-    reason: 'ExpiredProviderToken',
-    environment: 'production',
-  });
+  expect(await second.json()).toEqual({ status: 403, reason: 'ExpiredProviderToken' });
   expect(sent[1]?.url).toBe(`https://api.push.apple.com/3/device/${'cd'.repeat(64)}`);
   expect(sent[1]?.headers.get('apns-topic')).toBe('com.visor.ios.push-type.liveactivity');
   expect(sent[1]?.headers.get('apns-collapse-id')).toMatch(/^[\da-f]{64}$/);
@@ -145,15 +213,7 @@ it('signs ES256 provider tokens, routes by environment, and forwards Apple respo
   // ExpiredProviderToken clears the cached JWT so the next request signs a fresh one.
   time += 1000;
   nextResponse = () => new Response('', { status: 200 });
-  await handler.fetch(
-    pushRequest({
-      token,
-      environment: 'production',
-      type: 'alert',
-      payload: { aps: { alert: { title: 'Again' } } },
-    }),
-    env,
-  );
+  await handler.fetch(pushRequest(await alertTo(token)), env);
   expect(sent[2]?.headers.get('authorization')).not.toBe(`bearer ${bearer}`);
 });
 
@@ -183,25 +243,14 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
 
   expect(unknownPath.status).toBe(404);
 
-  const missing = await handler.fetch(
-    pushRequest({
-      token: 'ab'.repeat(32),
-      environment: 'production',
-      type: 'alert',
-      payload: { aps: { alert: { title: 'Hi' } } },
-    }),
-    {},
-  );
+  const token = 'ab'.repeat(32);
 
-  expect(missing.status).toBe(503);
+  // Without its secret, or the app it attests for, the relay can't tell a phone from anyone.
+  for (const missing of [{}, { ...env, RELAY_SECRET: '' }, { ...env, APP_ID: undefined }])
+    expect((await handler.fetch(pushRequest(await alertTo(token)), missing)).status).toBe(503);
 
   const tooLarge = await handler.fetch(
-    pushRequest({
-      token: 'ab'.repeat(32),
-      environment: 'production',
-      type: 'alert',
-      payload: { aps: { alert: { title: 'Hi', body: 'x'.repeat(8 * 1024) } } },
-    }),
+    pushRequest(await alertTo(token, { enc: 'x'.repeat(8 * 1024) })),
     env,
   );
 
@@ -211,29 +260,13 @@ it('rejects invalid payloads, reports health, and returns 503 when secrets are m
 
   expect(invalidJson.status).toBe(400);
 
-  const noAps = await handler.fetch(
-    pushRequest({
-      token: 'ab'.repeat(32),
-      environment: 'production',
-      type: 'alert',
-      payload: { hello: 'world' },
-    }),
-    env,
-  );
-
-  expect(noAps.status).toBe(400);
-
-  const badToken = await handler.fetch(
-    pushRequest({
-      token: 'not-hex',
-      environment: 'production',
-      type: 'alert',
-      payload: { aps: { alert: { title: 'Hi' } } },
-    }),
-    env,
-  );
-
-  expect(badToken.status).toBe(400);
+  for (const bad of [
+    await alertTo('not-hex'),
+    await alertTo(token, { enc: undefined }),
+    await alertTo(token, { enc: 'not base64url!' }),
+    await alertTo(token, { type: 'background' }),
+  ])
+    expect((await handler.fetch(pushRequest(bad), env)).status).toBe(400);
 });
 
 it('returns 502 when Apple cannot be reached', async () => {
@@ -245,15 +278,7 @@ it('returns 502 when Apple cannot be reached', async () => {
     }) as unknown as typeof fetch,
   });
 
-  const response = await handler.fetch(
-    pushRequest({
-      token: 'ab'.repeat(32),
-      environment: 'production',
-      type: 'alert',
-      payload: { aps: { alert: { title: 'Hi' } } },
-    }),
-    env,
-  );
+  const response = await handler.fetch(pushRequest(await alertTo('ab'.repeat(32))), env);
 
   expect(response.status).toBe(502);
 });
@@ -275,18 +300,10 @@ it('retries once on the alternate APNs environment when Apple returns BadDeviceT
   });
 
   const token = 'ef'.repeat(32);
-  const response = await handler.fetch(
-    pushRequest({
-      token,
-      environment: 'production',
-      type: 'alert',
-      payload: { aps: { alert: { title: 'Hi', body: 'Sandbox token in Release build' } } },
-    }),
-    env,
-  );
+  const response = await handler.fetch(pushRequest(await alertTo(token)), env);
 
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ status: 200, environment: 'development' });
+  expect(await response.json()).toEqual({ status: 200 });
   expect(urls).toEqual([
     `https://api.push.apple.com/3/device/${token}`,
     `https://api.sandbox.push.apple.com/3/device/${token}`,
@@ -295,17 +312,9 @@ it('retries once on the alternate APNs environment when Apple returns BadDeviceT
 
 it('refuses a body with no declared size, one declared too large, or one that is not JSON, unread', async () => {
   const { env } = await makeSigningEnv();
-  const sent: string[] = [];
-
-  const handler = createRelayHandler({
-    fetch: (async (input) => {
-      sent.push(String(input));
-
-      return new Response('', { status: 200 });
-    }) as typeof fetch,
-  });
-
-  const text = JSON.stringify(alertTo('ab'.repeat(32)));
+  const apple = recordingApple();
+  const handler = createRelayHandler({ fetch: apple.fetch });
+  const text = JSON.stringify(await alertTo('ab'.repeat(32)));
 
   const refused = [
     [rawRequest(text, { 'content-length': '' }), 411],
@@ -321,14 +330,14 @@ it('refuses a body with no declared size, one declared too large, or one that is
   }
 
   // A body longer than it said is still refused.
-  const longer = alertTo('ab'.repeat(32), { path: `/${'x'.repeat(8 * 1024)}` });
+  const longer = await alertTo('ab'.repeat(32), { collapseId: 'x'.repeat(8 * 1024) });
 
   expect(
     (await handler.fetch(rawRequest(JSON.stringify(longer), { 'content-length': '10' }), env))
       .status,
   ).toBe(413);
 
-  expect(sent).toEqual([]);
+  expect(apple.sent).toEqual([]);
   expect((await handler.fetch(rawRequest(text), env)).status).toBe(200);
 });
 
@@ -336,7 +345,7 @@ it('limits pushes by the caller’s address and by device token, before Apple he
   const signing = await makeSigningEnv();
   const asked: [string, string][] = [];
   const refusedKeys = new Set<string>();
-  const sent: string[] = [];
+  const apple = recordingApple();
 
   const limiter = (name: string): RateLimit => ({
     limit: async ({ key }) => {
@@ -347,18 +356,12 @@ it('limits pushes by the caller’s address and by device token, before Apple he
   });
 
   const env = { ...signing.env, IP_LIMIT: limiter('ip'), TOKEN_LIMIT: limiter('token') };
-
-  const handler = createRelayHandler({
-    fetch: (async (input) => {
-      sent.push(String(input));
-
-      return new Response('', { status: 200 });
-    }) as typeof fetch,
-  });
-
+  const handler = createRelayHandler({ fetch: apple.fetch });
   const token = 'ab'.repeat(32);
 
-  expect((await handler.fetch(pushRequest(alertTo(token.toUpperCase())), env)).status).toBe(200);
+  expect((await handler.fetch(pushRequest(await alertTo(token.toUpperCase())), env)).status).toBe(
+    200,
+  );
   expect(asked).toEqual([
     ['ip', '203.0.113.7'],
     ['token', token],
@@ -366,16 +369,16 @@ it('limits pushes by the caller’s address and by device token, before Apple he
 
   refusedKeys.add(token);
 
-  expect((await handler.fetch(pushRequest(alertTo(token)), env)).status).toBe(429);
-  expect((await handler.fetch(pushRequest(alertTo('cd'.repeat(32))), env)).status).toBe(200);
+  expect((await handler.fetch(pushRequest(await alertTo(token)), env)).status).toBe(429);
+  expect((await handler.fetch(pushRequest(await alertTo('cd'.repeat(32))), env)).status).toBe(200);
 
   refusedKeys.add('203.0.113.7');
 
-  const flooding = pushRequest(alertTo('cd'.repeat(32)));
+  const flooding = pushRequest(await alertTo('cd'.repeat(32)));
 
   expect((await handler.fetch(flooding, env)).status).toBe(429);
   expect(flooding.bodyUsed).toBe(false);
-  expect(sent).toHaveLength(2);
+  expect(apple.sent).toHaveLength(2);
 
   // Without both limiters the relay isn't ready to face the internet.
   const { IP_LIMIT: _ip, ...unlimited } = env;
@@ -385,37 +388,216 @@ it('limits pushes by the caller’s address and by device token, before Apple he
   );
 
   expect(await health.json()).toEqual({ ok: true, configured: false });
-  expect((await handler.fetch(pushRequest(alertTo('ef'.repeat(32))), unlimited)).status).toBe(503);
+  expect((await handler.fetch(pushRequest(await alertTo('ef'.repeat(32))), unlimited)).status).toBe(
+    503,
+  );
 });
 
-it('forwards only aps and the notification fields Visor signs', async () => {
+it('sends Apple only its own placeholder and the sealed alert, and takes nothing else beside it', async () => {
   const { env } = await makeSigningEnv();
-  const bodies: unknown[] = [];
-
-  const handler = createRelayHandler({
-    fetch: (async (_input, init) => {
-      bodies.push(JSON.parse(String(init?.body)));
-
-      return new Response('', { status: 200 });
-    }) as typeof fetch,
-  });
-
+  const apple = recordingApple();
+  const handler = createRelayHandler({ fetch: apple.fetch });
   const token = 'ab'.repeat(32);
-  const signed = {
-    key: 'PROJ-7',
-    path: '/development/PROJ-7',
-    url: 'https://mac.example.com/calendar',
-    promptId: '0123456789abcdef',
-    stage: 'plan',
-    exp: 1_800_000_000,
-    sig: 'c2lnbmF0dXJl',
+
+  expect((await handler.fetch(pushRequest(await alertTo(token)), env)).status).toBe(200);
+  expect(apple.sent.map(({ body }) => body)).toEqual([{ ...placeholder, enc: ENC }]);
+
+  // The longest sealed alert it takes still makes a payload within the 4 KB APNs takes.
+  const longest = 'A'.repeat(APNS_ENVELOPE_MAX);
+
+  expect(
+    (await handler.fetch(pushRequest(await alertTo(token, { enc: longest })), env)).status,
+  ).toBe(200);
+  expect(Buffer.byteLength(JSON.stringify(apple.sent[1]?.body))).toBeLessThan(4096);
+  expect(
+    (await handler.fetch(pushRequest(await alertTo(token, { enc: `${longest}A` })), env)).status,
+  ).toBe(400);
+
+  for (const extra of [
+    { aps: { alert: { title: 'Approve?' }, category: 'VISOR_APPROVAL' } },
+    { payload: { aps: {} } },
+    { path: '/development/PROJ-7' },
+    { device: token },
+  ])
+    expect((await handler.fetch(pushRequest(await alertTo(token, extra)), env)).status).toBe(400);
+
+  expect(apple.sent).toHaveLength(2);
+});
+
+it('refuses a push without a credential this relay gave that phone, before Apple hears of it', async () => {
+  const { env } = await makeSigningEnv();
+  const apple = recordingApple();
+  const handler = createRelayHandler({ fetch: apple.fetch });
+  const token = 'ab'.repeat(32);
+  const other = 'cd'.repeat(32);
+
+  const refused = [
+    [await alertTo(token, { credential: undefined }), 400],
+    [await alertTo(token, { credential: 'A'.repeat(43) }), 401],
+    [await alertTo(token, { credential: await credential(other) }), 401],
+    [await alertTo(token, { credential: await credential(token, 'development') }), 401],
+    [
+      await alertTo(token, {
+        credential: await credentialFor('another relay', token, 'production'),
+      }),
+      401,
+    ],
+    // A Live Activity carries its phone's credential, not one for its own token.
+    [{ ...(await activityTo(other, token)), credential: await credential(other) }, 401],
+    [{ ...(await activityTo(other, token)), device: other }, 401],
+  ] as const;
+
+  for (const [body, status] of refused)
+    expect((await handler.fetch(pushRequest(body), env)).status).toBe(status);
+
+  expect(apple.sent).toEqual([]);
+});
+
+it('forwards a Live Activity only as Visor makes one: known fields, within its limits', async () => {
+  const { env } = await makeSigningEnv();
+  const apple = recordingApple();
+  const handler = createRelayHandler({ fetch: apple.fetch });
+  const phone = 'ab'.repeat(32);
+  const activity = 'cd'.repeat(80);
+  const run = content.runs[0];
+
+  const start = {
+    timestamp: 1,
+    event: 'start',
+    'content-state': content,
+    'attributes-type': 'VisorActivityAttributes',
+    attributes: {},
+    alert: { title: 'Add phone pushes', body: 'Implement' },
   };
 
-  expect((await handler.fetch(pushRequest(alertTo(token, signed)), env)).status).toBe(200);
-  expect(bodies).toEqual([{ aps: { alert: { title: 'Hi' } }, ...signed }]);
+  const end = { timestamp: 1, event: 'end', 'content-state': content, 'dismissal-date': 2 };
 
-  for (const extra of [{ 'mutable-content': 1 }, { command: 'rm -rf' }, { acme: { nested: true } }])
-    expect((await handler.fetch(pushRequest(alertTo(token, extra)), env)).status).toBe(400);
+  for (const aps of [start, end])
+    expect(
+      (await handler.fetch(pushRequest(await activityTo(activity, phone, aps)), env)).status,
+    ).toBe(200);
 
-  expect(bodies).toHaveLength(1);
+  expect(apple.sent.map(({ body }) => body)).toEqual([{ aps: start }, { aps: end }]);
+
+  const state = (patch: Record<string, unknown>) => ({
+    timestamp: 1,
+    event: 'update',
+    'content-state': { ...content, ...patch },
+  });
+
+  for (const aps of [
+    state({ detail: 'x'.repeat(201) }),
+    state({ runs: [{ ...run, title: 'x'.repeat(81) }] }),
+    state({ runs: [{ ...run, status: 'hacked' }] }),
+    state({ runs: [{ ...run, url: 'https://elsewhere.example.com' }] }),
+    state({ runs: [run, run, run, run] }),
+    state({ secret: 'extra' }),
+    { ...state({}), alert: { title: 'Surprise', body: 'Not on an update' } },
+    { ...start, attributes: { url: 'https://elsewhere.example.com' } },
+    { ...state({}), event: 'start' },
+  ])
+    expect(
+      (await handler.fetch(pushRequest(await activityTo(activity, phone, aps)), env)).status,
+    ).toBe(400);
+
+  expect(apple.sent).toHaveLength(2);
+});
+
+const registerRequest = (body: unknown) =>
+  rawRequest(JSON.stringify(body), {}, APNS_RELAY_REGISTER_PATH);
+
+const sha256 = async (text: string) =>
+  new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+
+it('gives a phone that proves it is Visor a credential for its token, which its pushes then carry', async () => {
+  const { env } = await makeSigningEnv();
+  const authority = await createTestAuthority();
+  const apple = recordingApple();
+  let time = Date.parse('2026-11-27T12:00:00Z');
+
+  const handler = createRelayHandler({
+    fetch: apple.fetch,
+    now: () => time,
+    appAttestRoot: authority.root,
+  });
+
+  const askChallenge = async () => {
+    const response = await handler.fetch(
+      new Request(`https://visor.chadlefort.com${APNS_RELAY_CHALLENGE_PATH}`),
+      env,
+    );
+
+    expect(response.status).toBe(200);
+
+    return ((await response.json()) as { challenge: string }).challenge;
+  };
+
+  const token = 'AB'.repeat(32);
+  const environment = 'development';
+
+  const attested = async (challenge: string, forged: { appId?: string; token?: string } = {}) => ({
+    ...(await authority.attest({
+      appId: forged.appId ?? 'N4VK8ABGJL.com.visor.ios',
+      environment,
+      clientDataHash: await sha256(`${challenge}${forged.token ?? token}${environment}`),
+    })),
+    challenge,
+    token,
+    environment,
+  });
+
+  const challenge = await askChallenge();
+  const registered = await handler.fetch(registerRequest(await attested(challenge)), env);
+
+  expect(registered.status).toBe(200);
+
+  const { credential: issued } = (await registered.json()) as { credential: string };
+
+  expect(issued).toBe(await credential(token, environment));
+
+  const pushed = await handler.fetch(
+    pushRequest({ ...(await alertTo(token)), environment, credential: issued }),
+    env,
+  );
+
+  expect(pushed.status).toBe(200);
+  expect(apple.sent).toHaveLength(1);
+
+  const tampered = `${challenge.slice(0, -2)}${challenge.endsWith('AA') ? 'AB' : 'AA'}`;
+  const otherRelay = createRelayHandler({ now: () => time, appAttestRoot: authority.root });
+  const theirs = (await (
+    await otherRelay.fetch(
+      new Request(`https://visor.chadlefort.com${APNS_RELAY_CHALLENGE_PATH}`),
+      { ...env, RELAY_SECRET: 'another relay' },
+    )
+  ).json()) as { challenge: string };
+
+  const fresh = await askChallenge();
+
+  for (const body of [
+    await attested(tampered),
+    await attested(theirs.challenge),
+    await attested(fresh, { appId: 'N4VK8ABGJL.com.someone.else' }),
+    // Attested for another phone's token, then presented for this one.
+    await attested(fresh, { token: 'cd'.repeat(32) }),
+    { ...(await attested(fresh)), environment: 'production' },
+    { ...(await attested(fresh)), keyId: Buffer.alloc(32).toString('base64') },
+  ])
+    expect((await handler.fetch(registerRequest(body), env)).status).toBe(401);
+
+  // A challenge is good for five minutes.
+  const late = await attested(await askChallenge());
+
+  time += 5 * 60_000 + 1000;
+  expect((await handler.fetch(registerRequest(late), env)).status).toBe(401);
+
+  for (const body of [
+    { ...(await attested(fresh)), extra: true },
+    { ...(await attested(fresh)), attestation: 'not base64!' },
+    { ...(await attested(fresh)), attestation: 'AAAAA' },
+    { ...(await attested(fresh)), challenge: undefined },
+  ])
+    expect((await handler.fetch(registerRequest(body), env)).status).toBe(400);
+
+  expect(apple.sent).toHaveLength(1);
 });

@@ -30,9 +30,9 @@ import { createApnsRelaySender } from './apns';
 import {
   type Alert,
   alertMessage,
+  alertRequest,
   noticeConversation,
   relayedMessage,
-  signedAlert,
 } from './apns-alerts';
 import {
   type ApnsStartToken,
@@ -42,9 +42,9 @@ import {
   type PushConfig,
   type PushSubscribe,
 } from './config';
+import { createPushKey } from './envelope';
 import { createNoticeWatch, nextNotice } from './notices';
 import { createPresence } from './presence';
-import { createPushKey } from './signature';
 import { createVapidKeys, sendPush, type VapidKeys } from './web-push';
 
 const logger = getLogger(['visor', 'push', 'service']);
@@ -225,7 +225,7 @@ const sendToPhones = async (state: PushState, alert: Alert) => {
   const now = Date.now();
 
   const results = await Promise.all(
-    phones.map((phone) => relay.send(phone, signedAlert(alert, phone.pushKey, now))),
+    phones.map((phone) => relay.send(alertRequest(alert, phone, now))),
   );
 
   const gone = new Set(
@@ -314,7 +314,21 @@ const syncActivities = async (
     starts: before.activityStarts,
     quiet,
     focused: state.presence.desktopFocused(),
-    send: (device, message) => relay.send(device, message),
+    // A Live Activity's push carries the credential of the phone it's on.
+    send: async (activity, message) => {
+      const phone = state.config.apnsDevices.find(({ token }) => token === activity.device);
+
+      return phone
+        ? relay.send({
+            type: 'liveactivity',
+            token: activity.token,
+            device: activity.device,
+            environment: activity.environment,
+            credential: phone.relayCredential,
+            ...message,
+          })
+        : 'gone';
+    },
   });
 
   const dropped = new Set(
@@ -489,8 +503,8 @@ const readAgain = async (state: PushState, next: PushConfig) => {
   state.read = undefined;
 };
 
-// The app registers each time it opens. Its key stays the same across those, so the notices
-// already on its screen keep working.
+// The app registers each time it opens, with the credential the relay gave it. Its key stays the
+// same across those, so the notices already on its screen keep working.
 const registerPhone = async (state: PushState, input: ApnsRegister) => {
   const token = input.token.toLowerCase();
   const known = state.config.apnsDevices.find((item) => item.token === token);
@@ -499,6 +513,7 @@ const registerPhone = async (state: PushState, input: ApnsRegister) => {
   const phone = {
     token,
     environment: input.environment,
+    relayCredential: input.relayCredential,
     pushKey: known?.pushKey ?? createPushKey(),
     registeredAt: known?.registeredAt ?? new Date().toISOString(),
   };
@@ -513,18 +528,6 @@ const registerPhone = async (state: PushState, input: ApnsRegister) => {
 
 const unregisterPhone = (state: PushState, token: string) =>
   save(state, withoutPhones(state.config, new Set([token.toLowerCase()])));
-
-const moveEnvironment = (state: PushState, token: string, environment: ApnsEnvironment) => {
-  const moved = <T extends ApnsRegister>(list: T[]) =>
-    list.map((item) => (item.token === token ? { ...item, environment } : item));
-
-  return save(state, {
-    ...state.config,
-    apnsDevices: moved(state.config.apnsDevices),
-    activities: moved(state.config.activities),
-    activityStarts: moved(state.config.activityStarts),
-  });
-};
 
 // The app sends activity tokens without an environment; they share their own phone's.
 const environmentOf = ({ config }: PushState, device: string, environment?: ApnsEnvironment) =>
@@ -579,14 +582,7 @@ export const createPushService = (options: PushOptions) => {
     options,
     watch: createNoticeWatch(),
     presence: createPresence(),
-    ...(relayUrl
-      ? {
-          apnsRelay: createApnsRelaySender(relayUrl, {
-            fetch: options.fetch,
-            moved: (token, environment) => moveEnvironment(state, token, environment),
-          }),
-        }
-      : {}),
+    ...(relayUrl ? { apnsRelay: createApnsRelaySender(relayUrl, options.fetch) } : {}),
     activities: createActivitySync(),
     config: {
       devices: [],
@@ -630,7 +626,7 @@ export const createPushService = (options: PushOptions) => {
     unsubscribe: (input: { endpoint?: string }) => unsubscribe(state, input),
     /** Stops sending to a browser or phone the owner removed in Settings. */
     removeDevice: (id: string) => removeDevice(state, id),
-    /** Takes a phone's token and answers the key its alerts will be signed with. */
+    /** Takes a phone's token and relay credential, and answers the key its alerts are sealed with. */
     registerPhone: (input: ApnsRegister) => registerPhone(state, input),
     unregisterPhone: (token: string) => unregisterPhone(state, token),
     /** A Live Activity's update token, which the conversation's changes are pushed to. */

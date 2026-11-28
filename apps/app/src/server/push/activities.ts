@@ -2,51 +2,29 @@ import { isArchived } from '@visor/shared/archive';
 import type { Dashboard } from '@visor/shared/dashboard';
 import { statusLine } from '@visor/shared/needs-you-words';
 import {
-  type ApnsRegister,
+  type ApnsRelayRequest,
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
+  type LiveActivityContent,
 } from '@visor/shared/push';
 import { maskSecrets } from '@visor/shared/secret-text';
 import { type ChatOrigin, isChat, stageNameOf, type Ticket } from '@visor/shared/types';
 
 import { clip } from '@/server/chats/text';
 
-import type { ApnsMessage, ApnsResult } from './apns';
+import type { ApnsResult } from './apns';
 import type { ApnsStartToken } from './config';
 
-type RunStatus = 'running' | 'approval' | 'blocked' | 'question' | 'reply' | 'completed' | 'done';
+type ActivityRun = LiveActivityContent['runs'][number];
 
-/** One run in the Live Activity, as `RunsActivity.Run` in the iPhone app names it. */
-export type ActivityRun = {
-  /** The conversation's key, which a person reads for a ticket but not for a chat's generated one. */
-  key: string;
-  title: string;
-  stage: string;
-  stageIndex: number;
-  stageCount: number;
-  /**
-   * `reply` for a chat whose finished reply the owner hasn't read. `completed` and `done` (stopped
-   * or waiting) only once the activity ends.
-   */
-  status: RunStatus;
-  /** Seconds since 1970. */
-  startedAt: number;
-  /** Set only for a chat, which has no stages: its stage is its status line, as "Working". */
-  chat?: true;
-};
+type RunStatus = ActivityRun['status'];
 
-/**
- * The one Live Activity a phone shows for every run, named as `RunsActivity` in the iPhone app: the
- * runs it shows, how many run and wait on the owner in all, and what the lead run is doing or
- * needs. The lead is the first run waiting on the owner, or else the first run.
- */
-export type ActivityContent = {
-  runs: ActivityRun[];
-  running: number;
-  needs: number;
-  detail: string;
-};
+/** A Live Activity push before it's addressed to a token and the phone it's on. */
+type ActivityMessage = Pick<
+  Extract<ApnsRelayRequest, { type: 'liveactivity' }>,
+  'collapseId' | 'payload'
+>;
 
 // The relay and Apple read what an activity shows, so what looks like a secret is masked first.
 const shown = (text: string, limit: number) => clip(maskSecrets(text), limit);
@@ -127,7 +105,7 @@ const runOf = (ticket: Ticket, startedAt: number): ActivityRun => {
 type ContentInput = {
   conversations: Ticket[];
   /** What the activity shows now, so a run it showed stays while it waits on the owner. */
-  previous: ActivityContent | undefined;
+  previous: LiveActivityContent | undefined;
   /** When a run began, in seconds, for one the activity doesn't show yet. */
   startedAt: (key: string) => number;
   now: number;
@@ -148,7 +126,7 @@ export const activityContent = ({
   previous,
   startedAt,
   now,
-}: ContentInput): ActivityContent | undefined => {
+}: ContentInput): LiveActivityContent | undefined => {
   const before = new Map(previous?.runs.map((run) => [run.key, run]));
 
   const rows = conversations
@@ -186,9 +164,9 @@ export const activityContent = ({
  * reply was read has nothing left to show, so it goes, and one with only those goes at once.
  */
 export const endedContent = (
-  previous: ActivityContent | undefined,
+  previous: LiveActivityContent | undefined,
   conversations: Ticket[],
-): ActivityContent => {
+): LiveActivityContent => {
   const byKey = new Map(conversations.map((ticket) => [ticket.key, ticket]));
 
   const runs = (previous?.runs ?? []).flatMap((run) => {
@@ -215,20 +193,15 @@ export const endedContent = (
 
 const seconds = (now: number) => Math.floor(now / 1000);
 
-const liveActivity = (aps: Record<string, unknown>): ApnsMessage => ({
-  type: 'liveactivity',
+const liveActivity = (aps: ActivityMessage['payload']['aps']): ActivityMessage => ({
   collapseId: 'activity runs',
   payload: { aps },
 });
 
-const updateMessage = (content: ActivityContent, now: number) =>
-  liveActivity({
-    timestamp: seconds(now),
-    event: 'update',
-    'content-state': content,
-  });
+const updateMessage = (content: LiveActivityContent, now: number) =>
+  liveActivity({ timestamp: seconds(now), event: 'update', 'content-state': content });
 
-const endMessage = (content: ActivityContent, now: number) =>
+const endMessage = (content: LiveActivityContent, now: number) =>
   liveActivity({
     timestamp: seconds(now),
     event: 'end',
@@ -237,7 +210,7 @@ const endMessage = (content: ActivityContent, now: number) =>
   });
 
 /** The push that starts a phone's activity, whose attributes `VisorActivityAttributes` decodes. */
-export const startMessage = (content: ActivityContent, now: number) => {
+export const startMessage = (content: LiveActivityContent, now: number) => {
   const lead = content.runs.find((run) => needsOwner(run.status)) ?? content.runs[0];
 
   return liveActivity({
@@ -250,7 +223,7 @@ export const startMessage = (content: ActivityContent, now: number) => {
   });
 };
 
-type Send = (device: ApnsRegister, message: ApnsMessage) => Promise<ApnsResult>;
+type Send = (activity: ApnsStartToken, message: ActivityMessage) => Promise<ApnsResult>;
 
 type SyncInput = {
   dashboard: Dashboard;
@@ -268,9 +241,9 @@ type SyncInput = {
 type Sync = {
   conversations: Ticket[];
   /** The content each activity token was last sent, so an unchanged one sends nothing. */
-  sent: Map<string, ActivityContent>;
+  sent: Map<string, LiveActivityContent>;
   /** The content a start push sent each phone, until its activity's token arrives. */
-  pending: Map<string, ActivityContent>;
+  pending: Map<string, LiveActivityContent>;
   startedAt: (key: string) => number;
 };
 
@@ -315,7 +288,7 @@ const startsActivity = (ticket: Ticket, input: SyncInput, now: number) =>
 const startActivities = async (began: Ticket[], input: SyncInput, sync: Sync) => {
   const { pending } = sync;
 
-  const contentAfter = (previous: ActivityContent | undefined) =>
+  const contentAfter = (previous: LiveActivityContent | undefined) =>
     activityContent({
       conversations: sync.conversations,
       previous,
@@ -391,8 +364,8 @@ const takeStock = (stock: Stock, conversations: Map<string, Ticket>, now: number
  */
 export const createActivitySync = () => {
   const stock: Stock = { statuses: new Map(), since: new Map(), first: true };
-  const sent = new Map<string, ActivityContent>();
-  const pending = new Map<string, ActivityContent>();
+  const sent = new Map<string, LiveActivityContent>();
+  const pending = new Map<string, LiveActivityContent>();
 
   return {
     sync: async (input: SyncInput) => {

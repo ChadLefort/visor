@@ -6538,13 +6538,21 @@
         "rexReply"
       ]
     },
-    "signedKeys": [
-      "key",
-      "path",
-      "promptId",
-      "stage",
-      "url"
-    ]
+    "placeholder": {
+      "title": "Visor",
+      "body": "Open Visor to see what's new."
+    },
+    "unreadableBody": "A notification couldn't be read.",
+    "envelope": {
+      "info": "visor-push-enc-1",
+      "aad": "visor-push-1"
+    },
+    "verifiedKey": "visor.verified",
+    "relay": {
+      "url": "https://visor.chadlefort.com",
+      "challengePath": "/push/challenge",
+      "registerPath": "/push/register"
+    }
   },
   "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\.",
   "errorReportScrub": {

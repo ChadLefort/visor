@@ -1,0 +1,31 @@
+{
+  "pushKey": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+  "info": "visor-push-enc-1",
+  "aad": "visor-push-1",
+  "encKey": "fb34nE_2NUsV0-JQfWE5SUhmf7inAEv86Bdtczd8i1s",
+  "cases": [
+    {
+      "plaintext": {
+        "title": "Claude needs approval",
+        "body": "$ bun run test",
+        "category": "VISOR_REX_APPROVAL",
+        "threadId": "rex:block-2",
+        "path": "/rex/session-1/block-2",
+        "promptId": "0123456789abcdef",
+        "exp": 1795000000
+      },
+      "enc": "AAECAwQFBgcICQoLmsG1R9g3KOiciI76npm0ZMhervdpP30kCAXLPBRjxVpGdnI4LTFrafjKhDF8mVAlfSP7ubDJ_Kvnjt8kRSeGmXQ8S4QRlUnVk9Alzyz_l8sZof3hNdzJHUUeW55ukk3X0yPPKsCiSohm2O00loUNQzxWNsX8SHogeXcRT95tBUyUmnWRfvdNyu7FT0XWphxpApPqvJQ4BEr-vyiMkHYrH7hpRyaBxLbYeVp7wTpwzuM1Jcq-3YyL-fP2W-XrVHBiFASmFx8y6I_Z8JGOYeX9rmk"
+    },
+    {
+      "plaintext": {
+        "title": "Chat finished",
+        "body": "Ready for you",
+        "threadId": "TEST-428",
+        "key": "TEST-428",
+        "path": "/chat/TEST-428",
+        "exp": 1795000000
+      },
+      "enc": "EBESExQVFhcYGRobKKI-QKRbTxhbfcNseOW0ARsM9wUo8DjfnptK78K_nKVy-v9RFUNDRSD6bJWPHS25p7-pDylxjDJWv6CvFO2u1-XZyJhqzh0q432uPI5GRIqTRA-5nyvsms8A1wX_rJJvTbED34-RUnpcFW1qyGgO9itqEggnq8qNVHbahv7lAilfeFZRH4FtBUAH2ajdxZwV"
+    }
+  ]
+}

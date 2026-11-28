@@ -1,7 +1,6 @@
 [
   "apps/app/src/server/needs/row-pages.fixtures.json",
   "apps/app/src/server/push/activities.fixtures.json",
-  "apps/app/src/server/push/signature.fixtures.json",
   "apps/app/src/web/code/phone-comments.fixtures.json",
   "apps/app/src/web/code/phone-protocol.fixtures.json",
   "apps/app/src/web/conversation/messages/typing.fixtures.json",
@@ -23,6 +22,7 @@
   "packages/shared/src/models/model-reference.fixtures.json",
   "packages/shared/src/models/model-settings.fixtures.json",
   "packages/shared/src/planning-links.fixtures.json",
+  "packages/shared/src/push-envelope.fixtures.json",
   "packages/shared/src/rail.fixtures.json",
   "packages/shared/src/rex-actions.fixtures.json",
   "packages/shared/src/sharing-adverts.fixtures.json",

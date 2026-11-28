@@ -1,15 +1,15 @@
 import { afterEach, expect, it, setSystemTime } from 'bun:test';
 
 import type { Dashboard } from '@visor/shared/dashboard';
-import type { ApnsRelayRequest } from '@visor/shared/push';
+import { type ApnsRelayRequest, ApnsRelayRequestSchema } from '@visor/shared/push';
 import type { Ticket } from '@visor/shared/types';
 
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { fakeInterval } from '@/server/interval.fixture';
 
 import { parseSubscription } from './config';
+import { envelopeKey, openEnvelope } from './envelope.fixture';
 import { createPushService } from './service';
-import { signatureOf } from './signature';
 import { toBase64Url } from './web-push';
 
 const chat = (status: Ticket['status']): Ticket => ({
@@ -638,6 +638,19 @@ it('a reminder held while the leader is away fires late once this instance is ma
 
 const phoneToken = 'ab'.repeat(32);
 
+// What the relay gave each phone for its token, which every push to it carries.
+const credentialOf = (token: string) => token.toLowerCase().slice(0, 43);
+
+const phoneOf = (token: string, environment: 'development' | 'production') => ({
+  token,
+  environment,
+  relayCredential: credentialOf(token),
+});
+
+// What a phone reads from an alert, opened with the key it was given.
+const opened = (request: ApnsRelayRequest | undefined, pushKey: string) =>
+  request?.type === 'alert' ? openEnvelope(request.enc, envelopeKey(pushKey)) : undefined;
+
 const staged = (status: Ticket['status'], stage: string): Ticket => ({
   ...chat(status),
   key: 'PROJ-7',
@@ -656,12 +669,13 @@ const fakeApnsRelay = () => {
   const browsers: string[] = [];
   const waiters: ((request: ApnsRelayRequest) => void)[] = [];
 
-  type Answer = { status: number; reason?: string; environment?: ApnsRelayRequest['environment'] };
+  type Answer = { status: number; reason?: string };
 
   let reply: (request: ApnsRelayRequest) => Answer = () => ({ status: 200 });
 
   return {
     requests,
+    activities: () => requests.filter((request) => request.type === 'liveactivity'),
     /** Where anything that wasn't for the relay went: a browser's push service. */
     browsers,
     answer: (next: (request: ApnsRelayRequest) => Answer) => {
@@ -678,12 +692,13 @@ const fakeApnsRelay = () => {
         return new Response(null, { status: 201 });
       }
 
-      const request = JSON.parse(String(init?.body ?? '{}')) as ApnsRelayRequest;
+      // Only what the relay takes: an alert sealed, with the phone's credential.
+      const request = ApnsRelayRequestSchema.parse(JSON.parse(String(init?.body ?? '{}')));
 
       requests.push(request);
       waiters.shift()?.(request);
 
-      return Response.json({ environment: request.environment, ...reply(request) });
+      return Response.json(reply(request));
     }) as typeof fetch,
   };
 };
@@ -723,13 +738,12 @@ const phones = async (tickets: Ticket[] = [], chats: Ticket[] = [chat('running')
   };
 };
 
-it('sends each notice to iPhones with its actions and conversation, signed with that phone’s key, and forgets one Apple says is gone', async () => {
+it('sends each notice to iPhones with its actions and conversation, sealed with that phone’s key, and forgets one Apple says is gone', async () => {
   const { push, apns, show } = await phones();
 
-  const { pushKey } = await push.registerPhone({
-    token: phoneToken.toUpperCase(),
-    environment: 'development',
-  });
+  setSystemTime(new Date('2026-11-27T12:00:00Z'));
+
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken.toUpperCase(), 'development'));
 
   expect(push.settings()).toMatchObject({
     devices: [{ kind: 'phone' }],
@@ -744,29 +758,20 @@ it('sends each notice to iPhones with its actions and conversation, signed with 
   expect(apns.requests[0]).toMatchObject({
     environment: 'development',
     token: phoneToken,
+    credential: credentialOf(phoneToken),
     type: 'alert',
     collapseId: 'chat-1',
   });
-
-  const { exp, sig, ...shown } = apns.requests[0]?.payload as { exp: number; sig: string };
-
-  expect(shown).toEqual({
-    aps: {
-      alert: { title: 'Morning briefing', body: 'Waiting for approval' },
-      sound: 'default',
-      'thread-id': 'chat-1',
-      category: 'VISOR_APPROVAL',
-    },
+  expect(opened(apns.requests[0], pushKey)).toEqual({
+    title: 'Morning briefing',
+    body: 'Waiting for approval',
+    threadId: 'chat-1',
+    category: 'VISOR_APPROVAL',
     key: 'chat-1',
     stage: 'research',
     path: '/chat/chat-1',
+    exp: Date.parse('2026-11-28T12:00:00Z') / 1000,
   });
-  expect(sig).toBe(
-    signatureOf(
-      { category: 'VISOR_APPROVAL', exp, key: 'chat-1', path: '/chat/chat-1', stage: 'research' },
-      pushKey,
-    ),
-  );
 
   apns.answer(() => ({ status: 410, reason: 'Unregistered' }));
   show({ chats: [chat('running')] });
@@ -778,15 +783,22 @@ it('sends each notice to iPhones with its actions and conversation, signed with 
   expect(push.settings().devices).toHaveLength(0);
 });
 
-it('gives each phone its own key, kept as it registers again, and signs each phone’s alert with its own', async () => {
-  const { push, apns, show } = await phones();
+it('gives each phone its own key, kept as it registers again, and seals each phone’s alert with its own', async () => {
+  const { push, apns, row, show } = await phones();
   const other = 'cd'.repeat(32);
-  const first = await push.registerPhone({ token: phoneToken, environment: 'production' });
-  const second = await push.registerPhone({ token: other, environment: 'production' });
+  const first = await push.registerPhone(phoneOf(phoneToken, 'production'));
+  const second = await push.registerPhone(phoneOf(other, 'production'));
 
   expect(Buffer.from(first.pushKey, 'base64url')).toHaveLength(32);
   expect(second.pushKey).not.toBe(first.pushKey);
-  expect(await push.registerPhone({ token: phoneToken, environment: 'production' })).toEqual(first);
+
+  // The relay gives the phone a new credential each time it registers, which replaces the last.
+  const again = { ...phoneOf(phoneToken, 'production'), relayCredential: 'n'.repeat(43) };
+
+  expect(await push.registerPhone(again)).toEqual(first);
+  expect(await row.read()).toMatchObject({
+    apnsDevices: [{ token: other }, { token: phoneToken, relayCredential: 'n'.repeat(43) }],
+  });
 
   show({ chats: [chat('waiting')] });
   await push.fire();
@@ -795,24 +807,33 @@ it('gives each phone its own key, kept as it registers again, and signs each pho
 
   expect(apns.requests.map((request) => request.token).toSorted()).toEqual([phoneToken, other]);
 
-  for (const { token, payload } of apns.requests) {
-    const { exp, sig } = payload as { exp: number; sig: string };
-
-    expect(sig).toBe(
-      signatureOf(
-        { category: 'VISOR_FINISHED', exp, key: 'chat-1', path: '/chat/chat-1' },
-        keys[token] ?? '',
-      ),
-    );
+  for (const request of apns.requests) {
+    expect(opened(request, keys[request.token] ?? '')).toMatchObject({
+      category: 'VISOR_FINISHED',
+      key: 'chat-1',
+      path: '/chat/chat-1',
+    });
+    expect(() =>
+      opened(request, keys[request.token === other ? phoneToken : other] ?? ''),
+    ).toThrow();
   }
+
+  expect(apns.requests.find(({ token }) => token === phoneToken)?.credential).toBe('n'.repeat(43));
 });
 
-it('forgets a phone stored before alerts were signed, which has no key to sign with', async () => {
+it('forgets a phone stored before the relay gave out credentials, which it would refuse', async () => {
   const row = createMemorySecretRows()('push');
 
   await row.write({
     apnsEnabled: true,
-    apnsDevices: [{ token: phoneToken, environment: 'production' }],
+    apnsDevices: [
+      {
+        token: phoneToken,
+        environment: 'production',
+        pushKey: Buffer.alloc(32, 1).toString('base64url'),
+        registeredAt: '2026-11-27T12:00:00.000Z',
+      },
+    ],
   });
 
   const push = fakePush({
@@ -844,7 +865,7 @@ it('masks what looks like a secret in a notice on its way to phones, here and fr
     forward: () => undefined,
   });
 
-  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
 
   const notice = {
     title: `Claude needs approval · token=${secret}`,
@@ -858,16 +879,13 @@ it('masks what looks like a secret in a notice on its way to phones, here and fr
 
   push.announce(notice);
 
-  const said = (request: ApnsRelayRequest) =>
-    (request.payload.aps as { alert: { title: string; body: string } }).alert;
-
-  expect(said(await own)).toEqual({
+  expect(opened(await own, pushKey)).toMatchObject({
     title: 'Claude needs approval · token=[REDACTED]',
     body: '$ deploy --with [REDACTED] --now',
   });
 
   expect(await push.relay(signed, notice)).toBe(true);
-  expect(said(apns.requests[1] as ApnsRelayRequest)).toEqual({
+  expect(opened(apns.requests[1], pushKey)).toMatchObject({
     title: 'MacBook · Claude needs approval · token=[REDACTED]',
     body: '$ deploy --with [REDACTED] --now',
   });
@@ -901,7 +919,7 @@ it('sends a terminal notice to phones only, since no browser has a page for it',
     forward: () => undefined,
   });
 
-  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
   await push.subscribe({
     subscription: await browserSubscription('https://fcm.googleapis.com/fcm/send/browser'),
     origin: 'https://visor-tower.example.com',
@@ -918,7 +936,7 @@ it('sends a terminal notice to phones only, since no browser has a page for it',
   const toPhone = apns.nextRequest();
 
   push.announce(rex);
-  expect((await toPhone).payload).toMatchObject({ path: rex.path });
+  expect(opened(await toPhone, pushKey)).toMatchObject({ path: rex.path });
   expect(await push.relay(signed, rex)).toBe(true);
   expect(apns.requests).toHaveLength(2);
   expect(apns.browsers).toEqual([]);
@@ -933,7 +951,7 @@ it('sends a terminal notice to phones only, since no browser has a page for it',
 it('keeps a notice of Visor’s own off phones and browsers while the desktop app is in front', async () => {
   const { push, apns } = await phones();
 
-  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
   await push.subscribe({
     subscription: await browserSubscription('https://fcm.googleapis.com/fcm/send/browser'),
     origin: 'https://visor-tower.example.com',
@@ -984,7 +1002,7 @@ it('limits how many notices one linked instance has sent on each minute', async 
   setSystemTime(new Date('2026-11-27T12:00:00Z'));
   await push.start();
   await push.setApnsEnabled(true);
-  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
 
   const notice = (tag: string) => ({ title: 'Done', body: 'Ready', path: '/chat/chat-1', tag });
 
@@ -1006,8 +1024,8 @@ it('lists the browsers and phones without their tokens, and stops sending to one
   const other = 'cd'.repeat(32);
 
   setSystemTime(new Date('2026-11-27T12:00:00Z'));
-  await push.registerPhone({ token: phoneToken, environment: 'production' });
-  await push.registerPhone({ token: other, environment: 'production' });
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
+  await push.registerPhone(phoneOf(other, 'production'));
   await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: other });
   await push.subscribe({
@@ -1047,33 +1065,10 @@ it('lists the browsers and phones without their tokens, and stops sending to one
   expect(apns.browsers).toEqual([]);
 });
 
-it('remembers the environment Apple took a phone’s push in, and sends there from then on', async () => {
-  const { push, apns, row, show } = await phones();
-
-  await push.registerPhone({ token: phoneToken, environment: 'production' });
-
-  apns.answer(() => ({ status: 200, environment: 'development' }));
-  show({ chats: [chat('waiting')] });
-  await push.fire();
-
-  expect(await row.read()).toMatchObject({
-    apnsDevices: [{ token: phoneToken, environment: 'development' }],
-  });
-
-  show({ chats: [chat('running')] });
-  await push.fire();
-  show({ chats: [chat('waiting')] });
-  await push.fire();
-
-  expect(
-    apns.requests.flatMap((request) => (request.type === 'alert' ? [request.environment] : [])),
-  ).toEqual(['production', 'development']);
-});
-
 it('keeps notices about the conversation in view, or all of them while the desktop is in front, off iPhones', async () => {
   const { push, apns, show } = await phones();
 
-  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
 
   push.presence({ page: 'ios-0123456789abcdef', conversation: 'chat-1', desktopFocused: false });
   show({ chats: [chat('waiting')] });
@@ -1110,7 +1105,7 @@ it('persists the iPhone notifications opt-in toggle and sends nothing while off'
   });
 
   await push.start();
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
   expect(push.settings()).toMatchObject({ apns: false, apnsRelay: true });
 
   push.announce({ title: 'Quiet', body: 'Off by default', path: '/chat/c1', tag: 'c1' });
@@ -1156,7 +1151,7 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   const { push, apns, show } = await phones([staged('running', 'plan')], []);
   const token = 'cd'.repeat(80);
 
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
   setSystemTime(new Date('2026-11-20T12:00:00Z'));
   await push.fire();
   await push.registerActivity({ token, device: phoneToken, environment: 'development' });
@@ -1168,8 +1163,15 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   await push.fire();
 
   expect(apns.requests).toHaveLength(1);
-  expect(apns.requests[0]).toMatchObject({ type: 'liveactivity', environment: 'development' });
-  expect(apns.requests[0]?.payload).toEqual({
+  // It carries the credential of the phone it's on, whose token the relay checks it for.
+  expect(apns.requests[0]).toMatchObject({
+    type: 'liveactivity',
+    token,
+    device: phoneToken,
+    credential: credentialOf(phoneToken),
+    environment: 'development',
+  });
+  expect(apns.activities()[0]?.payload).toEqual({
     aps: {
       timestamp: Date.parse('2026-11-20T12:05:00Z') / 1000,
       event: 'update',
@@ -1186,15 +1188,13 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   show({ tickets: [{ ...staged('approval', 'implement'), results: [] }] });
   await push.fire();
 
-  const live = () => apns.requests.filter((request) => request.type === 'liveactivity');
-
   // The approval's own notification goes too, with its actions.
   expect(apns.requests.map((request) => request.type)).toEqual([
     'liveactivity',
     'alert',
     'liveactivity',
   ]);
-  expect(live()[1]?.payload).toEqual({
+  expect(apns.activities()[1]?.payload).toEqual({
     aps: {
       timestamp: Date.parse('2026-11-20T12:10:00Z') / 1000,
       event: 'update',
@@ -1211,7 +1211,7 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   show({ tickets: [staged('completed', 'review')] });
   await push.fire();
 
-  expect(live()[2]?.payload).toEqual({
+  expect(apns.activities()[2]?.payload).toEqual({
     aps: {
       timestamp: Date.parse('2026-11-20T12:15:00Z') / 1000,
       event: 'end',
@@ -1228,29 +1228,27 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   // An ended activity takes no more pushes.
   show({ tickets: [staged('running', 'review')] });
   await push.fire();
-  expect(live()).toHaveLength(3);
+  expect(apns.activities()).toHaveLength(3);
 });
 
 it("starts a Live Activity in its own phone's environment when another phone registered since", async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
 
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
-  await push.registerPhone({ token: 'cd'.repeat(32), environment: 'production' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
+  await push.registerPhone(phoneOf('cd'.repeat(32), 'production'));
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   await push.fire();
 
   show({ tickets: [staged('running', 'implement')] });
   await push.fire();
 
-  const starts = apns.requests.filter((request) => request.type === 'liveactivity');
-
-  expect(starts.map((request) => request.environment)).toEqual(['development']);
+  expect(apns.activities().map((request) => request.environment)).toEqual(['development']);
 });
 
 it('starts a Live Activity with the push-to-start token when work begins running without one', async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
 
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   await push.fire();
 
@@ -1258,7 +1256,7 @@ it('starts a Live Activity with the push-to-start token when work begins running
   show({ tickets: [staged('running', 'implement')] });
   await push.fire();
 
-  const starts = apns.requests.filter((request) => request.type === 'liveactivity');
+  const starts = apns.activities();
 
   expect(starts).toHaveLength(1);
   // Its environment follows the phone's.
@@ -1290,31 +1288,22 @@ it('starts a Live Activity with the push-to-start token when work begins running
   show({ tickets: [staged('running', 'review')] });
   await push.fire();
 
-  const live = apns.requests.filter((request) => request.type === 'liveactivity');
+  const live = apns.activities();
 
   // The token's first look finds what the start sent, so only the move to Review goes.
-  expect(live.map((request) => (request.payload as { aps: { event: string } }).aps.event)).toEqual([
-    'start',
-    'update',
-  ]);
-  expect(
-    (live[1]?.payload as { aps: { 'content-state': { runs: { startedAt: number }[] } } }).aps[
-      'content-state'
-    ].runs[0]?.startedAt,
-  ).toBe(Date.parse('2026-11-20T12:00:00Z') / 1000);
+  expect(live.map((request) => request.payload.aps.event)).toEqual(['start', 'update']);
+  expect(live[1]?.payload.aps['content-state'].runs[0]?.startedAt).toBe(
+    Date.parse('2026-11-20T12:00:00Z') / 1000,
+  );
 });
 
 const liveEvents = (apns: ReturnType<typeof fakeApnsRelay>) =>
-  apns.requests.flatMap((request) =>
-    request.type === 'liveactivity'
-      ? [(request.payload as { aps: { event: string } }).aps.event]
-      : [],
-  );
+  apns.activities().map((request) => request.payload.aps.event);
 
 it("keeps a run that waits on the owner in an activity the server started, before the phone's token arrives", async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
 
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   await push.fire();
   show({ tickets: [staged('running', 'plan')] });
@@ -1324,18 +1313,17 @@ it("keeps a run that waits on the owner in an activity the server started, befor
   await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
   await push.fire();
 
-  const last = apns.requests.filter((request) => request.type === 'liveactivity').at(-1)
-    ?.payload as { aps: { event: string; 'content-state': { needs: number } } };
+  const last = apns.activities().at(-1)?.payload.aps;
 
-  expect(last.aps.event).toBe('update');
-  expect(last.aps['content-state'].needs).toBe(1);
+  expect(last?.event).toBe('update');
+  expect(last?.['content-state'].needs).toBe(1);
 });
 
 it('sends a phone one start until its activity hands back a token, however many runs begin', async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
   const other = { ...staged('waiting', 'plan'), key: 'PROJ-8', summary: 'Second run' };
 
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   show({ tickets: [staged('waiting', 'plan'), other] });
   await push.fire();
@@ -1357,7 +1345,7 @@ it('sends a phone one start until its activity hands back a token, however many 
 it("starts no Live Activity for the heartbeat's chat, or while the owner has the work in view or sits at the desktop", async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], [chat('waiting')]);
 
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   await push.fire();
 
@@ -1387,16 +1375,12 @@ it("starts no Live Activity for the heartbeat's chat, or while the owner has the
 });
 
 const liveAps = (apns: ReturnType<typeof fakeApnsRelay>) =>
-  apns.requests.flatMap((request) =>
-    request.type === 'liveactivity'
-      ? [(request.payload as { aps: Record<string, unknown> }).aps]
-      : [],
-  );
+  apns.activities().map((request) => request.payload.aps);
 
 it("starts a Live Activity for a chat's turn, and ends it at once when the reply was read", async () => {
   const { push, apns, show } = await phones([], [chat('waiting')]);
 
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   await push.fire();
 
@@ -1410,14 +1394,14 @@ it("starts a Live Activity for a chat's turn, and ends it at once when the reply
 
   const end = liveAps(apns).at(-1);
 
-  expect(end?.['dismissal-date']).toBe(end?.timestamp);
+  expect(end).toMatchObject({ event: 'end', 'dismissal-date': end?.timestamp });
   expect(end?.['content-state']).toMatchObject({ runs: [] });
 });
 
 it('keeps a chat with an unread reply until the owner opens it, then ends at once', async () => {
   const { push, apns, show } = await phones([], [chat('waiting')]);
 
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
   await push.fire();
 
@@ -1441,15 +1425,15 @@ it('keeps a chat with an unread reply until the owner opens it, then ends at onc
 
   const end = liveAps(apns).at(-1);
 
-  expect(end?.['dismissal-date']).toBe(end?.timestamp);
+  expect(end).toMatchObject({ event: 'end', 'dismissal-date': end?.timestamp });
 });
 
 it("keeps each phone's Live Activity for a conversation, and starts one only on a phone without", async () => {
   const { push, apns, show } = await phones([staged('running', 'plan')], []);
   const other = 'cd'.repeat(32);
 
-  await push.registerPhone({ token: phoneToken, environment: 'development' });
-  await push.registerPhone({ token: other, environment: 'development' });
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
+  await push.registerPhone(phoneOf(other, 'development'));
   await push.fire();
   await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
   await push.registerActivity({ token: '34'.repeat(80), device: other });
@@ -1469,9 +1453,7 @@ it("keeps each phone's Live Activity for a conversation, and starts one only on 
   show({ tickets: [staged('running', 'review')] });
   await push.fire();
 
-  const starts = apns.requests.filter(
-    (request) => (request.payload as { aps?: { event?: string } }).aps?.event === 'start',
-  );
+  const starts = apns.activities().filter((request) => request.payload.aps.event === 'start');
 
   expect(starts.map((request) => request.token)).toEqual(['56'.repeat(40)]);
 });
@@ -1480,8 +1462,8 @@ it('forgets a gone phone along with its Live Activity and push-to-start tokens',
   const { push, apns, row, show } = await phones([staged('running', 'plan')], [chat('running')]);
   const other = 'cd'.repeat(32);
 
-  await push.registerPhone({ token: phoneToken, environment: 'production' });
-  await push.registerPhone({ token: other, environment: 'production' });
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
+  await push.registerPhone(phoneOf(other, 'production'));
   await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
   await push.registerActivity({ token: '34'.repeat(80), device: other });
   await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
@@ -1502,7 +1484,7 @@ it('forgets a gone phone along with its Live Activity and push-to-start tokens',
 it('keeps a Live Activity push under the 4 KB APNs takes, however long the blocker', async () => {
   const { push, apns, show } = await phones([staged('running', 'plan')], []);
 
-  await push.registerPhone({ token: phoneToken, environment: 'production' });
+  await push.registerPhone(phoneOf(phoneToken, 'production'));
   await push.fire();
   await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
   show({ tickets: [staged('running', 'implement')] });
@@ -1516,11 +1498,9 @@ it('keeps a Live Activity push under the 4 KB APNs takes, however long the block
   await push.fire();
 
   // It waits on the owner, so it stays, saying why.
-  const waiting = apns.requests.at(-1)?.payload as {
-    aps: { event: string; 'content-state': { detail: string } };
-  };
+  const waiting = apns.activities().at(-1)?.payload;
 
-  expect(waiting.aps.event).toBe('update');
-  expect(waiting.aps['content-state'].detail.startsWith('é')).toBe(true);
+  expect(waiting?.aps.event).toBe('update');
+  expect(waiting?.aps['content-state'].detail.startsWith('é')).toBe(true);
   expect(Buffer.byteLength(JSON.stringify(waiting))).toBeLessThan(4096);
 });

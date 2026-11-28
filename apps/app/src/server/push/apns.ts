@@ -1,9 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import {
   APNS_RELAY_PUSH_PATH,
-  type ApnsEnvironment,
-  type ApnsPushType,
-  type ApnsRegister,
   type ApnsRelayRequest,
   ApnsRelayResponseSchema,
 } from '@visor/shared/push';
@@ -11,13 +8,6 @@ import {
 import { unreachableReason } from '@/server/link/peer-call';
 
 export type ApnsResult = 'sent' | 'gone' | 'failed';
-
-export type ApnsMessage = {
-  type: ApnsPushType;
-  payload: ApnsRelayRequest['payload'];
-  /** A newer push with the same id replaces this one on the phone. */
-  collapseId?: string;
-};
 
 const logger = getLogger(['visor', 'push', 'apns']);
 
@@ -33,7 +23,10 @@ const resultOf = ({ status, reason }: { status: number; reason?: string }): Apns
 };
 
 // Apple's status and reason say what to fix; the device token and payload stay out of the log.
-const logRefusal = (type: ApnsMessage['type'], response: { status: number; reason?: string }) => {
+const logRefusal = (
+  type: ApnsRelayRequest['type'],
+  response: { status: number; reason?: string },
+) => {
   if (response.status !== 200)
     logger.warning('APNs refused a {type} push: {status} {reason}', {
       type,
@@ -42,33 +35,16 @@ const logRefusal = (type: ApnsMessage['type'], response: { status: number; reaso
     });
 };
 
-type SenderOptions = {
-  fetch?: typeof fetch;
-  /**
-   * Apple took a push in the other environment than the token was stored with, as for a Release
-   * build signed with a Development profile, so later pushes can go there first.
-   */
-  moved: (token: string, environment: ApnsEnvironment) => Promise<void>;
-};
-
 /**
- * Sends APNs alerts and Live Activities through Visor's stateless Cloudflare Worker push relay.
+ * Sends APNs alerts and Live Activities through Visor's stateless Cloudflare Worker push relay. A
+ * token Apple keeps in the other environment, as for a Release build signed with a Development
+ * profile, the relay tries there too, so each push names the environment the phone registered with,
+ * which its credential is for.
  */
-export const createApnsRelaySender = (
-  relayUrl: string,
-  { fetch: send = fetch, moved }: SenderOptions,
-) => {
+export const createApnsRelaySender = (relayUrl: string, send: typeof fetch = fetch) => {
   const endpoint = `${relayUrl.replace(/\/+$/, '')}${APNS_RELAY_PUSH_PATH}`;
 
-  const post = async (device: ApnsRegister, message: ApnsMessage) => {
-    const body: ApnsRelayRequest = {
-      token: device.token,
-      environment: device.environment,
-      type: message.type,
-      payload: message.payload,
-      ...(message.collapseId ? { collapseId: message.collapseId } : {}),
-    };
-
+  const post = async (body: ApnsRelayRequest) => {
     try {
       const response = await send(endpoint, {
         method: 'POST',
@@ -82,19 +58,19 @@ export const createApnsRelaySender = (
 
       if (!response.ok || !parsed.success) {
         logger.warning('The APNs relay refused a {type} push: {status}', {
-          type: message.type,
+          type: body.type,
           status: response.status,
         });
 
         return undefined;
       }
 
-      logRefusal(message.type, parsed.data);
+      logRefusal(body.type, parsed.data);
 
       return parsed.data;
     } catch (error) {
       logger.warning('A {type} push could not reach the APNs relay: {reason}', {
-        type: message.type,
+        type: body.type,
         reason: unreachableReason(error),
       });
 
@@ -103,11 +79,8 @@ export const createApnsRelaySender = (
   };
 
   return {
-    send: async (device: ApnsRegister, message: ApnsMessage): Promise<ApnsResult> => {
-      const answer = await post(device, message);
-
-      if (answer?.status === 200 && answer.environment !== device.environment)
-        await moved(device.token, answer.environment);
+    send: async (request: ApnsRelayRequest): Promise<ApnsResult> => {
+      const answer = await post(request);
 
       return answer ? resultOf(answer) : 'failed';
     },

@@ -86,12 +86,18 @@ import { VISOR_SERVICE } from '@visor/shared/network-names';
 import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/oidc';
 import { RUN_STATE_LABELS, RUN_WAITING_WORDS } from '@visor/shared/orchestration';
 import {
+  ALERT_PLACEHOLDER,
+  ALERT_UNREADABLE_BODY,
   APNS_ACTIONS,
   APNS_CATEGORIES,
-  APNS_SIGNED_KEYS,
+  APNS_RELAY_CHALLENGE_PATH,
+  APNS_RELAY_REGISTER_PATH,
+  APNS_VERIFIED_KEY,
+  DEFAULT_APNS_RELAY_URL,
   LIVE_ACTIVITY_DISMISS_S,
   LIVE_ACTIVITY_HIDDEN_ORIGINS,
   LIVE_ACTIVITY_LIMITS,
+  PUSH_ENVELOPE,
 } from '@visor/shared/push';
 import { REX_EVENTS, REX_STATUSES, RexActionSchema } from '@visor/shared/rex';
 import {
@@ -291,6 +297,21 @@ const authContract = () => ({
   authEndpoints: AUTH_ENDPOINTS,
 });
 
+// Notification buttons, how an alert is sealed and shown, and the relay the app proves itself to.
+const notificationsContract = () => ({
+  actions: APNS_ACTIONS,
+  categories: APNS_CATEGORIES,
+  placeholder: ALERT_PLACEHOLDER,
+  unreadableBody: ALERT_UNREADABLE_BODY,
+  envelope: PUSH_ENVELOPE,
+  verifiedKey: APNS_VERIFIED_KEY,
+  relay: {
+    url: DEFAULT_APNS_RELAY_URL,
+    challengePath: APNS_RELAY_CHALLENGE_PATH,
+    registerPath: APNS_RELAY_REGISTER_PATH,
+  },
+});
+
 const errorReportsContract = () => ({
   errorReportScrub: errorReportScrub(),
   errorReportingOffVariables: REPORTING_OFF_VARIABLES,
@@ -374,14 +395,10 @@ export const iosContract = () =>
       pullReviews: PULL_REVIEWS,
       shimmer: WORKING_SHIMMER,
       thinkingFold: THINKING_FOLD,
-      // What the app reads for itself before any Visor answers: nearby badges, notification
-      // buttons, and where generate_image says it saved a picture.
+      // What the app reads for itself before any Visor answers: nearby badges, notifications, and
+      // where generate_image says it saved a picture.
       instanceIcons: INSTANCE_ICONS,
-      notifications: {
-        actions: APNS_ACTIONS,
-        categories: APNS_CATEGORIES,
-        signedKeys: APNS_SIGNED_KEYS,
-      },
+      notifications: notificationsContract(),
       savedImage: pattern(SAVED_IMAGE),
       ...errorReportsContract(),
     },

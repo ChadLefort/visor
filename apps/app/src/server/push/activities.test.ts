@@ -1,10 +1,14 @@
 import { expect, it } from 'bun:test';
 
-import { LIVE_ACTIVITY_LIMITS } from '@visor/shared/push';
+import {
+  LIVE_ACTIVITY_LIMITS,
+  type LiveActivityContent,
+  LiveActivityContentSchema,
+} from '@visor/shared/push';
 import { TicketSchema } from '@visor/shared/types';
 import * as z from 'zod/mini';
 
-import { type ActivityContent, activityContent, endedContent, startMessage } from './activities';
+import { activityContent, endedContent, startMessage } from './activities';
 import cases from './activities.fixtures.json';
 
 const at = (date: string) => Date.parse(date);
@@ -15,7 +19,7 @@ const inputOf = (item: (typeof cases)[number]) => {
 
   return {
     conversations: item.tickets.map((ticket) => z.parse(TicketSchema, ticket)),
-    previous: (item.previous ?? undefined) as ActivityContent | undefined,
+    previous: (item.previous ?? undefined) as LiveActivityContent | undefined,
     startedAt: (key: string) => startedAt.get(key) ?? now / 1000,
     now,
   };
@@ -26,12 +30,17 @@ for (const item of cases)
   it(item.name, () => {
     const input = inputOf(item);
 
-    expect(activityContent(input) ?? null).toEqual(item.expected as ActivityContent | null);
+    expect(activityContent(input) ?? null).toEqual(item.expected as LiveActivityContent | null);
 
-    if ('ended' in item)
+    // The relay forwards only what the shared schema takes.
+    if (item.expected) z.parse(LiveActivityContentSchema, item.expected);
+
+    if ('ended' in item) {
       expect(endedContent(input.previous, input.conversations)).toEqual(
-        item.ended as ActivityContent,
+        item.ended as LiveActivityContent,
       );
+      z.parse(LiveActivityContentSchema, item.ended);
+    }
   });
 
 it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
@@ -49,7 +58,7 @@ it('keeps the start push, its largest, under the 4 KB APNs takes', () => {
     }),
   );
 
-  const previous: ActivityContent = {
+  const previous: LiveActivityContent = {
     runs: [
       {
         key: 'PROJECT-10000',

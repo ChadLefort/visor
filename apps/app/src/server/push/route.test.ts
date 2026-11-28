@@ -78,12 +78,13 @@ it('toggles iPhone notifications, takes and forgets device and Live Activity tok
     });
 
   const token = 'ab'.repeat(32);
+  const relayCredential = 'Q'.repeat(43);
 
   expect((await send('enabled', { enabled: true })).status).toBe(200);
   expect((await send('enabled', { enabled: false })).status).toBe(200);
   expect((await send('enabled', { enabled: 'yes' })).status).toBe(400);
 
-  const registered = await send('register', { token, environment: 'production' });
+  const registered = await send('register', { token, environment: 'production', relayCredential });
 
   expect(registered.status).toBe(200);
   expect(await registered.json()).toEqual({ pushKey: 'key-for-this-phone' });
@@ -95,9 +96,12 @@ it('toggles iPhone notifications, takes and forgets device and Live Activity tok
   ).toBe(200);
 
   for (const [path, body] of [
-    ['register', { token: 'not-hex', environment: 'production' }],
-    ['register', { token, environment: 'staging' }],
-    ['register', { token: 'abc', environment: 'production' }],
+    ['register', { token: 'not-hex', environment: 'production', relayCredential }],
+    ['register', { token, environment: 'staging', relayCredential }],
+    ['register', { token: 'abc', environment: 'production', relayCredential }],
+    // Without the relay's credential for it, no push to the phone would get through.
+    ['register', { token, environment: 'production' }],
+    ['register', { token, environment: 'production', relayCredential: 'short' }],
     ['unregister', { token: 'not-hex' }],
     ['unregister', {}],
     // A device is removed by the id Settings lists it under, never by its token.
@@ -114,7 +118,7 @@ it('toggles iPhone notifications, takes and forgets device and Live Activity tok
   expect(calls).toEqual([
     ['enabled', true],
     ['enabled', false],
-    ['register', { token, environment: 'production' }],
+    ['register', { token, environment: 'production', relayCredential }],
     ['unregister', token],
     ['remove', '0123456789abcdef'],
     ['activity', { token, device: token }],

@@ -163,6 +163,7 @@
     "./planning": "./src/planning.ts",
     "./projects": "./src/projects.ts",
     "./push": "./src/push.ts",
+    "./push-envelope.fixtures.json": "./src/push-envelope.fixtures.json",
     "./repositories": "./src/repositories.ts",
     "./responses": "./src/responses.ts",
     "./send-notes": "./src/send-notes.ts",

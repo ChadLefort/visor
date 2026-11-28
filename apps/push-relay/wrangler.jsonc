@@ -2,6 +2,9 @@
 // Holds the app publisher's APNs signing secrets (`APNS_KEY`, `APNS_KEY_ID`, `APNS_TEAM_ID`) in
 // Cloudflare Worker Secrets so self-hosted Visor instances can deliver iPhone notifications without
 // each user creating an Apple Developer key. Deploy with `bun run push-relay:deploy`.
+// `RELAY_SECRET` is a Worker Secret too, never committed: it keys the App Attest challenges and the
+// credentials phones get for their device tokens. Set it with `wrangler secret put RELAY_SECRET`;
+// changing it voids every credential until each phone's app registers again.
 {
   "name": "visor-push",
   "main": "src/index.ts",
@@ -12,6 +15,8 @@
   },
   "vars": {
     "APNS_TOPIC": "com.visor.ios",
+    // The team and bundle identifiers an App Attest key must have been made for.
+    "APP_ID": "N4VK8ABGJL.com.visor.ios",
   },
   // Anyone on the internet can reach this Worker, so it counts pushes for each caller address and
   // for each device token. Cloudflare counts within one of its locations, over 60 seconds. A Visor
