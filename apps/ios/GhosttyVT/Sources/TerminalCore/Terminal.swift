@@ -67,6 +67,15 @@ public struct TerminalFrame: Sendable {
   public var cursorColor: TerminalColor?
   /// Where the cursor is, when it's showing in the viewport.
   public var cursor: TerminalCursor?
+
+  /// The lowest row with text, a coloured or reversed cell or the cursor in it, or 0 on a blank screen.
+  public var lastUsedRow: Int {
+    let drawn = rows.lastIndex { row in
+      row.contains { $0.background != nil || $0.inverse || (!$0.invisible && !$0.text.allSatisfy(\.isWhitespace)) }
+    }
+
+    return max(drawn ?? 0, cursor?.row ?? 0)
+  }
 }
 
 /// A key the terminal encodes for the program, following the program's modes.

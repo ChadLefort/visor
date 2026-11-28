@@ -7,6 +7,13 @@ struct RexQuickSelect: View {
   let workspace: RexWorkspace
   @State private var page: String?
   @State private var drag = RexListDrag()
+  /// Read once on opening: picking or closing a pane swaps in a terminal that hasn't measured yet.
+  @State private var phoneColumns: Int?
+
+  init(workspace: RexWorkspace) {
+    self.workspace = workspace
+    _phoneColumns = State(initialValue: workspace.host?.session.columns)
+  }
 
   var body: some View {
     let sessions = workspace.rex?.sessions ?? []
@@ -21,7 +28,8 @@ struct RexQuickSelect: View {
                 HStack(alignment: .top, spacing: 14) {
                   ForEach(cards, id: \.pane.id) { card in
                     RexCard(
-                      workspace: workspace, session: session.id, pane: card.pane, title: card.title, drag: drag
+                      workspace: workspace, session: session.id, pane: card.pane, title: card.title, drag: drag,
+                      phoneColumns: phoneColumns
                     )
                     .frame(maxWidth: .infinity)
                     .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
@@ -35,7 +43,9 @@ struct RexQuickSelect: View {
                   if cards.count == 1 { Color.clear.frame(maxWidth: .infinity) }
                 }
               case .tab(let window, let number):
-                RexTabGroup(workspace: workspace, session: session, window: window, number: number, drag: drag)
+                RexTabGroup(
+                  workspace: workspace, session: session, window: window, number: number, drag: drag,
+                  phoneColumns: phoneColumns)
               }
             }
           }
@@ -133,6 +143,7 @@ private struct RexTabGroup: View {
   let window: RexSessions.Window
   let number: Int
   let drag: RexListDrag
+  let phoneColumns: Int?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -157,13 +168,15 @@ private struct RexTabGroup: View {
         ForEach(Array(window.panes.enumerated()), id: \.element.id) { index, pane in
           let title = pane.name(index + 1)
 
-          RexCard(workspace: workspace, session: session.id, pane: pane, title: title, drag: drag)
-            .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
-            .rexPaneDraggable(
-              RexPaneDrag(session: session.id, block: pane.id), title: title, window: window, session: session,
-              drag: drag, workspace: workspace
-            )
-            .rexPaneMenu(pane, in: session, workspace: workspace)
+          RexCard(
+            workspace: workspace, session: session.id, pane: pane, title: title, drag: drag, phoneColumns: phoneColumns
+          )
+          .contentShape(.contextMenuPreview, .rect(cornerRadius: 18))
+          .rexPaneDraggable(
+            RexPaneDrag(session: session.id, block: pane.id), title: title, window: window, session: session,
+            drag: drag, workspace: workspace
+          )
+          .rexPaneMenu(pane, in: session, workspace: workspace)
         }
       }
     }
@@ -179,6 +192,7 @@ private struct RexCard: View {
   let pane: RexSessions.Pane
   let title: String
   let drag: RexListDrag
+  let phoneColumns: Int?
 
   var body: some View {
     let here = pane.id == workspace.block
@@ -188,7 +202,7 @@ private struct RexCard: View {
       workspace.show(session: session, block: pane.id)
     } label: {
       VStack(alignment: .leading, spacing: 8) {
-        RexCardScreen(workspace: workspace, session: session, block: pane.id)
+        RexCardScreen(workspace: workspace, session: session, block: pane.id, phoneColumns: phoneColumns)
           .aspectRatio(0.72, contentMode: .fit)
           .clipShape(.rect(cornerRadius: 18))
           .overlay {
@@ -220,6 +234,7 @@ private struct RexCardScreen: View {
   let workspace: RexWorkspace
   let session: String
   let block: String
+  let phoneColumns: Int?
   @State private var terminal: Terminal?
 
   var body: some View {
@@ -228,7 +243,9 @@ private struct RexCardScreen: View {
     ZStack {
       Color(uiColor: palette.background.uiColor)
 
-      if let terminal { TerminalThumbnail(terminal: terminal).padding(8) }
+      if let terminal {
+        TerminalThumbnail(terminal: terminal, phoneColumns: phoneColumns).padding(8)
+      }
     }
     .task {
       if block == workspace.block, let live = workspace.host?.session.terminal {
@@ -252,14 +269,17 @@ private struct RexCardScreen: View {
   }
 }
 
+/// The pane as this phone's terminal shows it, at the phone's columns and text size.
 private struct TerminalThumbnail: UIViewRepresentable {
   let terminal: Terminal
+  let phoneColumns: Int?
+  @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
 
   func makeUIView(context: Context) -> TerminalCanvas {
     let canvas = TerminalCanvas()
 
-    canvas.fixedGrid = true
-    canvas.fitsScreen = true
+    canvas.preview = TerminalCanvas.Preview(phoneColumns: phoneColumns)
+    canvas.fontSize = fontSize
     canvas.focusesOnAppear = false
     canvas.isUserInteractionEnabled = false
     canvas.isAccessibilityElement = false
@@ -269,9 +289,11 @@ private struct TerminalThumbnail: UIViewRepresentable {
   }
 
   func updateUIView(_ canvas: TerminalCanvas, context: Context) {
-    guard canvas.terminal !== terminal else { return }
+    canvas.preview = TerminalCanvas.Preview(phoneColumns: phoneColumns)
+    canvas.fontSize = fontSize
 
-    canvas.terminal = terminal
-    canvas.setNeedsLayout()
+    if canvas.terminal !== terminal { canvas.terminal = terminal }
+
+    canvas.setNeedsDisplay()
   }
 }

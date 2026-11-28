@@ -18,7 +18,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
   /// Keeps the terminal's own grid size (for mirrored Rex terminals) while still reporting view-fit via `onResize`.
   var fixedGrid = false
-  var fitsScreen = false
+  /// Draws a still preview of a terminal another view may own, without ever resizing it.
+  var preview: Preview?
   private var offsetX: CGFloat = 0
   private var offsetY: CGFloat = 0
 
@@ -106,35 +107,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   override func layoutSubviews() {
     super.layoutSubviews()
-
-    if fitsScreen { fitScreen() }
-
     resized(force: false)
-  }
-
-  private func fitScreen() {
-    guard let terminal, bounds.width > 0, bounds.height > 0 else { return }
-
-    let frame = terminal.frame()
-    let wide = CGFloat(max(frame.columns, 1)) * cell.width / fontSize
-    let tall = CGFloat(max(frame.rows.count, 1)) * cell.height / fontSize
-    let estimate = max((min(bounds.width / wide, bounds.height / tall) * 10).rounded(.down) / 10, 1)
-    var target = abs(estimate - fontSize) >= 0.1 ? estimate : fontSize
-    var fitted =
-      target == fontSize
-      ? cell
-      : Self.cellSize(for: Self.monoFace(size: target) ?? .monospacedSystemFont(ofSize: target, weight: .regular))
-
-    // Cells round up to whole points, so the estimate can leave the grid a little too big.
-    while target > 1,
-      CGFloat(frame.columns) * fitted.width > bounds.width || CGFloat(frame.rows.count) * fitted.height > bounds.height
-    {
-      target = max(target - 0.1, 1)
-      fitted = Self.cellSize(
-        for: Self.monoFace(size: target) ?? .monospacedSystemFont(ofSize: target, weight: .regular))
-    }
-
-    if abs(target - fontSize) >= 0.05 { fontSize = target }
   }
 
   private func resized(force: Bool) {
@@ -147,7 +120,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
     grid = (columns, rows)
 
-    if !fixedGrid {
+    if !fixedGrid, preview == nil {
       terminal?.resize(columns: columns, rows: rows, cellWidth: Int(cell.width), cellHeight: Int(cell.height))
     }
 
@@ -164,6 +137,8 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
     context.setFillColor(frame.background.cgColor)
     context.fill(bounds)
+
+    if let preview { return drawPreview(frame, phoneColumns: preview.phoneColumns, in: context) }
 
     if fixedGrid {
       let height = CGFloat(frame.rows.count) * cell.height
@@ -185,6 +160,30 @@ final class TerminalCanvas: UIView, UIKeyInput {
     if let cursor = frame.cursor { drawCursor(cursor, frame: frame, in: context) }
 
     drawHandles(in: context)
+  }
+
+  // Drawn at the terminal's own cell size and scaled as a whole, so the card shows exactly the
+  // preview's columns across its width.
+  private func drawPreview(_ frame: TerminalFrame, phoneColumns: Int?, in context: CGContext) {
+    guard
+      let shown = TerminalPreview(
+        card: bounds.size, cell: cell, pane: (frame.columns, frame.rows.count), phoneColumns: phoneColumns,
+        lastRow: frame.lastUsedRow)
+    else { return }
+
+    context.translateBy(x: 0, y: shown.top)
+    context.scaleBy(x: shown.scale, y: shown.scale)
+    context.translateBy(x: 0, y: -CGFloat(shown.rows.lowerBound) * cell.height)
+
+    for row in shown.rows {
+      let cells = Array(frame.rows[row].prefix(shown.columns))
+      let y = CGFloat(row) * cell.height
+
+      drawBackgrounds(cells, y: y, frame: frame, in: context)
+      drawText(cells, y: y, frame: frame)
+    }
+
+    if let cursor = frame.cursor { drawCursor(cursor, frame: frame, in: context) }
   }
 
   private func colors(
@@ -666,6 +665,13 @@ extension TerminalCanvas {
     selection = nil
     editMenu.dismissMenu()
     setNeedsDisplay()
+  }
+}
+
+extension TerminalCanvas {
+  struct Preview {
+    /// The columns this phone's own terminal fits, or nil before it has laid out.
+    let phoneColumns: Int?
   }
 }
 

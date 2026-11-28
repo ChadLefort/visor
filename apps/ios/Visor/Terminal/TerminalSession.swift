@@ -37,6 +37,9 @@ final class TerminalSession {
   @ObservationIgnored private var resizing: Task<Void, Never>?
   @ObservationIgnored private var measured = false
 
+  /// The columns this phone's canvas fits, once it has laid out.
+  var columns: Int? { measured ? size.columns : nil }
+
   init(transport: any TerminalTransport, theme: VisorTheme) throws {
     terminal = try Terminal(columns: 80, rows: 24)
     palette = .visor(theme)

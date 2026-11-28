@@ -191,3 +191,17 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.value(GHOSTTY_TERMINAL_DATA_WIDTH_PX, as: UInt32.self) == 180)
   #expect(terminal.value(GHOSTTY_TERMINAL_DATA_HEIGHT_PX, as: UInt32.self) == 80)
 }
+
+@MainActor @Test func findsTheLowestRowInUse() throws {
+  let terminal = try Terminal(columns: 20, rows: 10)
+
+  #expect(terminal.frame().lastUsedRow == 0)
+
+  terminal.write("one\r\ntwo\r\n\r\n\u{1B}[44m \u{1B}[0m\u{1B}[2;1H")
+
+  #expect(terminal.frame().lastUsedRow == 3)
+
+  terminal.write("\u{1B}[8;1H")
+
+  #expect(terminal.frame().lastUsedRow == 7)
+}
