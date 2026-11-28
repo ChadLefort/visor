@@ -12,6 +12,7 @@ import {
   LINK_NOW_PATH,
   LINK_SIGNATURE_HEADER,
   LINK_SYNC_PATH,
+  LINK_VERSION,
 } from '@visor/shared/link';
 import { PUSH_RELAY_PATH } from '@visor/shared/push';
 
@@ -150,7 +151,7 @@ const syncInput = (f: Awaited<ReturnType<typeof fixture>>) => {
   };
 
   const shared = { photo: { value: encoded, at }, appearance: { value: appearance, at } };
-  const input = JSON.stringify({ group: f.group.signed, shared });
+  const input = JSON.stringify({ version: LINK_VERSION, group: f.group.signed, shared });
 
   return { appearance, shared, input };
 };
@@ -313,6 +314,7 @@ it('still validates linked photo bytes within the larger sync body allowance', a
     const response = await f.request(
       LINK_SYNC_PATH,
       JSON.stringify({
+        version: LINK_VERSION,
         group: f.group.signed,
         shared: {
           photo: { value: Buffer.from(bytes).toString('base64'), at: Date.now() + 60_000 + index },
@@ -332,7 +334,7 @@ it('records only the shared values it could install', async () => {
   const sync = async (shared: Record<string, unknown>) => {
     const response = await f.request(
       LINK_SYNC_PATH,
-      JSON.stringify({ group: f.group.signed, shared }),
+      JSON.stringify({ version: LINK_VERSION, group: f.group.signed, shared }),
     );
 
     return ((await response.json()) as { shared: Record<string, unknown> }).shared;

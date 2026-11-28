@@ -18,7 +18,6 @@ const Sharing: FC = () =>
 
 /**
  * Another Visor asking to link with this one, shown in any open tab, since a machine like a home
- * server has no screen of its own. Only while signed in and sharing, and only for a request taken
- * while Settings, Instances was open.
+ * server has no screen of its own. Only while signed in and sharing.
  */
 export const PairingPrompt: FC = () => (useAuthenticated() ? <Sharing /> : null);

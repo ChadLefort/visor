@@ -54,7 +54,7 @@ export const LinkViewSchema = z.discriminatedUnion('linked', [
 export type LinkView = z.infer<typeof LinkViewSchema>;
 
 /** Sent with every trade, so an older instance can say it needs updating rather than misread one. */
-export const LINK_VERSION = 2;
+export const LINK_VERSION = 3;
 
 /** Where linked instances call each other, each call signed rather than carrying a session. */
 export const LINK_ACCEPT_PATH = '/api/link/peer/accept';

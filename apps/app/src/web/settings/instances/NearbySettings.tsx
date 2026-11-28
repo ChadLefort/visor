@@ -12,7 +12,7 @@ import { useRememberCounts, useRememberedCount } from '../remembered-counts';
 import { TextBones } from '../SettingsBones';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import { MemberBones } from './LinkSkeleton';
-import { usePairing, useReadyToLink, useStartPairing } from './pairing-hooks';
+import { usePairing, useStartPairing } from './pairing-hooks';
 import { PairingDialog } from './PairingDialog';
 import { useNearby } from './sharing-hooks';
 
@@ -89,8 +89,6 @@ export const NearbySettings: FC = () => {
   const [linking, setLinking] = useState<Nearby>();
   const start = useStartPairing();
   const nearby = useNearby();
-
-  useReadyToLink();
 
   const unlinked = nearby.data?.filter((instance) => !instance.linked);
   const allLinked = Boolean(nearby.data?.length) && unlinked?.length === 0;

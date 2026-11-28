@@ -9,6 +9,7 @@ import {
   LINK_MEMBERSHIP_PATH,
   LINK_NOW_PATH,
   LINK_SYNC_PATH,
+  LINK_VERSION,
   type LinkedItem,
   type LinkMember,
 } from '@visor/shared/link';
@@ -903,7 +904,7 @@ test("a removed member's calls are refused, replayed or signed afresh, and it ca
   // A new call under the key it still holds, carrying a group with itself back in it, to the
   // leader and to another member.
   const forged = sealGroup(imacKeys.signing, { ...before.group, version: 99 });
-  const body = JSON.stringify({ group: forged.signed, shared: {} });
+  const body = JSON.stringify({ version: LINK_VERSION, group: forged.signed, shared: {} });
 
   for (const node of [tower, macbook]) {
     const init = {
@@ -932,7 +933,11 @@ test('a group the leader did not sign is not taken, even from a member, whatever
   });
 
   for (const node of [macbook, tower])
-    await node.service.receive(await callerOf(imac, 'iMac'), { group: forged.signed, shared: {} });
+    await node.service.receive(await callerOf(imac, 'iMac'), {
+      version: LINK_VERSION,
+      group: forged.signed,
+      shared: {},
+    });
 
   expect(macbook.service.view()).toMatchObject({ master: towerUrl });
   expect(members(macbook)).toEqual([towerUrl, macbookUrl, imacUrl]);
@@ -992,8 +997,8 @@ test("a stamp far ahead of this clock can't hold a setting against later changes
   const ahead = { name: { value: 'Pinned', at: Number.MAX_SAFE_INTEGER } };
   const written = tower.writes;
 
-  await tower.service.receive(from, { group: group.signed, shared: ahead });
-  await tower.service.receive(from, { group: group.signed, shared: ahead });
+  await tower.service.receive(from, { version: LINK_VERSION, group: group.signed, shared: ahead });
+  await tower.service.receive(from, { version: LINK_VERSION, group: group.signed, shared: ahead });
   expect(tower.values.name).toBe('Pinned');
   expect(tower.writes).toBe(written + 1);
 
@@ -1020,6 +1025,7 @@ test("no member names itself the holder of the group's authority, or swaps it", 
   const { group } = await saved(tower);
 
   await tower.service.receive(await callerOf(macbook, 'MacBook'), {
+    version: LINK_VERSION,
     group: group.signed,
     shared: {},
     member: { name: 'MacBook', holding: createAuthority('Visor on MacBook').certificate },

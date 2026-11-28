@@ -57,14 +57,29 @@ test('the Visor that was asked denies by its id', async () => {
   );
 });
 
-test('the Visor that asked shows the same code and only waits, with nothing to press but Cancel', async () => {
+test('the Visor that asked shows the same code and confirms it matches by its id', async () => {
   const { user, sent } = open({ ...lab, name: 'Studio', code: '042137' }, true, () =>
     Response.json({ incoming: [] }),
   );
 
   expect(screen.getByLabelText('Code 0 4 2 1 3 7').textContent).toBe('042 137');
-  expect(screen.getByText('Approve it on Studio if it shows the same code:')).toBeDefined();
-  expect(screen.queryByRole('button', { name: 'Link' })).toBeNull();
+  expect(
+    screen.getByText(
+      'Check that Studio shows this code, then press Codes match here and Approve there:',
+    ),
+  ).toBeDefined();
+  expect(screen.queryByRole('textbox')).toBeNull();
+
+  await user.click(screen.getByRole('button', { name: 'Codes match' }));
+  await waitFor(() =>
+    expect(sent).toEqual([{ path: '/api/link/pairing/match', body: { id: lab.id } }]),
+  );
+});
+
+test('cancelling on the Visor that asked ends it by its id', async () => {
+  const { user, sent } = open({ ...lab, name: 'Studio', code: '042137' }, true, () =>
+    Response.json({ incoming: [] }),
+  );
 
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   await waitFor(() =>

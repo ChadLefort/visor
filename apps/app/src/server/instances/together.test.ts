@@ -373,8 +373,6 @@ test("Lab Mac joins Studio's group by invite and takes its certificate from Stud
 test('Mac Mini links with Lab Mac once its owner approves the matching code, and joins the whole group', async () => {
   const { lab, mini, studio } = nodes;
 
-  mini.pairing.ready();
-
   const started = await lab.pairing.start({
     id: 'a'.repeat(16),
     ca: 'a'.repeat(64),
@@ -385,6 +383,7 @@ test('Mac Mini links with Lab Mac once its owner approves the matching code, and
     { url: lab.url, code: started.outgoing?.code, state: 'confirm' },
   ]);
   await mini.pairing.approve(started.outgoing?.id ?? '');
+  await lab.pairing.match(started.outgoing?.id ?? '');
 
   // Lab Mac answers Mac Mini's note at once and finishes linking it after.
   for (let turn = 0; turn < 200 && mini.pairing.view().incoming[0]?.state === 'waiting'; turn += 1)

@@ -227,7 +227,6 @@ const SECTIONS: {
           linked: false,
         },
       ],
-      '/api/link/pairing/ready': { incoming: [] },
     },
     loaded: 'Or start a group here',
     widths: [1440],
@@ -260,7 +259,6 @@ const SECTIONS: {
         macTrust: 'unavailable',
       },
       '/api/sharing/nearby': [],
-      '/api/link/pairing/ready': { incoming: [] },
     },
     counts: {
       [INSTANCE_COUNT_KEYS.nearby]: 0,

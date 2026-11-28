@@ -28,19 +28,6 @@ export const usePairing = () =>
     retry: false,
   });
 
-/**
- * Tells this instance the owner has Settings, Instances open, again each minute while it stays
- * open. Only then does it take another Visor's request to link.
- */
-export const useReadyToLink = () =>
-  useQuery({
-    queryKey: [...PAIRING_KEY, 'ready'],
-    queryFn: () => call(pairing.ready.$post()),
-    refetchInterval: 60_000,
-    gcTime: 0,
-    retry: false,
-  });
-
 const usePairingChange = <Input>(send: (input: Input) => Promise<PairingView>) => {
   const client = useQueryClient();
 
@@ -58,6 +45,10 @@ export const useStartPairing = () =>
   usePairingChange(({ id, ca, url, local }: Nearby) =>
     call(pairing.$post({ json: { id, ca, url, ...(local ? { local } : {}) } })),
   );
+
+/** The owner saw the same digits on both, on the Visor that asked. */
+export const useMatchPairing = () =>
+  usePairingChange((id: string) => call(pairing.match.$post({ json: { id } })));
 
 /** The owner saw the same digits on the Visor that asked. */
 export const useApprovePairing = () =>

@@ -8,16 +8,19 @@ import { type FC, type ReactNode } from 'react';
 import { Heading } from 'react-aria-components';
 
 import { InstancesDialog } from './InstancesDialog';
-import { useApprovePairing, useCancelPairing, useDenyPairing } from './pairing-hooks';
+import {
+  useApprovePairing,
+  useCancelPairing,
+  useDenyPairing,
+  useMatchPairing,
+} from './pairing-hooks';
 
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
 type PairingDialogProps = {
   side?: PairingSide;
-  /** Whether this instance asked to link, and waits, or was asked, and approves or denies. */
+  /** Whether this instance asked to link, and confirms the codes match, or was asked, and approves. */
   asked: boolean;
-  /** How many other Visors are asking this one too. */
-  others?: number;
   pending?: ReactNode;
   onClose: () => void;
 };
@@ -33,8 +36,11 @@ const message = (side: PairingSide, asked: boolean) => {
 
   if (side.state === 'waiting')
     return asked
-      ? { title: `Link ${side.name}?`, body: `${side.name} approved. Waiting for it to join…` }
-      : { title: `Link with ${side.name}?`, body: `Joining ${side.name}'s group…` };
+      ? { title: `Link ${side.name}?`, body: `Waiting for ${side.name} to approve and join…` }
+      : {
+          title: `Link with ${side.name}?`,
+          body: `Waiting for ${side.name} to confirm the code, then joining its group…`,
+        };
 
   return asked
     ? {
@@ -57,76 +63,70 @@ const ShownCode: FC<{ side: PairingSide; children: ReactNode }> = ({ side, child
     </>
   ) : null;
 
-const others = (count: number) =>
-  count > 0
-    ? ` ${count === 1 ? 'One other Visor is' : `${count} other Visors are`} asking too, each with its own code.`
-    : '';
-
 type ActionsProps = {
   done: boolean;
   onClose: () => void;
-  answer?: { busy: boolean; onApprove: () => void; onDeny: () => void };
+  /** Codes match on the Visor that asked, Approve on the one asked. */
+  confirm?: { label: string; busy: boolean; onConfirm: () => void };
 };
 
-const Actions: FC<ActionsProps> = ({ done, onClose, answer }) => (
+const Actions: FC<ActionsProps> = ({ done, onClose, confirm }) => (
   <div className="confirm-actions">
     {done && (
       <Button className="button button-primary" autoFocus onPress={onClose}>
         Done
       </Button>
     )}
-    {!done && !answer && (
-      <Button className="button button-quiet" onPress={onClose}>
-        Cancel
+    {!done && (
+      <Button className="button button-quiet" isDisabled={confirm?.busy} onPress={onClose}>
+        {confirm?.label === 'Approve' ? 'Deny' : 'Cancel'}
       </Button>
     )}
-    {!done && answer && (
-      <>
-        <Button className="button button-quiet" isDisabled={answer.busy} onPress={answer.onDeny}>
-          Deny
-        </Button>
-        <Button
-          className="button button-primary"
-          isDisabled={answer.busy}
-          onPress={answer.onApprove}
-        >
-          Approve
-        </Button>
-      </>
+    {!done && confirm && (
+      <Button
+        className="button button-primary"
+        isDisabled={confirm.busy}
+        onPress={confirm.onConfirm}
+      >
+        {confirm.label}
+      </Button>
     )}
   </div>
 );
 
-type LinkingProps = { side: PairingSide; asked: boolean; others: number; onClose: () => void };
+type LinkingProps = { side: PairingSide; asked: boolean; onClose: () => void };
 
-// Both sides show the code. The side that asked waits; the side asked waits for the owner to
-// approve once both match, or close it to deny.
-const Linking: FC<LinkingProps> = ({ side, asked, others: count, onClose }) => {
+// Both sides show the code, and the link finishes once the owner confirms it on both, in either
+// order: Codes match on the side that asked, Approve on the side asked. Closing either ends it.
+const Linking: FC<LinkingProps> = ({ side, asked, onClose }) => {
+  const match = useMatchPairing();
   const approve = useApprovePairing();
-  const deciding = !asked && side.state === 'confirm';
+  const confirming = asked ? match : approve;
 
   return (
     <>
       {asked ? (
-        <ShownCode side={side}>Approve it on {side.name} if it shows the same code:</ShownCode>
+        <ShownCode side={side}>
+          Check that {side.name} shows this code, then press Codes match here and Approve there:
+        </ShownCode>
       ) : (
         <ShownCode side={side}>
-          {side.name} at {hostnameOf(side.url)} wants to link.{others(count)} Approve only if{' '}
-          {side.name} shows the same code, and only link a Visor that is yours.
+          {side.name} at {hostnameOf(side.url)} wants to link. Approve only if {side.name} shows the
+          same code, and only link a Visor that is yours.
         </ShownCode>
       )}
       <p>{message(side, asked).body}</p>
       {side.error && <ErrorNotice>{side.error}</ErrorNotice>}
-      {approve.error && <ErrorNotice>{errorText(approve.error)}</ErrorNotice>}
+      {confirming.error && <ErrorNotice>{errorText(confirming.error)}</ErrorNotice>}
       <Actions
         done={side.state === 'linked' || side.state === 'failed'}
         onClose={onClose}
-        answer={
-          deciding
+        confirm={
+          side.state === 'confirm'
             ? {
-                busy: approve.isPending,
-                onApprove: () => approve.mutate(side.id),
-                onDeny: onClose,
+                label: asked ? 'Codes match' : 'Approve',
+                busy: confirming.isPending,
+                onConfirm: () => confirming.mutate(side.id),
               }
             : undefined
         }
@@ -135,21 +135,15 @@ const Linking: FC<LinkingProps> = ({ side, asked, others: count, onClose }) => {
   );
 };
 
-export const PairingDialog: FC<PairingDialogProps> = ({
-  side,
-  asked,
-  others = 0,
-  pending,
-  onClose,
-}) => {
+export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, onClose }) => {
   const cancel = useCancelPairing();
   const deny = useDenyPairing();
   const title = side ? message(side, asked).title : 'Link a Visor';
 
-  // Closing a request this instance was asked about, still unanswered, turns it down.
+  // Closing ends it on both sides: the side that asked cancels, the side asked denies.
   const close = () => {
     if (side && asked) cancel.mutate(side.id);
-    else if (side?.state === 'confirm') deny.mutate(side.id);
+    else if (side && side.state !== 'linked' && side.state !== 'failed') deny.mutate(side.id);
 
     onClose();
   };
@@ -163,7 +157,7 @@ export const PairingDialog: FC<PairingDialogProps> = ({
       )}
       <Heading slot="title">{title}</Heading>
       {side ? (
-        <Linking side={side} asked={asked} others={others} onClose={close} />
+        <Linking side={side} asked={asked} onClose={close} />
       ) : (
         <>
           {pending}

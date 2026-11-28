@@ -7,23 +7,17 @@ const PairingDialog = lazy(() =>
   import('./PairingDialog').then((module) => ({ default: module.PairingDialog })),
 );
 
-/** The first request another Visor made to link with this one, until the owner closes it. */
+/** Another Visor's request to link with this one, until the owner closes it. */
 export const IncomingPairing: FC = () => {
   const pairing = usePairing();
   const [closed, setClosed] = useState<string>();
-  const asking = pairing.data?.incoming.filter((side) => side.id !== closed) ?? [];
-  const [incoming] = asking;
+  const incoming = pairing.data?.incoming.find((side) => side.id !== closed);
 
   if (!incoming) return null;
 
   return (
     <Suspense>
-      <PairingDialog
-        side={incoming}
-        asked={false}
-        others={asking.length - 1}
-        onClose={() => setClosed(incoming.id)}
-      />
+      <PairingDialog side={incoming} asked={false} onClose={() => setClosed(incoming.id)} />
     </Suspense>
   );
 };

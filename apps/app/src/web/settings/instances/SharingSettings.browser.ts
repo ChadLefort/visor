@@ -100,19 +100,15 @@ const openInstances = async (
       return Response.json(pairing);
     }
 
-    if (pathname === '/api/link/pairing/ready') return Response.json(pairing);
+    if (pathname === '/api/link/pairing/match')
+      return Response.json(
+        (pairing = { outgoing: { ...outgoing, state: 'waiting' }, incoming: [] }),
+      );
 
     return undefined;
   });
   await openSettingsLayout(page, openFixture, 'instances', width, 900);
   await expect(page.getByRole('heading', { name: 'Share on this network' })).toBeVisible();
-
-  return {
-    /** Annex's owner approved there, as this one's next look at linking finds. */
-    approved: () => {
-      pairing = { outgoing: { ...outgoing, state: 'waiting' }, incoming: [] };
-    },
-  };
 };
 
 test('sharing shows its network name, checks a new one and offers the next free name', async ({
@@ -141,12 +137,14 @@ test('sharing shows its network name, checks a new one and offers the next free 
   await expect(share.getByRole('link', { name: 'https://visor-tower-2.local:3141' })).toBeVisible();
 });
 
-test('Nearby links a Visor once its owner approves the code it shows there too', async ({
+test('Nearby links a Visor once its owner confirms the code on both', async ({
   page,
   openFixture,
 }) => {
   const sent: [string, unknown][] = [];
-  const { approved } = await openInstances(page, openFixture, sent);
+
+  await openInstances(page, openFixture, sent);
+
   const list = page.locator('#nearby');
 
   await expect(list.getByText('visor-annex.local · certificate 9f8e 7d6c 5b4a 3210')).toBeVisible();
@@ -156,16 +154,19 @@ test('Nearby links a Visor once its owner approves the code it shows there too',
   const dialog = page.getByRole('dialog', { name: 'Link Annex?' });
 
   await expect(dialog.getByText('482 913')).toBeVisible();
-  await expect(dialog.getByText('Approve it on Annex if it shows the same code:')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Link' })).toHaveCount(0);
+  await expect(
+    dialog.getByText(
+      'Check that Annex shows this code, then press Codes match here and Approve there:',
+    ),
+  ).toBeVisible();
   expect(sent).toContainEqual([
     '/api/link/pairing',
     { id: 'aaaaaaaaaaaaaaaa', ca: ANNEX_CA, url: 'https://visor-annex.local:3141' },
   ]);
 
-  // Approved on Annex, this one moves on by itself.
-  approved();
-  await expect(dialog.getByText('Annex approved. Waiting for it to join…')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Codes match' }).click();
+  await expect(dialog.getByText('Waiting for Annex to approve and join…')).toBeVisible();
+  expect(sent).toContainEqual(['/api/link/pairing/match', { id: outgoing.id }]);
 });
 
 for (const [device, width] of [

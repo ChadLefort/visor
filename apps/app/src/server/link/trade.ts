@@ -160,6 +160,14 @@ export const parseExchange = (value: unknown) => {
   if (parsed.data.version !== undefined && parsed.data.version > LINK_VERSION)
     throw new WorkflowControlError('unavailable', 'A linked instance is newer. Update this one.');
 
+  // An older one reads the shared settings another way, the password among them, so nothing is
+  // traded with it until it's updated.
+  if ((parsed.data.version ?? 0) < LINK_VERSION)
+    throw new WorkflowControlError(
+      'unavailable',
+      'A linked instance runs an older Visor. Update it to keep them in step.',
+    );
+
   return { group, shared: parseShared(parsed.data.shared), member: parsed.data.member };
 };
 

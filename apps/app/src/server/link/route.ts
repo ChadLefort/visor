@@ -25,7 +25,9 @@ export const createLinkRoutes = (
     .post('/link/pairing', jsonBody(PairingStartSchema), async (c) =>
       c.json(await pairing.start(c.req.valid('json'))),
     )
-    .post('/link/pairing/ready', (c) => c.json(pairing.ready()))
+    .post('/link/pairing/match', jsonBody(PairingChoiceSchema), async (c) =>
+      c.json(await pairing.match(c.req.valid('json').id)),
+    )
     .post('/link/pairing/approve', jsonBody(PairingChoiceSchema), async (c) =>
       c.json(await pairing.approve(c.req.valid('json').id)),
     )

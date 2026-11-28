@@ -83,13 +83,15 @@ A linked instance acts as you. It can sign you in on any other instance in the g
 Linked instances now sign every call to each other, and groups made by earlier versions can't be carried over. After updating, each instance leaves its group, tells you once, and shows a note in Settings, Instances. Update every machine, then link them again. Phones and Macs that trusted the old group's certificate may need to trust the new one.
 :::
 
+Linked instances trade settings only while they speak the same version of linking. After an update that changes it, the others report that an instance needs updating until every machine runs the new version.
+
 ### With a matching code
 
-1. On the Visor you want to add, open Settings, Instances and leave it open. A Visor takes link requests only while that page is open on it.
-2. On the instance that should lead, check the peer's address and certificate under Nearby against what the peer shows under **Share on this network**, then click **Link**. It shows a six-digit code.
-3. The peer asks in every Visor tab signed in to it, and on your phone as a notification: "Mac M3 wants to link", with a code. If it's the same code, press **Approve**. If not, or you didn't start it, press **Deny**.
+1. On the instance that should lead, click **Link** beside the peer under Nearby. It shows a six-digit code.
+2. The peer asks in every Visor tab signed in to it, and on your phone as a notification: "Mac M3 wants to link", with a code.
+3. Check that both show the same code, then confirm on both, in either order: **Codes match** on the first instance, **Approve** on the peer. If the codes differ, or you didn't start it, press **Deny** on the peer or **Cancel** on the first instance; either ends it on both.
 
-That's all: the first instance finishes linking by itself, and the peer joins its whole group. The code is worked out from both certificate authorities, both addresses and random numbers each side picked, so a device in between that changes any of them makes the codes differ. A request ends after three minutes; start again from Nearby.
+Once both are confirmed, the peer joins the first instance's whole group. The code is worked out from both certificate authorities, both addresses and random numbers each side picked, so a device in between that changes any of them makes the codes differ. A Visor takes one link request at a time, and a request ends after three minutes; start again from Nearby. Both Visors need the same version of the linking protocol: an older one is told to update first.
 
 Linked instances trust each other's certificates automatically, and the joining instance adopts the group's CA so phones trusting one instance trust all of them. An instance already in a group must leave it before linking this way.
 

@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 
 import { plainFingerprint } from '@visor/shared/certificates';
+import { LINK_VERSION } from '@visor/shared/link';
 
 import { certificateFingerprint, createAuthority } from '@/server/sharing/authority';
 
@@ -105,7 +106,6 @@ const pair = () => {
   const lab = side(LAB, labCa, { name: 'Lab Mac', icon: 'apple' }, toStudio);
   const studio = side(STUDIO, studioCa, { name: 'Studio', icon: 'linux' }, toLab);
 
-  studio.pairing.ready();
   toStudio.to = studio.pairing;
   toLab.to = lab.pairing;
 
@@ -128,6 +128,7 @@ const request = (from = LAB, name = 'Lab Mac') => ({
   from: { url: from, name },
   ca: labCa,
   commit: 'f'.repeat(64),
+  version: LINK_VERSION,
 });
 
 test("a Visor behind its owner's own address is asked at its .local name and joins by the address it goes by", async () => {
@@ -140,7 +141,6 @@ test("a Visor behind its owner's own address is asked at its .local name and joi
     const lab = side(LAB, labCa, 'Lab Mac', toStudio, false, STUDIO);
     const studio = side(studioGoesBy, studioCa, 'Studio', toLab);
 
-    studio.pairing.ready();
     toStudio.to = studio.pairing;
     toLab.to = lab.pairing;
 
@@ -152,6 +152,7 @@ test("a Visor behind its owner's own address is asked at its .local name and joi
 
   expect(started.outgoing?.url).toBe(PROXY);
   await studio.pairing.approve(started.outgoing?.id ?? '');
+  await lab.pairing.match(started.outgoing?.id ?? '');
   await settled(() => studio.calls.joined.length > 0);
 
   expect(studio.calls.joined).toEqual([[inviteCode(LAB, TOKEN), PROXY, labCa]]);
@@ -170,23 +171,17 @@ test("a Visor behind its owner's own address is asked at its .local name and joi
   expect(forged.studio.pairing.view().incoming[0]?.code).not.toBe(shown.outgoing?.code);
 });
 
-test('Studio joins Lab Mac once its owner approves the code both show, with nothing more on Lab Mac', async () => {
+test('Studio joins Lab Mac once its owner confirms the code both show on both, Studio first', async () => {
   const { lab, studio, toStudio, toLab } = pair();
   const started = await lab.pairing.start(ROW);
   const code = started.outgoing?.code ?? '';
+  const id = started.outgoing?.id ?? '';
 
   expect(code).toMatch(/^\d{6}$/);
   // Each side shows the other's badge, as its Nearby row does, and the same code.
   expect(started.outgoing).toMatchObject({ name: 'Studio', icon: 'linux', state: 'confirm' });
   expect(studio.pairing.view().incoming).toEqual([
-    {
-      id: started.outgoing?.id ?? '',
-      name: 'Lab Mac',
-      icon: 'apple',
-      url: LAB,
-      code,
-      state: 'confirm',
-    },
+    { id, name: 'Lab Mac', icon: 'apple', url: LAB, code, state: 'confirm' },
   ]);
   expect(studio.calls.notes).toEqual([
     {
@@ -195,9 +190,13 @@ test('Studio joins Lab Mac once its owner approves the code both show, with noth
     },
   ]);
 
-  expect((await studio.pairing.approve(started.outgoing?.id ?? '')).incoming[0]?.state).toBe(
-    'waiting',
-  );
+  // Approved on Studio alone, nothing goes out: Lab Mac's owner hasn't confirmed the code.
+  expect((await studio.pairing.approve(id)).incoming[0]?.state).toBe('waiting');
+  await settled(() => toStudio.sent?.at(-1)?.step === 'check');
+  expect(lab.pairing.view().outgoing?.state).toBe('confirm');
+  expect(lab.calls.pinned).toEqual([]);
+
+  expect((await lab.pairing.match(id)).outgoing?.state).toBe('waiting');
   await settled(() => studio.pairing.view().incoming[0]?.state === 'linked');
   expect(lab.calls.pinned).toEqual([studioCa]);
   expect(studio.calls.joined).toEqual([[inviteCode(LAB, TOKEN), STUDIO, labCa]]);
@@ -211,9 +210,35 @@ test('Studio joins Lab Mac once its owner approves the code both show, with noth
     { step: 'request', tls: { rejectUnauthorized: false } },
     { step: 'reveal', tls: { ca: [studioCa] } },
     { step: 'check', tls: { ca: [studioCa] } },
+    { step: 'check', tls: { ca: [studioCa] } },
     { step: 'confirm', tls: { ca: [studioCa] } },
   ]);
   expect(toLab.sent).toEqual([{ step: 'answered', tls: { rejectUnauthorized: false } }]);
+});
+
+test('Lab Mac confirming first waits for Studio, which finishes it when approved', async () => {
+  const { lab, studio } = pair();
+  const started = await lab.pairing.start(ROW);
+  const id = started.outgoing?.id ?? '';
+
+  await lab.pairing.match(id);
+  expect(studio.calls.joined).toHaveLength(0);
+  expect(lab.pairing.view().outgoing?.state).toBe('waiting');
+
+  await studio.pairing.approve(id);
+  await settled(() => studio.pairing.view().incoming[0]?.state === 'linked');
+  expect(studio.calls.joined).toEqual([[inviteCode(LAB, TOKEN), STUDIO, labCa]]);
+});
+
+test('cancelling on Lab Mac ends it on Studio too', async () => {
+  const { lab, studio } = pair();
+  const started = await lab.pairing.start(ROW);
+  const id = started.outgoing?.id ?? '';
+
+  await lab.pairing.cancel(id);
+  expect(studio.pairing.view().incoming).toEqual([]);
+  await expect(studio.pairing.approve(id)).rejects.toThrow('That link request has ended.');
+  await expect(lab.pairing.match(id)).rejects.toThrow('That link request has ended.');
 });
 
 test("Lab Mac takes only Studio's own word that it was approved, asked pinned to Studio", async () => {
@@ -232,27 +257,20 @@ test("Lab Mac takes only Studio's own word that it was approved, asked pinned to
   ).toBe(404);
 });
 
-test('an approval Lab Mac never hears of leaves both waiting, and Studio never joins on its own', async () => {
+test('an approval Lab Mac never hears of still finishes once its owner confirms the code there', async () => {
   const { lab, studio, toLab } = pair();
   const started = await lab.pairing.start(ROW);
-
-  toLab.drop = true;
-  expect((await studio.pairing.approve(started.outgoing?.id ?? '')).incoming[0]?.state).toBe(
-    'waiting',
-  );
-  expect(lab.pairing.view().outgoing?.state).toBe('confirm');
-  expect(studio.calls.joined).toHaveLength(0);
-});
-
-test('an approval that cannot reach Lab Mac says so on Studio', async () => {
-  const { lab, studio, toLab } = pair();
-  const started = await lab.pairing.start(ROW);
+  const id = started.outgoing?.id ?? '';
 
   toLab.down = true;
-  expect((await studio.pairing.approve(started.outgoing?.id ?? '')).incoming[0]).toMatchObject({
-    state: 'failed',
-    error: "Lab Mac couldn't be reached. Link again from it.",
+  expect((await studio.pairing.approve(id)).incoming[0]).toMatchObject({
+    state: 'waiting',
+    error: "Lab Mac couldn't be reached yet. Press Codes match on it to finish.",
   });
+  expect(studio.calls.joined).toHaveLength(0);
+
+  await lab.pairing.match(id);
+  await settled(() => studio.pairing.view().incoming[0]?.state === 'linked');
 });
 
 test('denying ends it on both sides, and it cannot be approved after', async () => {
@@ -283,7 +301,6 @@ test('a request past its three minutes cannot be approved', async () => {
     now: () => clock,
   });
 
-  studio.ready();
   toStudio.to = studio;
   toLab.to = lab.pairing;
 
@@ -312,8 +329,6 @@ test('an authority with a second certificate after it is refused, in a request o
 test("the other side's refusal reaches the owner, or why it couldn't be asked", async () => {
   const linked = side(STUDIO, studioCa, 'Studio', {}, true).pairing;
 
-  linked.ready();
-
   const toLinked: Wire = { to: linked };
 
   await expect(side(LAB, labCa, 'Lab Mac', toLinked).pairing.start(ROW)).rejects.toThrow(
@@ -328,20 +343,30 @@ test("the other side's refusal reaches the owner, or why it couldn't be asked", 
   );
 });
 
-test('a request is taken only while the owner has Settings, Instances open', async () => {
-  let clock = 1_000;
-  const studio = createPairing({ ...optionsOf(STUDIO, studioCa), now: () => clock });
+test('an older Visor asking is told to update itself, and a newer one that this one is older', async () => {
+  const studio = createPairing(optionsOf(STUDIO, studioCa));
+  const { version: _version, ...older } = request();
 
-  expect(await studio.receive(request(), 'lab')).toMatchObject({
+  expect(await studio.receive(older, 'lab')).toMatchObject({
     status: 409,
-    body: { error: 'Open Settings, Instances on that Visor, then link again.' },
+    body: { error: 'Update this Visor to link with Studio.' },
   });
-
-  studio.ready();
+  expect(await studio.receive({ ...request(), version: LINK_VERSION + 1 }, 'lab')).toMatchObject({
+    status: 409,
+    body: { error: 'Studio runs an older Visor. Update it to link with it.' },
+  });
   expect((await studio.receive(request(), 'lab')).status).toBe(200);
+});
 
-  clock += 3 * 60_000;
-  expect((await studio.receive(request(), 'lab')).status).toBe(409);
+test('Lab Mac hears when the Visor it asks is older, before anything is shown', async () => {
+  const { lab, toStudio } = pair();
+
+  toStudio.tamper = (body) => ({ ...(body as object), version: LINK_VERSION - 1 });
+
+  await expect(lab.pairing.start(ROW)).rejects.toThrow(
+    'Studio runs an older Visor. Update it to link with it.',
+  );
+  expect(lab.pairing.view().outgoing).toBeUndefined();
 });
 
 const optionsOf = (url: string, ca: string): PairingOptions => ({
@@ -384,8 +409,9 @@ test('a request whose from.url was rewritten yields a different code on each sid
   expect(asking?.url).toBe('https://mallory.example.com');
   expect(asking?.code).not.toBe(started.outgoing?.code);
 
-  // An owner approving anyway still sends nobody to Mallory: Lab Mac's invite isn't from there.
+  // Owners confirming anyway still send nobody to Mallory: Lab Mac's invite isn't from there.
   await studio.pairing.approve(asking?.id ?? '');
+  await lab.pairing.match(started.outgoing?.id ?? '');
   await settled(() => studio.pairing.view().incoming[0]?.state === 'failed');
   expect(studio.calls.joined).toHaveLength(0);
 });
@@ -419,8 +445,6 @@ test('the code mixes both authorities, both nonces, both addresses and the holde
 test("a reveal that doesn't match its commitment ends the request", async () => {
   const studio = side(STUDIO, studioCa, 'Studio', {}).pairing;
 
-  studio.ready();
-
   const answer = await studio.receive(request(), 'lab');
   const { id } = answer.body as { id: string };
 
@@ -433,8 +457,6 @@ test("a reveal that doesn't match its commitment ends the request", async () => 
 test('a linked instance, an unreadable step and an authority that could vouch for any site are refused', async () => {
   const linked = side(STUDIO, studioCa, 'Studio', {}, true).pairing;
 
-  linked.ready();
-
   expect((await linked.receive(request(), 'lab')).status).toBe(409);
   expect((await linked.receive({ step: 'request', ca: 'not a certificate' }, 'lab')).status).toBe(
     400,
@@ -442,7 +464,6 @@ test('a linked instance, an unreadable step and an authority that could vouch fo
 
   const studio = side(STUDIO, studioCa, 'Studio', {}).pairing;
 
-  studio.ready();
   expect((await studio.receive({ ...request(), ca: UNCONSTRAINED_AUTHORITY }, 'lab')).status).toBe(
     400,
   );
@@ -460,78 +481,47 @@ test('one client flooding is turned away without costing another its turn', asyn
   expect((await studio.receive(cancel, '10.0.1.20')).status).toBe(404);
 });
 
-test("a stranger's request neither holds the only place nor is taken for the real one", async () => {
+test('one request waits at a time: another Visor is turned away, and the same one asking again takes its place', async () => {
   const { lab, studio } = pair();
-
   const nonce = 'a'.repeat(32);
   const commit = createHash('sha256').update(nonce).digest('hex');
 
-  for (const [client, host] of [
-    ['10.0.1.66', 'visor-one'],
-    ['10.0.1.66', 'visor-two'],
-    ['10.0.1.67', 'visor-three'],
-  ]) {
+  const ask = async (client: string, host: string) => {
     const answer = await studio.pairing.receive(
       { ...request(`https://${host}.local:3141`, 'Lab Mac'), commit },
-      client ?? '',
+      client,
     );
 
-    await studio.pairing.receive(
-      { step: 'reveal', id: (answer.body as { id: string }).id, nonce },
-      client ?? '',
-    );
-  }
+    if (answer.status === 200)
+      await studio.pairing.receive(
+        { step: 'reveal', id: (answer.body as { id: string }).id, nonce },
+        client,
+      );
 
-  const started = await lab.pairing.start(ROW);
+    return answer;
+  };
 
-  // A stranger naming Lab Mac's own address takes a place of its own, never Lab Mac's.
-  await studio.pairing.receive({ ...request(LAB), commit }, '10.0.1.68');
-
-  // One place per client, so the first stranger's second request took its own first one's.
+  expect((await ask('10.0.1.66', 'visor-one')).status).toBe(200);
+  expect((await ask('10.0.1.66', 'visor-two')).status).toBe(200);
+  expect(await ask('10.0.1.67', 'visor-three')).toMatchObject({
+    status: 429,
+    body: { error: 'Another Visor is asking to link. Try again in a few minutes.' },
+  });
   expect(studio.pairing.view().incoming.map((item) => item.url)).toEqual([
     'https://visor-two.local:3141',
-    'https://visor-three.local:3141',
-    LAB,
   ]);
-  // Approving the one showing Lab Mac's code ends the rest.
-  expect(
-    (await studio.pairing.approve(shown(studio.pairing, started.outgoing?.code))).incoming,
-  ).toMatchObject([{ url: LAB, state: 'waiting' }]);
-  // However many asked, the owner was told once a minute at most, under one tag.
-  expect(new Set(studio.calls.notes.map((note) => note.tag))).toEqual(new Set(['link request']));
-});
+  await expect(lab.pairing.start(ROW)).rejects.toThrow('Another Visor is asking to link.');
 
-test("strangers asking without revealing can't hold every place against the real request", async () => {
-  const { lab, studio } = pair();
-  const nonce = 'a'.repeat(32);
-  const commit = createHash('sha256').update(nonce).digest('hex');
-  const ids: string[] = [];
-
-  for (const index of [1, 2, 3, 4]) {
-    const answer = await studio.pairing.receive(
-      { ...request(`https://visor-${index}.local:3141`), commit },
-      `10.0.1.6${index}`,
-    );
-
-    ids.push((answer.body as { id: string }).id);
-  }
+  // Once the owner turns it down, the real one gets its turn.
+  await studio.pairing.deny(studio.pairing.view().incoming[0]?.id ?? '');
 
   const started = await lab.pairing.start(ROW);
 
-  const reveal = (index: number) =>
-    studio.pairing.receive({ step: 'reveal', id: ids[index], nonce }, `10.0.1.6${index + 1}`);
-
-  // The oldest gave up its place; the rest still hold theirs.
-  expect((await reveal(0)).status).toBe(404);
-  expect((await reveal(1)).status).toBe(200);
-
-  // Every place is held by one that revealed now, so the next is refused, and the real one stays.
-  for (const index of [2, 3]) await reveal(index);
-
-  expect((await studio.pairing.receive({ ...request(), commit }, '10.0.1.69')).status).toBe(409);
   expect(
     (await studio.pairing.approve(shown(studio.pairing, started.outgoing?.code))).incoming,
   ).toMatchObject([{ url: LAB, state: 'waiting' }]);
+  // However many asked, the owner was told at most twice a minute, under one tag.
+  expect(new Set(studio.calls.notes.map((note) => note.tag))).toEqual(new Set(['link request']));
 });
 
 test("an invite to anywhere but the instance that asked isn't followed", async () => {
@@ -572,13 +562,13 @@ test("the holder of the initiator's group is the one asked for the group's certi
     fetch: wired(toStudio, LAB),
   });
 
-  studio.pairing.ready();
   toStudio.to = studio.pairing;
   toLab.to = lab;
 
   const started = await lab.start(ROW);
 
   await studio.pairing.approve(started.outgoing?.id ?? '');
+  await lab.match(started.outgoing?.id ?? '');
   await settled(() => studio.calls.adopted.length > 0);
 
   expect(studio.calls.adopted).toEqual([HOLDER]);
