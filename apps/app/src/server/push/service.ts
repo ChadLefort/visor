@@ -87,6 +87,7 @@ type PushState = {
   options: PushOptions;
   watch: ReturnType<typeof createNoticeWatch>;
   presence: ReturnType<typeof createPresence>;
+  relayUrl?: string;
   apnsRelay?: ReturnType<typeof createApnsRelaySender>;
   activities: ReturnType<typeof createActivitySync>;
   config: PushConfig;
@@ -173,14 +174,14 @@ const listed = ({ devices, apnsDevices }: PushConfig): PushDeviceView[] => [
   })),
 ];
 
-const view = ({ config, options, apnsRelay, startError }: PushState): PushSettingsView => {
+const view = ({ config, options, relayUrl, startError }: PushState): PushSettingsView => {
   const forward = options.link?.forward()?.url;
 
   return {
     publicKey: config.vapid?.publicKey ?? '',
     devices: listed(config),
     apns: config.apnsEnabled,
-    ...(apnsRelay ? { apnsRelay: true } : {}),
+    ...(relayUrl ? { relayUrl } : {}),
     ...(forward ? { forward } : {}),
     ...(startError ? { error: startError } : {}),
   };
@@ -582,7 +583,7 @@ export const createPushService = (options: PushOptions) => {
     options,
     watch: createNoticeWatch(),
     presence: createPresence(),
-    ...(relayUrl ? { apnsRelay: createApnsRelaySender(relayUrl, options.fetch) } : {}),
+    ...(relayUrl ? { relayUrl, apnsRelay: createApnsRelaySender(relayUrl, options.fetch) } : {}),
     activities: createActivitySync(),
     config: {
       devices: [],

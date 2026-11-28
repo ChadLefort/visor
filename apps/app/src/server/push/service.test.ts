@@ -748,7 +748,7 @@ it('sends each notice to iPhones with its actions and conversation, sealed with 
   expect(push.settings()).toMatchObject({
     devices: [{ kind: 'phone' }],
     apns: true,
-    apnsRelay: true,
+    relayUrl: 'https://visor-push.example.com',
   });
 
   show({ chats: [{ ...chat('approval') }] });
@@ -1106,12 +1106,18 @@ it('persists the iPhone notifications opt-in toggle and sends nothing while off'
 
   await push.start();
   await push.registerPhone(phoneOf(phoneToken, 'development'));
-  expect(push.settings()).toMatchObject({ apns: false, apnsRelay: true });
+  expect(push.settings()).toMatchObject({
+    apns: false,
+    relayUrl: 'https://visor-push.example.com',
+  });
 
   push.announce({ title: 'Quiet', body: 'Off by default', path: '/chat/c1', tag: 'c1' });
   expect(apns.requests).toHaveLength(0);
 
-  expect(await push.setApnsEnabled(true)).toMatchObject({ apns: true, apnsRelay: true });
+  expect(await push.setApnsEnabled(true)).toMatchObject({
+    apns: true,
+    relayUrl: 'https://visor-push.example.com',
+  });
   expect(await row.read()).toMatchObject({ apnsEnabled: true });
 
   const delivered = apns.nextRequest();
@@ -1132,7 +1138,10 @@ it('persists the iPhone notifications opt-in toggle and sends nothing while off'
     collapseId: 'rex:b1',
   });
 
-  expect(await push.setApnsEnabled(false)).toMatchObject({ apns: false, apnsRelay: true });
+  expect(await push.setApnsEnabled(false)).toMatchObject({
+    apns: false,
+    relayUrl: 'https://visor-push.example.com',
+  });
   expect(await row.read()).toMatchObject({ apnsEnabled: false });
 });
 

@@ -197,7 +197,7 @@ const SECTIONS: {
           { id: 'fedcba9876543210', kind: 'phone', addedAt: '2026-11-20T12:00:00.000Z' },
         ],
         apns: false,
-        apnsRelay: true,
+        relayUrl: 'https://visor-push.example.com',
       },
     },
     counts: { pushDevices: 2 },

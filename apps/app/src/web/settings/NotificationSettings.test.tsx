@@ -25,7 +25,7 @@ const view = (
   publicKey: 'vapid',
   devices,
   apns,
-  ...(apnsRelay ? { apnsRelay: true } : {}),
+  ...(apnsRelay ? { relayUrl: 'https://visor-push.example.com' } : {}),
   ...(forward ? { forward } : {}),
 });
 

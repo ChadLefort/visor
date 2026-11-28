@@ -36,8 +36,8 @@ export const PushSettingsViewSchema = z.object({
   devices: z.array(PushDeviceViewSchema),
   /** Whether iPhone push notifications are enabled on this instance. */
   apns: z.boolean(),
-  /** Whether this instance has a push relay configured for iPhone notifications. */
-  apnsRelay: z.optional(z.boolean()),
+  /** The push relay this instance sends iPhone notifications through, which the phone registers with. */
+  relayUrl: z.optional(z.string()),
   /** The linked instance that leads, which this one's notices go to. */
   forward: z.optional(z.string()),
   /** Why notifications couldn't start, or keep checking for anything new. */

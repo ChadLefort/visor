@@ -31,7 +31,7 @@ const RELAY_SEES =
   'The relay and Apple get your device token and the words of each notification: chat and ticket titles, questions and their options, and the command or file an agent is waiting on. Visor masks what looks like a token, key or password first. The relay logs and stores nothing.';
 
 const iphoneDescription = (data: PushSettingsView | undefined) => {
-  if (data && !data.apnsRelay)
+  if (data && !data.relayUrl)
     return 'Disabled on this server because no push relay URL is configured.';
 
   if (data?.forward)
@@ -75,7 +75,7 @@ const IphoneNotificationsSwitch: FC<{
   loading: boolean;
 }> = ({ data, loading }) => {
   const toggle = useSetApnsEnabled();
-  const relayAvailable = data?.apnsRelay === true;
+  const relayAvailable = Boolean(data?.relayUrl);
   const forwarded = Boolean(data?.forward);
 
   return (

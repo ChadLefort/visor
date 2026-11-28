@@ -52,7 +52,7 @@ it('toggles iPhone notifications, takes and forgets device and Live Activity tok
   const record = (name: string) => async (input?: unknown) => {
     calls.push([name, input]);
 
-    return { publicKey: '', devices: 1, apns: true, apnsRelay: true };
+    return { publicKey: '', devices: 1, apns: true, relayUrl: 'https://visor-push.example.com' };
   };
 
   const push = {
