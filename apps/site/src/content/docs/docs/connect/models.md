@@ -50,8 +50,9 @@ Signs in with a Google account to run Gemini on your Google AI plan. Google's An
 Key differences with Antigravity:
 
 - **Conversation state.** Antigravity maintains its own thread. Visor sends only your latest message, and editing an earlier message starts a fresh thread with the kept messages. `/compact` asks Antigravity to compact its own history.
-- **Visor tools.** Visor exposes its tools via [Visor's MCP server](/docs/using/agent-tools/#visor-as-an-mcp-server) and manages a `visor` entry in `~/.gemini/config/mcp_config.json` (rewritten while signed in, removed on sign-out, leaving other entries untouched).
+- **Visor tools.** Each chat's Antigravity server is handed [Visor's MCP server](/docs/using/agent-tools/#visor-as-an-mcp-server) with a token that works only in that chat, for as long as that server runs. Visor writes nothing to `~/.gemini/config/mcp_config.json`, and removes the `visor` entry earlier versions put there.
 - **Approvals and sandbox.** Antigravity runs in YOLO mode with no toggle, surfacing any questions it asks in chat and Needs you. It cannot run in sandboxed chats because its tools execute outside the [sandbox](/docs/using/agent-tools/#sandbox).
+- **Workflow guard.** The [workflow guard](/docs/using/agent-tools/#workflow-guard) checks the calls Antigravity makes to Visor's tools, and nothing Antigravity does with its own shell and file tools. On a ticket or a guarded chat, an Antigravity model can therefore edit files in a read-only stage, push, merge or deploy. Pick another model for staged work you want held to its stage, and protect your default branch on GitHub.
 - **Signing out.** **Sign out** removes credentials from Pi, Antigravity, macOS Keychain and Antigravity's saved sessions.
 
 ### Claude through Claude Code

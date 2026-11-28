@@ -30,6 +30,7 @@ Leave the sandbox off for jobs that must act as you, including pushing branches,
 | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Visor's profile, including `state.sqlite`, connector secrets, vault `bw` data, device credentials, and the control socket | `chats` stays accessible. `memory` and `scripts` are read-only so sandboxed chats cannot poison later memory or edit unsandboxed scripts. `scripts/.env` stays hidden.                                                                                                                                |
 | Other agents' and CLIs' logins                                                                                            | Hides `~/.hermes`, `~/.config/gws`, Bitwarden CLI data, Pi sign-ins and `mcp.json`, Antigravity login and conversations, and Codex and Claude login files, respecting `PI_CODING_AGENT_DIR`, `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, and `BITWARDENCLI_APPDATA_DIR`. The rest of Pi's folder is read-only. |
+| Other harnesses' MCP configs, which hold tokens                                                                           | Hides `~/.claude.json`, `~/.codex/config.toml`, and `~/.gemini/config/mcp_config.json`, respecting `CODEX_HOME` and `CLAUDE_CONFIG_DIR`.                                                                                                                                                              |
 | Headless Chrome profile under `~/.local/share/visor`                                                                      | Cookies and saved sign-ins stay hidden.                                                                                                                                                                                                                                                               |
 
 ### What it can't sign in with
@@ -59,7 +60,7 @@ The sandbox protects only the listed paths. Other files in your home folder stay
 
 Platform limits:
 
-- **macOS DevTools ports.** Blocked on macOS, but bubblewrap on Linux cannot block individual ports, so Linux sandboxed commands can reach configured Chrome DevTools ports.
+- **Local ports.** macOS blocks the DevTools ports and Visor's own port. Bubblewrap on Linux cannot block individual ports, so Linux sandboxed commands can reach configured Chrome DevTools ports and Visor's port. Visor's port still asks for a sign-in or an [MCP token](#visor-as-an-mcp-server), and a sandboxed command can read neither.
 - **Missing or symlinked dotfiles on Linux.** Bubblewrap protects existing files, not paths that do not exist yet. A command on Linux could create a missing `~/.zshenv` or replace a symlinked dotfile, though the symlink target stays read-only. macOS blocks both.
 - **Root and setuid Linux.** When Visor runs as root on Linux or bubblewrap is setuid, sandboxed commands get an isolated PID namespace, so background jobs exit with the command, and drop root privileges. They cannot `chown`, write files owned by other users, bind ports below 1024, or run `apt-get` or `ping`. If a container blocks PID namespaces, sandboxed commands fail closed instead of running unconfined.
 - **Antigravity models.** Refused in sandboxed chats because Antigravity's built-in file and shell tools run locally on the host inside the Antigravity ACP server outside Visor's sandbox.
@@ -208,16 +209,44 @@ Visor reads `~/.pi/agent/mcp.json`, not project `.pi/mcp.json`, and connects ena
 
 ## Visor as an MCP server
 
-Visor serves an MCP endpoint at `http://127.0.0.1:<port>/api/mcp` supporting both the current and 2025 MCP specs. Local requests pass through directly; remote requests require normal Visor authentication.
+Visor serves its tools over MCP at `http://127.0.0.1:<port>/api/mcp`, for both the current and the 2025 MCP specs. Every request needs a token in an `Authorization: Bearer` header, on this machine as anywhere else. Being signed in to Visor is not enough, and a request with no token gets a 401.
 
-Exposed tools cover personal and workspace integrations, including web search and fetch, memory, chat search, Home Assistant, Google Workspace, scripts, crons, todos, calendar, planning context, the browser, connected tabs, devices, the vault, and voice notes. File, shell, code-editing, stage, and subagent tools are excluded because each coding agent brings its own (and `generate_image` stays model-only).
+### Let a harness in
 
-Calls run as you in a chat named for the client, or in Antigravity's own chat, and errors return directly to the calling model.
+Each harness you let in is an **MCP client** with a name, a token of its own, and a tier.
+
+- **In Settings.** Open **Settings, Tools, skills and MCP, MCP**, name the client under **MCP clients**, pick its tier and choose **Create token**. Copy the token then: Visor keeps only its SHA-256 hash and never shows it again. **Remove** stops a client's token at once.
+- **From a terminal.** `visor mcp connect claude`, `visor mcp connect codex` or `visor mcp connect pi` makes the client and writes that harness's entry for you. See [the CLI's MCP commands](/docs/settings/cli/#mcp-clients).
+
+The tier decides which tools a client is given:
+
+| Tier         | Tools                                                                                                                                                           |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read`       | Lookups only: web search and page reads, chat search, planning context, todo and calendar lists, and reading the browser, devices and connected tabs.           |
+| `act`        | The default. Adds tools that change things: the browser, devices and connected tabs, memory, todos, calendar, Home Assistant, Google Workspace and voice notes. |
+| `automation` | Everything. Adds `start_chat`, the `cron_` tools, `run_script` and the vault's login tools.                                                                     |
+
+A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each harness brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
+
+### What a call can do
+
+Each client has one chat of its own, named for it and made on its first call. Its calls run there as that chat's own tool calls, so the same rules hold as for a model: arguments are checked and repaired the same way, sequential tools such as the browser's take turns, output is cut to the same limits, and a refused or failed call says why in its result. Every call and its result show in the client's chat. A chat that is removed is made again on the next call.
+
+The token alone decides the chat. Nothing in the request, such as a client name or a path, can pick another one, so a client cannot use the tabs you connected to a different chat.
+
+An Antigravity turn gets a token that works only in its own chat and only while its server runs. Its calls run under that turn, with the [workflow guard](#workflow-guard) and that chat's own tools.
+
+A call that runs longer than 10 minutes is stopped and reported as failed.
+
+### Configure a harness by hand
+
+Create a token first, then give the harness the endpoint and the header. Replace `<port>` and `<token>`.
 
 Claude Code:
 
 ```sh
-claude mcp add --transport http visor http://127.0.0.1:<port>/api/mcp
+claude mcp add --transport http --scope user visor http://127.0.0.1:<port>/api/mcp \
+  --header "Authorization: Bearer <token>"
 ```
 
 Codex, in `~/.codex/config.toml`:
@@ -225,15 +254,33 @@ Codex, in `~/.codex/config.toml`:
 ```toml
 [mcp_servers.visor]
 url = "http://127.0.0.1:<port>/api/mcp"
+http_headers = { Authorization = "Bearer <token>" }
 ```
+
+To keep the token out of that file, set `bearer_token_env_var = "VISOR_MCP_TOKEN"` instead of `http_headers` and export the variable in your shell profile.
 
 Pi, in `~/.pi/agent/mcp.json`:
 
 ```json
-{ "mcpServers": { "visor": { "url": "http://127.0.0.1:<port>/api/mcp" } } }
+{
+  "mcpServers": {
+    "visor": {
+      "url": "http://127.0.0.1:<port>/api/mcp",
+      "headers": { "Authorization": "Bearer <token>" }
+    }
+  }
+}
 ```
 
-Antigravity connects automatically when you sign in.
+Visor reads that same file for [its own MCP servers](#mcp-servers) and leaves out any entry that points back at itself, so the Pi CLI gets Visor's tools and Visor's chats do not get them twice.
+
+From another machine, use Visor's shared address in place of `http://127.0.0.1:<port>`. The token is the only credential, so send it over HTTPS only.
+
+Antigravity needs no setup: Visor hands each of its chats' servers the endpoint and a token when the server starts. Visor no longer writes a `visor` entry into `~/.gemini/config/mcp_config.json`, and removes the one earlier versions wrote.
+
+### Keep tokens safe
+
+A token works from any process that has it. Treat it like a password: [sandboxed chats](#sandbox) cannot read the files `visor mcp connect` writes, cannot reach Visor's port on macOS, and cannot reach the control socket that creates tokens. Remove a client you no longer use.
 
 ## Desktop automation
 

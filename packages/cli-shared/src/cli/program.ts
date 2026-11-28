@@ -441,7 +441,7 @@ export const runProgram = async <Config extends CliConfig>(options: VisorCli<Con
       version: options.version,
       description:
         // The backend CLI owns its commands, so only its help lists them.
-        'Visor development CLI\nVisor: visor durable <command> (see visor durable --help)',
+        'Visor development CLI\nVisor: visor durable <command> (see visor durable --help)\nMCP clients: visor mcp <command> (see visor mcp --help)',
     },
     // citty answers `--version` without resolving these.
     subCommands: () => allCommands(options),

@@ -19,7 +19,7 @@ import {
   type TicketState,
 } from '@visor/shared/types';
 
-import { configureModel } from '@/server/antigravity/prepare';
+import { configureModel } from '@/server/models/agent-model';
 import { requireItem } from '@/server/workflow/documents';
 
 /** Where a chat another linked instance asked for came from, which it reports back to. */

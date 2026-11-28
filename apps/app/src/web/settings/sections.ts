@@ -232,9 +232,11 @@ const SECTION_LIST = [
       { id: 'disabledSkills', label: 'Skills' },
       { id: 'disabledMcpServers', label: 'MCP servers' },
       { id: 'skillsRoot', label: 'Skills directory' },
+      { id: 'mcp.clients', label: 'MCP clients' },
     ],
     terms: ['folders', 'brave', 'firecrawl'],
     heading: true,
+    ownForms: true,
   },
   {
     id: 'workflow',

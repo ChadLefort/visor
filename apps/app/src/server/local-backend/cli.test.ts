@@ -149,6 +149,11 @@ const cliFixture = (status: SharingStatus = { state: 'off' }) => {
     reportLaunch: async () => {},
     paneHost: async () => undefined,
     paneSeen: async () => {},
+    mcpClients: async () => [],
+    createMcpClient: async () => {
+      throw new Error('unused');
+    },
+    revokeMcpClient: async () => false,
   };
 
   const dependencies = {

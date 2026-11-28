@@ -21,17 +21,19 @@ const AGENT_ENVIRONMENT = [
   /^(HTTPS?|ALL|NO)_PROXY$/i,
 ];
 
-const agentEnvironment = (env: NodeJS.ProcessEnv = process.env) => ({
+// What the package itself set for a server, like the capture helper its sign-in runs in place of
+// a browser, is kept; of the backend's own environment only the allowed names are.
+export const agentEnvironment = (env: NodeJS.ProcessEnv = process.env) => ({
   ...Object.fromEntries(
-    Object.entries(env).filter(([name]) => AGENT_ENVIRONMENT.some((allowed) => allowed.test(name))),
+    Object.entries(env).filter(
+      ([name, value]) =>
+        process.env[name] !== value || AGENT_ENVIRONMENT.some((allowed) => allowed.test(name)),
+    ),
   ),
   NODE: process.execPath,
 });
 
 const createBackend = async () => {
-  // Manual OAuth prints Google's link so headless/remote backends work when no local browser opens.
-  process.env.PI_ANTIGRAVITY_ACP_OAUTH_MODE ??= 'manual';
-
   const [
     { AntigravityAcpConnection },
     { KEYCHAIN_ACCOUNT, KEYCHAIN_SERVICE },
@@ -62,7 +64,7 @@ const createBackend = async () => {
   }
 
   const connect = (options: AntigravityConnectionOptions) =>
-    new AntigravityAcpConnection({ ...options, env: agentEnvironment(options.env ?? process.env) });
+    new AntigravityAcpConnection({ ...options, env: agentEnvironment(options.env) });
 
   const connectInWorkFolder = (options: AntigravityConnectionOptions) => {
     ensureWorkFolder();
@@ -70,7 +72,7 @@ const createBackend = async () => {
     return new WorkFolderConnection({
       ...options,
       cwd: WORK_FOLDER,
-      env: { ...(options.env ?? process.env), NODE: process.execPath },
+      env: agentEnvironment(options.env),
     });
   };
 

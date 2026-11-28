@@ -16,6 +16,7 @@ import type { TurnDetails } from '@visor/shared/agent-turn';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createFakeTurn } from './fake-turn.fixture';
+import { createLiveSessions } from './live';
 import { createTurnTool } from './turn-tool';
 
 const context = BACKGROUND_CONTEXT;
@@ -35,14 +36,18 @@ afterEach(async () => {
 const open = async (env: () => Record<string, string> = () => ({})) => {
   const { parts, relay, log } = createFakeTurn({ folder, ask: true, env });
 
-  closeServers = parts.live.closeAll;
+  const live = createLiveSessions();
+
+  closeServers = live.closeAll;
 
   const tool = createTurnTool(
     {
       settings: async () => ({ cwd: folder }),
       mcp: () => undefined,
       answer: async () => 'allow',
+      during: (_api, _context, turn) => turn(),
     },
+    live,
     parts,
   );
 

@@ -67,6 +67,9 @@ test("hides the app's profile and other agents' secrets, keeping chats, memory, 
     join(home, '.config', 'gws', 'credentials.enc'),
     join(home, '.pi', 'agent', 'auth.json'),
     join(home, '.pi', 'agent', 'mcp.json'),
+    join(home, '.claude.json'),
+    join(home, '.codex', 'config.toml'),
+    join(home, '.gemini', 'config', 'mcp_config.json'),
   ])
     expect([path, hiddenBy(rules, path)]).toEqual([path, true]);
 
@@ -296,6 +299,7 @@ test('Claude Code’s and Bitwarden’s data stay hidden wherever their variable
 
   for (const path of [
     join(claudeConfigDir, '.credentials.json'),
+    join(claudeConfigDir, '.claude.json'),
     join(bitwardenData, 'data.json'),
     join(configHome, 'Bitwarden CLI', 'data.json'),
     join(home, '.config', 'Bitwarden CLI', 'data.json'),
@@ -305,16 +309,16 @@ test('Claude Code’s and Bitwarden’s data stay hidden wherever their variable
   expect(hiddenBy(rules, join(claudeConfigDir, 'settings.json'))).toBe(false);
 });
 
-test('the DevTools addresses kept from the sandbox are the pane’s and a configured Chrome’s', () => {
-  expect(blockedAddresses({})).toEqual(['localhost:9433']);
-  expect(blockedAddresses({ chromeEndpoint: 'http://127.0.0.1:9222' })).toEqual([
+test('the addresses kept from the sandbox are the pane’s DevTools, a configured Chrome’s and Visor’s own port', () => {
+  expect(blockedAddresses({ port: 4310 })).toEqual(['localhost:9433', '*:4310']);
+  expect(blockedAddresses({ port: 4310, chromeEndpoint: 'http://127.0.0.1:9222' })).toEqual([
     'localhost:9433',
     'localhost:9222',
+    '*:4310',
   ]);
-  expect(blockedAddresses({ chromeEndpoint: 'http://chrome.example.com:9222' })).toEqual([
-    'localhost:9433',
-    '*:9222',
-  ]);
+  expect(
+    blockedAddresses({ port: 4310, chromeEndpoint: 'http://chrome.example.com:9222' }),
+  ).toEqual(['localhost:9433', '*:9222', '*:4310']);
 });
 
 test('Codex’s login stays hidden wherever CODEX_HOME puts it', async () => {
@@ -323,7 +327,9 @@ test('Codex’s login stays hidden wherever CODEX_HOME puts it', async () => {
   const rules = sandboxRules({ profile, home, platform: process.platform, codexHome });
 
   expect(hiddenBy(rules, join(codexHome, 'auth.json'))).toBe(true);
-  expect(hiddenBy(rules, join(codexHome, 'config.toml'))).toBe(false);
+  // Its MCP servers' headers hold tokens, Visor's own among them.
+  expect(hiddenBy(rules, join(codexHome, 'config.toml'))).toBe(true);
+  expect(hiddenBy(rules, join(codexHome, 'AGENTS.md'))).toBe(false);
 });
 
 test('Antigravity’s Google login, conversations and saved sessions stay hidden', async () => {
@@ -692,6 +698,8 @@ test.skipIf(sandbox?.kind !== 'seatbelt')(
     const { home, rules } = await setup();
     const serve = () => Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
     const blocked = serve();
+    // Stands in for Visor's own port, which is kept from every address of this machine.
+    const own = serve();
     const open = serve();
 
     const reach = (port: number | undefined) =>
@@ -700,6 +708,7 @@ test.skipIf(sandbox?.kind !== 'seatbelt')(
     const execution = {
       command: [
         reach(blocked.port),
+        reach(own.port),
         reach(open.port),
         '/usr/bin/security list-keychains >/dev/null 2>&1 && echo keychain-ran || echo keychain-refused',
         `(echo planted >> ${join(home, '.zshrc')}) 2>/dev/null && echo startup-written || echo startup-refused`,
@@ -709,7 +718,11 @@ test.skipIf(sandbox?.kind !== 'seatbelt')(
       inheritEnv: true,
     };
 
-    sandboxExecution(execution, withBlocked(sandbox!, [`localhost:${blocked.port}`]), rules);
+    sandboxExecution(
+      execution,
+      withBlocked(sandbox!, [`localhost:${blocked.port}`, `*:${own.port}`]),
+      rules,
+    );
 
     try {
       const child = Bun.spawn(['/bin/bash', '-c', execution.command], {
@@ -725,12 +738,13 @@ test.skipIf(sandbox?.kind !== 'seatbelt')(
 
       expect(output.trim().split('\n')).toEqual([
         `refused-${blocked.port}`,
+        `refused-${own.port}`,
         `reached-${open.port}`,
         'keychain-refused',
         'startup-refused',
       ]);
     } finally {
-      await Promise.all([blocked.stop(true), open.stop(true)]);
+      await Promise.all([blocked.stop(true), own.stop(true), open.stop(true)]);
     }
   },
 );

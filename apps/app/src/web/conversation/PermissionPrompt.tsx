@@ -1,9 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  PERMISSION_DECLINE,
-  type PermissionRequest,
-  PermissionRequestSchema,
-} from '@visor/shared/agent-access';
+import { PERMISSION_DECLINE, type PermissionRequest } from '@visor/shared/agent-access';
 import { call } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -21,7 +17,7 @@ const OPTION_PREFIX = 'option:';
 
 type PromptProps = { ticketKey: string; children?: ReactNode };
 
-const Asked = ({
+export const PermissionPrompt = ({
   ticketKey,
   permission,
   children,
@@ -77,13 +73,4 @@ const Asked = ({
       {children && <div className="composer-toolbar">{children}</div>}
     </div>
   );
-};
-
-export const PermissionPrompt = ({
-  permission,
-  ...props
-}: PromptProps & { permission: unknown }) => {
-  const request = PermissionRequestSchema.safeParse(permission);
-
-  return request.success && <Asked key={request.data.id} {...props} permission={request.data} />;
 };

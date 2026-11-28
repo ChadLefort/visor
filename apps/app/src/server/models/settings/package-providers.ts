@@ -11,7 +11,7 @@ import {
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
-import { antigravityProvider, signOutAntigravity } from '@visor/antigravity/provider';
+import { antigravityProvider } from '@visor/antigravity/provider';
 import { isRecord } from '@visor/shared/json-shape';
 
 import { readSettingsJson } from './global-settings-file';
@@ -28,14 +28,6 @@ export const BUNDLED_PROVIDERS: readonly Provider[] = [
   { ...createClaudeCodeProvider(), name: 'Claude Code' },
   antigravityProvider,
 ];
-
-/** Bundled providers whose own tools run where the provider does, outside any sandbox. */
-export const OWN_TOOL_PROVIDERS: ReadonlySet<string> = new Set([antigravityProvider.id]);
-
-/** What signing out of a bundled provider takes beyond the login Pi saved, by provider id. */
-export const BUNDLED_SIGN_OUTS: Readonly<Record<string, () => Promise<void>>> = {
-  [antigravityProvider.id]: signOutAntigravity,
-};
 
 const bundled = new Set(BUNDLED_PROVIDERS.map((provider) => provider.id));
 

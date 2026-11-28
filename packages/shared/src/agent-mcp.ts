@@ -1,56 +1,66 @@
-import { toolInfo, type ToolName } from './tool-catalog';
+import * as z from 'zod/mini';
+
+import { MCP_TIERS, type McpTier, toolInfo, type ToolName } from './tool-catalog';
 
 export const AGENT_MCP_PATH = '/api/mcp';
 
 export const AGENT_MCP_SERVER = 'visor';
 
-export const chatMcpPath = (chat: string) => `${AGENT_MCP_PATH}/chats/${encodeURIComponent(chat)}`;
+export const MCP_TOKEN_PREFIX = 'vmcp_';
 
-const CHAT_MCP_PATH = new RegExp(`^${AGENT_MCP_PATH}/chats/([^/]+)$`);
+export const McpTierSchema = z.enum(MCP_TIERS);
 
-export const chatIdFromMcpPath = (pathname: string) => {
-  const match = CHAT_MCP_PATH.exec(pathname);
+export const DEFAULT_MCP_TIER: McpTier = 'act';
 
-  if (!match?.[1]) return undefined;
+/** Whether a token of tier `held` gets a tool that asks for `needed`. */
+export const tierAllows = (held: McpTier, needed: McpTier) =>
+  MCP_TIERS.indexOf(needed) <= MCP_TIERS.indexOf(held);
 
-  try {
-    return decodeURIComponent(match[1]);
-  } catch {
-    return undefined;
-  }
-};
+/** What each tier is for, as Settings and the CLI's help say it. */
+export const MCP_TIER_INFO: { readonly [Tier in McpTier]: { label: string; description: string } } =
+  {
+    read: { label: 'Read', description: 'Only tools that look things up.' },
+    act: {
+      label: 'Act',
+      description:
+        'Also tools that change things: the browser, memory, todos, calendar, Home Assistant and Google Workspace.',
+    },
+    automation: {
+      label: 'Automation',
+      description: 'Everything, including starting chats, crons, your scripts and the login vault.',
+    },
+  };
 
-// Antigravity has these of its own.
-const NATIVE: readonly ToolName[] = ['read', 'write', 'edit', 'bash', 'find_files', 'grep'];
+export const MAX_MCP_CLIENT_NAME = 60;
 
-// Stage, run, or Pi-internal tools, or async tools whose result arrives later.
-const WORKFLOW: readonly ToolName[] = [
-  'checklist',
-  'tidy_up',
-  'create_artifact',
-  'ask_question',
-  'tool_search',
-  'codemode',
-  'delegate',
-  'list_agents',
-  'propose_split',
-  'propose_council',
-  'message_run',
-  'move_run',
-  'carry_on_run',
-  'stop_run',
-];
+export const McpClientNameSchema = z.string().check(
+  z.trim(),
+  z.minLength(1),
+  z.maxLength(MAX_MCP_CLIENT_NAME),
+  z.refine((name) => !/\p{Cc}/u.test(name)),
+);
 
-// Model-only so scripts/MCP can't loop image quota.
-const MODEL_ONLY: readonly ToolName[] = ['generate_image'];
+export const McpClientSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  tier: McpTierSchema,
+  createdAt: z.number(),
+  lastUsedAt: z.optional(z.number()),
+});
 
-const LEFT_OUT = new Set<string>([...NATIVE, ...WORKFLOW, ...MODEL_ONLY]);
+export type McpClient = z.infer<typeof McpClientSchema>;
 
-export const handedOut = (name: string) => {
-  const info = toolInfo(name);
+export const McpClientsSchema = z.object({ clients: z.array(McpClientSchema) });
 
-  return Boolean(info) && !info?.hidden && info?.scope !== 'development' && !LEFT_OUT.has(name);
-};
+export const CreateMcpClientSchema = z.object({
+  name: McpClientNameSchema,
+  tier: z._default(McpTierSchema, DEFAULT_MCP_TIER),
+});
+
+/** The one time a client's token leaves Visor. */
+export const CreatedMcpClientSchema = z.object({ client: McpClientSchema, token: z.string() });
+
+export type CreatedMcpClient = z.infer<typeof CreatedMcpClientSchema>;
 
 type Hints = {
   title?: string;
@@ -86,14 +96,18 @@ const humanized = (name: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+/** How a catalog tool goes out over MCP; a tool whose catalog entry names no tier never does. */
 export const mcpEntry = (name: string) => {
-  if (!handedOut(name)) return undefined;
+  const info = toolInfo(name);
+
+  if (!info?.mcp) return undefined;
 
   const hints = HINTS[name as ToolName];
-  const readOnly = toolInfo(name)?.readOnly === true;
+  const readOnly = info.readOnly === true;
 
   return {
-    title: hints?.title ?? toolInfo(name)?.label ?? humanized(name),
+    title: hints?.title ?? info.label ?? humanized(name),
+    tier: info.mcp,
     annotations: {
       readOnlyHint: readOnly,
       destructiveHint: !readOnly && hints?.destructive !== false,

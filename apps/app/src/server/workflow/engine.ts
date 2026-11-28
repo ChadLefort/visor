@@ -9,7 +9,6 @@ import {
   type UserInput,
 } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { ANTIGRAVITY } from '@visor/shared/agent-turn';
 import type { ItemLinks } from '@visor/shared/chats';
 import {
   type CommentChange,
@@ -45,14 +44,15 @@ import {
 } from '@visor/shared/workflow-config';
 import type { WorkflowMode } from '@visor/shared/workflow-policy';
 
-import { configureModel } from '@/server/antigravity/prepare';
 import { isArchived } from '@/server/archive/archive';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import type { ChatScopes } from '@/server/chats/scope';
 import { readTicket } from '@/server/conversations/tickets';
 import { CouncilDoc } from '@/server/council/documents';
 import { removeRunWorktrees } from '@/server/council/worktrees';
+import { configureModel } from '@/server/models/agent-model';
 import { FastDoc } from '@/server/models/fast-mode';
+import { providerTraits } from '@/server/models/provider-traits';
 import { SplitDoc, type StoredRun } from '@/server/orchestration/documents';
 import { splitStageNote } from '@/server/orchestration/stages';
 import { PlanningSourcesSchema } from '@/server/planning/sources';
@@ -773,8 +773,9 @@ const compact = async (options: EngineOptions, key: string, instructions?: strin
   const conversation = await conversationFor(options, key);
   const agent = await options.harness().snapshot(AgentDoc, conversation.id, options.context);
 
-  // Antigravity summarizes its own session when asked, so it's asked to, and Visor writes no prompt.
-  if (agent?.model?.provider === ANTIGRAVITY) {
+  // A provider that is the agent summarizes its own session when asked, so it's asked to, and
+  // Visor writes no prompt.
+  if (providerTraits(agent?.model?.provider).turnTool) {
     await send(
       options,
       conversation,

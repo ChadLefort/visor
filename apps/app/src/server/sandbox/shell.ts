@@ -161,8 +161,7 @@ const seatbeltProfile = (rules: readonly SandboxRule[], blocked: readonly string
     '(allow default)',
     ...rules.flatMap((rule) => SEATBELT[rule.access](sbplString(rule.path))),
     ...seatbeltHeld(rules),
-    // A DevTools port has no sign-in of its own, and whoever reaches one drives that browser: its
-    // pages, its cookies, and any file it can open.
+    // Whoever reaches a DevTools port drives that browser, and Visor's own port is where its tools are.
     ...blocked.map((address) => `(deny network-outbound (remote tcp ${sbplString(address)}))`),
     `(deny process-exec (literal ${sbplString(KEYCHAIN_TOOL)}))`,
     `(deny mach-lookup ${KEYCHAIN_SERVICES.map((name) => `(global-name ${sbplString(name)})`).join(' ')})`,

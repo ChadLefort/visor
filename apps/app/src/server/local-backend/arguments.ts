@@ -1,5 +1,6 @@
 import { dirname, isAbsolute, resolve } from 'node:path';
 
+import { DEFAULT_MCP_TIER, McpClientNameSchema, McpTierSchema } from '@visor/shared/agent-mcp';
 import { DESKTOP_RUNTIME } from '@visor/shared/desktop-runtime';
 import { PortSchema } from '@visor/shared/network';
 
@@ -18,6 +19,7 @@ const BACKEND_COMMANDS = [
   'appearance',
   'instances',
   'usage',
+  'mcp',
 ] as const;
 
 type BackendCommand = (typeof BACKEND_COMMANDS)[number];
@@ -28,7 +30,7 @@ const isBackendCommand = (command: string | undefined): command is BackendComman
 const backendCommand = (command: string | undefined): BackendCommand => {
   if (!isBackendCommand(command)) {
     throw new Error(
-      'Expected start, status, stop, share, unshare, appearance, instances, or usage. Use --help for accepted arguments.',
+      'Expected start, status, stop, share, unshare, appearance, instances, usage, or mcp. Use --help for accepted arguments.',
     );
   }
 
@@ -48,6 +50,49 @@ const SHARE_OPTIONS = {
   certificate: { type: 'string' },
   key: { type: 'string' },
 } as const;
+
+const MCP_OPTIONS = {
+  ...PATH_OPTIONS,
+  tier: { type: 'string' },
+  json: { type: 'boolean' },
+} as const;
+
+const MCP_USAGE =
+  'Expected mcp token create NAME [--tier read|act|automation] [--json], mcp token list [--json], mcp token revoke NAME, or mcp status [--json]. Use --help for accepted arguments.';
+
+// `mcp token <create|list|revoke> [NAME]` and `mcp status`, checked like every other command.
+const mcpArguments = (rest: string[]) => {
+  const { values, positionals } = strictArguments({
+    args: rest,
+    options: MCP_OPTIONS,
+    invalid: MCP_USAGE,
+    positionals: true,
+  });
+
+  const paths = { ...backendPaths(values), json: values.json === true };
+  const [group, action, name, ...extra] = positionals;
+
+  if (group === 'status' && action === undefined)
+    return { ...paths, mcp: { action: 'status' } } as const;
+
+  if (group !== 'token' || extra.length) throw new Error(MCP_USAGE);
+
+  if (action === 'list' && name === undefined)
+    return { ...paths, mcp: { action: 'list' } } as const;
+
+  const named = McpClientNameSchema.safeParse(name);
+
+  if (!named.success) throw new Error(MCP_USAGE);
+
+  if (action === 'revoke')
+    return { ...paths, mcp: { action: 'revoke', name: named.data } } as const;
+
+  const tier = McpTierSchema.safeParse(values.tier ?? DEFAULT_MCP_TIER);
+
+  if (action !== 'create' || !tier.success) throw new Error(MCP_USAGE);
+
+  return { ...paths, mcp: { action: 'create', name: named.data, tier: tier.data } } as const;
+};
 
 const INVALID_OPTION = 'Unsupported or invalid backend option. Use --help for accepted arguments.';
 const UNKNOWN_OPTION = 'Unsupported backend option. Use --help for accepted arguments.';
@@ -99,6 +144,8 @@ export const parseBackendArguments = (args: string[]) => {
 
     return { help: false, command, ...paths, sharing } as const;
   }
+
+  if (command === 'mcp') return { help: false, command, ...mcpArguments(rest) } as const;
 
   if (command === 'appearance') {
     const { values } = strictArguments({

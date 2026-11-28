@@ -6,7 +6,6 @@ import {
 import { WorkflowControlError } from '@visor/shared/responses';
 import { type AgentSettings } from '@visor/shared/types';
 
-import { configureModel } from '@/server/antigravity/prepare';
 import { readActiveTheme } from '@/server/appearance/appearance';
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { startDailyChat } from '@/server/chats/daily';
@@ -20,6 +19,7 @@ import { createHomeAssistantService, type LanAddress } from '@/server/home-assis
 import { createVoice, type HeardRequest } from '@/server/home-assistant/voice';
 import { createVoicePeSync } from '@/server/home-assistant/voice-pe';
 import { createHomeWeather } from '@/server/home-assistant/weather';
+import { configureModel } from '@/server/models/agent-model';
 import { type ApplicationModelState } from '@/server/models/application-models';
 import { FastDoc } from '@/server/models/fast-mode';
 import { requireAgentSettings } from '@/server/models/ticket-agent-settings';

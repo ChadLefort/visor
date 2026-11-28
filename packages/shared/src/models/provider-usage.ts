@@ -192,6 +192,11 @@ const LimitSchema = z.object({
   kind: z.enum(PROVIDER_USAGE_LIMIT_KINDS),
   /** The model a `model` limit counts alone, like Fable. */
   model: z.optional(TextSchema),
+  /**
+   * The model families, and tiers of one, that share the limit, in lower case, from a provider that
+   * splits its limits that way. Without it the limit is the whole account's.
+   */
+  covers: z.optional(z.array(TextSchema).check(z.maxLength(8))),
   windowMinutes: z.optional(WindowMinutesSchema),
   percentage: z.nullable(z.number().check(z.gte(0))),
   percentageMeaning: z.literal('used'),
@@ -472,6 +477,7 @@ export const nearUsageLimit = (percent: number | null) =>
 type RingLimit = {
   label: string;
   kind: ProviderUsageLimitKind;
+  covers?: readonly string[];
   windowMinutes?: number;
   percentage: number | null;
   amount?: ProviderUsageLimitAmount;
@@ -512,19 +518,18 @@ const modelFamily = (modelId?: string) => {
   return { family: found.name, tier };
 };
 
-const labelMentions = (label: string, word: string) => new RegExp(`\\b${word}\\b`, 'i').test(label);
-
 const limitsForModel = <L extends RingLimit>(limits: readonly L[], modelId?: string) => {
   const match = modelFamily(modelId);
 
   if (!match) return undefined;
 
-  const familyLimits = limits.filter(({ label }) => labelMentions(label, match.family));
+  const familyLimits = limits.filter(({ covers }) => covers?.includes(match.family));
 
   if (!familyLimits.length) return undefined;
 
   if (match.tier) {
-    const tierLimits = familyLimits.filter(({ label }) => labelMentions(label, match.tier!));
+    const { tier } = match;
+    const tierLimits = familyLimits.filter(({ covers }) => covers?.includes(tier));
 
     if (tierLimits.length) return tierLimits;
   }

@@ -13,6 +13,7 @@ import {
 import type { Schema } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
 import type { McpServerInfo } from '@visor/shared/capabilities';
+import { isLoopbackHost } from '@visor/shared/network';
 import escapeStringRegexp from 'escape-string-regexp';
 import * as z from 'zod';
 
@@ -82,11 +83,32 @@ const expand = (values: Record<string, string> | undefined, env: NodeJS.ProcessE
     ]),
   );
 
+/** Where this Visor answers: the origin it is reached at, and its port on this machine. */
+type OwnAddress = { origin: string; port: number };
+
+// Visor's own endpoint as one of its own servers would hand a chat tools that run outside that chat.
+const pointsHere = (address: string, { origin, port }: OwnAddress) => {
+  const url = URL.parse(address);
+
+  if (!url) return false;
+
+  return (
+    url.origin === new URL(origin).origin ||
+    (isLoopbackHost(url.hostname) &&
+      Number(url.port || (url.protocol === 'https:' ? 443 : 80)) === port)
+  );
+};
+
 /**
  * The servers in Pi's own `mcp.json`, so the Pi CLI and this app share one configuration. Entries with
- * `enabled: false` stay off; Settings can turn the others off too.
+ * `enabled: false` stay off; Settings can turn the others off too. An entry for this Visor itself,
+ * which the Pi CLI may use, is left out here.
  */
-export const readMcpConfig = (agentDir: string, env: NodeJS.ProcessEnv = process.env) => {
+export const readMcpConfig = (
+  agentDir: string,
+  own: OwnAddress,
+  env: NodeJS.ProcessEnv = process.env,
+) => {
   let parsed: unknown;
 
   try {
@@ -121,6 +143,12 @@ export const readMcpConfig = (agentDir: string, env: NodeJS.ProcessEnv = process
       ),
       timeoutMs: (entry.timeout ?? 60) * 1000,
     };
+
+    if (entry.url !== undefined && pointsHere(entry.url, own)) {
+      logger.info('MCP server {name} points at this Visor, so its chats do not load it.', { name });
+
+      return [];
+    }
 
     if (entry.url !== undefined)
       return [

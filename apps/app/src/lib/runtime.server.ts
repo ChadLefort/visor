@@ -26,6 +26,7 @@ import { noteLaunchEnvironment } from '@/server/local-backend/environment-notice
 import { watchLocalNetworkAfterLogin } from '@/server/local-backend/local-network';
 import { createBackendRestart } from '@/server/local-backend/restart';
 import { configureLogging } from '@/server/logging/logging';
+import { createMcpClientRows } from '@/server/mcp/client-rows';
 import { openApplication } from '@/server/runtime/application';
 import type { Config } from '@/server/runtime/config';
 import { logLaunchTiming } from '@/server/runtime/launch-timing';
@@ -320,6 +321,7 @@ const openRuntimeApplication = async (
     settings,
     secrets: createSecretRows(store),
     gitAvatars: { rows: createAvatarRows(store) },
+    mcpClients: createMcpClientRows(store),
     owner: auth.owner,
     linkedProfile: { fields: auth.linkedFields(), issueClaim: auth.issueLinkedClaim },
     backendRestart,
@@ -573,6 +575,7 @@ const startControl = async (runtime: Runtime, root: string) => {
     },
     paneHost: () => runtime.app.lentPanes.address(),
     paneSeen: (seen) => runtime.app.lentPanes.seen(seen),
+    mcpClients: runtime.app.mcpTokens.clients,
     // The control transport drains itself after its shutdown response has flushed.
     shutdown: drainRuntime,
     closed: endIfNotRestarting,

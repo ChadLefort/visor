@@ -114,7 +114,7 @@ Each family returns one account at most, or `null` if unconfigured or disabled.
 
 `amount` carries optional `used`, `remaining`, `limit`, and `unit` (`usd`, `currency`, `count`, plus ISO `currency` when known), used by monetary/unit limits including Anthropic's `Extra usage`. `readings` report extra metrics (balances, monthly spend, plan status) without combining across providers or currencies.
 
-`kind` is `window`, `model` (sets `model`), `extra` (Anthropic extra usage), or `credits`. Window labels follow patterns like `5-hour limit`, `Weekly limit`, `Fable Weekly limit`, or `GPT-Codex-Spark Weekly limit`; provider labels strip control chars and cap at 80 chars. `resetLabel` is formatted in the process timezone or `null`, `resetAt` is ISO when known (absent on Anthropic windows), and optional `banked: {count, expiresLabel}` reports banked Codex resets.
+`kind` is `window`, `model` (sets `model`), `extra` (Anthropic extra usage), or `credits`. Optional `covers` lists, in lower case, the model families and tiers that share a limit (such as `["gemini", "flash"]`) when a provider splits its limits by family; readers scope a model's limits by it and never by a label's wording. Window labels follow patterns like `5-hour limit`, `Weekly limit`, `Fable Weekly limit`, or `GPT-Codex-Spark Weekly limit`; provider labels strip control chars and cap at 80 chars. `resetLabel` is formatted in the process timezone or `null`, `resetAt` is ISO when known (absent on Anthropic windows), and optional `banked: {count, expiresLabel}` reports banked Codex resets.
 
 ### Freshness
 

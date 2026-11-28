@@ -17,7 +17,7 @@ import { hasStages, modelReference, type ThinkingLevel } from '@visor/shared/typ
 import { workflowLookup } from '@visor/shared/workflow-config';
 import { stageRefusal } from '@visor/shared/workflow-policy';
 
-import { configureModel } from '@/server/antigravity/prepare';
+import { configureModel } from '@/server/models/agent-model';
 import { abortTask, startBackgroundTask } from '@/server/runtime/harness';
 import { textOutput } from '@/server/tools/text-output';
 import { definitionScope } from '@/server/workflow/definition-catalog';

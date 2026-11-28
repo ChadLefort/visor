@@ -56,12 +56,15 @@ const address = (endpoint: string) => {
 };
 
 /**
- * The DevTools addresses a sandboxed command is kept from: the desktop app's browser pane and a
- * configured Chrome. Neither asks who is calling, and whoever reaches one drives that browser.
+ * The addresses a sandboxed command is kept from. The DevTools of the desktop app's browser pane
+ * and of a configured Chrome ask nobody who is calling, and whoever reaches one drives that
+ * browser. Visor's own port asks for a sign-in or a token, and a sandboxed command has no business
+ * trying either, at this machine's loopback or its LAN address.
  */
-export const blockedAddresses = (config: Pick<Config, 'chromeEndpoint'>) => [
+export const blockedAddresses = (config: Pick<Config, 'chromeEndpoint' | 'port'>) => [
   ...new Set([
     ...address(DESKTOP_ENDPOINT),
     ...(config.chromeEndpoint ? address(config.chromeEndpoint) : []),
+    `*:${config.port}`,
   ]),
 ];

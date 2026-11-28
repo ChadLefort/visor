@@ -57,6 +57,7 @@ Run `visor --help` or `visor <command> --help` for full options.
 | `fresh`                                                      | Remove `node_modules` and build output, then reinstall        |
 | `timeline`, `config`, `completions`                          | Command history, edit the config file, shell completions      |
 | `licenses`                                                   | Print the licenses of the third-party code visor carries      |
+| `mcp connect`, `mcp token`, `mcp status`                     | Let other agent harnesses use Visor's tools over MCP          |
 
 `visor gh` targets the current repository or lets you pick one. New worktrees default to `<repo>.worktrees` beside the repo unless overridden via `worktree` in `visor config`.
 
@@ -74,6 +75,23 @@ Install zsh completions:
 ```sh
 visor completions > "$ZSH_CACHE_DIR/completions/_visor"
 ```
+
+## MCP clients
+
+`visor mcp` manages the [MCP clients](/docs/using/agent-tools/#visor-as-an-mcp-server) that may use Visor's tools, the same ones as **Settings, Tools, skills and MCP, MCP**. It asks the running Visor, which must be the installed app.
+
+```sh
+visor mcp connect claude              # or codex, or pi
+visor mcp connect codex --tier read
+visor mcp token create "My script" --tier automation
+visor mcp token list
+visor mcp token revoke "My script"
+visor mcp status
+```
+
+- **`connect`.** Makes a client named for the harness and writes that harness's entry for Visor's endpoint, with the client's token in the `Authorization` header. Claude Code is added through `claude mcp add` at user scope, so the token is briefly visible to other local users in the process list. Codex gets a `[mcp_servers.visor]` table in `config.toml` and Pi a `visor` entry in `mcp.json`, with everything else in those files kept. Connecting again replaces the entry and the token.
+- **`token`.** `create` prints a token once for a harness you set up yourself. `--tier` is `read`, `act` (the default) or `automation`. `revoke` stops a client's token at once. `--json` prints one line of JSON.
+- **`status`.** Shows the endpoint, whether it answers, and the clients. With a client's token in `VISOR_MCP_TOKEN`, it also says whether Visor takes that token and how many tools it gets.
 
 ## AI usage
 

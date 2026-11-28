@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { PermissionRequestSchema } from './agent-access';
 import { ArtifactSummarySchema } from './artifacts';
 import { saysSomething } from './chats';
 import { FileMentionsSchema } from './code/file-mentions';
@@ -140,8 +141,7 @@ export const ConversationSnapshotSchema = z.object({
   partial: z.string(),
   tools: z.array(LiveToolSchema),
   /** What the chat's agent asks the owner before it goes on, with the answers it offers. */
-  // Read with its own schema where it is asked, so the stream's schema stays small.
-  permission: z.optional(z.unknown()),
+  permission: z.optional(PermissionRequestSchema),
   /** Owner shell commands still running, by message id, while their messages show them as started. */
   shells: z.optional(z.record(z.string(), ShellCommandSchema)),
   /** Messages sent while the agent works, until it reads them or the owner withdraws them. */

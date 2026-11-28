@@ -46,6 +46,10 @@ const HOME_SECRETS = [
   '.pi/agent/mcp.json',
   '.codex/auth.json',
   '.claude/.credentials.json',
+  // Other harnesses' MCP servers, Visor's own token among their headers.
+  '.codex/config.toml',
+  '.claude.json',
+  '.gemini/config/mcp_config.json',
   // Antigravity's Google login, when it keeps it in a file, and its conversations.
   '.gemini/antigravity-acp',
 ];
@@ -169,8 +173,10 @@ export const sandboxRules = (inputs: RuleInputs): SandboxRule[] => {
           hidden(join(agentDir, 'antigravity-acp-provider')),
         ]
       : []),
-    ...(codexHome ? [hidden(join(codexHome, 'auth.json'))] : []),
-    ...(claudeConfigDir ? [hidden(join(claudeConfigDir, '.credentials.json'))] : []),
+    ...(codexHome ? ['auth.json', 'config.toml'].map((file) => hidden(join(codexHome, file))) : []),
+    ...(claudeConfigDir
+      ? ['.credentials.json', '.claude.json'].map((file) => hidden(join(claudeConfigDir, file)))
+      : []),
     ...bitwardenFolders(inputs).map(hidden),
   ];
 };

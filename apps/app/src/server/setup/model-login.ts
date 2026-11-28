@@ -17,7 +17,8 @@ import * as z from 'zod';
 import { imageProvider } from '@/server/images/auth';
 import { modelOption } from '@/server/models/agent';
 import { readGlobalSettings } from '@/server/models/model-runtime';
-import { BUNDLED_PROVIDERS, BUNDLED_SIGN_OUTS } from '@/server/models/settings/package-providers';
+import { PROVIDER_SIGN_OUTS } from '@/server/models/provider-traits';
+import { BUNDLED_PROVIDERS } from '@/server/models/settings/package-providers';
 import { homeDirectory } from '@/server/runtime/home';
 
 /** The parts of Pi's model runtime that sign in and report who is signed in. */
@@ -360,7 +361,7 @@ export const createModelLogin = ({
   defaults = readPiDefaults,
   deviceId = readDeviceId,
   signedIn = () => undefined,
-  signOuts = BUNDLED_SIGN_OUTS,
+  signOuts = PROVIDER_SIGN_OUTS,
   notes = {},
 }: ModelLoginOptions = {}): ModelLogin => {
   const session: Session = {};

@@ -30,6 +30,7 @@ test("Antigravity's quota groups become windows by their share used, with when e
     {
       label: 'Gemini Flash 5-hour limit',
       kind: 'window',
+      covers: ['gemini', 'flash'],
       windowMinutes: 300,
       percentage: 25,
       percentageMeaning: 'used',
@@ -39,6 +40,7 @@ test("Antigravity's quota groups become windows by their share used, with when e
     {
       label: 'Gemini Flash Weekly limit',
       kind: 'window',
+      covers: ['gemini', 'flash'],
       windowMinutes: 10_080,
       percentage: 60,
       percentageMeaning: 'used',
@@ -48,6 +50,7 @@ test("Antigravity's quota groups become windows by their share used, with when e
     {
       label: 'Gemini Pro 5-hour limit',
       kind: 'window',
+      covers: ['gemini', 'pro'],
       windowMinutes: 300,
       percentage: 0,
       percentageMeaning: 'used',
@@ -101,8 +104,8 @@ test("the groups as Antigravity names them lose the word models, which every lim
     now,
   );
 
-  expect(account.limits.map(({ label }) => label)).toEqual([
-    'Gemini Weekly limit',
-    'Claude and GPT 5-hour limit',
+  expect(account.limits.map(({ label, covers }) => [label, covers])).toEqual([
+    ['Gemini Weekly limit', ['gemini']],
+    ['Claude and GPT 5-hour limit', ['claude', 'gpt']],
   ]);
 });

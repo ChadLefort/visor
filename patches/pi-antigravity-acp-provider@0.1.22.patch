@@ -1,8 +1,8 @@
 diff --git a/src/acp/connection.ts b/src/acp/connection.ts
-index f8251b5ef..956ab157c 100644
+index f8251b5..4d9bd2e 100644
 --- a/src/acp/connection.ts
 +++ b/src/acp/connection.ts
-@@ -430,24 +430,44 @@ export class AntigravityAcpConnection {
+@@ -430,24 +430,32 @@ export class AntigravityAcpConnection {
  		watchdog.arm();
  		try {
  			return await Promise.race([
@@ -19,23 +19,11 @@ index f8251b5ef..956ab157c 100644
  	}
  
 +	private async rejectRequest(error: unknown): Promise<never> {
++		// A pipe that closed under a request means the process is going or gone. Its exit says why,
++		// with its stderr, so end it and report that instead of the bare closed connection.
 +		if (error instanceof Error && error.message === "ACP connection closed" && this.closePromise === undefined) {
-+			let timer: ReturnType<typeof setTimeout> | undefined;
-+			try {
-+				await Promise.race([
-+					this.processFailure,
-+					new Promise<void>((resolve) => {
-+						timer = setTimeout(resolve, 250);
-+						timer.unref?.();
-+					}),
-+				]);
-+			} finally {
-+				if (timer) clearTimeout(timer);
-+			}
-+			const detail = this.process.stderrTail.trim();
-+			if (detail) {
-+				throw new AntigravityAcpError("process_exit", `Antigravity ACP connection closed: ${detail}`, { cause: error });
-+			}
++			void this.close().catch(() => undefined);
++			return this.processFailure;
 +		}
 +		throw classifyError(error);
 +	}
@@ -77,3 +65,20 @@ index b0b00ab0b0f5cc57c05b4650da798969af16db7c..6d4e41ebd3400500c5a17e6acf7d2953
  export const API_ID = "antigravity-acp";
  
  const ZERO_COST = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } as const;
+diff --git a/src/runtime.ts b/src/runtime.ts
+index 10e030b..2d3c467 100644
+--- a/src/runtime.ts
++++ b/src/runtime.ts
+@@ -325,7 +325,11 @@ export class AntigravityRuntime {
+ 		const epoch = this.bindingEpoch;
+ 		if (this.ensureAgent) await ensureAntigravityAcpReady(onProgress);
+ 		this.assertEpoch(epoch);
+-		const useManualOAuth = manualInteraction !== undefined && shouldUseHeadlessOAuth();
++		// Visor's backend may have no browser of its own, so the link is shown unless the owner's
++		// environment asks for the browser.
++		const useManualOAuth =
++			manualInteraction !== undefined &&
++			shouldUseHeadlessOAuth({ PI_ANTIGRAVITY_ACP_OAUTH_MODE: "manual", ...process.env });
+ 		const relay = useManualOAuth ? new HeadlessOAuthRelay() : undefined;
+ 		const cwd = process.cwd();
+ 		const connection = this.createConnection({

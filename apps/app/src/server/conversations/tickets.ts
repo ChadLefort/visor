@@ -6,7 +6,6 @@ import {
   type Tx,
 } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import { ANTIGRAVITY } from '@visor/shared/agent-turn';
 import { RequestError } from '@visor/shared/responses';
 import {
   hasFinishedResponse,
@@ -29,6 +28,7 @@ import {
 import { readPending } from '@/server/antigravity/messages';
 import { ownerQuestion } from '@/server/chats/turn-end';
 import { readableProviderError } from '@/server/models/provider-error';
+import { providerTraits } from '@/server/models/provider-traits';
 import { SplitDoc } from '@/server/orchestration/documents';
 import type { ConversationReuse } from '@/server/runtime/commits';
 import { snapshotMessages, TRANSCRIPT_PAGE } from '@/server/runtime/snapshot/snapshot-messages';
@@ -178,9 +178,10 @@ const itemTicket = async (tx: Tx, id: ConversationId, item: StoredItem) => {
 
   if (!provider) return ticket;
 
-  // Antigravity asks the owner in the middle of its turn, which the chat shows as waiting on them.
+  // A provider that is the agent asks the owner in the middle of its turn, which the chat shows as
+  // waiting on them.
   const asking =
-    provider === ANTIGRAVITY && ticket.status === 'running'
+    providerTraits(provider).turnTool && ticket.status === 'running'
       ? readPending(
           ((await tx.doc(LiveDoc, id)).tools ?? []).filter((tool) => tool.status !== 'done'),
         )

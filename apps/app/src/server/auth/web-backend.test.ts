@@ -33,6 +33,11 @@ it('reuses only a verified owner, without opening a browser or claiming a sessio
     reportLaunch: async () => {},
     paneHost: async () => undefined,
     paneSeen: async () => {},
+    mcpClients: async () => [],
+    createMcpClient: async () => {
+      throw new Error('unused');
+    },
+    revokeMcpClient: async () => false,
   });
 
   expect(
@@ -88,6 +93,11 @@ it('delivers a joined owner claim through the private browser file, never a URL'
             reportLaunch: async () => {},
             paneHost: async () => undefined,
             paneSeen: async () => {},
+            mcpClients: async () => [],
+            createMcpClient: async () => {
+              throw new Error('unused');
+            },
+            revokeMcpClient: async () => false,
           }),
           browser: {
             directory: root,

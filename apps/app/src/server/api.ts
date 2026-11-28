@@ -74,6 +74,7 @@ import { createLinkRoutes } from '@/server/link/route';
 import { createBackgroundRoutes } from '@/server/local-backend/background-route';
 import { forgetEnvironmentOnSignOut } from '@/server/local-backend/environment-copy';
 import { createLocalTaskRoutes } from '@/server/local-tasks/route';
+import { createMcpClientRoutes } from '@/server/mcp/clients-route';
 import { createMcpRoute } from '@/server/mcp/route';
 import { createMemoryRoutes } from '@/server/memory/route';
 import { createAgentDefinitionRoutes, createModelRoutes } from '@/server/models/route';
@@ -248,7 +249,8 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication) =>
     .route('/', createHomepageRoutes(app.homepage))
     .route('/', createLinkRoutes(app.link, app.instances, app.pairing))
     .route('/', createSharingRoutes(app.sharing))
-    .route('/', createBackupRoutes(app.backups));
+    .route('/', createBackupRoutes(app.backups))
+    .route('/', createMcpClientRoutes(app.mcpTokens.clients));
 
 const workRoutes = (app: Application, hooks: Hooks) =>
   new Hono<ApiEnv>()
@@ -317,7 +319,8 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
     '/',
     createMcpRoute(app.agentMcp, {
       origin: config.origin,
-      signedIn: async (request) => Boolean(await auth.session(request.headers, request.signal)),
+      tokens: app.mcpTokens,
+      finish: (request) => context.finishes.get(request),
     }),
   );
   api.all(LOCAL_LAUNCH_PATH, launch);

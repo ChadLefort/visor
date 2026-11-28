@@ -14,7 +14,6 @@ import { PermissionRequestSchema } from '@visor/shared/agent-access';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
 
-import { fitAntigravityChats } from '@/server/antigravity/prepare';
 import { createAuthFixture } from '@/server/auth/auth.fixture';
 import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { categoryOf } from '@/server/push/apns-alerts';
@@ -117,21 +116,31 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
     }),
   );
 
-  // The Visor tools it was handed are the owner's, not its own file and shell tools.
+  // The Visor tools it was handed are the owner's, not its own file and shell tools, and they
+  // come with a token that names this chat.
   const [server] = (await sessionNew(log))?.mcpServers ?? [];
 
-  const { url } = z.object({ type: z.literal('http'), url: z.string() }).parse(server);
+  const { url, headers } = z
+    .object({
+      type: z.literal('http'),
+      url: z.string(),
+      headers: z.array(z.object({ name: z.string(), value: z.string() })),
+    })
+    .parse(server);
 
-  expect(new URL(url).pathname).toMatch(/^\/api\/mcp\/chats\/\d+$/);
+  expect(new URL(url).pathname).toBe('/api/mcp');
+  expect(headers).toEqual([
+    { name: 'Authorization', value: expect.stringMatching(/^Bearer vmcp_[\w-]{43}$/) },
+  ]);
 
-  const toApi = (address: string) => (input: string | URL | Request, init?: RequestInit) =>
+  const toApi = (input: string | URL | Request, init?: RequestInit) =>
     request(
       new URL(String(input)).pathname,
       { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
-      address,
+      '127.0.0.1',
     );
 
-  const listed = async () => {
+  const connect = async (authorization: string) => {
     const client = new Client(
       { name: 'test', version: '1' },
       { versionNegotiation: { mode: 'auto' } },
@@ -139,33 +148,55 @@ it("runs a chat's message as Antigravity's turn, asks the owner before it goes o
 
     await client.connect(
       new StreamableHTTPClientTransport(new URL(url), {
-        fetch: toApi('127.0.0.1'),
+        fetch: toApi,
+        requestInit: { headers: { authorization } },
       }),
     );
+    cleanups.push(() => client.close());
 
-    const names = (await client.listTools()).tools.map(({ name }) => name);
-
-    await client.close();
-
-    return names;
+    return client;
   };
 
-  const tools = await listed();
+  const turn = await connect(headers[0]?.value ?? '');
+  const tools = (await turn.listTools()).tools.map(({ name }) => name);
 
   expect(tools).toContain('web_search');
   expect(tools).not.toContain('bash');
   expect(tools).not.toContain('ask_question');
   expect(tools).not.toContain('delegate');
-  expect(tools).toContain('todo_list');
   expect(tools).toEqual(expect.arrayContaining(['screen_open', 'voice_note', 'start_chat']));
 
-  const outside = await request(
+  const unsigned = await request(
     new URL(url).pathname,
     { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },
-    '203.0.113.9',
+    '127.0.0.1',
   );
 
-  expect(outside.status).toBe(401);
+  expect(unsigned.status).toBe(401);
+
+  // A call runs as one of this chat's own tool calls: checked the way a model's is, and in this chat.
+  expect(await turn.callTool({ name: 'web_fetch', arguments: {} })).toMatchObject({
+    isError: true,
+    content: [{ type: 'text', text: expect.stringContaining('url') }],
+  });
+
+  expect(await turn.callTool({ name: 'cron_list', arguments: {} })).toMatchObject({
+    content: [{ type: 'text', text: 'There are no crons yet.' }],
+  });
+
+  // A client the owner let in has a chat of its own, and only what its tier allows.
+  const { token } = await app.mcpTokens.clients.create({ name: 'Claude Code', tier: 'read' });
+  const claude = await connect(`Bearer ${token}`);
+  const allowed = (await claude.listTools()).tools.map(({ name }) => name);
+
+  expect(allowed).toContain('web_search');
+  expect(allowed).not.toContain('start_chat');
+  expect(allowed).not.toContain('screen_open');
+
+  expect(await claude.callTool({ name: 'web_fetch', arguments: {} })).toMatchObject({
+    isError: true,
+    content: [{ type: 'text', text: expect.stringContaining('url') }],
+  });
 
   const login = await request('/api/auth/sign-in/username', {
     method: 'POST',
@@ -270,62 +301,58 @@ it("asks Antigravity to compact its own session, and sends it no summary prompt 
 });
 
 it.each(['auto', 'legacy'] as const)(
-  "keeps one visible chat for an outside client's calls, named for it, in the %s protocol",
+  "keeps one visible chat for a client's calls, named for it and showing each one, in the %s protocol",
   async (mode) => {
     const { app, request } = await start(undefined, false);
+    const { token } = await app.mcpTokens.clients.create({ name: 'Claude Code', tier: 'act' });
 
-    const client = new Client(
-      { name: 'Claude Code', version: '1' },
-      { versionNegotiation: { mode } },
-    );
+    const connect = async () => {
+      const client = new Client(
+        { name: 'someone else', version: '1' },
+        { versionNegotiation: { mode } },
+      );
 
-    await client.connect(
-      new StreamableHTTPClientTransport(new URL('http://127.0.0.1/api/mcp'), {
-        fetch: (input, init) =>
-          request(
-            new URL(String(input)).pathname,
-            { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
-            '127.0.0.1',
-          ),
-      }),
-    );
+      await client.connect(
+        new StreamableHTTPClientTransport(new URL('http://127.0.0.1/api/mcp'), {
+          requestInit: { headers: { authorization: `Bearer ${token}` } },
+          fetch: (input, init) =>
+            request(
+              new URL(String(input)).pathname,
+              { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
+              '127.0.0.1',
+            ),
+        }),
+      );
 
-    await client.callTool({ name: 'todo_list', arguments: {} });
-    await client.callTool({ name: 'todo_list', arguments: {} });
+      return client;
+    };
+
+    const client = await connect();
+
+    expect(await client.callTool({ name: 'todo_list', arguments: {} })).not.toMatchObject({
+      isError: true,
+    });
+    await client.callTool({ name: 'todo_list', arguments: { status: 'not one' } });
     await client.close();
 
-    expect(
-      (await app.dashboard()).chats?.filter(({ summary }) => summary === 'Claude Code'),
-    ).toHaveLength(1);
+    const chats = (await app.dashboard()).chats?.filter(({ summary }) => summary === 'Claude Code');
+
+    expect(chats).toHaveLength(1);
+
+    const cards = (await app.conversations.snapshot(chats?.[0]?.key ?? '')).messages.filter(
+      ({ toolName }) => toolName === 'todo_list',
+    );
+
+    expect(cards.map(({ toolPhase, error }) => [toolPhase, error ?? false])).toEqual([
+      ['call', false],
+      ['result', false],
+      ['call', false],
+      ['result', true],
+    ]);
+
+    // The owner takes the client back out, and its token stops at the next request.
+    await app.mcpTokens.clients.revoke('Claude Code');
+
+    await expect(connect()).rejects.toThrow();
   },
 );
-
-it('fits a chat made while Antigravity was only a model, once Visor starts', async () => {
-  const { app, log, fixture } = await start(undefined, false);
-  const chat = await app.chats.createChat({ content: 'Hi', mode: 'folder' }, fixture.owner);
-
-  await eventually(async () =>
-    (await app.conversations.snapshot(chat.key)).messages.some(({ role }) => role === 'assistant'),
-  );
-
-  const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
-    chat.key
-  ];
-
-  const conversation = id && (await app.harness.conversation(id, BACKGROUND_CONTEXT));
-
-  // As such a chat was saved: without the turn tool.
-  await conversation?.commit(async (tx) => {
-    const agent = await tx.doc(AgentDoc, conversation.id);
-
-    delete agent.modelTools;
-    delete agent.compaction;
-  }, BACKGROUND_CONTEXT);
-
-  await fitAntigravityChats(app.harness, app.root);
-  await app.conversations.message(chat.key, 'Once more', 'followUp', 'request-2');
-
-  await eventually(
-    async () => (await readFile(log, 'utf8')).match(/session\/prompt/g)?.length === 2,
-  );
-});

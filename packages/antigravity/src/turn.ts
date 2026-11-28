@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -47,7 +47,8 @@ export type TurnRequest = {
   history: { before: string; after: string };
   images?: { mimeType: string; data: string }[];
   kept?: () => Promise<string>;
-  mcp?: McpServer;
+  /** Asked for each time a server opens, so every session gets a server entry of its own. */
+  mcp?: () => McpServer | undefined;
 };
 
 export type TurnHandlers = {
@@ -71,7 +72,34 @@ export const ensureWorkFolder = () => {
   return WORK_FOLDER;
 };
 
-const strayFolder = (cwd: string) => join(cwd, ...STRAY_SKILLS);
+// The file agy leaves in a session's folder, and the folders it makes for it, innermost first.
+const strayPaths = (cwd: string) => ({
+  file: join(cwd, ...STRAY_SKILLS, 'SKILL.md'),
+  folders: STRAY_SKILLS.map((_, index) => join(cwd, ...STRAY_SKILLS.slice(0, index + 1))).reverse(),
+});
+
+/** Takes back what agy wrote into the chat's folder, and nothing that was there before the turn. */
+const strayCleanup = (cwd: string) => {
+  const { file, folders } = strayPaths(cwd);
+
+  if (existsSync(file)) return () => undefined;
+
+  const made = folders.filter((folder) => !existsSync(folder));
+
+  return () => {
+    rmSync(file, { force: true });
+
+    for (const folder of made) {
+      try {
+        rmdirSync(folder);
+      } catch {
+        // Something else is in it now, so it and the folders above it stay.
+
+        return;
+      }
+    }
+  };
+};
 
 const KEPT_HEADING =
   'The earlier conversation, which this new session continues. It is background; answer the message after the line.';
@@ -143,8 +171,8 @@ const openSession = async (
 ) => {
   const initialize = await connection.initialize(signal);
 
-  const mcpServers =
-    request.mcp && initialize.agentCapabilities?.mcpCapabilities?.http ? [request.mcp] : [];
+  const mcp = initialize.agentCapabilities?.mcpCapabilities?.http ? request.mcp?.() : undefined;
+  const mcpServers = mcp ? [mcp] : [];
 
   const saved = store.get(request.sessionKey);
 
@@ -259,12 +287,11 @@ export const runTurn = async (
   let session = live.take(request.chat);
 
   if (session && (session.cwd !== request.cwd || session.fingerprint !== request.history.before)) {
-    await session.connection.close();
+    await live.drop(request.chat, session);
     session = undefined;
   }
 
-  const stray = strayFolder(request.cwd);
-  const hadStray = await Bun.file(join(stray, 'SKILL.md')).exists();
+  const removeStray = strayCleanup(request.cwd);
   let replaced = false;
   let kept = false;
 
@@ -275,6 +302,7 @@ export const runTurn = async (
 
       session = opened.session;
       replaced = opened.replaced;
+      live.begin(request.chat, session);
     }
 
     if (session.model !== request.model) {
@@ -321,8 +349,8 @@ export const runTurn = async (
 
     return { stopReason: response.stopReason };
   } finally {
-    if (!kept) await session?.connection.close();
+    if (!kept && session) await live.drop(request.chat, session);
 
-    if (!hadStray) rmSync(stray, { recursive: true, force: true });
+    removeStray();
   }
 };

@@ -1,0 +1,249 @@
+import { useForm, useSelector } from '@tanstack/react-form';
+import { useQuery } from '@tanstack/react-query';
+import {
+  AGENT_MCP_PATH,
+  type CreatedMcpClient,
+  DEFAULT_MCP_TIER,
+  MAX_MCP_CLIENT_NAME,
+  MCP_TIER_INFO,
+  type McpClient,
+  McpClientNameSchema,
+} from '@visor/shared/agent-mcp';
+import { MCP_TIERS } from '@visor/shared/tool-catalog';
+import { errorText } from '@visor/ui/api';
+import { ConfirmDialog } from '@visor/ui/ConfirmDialog';
+import { Button, Input } from '@visor/ui/controls';
+import { displayTime } from '@visor/ui/display-time';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/form';
+import { useCopy } from '@visor/ui/useCopy';
+import { Check, Copy, KeyRound, Trash2, TriangleAlert } from 'lucide-react';
+import { type FC, useId, useState } from 'react';
+import { Form, Label, Radio, RadioGroup, TextField } from 'react-aria-components';
+
+import { mcpClientsQuery, useCreateMcpClient, useRevokeMcpClient } from './mcp-clients';
+
+type ClientRowProps = { client: McpClient; onRemove: (client: McpClient) => void };
+
+const ClientRow: FC<ClientRowProps> = ({ client, onRemove }) => (
+  <li className="settings-link">
+    <div className="settings-link-row">
+      <div className="settings-link-name">
+        <div className="mcp-client-title">
+          <strong>{client.name}</strong>
+          <span className="badge">{MCP_TIER_INFO[client.tier].label}</span>
+        </div>
+        <span>
+          Created {displayTime(client.createdAt)} ·{' '}
+          {client.lastUsedAt ? `Last used ${displayTime(client.lastUsedAt)}` : 'Never used'}
+        </span>
+      </div>
+      <Button
+        className="button button-quiet settings-link-remove"
+        aria-label={`Remove ${client.name}`}
+        onPress={() => onRemove(client)}
+      >
+        <Trash2 size={15} aria-hidden="true" />
+        Remove
+      </Button>
+    </div>
+  </li>
+);
+
+type TokenPanelProps = { created: CreatedMcpClient; endpoint: string; onDone: () => void };
+
+const TokenPanel: FC<TokenPanelProps> = ({ created, endpoint, onDone }) => {
+  const { copied, copy } = useCopy();
+  const title = useId();
+
+  return (
+    <section className="mcp-client-token" aria-labelledby={title}>
+      <h3 id={title}>Token for {created.client.name}</h3>
+      <div className="notice notice-warning" role="note">
+        <TriangleAlert size={17} aria-hidden="true" />
+        <div>Copy this token now. It will not be shown again.</div>
+      </div>
+      <dl className="mcp-client-connect">
+        <dt>Token</dt>
+        <dd>
+          <code>{created.token}</code>
+        </dd>
+        <dt>Endpoint</dt>
+        <dd>
+          <code>{endpoint}</code>
+        </dd>
+        <dt>Header</dt>
+        <dd>
+          <code>{`Authorization: Bearer ${created.token}`}</code>
+        </dd>
+      </dl>
+      <div className="settings-actions">
+        <Button className="button" onPress={() => copy(created.token)}>
+          {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
+          {copied ? 'Copied' : 'Copy token'}
+        </Button>
+        <Button className="button button-primary" onPress={onDone}>
+          Done
+        </Button>
+      </div>
+    </section>
+  );
+};
+
+type AddClientFormProps = { onCreated: (created: CreatedMcpClient) => void };
+
+const AddClientForm: FC<AddClientFormProps> = ({ onCreated }) => {
+  const create = useCreateMcpClient();
+
+  const form = useForm({
+    ...draftForm({ name: '', tier: DEFAULT_MCP_TIER }, ({ name }) =>
+      McpClientNameSchema.safeParse(name).success ? undefined : 'Enter a name for the client.',
+    ),
+    onSubmit: async ({ value, formApi }) => {
+      const created = await create.mutateAsync({ name: value.name.trim(), tier: value.tier });
+
+      create.reset();
+      resetDraft(formApi);
+      onCreated(created);
+    },
+  });
+
+  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
+
+  return (
+    <Form className="mcp-client-add" onSubmit={onDraftSubmit(form)}>
+      <form.Field name="name">
+        {(field) => (
+          <TextField
+            className="field"
+            value={field.state.value}
+            onChange={field.handleChange}
+            maxLength={MAX_MCP_CLIENT_NAME}
+            isRequired
+            isDisabled={create.isPending}
+          >
+            <Label>Client name</Label>
+            <Input noPasswordManager placeholder="Claude Code" />
+          </TextField>
+        )}
+      </form.Field>
+      <form.Field name="tier">
+        {(field) => (
+          <RadioGroup
+            className="field"
+            value={field.state.value}
+            onChange={(picked) => {
+              const tier = MCP_TIERS.find((each) => each === picked);
+
+              if (tier) field.handleChange(tier);
+            }}
+            isDisabled={create.isPending}
+          >
+            <Label>Access</Label>
+            {MCP_TIERS.map((tier) => (
+              <Radio key={tier} className="radio-row" value={tier}>
+                <span className="radio-indicator" aria-hidden="true" />
+                <span className="settings-link-name">
+                  <strong>{MCP_TIER_INFO[tier].label}</strong>
+                  <span>{MCP_TIER_INFO[tier].description}</span>
+                </span>
+              </Radio>
+            ))}
+          </RadioGroup>
+        )}
+      </form.Field>
+      {Boolean(create.error) && <ErrorNotice>{errorText(create.error)}</ErrorNotice>}
+      <div className="settings-actions">
+        <Button
+          className="button button-primary"
+          type="submit"
+          isDisabled={!canSubmit || create.isPending}
+        >
+          <KeyRound size={16} aria-hidden="true" />
+          {create.isPending ? 'Creating...' : 'Create token'}
+        </Button>
+      </div>
+    </Form>
+  );
+};
+
+type ClientListProps = { onRemove: (client: McpClient) => void };
+
+const ClientList: FC<ClientListProps> = ({ onRemove }) => {
+  const clients = useQuery(mcpClientsQuery);
+
+  if (clients.error)
+    return (
+      <ErrorNotice retry={() => void clients.refetch()}>{errorText(clients.error)}</ErrorNotice>
+    );
+
+  if (!clients.data) return <p className="settings-section-description">Loading MCP clients...</p>;
+
+  if (clients.data.length === 0)
+    return <p className="settings-section-description">No MCP clients yet.</p>;
+
+  return (
+    <ul className="settings-links" aria-label="MCP clients">
+      {clients.data.map((client) => (
+        <ClientRow key={client.id} client={client} onRemove={onRemove} />
+      ))}
+    </ul>
+  );
+};
+
+type RemoveClientDialogProps = { target: McpClient | null; onClose: () => void };
+
+const RemoveClientDialog: FC<RemoveClientDialogProps> = ({ target, onClose }) => {
+  const revoke = useRevokeMcpClient();
+
+  const close = () => {
+    revoke.reset();
+    onClose();
+  };
+
+  return (
+    <ConfirmDialog
+      isOpen={target !== null}
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+      title="Remove MCP client"
+      confirmLabel="Remove client"
+      pendingLabel="Removing..."
+      pending={revoke.isPending}
+      error={revoke.error}
+      onConfirm={() => {
+        if (target) revoke.mutate(target.name, { onSuccess: close });
+      }}
+    >
+      <p>
+        Remove <strong>{target?.name}</strong>? Its token stops working, and it can no longer use
+        Visor&apos;s tools.
+      </p>
+    </ConfirmDialog>
+  );
+};
+
+/** The outside agents the owner lets use Visor's tools over MCP, each with its own token. */
+export const McpClients: FC = () => {
+  const [shown, setShown] = useState<{ created: CreatedMcpClient; endpoint: string } | null>(null);
+  const [removing, setRemoving] = useState<McpClient | null>(null);
+
+  return (
+    <fieldset className="settings-section" data-setting-id="mcp.clients">
+      <legend>MCP clients</legend>
+      <p className="settings-section-description">
+        Let agents like Claude Code, Codex or Pi use Visor&apos;s tools over MCP. Each client gets
+        its own token and a chat in Visor, named for it, where its calls show.
+      </p>
+      <ClientList onRemove={setRemoving} />
+      {shown && <TokenPanel {...shown} onDone={() => setShown(null)} />}
+      <AddClientForm
+        onCreated={(created) =>
+          setShown({ created, endpoint: `${window.location.origin}${AGENT_MCP_PATH}` })
+        }
+      />
+      <RemoveClientDialog target={removing} onClose={() => setRemoving(null)} />
+    </fieldset>
+  );
+};

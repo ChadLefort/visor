@@ -42,6 +42,11 @@ const client: BackendClient = {
   reportLaunch: async () => {},
   paneHost: async () => undefined,
   paneSeen: async () => {},
+  mcpClients: async () => [],
+  createMcpClient: async () => {
+    throw new Error('unused');
+  },
+  revokeMcpClient: async () => false,
 };
 
 const fixture = async () => {

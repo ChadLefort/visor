@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it } from 'bun:test';
+import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -193,19 +194,29 @@ it('resumes its saved session while the owner messages match, and starts a fresh
   expect(text.endsWith('Edited')).toBe(true);
 });
 
-it('takes away the skills folder Antigravity leaves in a chat folder, and only when it made it', async () => {
+it('takes away the skill file Antigravity leaves in a chat folder with the folders it made, and nothing of the owner’s', async () => {
   const store = new AcpSessionStore(join(folder, 'sessions.json'));
-  const stray = join(folder, 'work', 'skills', 'system', 'run-workflow');
+  const skills = join(folder, 'work', 'skills');
+  const stray = join(skills, 'system', 'run-workflow');
 
   await run({}, environment({ FAKE_AGENT_STRAY: '1' }), store);
 
-  expect(await Bun.file(join(stray, 'SKILL.md')).exists()).toBe(false);
+  expect(existsSync(skills)).toBe(false);
 
+  // The owner keeps a skill of their own under the same folders, and a note beside agy's file.
   await mkdir(stray, { recursive: true });
-  await writeFile(join(stray, 'SKILL.md'), 'mine');
+  await writeFile(join(skills, 'system', 'mine.md'), 'mine');
+  await writeFile(join(stray, 'NOTES.md'), 'notes');
   await run({ sessionKey: 'chat-2' }, environment({ FAKE_AGENT_STRAY: '1' }), store);
 
-  expect(await Bun.file(join(stray, 'SKILL.md')).exists()).toBe(true);
+  expect(existsSync(join(stray, 'SKILL.md'))).toBe(false);
+  expect(await readFile(join(stray, 'NOTES.md'), 'utf8')).toBe('notes');
+  expect(await readFile(join(skills, 'system', 'mine.md'), 'utf8')).toBe('mine');
+
+  await writeFile(join(stray, 'SKILL.md'), 'mine');
+  await run({ sessionKey: 'chat-3' }, environment({ FAKE_AGENT_STRAY: '1' }), store);
+
+  expect(existsSync(join(stray, 'SKILL.md'))).toBe(true);
 });
 
 it('keeps the chat session when the turn is stopped, so the next message continues it', async () => {
@@ -335,7 +346,7 @@ it("closes a chat's server when its turn is stopped", async () => {
   expect(live.take('chat-1')).toBeUndefined();
 });
 
-it("doesn't keep a server that a sign-out passed while its turn ran", async () => {
+it('ends a turn whose server a sign-out closed, and starts the next one on a new server', async () => {
   const store = new AcpSessionStore(join(folder, 'sessions.json'));
   const live = newLive();
 
@@ -361,7 +372,7 @@ it("doesn't keep a server that a sign-out passed while its turn ran", async () =
   await eventually(async () => asked);
   await live.closeAll();
   answer('allow');
-  await running;
+  await expect(running).rejects.toThrow();
 
   await run({ history: { before: 'one', after: 'two' } }, environment(), store, undefined, live);
 

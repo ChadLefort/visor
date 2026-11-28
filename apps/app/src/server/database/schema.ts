@@ -1,3 +1,4 @@
+import { MCP_TIERS } from '@visor/shared/tool-catalog';
 import { sql } from 'drizzle-orm';
 import { check, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
@@ -193,4 +194,22 @@ export const sessionContext = sqliteTable(
       sql`(source = 'trusted-local' AND device_id IS NOT NULL) OR (source <> 'trusted-local' AND device_id IS NULL)`,
     ),
   ],
+);
+
+/**
+ * The MCP clients the owner let in. Only the SHA-256 of a client's token is kept, and its chat is
+ * made the first time it calls.
+ */
+export const mcpClients = sqliteTable(
+  'durable_mcp_client',
+  {
+    id: text('id').primaryKey(),
+    name: text('name').notNull().unique(),
+    tokenHash: text('token_hash').notNull().unique(),
+    tier: text('tier', { enum: MCP_TIERS }).notNull(),
+    conversationId: integer('conversation_id'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+    lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
+  },
+  () => [check('durable_mcp_client_tier', sql`tier IN ('read', 'act', 'automation')`)],
 );

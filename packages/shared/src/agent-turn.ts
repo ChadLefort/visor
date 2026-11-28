@@ -35,5 +35,3 @@ export const PermissionAnswerSchema = z.object({
   id: z.string(),
   optionId: z.optional(z.string()),
 });
-
-export const ANTIGRAVITY = 'antigravity';

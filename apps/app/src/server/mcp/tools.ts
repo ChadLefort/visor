@@ -1,111 +1,72 @@
-import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
-import type {
-  ConversationId,
-  Harness,
-  ToolExecutionApi,
-  ToolExecutionResult,
-  ToolRegistration,
-} from '@earendil-works/pi-durable';
-import { mcpEntry } from '@visor/shared/agent-mcp';
-import { isRecord } from '@visor/shared/json-shape';
+import type { ConversationId, JsonObject, ToolRegistration } from '@earendil-works/pi-durable';
+import { mcpEntry, tierAllows } from '@visor/shared/agent-mcp';
+import type { McpTier } from '@visor/shared/tool-catalog';
 
-import type { McpSession, McpTool, McpToolResult } from './agent-mcp';
+import type { McpSession, McpTool } from './agent-mcp';
+import type { McpGate } from './gate';
+import type { McpIdentity } from './tokens';
 
-type Content = McpToolResult['content'];
+type Described = { tool: Omit<McpTool, 'run'>; tier: McpTier; sequential: boolean };
 
-const textBlock = (text: string): Content => (text ? [{ type: 'text', text }] : []);
+// Built once for each registration, which lives until Settings or a server change installs anew.
+const described = new WeakMap<ToolRegistration, Described | null>();
 
-const errorResult = (error: unknown): McpToolResult => ({
-  content: textBlock(error instanceof Error ? error.message : 'The tool failed.'),
-  isError: true,
-});
+const describe = (registration: ToolRegistration) => {
+  const known = described.get(registration);
 
-const contentOf = (output: ToolExecutionResult['output']): Content =>
-  (output ?? []).map((block) =>
-    block.type === 'image'
-      ? { type: 'image', data: block.data, mimeType: block.mimeType }
-      : { type: 'text', text: block.text },
-  );
+  if (known !== undefined) return known;
 
-const fromResult = ({ output, structuredOutput, isError }: ToolExecutionResult): McpToolResult => ({
-  content: contentOf(output),
-  ...(isRecord(structuredOutput) ? { structured: structuredOutput } : {}),
-  isError: isError === true,
-});
-
-const STANDARD_FORMATS = new Set(['date-time', 'date', 'time', 'email', 'uri', 'uuid']);
-
-// The SDK's validator warns about formats it doesn't know, and the tool checks them itself.
-const clone = <T>(schema: T): T =>
-  JSON.parse(JSON.stringify(schema), (key, value: unknown) =>
-    key === 'format' && typeof value === 'string' && !STANDARD_FORMATS.has(value)
-      ? undefined
-      : value,
-  );
-
-const describeTool = (registration: ToolRegistration, run: McpTool['run']): McpTool | undefined => {
   const entry = mcpEntry(registration.name);
 
-  if (!entry) return undefined;
+  const made: Described | null = entry
+    ? {
+        tool: {
+          name: registration.name,
+          title: entry.title,
+          description: registration.description,
+          inputSchema: { type: 'object', properties: {}, ...registration.parameters },
+          annotations: entry.annotations,
+        },
+        tier: entry.tier,
+        sequential: registration.executionMode === 'sequential',
+      }
+    : null;
 
-  return {
-    name: registration.name,
-    title: entry.title,
-    description: registration.description,
-    inputSchema: { type: 'object', properties: {}, ...clone(registration.parameters) },
-    ...(registration.structuredOutputSchema
-      ? { outputSchema: clone(registration.structuredOutputSchema) as McpTool['outputSchema'] }
-      : {}),
-    annotations: entry.annotations,
-    run,
-  };
+  described.set(registration, made);
+
+  return made;
 };
 
-export type CallerContext = {
-  harness: () => Pick<Harness, 'snapshot' | 'commit'>;
-  chatFor: (request: Request | undefined, parsedBody?: unknown) => Promise<ConversationId>;
+type Dependencies = {
+  gate: Pick<McpGate, 'callable' | 'run'>;
+  chatFor: (identity: McpIdentity) => Promise<ConversationId>;
 };
 
-const callerApi = (harness: ReturnType<CallerContext['harness']>, chat: ConversationId) =>
-  new Proxy(
-    {},
-    {
-      get: (_target, name) => {
-        if (typeof name === 'symbol' || name === 'then') return undefined;
+/** What a token's tier lets out of its chat's own tools, each run through the chat's tool gate. */
+export const visorTools = ({ gate, chatFor }: Dependencies): McpSession => ({
+  tools: async (identity) => {
+    const chat = await chatFor(identity);
 
-        if (name === 'conversationId') return chat;
+    return (await gate.callable(chat))
+      .flatMap((registration): McpTool[] => {
+        const found = describe(registration);
 
-        if (name === 'commit') return harness.commit.bind(harness);
+        if (!found || !tierAllows(identity.tier, found.tier)) return [];
 
-        if (name === 'snapshot') return harness.snapshot.bind(harness);
-
-        throw new Error("This tool can't run from an MCP call.");
-      },
-    },
-  ) as unknown as ToolExecutionApi;
-
-export const visorTools = (
-  registrations: () => readonly ToolRegistration[],
-  caller: CallerContext,
-): McpSession => ({
-  tools: async () =>
-    registrations().flatMap((registration) => {
-      if (registration.callers && !registration.callers.includes('tools')) return [];
-
-      const tool = describeTool(registration, async (args, { signal, request, parsedBody }) => {
-        try {
-          return fromResult(
-            await registration.execute(
-              args,
-              callerApi(caller.harness(), await caller.chatFor(request, parsedBody)),
-              withAbortSignal(signal, BACKGROUND_CONTEXT),
-            ),
-          );
-        } catch (error) {
-          return errorResult(error);
-        }
-      });
-
-      return tool ? [tool] : [];
-    }),
+        return [
+          {
+            ...found.tool,
+            run: (args, signal) =>
+              gate.run(
+                identity,
+                chat,
+                { name: registration.name, sequential: found.sequential },
+                args as JsonObject,
+                signal,
+              ),
+          },
+        ];
+      })
+      .toSorted((left, right) => left.name.localeCompare(right.name));
+  },
 });

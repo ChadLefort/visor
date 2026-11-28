@@ -1,4 +1,4 @@
-import { AGENT_MCP_SERVER, handedOut } from '@visor/shared/agent-mcp';
+import { AGENT_MCP_SERVER, mcpEntry } from '@visor/shared/agent-mcp';
 import { TurnDetailsSchema, type TurnStep } from '@visor/shared/agent-turn';
 import { isRecord } from '@visor/shared/json-shape';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
@@ -45,7 +45,7 @@ const visorCall = (step: ToolStep) => {
         ? step.title.slice(AGENT_MCP_SERVER.length + 1)
         : '';
 
-      return handedOut(name)
+      return mcpEntry(name)
         ? { name, args: isRecord(input.arguments) ? input.arguments : input }
         : undefined;
     }

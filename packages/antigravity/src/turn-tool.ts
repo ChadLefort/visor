@@ -8,7 +8,7 @@ import type { TurnDetails, TurnStep } from '@visor/shared/agent-turn';
 import { toolRegistration } from '@visor/shared/tool-catalog';
 import type { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 
-import { createLiveSessions, type LiveSessions } from './live';
+import type { LiveSessions } from './live';
 import { loadAntigravityBackend } from './provider';
 import { keptConversation } from './relay';
 import type { PermissionQuestion, TurnConnect, TurnEvent } from './turn';
@@ -17,8 +17,11 @@ const logger = getLogger(['visor', 'antigravity']);
 
 export type TurnHost = {
   settings: (api: ToolExecutionApi, context: Context) => Promise<{ cwd?: string }>;
+  /** The server entry a chat's newly opened Antigravity server is handed. */
   mcp: (api: ToolExecutionApi) => McpServer | undefined;
   answer: (api: ToolExecutionApi, id: string, signal: AbortSignal) => Promise<string | undefined>;
+  /** Runs the turn, so the host knows which tool call its chat's turn is while it lasts. */
+  during: <T>(api: ToolExecutionApi, context: Context, turn: () => Promise<T>) => Promise<T>;
 };
 
 const Message = obj({
@@ -61,29 +64,13 @@ export type TurnParts = {
   ready: (onProgress: (message: string) => void) => Promise<void>;
   store: AcpSessionStore;
   connect: TurnConnect;
-  live: LiveSessions;
 };
 
-let realLive: LiveSessions | undefined;
-let realParts: Promise<TurnParts> | undefined;
+const loadTurnParts = async (): Promise<TurnParts> => {
+  const { ensureReady, sessions, connect } = await loadAntigravityBackend();
 
-const loadRealParts = () =>
-  (realParts ??= loadAntigravityBackend()
-    .then(({ ensureReady, sessions, connect }) => ({
-      ready: ensureReady,
-      store: sessions,
-      connect,
-      live: (realLive ??= createLiveSessions()),
-    }))
-    .catch((error: unknown) => {
-      realParts = undefined;
-      throw error;
-    }));
-
-export const closeAntigravityChat = (chat: string) =>
-  realLive ? realLive.close(chat) : Promise.resolve();
-
-export const closeAntigravityChats = () => (realLive ? realLive.closeAll() : Promise.resolve());
+  return { ready: ensureReady, store: sessions, connect };
+};
 
 // Serialize detail writes and await the last before returning, since tool calls can't write after return.
 const trackDetails = (api: ToolExecutionApi, context: Context) => {
@@ -127,79 +114,84 @@ const trackDetails = (api: ToolExecutionApi, context: Context) => {
   return { details, show, ask, written: () => shown };
 };
 
-export const createTurnTool = (host: TurnHost, parts?: TurnParts) =>
+export const createTurnTool = (host: TurnHost, live: LiveSessions, parts?: TurnParts) =>
   defineTool({
     ...toolRegistration('antigravity'),
     description: "Sends the owner's message to Antigravity, which answers it with its own tools.",
     parameters: Message,
     callers: ['model'],
-    execute: async (args, api, context) => {
-      const sessionKey = (await api.snapshot(ProviderDoc, api.conversationId, context))?.sessionId;
+    execute: (args, api, context) =>
+      host.during(api, context, async () => {
+        const sessionKey = (await api.snapshot(ProviderDoc, api.conversationId, context))
+          ?.sessionId;
 
-      if (!sessionKey) throw new Error('This chat has no session for Antigravity to keep.');
+        if (!sessionKey) throw new Error('This chat has no session for Antigravity to keep.');
 
-      const [active, { ensureWorkFolder, runTurn }] = await Promise.all([
-        parts ? Promise.resolve(parts) : loadRealParts(),
-        import('./turn'),
-      ]);
+        const [active, { ensureWorkFolder, runTurn }] = await Promise.all([
+          parts ?? loadTurnParts(),
+          import('./turn'),
+        ]);
 
-      await active.ready((message) => api.output(`${message}\n`));
+        await active.ready((message) => api.output(`${message}\n`));
 
-      const record = trackDetails(api, context);
-      const { details, show } = record;
+        const record = trackDetails(api, context);
+        const { details, show } = record;
 
-      const settings = await host.settings(api, context);
-      const cwd = settings.cwd ?? ensureWorkFolder();
+        const settings = await host.settings(api, context);
+        const cwd = settings.cwd ?? ensureWorkFolder();
 
-      const kept = () =>
-        api.commit(async (tx) => {
-          const { items } = await tx.scanEntries(
-            { conversationId: api.conversationId, order: 'descending' },
-            KEPT_ENTRIES,
+        const kept = () =>
+          api.commit(async (tx) => {
+            const { items } = await tx.scanEntries(
+              { conversationId: api.conversationId, order: 'descending' },
+              KEPT_ENTRIES,
+            );
+
+            return keptConversation([...items].reverse().flatMap((entry) => entry.model ?? []));
+          }, context);
+
+        let reply = '';
+
+        try {
+          await runTurn(
+            {
+              ...args,
+              chat: String(api.conversationId),
+              sessionKey,
+              cwd,
+              kept,
+              mcp: () => host.mcp(api),
+            },
+            {
+              onEvent: (event) => {
+                if (event.type === 'text') {
+                  reply += event.delta;
+                  api.output(event.delta);
+
+                  return;
+                }
+
+                merge(details.steps, event);
+                void show();
+              },
+              ask: (question, signal) => record.ask(question, (id) => host.answer(api, id, signal)),
+              onPrompt: () => {
+                details.sent = true;
+
+                return show();
+              },
+            },
+            context.abortSignal ?? new AbortController().signal,
+            { ...active, live },
           );
+        } finally {
+          // A stopped or failed turn keeps the steps it showed, which can't be written once it has returned.
+          await record.written();
+        }
 
-          return keptConversation([...items].reverse().flatMap((entry) => entry.model ?? []));
-        }, context);
-
-      let reply = '';
-
-      await runTurn(
-        {
-          ...args,
-          chat: String(api.conversationId),
-          sessionKey,
-          cwd,
-          kept,
-          mcp: host.mcp(api),
-        },
-        {
-          onEvent: (event) => {
-            if (event.type === 'text') {
-              reply += event.delta;
-              api.output(event.delta);
-
-              return;
-            }
-
-            merge(details.steps, event);
-            void show();
-          },
-          ask: (question, signal) => record.ask(question, (id) => host.answer(api, id, signal)),
-          onPrompt: () => {
-            details.sent = true;
-
-            return show();
-          },
-        },
-        context.abortSignal ?? new AbortController().signal,
-        active,
-      );
-
-      await record.written();
-
-      return {
-        output: [{ type: 'text', text: reply }],
-        details: details as unknown as JsonValue,
-      };
-    },
+        return {
+          output: [{ type: 'text' as const, text: reply }],
+          details: details as unknown as JsonValue,
+        };
+      }),
   });

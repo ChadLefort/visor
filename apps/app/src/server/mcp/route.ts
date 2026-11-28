@@ -1,42 +1,85 @@
 import { AGENT_MCP_PATH } from '@visor/shared/agent-mcp';
-import { isLoopbackAddress } from '@visor/shared/network';
+import { isLoopbackHost } from '@visor/shared/network';
 import { Hono } from 'hono';
 
 import type { PublicEnv } from '@/lib/http/middleware.server';
 import { json } from '@/lib/http/response.server';
 import { requestPolicy } from '@/server/auth/request-policy';
 
-import { type AgentMcp, loadMcpServer } from './agent-mcp';
+import type { AgentMcp } from './agent-mcp';
+import { bearerToken, type McpTokens } from './tokens';
 
 type Access = {
   origin: string;
-  signedIn: (request: Request) => Promise<boolean>;
+  tokens: Pick<McpTokens, 'identify'>;
+  /** What releases a request, which the API leaves to the route for a response that streams. */
+  finish?: (request: Request) => (() => void) | undefined;
 };
 
-export const createMcpRoute = (mcp: AgentMcp, { origin, signedIn }: Access) =>
+// A 2025 client is answered with an event stream, which is whole only once it has been read or dropped.
+const released = (response: Response, finish: (() => void) | undefined) => {
+  if (!finish || !response.body || response.headers.get('Content-Type') !== 'text/event-stream')
+    return response;
+
+  const reader = response.body.getReader();
+
+  const body = new ReadableStream<Uint8Array>({
+    pull: async (controller) => {
+      const chunk = await reader.read().catch((error: unknown) => {
+        finish();
+        controller.error(error);
+      });
+
+      if (!chunk) return;
+
+      if (!chunk.done) {
+        controller.enqueue(chunk.value);
+
+        return;
+      }
+
+      finish();
+      controller.close();
+    },
+    cancel: (reason) => {
+      finish();
+
+      return reader.cancel(reason);
+    },
+  });
+
+  return new Response(body, response);
+};
+
+// A loopback name can't be made to point here from another site, which is what the Host check is for.
+const loopbackHost = (request: Request) => {
+  const host = request.headers.get('host');
+
+  const name = host === null ? undefined : URL.parse(`http://${host}`)?.hostname;
+
+  return name !== undefined && isLoopbackHost(name);
+};
+
+export const createMcpRoute = (mcp: AgentMcp, { origin, tokens, finish }: Access) =>
   new Hono<PublicEnv>().all(`${AGENT_MCP_PATH}/*`, async (c) => {
     const { raw } = c.req;
-    const here = isLoopbackAddress(c.env.address);
-    let rejected = requestPolicy.foreignOrigin(raw, origin);
 
-    // Block DNS rebinding on loopback and foreign browser origins everywhere.
-    if (!rejected) {
-      if (here) {
-        const { hostHeaderValidationResponse, localhostAllowedHostnames } = await loadMcpServer();
-
-        rejected = hostHeaderValidationResponse(raw, localhostAllowedHostnames());
-      } else rejected = requestPolicy.host(raw, origin);
-    }
+    const rejected =
+      requestPolicy.foreignOrigin(raw, origin) ??
+      (loopbackHost(raw) ? undefined : requestPolicy.host(raw, origin));
 
     if (rejected) return rejected;
 
-    if (!here && !(await signedIn(raw))) return json(401, { error: 'Sign in to use Visor.' });
+    const identity = await tokens.identify(bearerToken(raw));
 
-    // Clone before parsing so the MCP handler can still read the raw body on malformed JSON.
-    const parsedBody: unknown = await raw
-      .clone()
-      .json()
-      .catch(() => undefined);
+    if (!identity)
+      return json(
+        401,
+        { error: "Send one of Visor's MCP tokens as a Bearer token." },
+        { 'WWW-Authenticate': 'Bearer' },
+      );
 
-    return mcp.fetch(raw, { parsedBody });
+    if (new URL(raw.url).pathname !== AGENT_MCP_PATH) return json(404, { error: 'Not found.' });
+
+    return released(await mcp.fetch(raw, identity), finish?.(raw));
   });

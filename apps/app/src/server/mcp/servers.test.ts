@@ -85,11 +85,20 @@ it("reads Pi's mcp.json, expanding variables and skipping disabled entries", asy
         },
         off: { command: 'x', enabled: false },
         'bad name': { command: 'x' },
+        // What the Pi CLI uses to reach this Visor, which Visor's own chats must not load.
+        visor: { url: 'http://127.0.0.1:4310/api/mcp', headers: { Authorization: 'Bearer t' } },
+        byName: { url: 'http://localhost:4310/api/mcp' },
+        shared: { url: 'https://visor.example/api/mcp' },
+        neighbour: { url: 'http://127.0.0.1:4311/mcp' },
       },
     }),
   );
 
-  expect(readMcpConfig(dir, { GRAFANA_TOKEN: 'g', DOCS: 'd' })).toEqual([
+  const own = { origin: 'https://visor.example', port: 4310 };
+  const servers = readMcpConfig(dir, own, { GRAFANA_TOKEN: 'g', DOCS: 'd' });
+
+  expect(servers.map(({ name }) => name)).toEqual(['grafana', 'docs', 'neighbour']);
+  expect(servers.slice(0, 2)).toEqual([
     {
       name: 'grafana',
       exposure: 'codemode',
@@ -110,7 +119,7 @@ it("reads Pi's mcp.json, expanding variables and skipping disabled entries", asy
       headers: { Authorization: 'Bearer d' },
     },
   ]);
-  expect(readMcpConfig(join(dir, 'missing'))).toEqual([]);
+  expect(readMcpConfig(join(dir, 'missing'), own)).toEqual([]);
 });
 
 it('picks a tool exposure by exact name, then pattern, then the server default', () => {

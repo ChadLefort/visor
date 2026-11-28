@@ -4,7 +4,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { AgentDoc, createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 
-import { configureModel } from './prepare';
+import { configureModel } from './agent-model';
 
 const context = BACKGROUND_CONTEXT;
 

@@ -17,6 +17,7 @@ import { turnMessages } from '@/server/antigravity/messages';
 import { TICKET_CONTEXT_ENTRY } from '@/server/chats/links';
 import { SHELL_CONTEXT_ENTRY, SHELL_ENTRY } from '@/server/conversation-shell/documents';
 import { COUNCIL_REPORT_ENTRY } from '@/server/council/documents';
+import { MCP_CALL_ENTRY, mcpCallMessages } from '@/server/mcp/call-entry';
 import { RUN_REPORT_ENTRY } from '@/server/orchestration/documents';
 import { userText, WORKFLOW_ENTRY } from '@/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
@@ -204,6 +205,8 @@ export const snapshotMessages = (
 ): Message[] =>
   [...entries].reverse().flatMap((entry) => {
     if (entry.kind === SHELL_CONTEXT_ENTRY || entry.kind === TICKET_CONTEXT_ENTRY) return [];
+
+    if (entry.kind === MCP_CALL_ENTRY) return mcpCallMessages(entry);
 
     if (entry.kind === SHELL_ENTRY) {
       const shell = shells[String(entry.id)];

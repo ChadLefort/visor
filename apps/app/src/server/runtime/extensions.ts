@@ -70,6 +70,7 @@ import {
   createProjectInstructionsExtension,
 } from '@/server/instructions/project-instructions';
 import { type JiraWatcher } from '@/server/jira/runtime';
+import { mcpCallTask } from '@/server/mcp/gate';
 import { createMcpServers, type McpServers, readMcpConfig } from '@/server/mcp/servers';
 import { createMemoryExtension } from '@/server/memory/extension';
 import { type MemoryStore } from '@/server/memory/files';
@@ -264,6 +265,7 @@ const createExtensions = (dependencies: ExtensionDependencies, startChat: StartC
       onFileUse: createFolderInstructionsNote(places),
     }),
     defineExtension({ name: 'owner-shell', tasks: [dependencies.shellTask] }),
+    defineExtension({ name: 'durable.mcp-call', tasks: [mcpCallTask] }),
     dependencies.sendNow.extension,
     createGuardExtension(readWorkflows(readSettings)),
     dependencies.fast.extension,
@@ -368,7 +370,7 @@ export const createToolRegistry = async (
 
   // Servers come from Pi's own mcp.json; scripts run in one QuickJS sandbox for every conversation.
   const mcp = createMcpServers({
-    servers: () => readMcpConfig(getAgentDir()),
+    servers: () => readMcpConfig(getAgentDir(), dependencies.config),
     onChange: () => install(),
   });
 

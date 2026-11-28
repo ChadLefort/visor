@@ -16,6 +16,13 @@ const WINDOWS: Record<string, { label: string; minutes: number }> = {
   weekly: { label: 'Weekly', minutes: 10_080 },
 };
 
+// A group is named for the models that share it, like "Gemini Flash" or "Claude and GPT".
+const coveredBy = (group: string) =>
+  group
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word && word !== 'and');
+
 type AntigravityLimit = {
   group: string;
   window: string;
@@ -59,6 +66,7 @@ export const quotaAccount = (
     .map(({ group, window, windowMinutes, used, resetsAt }) => ({
       label: usageText(`${group} ${window}${windowMinutes ? ' limit' : ''}`),
       kind: 'window' as const,
+      covers: coveredBy(group),
       ...(windowMinutes ? { windowMinutes } : {}),
       percentage: usageShare(used),
       percentageMeaning: 'used' as const,

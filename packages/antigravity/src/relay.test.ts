@@ -122,3 +122,46 @@ it('refuses a request that is not an owner message in a chat', async () => {
   expect(await request([user('hi')], null)).toMatchObject({ stopReason: 'error' });
   expect(await request([user('hi'), assistant('hello')])).toMatchObject({ stopReason: 'error' });
 });
+
+it('says the reply a message sent mid-turn overtook, and asks for the next turn with what was sent', async () => {
+  const [asked, call, done] = turn('a', 'one', 'Reply one');
+  const overtaken = [asked, call, done, user('and also'), user('one more')] as Message[];
+  const next = await request(overtaken);
+
+  expect(next.stopReason).toBe('toolUse');
+  expect(next.content).toEqual([
+    { type: 'text', text: 'Reply one' },
+    expect.objectContaining({
+      type: 'toolCall',
+      name: 'antigravity',
+      arguments: expect.objectContaining({ message: 'and also\n\none more' }),
+    }),
+  ]);
+
+  // The session it continues is the one that answered "one", and the reply is kept with its turn.
+  const { history } = (next.content[1] as { arguments: { history: { before: string } } }).arguments;
+  const plain = await argumentsOf([...turn('a', 'one', 'Reply one'), user('two')]);
+
+  expect(history.before).toBe(plain.history.before);
+  expect(keptConversation([...overtaken, next as Message])).toBe(
+    'Owner: one\n\nAntigravity: Reply one',
+  );
+});
+
+it('says nothing for a turn that was stopped or failed, and answers the next message alone', async () => {
+  const [asked, call] = turn('a', 'one', 'unused');
+
+  const stopped = result('a', 'half an answer\n<harness>[error] aborted</harness>', true, {
+    steps: [],
+    sent: true,
+  });
+
+  const next = await request([asked, call, stopped, user('try again')] as Message[]);
+
+  expect(next.content).toEqual([
+    expect.objectContaining({
+      type: 'toolCall',
+      arguments: expect.objectContaining({ message: 'try again' }),
+    }),
+  ]);
+});

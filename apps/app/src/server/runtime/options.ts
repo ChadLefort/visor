@@ -23,6 +23,7 @@ import { type JiraReader } from '@/server/jira/jira';
 import { type JiraRest } from '@/server/jira/panel';
 import { type LinkedProfile } from '@/server/link/application-link';
 import type { BackendRestart } from '@/server/local-backend/restart';
+import type { McpClientRows } from '@/server/mcp/client-rows';
 import type { ApplicationModelsOptions } from '@/server/models/model-runtime';
 import type { CloneRepository } from '@/server/orchestration/clone';
 import { type RepositoryProvider } from '@/server/repositories/repositories';
@@ -43,6 +44,8 @@ export type ApplicationOptions = {
   /** Where connectors keep their tokens. */
   secrets: SecretRows;
   gitAvatars?: Partial<Pick<AvatarDependencies, 'rows' | 'loadImage' | 'secret'>>;
+  /** The MCP clients the owner let in; without it, ones that last as long as the process. */
+  mcpClients?: McpClientRows;
   /** The Harness's storage; without it, the profile's own. */
   storage?: Storage;
   modelOptions?: ApplicationModelsOptions;

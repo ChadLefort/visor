@@ -197,9 +197,13 @@ const antigravityRead = (limits: ProviderUsageAccount['limits']) => ({
 
 it('picks the selected model family weekly limit for Antigravity instead of the fullest pool overall', () => {
   const read = antigravityRead([
-    { ...limit('Gemini Weekly limit', 25), windowMinutes: 10_080 },
-    { ...limit('Gemini 5-hour limit', 85), windowMinutes: 300 },
-    { ...limit('Claude and GPT Weekly limit', 100), windowMinutes: 10_080 },
+    { ...limit('Gemini Weekly limit', 25), windowMinutes: 10_080, covers: ['gemini'] },
+    { ...limit('Gemini 5-hour limit', 85), windowMinutes: 300, covers: ['gemini'] },
+    {
+      ...limit('Claude and GPT Weekly limit', 100),
+      windowMinutes: 10_080,
+      covers: ['claude', 'gpt'],
+    },
   ]);
 
   const gemini = providerUsageSnapshot(read, 'gemini-4-neon-xhigh');
@@ -228,12 +232,35 @@ it('picks the selected model family weekly limit for Antigravity instead of the 
   });
 });
 
+it("leaves a limit's wording out of it: only what a limit says it covers scopes it to a model", () => {
+  const worded = antigravityRead([
+    { ...limit('Gemini Weekly limit', 25), windowMinutes: 10_080 },
+    { ...limit('Everything else', 100), windowMinutes: 10_080, covers: ['claude', 'gpt'] },
+  ]);
+
+  // No limit says it covers Gemini, whatever one is called, so the fullest stands.
+  expect(providerUsageSnapshot(worded, 'gemini-3.1-pro').primary).toMatchObject({
+    label: 'Everything else',
+  });
+  expect(providerUsageSnapshot(worded, 'claude-opus-5-5').meters.map(({ label }) => label)).toEqual(
+    ['Everything else'],
+  );
+});
+
 it('narrows to Gemini tier pools when reported separately and falls back to fullest when no weekly window exists', () => {
   const tiered = antigravityRead([
-    { ...limit('Gemini Flash 5-hour limit', 25), windowMinutes: 300 },
-    { ...limit('Gemini Flash Weekly limit', 60), windowMinutes: 10_080 },
-    { ...limit('Gemini Pro 5-hour limit', 90), windowMinutes: 300 },
-    { ...limit('Claude and GPT Weekly limit', 100), windowMinutes: 10_080 },
+    { ...limit('Gemini Flash 5-hour limit', 25), windowMinutes: 300, covers: ['gemini', 'flash'] },
+    {
+      ...limit('Gemini Flash Weekly limit', 60),
+      windowMinutes: 10_080,
+      covers: ['gemini', 'flash'],
+    },
+    { ...limit('Gemini Pro 5-hour limit', 90), windowMinutes: 300, covers: ['gemini', 'pro'] },
+    {
+      ...limit('Claude and GPT Weekly limit', 100),
+      windowMinutes: 10_080,
+      covers: ['claude', 'gpt'],
+    },
   ]);
 
   expect(providerUsageSnapshot(tiered, 'gemini-3.8-flash-high').primary).toMatchObject({

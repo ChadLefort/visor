@@ -73,6 +73,10 @@ export const runVisor = async <Config extends CliConfig>(cli: VisorCli<Config>) 
     process.exitCode = await runManaged(selectProvider(cli.providers), args.slice(1));
   } else if (command === 'durable') {
     process.exitCode = await runDurableCli(args.slice(1));
+  } else if (command === 'mcp') {
+    const { runMcp } = await import('../features/mcp/cli');
+
+    process.exitCode = await runMcp(args.slice(1));
   } else if (command === 'auth') {
     process.exitCode = await runDurableCli(['auth', ...args.slice(1)]);
   } else if (command === 'deploy-json' && cli.deployJson) {

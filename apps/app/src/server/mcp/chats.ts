@@ -1,77 +1,45 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ConversationId, Harness } from '@earendil-works/pi-durable';
-import { chatIdFromMcpPath } from '@visor/shared/agent-mcp';
 
 import type { OwnerPrincipal } from '@/server/auth/principal';
 import { ItemDoc } from '@/server/workflow/documents';
 import type { Engine } from '@/server/workflow/engine';
 
-import { loadMcpServer, MCP_SESSION_HEADER, parseMcpClientName } from './agent-mcp';
-import type { Clients } from './clients';
-
-const clientName = (request: Request, body: unknown, clientInfoMetaKey: string) =>
-  parseMcpClientName(body, clientInfoMetaKey) ||
-  request.headers.get('user-agent')?.split(/[\s/]/)[0] ||
-  'MCP client';
-
-const slug = (name: string) =>
-  name
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 40);
+import type { McpIdentity, McpTokens } from './tokens';
 
 type Dependencies = {
-  clients: Clients;
-  engine: () => Engine;
+  engine: () => Pick<Engine, 'admit' | 'conversationFor'>;
   harness: () => Pick<Harness, 'snapshot'>;
+  clients: Pick<McpTokens['clients'], 'setChat'>;
   owner?: OwnerPrincipal;
 };
 
-export const createMcpChats = ({ clients, engine, harness, owner }: Dependencies) => {
-  const forClients = new Map<string, ConversationId>();
+/**
+ * The chat a caller's tools act in, which only its token decides: an Antigravity turn's own chat,
+ * or the one chat a client has, made on its first call and again if the owner removed it.
+ */
+export const createMcpChats =
+  ({ engine, harness, clients, owner }: Dependencies) =>
+  async (identity: McpIdentity): Promise<ConversationId> => {
+    if (identity.kind === 'chat') return identity.conversationId;
 
-  const scoped = async (id: string) => {
-    const chat = Number.parseInt(id, 10) as ConversationId;
+    const { id, name, conversationId } = identity.client;
+    const known = conversationId === null ? undefined : (conversationId as ConversationId);
 
-    if (!(await harness().snapshot(ItemDoc, chat, BACKGROUND_CONTEXT))?.item)
-      throw new Error('No such chat.');
-
-    return chat;
-  };
-
-  const forClient = async (name: string) => {
-    const key = `mcp-${slug(name) || 'client'}`;
-    const known = forClients.get(key);
-
-    if (known) return known;
+    if (known && (await harness().snapshot(ItemDoc, known, BACKGROUND_CONTEXT))?.item) return known;
 
     if (!owner) throw new Error('Sign in to Visor to use its tools.');
+
+    const key = `mcp-${id}`;
 
     await engine().admit(
       { key, source: 'local', kind: 'chat', summary: name, description: '', quiet: true },
       owner,
     );
 
-    const { id } = await engine().conversationFor(key);
+    const chat = (await engine().conversationFor(key)).id;
 
-    forClients.set(key, id);
+    await clients.setChat(id, chat);
 
-    return id;
+    return chat;
   };
-
-  return async (request: Request | undefined, parsedBody?: unknown) => {
-    if (!request) throw new Error('This call came with no request to find its chat from.');
-
-    const id = chatIdFromMcpPath(new URL(request.url).pathname);
-
-    if (id) return scoped(id);
-
-    const known = clients.nameOf(request.headers.get(MCP_SESSION_HEADER));
-
-    const name =
-      known ?? clientName(request, parsedBody, (await loadMcpServer()).CLIENT_INFO_META_KEY);
-
-    return forClient(name);
-  };
-};

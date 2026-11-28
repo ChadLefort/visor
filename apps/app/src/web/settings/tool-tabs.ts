@@ -11,6 +11,7 @@ const SETTING_TABS = new Map<string, ToolTab>([
   ['disabledSkills', 'skills'],
   ['skillsRoot', 'skills'],
   ['disabledMcpServers', 'mcp'],
+  ['mcp.clients', 'mcp'],
 ]);
 
 /** The part the address names, or the one holding the setting a search opened, else Tools. */

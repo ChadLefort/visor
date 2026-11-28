@@ -15,7 +15,7 @@ import {
   ProviderDoc,
 } from '@earendil-works/pi-durable';
 
-import { OWN_TOOL_PROVIDERS } from '@/server/models/settings/package-providers';
+import { providerTraits } from '@/server/models/provider-traits';
 
 import { sandboxedConversation } from './tools';
 
@@ -93,7 +93,8 @@ export const createNativeToolsGate = () => {
   });
 
   const refused = (model: Model<Api>, options?: { sessionId?: string }) =>
-    OWN_TOOL_PROVIDERS.has(model.provider) && !(options?.sessionId && open.has(options.sessionId));
+    providerTraits(model.provider).ownTools === true &&
+    !(options?.sessionId && open.has(options.sessionId));
 
   return {
     extension,

@@ -3,6 +3,14 @@ import { chmodSync, lstatSync, renameSync, type Stats } from 'node:fs';
 import { open, realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import {
+  type CreatedMcpClient,
+  CreatedMcpClientSchema,
+  CreateMcpClientSchema,
+  type McpClient,
+  McpClientNameSchema,
+  McpClientsSchema,
+} from '@visor/shared/agent-mcp';
 import { type Appearance, parseAppearance } from '@visor/shared/appearance/themes';
 import { readBoundedJson } from '@visor/shared/bounded-body';
 import { type PaneSeen, PaneSeenSchema } from '@visor/shared/browser-pane-check';
@@ -70,6 +78,12 @@ export type BackendClient = {
   reportLaunch: (timing: LaunchTiming) => Promise<void>;
   paneHost: () => Promise<string | undefined>;
   paneSeen: (seen: PaneSeen) => Promise<void>;
+  /** The MCP clients the owner let in, as Settings lists them. */
+  mcpClients: () => Promise<McpClient[]>;
+  /** Lets a client in; its token comes back this once. */
+  createMcpClient: (client: Pick<McpClient, 'name' | 'tier'>) => Promise<CreatedMcpClient>;
+  /** False when no client has the name. */
+  revokeMcpClient: (name: string) => Promise<boolean>;
 };
 
 type OwnerInput = {
@@ -99,6 +113,12 @@ type OwnerInput = {
   usage?: () => Promise<ProviderUsageSnapshot[]>;
   paneHost?: () => Promise<string | undefined>;
   paneSeen?: (seen: PaneSeen) => void;
+  /** The owner's MCP clients, for `backend-cli mcp`, as Settings manages them. */
+  mcpClients?: {
+    list: () => Promise<McpClient[]>;
+    create: (client: Pick<McpClient, 'name' | 'tier'>) => Promise<CreatedMcpClient>;
+    revoke: (name: string) => Promise<boolean>;
+  };
 };
 
 type ControlAction =
@@ -114,7 +134,10 @@ type ControlAction =
   | 'usage'
   | 'launch-timing'
   | 'pane-host'
-  | 'pane-seen';
+  | 'pane-seen'
+  | 'mcp-clients'
+  | 'mcp-create'
+  | 'mcp-revoke';
 
 const random = () => randomBytes(32).toString('hex');
 
@@ -213,7 +236,8 @@ const APPEARANCE_REPLY = { ...CONTROL_BODY, limit: 65_536 };
 const INSTANCES_REPLY = { ...CONTROL_BODY, limit: 262_144 };
 
 const replyLimit = (action: ControlAction) => {
-  if (action === 'instances' || action === 'usage') return INSTANCES_REPLY;
+  if (action === 'instances' || action === 'usage' || action === 'mcp-clients')
+    return INSTANCES_REPLY;
 
   return action === 'appearance' || action === 'choose-theme' ? APPEARANCE_REPLY : CONTROL_BODY;
 };
@@ -256,6 +280,8 @@ type ControlExtra = {
   theme?: string;
   launch?: LaunchTiming;
   seen?: PaneSeen;
+  client?: Pick<McpClient, 'name' | 'tier'>;
+  name?: string;
 };
 
 const postControl = async (
@@ -449,6 +475,21 @@ const backendClient = (
     paneSeen: async (seen) => {
       await call('pane-seen', { seen });
     },
+    mcpClients: async () => {
+      const reply = McpClientsSchema.safeParse(await call('mcp-clients'));
+
+      if (!reply.success) throw new Error('Local backend returned invalid MCP clients.');
+
+      return reply.data.clients;
+    },
+    createMcpClient: async (client) => {
+      const reply = CreatedMcpClientSchema.safeParse(await call('mcp-create', { client }));
+
+      if (!reply.success) throw new Error('Local backend returned an invalid MCP client.');
+
+      return reply.data;
+    },
+    revokeMcpClient: async (name) => (await call('mcp-revoke', { name })).revoked === true,
   };
 };
 
@@ -582,6 +623,10 @@ const allowedRequest = (value: Record<string, unknown>, action: string) => {
 
   if (action === '/pane-seen') allowedKeys.push('seen');
 
+  if (action === '/mcp-create') allowedKeys.push('client');
+
+  if (action === '/mcp-revoke') allowedKeys.push('name');
+
   return Object.keys(value).every((key) => allowedKeys.includes(key));
 };
 
@@ -625,6 +670,32 @@ const paneSeenControl = (
   input.paneSeen?.(PaneSeenSchema.parse(value.seen));
 
   return Response.json(response);
+};
+
+const mcpControl = async (
+  { mcpClients }: OwnerInput,
+  action: string,
+  value: Record<string, unknown>,
+  response: ControlResponse,
+) => {
+  if (!mcpClients) throw new Error('MCP clients are unavailable.');
+
+  if (action === '/mcp-clients')
+    return Response.json({ ...response, clients: await mcpClients.list() });
+
+  if (action === '/mcp-create') {
+    const client = CreateMcpClientSchema.safeParse(value.client);
+
+    if (!client.success) throw new Error('Name the client in 60 characters or fewer.');
+
+    return Response.json({ ...response, ...(await mcpClients.create(client.data)) });
+  }
+
+  const name = McpClientNameSchema.safeParse(value.name);
+
+  if (!name.success) throw new Error('Name the client to revoke.');
+
+  return Response.json({ ...response, revoked: await mcpClients.revoke(name.data) });
 };
 
 const runControlAction = async (
@@ -699,6 +770,8 @@ const runControlAction = async (
   if (action === '/pane-host') return paneHostControl(input, response);
 
   if (action === '/pane-seen') return paneSeenControl(input, value, response);
+
+  if (action.startsWith('/mcp-')) return mcpControl(input, action, value, response);
 
   if (action === '/shutdown') {
     return shutdownControl(state, response);

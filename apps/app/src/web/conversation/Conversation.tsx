@@ -1,3 +1,4 @@
+import type { PermissionRequest } from '@visor/shared/agent-access';
 import { conversationFolder } from '@visor/shared/code/file-mentions';
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import type { StageAgentProgress } from '@visor/shared/stage-agents';
@@ -563,7 +564,7 @@ const AgentPrompt = ({
 }: {
   ticketKey: string;
   question: ReturnType<typeof openQuestion>;
-  permission: unknown;
+  permission: PermissionRequest | undefined;
   children: ReactNode;
 }) =>
   question ? (
@@ -572,7 +573,7 @@ const AgentPrompt = ({
     </QuestionPrompt>
   ) : (
     permission !== undefined && (
-      <PermissionPrompt ticketKey={ticketKey} permission={permission}>
+      <PermissionPrompt key={permission.id} ticketKey={ticketKey} permission={permission}>
         {children}
       </PermissionPrompt>
     )

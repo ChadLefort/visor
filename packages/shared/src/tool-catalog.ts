@@ -1,3 +1,7 @@
+export const MCP_TIERS = ['read', 'act', 'automation'] as const;
+
+export type McpTier = (typeof MCP_TIERS)[number];
+
 export type ToolKind = 'command' | 'file' | 'edit' | 'web' | 'mcp' | 'other';
 
 export type ToolMetadata = {
@@ -25,6 +29,8 @@ export type ToolMetadata = {
   standalone?: boolean;
   hidden?: boolean;
   attachment?: boolean;
+  /** The least an MCP token's tier must be to get the tool; without one it never leaves Visor. */
+  mcp?: McpTier;
 };
 
 // Missing flags are false; tools without a scope are available to every conversation.
@@ -119,10 +125,24 @@ export const TOOL_CATALOG = {
   },
   list_agents: { label: 'List agents', icon: 'agent' },
   delegate: { label: 'Delegate to agent', icon: 'agent', batch: 'agent' },
-  start_chat: { attachment: true },
+  start_chat: { attachment: true, mcp: 'automation' },
   create_artifact: { attachment: true },
-  web_search: { label: 'Search', kind: 'web', icon: 'search', batch: 'search', readOnly: true },
-  web_fetch: { label: 'Fetch', kind: 'web', icon: 'globe', batch: 'page', readOnly: true },
+  web_search: {
+    label: 'Search',
+    kind: 'web',
+    icon: 'search',
+    batch: 'search',
+    readOnly: true,
+    mcp: 'read',
+  },
+  web_fetch: {
+    label: 'Fetch',
+    kind: 'web',
+    icon: 'globe',
+    batch: 'page',
+    readOnly: true,
+    mcp: 'read',
+  },
   generate_image: {
     label: 'Generate image',
     kind: 'web',
@@ -139,6 +159,7 @@ export const TOOL_CATALOG = {
     batch: 'browser',
     deferred: true,
     readOnly: true,
+    mcp: 'read',
   },
   screen_snapshot: {
     label: 'Inspect browser page',
@@ -147,6 +168,7 @@ export const TOOL_CATALOG = {
     batch: 'browser',
     deferred: true,
     readOnly: true,
+    mcp: 'read',
   },
   screen_screenshot: {
     label: 'Take screenshot',
@@ -155,6 +177,7 @@ export const TOOL_CATALOG = {
     batch: 'browser',
     deferred: true,
     readOnly: true,
+    mcp: 'read',
   },
   screen_open: {
     label: 'Open browser page',
@@ -162,6 +185,7 @@ export const TOOL_CATALOG = {
     kind: 'web',
     batch: 'browser',
     deferred: true,
+    mcp: 'act',
   },
   screen_navigate: {
     label: 'Navigate browser',
@@ -169,6 +193,7 @@ export const TOOL_CATALOG = {
     kind: 'web',
     batch: 'browser',
     deferred: true,
+    mcp: 'act',
   },
   screen_click: {
     label: 'Click on screen',
@@ -176,6 +201,7 @@ export const TOOL_CATALOG = {
     kind: 'web',
     batch: 'browser',
     deferred: true,
+    mcp: 'act',
   },
   screen_type: {
     label: 'Type on screen',
@@ -183,6 +209,7 @@ export const TOOL_CATALOG = {
     kind: 'web',
     batch: 'browser',
     deferred: true,
+    mcp: 'act',
   },
   screen_swipe: {
     label: 'Swipe on device',
@@ -190,6 +217,7 @@ export const TOOL_CATALOG = {
     kind: 'web',
     batch: 'browser',
     deferred: true,
+    mcp: 'act',
   },
   screen_press: {
     label: 'Press device button',
@@ -197,6 +225,7 @@ export const TOOL_CATALOG = {
     kind: 'web',
     batch: 'browser',
     deferred: true,
+    mcp: 'act',
   },
   screen_boot: {
     label: 'Boot device',
@@ -204,40 +233,42 @@ export const TOOL_CATALOG = {
     kind: 'web',
     batch: 'browser',
     deferred: true,
+    mcp: 'act',
   },
-  screen_fill_credential: { kind: 'web', batch: 'browser', deferred: true },
-  vault_logins: { deferred: true, scope: 'personal', readOnly: true },
+  screen_fill_credential: { kind: 'web', batch: 'browser', deferred: true, mcp: 'act' },
+  vault_logins: { deferred: true, scope: 'personal', readOnly: true, mcp: 'automation' },
   screen_fill_login: {
     deferred: true,
     scope: 'personal',
     kind: 'web',
     batch: 'browser',
+    mcp: 'automation',
   },
-  vault_save_login: { deferred: true, scope: 'personal' },
-  connected_tab_list: { connectedTab: true, deferred: true, readOnly: true },
-  connected_tab_snapshot: { connectedTab: true, deferred: true, readOnly: true },
-  connected_tab_screenshot: { connectedTab: true, deferred: true, readOnly: true },
-  connected_tab_click: { connectedTab: true, deferred: true },
-  connected_tab_fill: { connectedTab: true, deferred: true },
-  connected_tab_scroll: { connectedTab: true, deferred: true },
-  connected_tab_navigate: { connectedTab: true, deferred: true },
-  connected_tab_submit: { connectedTab: true, deferred: true },
-  memory: {},
-  search_chats: { scope: 'personal', deferred: true, readOnly: true },
-  home_assistant: { scope: 'personal', deferred: true },
-  google_workspace: { scope: 'personal', deferred: true },
-  run_script: { scope: 'personal', deferred: true },
-  voice_note: { scope: 'personal', deferred: true, attachment: true },
-  cron_list: { scope: 'personal', deferred: true, readOnly: true },
-  cron_save: { scope: 'personal', deferred: true },
-  cron_run: { scope: 'personal', deferred: true },
-  cron_delete: { scope: 'personal', deferred: true },
-  planning_context: { deferred: true, readOnly: true },
-  todo_list: { scope: 'personal', deferred: true, readOnly: true },
-  todo_add: { scope: 'personal', deferred: true },
-  todo_complete: { scope: 'personal', deferred: true },
-  calendar_list: { scope: 'personal', deferred: true, readOnly: true },
-  calendar_add: { scope: 'personal', deferred: true },
+  vault_save_login: { deferred: true, scope: 'personal', mcp: 'automation' },
+  connected_tab_list: { connectedTab: true, deferred: true, readOnly: true, mcp: 'read' },
+  connected_tab_snapshot: { connectedTab: true, deferred: true, readOnly: true, mcp: 'read' },
+  connected_tab_screenshot: { connectedTab: true, deferred: true, readOnly: true, mcp: 'read' },
+  connected_tab_click: { connectedTab: true, deferred: true, mcp: 'act' },
+  connected_tab_fill: { connectedTab: true, deferred: true, mcp: 'act' },
+  connected_tab_scroll: { connectedTab: true, deferred: true, mcp: 'act' },
+  connected_tab_navigate: { connectedTab: true, deferred: true, mcp: 'act' },
+  connected_tab_submit: { connectedTab: true, deferred: true, mcp: 'act' },
+  memory: { mcp: 'act' },
+  search_chats: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
+  home_assistant: { scope: 'personal', deferred: true, mcp: 'act' },
+  google_workspace: { scope: 'personal', deferred: true, mcp: 'act' },
+  run_script: { scope: 'personal', deferred: true, mcp: 'automation' },
+  voice_note: { scope: 'personal', deferred: true, attachment: true, mcp: 'act' },
+  cron_list: { scope: 'personal', deferred: true, readOnly: true, mcp: 'automation' },
+  cron_save: { scope: 'personal', deferred: true, mcp: 'automation' },
+  cron_run: { scope: 'personal', deferred: true, mcp: 'automation' },
+  cron_delete: { scope: 'personal', deferred: true, mcp: 'automation' },
+  planning_context: { deferred: true, readOnly: true, mcp: 'read' },
+  todo_list: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
+  todo_add: { scope: 'personal', deferred: true, mcp: 'act' },
+  todo_complete: { scope: 'personal', deferred: true, mcp: 'act' },
+  calendar_list: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
+  calendar_add: { scope: 'personal', deferred: true, mcp: 'act' },
 } as const satisfies Record<string, ToolMetadata>;
 
 export type ToolName = keyof typeof TOOL_CATALOG;

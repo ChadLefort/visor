@@ -58,7 +58,8 @@ const sentTurns = (messages: readonly Message[]) =>
       if (result?.role !== 'toolResult' || !TurnDetailsSchema.safeParse(result.details).data?.sent)
         return [];
 
-      const next = messages[at + 1];
+      // A message sent mid-turn sits between the result and the reply that was said after it.
+      const next = messages.slice(at + 1).find((item) => item.role !== 'user');
 
       const reply =
         next?.role === 'assistant' && !result.isError
@@ -117,7 +118,8 @@ const answer = (model: Model<'antigravity-acp'>, text: string) => {
   return stream;
 };
 
-const callTurn = (model: Model<'antigravity-acp'>, args: TurnArguments) => {
+/** Asks for a turn, first saying the last turn's reply when a message arrived before it was said. */
+const callTurn = (model: Model<'antigravity-acp'>, args: TurnArguments, unsaid?: string) => {
   const stream = createAssistantMessageEventStream();
 
   const toolCall = {
@@ -127,19 +129,41 @@ const callTurn = (model: Model<'antigravity-acp'>, args: TurnArguments) => {
     arguments: args,
   };
 
+  const said = unsaid ? [{ type: 'text' as const, text: unsaid }] : [];
+
   const message: AssistantMessage = {
     ...assistant(model),
-    content: [toolCall],
+    content: [...said, toolCall],
     stopReason: 'toolUse',
   };
 
   stream.push({ type: 'start', partial: message });
-  stream.push({ type: 'toolcall_start', contentIndex: 0, partial: message });
-  stream.push({ type: 'toolcall_end', contentIndex: 0, toolCall, partial: message });
+
+  if (unsaid) {
+    stream.push({ type: 'text_start', contentIndex: 0, partial: message });
+    stream.push({ type: 'text_delta', contentIndex: 0, delta: unsaid, partial: message });
+    stream.push({ type: 'text_end', contentIndex: 0, content: unsaid, partial: message });
+  }
+
+  stream.push({ type: 'toolcall_start', contentIndex: said.length, partial: message });
+  stream.push({ type: 'toolcall_end', contentIndex: said.length, toolCall, partial: message });
   stream.push({ type: 'done', reason: 'toolUse', message });
   stream.end();
 
   return stream;
+};
+
+// A message sent while a turn ran lands right after that turn's result, before its reply was said.
+const unsaidTurn = (messages: readonly Message[]) => {
+  const at = messages.findLastIndex((message) => message.role !== 'user');
+  const result = messages[at];
+
+  // A stopped or failed turn has no reply to say, only what it had put out when it ended.
+  return result?.role === 'toolResult' &&
+    result.toolName === TOOL_NAMES.antigravity &&
+    !result.isError
+    ? { reply: textOf(result.content), since: messages.slice(at + 1) }
+    : undefined;
 };
 
 // Antigravity acts as the agent itself, so relay the user's message through the turn tool rather than sending Pi's prompt.
@@ -158,14 +182,21 @@ export const relayRequest =
     if (!options?.sessionId || last?.role !== 'user')
       return fail(model, 'Antigravity only answers a message you send in its chat.');
 
-    const message = ownerText(last.content);
-    const images = imagesOf(last.content);
-    const sent = sentTurns(messages.slice(0, -1)).map(({ owner }) => owner);
+    const unsaid = unsaidTurn(messages);
+    // Everything sent during that turn is one message to the next.
+    const asked = unsaid?.since ?? [last];
+    const message = asked.map(({ content }) => ownerText(content)).join('\n\n');
+    const images = asked.flatMap(({ content }) => imagesOf(content));
+    const sent = sentTurns(messages.slice(0, -asked.length)).map(({ owner }) => owner);
 
-    return callTurn(model, {
-      message,
-      model: modelId(model, options),
-      history: { before: fingerprint(sent), after: fingerprint([...sent, message]) },
-      ...(images.length ? { images } : {}),
-    });
+    return callTurn(
+      model,
+      {
+        message,
+        model: modelId(model, options),
+        history: { before: fingerprint(sent), after: fingerprint([...sent, message]) },
+        ...(images.length ? { images } : {}),
+      },
+      unsaid?.reply,
+    );
   };

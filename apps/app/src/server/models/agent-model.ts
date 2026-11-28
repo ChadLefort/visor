@@ -1,22 +1,16 @@
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import {
   AgentDoc,
   type AgentState,
   configure,
-  type Conversation,
   type ConversationId,
-  type Harness,
   type Tx,
 } from '@earendil-works/pi-durable';
-import { ANTIGRAVITY } from '@visor/shared/agent-turn';
-import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 
-import { BoardDoc } from '@/server/workflow/documents';
+import { providerTraits, TURN_TOOLS } from './provider-traits';
 
-// The Antigravity turn is offered the way `tool_search` loads a tool: the provider asks for it in
-// place of a reply.
-const offerTurn = (agent: AgentState, on: boolean) => {
-  const name = TOOL_NAMES.antigravity;
+// A provider's turn is offered the way `tool_search` loads a tool: the provider asks for it in
+// place of a reply. Pi Durable offers a model only what the conversation's own state names.
+const offerTurn = (agent: AgentState, name: string, on: boolean) => {
   const { modelTools } = agent;
 
   if (Array.isArray(modelTools)) {
@@ -39,7 +33,8 @@ const offerTurn = (agent: AgentState, on: boolean) => {
   else delete agent.modelTools;
 };
 
-// Antigravity keeps its own conversation and summarizes it itself, so Visor's summaries stay off.
+// A provider that is the agent keeps its own conversation and summarizes it itself, so Visor's
+// summaries stay off.
 const keepCompactionOff = (agent: AgentState, on: boolean) => {
   if (on) {
     agent.compaction = { ...agent.compaction, enabled: false };
@@ -57,12 +52,14 @@ const keepCompactionOff = (agent: AgentState, on: boolean) => {
 
 const fitToModel = async (tx: Tx, id: ConversationId) => {
   const agent = await tx.doc(AgentDoc, id);
-  const on = agent.model?.provider === ANTIGRAVITY;
+  const { turnTool } = providerTraits(agent.model?.provider);
 
-  offerTurn(agent, on);
-  keepCompactionOff(agent, on);
+  for (const name of TURN_TOOLS) offerTurn(agent, name, name === turnTool);
+
+  keepCompactionOff(agent, turnTool !== undefined);
 };
 
+/** Sets a conversation's model, with what that model's provider needs of the conversation. */
 export const configureModel = async (
   tx: Tx,
   id: ConversationId,
@@ -70,18 +67,4 @@ export const configureModel = async (
 ) => {
   await configure(tx, id, change);
   await fitToModel(tx, id);
-};
-
-export const fitAntigravityChats = async (harness: Harness, root: Conversation) => {
-  const context = BACKGROUND_CONTEXT;
-  const ids = Object.values((await harness.snapshot(BoardDoc, root.id, context))?.tickets ?? {});
-  const fitting: ConversationId[] = [];
-
-  for (const id of ids)
-    if ((await harness.snapshot(AgentDoc, id, context))?.model?.provider === ANTIGRAVITY)
-      fitting.push(id);
-
-  await root.commit(async (tx) => {
-    for (const id of fitting) await fitToModel(tx, id);
-  }, context);
 };

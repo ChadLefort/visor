@@ -20,64 +20,97 @@ export type ConnectionHandlers = Required<NonNullable<AntigravityConnectionOptio
 
 const IDLE_MS = 5 * 60_000;
 
-export const createLiveSessions = (idleMs = IDLE_MS) => {
-  const sessions = new Map<string, { live: LiveSession; timer: ReturnType<typeof setTimeout> }>();
+type Options = {
+  idleMs?: number;
+  /** Told once a chat has no server left, whoever closed it. */
+  onClosed?: (chat: string) => void;
+};
+
+/** Every chat's Antigravity server: the one a turn is using, or the one kept warm for the next. */
+export const createLiveSessions = ({ idleMs = IDLE_MS, onClosed }: Options = {}) => {
+  const idle = new Map<string, { live: LiveSession; timer: ReturnType<typeof setTimeout> }>();
+  const active = new Map<string, LiveSession>();
   const closings = { all: 0, chats: new Map<string, number>() };
 
   const generation = (chat: string) => `${closings.all}:${closings.chats.get(chat) ?? 0}`;
 
-  const close = async (chat: string) => {
-    closings.chats.set(chat, (closings.chats.get(chat) ?? 0) + 1);
+  const shut = async (chat: string, live: LiveSession) => {
+    try {
+      await live.connection.close();
+    } finally {
+      if (!idle.has(chat) && !active.has(chat)) onClosed?.(chat);
+    }
+  };
 
-    const kept = sessions.get(chat);
+  const shutIdle = async (chat: string) => {
+    const kept = idle.get(chat);
 
     if (!kept) return;
 
-    sessions.delete(chat);
+    idle.delete(chat);
     clearTimeout(kept.timer);
-    await kept.live.connection.close();
+    await shut(chat, kept.live);
+  };
+
+  const drop = async (chat: string, live: LiveSession) => {
+    if (active.get(chat) === live) active.delete(chat);
+
+    await shut(chat, live);
+  };
+
+  const close = async (chat: string) => {
+    closings.chats.set(chat, (closings.chats.get(chat) ?? 0) + 1);
+
+    const running = active.get(chat);
+
+    await Promise.all([shutIdle(chat), ...(running ? [drop(chat, running)] : [])]);
   };
 
   return {
     generation,
+    /** The chat's warm server, now this turn's. */
     take: (chat: string) => {
-      const kept = sessions.get(chat);
+      const kept = idle.get(chat);
 
       if (!kept) return undefined;
 
-      sessions.delete(chat);
+      idle.delete(chat);
       clearTimeout(kept.timer);
+      active.set(chat, kept.live);
 
       return kept.live;
     },
+    /** A server a turn just opened. */
+    begin: (chat: string, live: LiveSession) => {
+      active.set(chat, live);
+    },
+    /** Closes a server its turn can't go on with. */
+    drop,
     keep: async (chat: string, live: LiveSession) => {
       if (live.generation !== generation(chat)) {
-        await live.connection.close();
+        await drop(chat, live);
 
         return;
       }
 
-      const old = sessions.get(chat);
+      await shutIdle(chat);
 
-      if (old) {
-        sessions.delete(chat);
-        clearTimeout(old.timer);
-        await old.live.connection.close();
-      }
+      if (active.get(chat) === live) active.delete(chat);
 
       const timer = setTimeout(() => {
-        void close(chat).catch((error: unknown) => {
+        void shutIdle(chat).catch((error: unknown) => {
           logger.warning('Idle Antigravity session could not close: {error}', { error });
         });
       }, idleMs);
 
       timer.unref();
-      sessions.set(chat, { live, timer });
+      idle.set(chat, { live, timer });
     },
+    /** Closes the chat's server, a running turn's too, which ends that turn. */
     close,
     closeAll: async () => {
       closings.all += 1;
-      await Promise.all([...sessions.keys()].map(close));
+      await Promise.all([...new Set([...idle.keys(), ...active.keys()])].map(close));
     },
   };
 };

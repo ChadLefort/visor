@@ -1,0 +1,40 @@
+import { readFile, realpath } from 'node:fs/promises';
+
+import { AGENT_MCP_SERVER } from '@visor/shared/agent-mcp';
+import { isMissing } from '@visor/shared/fs-errors';
+import { applyEdits, modify, parse, type ParseError } from 'jsonc-parser';
+import * as z from 'zod';
+
+import { writeFileAtomic } from '@/server/files/write-atomic';
+
+const ConfigSchema = z.object({
+  mcpServers: z.record(z.string(), z.object({ serverUrl: z.optional(z.string()) }).catch({})),
+});
+
+/**
+ * Earlier versions wrote a `visor` entry with no credential into Antigravity's own MCP config.
+ * The endpoint refuses it now, and it would stand beside the entry each chat's server is handed, so
+ * it goes. Every other entry, comment and the file's formatting stay as they were.
+ */
+export const removeOwnEntry = async (configFile: string, endpoint: string) => {
+  let text: string;
+
+  try {
+    text = await readFile(configFile, 'utf8');
+  } catch (error) {
+    if (isMissing(error)) return;
+
+    throw error;
+  }
+
+  const errors: ParseError[] = [];
+  const config = ConfigSchema.safeParse(parse(text, errors, { allowTrailingComma: true }));
+
+  if (errors.length || config.data?.mcpServers[AGENT_MCP_SERVER]?.serverUrl !== endpoint) return;
+
+  // Resolve symlinks so a stowed dotfiles link stays intact.
+  await writeFileAtomic(
+    await realpath(configFile),
+    applyEdits(text, modify(text, ['mcpServers', AGENT_MCP_SERVER], undefined, {})),
+  );
+};

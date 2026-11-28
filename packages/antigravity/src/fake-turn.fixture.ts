@@ -3,13 +3,12 @@ import { join } from 'node:path';
 import { AntigravityAcpConnection } from 'pi-antigravity-acp-provider/src/acp/connection.ts';
 import { AcpSessionStore } from 'pi-antigravity-acp-provider/src/acp/session-store.ts';
 
-import { createLiveSessions } from './live';
 import { relayRequest } from './relay';
 import type { TurnParts } from './turn-tool';
 
 /**
  * What a turn runs on in a test: the fake server, a session store in `folder`, and the provider's
- * stream. The chats' servers stay up until `parts.live.closeAll()`. `ask` makes the fake server put a question to the owner first.
+ * stream. `ask` makes the fake server put a question to the owner first.
  */
 export const createFakeTurn = ({
   folder,
@@ -29,7 +28,6 @@ export const createFakeTurn = ({
   const parts: TurnParts = {
     ready,
     store,
-    live: createLiveSessions(),
     connect: (options) =>
       new AntigravityAcpConnection({
         ...options,

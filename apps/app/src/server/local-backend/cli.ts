@@ -1,7 +1,9 @@
 import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { DEFAULT_MCP_TIER, MCP_TIER_INFO } from '@visor/shared/agent-mcp';
 import { DESKTOP_RUNTIME, PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
+import { MCP_TIERS } from '@visor/shared/tool-catalog';
 
 import { sharedProfilePaths } from '@/server/database/profile-paths';
 import { formatInstancesReport } from '@/server/instances/check-report';
@@ -13,6 +15,7 @@ import type { SharingOptions, SharingStatus } from '@/server/sharing/sharing-run
 import { defaultBackendResources, installed, parseBackendArguments } from './arguments';
 import { type BackendClient, connectBackend } from './control';
 import { ensureBackend } from './launch';
+import { runMcpCommand } from './mcp-cli';
 
 const INSTANCES_DOCS_URL = 'https://visor.chadlefort.com/docs/settings/instances/';
 
@@ -25,6 +28,10 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
        backend-cli appearance [--theme ID] [--root PATH] [--resources PATH]
        backend-cli instances [--root PATH] [--resources PATH]
        backend-cli usage [--root PATH] [--resources PATH]
+       backend-cli mcp token create NAME [--tier read|act|automation] [--json]
+       backend-cli mcp token list [--json]
+       backend-cli mcp token revoke NAME
+       backend-cli mcp status [--json]
        backend-cli auth <status|reset-password|reset-2fa|clear-passkeys|disable-oidc|unlock|recover> [--root PATH]
        backend-cli --help
 
@@ -49,6 +56,13 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
               and the Visors nearby. Changes nothing and prints no secrets.
   usage       Print each signed-in account's usage as JSON, as the Usage page reads
               it, from the verified backend. Changes nothing.
+  mcp token   Manage the MCP clients that may use Visor's tools, as Settings, Tools,
+              skills and MCP does. create prints the client's token once: Visor keeps
+              only its hash. --tier sets what it may call, ${DEFAULT_MCP_TIER} unless given:
+${MCP_TIERS.map((tier) => `                ${tier.padEnd(11)}${MCP_TIER_INFO[tier].description}`).join('\n')}
+              revoke stops a client's token at once. --json prints one line of JSON.
+  mcp status  Say where the MCP endpoint is, whether it answers, and which clients
+              the owner let in.
   --root      Absolute private profile directory (default: ~/.config/visor).
   --resources Absolute application resources directory (default: dist in source,
               or the installed application resources for the bundled CLI).
@@ -190,7 +204,7 @@ const handleMissingBackend = (
     throw new BackendCliError('Start the private backend before enabling sharing.');
   }
 
-  if (['appearance', 'instances', 'usage'].includes(command))
+  if (['appearance', 'instances', 'usage', 'mcp'].includes(command))
     throw new BackendCliError('Visor backend is not running.');
 
   log('Visor backend is not running.');
@@ -226,6 +240,14 @@ const executeBackendCommand = async (
   // One line of JSON, which the visor CLI reads to show the limits Visor shows.
   if (parsed.command === 'usage') {
     log(JSON.stringify(await client.usage()));
+
+    return;
+  }
+
+  if (parsed.command === 'mcp') {
+    await runMcpCommand(client, parsed.mcp, parsed.json, log).catch((error: unknown) => {
+      throw new BackendCliError(error instanceof Error ? error.message : 'The MCP command failed.');
+    });
 
     return;
   }
