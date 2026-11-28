@@ -143,7 +143,7 @@ final class HomeTests: DemoTestCase {
       for ask in [
         "Look over the chamber board and take your time.", "Look over the sign-in page and take your time.",
       ] {
-        app.buttons["sentinel-button"].tap()
+        app.buttons["mascot-button"].tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         app.typeText(ask)
         app.buttons["Send"].firstMatch.tap()

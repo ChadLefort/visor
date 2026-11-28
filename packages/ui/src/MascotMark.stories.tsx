@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { InstanceBadge } from './InstanceBadge';
 import { InstanceMark, InstanceName } from './InstanceMark';
-import { SentinelMark } from './SentinelMark';
+import { MascotMark } from './MascotMark';
 
 const meta = {
   title: 'Content/BrandMarks',
@@ -11,17 +11,17 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const SentinelSizes: Story = {
+export const MascotSizes: Story = {
   render: () => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-5)' }}>
       {[16, 32, 64, 96].map((size) => (
         <div key={size} style={{ display: 'grid', justifyItems: 'center', gap: 'var(--space-2)' }}>
-          <SentinelMark size={size} label={`Visor mark ${size}px`} />
+          <MascotMark size={size} label={`Visor mark ${size}px`} />
           <span style={{ color: 'var(--muted)', fontSize: 'var(--text-xs)' }}>{size}px</span>
         </div>
       ))}
       <div style={{ display: 'grid', justifyItems: 'center', gap: 'var(--space-2)' }}>
-        <SentinelMark size={64} look={{ x: 2, y: -1 }} label="Visor mark looking right" />
+        <MascotMark size={64} look={{ x: 2, y: -1 }} label="Visor mark looking right" />
         <span style={{ color: 'var(--muted)', fontSize: 'var(--text-xs)' }}>Looking</span>
       </div>
     </div>

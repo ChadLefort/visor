@@ -1,13 +1,13 @@
 # @visor/brand
 
-Brand assets under `packages/brand/` cover Sentinel, its colors and wordmark, and all generated icons, banners, and logos.
+Brand assets under `packages/brand/` cover the mascot, its colors and wordmark, and all generated icons, banners, and logos.
 
 ## Where things are
 
 | Path                                          | Contents                                                                                     |
 | --------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `src/sentinel-mark.ts`                        | 64x64 pixel grid, per-tone run paths, and steel colors                                       |
-| `src/sentinel.ts`                             | Sizes, movable parts (body, lens, pupil, glint), and grid sampling                           |
+| `src/mascot-mark.ts`                          | 64x64 pixel grid, per-tone run paths, and steel colors                                       |
+| `src/mascot.ts`                               | Sizes, movable parts (body, lens, pupil, glint), and grid sampling                           |
 | `src/intro.ts`                                | Launch intro and loader scan shared by the app and CLI                                       |
 | `src/palette.ts`                              | Brand colors (launch background, banner ink); theme tokens stay in `ui`                      |
 | `src/wordmark.ts`                             | Wordmark, terminal spelling, and tagline                                                     |
@@ -20,11 +20,11 @@ Brand assets under `packages/brand/` cover Sentinel, its colors and wordmark, an
 | `packages/brand/tooling/build.ts`, `check.ts` | Entrypoints for `bun run brand:build` and `bun run brand:check`                              |
 | `renders.json`                                | Input and output hashes for each rendered raster                                             |
 
-`SentinelMark` lives in `@visor/ui` because it uses theme tokens, its accent glow lives in `ui`'s `components.css`, and loader CSS animates its pupil. The CLI draws Sentinel in half blocks in `packages/cli-shared/src/theme/logo.ts`. Both read pixels from this package.
+`MascotMark` lives in `@visor/ui` because it uses theme tokens, its accent glow lives in `ui`'s `components.css`, and loader CSS animates its pupil. The CLI draws the mascot in half blocks in `packages/cli-shared/src/theme/logo.ts`. Both read pixels from this package.
 
 ## Changing the mark
 
-`src/sentinel-mark.ts` holds the pixel source. Edit the mark there and regenerate one path per tone in painting order, then run `bun run brand:build` and commit the outputs. The app, site, extension, and CLI read the pixels at runtime or build time.
+`src/mascot-mark.ts` holds the pixel source. Edit the mark there and regenerate one path per tone in painting order, then run `bun run brand:build` and commit the outputs. The app, site, extension, and CLI read the pixels at runtime or build time.
 
 ## Adding an asset
 

@@ -1,6 +1,6 @@
 # Visor's Voice PE firmware
 
-`visor-voice-pe.yaml` is ESPHome firmware for the Home Assistant Voice Preview Edition (Voice PE). It imports [esphome/home-assistant-voice-pe](https://github.com/esphome/home-assistant-voice-pe) release `26.9.0` as an ESPHome package and restyles the LED ring animations to match Visor's Sentinel in the active theme's colors.
+`visor-voice-pe.yaml` is ESPHome firmware for the Home Assistant Voice Preview Edition (Voice PE). It imports [esphome/home-assistant-voice-pe](https://github.com/esphome/home-assistant-voice-pe) release `26.9.0` as an ESPHome package and restyles the LED ring animations to match Visor's mascot in the active theme's colors.
 
 ## Theming without this firmware
 
@@ -23,7 +23,7 @@ Official animations read `id(led_ring).current_values` even while off (at >=20% 
 | Error           | Red pulse until the phase ends | `danger` pulse, 1 s, three times, then dark                     |
 | Muted or silent | Red markers                    | The same markers in `#ff0800`                                   |
 
-Breathing and pulse keyframes match the frame's Sentinel halo; the thinking arc tracks LEDs 3 through 6 to 9 across the speaker half (centered on LED 6) between the microphone markers.
+Breathing and pulse keyframes match the frame's mascot halo; the thinking arc tracks LEDs 3 through 6 to 9 across the speaker half (centered on LED 6) between the microphone markers.
 
 Additional firmware changes:
 

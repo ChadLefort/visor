@@ -23,8 +23,8 @@ import { ItemModal } from '../today/ItemModal';
 import { TodayDetail } from '../today/TodayDetail';
 import { conditionIcon, conditionTone, degrees, weatherSummary } from '../today/weather';
 import { Icon } from '../ui/Icon';
+import { Mascot } from '../ui/Mascot';
 import { OwnerIcon } from '../ui/OwnerIcon';
-import { Sentinel } from '../ui/Sentinel';
 import { Stale } from '../ui/Stale';
 import { useSwipe } from '../ui/swipe';
 import { useModule } from '../useModule';
@@ -112,7 +112,7 @@ const QUICK_OPEN = {
 
 const Header = ({ view, onView, onIdle, tabs, page }: HeaderProps) => (
   <header className="header">
-    <Sentinel size={64} />
+    <Mascot size={64} />
     <HeaderClock />
     {tabs.length > 1 && (
       <nav className="segments" aria-label="Views">

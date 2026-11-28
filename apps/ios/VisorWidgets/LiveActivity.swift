@@ -4,7 +4,7 @@ import VisorKit
 import WidgetKit
 
 /// Every run in one Live Activity, a ticket's or a chat's turn. In the Dynamic Island, compact,
-/// Sentinel looks toward a ring that fills stage by stage, a chat's with a bubble, or toward the
+/// The mascot looks toward a ring that fills stage by stage, a chat's with a bubble, or toward the
 /// count and one ring when several run, or the word for what a run needs; expanded, the run with
 /// its stages, its time and Stop, each run with its own ring, or what the run waiting on the owner
 /// needs with Approve, Reply and Open. The island is black on every theme; the Lock Screen follows
@@ -37,14 +37,14 @@ struct VisorLiveActivity: Widget {
           IslandBody(state: state).padding(.horizontal, 6)
         }
       } compactLeading: {
-        SentinelMark(glow: SurfaceColors.onBlack.accent, look: VoiceActivityAttributes.Gaze.atBars.point, halo: 1.5)
+        MascotMark(glow: SurfaceColors.onBlack.accent, look: MascotMark.lookingRight, halo: 1.5)
           .frame(width: 22)
       } compactTrailing: {
         CompactTrailing(state: state)
       } minimal: {
         ZStack {
           StageRing(progress: state.progress, color: Self.tint(state), lineWidth: 2.5)
-          SentinelMark(glow: SurfaceColors.onBlack.accent).frame(width: 12)
+          MascotMark(glow: SurfaceColors.onBlack.accent).frame(width: 12)
         }
       }
       .widgetURL(Self.link(state))

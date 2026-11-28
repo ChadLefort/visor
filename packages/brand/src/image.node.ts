@@ -2,17 +2,17 @@ import { deflateSync } from 'node:zlib';
 
 import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
 
-import { LAUNCH_BACKGROUND } from './palette';
 import {
   markStart,
-  SENTINEL_SIZE,
-  SENTINEL_TILE,
-  sentinelCentre,
-  sentinelGrid,
-  sentinelSample,
-} from './sentinel';
+  MASCOT_SIZE,
+  MASCOT_TILE,
+  mascotCentre,
+  mascotGrid,
+  mascotSample,
+} from './mascot';
+import { LAUNCH_BACKGROUND } from './palette';
 
-// Raster images of Sentinel for places with no theme: launch images, app, web app and extension
+// Raster images of the mascot for places with no theme: launch images, app, web app and extension
 // icons, and the Home Assistant integration's. Each draws the eye in One Dark's accent on its panel.
 
 /** A tile behind the mark, `inset` pixels in from each edge with corners of `radius`. */
@@ -58,23 +58,23 @@ const tileCoverage = (x: number, y: number, size: number, { inset, radius }: Til
 };
 
 /**
- * Sentinel as an RGBA PNG: the mark `mark` pixels wide with its sphere in the image's middle. At a
+ * The mascot as an RGBA PNG: the mark `mark` pixels wide with its sphere in the image's middle. At a
  * multiple of 64 on an even size that lands on whole pixels, so each mark pixel stays square and
  * sharp, the way the loader draws it.
  */
-export const sentinelPng = ({
+export const mascotPng = ({
   width,
   height,
   mark = 0,
   tile,
   background: panelColor = LAUNCH_BACKGROUND,
 }: PngOptions) => {
-  const grid = sentinelGrid();
+  const grid = mascotGrid();
   const background = channels(panelColor);
-  const [centreX, centreY] = sentinelCentre();
+  const [centreX, centreY] = mascotCentre();
   const left = markStart(width, centreX, mark);
   const top = markStart(height, centreY, mark);
-  const scale = SENTINEL_SIZE / mark;
+  const scale = MASCOT_SIZE / mark;
   const stride = width * 4 + 1;
   const rows = Buffer.alloc(stride * height);
 
@@ -82,7 +82,7 @@ export const sentinelPng = ({
     const inMark = x + 1 > left && x < left + mark && y + 1 > top && y < top + mark;
 
     const { alpha, color } = inMark
-      ? sentinelSample(grid, ONE_DARK.accent, [
+      ? mascotSample(grid, ONE_DARK.accent, [
           (x - left) * scale,
           (y - top) * scale,
           (x + 1 - left) * scale,
@@ -141,7 +141,7 @@ export const sentinelPng = ({
  * the sphere filling about as much of it as the iPhone's home screen icon.
  */
 export const appIconPng = (size: number) =>
-  sentinelPng({
+  mascotPng({
     width: size,
     height: size,
     mark: Math.round((size * 896) / 1024),
@@ -151,15 +151,15 @@ export const appIconPng = (size: number) =>
 export const TOUCH_ICON_MARK = 192;
 
 export const touchIconPng = () =>
-  sentinelPng({ width: 180, height: 180, mark: TOUCH_ICON_MARK, background: ONE_DARK.border });
+  mascotPng({ width: 180, height: 180, mark: TOUCH_ICON_MARK, background: ONE_DARK.border });
 
 /** The favicon's tile as a PNG, for the browser extension's and Home Assistant's icons. */
-export const sentinelIconPng = (size: number) =>
-  sentinelPng({
+export const mascotIconPng = (size: number) =>
+  mascotPng({
     width: size,
     height: size,
-    mark: Math.round((size * SENTINEL_TILE.mark) / SENTINEL_SIZE),
-    tile: { inset: 0, radius: (size * SENTINEL_TILE.radius) / SENTINEL_SIZE },
+    mark: Math.round((size * MASCOT_TILE.mark) / MASCOT_SIZE),
+    tile: { inset: 0, radius: (size * MASCOT_TILE.radius) / MASCOT_SIZE },
   });
 
 /** Every image a macOS iconset holds, by file name: each size at one and two pixels to a point. */

@@ -13,7 +13,7 @@ import com.visor.frame.Device.waitFor
 import com.visor.frame.theme.Tokens
 import com.visor.frame.ui.CardGrid
 import com.visor.frame.ui.PhotosView
-import com.visor.frame.ui.SentinelView
+import com.visor.frame.ui.MascotView
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -134,13 +134,13 @@ class FrameTest {
   @Test
   fun followsTheVoicePhases() {
     voice("listening", "2026-11-12T10:00:00Z")
-    waitFor("Sentinel listening, docked") { described("Visor is listening, Kitchen Voice") != null }
+    waitFor("The mascot listening, docked") { described("Visor is listening, Kitchen Voice") != null }
     voice("thinking", "2026-11-12T10:00:02Z")
-    waitFor("Sentinel thinking") { described("Visor is thinking, Kitchen Voice") != null && text("Thinking") != null }
+    waitFor("The mascot thinking") { described("Visor is thinking, Kitchen Voice") != null && text("Thinking") != null }
     // The scan: the pupil steps whole pixels left and right.
     val seen = HashSet<Int>()
     if (!reducedMotion()) waitFor("the pupil to move") {
-      Device.views(Device.rootView()).filterIsInstance<SentinelView>().filter { it.isShown }.forEach { seen += it.pupilX }
+      Device.views(Device.rootView()).filterIsInstance<MascotView>().filter { it.isShown }.forEach { seen += it.pupilX }
       seen.size > 2
     }
     voice("speaking", "2026-11-12T10:00:04Z", "Two things tomorrow.")

@@ -1,6 +1,6 @@
 import { IDLE_MS, READ_REACH, readingColumn } from '@visor/brand/intro';
 
-import { eyeOf, readAlong } from '@/web/shared/sentinel-eye';
+import { eyeOf, readAlong } from '@/web/shared/mascot-eye';
 
 const CARET_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
 
@@ -18,7 +18,7 @@ const caretColumn = (content: Element) => {
 export const watchTyping = (readsGreeting: boolean) => (section: HTMLElement | null) => {
   if (!section) return;
 
-  const eye = eyeOf(() => section.querySelector('.new-chat-mark .sentinel-pupil'));
+  const eye = eyeOf(() => section.querySelector('.new-chat-mark .mascot-pupil'));
 
   const stopReading = readAlong(
     eye,

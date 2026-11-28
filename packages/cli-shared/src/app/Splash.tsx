@@ -18,7 +18,7 @@ type SplashProps = {
 };
 
 /**
- * The app's launch intro in the terminal: Sentinel builds, its eye flickers on and looks around
+ * The app's launch intro in the terminal: the mascot builds, its eye flickers on and looks around
  * once. Any key skips it, and Ctrl-C still quits.
  */
 export const Splash = ({ onDone }: SplashProps) => {

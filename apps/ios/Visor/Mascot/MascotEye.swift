@@ -1,16 +1,16 @@
 import SwiftUI
 import VisorKit
 
-/// Where Sentinel's pupil looks, a whole mark pixel at a time, as the web's `sentinel-eye` moves it:
+/// Where the mascot's pupil looks, a whole mark pixel at a time, as the web's `mascot-eye` moves it:
 /// along typed text, and around while it listens and talks.
 @Observable
-final class SentinelEye {
+final class MascotEye {
   private(set) var look: CGPoint = .zero
   @ObservationIgnored private var target: CGPoint = .zero
   @ObservationIgnored private var walker: Task<Void, Never>?
   @ObservationIgnored private var resting: Task<Void, Never>?
 
-  private static var reach: Int { SentinelLook.reach }
+  private static var reach: Int { MascotLook.reach }
   private static var readReach: CGFloat { CGFloat(TypingPace.reach) }
   private static let step = Duration.milliseconds(50)
 

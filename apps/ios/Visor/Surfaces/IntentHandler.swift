@@ -1,10 +1,10 @@
 import AppIntents
 import VisorKit
 
-/// The intents' work in the app: Ask Visor's question, and Stop, Approve, and Reply from a widget,
+/// The intents' work in the app: Talk to Visor, Ask Visor's question, and Stop, Approve, and Reply from a widget,
 /// Live Activity, or Siri on this phone's own Visor, failing out loud rather than pretending it worked.
 struct IntentHandler: VisorIntentHandler {
-  func talk() { AppModel.shared.summonSentinel() }
+  func talk() { AppModel.shared.summonMascot() }
 
   func ask() async throws { try await QuickAsk.shared.toggle() }
 

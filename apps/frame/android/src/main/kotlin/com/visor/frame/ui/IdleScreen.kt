@@ -187,7 +187,7 @@ class IdleScreen(
   }
 }
 
-/** The night clock: black, the time and the day in the theme's dim, Sentinel dimmed, a step aside each day. */
+/** The night clock: black, the time and the day in the theme's dim, the mascot dimmed, a step aside each day. */
 class NightClock(private val ui: Ui, private val store: Store, private val formats: Formats) {
   val view: FrameLayout = ui.layer()
   private val column = ui.column(8f).apply { gravity = Gravity.CENTER_HORIZONTAL }
@@ -200,13 +200,13 @@ class NightClock(private val ui: Ui, private val store: Store, private val forma
 
   init {
     ui.bind(view) { view.setBackgroundColor(it["night"]) }
-    val mark = SentinelView(ui.context, ui.px(128))
+    val mark = MascotView(ui.context, ui.px(128))
     ui.bind(mark) { mark.theme(it) }
     mark.alpha = 0.55f
     column.addView(mark, LinearLayout.LayoutParams(ui.px(128), ui.px(128)).apply { bottomMargin = ui.px(20) })
     time.letterSpacing = -4f / 168f
     time.contentDescription = "Night clock"
-    // Wrapped, not stretched: beside Sentinel's fixed size a stretched child wouldn't size the column.
+    // Wrapped, not stretched: beside the mascot's fixed size a stretched child wouldn't size the column.
     column.addView(time, ui.linear(ui.wrap(), ui.wrap()))
     column.addView(line, ui.linear(ui.wrap(), ui.wrap()))
     next.addView(ui.text(20f, "night-text").apply { text = "Tomorrow" })

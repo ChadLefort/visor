@@ -2,7 +2,7 @@
 #
 # It is the official firmware (github.com/esphome/home-assistant-voice-pe, release 26.9.0, commit
 # 2644f4c794271d735d182ca7ebf899ed46164f4e) with the LED ring's voice animations restyled to move like
-# Visor's Sentinel and drawn in the colors Visor sends with the `set_visor_palette` action. Timers,
+# Visor's mascot and drawn in the colors Visor sends with the `set_visor_palette` action. Timers,
 # volume, the jack, Improv, factory reset and everything else are the official firmware's.
 #
 # Install it from the ESPHome Device Builder: see README.md beside this file.
@@ -13,7 +13,7 @@ substitutions:
   name: home-assistant-voice-REPLACEME
   friendly_name: Home Assistant Voice
   api_encryption_key: REPLACEME
-  # Colors that stay the same in every theme: muted in plain red, speaking in Sentinel's outer ring.
+  # Colors that stay the same in every theme: muted in plain red, speaking in the mascot's outer ring.
   visor_muted_color: '0xff0800'
   visor_speaking_color: '0x286558'
 
@@ -102,7 +102,7 @@ light:
             float rise = std::min(1.0f, (millis() - start) / 180.0f);
             rise = 1.0f - (1.0f - rise) * (1.0f - rise);
             it.all() = Color(id(visor_accent)) * uint8_t(rise * 255);
-      # Listening: the whole ring breathes unevenly in the accent, Sentinel's halo over 2.6 s.
+      # Listening: the whole ring breathes unevenly in the accent, the mascot's halo over 2.6 s.
       - addressable_lambda:
           name: Visor Listening
           update_interval: 20ms
@@ -119,7 +119,7 @@ light:
             float value = level[k] + (level[k + 1] - level[k]) * f;
             it.all() = Color(id(visor_accent)) * uint8_t(value * 255);
       # Thinking: a 3-LED arc steps one LED at a time across the speaker's half (centered on LED 6)
-      # and back, like Sentinel's scanning pupil: 12 steps, 1.4 s for the whole cycle there and back.
+      # and back, like the mascot's scanning pupil: 12 steps, 1.4 s for the whole cycle there and back.
       - addressable_lambda:
           name: Visor Thinking
           update_interval: 20ms
@@ -134,7 +134,7 @@ light:
             it[center] = accent;
             it[(center + 1) % 12] = accent * uint8_t(115);
             it[(center + 11) % 12] = accent * uint8_t(115);
-      # Speaking: the whole ring pulses in Sentinel's outer ring color, whatever the theme, with uneven
+      # Speaking: the whole ring pulses in the mascot's outer ring color, whatever the theme, with uneven
       # peaks over 1.1 s.
       - addressable_lambda:
           name: Visor Replying

@@ -64,7 +64,7 @@ export const VoicePeRingSettings: FC<VoicePeRingSettingsProps> = ({
       data-setting-field
     />
     <p className="bot-muted">
-      Visor's firmware for the Voice PE also moves the ring like Sentinel and shows errors in your
+      Visor's firmware for the Voice PE also moves the ring like Visor and shows errors in your
       theme's danger color. See Home Assistant voice in Visor's docs.
     </p>
   </section>

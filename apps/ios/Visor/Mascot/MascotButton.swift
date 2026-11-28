@@ -1,12 +1,12 @@
 import SwiftUI
 import VisorKit
 
-/// Sentinel's round button beside the tabs. A tap opens the new chat composer to type, and holding it
-/// talks: Sentinel opens listening and sends what was said when it's let go.
+/// The mascot's round button beside the tabs. A tap opens the new chat composer to type, and holding it
+/// talks: the mascot opens listening and sends what was said when it's let go.
 ///
 /// A system tab can't report a long press, so this sits over the `.prominent` tab, which stays in the
 /// bar to hold its place: without it the bar stretches across the slot.
-struct SentinelButton: View {
+struct MascotButton: View {
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var touching = false
@@ -21,7 +21,7 @@ struct SentinelButton: View {
   private static let holdAfter = Duration.milliseconds(350)
 
   var body: some View {
-    SentinelMark(halo: 0)
+    MascotMark(halo: 0)
       .frame(width: 36, height: 36)
       .frame(width: Self.side, height: Self.side)
       .glassEffect(Palette.glass, in: .circle)
@@ -40,15 +40,15 @@ struct SentinelButton: View {
         // After `onEnded` has had its turn, so only a cancelled touch is still down here.
         Task { if touching { cancel() } }
       }
-      .sensoryFeedback(.impact(weight: .medium), trigger: app.sentinel?.listening == .whileHeld) { _, held in held }
+      .sensoryFeedback(.impact(weight: .medium), trigger: app.mascot?.listening == .whileHeld) { _, held in held }
       .accessibilityElement()
       .accessibilityLabel("Ask Visor")
       .accessibilityAddTraits(.isButton)
-      .accessibilityIdentifier("sentinel-button")
+      .accessibilityIdentifier("mascot-button")
       .accessibilityAction { type() }
       .accessibilityAction(named: "Type") { type() }
       // VoiceOver can't hold, so Talk listens until a pause, as the Action button's ask does.
-      .accessibilityAction(named: "Talk") { app.summonSentinel() }
+      .accessibilityAction(named: "Talk") { app.summonMascot() }
       .background(SlotHider(tabs: app.tabs))
   }
 
@@ -61,7 +61,7 @@ struct SentinelButton: View {
 
       guard !Task.isCancelled else { return }
 
-      app.holdSentinel()
+      app.holdMascot()
     }
   }
 
@@ -69,8 +69,8 @@ struct SentinelButton: View {
     touching = false
     waiting?.cancel()
 
-    if app.sentinel?.listening == .whileHeld {
-      app.letGoOfSentinel()
+    if app.mascot?.listening == .whileHeld {
+      app.letGoOfMascot()
     } else {
       type()
     }
@@ -79,7 +79,7 @@ struct SentinelButton: View {
   private func cancel() {
     touching = false
     waiting?.cancel()
-    app.letGoOfSentinel()
+    app.letGoOfMascot()
   }
 
   private func type() {
@@ -112,7 +112,7 @@ private struct SlotHider: UIViewRepresentable {
     func hide() {
       guard let window, let bar = Self.tabBar(in: window) else { return }
 
-      for view in Self.all(in: bar) where view.accessibilityLabel == "Sentinel" {
+      for view in Self.all(in: bar) where view.accessibilityLabel == "Visor" {
         view.isAccessibilityElement = false
         view.accessibilityElementsHidden = true
       }

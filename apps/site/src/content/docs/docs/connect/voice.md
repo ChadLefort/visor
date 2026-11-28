@@ -51,14 +51,14 @@ This works with factory firmware, ESPHome Device Builder builds and Visor's firm
 
 ### Visor's Voice PE firmware
 
-Visor's firmware animates the Voice PE ring like Sentinel in your theme's colors while keeping all official behavior (timers, volume, headphone jack, setup and factory reset):
+Visor's firmware animates the Voice PE ring like Visor in your theme's colors while keeping all official behavior (timers, volume, headphone jack, setup and factory reset):
 
 | Voice phase | Ring behavior                                                    |
 | ----------- | ---------------------------------------------------------------- |
 | Wake        | Rises to the accent in ~180 ms                                   |
 | Listening   | Breathes unevenly in the accent every 2.6 s                      |
 | Thinking    | Sweeps LEDs 3-6-9 across the speaker half every 1.4 s            |
-| Speaking    | Pulses fixed `#286558` (Sentinel's outer ring color) every 1.1 s |
+| Speaking    | Pulses fixed `#286558` (Visor's outer ring color) every 1.1 s    |
 | Error       | Pulses three times in the theme's danger color                   |
 | Muted       | Lights the microphone and speaker markers in fixed `#ff0800` red |
 

@@ -9,7 +9,7 @@ import './live-video.css';
 const NO_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 /**
- * A camera's stream, muted, with Sentinel scanning until its first frame shows and, if the
+ * A camera's stream, muted, with the mascot scanning until its first frame shows and, if the
  * connection fails, what failed and **Try again**. If the browser wants a touch before it plays, a
  * button asks for one. How the video fits its box is the caller's `className`.
  */

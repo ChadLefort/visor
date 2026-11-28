@@ -7,7 +7,7 @@ import { FrameAppSchema, FrameUpdateStatusSchema } from './frame-update';
 
 /**
  * The frame: a wall photo frame (Android 6, WebView 106, 1280 by 800) that shows photos while idle,
- * Visor's day and the home's controls when touched, and Sentinel while a Home Assistant voice
+ * Visor's day and the home's controls when touched, and the mascot while a Home Assistant voice
  * satellite listens. Visor serves its page at `FRAME_PAGE_PATH` and everything it reads or does goes
  * through `FRAME_API_PATH`, behind a paired frame's cookie rather than the owner's session.
  */
@@ -1212,7 +1212,7 @@ export const FrameSettingsViewSchema = z.object({
     /** Immich refused to list the photos: its key lacks `asset.read`. */
     searchRefused: z.optional(z.boolean()),
   }),
-  /** Home Assistant's voice satellites, which bring up Sentinel on the frame when they listen. */
+  /** Home Assistant's voice satellites, which bring up the mascot on the frame when they listen. */
   voice: z.array(z.object({ name: text })),
   /** Whether LAN sharing is on, which the frame needs. */
   lan: z.boolean(),

@@ -6,7 +6,7 @@ import { type PendingMessage, supportsRepository } from '@visor/shared/types';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { useIsMobile } from '@visor/ui/useIsMobile';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { scrollDistance } from '@visor/ui/vim/scroll-distance';
@@ -401,7 +401,7 @@ const EarlierMessages = ({ earlier }: { earlier: Earlier }) => {
 const ConversationWelcome = () => (
   <div className="conversation-welcome">
     <span className="agent-avatar">
-      <SentinelMark />
+      <MascotMark />
     </span>
     <h3>No messages</h3>
     <p>Send a message to begin.</p>

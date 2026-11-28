@@ -9,7 +9,7 @@ export const SHARE_IMAGE = {
   type: 'image/png',
   width: 1200,
   height: 630,
-  alt: 'Visor, your local development agent: Sentinel beside the stages an item moves through',
+  alt: 'Visor, your local development agent, beside the stages an item moves through',
 } as const;
 
 /** Search engines index and follow every page, and may show its picture large. */

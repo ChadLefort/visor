@@ -1,8 +1,8 @@
 import { DEFAULT_WORKFLOW, type WorkflowStage } from '@visor/shared/workflow-config';
 
+import { MASCOT_VIEW_BOX } from '../mascot';
 import { BRAND_COLORS } from '../palette';
-import { SENTINEL_VIEW_BOX } from '../sentinel';
-import { sentinelPaths } from '../svg';
+import { mascotPaths } from '../svg';
 import { TAGLINE, WORDMARK } from '../wordmark';
 import { FONT_FACE } from './fonts';
 
@@ -11,23 +11,23 @@ export const BANNER = { width: 1600, height: 480 };
 /** The size link previews show a page's picture at. */
 export const SHARE_CARD = { width: 1200, height: 630 };
 
-/** Where Sentinel and the words sit on a ground of one size. */
+/** Where the mascot and the words sit on a ground of one size. */
 type Layout = {
   width: number;
   height: number;
-  sentinel: { top: number; left: number };
+  mascot: { top: number; left: number };
   words: { top: number; left: number };
 };
 
 const BANNER_LAYOUT: Layout = {
   ...BANNER,
-  sentinel: { top: 100, left: 110 },
+  mascot: { top: 100, left: 110 },
   words: { top: 83.5, left: 462 },
 };
 
 const SHARE_CARD_LAYOUT: Layout = {
   ...SHARE_CARD,
-  sentinel: { top: 175, left: 104 },
+  mascot: { top: 175, left: 104 },
   words: { top: 158.5, left: 456 },
 };
 
@@ -40,9 +40,9 @@ export const STAGE_SKIP_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><circ
 const stage = ({ name, skippable }: WorkflowStage) =>
   `<li${skippable ? ' class="skipped"' : ''}>${skippable ? STAGE_SKIP_SVG : STAGE_CHECK_SVG}${name}</li>`;
 
-// Sentinel glowing on the left, the wordmark, the tagline with its block cursor, and an item's
+// The mascot glowing on the left, the wordmark, the tagline with its block cursor, and an item's
 // stages done but one.
-const picture = ({ width, height, sentinel, words }: Layout) => `<!doctype html>
+const picture = ({ width, height, mascot, words }: Layout) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -57,10 +57,10 @@ body {
   background: ${BRAND_COLORS.ink};
   font-family: '${WORDMARK.font}';
 }
-.sentinel {
+.mascot {
   position: absolute;
-  top: ${sentinel.top}px;
-  left: ${sentinel.left}px;
+  top: ${mascot.top}px;
+  left: ${mascot.left}px;
   width: 280px;
   height: 280px;
   filter: drop-shadow(0 0 24px color-mix(in srgb, ${BRAND_COLORS.accent} 18%, transparent))
@@ -112,7 +112,7 @@ body {
 </style>
 </head>
 <body>
-<svg class="sentinel" viewBox="${SENTINEL_VIEW_BOX}" shape-rendering="crispEdges">${sentinelPaths()}</svg>
+<svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" shape-rendering="crispEdges">${mascotPaths()}</svg>
 <div class="words">
 <h1 class="name">${WORDMARK.text}</h1>
 <p class="tag">${TAGLINE}<span class="cursor"></span></p>

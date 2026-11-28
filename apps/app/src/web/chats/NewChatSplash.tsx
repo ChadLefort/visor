@@ -1,5 +1,5 @@
 import type { Project } from '@visor/shared/types';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import type { FC } from 'react';
 
 import { HomeOverview } from '@/web/home/HomeOverview';
@@ -11,7 +11,7 @@ type NewChatSplashProps = { project?: Project; hello: string; still?: boolean };
 
 export const NewChatSplash: FC<NewChatSplashProps> = ({ project, hello, still }) => (
   <div className="new-chat-splash">
-    <SentinelMark className="new-chat-mark" size={128} />
+    <MascotMark className="new-chat-mark" size={128} />
     <TypedText as="h1" id="new-chat-title" text={hello} still={still} />
     {project && <p className="new-chat-intro">What are we working on in {project.name}?</p>}
     {project && (

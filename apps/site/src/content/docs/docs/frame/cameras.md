@@ -7,7 +7,7 @@ Camera cards on the [wall frame](/docs/frame/overview/) display [Home Assistant]
 
 ## Live video
 
-At 4 cells wide and 3 tall or larger, a camera card streams muted live video while its tab is visible (cropping the top and bottom of tall doorbell feeds to fill the card). Sentinel scans while connecting. Streams stay open for 10 seconds after you leave the tab so quick swipes do not reconnect. Smaller cards show the camera name and the last ring or motion time.
+At 4 cells wide and 3 tall or larger, a camera card streams muted live video while its tab is visible (cropping the top and bottom of tall doorbell feeds to fill the card). Visor scans while connecting. Streams stay open for 10 seconds after you leave the tab so quick swipes do not reconnect. Smaller cards show the camera name and the last ring or motion time.
 
 Video streams directly from the camera to the frame. Visor brokers setup through Home Assistant without exposing the Home Assistant token. Streams stop after 10 minutes, with **Try again** to reconnect.
 

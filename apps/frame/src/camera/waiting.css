@@ -25,7 +25,7 @@
   color: var(--danger);
 }
 
-.camera-scan .sentinel-pupil {
+.camera-scan .mascot-pupil {
   animation: camera-scan 1.4s steps(1, end) infinite;
 }
 
@@ -65,7 +65,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .camera-scan .sentinel-pupil {
+  .camera-scan .mascot-pupil {
     animation: none;
   }
 }

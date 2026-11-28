@@ -3,13 +3,13 @@ import { inflateSync } from 'node:zlib';
 
 import { channels } from '@visor/shared/appearance/themes';
 
-import { appIconPng, sentinelIconPng, sentinelPng } from './image.node';
+import { appIconPng, mascotIconPng, mascotPng } from './image.node';
 import { LAUNCH_BACKGROUND } from './palette';
 
 const PANEL = channels(LAUNCH_BACKGROUND);
 
 // The sphere's gaps to the tile's edges: the tile is every pixel at least half opaque, the sphere
-// those of them clearly off the panel colour. sentinelPng writes no row filters.
+// those of them clearly off the panel colour. mascotPng writes no row filters.
 const margins = (png: Uint8Array) => {
   const bytes = Buffer.from(png);
   const width = bytes.readUInt32BE(16);
@@ -46,11 +46,11 @@ const margins = (png: Uint8Array) => {
 
 it("centres the sphere in every icon's tile to within a pixel", () => {
   const icons = [
-    sentinelPng({ width: 180, height: 180, mark: 192 }),
-    sentinelPng({ width: 192, height: 192, mark: 128 }),
-    sentinelPng({ width: 512, height: 512, mark: 448 }),
+    mascotPng({ width: 180, height: 180, mark: 192 }),
+    mascotPng({ width: 192, height: 192, mark: 128 }),
+    mascotPng({ width: 512, height: 512, mark: 448 }),
     ...[32, 64, 128, 256, 512, 1024].map(appIconPng),
-    ...[32, 48, 72, 96, 144, 192, 256, 512].map(sentinelIconPng),
+    ...[32, 48, 72, 96, 144, 192, 256, 512].map(mascotIconPng),
   ];
 
   for (const icon of icons) {
@@ -61,7 +61,7 @@ it("centres the sphere in every icon's tile to within a pixel", () => {
   }
 
   // The iPhone's home screen icon, exactly.
-  expect(margins(sentinelPng({ width: 180, height: 180, mark: 192 }))).toEqual({
+  expect(margins(mascotPng({ width: 180, height: 180, mark: 192 }))).toEqual({
     left: 15,
     right: 15,
     top: 15,

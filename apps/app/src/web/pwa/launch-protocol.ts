@@ -15,7 +15,7 @@ export const LOADED_KEY = 'visor:loaded';
 
 /**
  * The root's dataset key marking a switch, which `loading.css` reads as `data-quiet-start` to
- * hide Sentinel.
+ * hide the mascot.
  */
 export const QUIET_START = 'quietStart';
 

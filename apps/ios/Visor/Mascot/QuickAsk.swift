@@ -4,8 +4,8 @@ import UIKit
 import VisorKit
 
 /// One question to Visor from the Action button, without opening the app. It listens until the owner
-/// pauses, asks, and says the answer, with Sentinel's bars moving in the Dynamic Island the whole way.
-/// A tap on the island opens Sentinel in the app for a longer talk.
+/// pauses, asks, and says the answer, with the mascot's bars moving in the Dynamic Island the whole way.
+/// A tap on the island opens the mascot in the app for a longer talk.
 @MainActor
 final class QuickAsk {
   static let shared = QuickAsk()
@@ -35,7 +35,9 @@ final class QuickAsk {
     self.session = session
 
     do {
-      try await session.start(withPlayback: true, appleSpeech: !useWhisper) { [weak self] in self?.hear($0) }
+      try await session.start(withPlayback: true, cancellingEcho: false, appleSpeech: !useWhisper) { [weak self] in
+        self?.hear($0)
+      }
     } catch {
       return finish("Visor couldn't listen: \(error.localizedDescription)")
     }
@@ -141,7 +143,7 @@ final class QuickAsk {
     }
 
     scan = Task { [weak self] in
-      await SentinelEye.scan { x in
+      await MascotEye.scan { x in
         self?.state.look = Gaze(x: Int(x), y: 0)
         self?.push(now: true)
       }

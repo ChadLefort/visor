@@ -43,7 +43,7 @@ test('the caption is the last line that has started, from the first on', () => {
   });
 });
 
-test('the Sentinel works on the first unfinished stage, and rests on the last when all are done', () => {
+test('the mascot works on the first unfinished stage, and rests on the last when all are done', () => {
   expect(currentStage(stageStates(2 * PACE))).toBe(1);
   expect(currentStage(stageStates(FINISHED_AT))).toBe(7);
 });

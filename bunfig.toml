@@ -36,7 +36,7 @@ ignorePatterns = [
   # Written by `bun run design:system`, which its test compares byte for byte.
   "packages/design-system/tokens.json",
   # Written by `bun run brand:build`, which `bun run brand:check` compares byte for byte.
-  "packages/design-system/assets/Logos/sentinel-*.svg",
+  "packages/design-system/assets/Logos/mascot-*.svg",
   "packages/design-system/components/Cover/preview.html",
   "packages/brand/renders.json",
   # Written by `bun run --cwd apps/frame sections`, which its test compares byte for byte.

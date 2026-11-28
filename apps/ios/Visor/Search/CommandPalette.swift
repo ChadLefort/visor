@@ -175,7 +175,7 @@ struct CommandPalette: View {
         app.compose = NewChatRequest()
       },
       Entry(id: "ask-visor", label: "Ask Visor", detail: "Voice", symbol: "waveform") {
-        app.openSentinel()
+        app.openMascot()
       },
     ]
       + (app.reachable(.sites)

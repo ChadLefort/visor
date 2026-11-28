@@ -1,7 +1,7 @@
 import Foundation
 
-/// When the owner's turn to talk ends: a pause after words, or nothing said for a while. Sentinel and
-/// Ask Visor each wait their own way, and their tunables live here together.
+/// When the owner's turn to talk ends: a pause after words, or nothing said for a while. The mascot's
+/// conversation and the Action button's question each wait their own way, and their tunables live here.
 public struct VoiceTurn: Sendable, Hashable {
   public enum Outcome: Sendable, Hashable {
     case waiting, said, quiet
@@ -14,7 +14,7 @@ public struct VoiceTurn: Sendable, Hashable {
   /// How often the mic's words are looked at.
   public let check: Duration
 
-  /// Sentinel's conversation, which rests after ten quiet seconds.
+  /// The mascot's conversation, which rests after ten quiet seconds.
   public static let conversation = VoiceTurn(pause: 1.3, patience: 10, check: .milliseconds(150))
   /// One question from the Action button.
   public static let question = VoiceTurn(pause: 1.3, patience: 8, check: .milliseconds(150))
@@ -60,7 +60,7 @@ public struct VoiceTurn: Sendable, Hashable {
   }
 }
 
-/// Sentinel's level bars, which the voice screen and the Dynamic Island draw the same.
+/// The mascot's level bars on the voice screen.
 public enum VoiceLevels {
   public static let count = 13
   public static let resting: [Float] = Array(repeating: 0.1, count: count)

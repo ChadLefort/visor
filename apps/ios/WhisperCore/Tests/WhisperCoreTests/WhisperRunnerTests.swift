@@ -17,7 +17,9 @@ import WhisperCore
 @Test func returnsEmptyStringForEmptySamples() async throws {
   let runner = WhisperRunner()
 
-  #expect(try await runner.transcribe(samples: [], modelPath: "/nonexistent/ggml-model.bin", language: "en") == "")
+  #expect(
+    try await runner.transcribe(samples: [], modelPath: "/nonexistent/ggml-model.bin", language: "en", onGPU: false)
+      == "")
 }
 
 @Test func throwsLoadFailedForMissingModelPath() async {
@@ -25,6 +27,6 @@ import WhisperCore
 
   await #expect(throws: WhisperRunner.Failure.loadFailed) {
     _ = try await runner.transcribe(
-      samples: [0.1, -0.1, 0.2], modelPath: "/nonexistent/ggml-model.bin", language: "en")
+      samples: [0.1, -0.1, 0.2], modelPath: "/nonexistent/ggml-model.bin", language: "en", onGPU: false)
   }
 }

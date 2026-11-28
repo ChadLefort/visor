@@ -30,7 +30,7 @@ test("it plays the app's intro, then the loader's scan, on the launch background
 });
 
 // A light theme opens light, so the window never shows One Dark before the app's own loader.
-test("it opens in the colors the theme was last drawn in, Sentinel's eye in its accent", () => {
+test("it opens in the colors the theme was last drawn in, the mascot's eye in its accent", () => {
   const light = launchPage({ background: '#f4f5f8', accent: '#7c3aed' });
 
   expect(light).toContain('background:#f4f5f8');

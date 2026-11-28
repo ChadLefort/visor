@@ -1,9 +1,9 @@
 import { ONE_DARK } from '@visor/shared/appearance/themes';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow-config';
 
+import { MASCOT_VIEW_BOX } from '../mascot';
 import { BRAND_COLORS } from '../palette';
-import { SENTINEL_VIEW_BOX } from '../sentinel';
-import { sentinelPaths } from '../svg';
+import { mascotPaths } from '../svg';
 import { TAGLINE, WORDMARK } from '../wordmark';
 import { STAGE_CHECK_SVG, STAGE_SKIP_SVG } from './banner';
 import { FONT_FACE } from './fonts';
@@ -51,7 +51,7 @@ body::before {
   justify-content: center;
   text-align: center;
 }
-.sentinel {
+.mascot {
   width: 176px;
   height: 176px;
   filter: drop-shadow(0 0 22px color-mix(in srgb, ${BRAND_COLORS.accent} 20%, transparent))
@@ -106,7 +106,7 @@ ${STYLE}
 </head>
 <body>
 <div class="safe">
-<svg class="sentinel" viewBox="${SENTINEL_VIEW_BOX}" shape-rendering="crispEdges">${sentinelPaths()}</svg>
+<svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" shape-rendering="crispEdges">${mascotPaths()}</svg>
 <h1 class="name">${WORDMARK.text}</h1>
 <p class="tag">${TAGLINE}<span class="cursor"></span></p>
 <ul class="stages">${DEFAULT_WORKFLOW.stages.map(({ skippable }) => `<li>${skippable ? STAGE_SKIP_SVG : STAGE_CHECK_SVG}</li>`).join('')}</ul>

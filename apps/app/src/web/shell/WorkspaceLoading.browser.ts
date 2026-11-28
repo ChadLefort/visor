@@ -4,7 +4,7 @@ const FIXTURE = new URL('./WorkspaceLoading.fixture.tsx', import.meta.url);
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-test('a switch draws the workspace’s outline, asking the server nothing, and a launch shows Sentinel', async ({
+test('a switch draws the workspace’s outline, asking the server nothing, and a launch shows the mascot', async ({
   page,
   openFixture,
 }) => {

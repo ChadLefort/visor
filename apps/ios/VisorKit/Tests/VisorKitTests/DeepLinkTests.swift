@@ -4,7 +4,7 @@ import Testing
 @testable import VisorKit
 
 @Test(arguments: [
-  DeepLink.home, .needs, .chats, .terminals, .settings, .todos, .calendar, .code, .work, .sentinel, .newChat, .search,
+  DeepLink.home, .needs, .chats, .terminals, .settings, .todos, .calendar, .code, .work, .mascot, .newChat, .search,
   .servers, .browser, .chat("chat-79c4f538"), .chat("TEST-428"),
   .reply("TEST-429"),
   .terminal("home"),

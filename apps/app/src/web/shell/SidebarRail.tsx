@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { FILE_TREE_ID, toggleFileTree, useFileTreeOpen } from '@visor/editor/browser/file-tree';
 import { railGroups, VIEWS } from '@visor/shared/views';
 import { Button, Tooltip, TooltipTrigger } from '@visor/ui/controls';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { PanelLeft, Settings } from 'lucide-react';
 import { Fragment } from 'react';
@@ -112,7 +112,7 @@ const SidebarRailContent = ({ contentId, layout, onNavigate }: SidebarRailProps)
       <div className="sidebar-heading">
         <Link to="/" className="brand" aria-label="Visor home" onClick={onNavigate}>
           <span className="brand-icon">
-            <SentinelMark />
+            <MascotMark />
           </span>
         </Link>
         {view === 'code' ? (

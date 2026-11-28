@@ -1,11 +1,11 @@
-import { sentinelGrid } from './sentinel';
+import { mascotGrid } from './mascot';
 
-// Sentinel's launch intro, which the installed app, the desktop window and the CLI all play: the
+// The mascot's launch intro, which the installed app, the desktop window and the CLI all play: the
 // mark shows whole, its eye flickers on, then looks left and right once and comes back to centre.
 // The app's loader and the CLI's scan the same look around.
 
 const sphere = () => {
-  const drawn = sentinelGrid().flatMap((row, y) =>
+  const drawn = mascotGrid().flatMap((row, y) =>
     row.flatMap((tone, x) => (tone ? [[x, y] as const] : [])),
   );
 
@@ -19,7 +19,7 @@ const sphere = () => {
 /** The sphere's box in the mark's grid, without its empty margin, so a small render fills with it. */
 export const SPHERE = sphere();
 
-export const SENTINEL_REACH = 3;
+export const MASCOT_REACH = 3;
 
 /** How far the pupil looks either side, and down, as it reads typing, still inside the lens. */
 export const READ_REACH = 3;
@@ -33,8 +33,8 @@ export const IDLE_MS = 1000;
 
 const swing = (side: -1 | 1) =>
   Array.from(
-    { length: 2 * SENTINEL_REACH },
-    (_, step) => side * Math.min(step + 1, 2 * SENTINEL_REACH - step),
+    { length: 2 * MASCOT_REACH },
+    (_, step) => side * Math.min(step + 1, 2 * MASCOT_REACH - step),
   );
 
 const LOOK = [0, ...swing(-1), 0, ...swing(1), 0];
@@ -42,7 +42,7 @@ const LOOK = [0, ...swing(-1), 0, ...swing(1), 0];
 /** The loader's scan: a look around, then a rest, a step every tenth of a second. */
 export const SCAN = [...LOOK, 0, 0, 0, 0, 0];
 
-/** How long one scan takes; `loading.css`'s `sentinel-scan` keyframes play it. */
+/** How long one scan takes; `loading.css`'s `mascot-scan` keyframes play it. */
 export const SCAN_MS = SCAN.length * 100;
 
 // When the eye turns on or off.

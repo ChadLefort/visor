@@ -1,6 +1,6 @@
 import type { ConversationSnapshot } from '@visor/shared/conversation';
 import { WORKING_SHIMMER } from '@visor/shared/working-shimmer';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import './assets/messages.css';
@@ -42,7 +42,7 @@ export const WorkingMessage = ({ activity, assistant }: WorkingMessageProps) => 
 
   return (
     <div className="message message-assistant message-partial" role="status">
-      <span className="message-avatar agent-avatar">{assistant?.avatar ?? <SentinelMark />}</span>
+      <span className="message-avatar agent-avatar">{assistant?.avatar ?? <MascotMark />}</span>
       <div className="message-body">
         <div className="message-heading">
           <strong>{assistant?.name ?? 'Visor'}</strong>

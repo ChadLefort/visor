@@ -188,7 +188,7 @@
 }
 
 /* Focus mode keeps the buttons beside where the rail was, so the conversation's heading starts after
-   them and its navigation button takes the Sentinel's corner. */
+   them and its navigation button takes the mascot's corner. */
 @media (--wider-than-phone) {
   :root[data-desktop-frame][data-frame-buttons='rail']
     .zen-mode

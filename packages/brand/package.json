@@ -9,8 +9,8 @@
     "./media/intro-thumbnail.jpg": "./media/intro-thumbnail.jpg",
     "./media/tour-thumbnail.jpg": "./media/tour-thumbnail.jpg",
     "./palette": "./src/palette.ts",
-    "./sentinel": "./src/sentinel.ts",
-    "./sentinel-mark": "./src/sentinel-mark.ts",
+    "./mascot": "./src/mascot.ts",
+    "./mascot-mark": "./src/mascot-mark.ts",
     "./svg": "./src/svg.ts",
     "./wordmark": "./src/wordmark.ts"
   },

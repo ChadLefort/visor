@@ -96,7 +96,7 @@ class CaretSpan(private val ui: Ui) : ReplacementSpan() {
 }
 
 /**
- * Sentinel with what the satellite heard and what Visor said: full screen over the dashboard, or
+ * The mascot with what the satellite heard and what Visor said: full screen over the dashboard, or
  * docked over the photos (and the night clock, staying dark there in any theme). Its one loop runs
  * only during a phase, and samples [Motion]: the pupil steps a mark pixel at a time, the halo's
  * opacity follows, the bars meter the voice, and a reply's words come up one after another.
@@ -181,7 +181,7 @@ class VoiceScreen(private val ui: Ui, private val onClose: () -> Unit, private v
   private class Layout(private val ui: Ui, private val full: Boolean, private val panel: () -> Panel) {
     val view: FrameLayout = ui.layer()
     val close: View
-    private val mark = SentinelView(ui.context, ui.px(if (full) 320 else 128), halo = true)
+    private val mark = MascotView(ui.context, ui.px(if (full) 320 else 128), halo = true)
     private val bars = BarsView(ui.context, ui)
     private val words = ui.column(16f)
     private val said = ui.text(if (full) 34f else 28f, "text", lines = 0)

@@ -8,7 +8,7 @@ import { halfBlocks, introPixels, markPixels, scanEye } from '~/theme/logo';
 const { primary } = currentColors();
 const accent = [1, 3, 5].map((at) => Number.parseInt(primary.slice(at, at + 2), 16));
 
-it("shrinks Sentinel to a round mark whose eye keeps the CLI's accent at every size", () => {
+it("shrinks the mascot to a round mark whose eye keeps the CLI's accent at every size", () => {
   for (const size of [4, 8, 16, 24, 32, 40]) {
     const pixels = markPixels(primary, size);
     const middle = Math.floor(size / 2);

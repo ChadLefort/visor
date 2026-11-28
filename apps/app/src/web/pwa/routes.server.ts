@@ -1,5 +1,5 @@
-import { appIconPng, sentinelPng, touchIconPng } from '@visor/brand/image.node';
-import { sentinelIconSvg } from '@visor/brand/svg';
+import { appIconPng, mascotPng, touchIconPng } from '@visor/brand/image.node';
+import { mascotIconSvg } from '@visor/brand/svg';
 import { APP_ICON, NOTIFICATION_ICON, pwaIconPath } from '@visor/shared/web-shell';
 
 import { securityHeaders } from '@/lib/http/response.server';
@@ -15,7 +15,7 @@ const assets = new Map<string, Asset>([
   ['/manifest.webmanifest', { body: JSON.stringify(manifest), type: 'application/manifest+json' }],
   ['/sw.js', { body: serviceWorker, type: 'text/javascript; charset=utf-8' }],
   ['/offline.html', { body: offlineHtml, type: 'text/html; charset=utf-8' }],
-  ['/pwa/favicon.svg', { body: sentinelIconSvg(), type: 'image/svg+xml' }],
+  ['/pwa/favicon.svg', { body: mascotIconSvg(), type: 'image/svg+xml' }],
   // Full-bleed panel squares: iOS rounds the corners, and the mark stays in the maskable safe zone.
   ...Object.entries(ICON_MARKS).map(([size, mark]): [string, Asset] => [
     pwaIconPath(Number(size)),
@@ -23,7 +23,7 @@ const assets = new Map<string, Asset>([
       body:
         size === '180'
           ? touchIconPng()
-          : sentinelPng({ width: Number(size), height: Number(size), mark }),
+          : mascotPng({ width: Number(size), height: Number(size), mark }),
       type: 'image/png',
     },
   ]),
@@ -34,14 +34,14 @@ const splashes = new Map(
 );
 
 // Launch images are drawn the first time a device asks for its size. They're only the panel: the
-// app's intro builds Sentinel on it.
+// app's intro builds the mascot on it.
 const splashAsset = (path: string): Asset | undefined => {
   const image = splashes.get(path);
 
   if (!image) return;
 
   const asset = {
-    body: sentinelPng({ width: image.width, height: image.height }),
+    body: mascotPng({ width: image.width, height: image.height }),
     type: 'image/png',
   };
 

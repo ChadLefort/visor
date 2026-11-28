@@ -84,7 +84,7 @@ export const factoryCaption = (t: number) => {
   return { start, text };
 };
 
-/** The stage the Sentinel works on: the first one not finished, or the last once all are. */
+/** The stage the mascot works on: the first one not finished, or the last once all are. */
 export const currentStage = (states: StageState[]) => {
   const index = states.findIndex((state) => state !== 'done' && state !== 'skipped');
 

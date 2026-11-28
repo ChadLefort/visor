@@ -16,9 +16,9 @@ The default palette comes from Chad's One Dark Neovim theme. Users can switch to
 
 Themes define the base palette below plus cyan, green, orange and purple. Hover, tint, Git and diff colors derive from those tokens. Feature CSS must use tokens or `color-mix()` of tokens, never hardcoded colors.
 
-Sentinel (`packages/ui/src/SentinelMark.tsx`) identifies the app and the agent. It is a pixel steel sphere with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency.
+The mascot (`packages/ui/src/MascotMark.tsx`) identifies the app and the agent. It is a pixel steel sphere with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency.
 
-Brand assets live in [`packages/brand`](packages/brand/README.md), and `bun run brand:build` generates icons, banners and logos from those templates. Only Sentinel's pupil animates, moving one mark pixel at a time. The owner is identified by profile photo or initials (`apps/app/src/web/profile/Avatar.tsx`). Only `apps/app/src/web/runs/statusline/RunStatusline.tsx` uses terminal styling.
+Brand assets live in [`packages/brand`](packages/brand/README.md), and `bun run brand:build` generates icons, banners and logos from those templates. Only the mascot's pupil animates, moving one mark pixel at a time. The owner is identified by profile photo or initials (`apps/app/src/web/profile/Avatar.tsx`). Only `apps/app/src/web/runs/statusline/RunStatusline.tsx` uses terminal styling.
 
 ## Tokens
 
@@ -78,7 +78,7 @@ All toasts sit on a plain `panel` surface with an icon (`green`, `teal`, `info`,
 - **Accent rails.** Do not draw colored stripes along the edge of cards, rows, messages or notices. Use a tint, icon, dot or text instead. Markdown block quotes are the only exception.
 - **Cards in cards.** Do not nest bordered or filled boxes inside a card, disclosure or dialog. Group with spacing, labels or hairline dividers, and lay out stats as rows or a plain grid. Controls, code blocks and media keep their own backgrounds.
 - **Gradients.** Keep surfaces flat token colors. No background washes, radial glows, gradient buttons or gradient text.
-- **Glows and heavy shadows.** Sentinel's halo is the only glow. Popovers, menus and tooltips may use light neutral shadows; dialogs and the command palette have none.
+- **Glows and heavy shadows.** the mascot's halo is the only glow. Popovers, menus and tooltips may use light neutral shadows; dialogs and the command palette have none.
 - **Frosted glass.** Use `--overlay-blur` behind overlays, not drawers. The Mac window's optional transparency is the only exception, where page surfaces follow opacity and floating layers stay solid.
 - **Filler chrome.** No eyebrow labels above headings, marketing copy, fake team controls, token prices or repeated status-line data.
 

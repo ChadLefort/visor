@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 /**
  * The theme's colors as ARGB ints, by token name: One Dark's built in, the stream's `theme` section
  * over them, and what the frame works out from them (its grounds over photos, the dialog tint,
- * Sentinel's glow and the night clock), as the web page's `theme/derived.ts`. Only `#rrggbb` and
+ * The mascot's glow and the night clock), as the web page's `theme/derived.ts`. Only `#rrggbb` and
  * `rgba()` values pass, since they come over the wire.
  */
 class Tokens private constructor(private val colors: Map<String, Int>, val dark: Boolean) {

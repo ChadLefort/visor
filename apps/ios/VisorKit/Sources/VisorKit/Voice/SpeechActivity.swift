@@ -19,13 +19,17 @@ public struct SpeechActivity: Sendable {
   private var noiseFloor: Float = 0
   private var floorSamples = 0
   private var speechStarted: TimeInterval?
+  private var lastAbove: TimeInterval = 0
   private var lastSpeech: TimeInterval = 0
   private var steadyLevel: Float?
   private var steadySince: TimeInterval?
 
-  private static let minThreshold: Float = 0.08
+  // Measured on an iPhone with no voice processing: a quiet room near 0.006, soft syllables near 0.022.
+  private static let minThreshold: Float = 0.02
   private static let floorMultiplier: Float = 2.6
   private static let minSpeech: TimeInterval = 0.12
+  /// How long speech can dip below the threshold between syllables and still be one stretch.
+  private static let dipTolerance: TimeInterval = 0.2
   private static let maxAmbientLevel: Float = 0.22
   private static let steadyTolerance: Float = 0.025
   private static let steadyHold: TimeInterval = 0.5
@@ -63,14 +67,17 @@ public struct SpeechActivity: Sendable {
     if level >= activeThreshold {
       if speechStarted == nil { speechStarted = elapsed }
 
+      lastAbove = elapsed
+
       if let started = speechStarted, elapsed - started >= Self.minSpeech {
         spoke = true
         lastSpeech = elapsed
       }
     } else {
-      speechStarted = nil
+      if elapsed - lastAbove > Self.dipTolerance { speechStarted = nil }
 
-      if !seeded, !spoke, level < Self.maxAmbientLevel {
+      // Only what's clearly below speech is the room: quiet words would raise the bar against themselves.
+      if !seeded, !spoke, level < Self.maxAmbientLevel, level < activeThreshold / 2 {
         learnFloor(level)
       }
     }

@@ -265,10 +265,10 @@ final class ConversationTests: DemoTestCase {
   private func askForAChangelog() {
     visit("visor://home")
 
-    let sentinel = app.buttons["sentinel-button"]
+    let mascot = app.buttons["mascot-button"]
 
-    XCTAssertTrue(sentinel.waitForExistence(timeout: 15))
-    sentinel.tap()
+    XCTAssertTrue(mascot.waitForExistence(timeout: 15))
+    mascot.tap()
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
     app.typeText("Draft this week's changelog")
     app.buttons["Send"].firstMatch.tap()

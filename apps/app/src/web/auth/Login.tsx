@@ -12,15 +12,15 @@ import { errorText } from '@visor/ui/api';
 import { Button, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { draftForm, onDraftSubmit } from '@visor/ui/form';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { PasswordField } from '@visor/ui/PasswordField';
-import { SentinelMark } from '@visor/ui/SentinelMark';
 import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
 import { type CSSProperties, type FC, lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import { Checkbox, Form, Label, TextField } from 'react-aria-components';
 
 import '@/web/settings/assets/checkbox.css';
 import { AUTH_METHODS_KEY, SESSION_KEY } from '@/web/data/query-keys';
-import { eyeOf, readAlong } from '@/web/shared/sentinel-eye';
+import { eyeOf, readAlong } from '@/web/shared/mascot-eye';
 import { TypedText } from '@/web/shared/TypedText';
 
 import {
@@ -205,13 +205,13 @@ const useLoginFlow = () => {
   };
 };
 
-// Sentinel reads its name as it types out, like the launch video's end card.
+// The mascot reads its name as it types out, like the launch video's end card.
 const NAME = 'Visor';
 
 const readName = (brand: HTMLDivElement | null) =>
   brand
     ? readAlong(
-        eyeOf(() => brand.querySelector('.sentinel-pupil')),
+        eyeOf(() => brand.querySelector('.mascot-pupil')),
         NAME.length,
       )
     : undefined;
@@ -377,7 +377,7 @@ export const Login: FC = () => {
   return (
     <main className="login-page">
       <div className="login-brand" ref={readName}>
-        <SentinelMark size={96} />
+        <MascotMark size={96} />
         <TypedText text={NAME} className="login-name" keepCaret />
       </div>
       {flow.challenge ? (

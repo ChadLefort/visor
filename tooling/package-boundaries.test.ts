@@ -85,7 +85,7 @@ it.each([
 
 it('lets the site use the design system, its own files and its declared packages', () => {
   expect(
-    siteImportViolation('apps/site/src/App.tsx', '@visor/ui/SentinelMark', siteDeclares),
+    siteImportViolation('apps/site/src/App.tsx', '@visor/ui/MascotMark', siteDeclares),
   ).toBeUndefined();
   expect(siteImportViolation('apps/site/src/App.tsx', './hero/Hero', siteDeclares)).toBeUndefined();
   expect(
@@ -136,7 +136,7 @@ it('lets tests, fixtures, test setup and test tooling use the harness, and the h
 });
 
 it.each([
-  ['apps/frame/src/App.tsx', '@visor/ui/SentinelMark'],
+  ['apps/frame/src/App.tsx', '@visor/ui/MascotMark'],
   ['apps/frame/src/App.tsx', '@visor/editor/code-view/shiki'],
   ['apps/frame/src/data/store.ts', '@visor/testing/render.fixture'],
 ])(
@@ -149,7 +149,7 @@ it.each([
 it('lets the frame use the contract, the brand, the design system and, in tests, the harness', () => {
   for (const [file, specifier] of [
     ['apps/frame/src/data/stream.ts', '@visor/shared/frame'],
-    ['apps/frame/src/ui/Sentinel.tsx', '@visor/brand/sentinel'],
+    ['apps/frame/src/ui/Mascot.tsx', '@visor/brand/mascot'],
     ['apps/frame/build/tokens.ts', '@visor/design-system/tokens.json'],
     ['apps/frame/src/frame.browser.ts', '@visor/testing/browser.fixture'],
     ['apps/frame/src/testing/frame.fixture.ts', '@visor/testing/browser.fixture'],

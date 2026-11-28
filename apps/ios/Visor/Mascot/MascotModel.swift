@@ -2,13 +2,15 @@ import Foundation
 import Observation
 import VisorKit
 
-/// Sentinel's conversation. Held, the owner talks while holding the button and letting go sends it.
+/// The mascot's conversation. Held, the owner talks while holding the button and letting go sends it.
 /// Hands free, a pause ends their turn, Visor answers out loud, and it listens again on its own.
 /// Talking over Visor, or holding the button, while it thinks or speaks cuts it off, and a while of
 /// quiet puts it to rest until the owner taps to talk.
 @Observable
-final class SentinelModel {
+final class MascotModel {
   enum Phase: Equatable {
+    /// The mic and the transcriber getting ready, before anything said can be heard.
+    case starting
     case ready
     case listening, thinking, speaking
     case resting
@@ -16,7 +18,7 @@ final class SentinelModel {
     case failed(String)
   }
 
-  private(set) var phase: Phase = .listening
+  private(set) var phase: Phase = .starting
   private(set) var heard = ""
   private(set) var reply = ""
   private(set) var unsaid: String?
@@ -46,7 +48,7 @@ final class SentinelModel {
 
   func start(_ app: AppModel, handsFree: Bool, opening: Opening = .waiting) {
     #if DEBUG
-      if let demo = DemoMode.sentinel {
+      if let demo = DemoMode.mascot {
         stop()
         heard = "What needs me this morning?"
         reply = "TEST-428 passed review and is ready to publish. PR #124 is approved and ready to merge."
@@ -61,17 +63,32 @@ final class SentinelModel {
     self.handsFree = handsFree
     self.opening = opening
     stop()
+    phase = .starting
     talking = Task { await talk(app) }
   }
 
+  /// The Action button or VoiceOver's Talk, asking again while the mascot is open.
   func summoned() {
-    guard !handsFree else { return }
+    guard let app else { return }
 
-    if phase == .listening, pauseEnds {
-      release()
-    } else {
-      listenUntilPause()
+    switch phase {
+    case .starting:
+      opening = .untilPause
+    case .resting, .failed, .microphoneOff:
+      start(app, handsFree: handsFree, opening: .untilPause)
+    case .ready, .listening, .thinking, .speaking:
+      guard !handsFree else { return }
+
+      if phase == .listening, pauseEnds { release() } else { listenUntilPause() }
     }
+  }
+
+  /// Leaving the app takes the mic away, so the mascot rests until it's asked again.
+  func rest() {
+    guard !isFailed, phase != .resting else { return }
+
+    stop()
+    phase = .resting
   }
 
   // The Action button can't say when it's let go, so a turn it starts ends at a pause instead.
@@ -113,45 +130,58 @@ final class SentinelModel {
   }
 
   func press() {
+    if phase == .starting {
+      opening = .whileHeld
+
+      return
+    }
+
     guard let session, phase != .resting, !isFailed else { return }
 
-    endPauseWatch()
-    resting?.cancel()
-    answering?.cancel()
-    unsaid = nil
-    session.hush()
-    _ = session.take()
-    if whisperActive { session.beginCapture() }
-    listen()
+    // What the mic heard before isn't the owner's turn: Visor's own voice, if it was speaking.
+    _ = session.take(skippingEcho: phase == .speaking)
+    listenHeld(session)
   }
 
+  /// Nothing's heard before the mic starts, so letting go before then leaves the mascot ready.
   func release() {
-    if opening == .whileHeld {
-      opening = .waiting
+    if phase == .starting {
+      if opening == .whileHeld { opening = .waiting }
+
       return
     }
 
     guard let session, let app, phase == .listening, !handsFree else { return }
 
     endPauseWatch()
-
-    if whisperActive {
-      let samples = session.takeSamples()
-
-      answering = Task { await transcribeAndFinish(samples, app: app, session: session) }
-
-      return
-    }
+    phase = .thinking
+    levels = VoiceLevels.thinking
 
     answering = Task {
-      // The transcriber's last words land a moment after the button comes up. SpeechAnalyzer's
-      // finalize says when they're published, but not when the results loop has read them.
-      try? await Task.sleep(for: .milliseconds(500))
+      if whisperActive {
+        let samples = await session.finishCapture()
 
-      guard !Task.isCancelled else { return }
+        guard !Task.isCancelled else { return }
 
-      await endTurn(session.take(), app: app, session: session)
+        await transcribeAndFinish(samples, app: app, session: session)
+      } else {
+        let said = await session.finishTurn()
+
+        guard !Task.isCancelled else { return }
+
+        await endTurn(said, app: app, session: session)
+      }
     }
+  }
+
+  private func listenHeld(_ session: VoiceSession) {
+    endPauseWatch()
+    resting?.cancel()
+    answering?.cancel()
+    unsaid = nil
+    session.hush()
+    if whisperActive { session.beginCapture() }
+    listen()
   }
 
   private func transcribeAndFinish(_ samples: [Float], app: AppModel, session: VoiceSession) async {
@@ -217,7 +247,7 @@ final class SentinelModel {
   }
 
   // The mic stays on for the whole talk, so the owner can cut in. Hands-free it goes off however the
-  // talk ends, and held when Sentinel rests or stops.
+  // talk ends, and held when the mascot rests or stops.
   private func talk(_ app: AppModel) async {
     let session = VoiceSession()
     let useWhisper = !handsFree && WhisperStore.shared.usesWhisper
@@ -226,7 +256,9 @@ final class SentinelModel {
     whisperActive = useWhisper
 
     do {
-      try await session.start(withPlayback: true, appleSpeech: !useWhisper) { [weak self] in self?.hear($0) }
+      try await session.start(withPlayback: true, cancellingEcho: handsFree, appleSpeech: !useWhisper) {
+        [weak self] in self?.hear($0)
+      }
     } catch is VoiceSession.MicrophoneOff {
       session.stop()
       phase = .microphoneOff
@@ -234,13 +266,17 @@ final class SentinelModel {
       return
     } catch {
       session.stop()
+
+      // Stopped while starting, by a new start or rest, which say what the mascot shows.
+      guard !Task.isCancelled else { return }
+
       phase = .failed("Listening stopped: \(error.localizedDescription)")
 
       return
     }
 
     guard !Task.isCancelled else { return session.stop() }
-    guard handsFree else { return hold() }
+    guard handsFree else { return hold(session) }
 
     defer { session.stop() }
 
@@ -249,7 +285,7 @@ final class SentinelModel {
     while let ending = await session.turn(.conversation) {
       switch ending {
       case .said(let text) where VoiceTurn.isEcho(text, of: reply) || repeats(text):
-        _ = session.take()
+        _ = session.take(skippingEcho: true)
         listen()
 
         continue
@@ -273,13 +309,13 @@ final class SentinelModel {
       // Unless the owner cut in, what the mic heard meanwhile was Visor itself, which the echo
       // canceller doesn't always take out.
       if !Task.isCancelled, phase != .listening {
-        _ = session.take()
+        _ = session.take(skippingEcho: true)
         listen()
       }
     }
   }
 
-  private func hold() {
+  private func hold(_ session: VoiceSession) {
     ready()
 
     let opening = opening
@@ -289,7 +325,8 @@ final class SentinelModel {
     switch opening {
     case .waiting: break
     case .untilPause: listenUntilPause()
-    case .whileHeld: press()
+    // Held since before the mic started, so all it has heard since is the owner's.
+    case .whileHeld: listenHeld(session)
     }
   }
 

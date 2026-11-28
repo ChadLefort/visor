@@ -1,11 +1,11 @@
 ---
 title: Voice
-description: Sentinel, what was heard and Visor's reply on the wall frame while a Home Assistant voice satellite talks.
+description: Visor, what was heard and Visor's reply on the wall frame while a Home Assistant voice satellite talks.
 ---
 
-When a [Home Assistant voice satellite](/docs/connect/voice/#connect-home-assistant-voice) talks to Visor, the [wall frame](/docs/frame/overview/) displays Sentinel listening, thinking and speaking alongside your transcript and Visor's reply. Connected satellites appear under **Where it shows** in Settings, Frame. See [Voice](/docs/connect/voice/) for setup and [Using voice](/docs/using/voice/) for daily chat behavior.
+When a [Home Assistant voice satellite](/docs/connect/voice/#connect-home-assistant-voice) talks to Visor, the [wall frame](/docs/frame/overview/) displays Visor listening, thinking and speaking alongside your transcript and Visor's reply. Connected satellites appear under **Where it shows** in Settings, Frame. See [Voice](/docs/connect/voice/) for setup and [Using voice](/docs/using/voice/) for daily chat behavior.
 
-- Over photos or the night clock, Sentinel and text sit in a bottom panel.
+- Over photos or the night clock, Visor and text sit in a bottom panel.
 - Over tabs, they fill the screen.
 - Replies stay visible for about eight seconds after playback ends, or tap Close to dismiss immediately.
 

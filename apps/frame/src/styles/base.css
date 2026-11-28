@@ -162,7 +162,7 @@ p {
   border-radius: var(--radius-xs);
 }
 
-.sentinel {
+.mascot {
   display: block;
   flex: none;
 }

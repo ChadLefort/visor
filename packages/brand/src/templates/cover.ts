@@ -1,5 +1,5 @@
-import { SENTINEL_VIEW_BOX } from '../sentinel';
-import { sentinelPaths } from '../svg';
+import { MASCOT_VIEW_BOX } from '../mascot';
+import { mascotPaths } from '../svg';
 import { WORDMARK } from '../wordmark';
 
 const SWATCHES = ['accent', 'blue', 'purple', 'green', 'yellow', 'orange', 'red', 'muted'];
@@ -23,7 +23,7 @@ const STYLE = `    <style>
         height: 288px;
         overflow: hidden;
       }
-      .sentinel {
+      .mascot {
         position: absolute;
         top: 80px;
         left: 88px;
@@ -105,7 +105,7 @@ export const coverHtml = () => `<!-- @dsCard height=288 -->
 ${STYLE}  </head>
   <body>
     <div class="cover">
-      <svg class="sentinel" viewBox="${SENTINEL_VIEW_BOX}" width="128" height="128" shape-rendering="crispEdges" aria-hidden="true">${sentinelPaths('var(--accent)', 'color-mix(in srgb, var(--accent) 50%, black)')}</svg>
+      <svg class="mascot" viewBox="${MASCOT_VIEW_BOX}" width="128" height="128" shape-rendering="crispEdges" aria-hidden="true">${mascotPaths('var(--accent)', 'color-mix(in srgb, var(--accent) 50%, black)')}</svg>
       <div class="words">
         <h1 class="name">${WORDMARK.text}</h1>
         <p class="tag">design system<span class="cursor" aria-hidden="true"></span></p>

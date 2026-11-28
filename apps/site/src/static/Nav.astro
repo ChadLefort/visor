@@ -1,6 +1,6 @@
 ---
 import { GithubIcon } from '@visor/ui/BrandIcons';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 
 import { GITHUB } from '../links';
 import SiteThemePicker from '../theme/SiteThemePicker.astro';
@@ -14,7 +14,7 @@ const home = Astro.props.away ? '/' : '';
 ---
 
 <nav class="nav" aria-label="Site">
-  <a class="nav-brand" href={home || '#top'}><SentinelMark size={32} /><span>VISOR</span></a>
+  <a class="nav-brand" href={home || '#top'}><MascotMark size={32} /><span>VISOR</span></a>
   <a href={`${home}#factory`}>Workflow</a>
   <a href={`${home}#features`}>Features</a>
   <a href={`${home}#tour`}>Tour</a>

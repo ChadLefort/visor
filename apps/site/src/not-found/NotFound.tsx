@@ -1,4 +1,4 @@
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { useRef } from 'react';
 import { Link } from 'react-aria-components';
 
@@ -7,7 +7,7 @@ import { useActive } from '../motion/useActive';
 import { useClock, useReducedMotion } from '../motion/useClock';
 import { useWatchPointer } from '../motion/useWatchPointer';
 
-/** An address with no page: the Sentinel watching the pointer, as on the home page, and two ways on. */
+/** An address with no page: the mascot watching the pointer, as on the home page, and two ways on. */
 export const NotFound = () => {
   const ref = useRef<HTMLElement>(null);
   const active = useActive(ref);
@@ -19,7 +19,7 @@ export const NotFound = () => {
 
   return (
     <section ref={ref} className="hero band-grid">
-      <SentinelMark ref={mark} className="sentinel" size={256} look={look ?? { x: 0, y: 0 }} />
+      <MascotMark ref={mark} className="mascot" size={256} look={look ?? { x: 0, y: 0 }} />
       <h1 className="wordmark">404</h1>
       <p className="hero-tagline">
         <TypedLine text="page not found" elapsed={time - 0.4} />

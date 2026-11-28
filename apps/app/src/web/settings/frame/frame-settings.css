@@ -8,7 +8,7 @@
 }
 
 /*
- * The frame's own colors, whatever Visor's theme: its bezel, the black night clock, Sentinel, the
+ * The frame's own colors, whatever Visor's theme: its bezel, the black night clock, the mascot, the
  * words on a weather sky, a camera's still, a warm white light, and the shapes standing in for a
  * photo. Everything else in its previews follows the theme through the app's tokens, as the frame's
  * own stylesheets do.
@@ -17,8 +17,8 @@
 .se-page {
   --frame-bezel: #0d0f12;
   --frame-night: #000000;
-  --frame-sentinel: #9aa1ab;
-  --frame-sentinel-ring: #c9ced6;
+  --frame-mascot: #9aa1ab;
+  --frame-mascot-ring: #c9ced6;
   --frame-sky-text: #f4f5f7;
   --frame-sky-text-soft: #e2e5ea;
   --frame-camera: #6b6155;
