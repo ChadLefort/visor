@@ -68,8 +68,8 @@ const ShownCode: FC<{ side: PairingSide; children: ReactNode }> = ({ side, child
 type ActionsProps = {
   done: boolean;
   onClose: () => void;
-  /** Codes match on the Visor that asked, Approve on the one asked. */
-  confirm?: { label: string; busy: boolean; onConfirm: () => void };
+  /** Codes match or Cancel on the Visor that asked, Approve or Deny on the one asked. */
+  confirm?: { label: string; dismiss: string; busy: boolean; onConfirm: () => void };
 };
 
 const Actions: FC<ActionsProps> = ({ done, onClose, confirm }) => (
@@ -81,7 +81,7 @@ const Actions: FC<ActionsProps> = ({ done, onClose, confirm }) => (
     )}
     {!done && (
       <Button className="button button-quiet" isDisabled={confirm?.busy} onPress={onClose}>
-        {confirm?.label === 'Approve' ? 'Deny' : 'Cancel'}
+        {confirm?.dismiss ?? 'Cancel'}
       </Button>
     )}
     {!done && confirm && (
@@ -127,6 +127,7 @@ const Linking: FC<LinkingProps> = ({ side, asked, onClose }) => {
           side.state === 'confirm'
             ? {
                 label: asked ? 'Codes match' : 'Approve',
+                dismiss: asked ? 'Cancel' : 'Deny',
                 busy: confirming.isPending,
                 onConfirm: () => confirming.mutate(side.id),
               }
@@ -142,11 +143,11 @@ export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, on
   const deny = useDenyPairing();
   const title = side ? message(side, asked).title : 'Link a Visor';
 
-  // Closing ends it on both sides: the side that asked cancels, the side asked denies. One that
-  // finished is only forgotten, or every page this instance loads would show it again until it lapses.
+  // Closing ends it: the side that asked cancels, and the side asked denies a request it hasn't
+  // answered. One it answered is forgotten, or every page this instance loads would show it again.
   const close = () => {
-    if (side && (asked || finished(side))) cancel.mutate(side.id);
-    else if (side) deny.mutate(side.id);
+    if (side && !asked && side.state === 'confirm') deny.mutate(side.id);
+    else if (side) cancel.mutate(side.id);
 
     onClose();
   };

@@ -13,6 +13,7 @@ import {
   type LinkMember,
   PairingIdSchema,
   type PairingSide,
+  type PairingStartSchema,
   type PairingView,
 } from '@visor/shared/link';
 import { WorkflowControlError } from '@visor/shared/responses';
@@ -36,7 +37,7 @@ const NOTICES_PER_MINUTE = 2;
 
 export const PAIRING_BODY_BYTES = 32_768;
 
-type NearbyRow = { id: string; ca: string; url: string; local?: string | undefined };
+type NearbyRow = z.infer<typeof PairingStartSchema>;
 
 export type PairingOptions = {
   /** Where others reach this instance, and the authority its certificate is from. */
@@ -76,10 +77,10 @@ type Transcript = {
 };
 
 /**
- * The six digits the initiator shows and the responder's owner types, worked out from both
- * authorities, both nonces, both addresses and the holder of the group's authority. Each side
- * commits to its nonce before seeing the other's, so a device in between can't pick its own to
- * make the codes match, and one that changes an address or authority on the way changes the code.
+ * The six digits both sides show for the owner to compare, worked out from both authorities, both
+ * nonces, both addresses and the holder of the group's authority. Each side commits to its nonce
+ * before seeing the other's, so a device in between can't pick its own to make the codes match,
+ * and one that changes an address or authority on the way changes the code.
  */
 export const matchingCode = (transcript: Transcript) =>
   String(
@@ -99,6 +100,7 @@ export const matchingCode = (transcript: Transcript) =>
 
 const NonceSchema = z.string().regex(/^[0-9a-f]{32}$/);
 const AddressSchema = z.string().max(2048).refine(isOwnAddress);
+const VersionSchema = z.number().optional().catch(undefined);
 
 const FromSchema = z.object({
   url: AddressSchema,
@@ -114,7 +116,7 @@ const StepSchema = z.discriminatedUnion('step', [
     ca: AuthoritySchema,
     commit: z.string().regex(/^[0-9a-f]{64}$/),
     holder: AddressSchema.optional(),
-    version: z.number().optional().catch(undefined),
+    version: VersionSchema,
   }),
   z.object({ step: z.literal('reveal'), id: PairingIdSchema, nonce: NonceSchema }),
   z.object({ step: z.literal('check'), id: PairingIdSchema }),
@@ -131,7 +133,7 @@ const RequestAnswerSchema = z.object({
   ca: AuthoritySchema,
   nonce: NonceSchema,
   ...FromSchema.omit({ url: true }).shape,
-  version: z.number().optional().catch(undefined),
+  version: VersionSchema,
 });
 
 const CheckAnswerSchema = z.object({ answer: z.enum(['pending', 'approved', 'denied']) });
@@ -170,7 +172,7 @@ type Answer = { status: 200 | 400 | 403 | 404 | 409 | 429; body: object };
 type PairingState = {
   options: PairingOptions;
   now: () => number;
-  incoming: Incoming[];
+  incoming?: Incoming;
   outgoing?: Outgoing;
   allow: () => boolean;
   allowClient: (client: string) => boolean;
@@ -178,6 +180,8 @@ type PairingState = {
 };
 
 const refuse = (message: string) => new WorkflowControlError('invalid-request', message);
+
+const older = (name: string) => `${name} runs an older Visor. Update it to link with it.`;
 
 const nonce = () => randomBytes(16).toString('hex');
 
@@ -198,12 +202,6 @@ const sideOf = ({ id, name, url, color, icon, code, state, error }: PairingSide)
 const live = <T extends { until: number }>(state: PairingState, side: T | undefined) =>
   side && side.until > state.now() ? side : undefined;
 
-const waiting = (state: PairingState) => {
-  state.incoming = state.incoming.filter((item) => item.until > state.now());
-
-  return state.incoming;
-};
-
 // The most clients counted at once; past it the one seen longest ago is forgotten.
 const MAX_CLIENTS = 256;
 
@@ -223,7 +221,8 @@ const createClientLimit = (perMinute: number, now: () => number) => {
 };
 
 // The first step goes out before either side trusts the other, so it carries nothing secret, and
-// what comes back counts only once the owner approves the code. Every later step is pinned.
+// what comes back counts only once the owner approves the code. Every later step but `answered`
+// is pinned.
 const send = async (state: PairingState, url: string, body: Step, ca?: string) => {
   const { response, value } = await postToPeer(
     state.options.fetch ?? fetch,
@@ -276,8 +275,7 @@ const start = async (state: PairingState, row: NearbyRow) => {
     }),
   );
 
-  if ((answer.version ?? 0) < LINK_VERSION)
-    throw refuse(`${answer.name} runs an older Visor. Update it to link with it.`);
+  if ((answer.version ?? 0) < LINK_VERSION) throw refuse(older(answer.name));
 
   if (plainFingerprint(certificateFingerprint(answer.ca)) !== found.ca)
     throw refuse("That Visor's certificate isn't the one it advertised.");
@@ -360,7 +358,6 @@ const settle = async (state: PairingState, outgoing: Outgoing) => {
   }
 };
 
-// The owner saw the same code on both and pressed Codes match here.
 const matchOutgoing = async (state: PairingState, id: string) => {
   const outgoing = live(state, state.outgoing);
 
@@ -403,15 +400,17 @@ const outgoingState = (state: PairingState, outgoing: Outgoing) =>
 
 const view = (state: PairingState): PairingView => {
   const outgoing = live(state, state.outgoing);
+  const incoming = live(state, state.incoming);
 
   return {
     ...(outgoing
       ? { outgoing: sideOf({ ...outgoing, state: outgoingState(state, outgoing) }) }
       : {}),
     // Shown only once the other side revealed its nonce, with the digits it shows too.
-    incoming: waiting(state).flatMap((item) =>
-      item.expected && item.answer !== 'denied' ? [sideOf({ ...item, code: item.expected })] : [],
-    ),
+    incoming:
+      incoming?.expected && incoming.answer !== 'denied'
+        ? [sideOf({ ...incoming, code: incoming.expected })]
+        : [],
   };
 };
 
@@ -427,10 +426,7 @@ const requested = async (
     return { status: 409, body: { error: `Update this Visor to link with ${own.name}.` } };
 
   if (step.version !== undefined && step.version > LINK_VERSION)
-    return {
-      status: 409,
-      body: { error: `${own.name} runs an older Visor. Update it to link with it.` },
-    };
+    return { status: 409, body: { error: older(own.name) } };
 
   if (state.options.link.view().linked)
     return {
@@ -445,9 +441,13 @@ const requested = async (
 
   // One request waits at a time, so the owner never has to tell two apart. A client asking again
   // takes its own place, whatever address it names; any other waits until that one ends.
-  const pending = waiting(state).some(
-    (item) => item.client !== client && item.answer !== 'denied' && item.state !== 'failed',
-  );
+  const waiting = live(state, state.incoming);
+
+  const pending =
+    waiting &&
+    waiting.client !== client &&
+    waiting.answer !== 'denied' &&
+    waiting.state !== 'failed';
 
   if (pending)
     return {
@@ -458,19 +458,17 @@ const requested = async (
   const mine = nonce();
   const id = nonce();
 
-  state.incoming = [
-    {
-      id,
-      ...step.from,
-      ca: step.ca,
-      commit: step.commit,
-      nonce: mine,
-      ...(step.holder ? { holder: step.holder } : {}),
-      client,
-      state: 'confirm',
-      until: state.now() + INCOMING_MS,
-    },
-  ];
+  state.incoming = {
+    id,
+    ...step.from,
+    ca: step.ca,
+    commit: step.commit,
+    nonce: mine,
+    ...(step.holder ? { holder: step.holder } : {}),
+    client,
+    state: 'confirm',
+    until: state.now() + INCOMING_MS,
+  };
 
   return {
     status: 200,
@@ -486,7 +484,7 @@ const revealed = async (
   const self = await state.options.self();
 
   if (!self || !sameText(sha256(theirs).toString('hex'), incoming.commit)) {
-    state.incoming = state.incoming.filter((item) => item !== incoming);
+    if (state.incoming === incoming) state.incoming = undefined;
 
     return { status: 403, body: { error: "The link request didn't check out." } };
   }
@@ -538,12 +536,13 @@ const receive = async (state: PairingState, input: unknown, client: string): Pro
     return { status: 200, body: { ok: true } };
   }
 
-  const incoming = waiting(state).find((item) => sameText(item.id, step.id));
+  const incoming = live(state, state.incoming);
 
-  if (!incoming) return { status: 404, body: { error: 'That link request has ended.' } };
+  if (!incoming || !sameText(incoming.id, step.id))
+    return { status: 404, body: { error: 'That link request has ended.' } };
 
   if (step.step === 'cancel') {
-    state.incoming = state.incoming.filter((item) => item !== incoming);
+    state.incoming = undefined;
 
     return { status: 200, body: { ok: true } };
   }
@@ -566,9 +565,9 @@ const receive = async (state: PairingState, input: unknown, client: string): Pro
 // The owner compared the digits each side shows and answered. The side that asked hears it was
 // answered and asks which way.
 const answered = async (state: PairingState, id: string, answer: 'approved' | 'denied') => {
-  const incoming = waiting(state).find((item) => item.id === id);
+  const incoming = live(state, state.incoming);
 
-  if (!incoming?.expected || incoming.state !== 'confirm' || incoming.answer)
+  if (incoming?.id !== id || !incoming.expected || incoming.state !== 'confirm' || incoming.answer)
     throw refuse('That link request has ended.');
 
   incoming.answer = answer;
@@ -591,8 +590,9 @@ const answered = async (state: PairingState, id: string, answer: 'approved' | 'd
 /**
  * Linking with a matching code. The owner picks a Visor from Nearby, and both show the same six
  * digits; the owner presses Codes match here and Approve on the one picked, in either order, and
- * it then joins this one's group through the usual invite, with each side's certificate authority pinned rather than installed. One request
- * waits at a time, for the owner to answer from any signed-in tab or the notification.
+ * it then joins this one's group through the usual invite, with each side's certificate authority
+ * pinned rather than installed. One request waits at a time, for the owner to answer from any
+ * signed-in tab or the notification.
  */
 export const createPairing = (options: PairingOptions) => {
   const now = options.now ?? Date.now;
@@ -600,7 +600,6 @@ export const createPairing = (options: PairingOptions) => {
   const state: PairingState = {
     options,
     now,
-    incoming: [],
     allow: createRateLimit(REQUESTS_PER_MINUTE, now),
     allowClient: createClientLimit(CLIENT_REQUESTS_PER_MINUTE, now),
     allowNotice: createRateLimit(NOTICES_PER_MINUTE, now),
@@ -623,7 +622,7 @@ export const createPairing = (options: PairingOptions) => {
         await send(state, outgoing.at, { step: 'cancel', id }, outgoing.ca).catch(() => undefined);
       }
 
-      state.incoming = state.incoming.filter((item) => item.id !== id);
+      if (state.incoming?.id === id) state.incoming = undefined;
 
       return view(state);
     },

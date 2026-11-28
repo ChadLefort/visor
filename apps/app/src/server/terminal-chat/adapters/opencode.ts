@@ -15,13 +15,13 @@ import {
   trimTitle,
 } from '../normalize';
 import {
-  applyLiveModelOverride,
+  applyLiveSettings,
   createParseState,
   finishParsedTranscript,
   openReadonlySqlite,
   positiveNumber,
   qualifyProviderModel,
-  readLiveModelFile,
+  readLiveSettings,
   recordModel,
   recordThought,
   selectCandidatesForCwd,
@@ -419,12 +419,11 @@ const enrichOpenCode = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> => {
-  const stateModel = await readLiveModelFile(
-    opencodeModelStatePath(context.home),
-    extractOpenCodeRecentModel,
-  );
+  const state = await readLiveSettings(opencodeModelStatePath(context.home), (raw) => ({
+    model: extractOpenCodeRecentModel(raw),
+  }));
 
-  return applyLiveModelOverride(parsed, stateModel);
+  return applyLiveSettings(parsed, state);
 };
 
 export const opencodeAdapter: SessionTranscriptAdapter = {

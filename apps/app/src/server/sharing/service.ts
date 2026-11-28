@@ -14,6 +14,7 @@ import { WorkflowControlError } from '@visor/shared/responses';
 import {
   isOwnAddress,
   type Nearby,
+  nearbyKey,
   type SharingAuthority,
   type SharingView,
 } from '@visor/shared/sharing';
@@ -392,13 +393,7 @@ const createNearby = (parts: Parts, members: () => string[]) => {
     },
     /** One of the Visors found nearby, by all that tells its row apart, for linking with it. */
     found: async (row: Pick<Linkable, 'id' | 'ca' | 'url' | 'local'>) =>
-      (await browse()).find(
-        (item) =>
-          item.id === row.id &&
-          item.ca === row.ca &&
-          item.url === row.url &&
-          item.local === row.local,
-      ),
+      (await browse()).find((item) => nearbyKey(item) === nearbyKey(row)),
   };
 };
 

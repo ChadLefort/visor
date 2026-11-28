@@ -7,8 +7,8 @@ import { account, secrets } from '~/server/database/schema';
 
 import { endPasswordTrust } from '../local-sessions';
 
-// When the owner last changed the password, as linked instances compare it. A password set for the
-// first time has none.
+// When the owner last changed the password, here or on a linked instance, as linked instances
+// compare it. A password set for the first time has none.
 const CHANGED = 'password-changed';
 
 type Store = Pick<OwnedStore, 'db'>;
@@ -20,7 +20,6 @@ export const readPasswordHash = (store: Store, ownerId: string) =>
     .where(and(eq(account.userId, ownerId), eq(account.providerId, 'credential')))
     .get()?.password ?? undefined;
 
-/** When the owner last changed the password, wherever they changed it. */
 export const readPasswordChanged = (store: Store) => {
   const value = store.db.select().from(secrets).where(eq(secrets.name, CHANGED)).get()?.value;
 

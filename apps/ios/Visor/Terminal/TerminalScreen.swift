@@ -54,6 +54,8 @@ private struct TerminalContent: View {
   @AppStorage(TerminalSettings.openAgentsInChat) private var openAgentsInChat = TerminalSettings.defaultOpenAgentsInChat
   @State private var barHeight: CGFloat = 0
   @State private var showingChat = false
+  // Kept with the terminal rather than the chat, so what the chat has loaded outlives it closing.
+  @State private var chat = TerminalChatModel()
   @FocusState private var composerFocused: Bool
 
   var body: some View {
@@ -113,7 +115,7 @@ private struct TerminalContent: View {
     }
     .overlay {
       if let workspace, let pane = currentPane, chatOpen {
-        TerminalChatView(host: host, workspace: workspace, pane: pane) {
+        TerminalChatView(host: host, workspace: workspace, pane: pane, model: chat) {
           showingChat = false
         }
         .transition(.asymmetric(insertion: .identity, removal: .opacity))
@@ -135,6 +137,10 @@ private struct TerminalContent: View {
       } else if openAgentsInChat && chatAvailable {
         showingChat = true
       }
+    }
+    // Here rather than in the chat, whose closing can end after the next one has started.
+    .onChange(of: chatOpen) { _, open in
+      if !open { chat.stop() }
     }
     .onChange(of: showingChat) { _, open in
       guard open else { return }
@@ -214,6 +220,7 @@ private struct TerminalContent: View {
       }
     }
     .onDisappear {
+      chat.stop()
       if workspace != nil { Presence.show(nil, on: app.client) }
     }
     .onChange(of: phase) { _, phase in

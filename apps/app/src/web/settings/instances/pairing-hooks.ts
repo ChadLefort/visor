@@ -46,11 +46,9 @@ export const useStartPairing = () =>
     call(pairing.$post({ json: { id, ca, url, ...(local ? { local } : {}) } })),
   );
 
-/** The owner saw the same digits on both, on the Visor that asked. */
 export const useMatchPairing = () =>
   usePairingChange((id: string) => call(pairing.match.$post({ json: { id } })));
 
-/** The owner saw the same digits on the Visor that asked. */
 export const useApprovePairing = () =>
   usePairingChange((id: string) => call(pairing.approve.$post({ json: { id } })));
 

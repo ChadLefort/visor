@@ -197,7 +197,7 @@ The built-in terminal runs Ghostty's emulator with your login shell, including y
 
 When the terminal runs Claude Code, Codex, Pi, OpenCode or Antigravity, its agent icon flips the terminal into a chat view of that agent's own session: your messages, its replies, its tool calls, and its thinking in faint text above the reply. Thinking shows whenever the agent writes it to its transcript, which its own settings decide, whatever **Show thinking** says. Long thinking folds to its first lines until you open it.
 
-The **Thinking level** chip and `/thinking` set how hard the agent thinks with its own command:
+The thinking level and `/thinking` set how hard the agent thinks with its own command. On the web it's the **Thinking level** chip; on the iPhone it's the **Thinking** row at the top of the model chip's sheet, as in Visor's own chats:
 
 | Agent       | What it changes                                                                                            |
 | ----------- | ---------------------------------------------------------------------------------------------------------- |
@@ -206,4 +206,4 @@ The **Thinking level** chip and `/thinking` set how hard the agent thinks with i
 | Codex       | Opens `/model` in the terminal, where Codex picks the reasoning effort after the model.                    |
 | OpenCode    | Opens `/variants` in the terminal, since each model has its own variants.                                  |
 
-The chip shows the level the agent last wrote down (Claude Code's `/effort` answers and Pi's level changes), or **unknown** until it does. `/thinking` on its own opens the agent's picker in the terminal. Antigravity has no thinking control in chat view.
+The level shown is the one the agent last wrote down (Claude Code's `/effort` answers and Pi's level changes). Until it does, the web's chip reads **unknown** and the iPhone's model chip shows no level. `/thinking` on its own opens the agent's picker in the terminal. Antigravity has no thinking control in chat view.

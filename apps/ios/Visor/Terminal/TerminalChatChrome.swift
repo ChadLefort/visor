@@ -24,17 +24,9 @@ struct TerminalChatStatusChips: View {
       Button {
         sheet = .model
       } label: {
-        HStack(spacing: 6) {
-          ProviderMark(provider: snapshot.providerMarkId, size: 13)
-          Text(snapshot.shortModelName).font(.mono(12)).foregroundStyle(Palette.muted).lineLimit(1)
-        }
-        .chip()
+        ModelChipLabel(model: (snapshot.providerMarkId, snapshot.shortModelName), thinking: thinkingLevel)
       }
-      .accessibilityLabel("Switch model \(snapshot.shortModelName)")
-
-      if let levels = TerminalChatSnapshot.thinkingLevels(harness: snapshot.harness) {
-        thinkingChip(levels)
-      }
+      .accessibilityLabel("Model \(snapshot.shortModelName)\(thinkingLevel.map { ", thinking \($0)" } ?? "")")
 
       if snapshot.context != nil {
         Button {
@@ -78,7 +70,8 @@ struct TerminalChatStatusChips: View {
       switch which {
       case .model:
         TerminalModelPickerSheet(
-          snapshot: snapshot, onSelectModel: onSelectModel, onOpenModelPicker: onOpenModelPicker)
+          snapshot: snapshot, onSelectModel: onSelectModel, onOpenModelPicker: onOpenModelPicker,
+          onThinking: onThinking)
       case .session:
         TerminalSessionPickerSheet(
           snapshot: snapshot,
@@ -90,39 +83,10 @@ struct TerminalChatStatusChips: View {
       }
     }
   }
-}
 
-extension TerminalChatStatusChips {
-  // The agent's own levels where it takes one after its command, else a way into its own menu.
-  @ViewBuilder
-  fileprivate func thinkingChip(_ levels: [String]) -> some View {
-    let label = HStack(spacing: 5) {
-      Image(systemName: "brain").font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.muted)
-      Text(snapshot.thinkingLevel ?? "Thinking").font(.mono(12)).foregroundStyle(Palette.muted).lineLimit(1)
-    }
-    .chip()
-
-    if levels.isEmpty {
-      Button {
-        onThinking("")
-      } label: {
-        label
-      }
-      .accessibilityLabel("Thinking level, in the terminal")
-    } else {
-      Menu {
-        ForEach(levels, id: \.self) { level in
-          Button {
-            onThinking(level)
-          } label: {
-            if level == snapshot.thinkingLevel { Label(level, systemImage: "checkmark") } else { Text(level) }
-          }
-        }
-      } label: {
-        label
-      }
-      .accessibilityLabel("Thinking level \(snapshot.thinkingLevel ?? "unknown")")
-    }
+  /// The level the agent last took, where chat mode can change it.
+  private var thinkingLevel: String? {
+    TerminalChatSnapshot.thinkingLevels(harness: snapshot.harness) == nil ? nil : snapshot.thinkingLevel
   }
 }
 
@@ -205,71 +169,84 @@ private struct TerminalModelPickerSheet: View {
   let snapshot: TerminalChatSnapshot
   let onSelectModel: (String) -> Void
   let onOpenModelPicker: () -> Void
+  let onThinking: (String) -> Void
+  /// The level picked here, shown until the transcript says what the agent took.
+  @State private var picked: String?
 
   var body: some View {
-    NavigationStack {
-      List {
-        if groups.isEmpty {
+    ModelSheet {
+      thinking
+
+      if groups.isEmpty {
+        Section {
+          Text("No models reported for \(harnessName).").foregroundStyle(Palette.muted)
+        }
+        .listRowBackground(Palette.panel)
+      } else {
+        ForEach(groups, id: \.header) { group in
           Section {
-            Text("No models reported for \(harnessName).").foregroundStyle(Palette.muted)
+            ForEach(group.models) { choice in
+              ModelRow(
+                provider: group.providerMark, name: Self.modelTitle(choice), detail: Self.modelDetail(choice),
+                selected: isActiveModel(choice)
+              ) {
+                onSelectModel(choice.id)
+                dismiss()
+              }
+            }
+          } header: {
+            Text(group.header)
           }
           .listRowBackground(Palette.panel)
-        } else {
-          ForEach(groups, id: \.header) { group in
-            Section {
-              ForEach(group.models) { choice in
-                Button {
-                  onSelectModel(choice.id)
-                  dismiss()
-                } label: {
-                  HStack(spacing: 12) {
-                    ProviderMark(provider: group.providerMark, size: 18)
-                    VStack(alignment: .leading, spacing: 2) {
-                      Text(Self.modelTitle(choice)).foregroundStyle(Palette.text)
-                      if let detail = Self.modelDetail(choice) {
-                        Text(detail).font(.mono(11)).foregroundStyle(Palette.dim).lineLimit(1)
-                      }
-                    }
-                    Spacer()
-                    if isActiveModel(choice) {
-                      Image(systemName: "checkmark").foregroundStyle(Palette.accent)
-                    }
-                  }
-                }
-              }
-            } header: {
-              Text(group.header)
-            }
-            .listRowBackground(Palette.panel)
-          }
         }
+      }
 
-        Section {
+      Section {
+        Button {
+          dismiss()
+          onOpenModelPicker()
+        } label: {
+          Label(
+            "Open \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) in terminal",
+            systemImage: "apple.terminal"
+          )
+          .foregroundStyle(Palette.text)
+        }
+      } footer: {
+        if !TerminalChatSnapshot.supportsDirectModelSwitch(harness: snapshot.harness) {
+          Text(
+            "\(harnessName) switches models from its \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) picker in the terminal."
+          )
+        }
+      }
+      .listRowBackground(Palette.panel)
+    }
+    .onChange(of: snapshot.thinkingLevel) { picked = nil }
+  }
+
+  // The agent's own levels where it takes one after its command, else a way into its own menu.
+  @ViewBuilder
+  private var thinking: some View {
+    if let levels = TerminalChatSnapshot.thinkingLevels(harness: snapshot.harness) {
+      if !levels.isEmpty {
+        ThinkingLevelsSection(levels: levels, selected: picked ?? snapshot.thinkingLevel) { level in
+          picked = level
+          onThinking(level)
+        }
+      } else if case .command(let command)? = TerminalChatSnapshot.thinkingCommand(
+        harness: snapshot.harness, argument: "")
+      {
+        Section("Thinking") {
           Button {
             dismiss()
-            onOpenModelPicker()
+            onThinking("")
           } label: {
-            Label(
-              "Open \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) in terminal",
-              systemImage: "apple.terminal"
-            )
-            .foregroundStyle(Palette.text)
-          }
-        } footer: {
-          if !TerminalChatSnapshot.supportsDirectModelSwitch(harness: snapshot.harness) {
-            Text(
-              "\(harnessName) switches models from its \(TerminalChatSnapshot.modelPickerCommand(harness: snapshot.harness)) picker in the terminal."
-            )
+            Label("Open \(command) in terminal", systemImage: "apple.terminal").foregroundStyle(Palette.text)
           }
         }
         .listRowBackground(Palette.panel)
       }
-      .scrollContentBackground(.hidden)
-      .navigationTitle("Model")
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Close", systemImage: "xmark") { dismiss() } } }
     }
-    .presentationDetents([.medium, .large])
   }
 
   private var harnessName: String {

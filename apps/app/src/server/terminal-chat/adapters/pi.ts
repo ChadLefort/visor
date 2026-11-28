@@ -16,18 +16,16 @@ import {
   trimTitle,
 } from '../normalize';
 import {
-  applyLiveModelOverride,
+  applyLiveSettings,
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
-  jsonField,
   metaByModification,
   parseAssistantBlocks,
   positiveNumber,
   qualifyProviderModel,
-  readLiveModelFile,
+  readLiveSettings,
   recordThinkingLevel,
-  seedThinkingLevel,
   type TranscriptParseState,
 } from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
@@ -215,27 +213,27 @@ export const parsePiTranscript = (raw: string, limit: number): ParsedTranscript 
   return finishParsedTranscript(state, limit, 'prompt');
 };
 
-const extractPiDefaultModel = (raw: string): string | undefined => {
+const piSettings = (raw: string) => {
   const parsed: unknown = JSON.parse(raw);
 
-  if (!isRecord(parsed)) return undefined;
+  if (!isRecord(parsed)) return {};
 
-  return qualifyProviderModel(text(parsed.defaultProvider), text(parsed.defaultModel)) || undefined;
+  return {
+    model: qualifyProviderModel(text(parsed.defaultProvider), text(parsed.defaultModel)),
+    thinkingLevel: parsed.defaultThinkingLevel,
+  };
 };
 
 const enrichPi = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> => {
-  const settings = piSettingsPath(context.home);
-
-  // Pi `/model` writes `model_change` directly to the JSONL without persisting to settings.json,
-  // so settings.json only seeds sessions that have not recorded a model yet.
-  const modelled = parsed.model
-    ? parsed
-    : applyLiveModelOverride(parsed, await readLiveModelFile(settings, extractPiDefaultModel));
-
-  return seedThinkingLevel(modelled, settings, jsonField('defaultThinkingLevel'));
+  // Pi `/model` writes `model_change` to the JSONL without saving it to settings.json, and this
+  // reads no time for it, so settings.json only stands in for a session that has recorded no model.
+  return applyLiveSettings(
+    parsed,
+    await readLiveSettings(piSettingsPath(context.home), piSettings),
+  );
 };
 
 export const piAdapter: TranscriptAdapter = {

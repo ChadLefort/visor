@@ -548,8 +548,8 @@ test('one request waits at a time: another Visor is turned away, and the same on
   expect(
     (await studio.pairing.approve(shown(studio.pairing, started.outgoing?.code))).incoming,
   ).toMatchObject([{ url: LAB, state: 'waiting' }]);
-  // However many asked, the owner was told at most twice a minute, under one tag.
-  expect(new Set(studio.calls.notes.map((note) => note.tag))).toEqual(new Set(['link request']));
+  // Three revealed within the minute, and the owner was told twice, under one tag.
+  expect(studio.calls.notes.map((note) => note.tag)).toEqual(['link request', 'link request']);
 });
 
 test("an invite to anywhere but the instance that asked isn't followed", async () => {

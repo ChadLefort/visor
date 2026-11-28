@@ -23,13 +23,14 @@ import {
   readAntigravityConversationErrors,
 } from './antigravity-errors';
 import {
-  applyLiveModelOverride,
+  applyLiveSettings,
   createParseState,
   finishParsedTranscript,
-  type LiveModelOverride,
+  jsonSettings,
+  type LiveSettings,
   openReadonlySqlite,
   positiveNumber,
-  readJsonModelFile,
+  readLiveSettings,
   recordModel,
   recordThought,
   selectCandidatesForCwd,
@@ -441,7 +442,7 @@ const handleGenericResult = (entry: Raw, id: string, state: TranscriptParseState
 
 export type AntigravityParseExtras = {
   errors?: readonly AntigravityErrorStep[];
-  settingsModel?: LiveModelOverride;
+  settingsModel?: LiveSettings;
 };
 
 const entryStepIndex = (entry: Raw): number | undefined =>
@@ -513,7 +514,7 @@ export const parseAntigravityTranscript = (
   }
 
   // `/model` updates settings.json immediately without writing a PLANNER_RESPONSE until the next turn.
-  return applyLiveModelOverride(finishParsedTranscript(state, limit), extras?.settingsModel);
+  return applyLiveSettings(finishParsedTranscript(state, limit), extras?.settingsModel);
 };
 
 const extraAntigravityWatchPaths = (sessionId: string | null, home: string): string[] => {
@@ -533,13 +534,16 @@ const enrichAntigravity = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> => {
-  const settingsModel = await readJsonModelFile(antigravitySettingsPath(context.home));
+  const settingsModel = await readLiveSettings(
+    antigravitySettingsPath(context.home),
+    jsonSettings(),
+  );
 
   const errors = context.sessionId
     ? readAntigravityConversationErrors(antigravityDir(context.home), context.sessionId)
     : [];
 
-  if (errors.length === 0) return applyLiveModelOverride(parsed, settingsModel);
+  if (errors.length === 0) return applyLiveSettings(parsed, settingsModel);
 
   return parseAntigravityTranscript(context.raw, context.limit, { errors, settingsModel });
 };

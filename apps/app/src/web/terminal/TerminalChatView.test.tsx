@@ -661,6 +661,48 @@ test('toggles multi-select question checkboxes, steps through multi-question pro
   );
 });
 
+test('keeps the messages newer ones push out of the window until the session changes', async () => {
+  await openClaudeChat();
+
+  const reply = (id: string, text: string) => ({ id, role: 'assistant' as const, text });
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        messages: [reply('m1', 'First reply'), reply('m2', 'Second reply')],
+        revision: 1,
+      }),
+    );
+  });
+
+  await screen.findByText('First reply');
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        messages: [reply('m2', 'Second reply'), reply('m3', 'Third reply')],
+        revision: 2,
+      }),
+    );
+  });
+
+  await screen.findByText('Third reply');
+  expect(screen.getByText('First reply')).toBeTruthy();
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        sessionId: 'sess-2',
+        messages: [reply('n1', 'New session reply')],
+        revision: 3,
+      }),
+    );
+  });
+
+  await screen.findByText('New session reply');
+  expect(screen.queryByText('First reply')).toBeNull();
+});
+
 test('automatically loads earlier messages when scrolling near the top without a Load earlier button', async () => {
   await openClaudeChat();
 

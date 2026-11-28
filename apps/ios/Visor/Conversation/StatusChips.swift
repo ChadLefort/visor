@@ -117,19 +117,31 @@ struct StatusChips: View {
 }
 
 struct ModelChipLabel: View {
-  let model: ModelOption?
-  let thinking: ThinkingLevel
+  /// The model's provider and short name, or nil before one is chosen.
+  let model: (provider: String, name: String)?
+  let thinking: String?
+
+  init(model: ModelOption?, thinking: ThinkingLevel) {
+    self.init(model: model.map { ($0.provider, $0.shortName) }, thinking: thinking.rawValue)
+  }
+
+  init(model: (provider: String, name: String)?, thinking: String?) {
+    self.model = model
+    self.thinking = thinking
+  }
 
   var body: some View {
     HStack(spacing: 6) {
       if let model {
         ProviderMark(provider: model.provider, size: 13)
-        Text(model.shortName).font(.mono(12)).foregroundStyle(Palette.muted)
+        Text(model.name).font(.mono(12)).foregroundStyle(Palette.muted)
       } else {
         Text("Model").font(.mono(12)).foregroundStyle(Palette.muted)
       }
 
-      if thinking != .off { Text(thinking.rawValue).font(.mono(12)).foregroundStyle(Palette.purple) }
+      if let thinking, thinking != ThinkingLevel.off.rawValue {
+        Text(thinking).font(.mono(12)).foregroundStyle(Palette.purple)
+      }
     }
     .chip()
   }

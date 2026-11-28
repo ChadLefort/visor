@@ -8,6 +8,7 @@
   "apps/app/src/web/conversation/tools/tool-batches.fixtures.json",
   "apps/app/src/web/github/stack-entries.fixtures.json",
   "apps/app/src/web/link-picker/link-picker.fixtures.json",
+  "apps/app/src/web/terminal/chat-history.fixtures.json",
   "packages/brand/src/reading.fixtures.json",
   "packages/editor/src/tree/file-tree.fixtures.json",
   "packages/shared/src/appearance/ink.fixtures.json",

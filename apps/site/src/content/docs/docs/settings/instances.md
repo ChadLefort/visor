@@ -69,7 +69,7 @@ Run any cron or Discord bot on only one instance to avoid duplicate replies.
 
 **Nearby** lists other Visors sharing on the same LAN that aren't already in your group. If none appear, enable **Share on this network** on the other machine.
 
-Any device on the network can announce itself under any name, so each row also shows its `.local` address and the start of its certificate fingerprint. Compare both with what that Visor shows under its own **Share on this network** before you link it. Two rows with the same name are two different announcements, and only one of them is yours. A Visor that shares through its own address is listed by that address, with its `.local` name beside it. Linking it reaches it at the `.local` name, where its certificate is checked against the fingerprint shown, and the group then knows it by its own address, so instances that all sit behind one proxy domain stay on it. The code only matches when that Visor goes by the address its row shows. Both Visors need this version; an older one behind its own address isn't listed, and links with an invite code.
+Any device on the network can announce itself under any name, so each row also shows its `.local` address and the start of its certificate fingerprint. Compare both with what that Visor shows under its own **Share on this network** before you link it. Two rows with the same name are two different announcements, and only one of them is yours. A Visor that shares through its own address is listed by that address, with its `.local` name beside it. Linking reaches it at the `.local` name and checks its certificate there against the fingerprint shown. The group then knows it by its own address, so instances that all sit behind one proxy domain stay on that domain. The code only matches when that Visor goes by the address its row shows. Both Visors need this version or later for it to be listed. Otherwise, link it with an invite code.
 
 ## Link instances
 
@@ -83,15 +83,15 @@ A linked instance acts as you. It can sign you in on any other instance in the g
 Linked instances now sign every call to each other, and groups made by earlier versions can't be carried over. After updating, each instance leaves its group, tells you once, and shows a note in Settings, Instances. Update every machine, then link them again. Phones and Macs that trusted the old group's certificate may need to trust the new one.
 :::
 
-Linked instances trade settings only while they speak the same version of linking. After an update that changes it, the others report that an instance needs updating until every machine runs the new version.
+Linked instances trade settings only while they run the same version of linking. After an update that changes it, each instance reports which one needs updating until all of them run the new version.
 
 ### With a matching code
 
 1. On the instance that should lead, click **Link** beside the peer under Nearby. It shows a six-digit code.
-2. The peer asks in every Visor tab signed in to it, and on your phone as a notification: "Mac M3 wants to link", with a code.
+2. The peer shows "Mac M3 wants to link" with a code in every Visor tab signed in to it, and as a notification on your phone.
 3. Check that both show the same code, then confirm on both, in either order: **Codes match** on the first instance, **Approve** on the peer. If the codes differ, or you didn't start it, press **Deny** on the peer or **Cancel** on the first instance; either ends it on both.
 
-Once both are confirmed, the peer joins the first instance's whole group. The code is worked out from both certificate authorities, both addresses and random numbers each side picked, so a device in between that changes any of them makes the codes differ. A Visor takes one link request at a time, and a request ends after three minutes; start again from Nearby. Both Visors need the same version of the linking protocol: an older one is told to update first.
+Once you confirm on both, the peer joins the first instance's whole group. Visor works the code out from both certificate authorities, both addresses and random numbers each side picked, so a device in between that changes any of them makes the codes differ. A Visor takes one link request at a time, and a request ends after three minutes; start again from Nearby. Both Visors need the same version of linking. If one is older, Visor says which one to update.
 
 Linked instances trust each other's certificates automatically, and the joining instance adopts the group's CA so phones trusting one instance trust all of them. An instance already in a group must leave it before linking this way.
 

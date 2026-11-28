@@ -85,3 +85,7 @@ export type Nearby = {
   /** Whether it's in this instance's linked group already. */
   linked: boolean;
 };
+
+/** Anything on the network can advertise any name or id, so a row is told apart by all it pins. */
+export const nearbyKey = ({ id, ca, url, local }: Pick<Nearby, 'id' | 'ca' | 'url' | 'local'>) =>
+  `${id} ${ca} ${url} ${local ?? ''}`;

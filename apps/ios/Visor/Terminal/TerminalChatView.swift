@@ -6,12 +6,13 @@ struct TerminalChatView: View {
   let host: TerminalHost
   let workspace: RexWorkspace
   let pane: RexSessions.Pane
+  let model: TerminalChatModel
   let onOpenTerminal: () -> Void
 
-  @State private var model = TerminalChatModel()
   @State private var draft = TerminalDraftState()
   @State private var answeringQuestion: String?
-  @State private var scrollMetrics = TerminalChatScrollMetrics.initial
+  @State private var position = ScrollPosition()
+  @State private var scrollMetrics = TerminalChatScrollMetrics()
   @State private var userScrolling = false
   @State private var dictation = Dictation()
   @State private var pickingSession = false
@@ -38,11 +39,8 @@ struct TerminalChatView: View {
 
     ScrollViewReader { proxy in
       transcript
-        .onChange(of: model.earlierRevision) { _, _ in
-          restoreEarlierAnchor(proxy: proxy)
-        }
         .onChange(of: tailSignature) { _, _ in
-          if atLatest && !userScrolling && !model.loadingEarlier && model.earlierAnchor == nil {
+          if atLatest && !userScrolling && !model.loadingEarlier {
             proxy.scrollTo(latest, anchor: .bottom)
           }
         }
@@ -78,10 +76,7 @@ struct TerminalChatView: View {
 
       model.start(client: client, session: workspace.session, block: workspace.block)
     }
-    .onDisappear {
-      model.stop()
-      dictation.cancel()
-    }
+    .onDisappear { dictation.cancel() }
     .onChange(of: app.wakes) { model.reconnect() }
     .sheet(isPresented: $pickingSession) {
       if let snapshot = model.snapshot {
@@ -107,7 +102,11 @@ struct TerminalChatView: View {
       .padding(.vertical, 12)
     }
     .id(model.snapshot == nil)
-    .defaultScrollAnchor(.bottom)
+    .scrollPosition($position)
+    .defaultScrollAnchor(.bottom, for: .initialOffset)
+    .defaultScrollAnchor(.bottom, for: .alignment)
+    // Pinned to the end only while following it, so output arriving doesn't move a reader further up.
+    .defaultScrollAnchor(atLatest ? .bottom : .top, for: .sizeChanges)
     .scrollDismissesKeyboard(.immediately)
     .simultaneousGesture(TapGesture().onEnded { composerFocused = false })
     .onScrollPhaseChange { _, phase in
@@ -119,8 +118,16 @@ struct TerminalChatView: View {
     }
     .onScrollGeometryChange(for: TerminalChatScrollMetrics.self) { geometry in
       TerminalChatScrollMetrics(geometry)
-    } action: { _, next in
+    } action: { old, next in
       scrollMetrics = next
+
+      if model.addedEarlier && next.contentHeight != old.contentHeight {
+        // Kept from the top while reading, so the rows a page put above would push the reader down.
+        model.keptReaderInPlace()
+        position.scrollTo(y: old.offset + next.contentHeight - old.contentHeight)
+      } else if userScrolling && next.nearTop {
+        model.loadEarlier()
+      }
     }
     .pinnedBar(.top, inset: false) {
       ConnectionBanner(trouble: model.status.trouble) { model.reconnect() }
@@ -142,17 +149,14 @@ struct TerminalChatView: View {
       .padding(.top, 40)
     } else if let snapshot = model.snapshot {
       if model.canLoadEarlier || model.loadingEarlier {
-        Button {
-          model.loadEarlier()
-        } label: {
-          Group {
-            if model.loadingEarlier { MascotDashes(color: Palette.muted) } else { Text("Show earlier") }
+        // As tall loading or not, so the rows under it stay put as a page starts and stops loading.
+        Color.clear
+          .frame(height: 20)
+          .overlay {
+            if model.loadingEarlier {
+              MascotDashes(color: Palette.muted).accessibilityLabel("Loading earlier messages")
+            }
           }
-          .font(.subheadline.weight(.medium))
-          .frame(maxWidth: .infinity, minHeight: 20)
-        }
-        .buttonStyle(.glass)
-        .disabled(model.loadingEarlier)
       }
 
       if model.items.isEmpty {
@@ -175,26 +179,6 @@ struct TerminalChatView: View {
         ThinkingRow(assistantName: agentName(snapshot), detail: snapshot.thinking) {
           RexProgramMark(program: pane.program, size: 18)
         }
-      }
-    }
-  }
-
-  private func restoreEarlierAnchor(proxy: ScrollViewProxy) {
-    let anchor = model.earlierAnchor
-
-    model.consumeEarlierAnchor()
-
-    guard let anchor else { return }
-
-    // Restore without animation right after the new rows commit so the message at the top stays put.
-    Task { @MainActor in
-      await Task.yield()
-
-      var transaction = Transaction()
-
-      transaction.disablesAnimations = true
-      withTransaction(transaction) {
-        proxy.scrollTo(anchor, anchor: .top)
       }
     }
   }
@@ -411,25 +395,22 @@ struct TerminalChatView: View {
 }
 
 private struct TerminalChatScrollMetrics: Equatable {
-  let distanceFromBottom: CGFloat
-  let scrollable: Bool
+  private(set) var offset: CGFloat = 0
+  private(set) var contentHeight: CGFloat = 0
+  private var visible = CGRect.zero
 
-  static let initial = Self(distanceFromBottom: 0, scrollable: false)
-
-  init(distanceFromBottom: CGFloat, scrollable: Bool) {
-    self.distanceFromBottom = distanceFromBottom
-    self.scrollable = scrollable
-  }
+  init() {}
 
   init(_ geometry: ScrollGeometry) {
-    let visibleHeight = geometry.visibleRect.height
-    let contentHeight = geometry.contentSize.height
-
-    self.scrollable = contentHeight > visibleHeight + 24
-    self.distanceFromBottom = max(0, contentHeight - geometry.visibleRect.maxY)
+    offset = geometry.contentOffset.y
+    contentHeight = geometry.contentSize.height
+    visible = geometry.visibleRect
   }
 
-  var atBottom: Bool { !scrollable || distanceFromBottom <= 80 }
+  var atBottom: Bool { contentHeight <= visible.height + 24 || contentHeight - visible.maxY <= 80 }
+
+  /// Within a screen of the start, so the page before it has loaded by the time the reader gets there.
+  var nearTop: Bool { !atBottom && visible.minY <= visible.height }
 }
 
 private struct TerminalChatRow: View {

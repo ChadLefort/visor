@@ -18,18 +18,17 @@ import {
 } from '../normalize';
 import { claudeScreenQuestion } from './claude-screen';
 import {
-  applyLiveModelOverride,
+  applyLiveSettings,
   createParseState,
   discoverProjectJsonls,
   finishParsedTranscript,
-  jsonField,
+  jsonSettings,
   metaByModification,
   parseAssistantBlocks,
   positiveNumber,
-  readJsonModelFile,
+  readLiveSettings,
   recordModel,
   recordThinkingLevel,
-  seedThinkingLevel,
   type TranscriptParseState,
 } from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
@@ -252,16 +251,12 @@ export const parseClaudeTranscript = (raw: string, limit: number): ParsedTranscr
 const enrichClaude = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
-): Promise<ParsedTranscript> => {
-  const settings = claudeSettingsPath(context.home);
-
+): Promise<ParsedTranscript> =>
   // `/effort` saves its level as `effortLevel`, which every session then starts at.
-  return seedThinkingLevel(
-    applyLiveModelOverride(parsed, await readJsonModelFile(settings)),
-    settings,
-    jsonField('effortLevel'),
+  applyLiveSettings(
+    parsed,
+    await readLiveSettings(claudeSettingsPath(context.home), jsonSettings('effortLevel')),
   );
-};
 
 export const claudeAdapter: TranscriptAdapter = {
   harness: 'claude',

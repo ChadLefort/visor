@@ -1,0 +1,155 @@
+{
+  "join": [
+    {
+      "name": "keeps the messages a new one pushes out of the window",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["a", "b", "c"]
+      },
+      "next": {
+        "sessionId": "s1",
+        "ids": ["b", "c", "d"]
+      },
+      "max": 1000,
+      "expected": ["a", "b", "c", "d"]
+    },
+    {
+      "name": "keeps them when the window moves on by several",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["a", "b", "c", "d"]
+      },
+      "next": {
+        "sessionId": "s1",
+        "ids": ["c", "d", "e", "f"]
+      },
+      "max": 1000,
+      "expected": ["a", "b", "c", "d", "e", "f"]
+    },
+    {
+      "name": "takes a longer window that reaches before them",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["c", "d"]
+      },
+      "next": {
+        "sessionId": "s1",
+        "ids": ["a", "b", "c", "d", "e"]
+      },
+      "max": 1000,
+      "expected": ["a", "b", "c", "d", "e"]
+    },
+    {
+      "name": "takes the same window as it is",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["a", "b"]
+      },
+      "next": {
+        "sessionId": "s1",
+        "ids": ["a", "b"]
+      },
+      "max": 1000,
+      "expected": ["a", "b"]
+    },
+    {
+      "name": "drops what the window no longer has after where they meet",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["a", "b", "c", "d"]
+      },
+      "next": {
+        "sessionId": "s1",
+        "ids": ["b", "x"]
+      },
+      "max": 1000,
+      "expected": ["a", "b", "x"]
+    },
+    {
+      "name": "starts over when the window no longer meets them",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["a", "b"]
+      },
+      "next": {
+        "sessionId": "s1",
+        "ids": ["x", "y"]
+      },
+      "max": 1000,
+      "expected": ["x", "y"]
+    },
+    {
+      "name": "starts over when the agent's session changes",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["a", "b", "c"]
+      },
+      "next": {
+        "sessionId": "s2",
+        "ids": ["b", "c", "d"]
+      },
+      "max": 1000,
+      "expected": ["b", "c", "d"]
+    },
+    {
+      "name": "starts over while the agent waits on a new session",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["a", "b"]
+      },
+      "next": {
+        "sessionId": null,
+        "ids": []
+      },
+      "max": 1000,
+      "expected": []
+    },
+    {
+      "name": "keeps no more than the most a window holds",
+      "shown": {
+        "sessionId": "s1",
+        "ids": ["a", "b", "c"]
+      },
+      "next": {
+        "sessionId": "s1",
+        "ids": ["b", "c", "d", "e"]
+      },
+      "max": 4,
+      "expected": ["b", "c", "d", "e"]
+    }
+  ],
+  "earlier": [
+    {
+      "name": "asks for a page more than the stream's window",
+      "limit": 60,
+      "shown": 60,
+      "step": 60,
+      "max": 1000,
+      "next": 120
+    },
+    {
+      "name": "asks for a page more than shows once messages are kept",
+      "limit": 60,
+      "shown": 75,
+      "step": 60,
+      "max": 1000,
+      "next": 135
+    },
+    {
+      "name": "asks for no more than the most",
+      "limit": 960,
+      "shown": 990,
+      "step": 60,
+      "max": 1000,
+      "next": 1000
+    },
+    {
+      "name": "asks for nothing once the most shows",
+      "limit": 1000,
+      "shown": 1000,
+      "step": 60,
+      "max": 1000,
+      "next": null
+    }
+  ]
+}

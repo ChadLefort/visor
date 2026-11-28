@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { codexAdapter, parseCodexConfigModel, parseCodexTranscript } from './codex';
+import { codexAdapter, parseCodexTranscript } from './codex';
 
 const jsonl = (...entries: object[]) =>
   `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
@@ -187,21 +187,17 @@ describe('parseCodexTranscript', () => {
   });
 
   test('reads top-level model from Codex config.toml and enriches waiting or newer sessions', async () => {
-    expect(
-      parseCodexConfigModel(
-        ['# Default model', 'model = "gpt-5.4"', '[profiles.fast]', 'model = "o4-mini"'].join('\n'),
-      ),
-    ).toBe('gpt-5.4');
-
-    expect(parseCodexConfigModel('[profiles.fast]\nmodel = "o4-mini"\n')).toBeUndefined();
-
     const home = await mkdtemp(join(tmpdir(), 'visor-codex-cfg-'));
 
     try {
       const cfgPath = join(home, '.codex', 'config.toml');
 
       await mkdir(join(home, '.codex'), { recursive: true });
-      await writeFile(cfgPath, 'model = "gpt-5.4"\n');
+      // A profile's model is only for that profile.
+      await writeFile(
+        cfgPath,
+        ['# Default model', 'model = "gpt-5.4"', '[profiles.fast]', 'model = "o4-mini"'].join('\n'),
+      );
 
       const newer = new Date('2026-11-27T10:05:00Z');
 

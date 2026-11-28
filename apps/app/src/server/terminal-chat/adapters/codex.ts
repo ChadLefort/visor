@@ -18,16 +18,15 @@ import {
 } from '../normalize';
 import { assertSafeTranscriptFile } from '../safe-fs';
 import {
-  applyLiveModelOverride,
+  applyLiveSettings,
   createParseState,
   finishParsedTranscript,
   metaByModification,
   positiveNumber,
-  readLiveModelFile,
+  readLiveSettings,
   recordModel,
   recordThinkingLevel,
   recordThought,
-  seedThinkingLevel,
   type TranscriptParseState,
 } from './shared';
 import type {
@@ -45,10 +44,10 @@ const codexDir = (home: string) => join(home, '.codex');
 const codexRoot = (home: string) => join(codexDir(home), 'sessions');
 const codexConfigPath = (home: string) => join(codexDir(home), 'config.toml');
 
+const QUOTED = /^(?:"([^"]+)"|'([^']+)')/;
+
 /** A top-level `key = "..."` setting from Codex's `config.toml`, before any section table. */
 const codexConfigValue = (raw: string, key: string): string | undefined => {
-  const setting = new RegExp(`^${key}\\s*=\\s*(?:"([^"]+)"|'([^']+)')`);
-
   for (const rawLine of raw.split('\n')) {
     const line = rawLine.trim();
 
@@ -56,7 +55,11 @@ const codexConfigValue = (raw: string, key: string): string | undefined => {
 
     if (line.startsWith('[')) break;
 
-    const match = setting.exec(line);
+    const equals = line.indexOf('=');
+
+    if (equals < 0 || line.slice(0, equals).trim() !== key) continue;
+
+    const match = QUOTED.exec(line.slice(equals + 1).trim());
     const value = (match?.[1] ?? match?.[2])?.trim();
 
     if (value) return value;
@@ -65,7 +68,10 @@ const codexConfigValue = (raw: string, key: string): string | undefined => {
   return undefined;
 };
 
-export const parseCodexConfigModel = (raw: string) => codexConfigValue(raw, 'model');
+const codexSettings = (raw: string) => ({
+  model: codexConfigValue(raw, 'model'),
+  thinkingLevel: codexConfigValue(raw, 'model_reasoning_effort'),
+});
 
 const sortedSubdirs = async (dir: string, max: number) =>
   (await readdir(dir, { withFileTypes: true }).catch(() => []))
@@ -381,11 +387,9 @@ const enrichCodex = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> => {
-  const config = codexConfigPath(context.home);
-  const configModel = await readLiveModelFile(config, parseCodexConfigModel);
-
-  return seedThinkingLevel(applyLiveModelOverride(parsed, configModel), config, (raw) =>
-    codexConfigValue(raw, 'model_reasoning_effort'),
+  return applyLiveSettings(
+    parsed,
+    await readLiveSettings(codexConfigPath(context.home), codexSettings),
   );
 };
 

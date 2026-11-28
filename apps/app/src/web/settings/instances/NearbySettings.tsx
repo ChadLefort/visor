@@ -1,6 +1,6 @@
 import { shortFingerprint } from '@visor/shared/certificates';
 import { hostnameOf } from '@visor/shared/network-names';
-import type { Nearby } from '@visor/shared/sharing';
+import { type Nearby, nearbyKey } from '@visor/shared/sharing';
 import { errorText } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
@@ -24,9 +24,6 @@ const NONE_NEARBY_HELP =
   'Turn on Share on this network on the other one. For a Visor somewhere else, use an invite code in Linked instances.';
 
 const ALL_LINKED = 'Every Visor on this network is linked.';
-
-// Anything on the network can advertise any name or id, so a row is told apart by all it pins.
-const rowKey = ({ id, ca, url, local }: Nearby) => `${id} ${ca} ${url} ${local ?? ''}`;
 
 const NearbyBones: FC = () => {
   const count = useRememberedCount(INSTANCE_COUNT_KEYS.nearby, USUAL_NEARBY);
@@ -125,7 +122,7 @@ export const NearbySettings: FC = () => {
       {Boolean(unlinked?.length) && (
         <ul className="settings-members" data-vim-list>
           {unlinked?.map((instance) => (
-            <li key={rowKey(instance)} className="settings-member">
+            <li key={nearbyKey(instance)} className="settings-member">
               <InstanceBadge {...instance} />
               <span className="settings-member-name">
                 <strong>{instance.name}</strong>
@@ -154,7 +151,7 @@ export const NearbySettings: FC = () => {
       )}
       {linking && (
         <Linking
-          key={rowKey(linking)}
+          key={nearbyKey(linking)}
           instance={linking}
           start={start}
           onClose={() => setLinking(undefined)}

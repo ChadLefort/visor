@@ -50,6 +50,7 @@ import {
   sendTerminalPrompt,
   sendTerminalResumeSession,
 } from './api';
+import { earlierChatLimit, useChatHistory } from './chat-history';
 import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
 import { TerminalSessionPicker } from './TerminalSessionPicker';
 import { useTerminalChatStream } from './useTerminalChat';
@@ -138,6 +139,9 @@ const useChatScroll = ({
     if (!element) return;
 
     if (prependAnchor.current) {
+      // The page lands with its own stream's first snapshot, whose revision may match the last one's.
+      if (loadingEarlier) return;
+
       const anchor = prependAnchor.current;
 
       prependAnchor.current = null;
@@ -147,7 +151,7 @@ const useChatScroll = ({
     }
 
     if (following.current) element.scrollTop = element.scrollHeight;
-  }, [revision]);
+  }, [revision, loadingEarlier]);
 
   const onScroll = () => {
     const element = viewport.current;
@@ -650,15 +654,23 @@ const useTerminalChatSession = (
   const [selectedSession, setSelectedSession] = useState<string>();
   const [limit, setLimit] = useState<number>();
 
-  const { snapshot, syncing } = useTerminalChatStream(terminalId, selectedSession, limit);
+  const stream = useTerminalChatStream(terminalId, selectedSession, limit);
+  const snapshot = useChatHistory(stream.snapshot);
   const harness = snapshot?.harness ?? status.harness;
 
-  const currentLimit = limit ?? TERMINAL_CHAT_LIMITS.default;
-  const canLoadEarlier = Boolean(snapshot?.hasEarlier) && currentLimit < TERMINAL_CHAT_LIMITS.max;
-  const loadingEarlier = Boolean(limit) && syncing;
+  const earlierLimit = snapshot?.hasEarlier
+    ? earlierChatLimit(
+        limit ?? TERMINAL_CHAT_LIMITS.default,
+        snapshot.messages.length,
+        TERMINAL_CHAT_LIMITS,
+      )
+    : undefined;
 
-  const loadEarlier = () =>
-    setLimit(Math.min(currentLimit + TERMINAL_CHAT_LIMITS.step, TERMINAL_CHAT_LIMITS.max));
+  const loadingEarlier = Boolean(limit) && stream.syncing;
+
+  const loadEarlier = () => {
+    if (earlierLimit) setLimit(earlierLimit);
+  };
 
   const openTerminalResume = () => {
     void sendTerminalOpenResume(terminalId, harness).catch((error) =>
@@ -689,7 +701,7 @@ const useTerminalChatSession = (
     harness,
     error: snapshot?.error,
     sessionId: selectedSession ?? snapshot?.sessionId ?? null,
-    canLoadEarlier,
+    canLoadEarlier: earlierLimit !== undefined,
     loadingEarlier,
     loadEarlier,
     selectSession,

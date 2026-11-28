@@ -1,4 +1,5 @@
 import { isLocalHostname } from '@visor/shared/network-names';
+import { nearbyKey } from '@visor/shared/sharing';
 import { type Found, foundFrom } from '@visor/shared/sharing-adverts';
 
 // "12:00:00.000  Add  3  6 local.  _visor._tcp.  Lab Mac": the name is the rest of the row.
@@ -67,7 +68,9 @@ export const browseVisors = async (
   for (const item of await mdns.browse()) {
     if (!item?.ca || item.id === self || !pinnable(item)) continue;
 
-    rows.set(`${item.id} ${item.ca} ${item.url} ${item.local ?? ''}`, { ...item, ca: item.ca });
+    const row = { ...item, ca: item.ca };
+
+    rows.set(nearbyKey(row), row);
   }
 
   return [...rows.values()];

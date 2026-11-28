@@ -39,10 +39,10 @@ export type TranscriptParseState = {
   contextWindow?: number;
 };
 
-export type LiveModelOverride = {
-  model: string;
-  mtimeMs: number;
-};
+/** What a harness's own settings file sets, as of when it last changed. */
+export type LiveSettings = { model?: string; thinkingLevel?: ThinkingLevel; mtimeMs: number };
+
+type SettingsFields = { model?: string; thinkingLevel?: unknown };
 
 export const positiveNumber = (value: unknown): number =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
@@ -92,71 +92,59 @@ export const openReadonlySqlite = (dbPath: string): Database | undefined => {
   }
 };
 
-export const readLiveModelFile = async (
+/** A harness's settings file, read once; a missing one, or one caught mid-write, reads as unset. */
+export const readLiveSettings = async (
   filePath: string,
-  extract: (raw: string) => string | undefined,
-): Promise<LiveModelOverride | undefined> => {
+  extract: (raw: string) => SettingsFields,
+): Promise<LiveSettings | undefined> => {
   try {
     const [info, raw] = await Promise.all([stat(filePath), readFile(filePath, 'utf8')]);
-    const model = extract(raw)?.trim();
+    const fields = extract(raw);
+    const model = fields.model?.trim();
+    const thinkingLevel = ThinkingLevelSchema.safeParse(fields.thinkingLevel).data;
 
-    return model ? { model, mtimeMs: info.mtimeMs } : undefined;
+    return {
+      ...(model ? { model } : {}),
+      ...(thinkingLevel ? { thinkingLevel } : {}),
+      mtimeMs: info.mtimeMs,
+    };
   } catch {
     return undefined;
   }
 };
 
-const extractJsonModel = (raw: string): string | undefined => {
-  const parsed: unknown = JSON.parse(raw);
+/** A JSON settings file's `model`, and its thinking level under `levelField` where it keeps one. */
+export const jsonSettings =
+  (levelField?: string) =>
+  (raw: string): SettingsFields => {
+    const parsed: unknown = JSON.parse(raw);
 
-  return isRecord(parsed) ? text(parsed.model).trim() || undefined : undefined;
-};
+    if (!isRecord(parsed)) return {};
 
-export const readJsonModelFile = (filePath: string) =>
-  readLiveModelFile(filePath, extractJsonModel);
+    return {
+      model: text(parsed.model),
+      ...(levelField ? { thinkingLevel: parsed[levelField] } : {}),
+    };
+  };
 
-export const applyLiveModelOverride = (
+/**
+ * The settings' model stands in when the transcript names none, or replaces it when the settings
+ * changed after the transcript's last timed model. The settings' level is the one a session starts
+ * at, until the session sets its own.
+ */
+export const applyLiveSettings = (
   parsed: ParsedTranscript,
-  live: LiveModelOverride | undefined,
+  live: LiveSettings | undefined,
 ): ParsedTranscript => {
   if (!live) return parsed;
 
   const lastModelAtMs = parsed.lastModelAtMs ?? 0;
+  const newer = !parsed.model || (lastModelAtMs > 0 && live.mtimeMs > lastModelAtMs);
+  const model = live.model && newer ? live.model : parsed.model;
+  const thinkingLevel = parsed.thinkingLevel ?? live.thinkingLevel;
 
-  if (!parsed.model || (lastModelAtMs > 0 && live.mtimeMs > lastModelAtMs))
-    return { ...parsed, model: live.model };
-
-  return parsed;
+  return { ...parsed, ...(model ? { model } : {}), ...(thinkingLevel ? { thinkingLevel } : {}) };
 };
-
-/**
- * The level the harness's own settings start a session at, for a transcript that names none: the
- * agent runs at it until it's changed there.
- */
-export const seedThinkingLevel = async (
-  parsed: ParsedTranscript,
-  filePath: string,
-  extract: (raw: string) => unknown,
-): Promise<ParsedTranscript> => {
-  if (parsed.thinkingLevel) return parsed;
-
-  try {
-    const level = ThinkingLevelSchema.safeParse(extract(await readFile(filePath, 'utf8'))).data;
-
-    return level ? { ...parsed, thinkingLevel: level } : parsed;
-  } catch {
-    return parsed;
-  }
-};
-
-/** A top-level field of a JSON settings file. */
-export const jsonField =
-  (field: string) =>
-  (raw: string): unknown => {
-    const parsed: unknown = JSON.parse(raw);
-
-    return isRecord(parsed) ? parsed[field] : undefined;
-  };
 
 /** A thought the agent showed, kept in its place in the transcript and as its latest. */
 export const recordThought = (state: TranscriptParseState, id: string, thought: string) => {

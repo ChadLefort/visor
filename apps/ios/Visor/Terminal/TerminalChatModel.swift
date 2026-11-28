@@ -11,14 +11,15 @@ final class TerminalChatModel {
   private(set) var items: [TimelineItem] = []
   private(set) var error: String?
   private(set) var status: StreamStatus = .connecting
-  private(set) var limit = TerminalChatLimits.server.default
   private(set) var loadingEarlier = false
-  private(set) var earlierAnchor: String?
-  private(set) var earlierRevision = 0
+  /// Set once a page of earlier messages adds rows above the reader, until the view has kept the
+  /// reader where they were.
+  private(set) var addedEarlier = false
   private(set) var selectedSessionId: String?
+  private var history = TerminalChatHistory()
 
-  @ObservationIgnored private var pendingAnchorCandidates: [String] = []
   @ObservationIgnored private var stream: LiveStream?
+  @ObservationIgnored private var connection = 0
   @ObservationIgnored private var target: (client: VisorClient, session: String, block: String)?
 
   var snapshot: TerminalChatSnapshot? {
@@ -28,7 +29,7 @@ final class TerminalChatModel {
   }
 
   var connecting: Bool { serverSnapshot == nil && error == nil && status == .connecting }
-  var canLoadEarlier: Bool { serverSnapshot?.hasEarlier == true && limit < TerminalChatLimits.server.max }
+  var canLoadEarlier: Bool { history.canLoadEarlier }
 
   func start(client: VisorClient, session: String, block: String) {
     let changed = target?.session != session || target?.block != block || target?.client.server != client.server
@@ -39,10 +40,9 @@ final class TerminalChatModel {
       pendingModelFrom = nil
       items = []
       error = nil
-      limit = TerminalChatLimits.server.default
+      history = TerminalChatHistory()
       loadingEarlier = false
-      earlierAnchor = nil
-      pendingAnchorCandidates = []
+      addedEarlier = false
       selectedSessionId = nil
     } else if stream != nil {
       return
@@ -56,6 +56,7 @@ final class TerminalChatModel {
     stream?.stop()
     stream = nil
     loadingEarlier = false
+    addedEarlier = false
   }
 
   func reconnect() {
@@ -69,12 +70,8 @@ final class TerminalChatModel {
   }
 
   func loadEarlier() {
-    guard !loadingEarlier, canLoadEarlier else { return }
+    guard !loadingEarlier, history.askEarlier() else { return }
 
-    let limits = TerminalChatLimits.server
-
-    pendingAnchorCandidates = Self.anchorCandidates(from: items)
-    limit = min(limit + limits.step, limits.max)
     loadingEarlier = true
     connect(keepStatus: true)
   }
@@ -85,10 +82,9 @@ final class TerminalChatModel {
     selectedSessionId = sessionId
     pendingModel = nil
     pendingModelFrom = nil
-    limit = TerminalChatLimits.server.default
+    history = TerminalChatHistory()
     loadingEarlier = false
-    earlierAnchor = nil
-    pendingAnchorCandidates = []
+    addedEarlier = false
     connect(keepStatus: true)
   }
 
@@ -107,8 +103,8 @@ final class TerminalChatModel {
     }
   }
 
-  func consumeEarlierAnchor() {
-    earlierAnchor = nil
+  func keptReaderInPlace() {
+    addedEarlier = false
   }
 
   func interrupt(session: TerminalSession) {
@@ -129,19 +125,23 @@ final class TerminalChatModel {
   private func connect(keepStatus: Bool = false) {
     stream?.stop()
     stream = nil
+    // What the replaced stream already sent is still on its way here, and would land as this one's.
+    connection += 1
 
     guard let target else { return }
 
     error = nil
     if !keepStatus { status = .connecting }
 
+    let current = connection
     let next = RexConnection.chatStream(
-      target.client, session: target.session, block: target.block, sessionId: selectedSessionId, limit: limit)
+      target.client, session: target.session, block: target.block, sessionId: selectedSessionId,
+      limit: history.limit)
 
     next.start(
       status: { [weak self] status in
         await MainActor.run {
-          guard let self else { return }
+          guard let self, self.connection == current else { return }
 
           // Avoid flashing the connection banner while silently re-opening SSE for pagination.
           if self.loadingEarlier && status == .connecting { return }
@@ -150,12 +150,20 @@ final class TerminalChatModel {
         }
       },
       refused: { [weak self] problem in
-        await MainActor.run { self?.refused(problem) }
+        await MainActor.run {
+          guard let self, self.connection == current else { return }
+
+          self.refused(problem)
+        }
       },
       handle: { [weak self] event in
         guard let snapshot = RexConnection.chatSnapshot(from: event) else { return }
 
-        await MainActor.run { self?.apply(snapshot) }
+        await MainActor.run {
+          guard let self, self.connection == current else { return }
+
+          self.apply(snapshot)
+        }
       })
     stream = next
   }
@@ -168,7 +176,10 @@ final class TerminalChatModel {
   private func apply(_ next: TerminalChatSnapshot) {
     let wasLoadingEarlier = loadingEarlier
     let sessionChanged = serverSnapshot?.sessionId != next.sessionId
-    let nextItems = Timeline.items(next.messages, tools: next.tools)
+
+    history.receive(next)
+
+    let nextItems = Timeline.items(history.messages, tools: next.tools)
 
     if sessionChanged || (pendingModel != nil && next.model != pendingModelFrom) {
       pendingModel = nil
@@ -176,35 +187,9 @@ final class TerminalChatModel {
     }
 
     serverSnapshot = next
+    if wasLoadingEarlier && nextItems.first?.id != items.first?.id { addedEarlier = true }
     if nextItems != items { items = nextItems }
     error = next.error
     loadingEarlier = false
-
-    if wasLoadingEarlier {
-      let existingIds = Set(nextItems.map(\.id))
-
-      earlierAnchor = pendingAnchorCandidates.first(where: { existingIds.contains($0) })
-      earlierRevision += 1
-    } else {
-      earlierAnchor = nil
-    }
-
-    pendingAnchorCandidates = []
-  }
-
-  /// Picks stable item IDs right at the top of the current page. Preferring plain messages avoids
-  /// losing the anchor when a leading tool batch merges with earlier tool calls.
-  private static func anchorCandidates(from items: [TimelineItem]) -> [String] {
-    var candidates: [String] = []
-
-    for item in items.prefix(3) {
-      if case .message = item { candidates.append(item.id) }
-    }
-
-    for item in items.prefix(3) where !candidates.contains(item.id) {
-      candidates.append(item.id)
-    }
-
-    return candidates
   }
 }
