@@ -4,6 +4,7 @@ import { type FC, type RefObject, useEffect, useEffectEvent, useRef, useState } 
 import { closeOpenSheets } from '@/web/dashboard/sheet/sheet-registry';
 
 import {
+  framable,
   framedPage,
   frameUnavailable,
   heardFrom,
@@ -101,7 +102,8 @@ const useResumeInstance = (instances: Instances) => {
 
     const { instance } = readResume();
 
-    if (!instance) {
+    // One remembered before it moved to another site would only refuse the frame.
+    if (!instance || !framable(instance.url)) {
       resumed.current = true;
 
       return;

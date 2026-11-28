@@ -94,6 +94,14 @@ test('a row copying another id stays beside it, and only one with an authority a
           'v=1',
           `id=${'a'.repeat(15)}b`,
         ]),
+        // The same row under another network name stays beside it too.
+        row('Proxied', [
+          `ca=${CA}`,
+          'url=https://proxied.home.example',
+          'local=https://visor-mallory.local:3141',
+          'v=1',
+          `id=${'a'.repeat(15)}b`,
+        ]),
         // Nothing linking with a code could pin: a public address alone, and no authority.
         row('Elsewhere', [
           `ca=${CA}`,
@@ -110,6 +118,10 @@ test('a row copying another id stays beside it, and only one with an authority a
     ['d'.repeat(64), 'https://visor-studio.local:3141'],
     [CA, 'https://visor-mallory.local:3141'],
     [CA, 'https://proxied.home.example'],
+    [CA, 'https://proxied.home.example'],
   ]);
-  expect((await browseVisors(mdns, SELF)).at(-1)?.local).toBe('https://visor-proxied.local:3141');
+  expect((await browseVisors(mdns, SELF)).slice(-2).map(({ local }) => local)).toEqual([
+    'https://visor-proxied.local:3141',
+    'https://visor-mallory.local:3141',
+  ]);
 });

@@ -384,12 +384,20 @@ const createNearby = (parts: Parts, members: () => string[]) => {
     nearby: async (): Promise<Nearby[]> => {
       const linked = new Set(members());
 
-      return (await browse()).map((item) => ({ ...item, linked: linked.has(item.url) }));
+      // A member the group knows by its network name may advertise its owner's own address.
+      return (await browse()).map((item) => ({
+        ...item,
+        linked: linked.has(item.url) || linked.has(item.local ?? ''),
+      }));
     },
     /** One of the Visors found nearby, by all that tells its row apart, for linking with it. */
-    found: async (row: Pick<Linkable, 'id' | 'ca' | 'url'>) =>
+    found: async (row: Pick<Linkable, 'id' | 'ca' | 'url' | 'local'>) =>
       (await browse()).find(
-        (item) => item.id === row.id && item.ca === row.ca && item.url === row.url,
+        (item) =>
+          item.id === row.id &&
+          item.ca === row.ca &&
+          item.url === row.url &&
+          item.local === row.local,
       ),
   };
 };

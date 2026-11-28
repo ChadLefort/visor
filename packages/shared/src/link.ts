@@ -355,6 +355,7 @@ export const PairingStartSchema = z.strictObject({
   id: z.string().check(z.regex(/^[0-9a-f]{16}$/)),
   ca: z.string().check(z.regex(/^[0-9a-f]{64}$/)),
   url: z.string().check(z.maxLength(2048)),
+  local: z.optional(z.string().check(z.maxLength(2048))),
 });
 
 /** The six digits another Visor shows, typed here. */

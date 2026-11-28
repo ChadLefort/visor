@@ -25,8 +25,8 @@ const NONE_NEARBY_HELP =
 
 const ALL_LINKED = 'Every Visor on this network is linked.';
 
-// Anything on the network can advertise any name or id, so a row is told apart by all three.
-const rowKey = ({ id, ca, url }: Nearby) => `${id} ${ca} ${url}`;
+// Anything on the network can advertise any name or id, so a row is told apart by all it pins.
+const rowKey = ({ id, ca, url, local }: Nearby) => `${id} ${ca} ${url} ${local ?? ''}`;
 
 const NearbyBones: FC = () => {
   const count = useRememberedCount(INSTANCE_COUNT_KEYS.nearby, USUAL_NEARBY);

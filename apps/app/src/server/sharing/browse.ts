@@ -67,7 +67,7 @@ export const browseVisors = async (
   for (const item of await mdns.browse()) {
     if (!item?.ca || item.id === self || !pinnable(item)) continue;
 
-    rows.set(`${item.id} ${item.ca} ${item.url}`, { ...item, ca: item.ca });
+    rows.set(`${item.id} ${item.ca} ${item.url} ${item.local ?? ''}`, { ...item, ca: item.ca });
   }
 
   return [...rows.values()];

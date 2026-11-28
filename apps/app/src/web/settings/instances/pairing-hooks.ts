@@ -55,7 +55,9 @@ const usePairingChange = <Input>(send: (input: Input) => Promise<PairingView>) =
 };
 
 export const useStartPairing = () =>
-  usePairingChange(({ id, ca, url }: Nearby) => call(pairing.$post({ json: { id, ca, url } })));
+  usePairingChange(({ id, ca, url, local }: Nearby) =>
+    call(pairing.$post({ json: { id, ca, url, ...(local ? { local } : {}) } })),
+  );
 
 /** The owner typed the six digits another Visor shows. */
 export const useEnterPairingCode = () =>

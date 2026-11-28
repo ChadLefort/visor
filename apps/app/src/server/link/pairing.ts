@@ -48,7 +48,7 @@ const MAX_WRONG_CODES = 5;
 
 export const PAIRING_BODY_BYTES = 32_768;
 
-type NearbyRow = { id: string; ca: string; url: string };
+type NearbyRow = { id: string; ca: string; url: string; local?: string | undefined };
 
 export type PairingOptions = {
   /** Where others reach this instance, and the authority its certificate is from. */
@@ -57,8 +57,8 @@ export type PairingOptions = {
   /** Who holds the group's authority, when it isn't this instance. */
   holder: () => Promise<string | undefined>;
   /**
-   * A Visor found nearby, by the id, authority and address its row in Nearby has. `local` is where
-   * its certificate is from that authority, when its address is its owner's own.
+   * A Visor found nearby, by the id, authority and addresses its row in Nearby has. `local` is
+   * where its certificate is from that authority, when its address is its owner's own.
    */
   found: (row: NearbyRow) => Promise<{ url: string; ca: string; local?: string } | undefined>;
   link: {
