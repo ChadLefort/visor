@@ -466,8 +466,15 @@ const remove = async (state: LinkState, url: string | undefined) => {
     const removed = member(state, url).url;
     const current = linked(state);
 
-    if (removed === current.group.master)
-      throw new WorkflowControlError('invalid-request', NOT_LEADER);
+    // A leader alone in its group has no one to hand it to, so it just leaves.
+    if (removed === current.group.master) {
+      if (current.group.members.length > 1)
+        throw new WorkflowControlError('invalid-request', NOT_LEADER);
+
+      await unlink(state);
+
+      return;
+    }
 
     // Leaving never waits on the leader: it's told, and this instance forgets the group either way.
     if (removed === current.self) {

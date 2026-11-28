@@ -100,6 +100,8 @@ type MemberProps = {
   self: string;
   master: string;
   pending: boolean;
+  /** The only member, which may leave though it leads. */
+  alone: boolean;
   status: string;
   canRestart: boolean;
   onRestart: () => void;
@@ -110,6 +112,7 @@ const Member: FC<MemberProps> = ({
   self,
   master,
   pending,
+  alone,
   status,
   canRestart,
   onRestart,
@@ -156,7 +159,7 @@ const Member: FC<MemberProps> = ({
             Make it lead
           </Button>
         )}
-        {!leads && (
+        {(!leads || alone) && (
           <Button
             className="button button-quiet settings-link-remove"
             isDisabled={busy}
@@ -303,6 +306,7 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
               self={view.self}
               master={view.master}
               pending={restart.isPending}
+              alone={view.members.length === 1}
               status={backendNote(member.url, backends, restart)}
               canRestart={Boolean(backend?.available && !backend.restarting)}
               onRestart={() => setSelected([member])}

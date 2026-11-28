@@ -478,6 +478,16 @@ test('any instance can be made the leader, and a removed one stands alone again'
   expect(imac.instances.map((member) => member.url)).toEqual([macbookUrl]);
 });
 
+test('a leader left alone in its group can leave it, though not while others remain', async () => {
+  const { tower } = await linkedTrio();
+
+  await expect(tower.service.remove({ url: towerUrl })).rejects.toThrow('lead');
+  await tower.service.remove({ url: macbookUrl });
+  await tower.service.remove({ url: imacUrl });
+  await tower.service.remove({ url: towerUrl });
+  expect(tower.service.view()).toEqual({ linked: false });
+});
+
 test('a linked instance signs the owner in on another', async () => {
   const { macbook } = await linkedTrio();
 
