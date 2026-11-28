@@ -1119,19 +1119,19 @@ input[data-vim='normal'] {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Sentinel's accent glow, the one glow Visor draws. It reaches out a share of the mark's size, so a
+/* The mascot's accent glow, the one glow Visor draws. It reaches out a share of the mark's size, so a
    large mark gets a full halo and a message avatar a tight one that stays around its tile. Light
    themes get a fainter one, and reduced transparency none. */
-.sentinel-mark {
+.mascot-mark {
   filter: drop-shadow(
-      0 0 calc(var(--sentinel-size, 32px) * 0.086)
+      0 0 calc(var(--mascot-size, 32px) * 0.086)
         light-dark(
           color-mix(in srgb, var(--accent) 10%, transparent),
           color-mix(in srgb, var(--accent) 18%, transparent)
         )
     )
     drop-shadow(
-      0 0 calc(var(--sentinel-size, 32px) * 0.023)
+      0 0 calc(var(--mascot-size, 32px) * 0.023)
         light-dark(
           color-mix(in srgb, var(--accent) 8%, transparent),
           color-mix(in srgb, var(--accent) 12%, transparent)
@@ -1140,7 +1140,7 @@ input[data-vim='normal'] {
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .sentinel-mark {
+  .mascot-mark {
     filter: none;
   }
 }

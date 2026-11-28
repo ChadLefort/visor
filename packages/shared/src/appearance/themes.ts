@@ -148,7 +148,7 @@ const DARK_PLUS_TERMINAL: Partial<TerminalPalette> = {
 };
 
 /**
- * One Dark's palette, the app's own look. The launch surface, Sentinel's static images, the CLI
+ * One Dark's palette, the app's own look. The launch surface, the mascot's static images, the CLI
  * and `base.css`'s defaults all draw from it.
  */
 export const ONE_DARK: Palette = {

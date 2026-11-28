@@ -1,6 +1,6 @@
 import { Button } from '@visor/ui/controls';
 import { matchesAction } from '@visor/ui/keys/keymap';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { MessageSquare, Pencil, Send, Trash2 } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
 import { Form } from 'react-aria-components';
@@ -131,7 +131,7 @@ export const ReviewCommentCard: FC<ReviewCommentCardProps> = ({
     <header className="review-comment-header">
       <span>
         {agent ? (
-          <SentinelMark className="review-comment-agent" />
+          <MascotMark className="review-comment-agent" />
         ) : (
           <MessageSquare size={16} aria-hidden="true" />
         )}{' '}

@@ -21,7 +21,7 @@
     "apps/frame/build/fonts.ts",
     // Run by path from apps/home-assistant/package.json.
     "apps/home-assistant/tooling/copy.ts",
-    // The Android build runs it by path to generate Sentinel and the default theme.
+    // The Android build runs it by path to generate the mascot and the default theme.
     "apps/frame/android/tools/generate.ts",
     // The bench preloads its production stand-in for Vite into the demo and imports every bench.
     "apps/app/src/build/bench/production-preload.ts",

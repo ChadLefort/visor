@@ -15,7 +15,7 @@
     "./PasswordField": "./src/PasswordField.tsx",
     "./PropertyChip": "./src/PropertyChip.tsx",
     "./ResponsivePopover": "./src/ResponsivePopover.tsx",
-    "./SentinelMark": "./src/SentinelMark.tsx",
+    "./MascotMark": "./src/MascotMark.tsx",
     "./Skeleton": "./src/Skeleton.tsx",
     "./TimeZoneField": "./src/TimeZoneField.tsx",
     "./Toasts": "./src/Toasts.tsx",

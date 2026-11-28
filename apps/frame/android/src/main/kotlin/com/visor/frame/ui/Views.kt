@@ -136,12 +136,12 @@ class IconView(context: Context, name: String, size: Float, private val stroke: 
 }
 
 /**
- * Sentinel from the brand's pixels, a whole number of screen pixels to each mark pixel, with the
+ * The mascot from the brand's pixels, a whole number of screen pixels to each mark pixel, with the
  * pupil moved by whole mark pixels and its eye in the theme's accent. The halo, the frame's one
  * glow, is drawn once into an image and only its opacity changes. With a halo the view is larger
  * than the mark by [glow] on each side, which the layout takes back with negative margins.
  */
-class SentinelView(context: Context, private val size: Int, private val halo: Boolean = false) : View(context) {
+class MascotView(context: Context, private val size: Int, private val halo: Boolean = false) : View(context) {
   /** How far the halo reaches past the mark on each side. */
   val glow: Int = if (halo) (size * 0.45f).toInt() else 0
 
@@ -199,7 +199,7 @@ class SentinelView(context: Context, private val size: Int, private val halo: Bo
     if (halo) drawHalo(canvas)
     val key = (pupilX.toLong() shl 32) or (pupilY.toLong() and 0xffffffffL)
     val mark = marks.getOrPut(key) {
-      Bitmap.createBitmap(SentinelArt.colors(pupilX, pupilY, accent), SentinelArt.SIZE, SentinelArt.SIZE, Bitmap.Config.ARGB_8888)
+      Bitmap.createBitmap(MascotArt.colors(pupilX, pupilY, accent), MascotArt.SIZE, MascotArt.SIZE, Bitmap.Config.ARGB_8888)
     }
     target.set(glow, glow, glow + size, glow + size)
     canvas.drawBitmap(mark, null, target, pixels)

@@ -458,7 +458,7 @@ class ActiveScreen(
 
   private fun buildHeader() {
     header.pad(ui, 24f, 0f)
-    val mark = SentinelView(ui.context, ui.px(64))
+    val mark = MascotView(ui.context, ui.px(64))
     ui.bind(mark) { mark.theme(it) }
     header.addView(mark, ui.linear(ui.px(64), ui.px(64)))
     header.addView(time)

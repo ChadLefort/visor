@@ -1,6 +1,6 @@
 import { channels } from '@visor/shared/appearance/themes';
 
-import { SENTINEL_LAYERS, SENTINEL_STEEL } from './sentinel-mark';
+import { MASCOT_LAYERS, MASCOT_STEEL } from './mascot-mark';
 
 /**
  * The startup mark's size in CSS pixels. The launch intro and the loader both draw it at this size,
@@ -10,12 +10,12 @@ import { SENTINEL_LAYERS, SENTINEL_STEEL } from './sentinel-mark';
 export const STARTUP_MARK_SIZE = 128;
 
 /** The mark's pixel grid is this many pixels on a side. */
-export const SENTINEL_SIZE = 64;
+export const MASCOT_SIZE = 64;
 
 /** The `viewBox` every drawing of the mark uses: its pixel grid. */
-export const SENTINEL_VIEW_BOX = `0 0 ${SENTINEL_SIZE} ${SENTINEL_SIZE}`;
+export const MASCOT_VIEW_BOX = `0 0 ${MASCOT_SIZE} ${MASCOT_SIZE}`;
 
-export type SentinelTone = keyof typeof SENTINEL_STEEL | 'glow' | 'glowdim';
+export type MascotTone = keyof typeof MASCOT_STEEL | 'glow' | 'glowdim';
 
 // The accent halfway to black, rounded down as the browser's colour-mix rounds it.
 const halfToBlack = (hex: string) =>
@@ -32,30 +32,30 @@ const halfToBlack = (hex: string) =>
  * app's CSS mixes it, so the launch image's eye matches the loader's to the bit; the app passes its
  * own CSS for both.
  */
-export const toneColor = (tone: SentinelTone, glow: string, glowdim?: string) => {
+export const toneColor = (tone: MascotTone, glow: string, glowdim?: string) => {
   if (tone === 'glow') return glow;
 
   if (tone === 'glowdim') return glowdim ?? halfToBlack(glow);
 
-  return SENTINEL_STEEL[tone];
+  return MASCOT_STEEL[tone];
 };
 
-type Layer = { tone: SentinelTone; d: string };
+type Layer = { tone: MascotTone; d: string };
 
-const LENS: readonly SentinelTone[] = ['void', 'glowdim', 'glow'];
-const PUPIL: readonly SentinelTone[] = ['glowdim', 'glow'];
+const LENS: readonly MascotTone[] = ['void', 'glowdim', 'glow'];
+const PUPIL: readonly MascotTone[] = ['glowdim', 'glow'];
 
 /**
- * Sentinel in the parts that move apart: the body with the eye's bezel; the lens, the dark glass;
+ * The mascot in the parts that move apart: the body with the eye's bezel; the lens, the dark glass;
  * the pupil, which looks around inside the lens; and the glint, which stays on the glass.
  */
-export const SENTINEL_PARTS = {
-  body: SENTINEL_LAYERS.filter(({ tone }) => !LENS.includes(tone) && tone !== 'spec'),
-  lens: SENTINEL_LAYERS.filter(({ tone }) => LENS.includes(tone))
+export const MASCOT_PARTS = {
+  body: MASCOT_LAYERS.filter(({ tone }) => !LENS.includes(tone) && tone !== 'spec'),
+  lens: MASCOT_LAYERS.filter(({ tone }) => LENS.includes(tone))
     .map(({ d }) => d)
     .join(''),
-  pupil: SENTINEL_LAYERS.filter(({ tone }) => PUPIL.includes(tone)),
-  glint: SENTINEL_LAYERS.filter(({ tone }) => tone === 'spec'),
+  pupil: MASCOT_LAYERS.filter(({ tone }) => PUPIL.includes(tone)),
+  glint: MASCOT_LAYERS.filter(({ tone }) => tone === 'spec'),
 };
 
 const RUN = /M(\d+) (\d+)h(\d+)/g;
@@ -70,12 +70,12 @@ const runs = (d: string) =>
  * `pupilX` and `pupilY` whole pixels off centre, as the loader and the greeting move it, and shows
  * only through the lens.
  */
-export const sentinelGrid = (pupilX = 0, pupilY = 0) => {
-  const grid: (SentinelTone | undefined)[][] = Array.from({ length: SENTINEL_SIZE }, () =>
-    Array.from({ length: SENTINEL_SIZE }),
+export const mascotGrid = (pupilX = 0, pupilY = 0) => {
+  const grid: (MascotTone | undefined)[][] = Array.from({ length: MASCOT_SIZE }, () =>
+    Array.from({ length: MASCOT_SIZE }),
   );
 
-  const lens = new Set(runs(SENTINEL_PARTS.lens).map(([x, y]) => `${x},${y}`));
+  const lens = new Set(runs(MASCOT_PARTS.lens).map(([x, y]) => `${x},${y}`));
 
   // The pupil shows only through the lens, so it clips to it.
   const paint = (layers: readonly Layer[], dx = 0, dy = 0) => {
@@ -87,10 +87,10 @@ export const sentinelGrid = (pupilX = 0, pupilY = 0) => {
       }
   };
 
-  paint(SENTINEL_PARTS.body);
-  paint([{ tone: 'void', d: SENTINEL_PARTS.lens }]);
-  paint(SENTINEL_PARTS.pupil, pupilX, pupilY);
-  paint(SENTINEL_PARTS.glint);
+  paint(MASCOT_PARTS.body);
+  paint([{ tone: 'void', d: MASCOT_PARTS.lens }]);
+  paint(MASCOT_PARTS.pupil, pupilX, pupilY);
+  paint(MASCOT_PARTS.glint);
 
   return grid;
 };
@@ -99,10 +99,8 @@ export const sentinelGrid = (pupilX = 0, pupilY = 0) => {
  * The middle of the sphere's own outline in grid pixels, `[x, y]`. The sphere sits a pixel above the
  * grid's middle, so icons centre this rather than the grid.
  */
-export const sentinelCentre = () => {
-  const drawn = sentinelGrid().flatMap((row, y) =>
-    row.flatMap((tone, x) => (tone ? [[x, y]] : [])),
-  );
+export const mascotCentre = () => {
+  const drawn = mascotGrid().flatMap((row, y) => row.flatMap((tone, x) => (tone ? [[x, y]] : [])));
 
   const middle = (axis: 0 | 1) => {
     const values = drawn.map((point) => point[axis] ?? 0);
@@ -114,22 +112,22 @@ export const sentinelCentre = () => {
 };
 
 /** The favicon's tile in grid pixels: the mark's width on it and its corners' radius. */
-export const SENTINEL_TILE = { mark: 56, radius: 12 };
+export const MASCOT_TILE = { mark: 56, radius: 12 };
 
 /**
  * Where a mark `mark` pixels wide starts along a side `side` pixels long, so that the sphere's
  * centre, `centre` grid pixels in, lands in the side's middle.
  */
 export const markStart = (side: number, centre: number, mark: number) =>
-  side / 2 - (centre * mark) / SENTINEL_SIZE;
+  side / 2 - (centre * mark) / MASCOT_SIZE;
 
 /**
  * The mark's colour over a box of its grid, from (`left`, `top`) to (`right`, `bottom`) in mark
  * pixels: each covered pixel weighed by how much of it the box covers, with `alpha` the share that
  * isn't clear. Images draw the mark at any size through this, and the CLI shrinks it to a few cells.
  */
-export const sentinelSample = (
-  grid: (SentinelTone | undefined)[][],
+export const mascotSample = (
+  grid: (MascotTone | undefined)[][],
   accent: string,
   [left, top, right, bottom]: readonly [number, number, number, number],
 ) => {

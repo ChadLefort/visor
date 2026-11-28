@@ -324,8 +324,8 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     bar.pad(ui, 24f, 0f, 16f, 0f)
     val lead = ui.layer()
     lead.addView(lock, ui.frame(ui.wrap(), ui.wrap(), Gravity.CENTER))
-    // Sentinel in a ring that breathes while the satellite listens.
-    val mark = SentinelView(ui.context, ui.px(40))
+    // The mascot in a ring that breathes while the satellite listens.
+    val mark = MascotView(ui.context, ui.px(40))
     ui.bind(mark) { mark.theme(it) }
     ring.addView(mark, ui.frame(ui.px(40), ui.px(40), Gravity.CENTER))
     ui.bind(ring) { ring.background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(ui.px(3), it["accent"]) } }
@@ -550,7 +550,7 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
 
   private fun visor(text: String): View {
     val row = ui.row(14f, center = false)
-    val mark = SentinelView(ui.context, ui.px(36))
+    val mark = MascotView(ui.context, ui.px(36))
     ui.bind(mark) { mark.theme(it) }
     row.addView(mark, ui.linear(ui.px(36), ui.px(36)))
     row.addView(ReplyView(ui, Markdown.parse(text), onLink = ::openLink), ui.linear(ui.wrap(), ui.wrap()))

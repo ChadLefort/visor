@@ -8,7 +8,7 @@ import { useModule } from '../useModule';
 const LINGER_MS = 8000;
 
 /**
- * Shows Sentinel while a Home Assistant voice satellite listens, thinks or speaks, and the reply for
+ * Shows the mascot while a Home Assistant voice satellite listens, thinks or speaks, and the reply for
  * a few seconds after it goes quiet, timed from when the frame saw that: full screen over the
  * dashboard, docked over the photos while idle. A reply already quiet when the page loads stays
  * down. Closing it hides that exchange until the satellite starts another.

@@ -1,5 +1,5 @@
 import { GithubIcon, JiraIcon } from '@visor/ui/BrandIcons';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { Calendar } from 'lucide-react';
 import { type ReactNode, useRef } from 'react';
 
@@ -22,7 +22,7 @@ const SOURCE_ICON: Record<(typeof SOURCES)[number], ReactNode> = {
   Calendar: <Calendar size={16} aria-hidden="true" />,
   GitHub: <GithubIcon size={16} />,
   Jira: <JiraIcon size={16} />,
-  Agent: <SentinelMark size={16} />,
+  Agent: <MascotMark size={16} />,
 };
 
 /** Which sources have sent something by second `t`, so their chips light as items arrive. */

@@ -8,7 +8,7 @@ import android.widget.TextView
 
 /**
  * A full-screen message over everything: how to pair, that the setup code didn't work, that Visor
- * can't be reached or that its certificate changed. Sentinel, a title, what to do, an optional
+ * can't be reached or that its certificate changed. The mascot, a title, what to do, an optional
  * command or address in mono, and an optional "Try again".
  */
 class MessageView(ui: Ui, onRetry: () -> Unit) {
@@ -22,7 +22,7 @@ class MessageView(ui: Ui, onRetry: () -> Unit) {
     ui.bind(view) { view.setBackgroundColor(it["bg"]) }
     view.isClickable = true
     val column = ui.column(16f).apply { gravity = Gravity.CENTER_HORIZONTAL }
-    val mark = SentinelView(ui.context, ui.px(128))
+    val mark = MascotView(ui.context, ui.px(128))
     ui.bind(mark) { mark.theme(it) }
     column.addView(mark, LinearLayout.LayoutParams(ui.px(128), ui.px(128)).apply { bottomMargin = ui.px(8) })
     for (text in listOf(title, body, detail)) {

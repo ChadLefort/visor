@@ -13,9 +13,9 @@ afterEach(() => {
 
 const Probe: FC<{ read: () => string }> = ({ read }) => <output>{read()}</output>;
 
-const samplePool = (read: () => string, sentinel: boolean) => {
+const samplePool = (read: () => string, mascot: boolean) => {
   const values = new Set<string>();
-  const gate = sentinel ? GREETINGS.thresholds.sentinel : 0;
+  const gate = mascot ? GREETINGS.thresholds.mascot : 0;
 
   for (let index = 0; index < 40; index += 1) {
     const pick = index / 40;
@@ -43,7 +43,7 @@ const samplePool = (read: () => string, sentinel: boolean) => {
 const difference = (source: ReadonlySet<string>, base: ReadonlySet<string>) =>
   new Set([...source].filter((item) => !base.has(item)));
 
-test('picks disjoint everyday and Sentinel pools, fills project names, and stays stable across renders', () => {
+test('picks disjoint everyday and the mascot pools, fills project names, and stays stable across renders', () => {
   setSystemTime(new Date(2026, 10, 11, 14, 0));
 
   for (const read of [
@@ -52,16 +52,16 @@ test('picks disjoint everyday and Sentinel pools, fills project names, and stays
     () => useReplyPlaceholder(),
   ]) {
     const everyday = samplePool(read, false);
-    const sentinel = samplePool(read, true);
+    const mascot = samplePool(read, true);
 
     expect(everyday.size).toBeGreaterThan(0);
-    expect(sentinel.size).toBeGreaterThan(0);
+    expect(mascot.size).toBeGreaterThan(0);
 
-    for (const line of sentinel) expect(everyday.has(line)).toBe(false);
+    for (const line of mascot) expect(everyday.has(line)).toBe(false);
   }
 
-  for (const sentinel of [false, true]) {
-    for (const line of samplePool(() => useNewChatPlaceholder('Visor'), sentinel)) {
+  for (const mascot of [false, true]) {
+    for (const line of samplePool(() => useNewChatPlaceholder('Visor'), mascot)) {
       expect(line).toContain('Visor');
       expect(line).not.toContain('{project}');
     }

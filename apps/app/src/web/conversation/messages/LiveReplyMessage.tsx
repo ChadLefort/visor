@@ -1,4 +1,4 @@
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import type * as React from 'react';
 import { useEffect, useState } from 'react';
 
@@ -55,7 +55,7 @@ const RevealingReply: React.FC<RevealingReplyProps> = ({ text, fresh, children }
   return (
     <div className="message message-assistant message-partial">
       <span className="message-avatar agent-avatar">
-        <SentinelMark />
+        <MascotMark />
       </span>
       <div className="message-body">
         <div className="message-heading">

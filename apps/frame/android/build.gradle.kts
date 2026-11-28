@@ -7,7 +7,7 @@ plugins {
 }
 
 /**
- * Writes Sentinel's pixels, One Dark's colors and the frame's shared rules as Kotlin, from
+ * Writes the mascot's pixels, One Dark's colors and the frame's shared rules as Kotlin, from
  * `@visor/brand`, the design system and `@visor/shared`, with `tools/generate.ts`. It needs Bun:
  * `-Pbun=<path>` or `BUN` names it, else `bun` on PATH.
  */
@@ -43,8 +43,8 @@ val generateFrameSources = tasks.register<GenerateFrameSources>("generateFrameSo
   script.set(file("tools/generate.ts"))
   sources.from(
     "tools/generate.ts",
-    repo.resolve("packages/brand/src/sentinel.ts"),
-    repo.resolve("packages/brand/src/sentinel-mark.ts"),
+    repo.resolve("packages/brand/src/mascot.ts"),
+    repo.resolve("packages/brand/src/mascot-mark.ts"),
     repo.resolve("packages/design-system/tokens.json"),
     repo.resolve("apps/frame/build/tokens.ts"),
     repo.resolve("apps/frame/src/today/markdown-cases.ts"),

@@ -31,7 +31,7 @@ const NEW_CHAT_MORNING = ['First thing on the list?'];
 
 const NEW_CHAT_LATE_NIGHT = ['One last thing?', 'Late-night rabbit hole?'];
 
-const NEW_CHAT_SENTINEL = [
+const NEW_CHAT_MASCOT = [
   'There will be cake later.',
   'For science.',
   'Direct the core...',
@@ -52,7 +52,7 @@ const NEW_PROJECT_CHAT = [
   'Take a look at {project}...',
 ];
 
-const NEW_PROJECT_CHAT_SENTINEL = [
+const NEW_PROJECT_CHAT_MASCOT = [
   'What broke in {project} this time?',
   'What’s misbehaving in {project}?',
   'Anything on fire in {project}?',
@@ -74,7 +74,7 @@ const REPLY = [
   'What should change?',
 ];
 
-const REPLY_SENTINEL = ['Noted. What’s next?', 'Proceed.', 'Ready for the next step...'];
+const REPLY_MASCOT = ['Noted. What’s next?', 'Proceed.', 'Ready for the next step...'];
 
 const timeAwareNewChat = (hour: number) => {
   const slot = timeSlot(hour);
@@ -87,25 +87,25 @@ const timeAwareNewChat = (hour: number) => {
 const pick = (options: readonly string[]) =>
   options[Math.floor(Math.random() * options.length)] ?? '';
 
-const pickWithSentinel = (everyday: readonly string[], sentinel: readonly string[]) =>
-  Math.random() >= GREETINGS.thresholds.sentinel ? pick(sentinel) : pick(everyday);
+const pickWithMascot = (everyday: readonly string[], mascot: readonly string[]) =>
+  Math.random() >= GREETINGS.thresholds.mascot ? pick(mascot) : pick(everyday);
 
 export const useNewChatPlaceholder = (project?: string) => {
   const [placeholder] = useState(() => {
     if (project) {
-      return pickWithSentinel(NEW_PROJECT_CHAT, NEW_PROJECT_CHAT_SENTINEL).replace(
+      return pickWithMascot(NEW_PROJECT_CHAT, NEW_PROJECT_CHAT_MASCOT).replace(
         '{project}',
         project,
       );
     }
 
-    return pickWithSentinel(
+    return pickWithMascot(
       [...NEW_CHAT, ...timeAwareNewChat(new Date().getHours())],
-      NEW_CHAT_SENTINEL,
+      NEW_CHAT_MASCOT,
     );
   });
 
   return placeholder;
 };
 
-export const useReplyPlaceholder = () => useState(() => pickWithSentinel(REPLY, REPLY_SENTINEL))[0];
+export const useReplyPlaceholder = () => useState(() => pickWithMascot(REPLY, REPLY_MASCOT))[0];

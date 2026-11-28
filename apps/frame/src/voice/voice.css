@@ -92,7 +92,7 @@
     0 0 7px 1px var(--accent-glow-near);
 }
 
-.voice-mark .sentinel {
+.voice-mark .mascot {
   position: relative;
 }
 
@@ -185,7 +185,7 @@
     voice-halo-listen 2.6s ease-in-out 0.18s infinite;
 }
 
-.is-listening .sentinel-pupil {
+.is-listening .mascot-pupil {
   animation: voice-look 4s steps(1, end) infinite;
 }
 
@@ -206,7 +206,7 @@
   animation: voice-halo-think 1.6s ease-in-out infinite alternate;
 }
 
-.is-thinking .sentinel-pupil {
+.is-thinking .mascot-pupil {
   animation: voice-scan 1.4s steps(1, end) infinite;
 }
 

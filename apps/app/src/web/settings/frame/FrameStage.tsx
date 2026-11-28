@@ -195,14 +195,14 @@ const AreaChips: FC<{
 
 const NightClock: FC = () => <span className="frame-stage-night">{clockFace(useNow())}</span>;
 
-// The frame's header row, as the frame draws it: Sentinel, the time, the day and the weather,
+// The frame's header row, as the frame draws it: the mascot, the time, the day and the weather,
 // and the tabs with the shown one on.
 const FrameHeader: FC<{ tabs: StageTab[]; weather?: FrameWeatherNow }> = ({ tabs, weather }) => {
   const now = useNow();
 
   return (
     <div className="frame-stage-header" aria-hidden="true">
-      <span className="frame-stage-sentinel" />
+      <span className="frame-stage-mascot" />
       <span className="frame-stage-time">{clockFace(now)}</span>
       <span className="frame-stage-date">
         <span>{longDay(now)}</span>

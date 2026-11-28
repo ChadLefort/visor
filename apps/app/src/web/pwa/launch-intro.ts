@@ -4,7 +4,7 @@ import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 import { LAUNCH_HANDLED, LAUNCH_SHOWN, LOADED_KEY, QUIET_START } from './launch-protocol';
 
 // The intro is CSS, so it plays from the first paint, before the app's scripts run. Its keyframes come
-// from the timeline the CLI plays: a step wherever a frame differs from the one before. Sentinel
+// from the timeline the CLI plays: a step wherever a frame differs from the one before. The mascot
 // shows whole from the first frame, and the eye lights and scans.
 // Fine enough to land on every step of the eye's look.
 const SAMPLE_MS = 5;
@@ -30,7 +30,7 @@ const shown = (
   eyeDelay = '',
 ) => `@media (prefers-reduced-motion: no-preference){
 .launch-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:var(--panel,${LAUNCH_BACKGROUND});animation:launch-intro-out ${INTRO_FADE_MS}ms ease-out ${fadeDelay} forwards}
-.launch-intro .sentinel-pupil{animation:launch-intro-eye ${INTRO_MS}ms step-end${eyeDelay ? ` ${eyeDelay}` : ''} both}}`;
+.launch-intro .mascot-pupil{animation:launch-intro-eye ${INTRO_MS}ms step-end${eyeDelay ? ` ${eyeDelay}` : ''} both}}`;
 
 /** The eye's look, a step wherever the timeline changes; the desktop window's launch page plays it too. */
 export const introEyeKeyframes = (name: string) => keyframes(name, eye);
@@ -50,7 +50,7 @@ ${introEyeKeyframes('launch-intro-eye')}`;
  * the page the window launched with gets that time, so another instance's page, opened by a switch,
  * plays no intro. Neither does a page framed in the installed app, since that's a switch too.
  *
- * After a switch, the loading screen hides Sentinel (`QUIET_START`) and shows only the theme.
+ * After a switch, the loading screen hides the mascot (`QUIET_START`) and shows only the theme.
  * The window's own page counts as a switch back once it has loaded in this window before. The head
  * can run again on navigation; the guard keeps it to one sheet.
  */

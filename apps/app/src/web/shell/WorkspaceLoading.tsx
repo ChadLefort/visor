@@ -1,4 +1,4 @@
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { StartupLoading } from '@visor/ui/ui';
 import { type FC, useSyncExternalStore } from 'react';
 
@@ -15,7 +15,7 @@ const unchanging = () => () => {};
 const useSwitchedHere = () => useSyncExternalStore(unchanging, switchedHere, () => false);
 
 /**
- * The workspace while it loads. A launch shows Sentinel. A switch from another instance draws the
+ * The workspace while it loads. A launch shows the mascot. A switch from another instance draws the
  * workspace's rail, this view's lists as they last showed and an empty top bar, so the page fills
  * in where it already stands rather than flashing a splash. It asks the server nothing: a request
  * refused before the switch has signed in would read as signed out.
@@ -37,7 +37,7 @@ export const WorkspaceLoading: FC<{ label: string }> = ({ label }) => {
             <div className="sidebar-heading">
               <span className="brand">
                 <span className="brand-icon">
-                  <SentinelMark />
+                  <MascotMark />
                 </span>
               </span>
             </div>

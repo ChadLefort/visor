@@ -1,9 +1,9 @@
-// The Sentinel mark's pixels in a 64 by 64 grid: one path of horizontal runs per tone, painted in
+// The mascot mark's pixels in a 64 by 64 grid: one path of horizontal runs per tone, painted in
 // order. They were generated once from the owner's pixel reference, so change the mark there and
 // regenerate. Steel tones are fixed colours that read on dark and light themes; glow and glowdim,
 // the pupil, are the accent.
 
-export const SENTINEL_STEEL = {
+export const MASCOT_STEEL = {
   g0: '#34373b',
   g1: '#484c51',
   g2: '#5b6066',
@@ -19,7 +19,7 @@ export const SENTINEL_STEEL = {
   spec: '#f4f6f8',
 } as const;
 
-export const SENTINEL_LAYERS = [
+export const MASCOT_LAYERS = [
   {
     tone: 'g0',
     d: 'M54 28h1v1h-1zM55 29h1v1h-1zM52 30h1v1h-1zM54 30h2v1h-2zM55 31h1v1h-1zM50 32h1v1h-1zM52 32h4v1h-4zM51 33h1v1h-1zM53 33h1v1h-1zM55 33h1v1h-1zM50 34h1v1h-1zM52 34h4v1h-4zM51 35h1v1h-1zM53 35h3v1h-3zM48 36h1v1h-1zM50 36h5v1h-5zM49 37h1v1h-1zM51 37h4v1h-4zM46 38h1v1h-1zM48 38h1v1h-1zM50 38h5v1h-5zM47 39h1v1h-1zM49 39h6v1h-6zM44 40h1v1h-1zM46 40h1v1h-1zM48 40h6v1h-6zM45 41h1v1h-1zM47 41h7v1h-7zM42 42h1v1h-1zM44 42h1v1h-1zM46 42h7v1h-7zM43 43h1v1h-1zM45 43h1v1h-1zM47 43h6v1h-6zM40 44h1v1h-1zM42 44h1v1h-1zM44 44h8v1h-8zM41 45h1v1h-1zM43 45h8v1h-8zM38 46h1v1h-1zM40 46h1v1h-1zM42 46h9v1h-9zM39 47h1v1h-1zM41 47h1v1h-1zM43 47h7v1h-7zM36 48h1v1h-1zM38 48h1v1h-1zM40 48h9v1h-9zM37 49h1v1h-1zM39 49h1v1h-1zM41 49h7v1h-7zM36 50h1v1h-1zM38 50h8v1h-8zM37 51h1v1h-1zM39 51h1v1h-1zM41 51h4v1h-4zM32 52h1v1h-1zM34 52h1v1h-1zM36 52h7v1h-7zM35 53h1v1h-1zM37 53h1v1h-1zM39 53h2v1h-2zM32 54h1v1h-1zM34 54h3v1h-3z',

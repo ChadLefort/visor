@@ -1,29 +1,29 @@
 package com.visor.frame.ui
 
-import com.visor.frame.generated.SentinelPixels
+import com.visor.frame.generated.MascotPixels
 import com.visor.frame.theme.Tokens
 
 /**
- * Sentinel's pixels from `@visor/brand`, composed as the brand's `sentinelGrid` does: the body and
+ * The mascot's pixels from `@visor/brand`, composed as the brand's `mascotGrid` does: the body and
  * the lens's dark glass, the pupil moved whole pixels and showing only through the lens, then the
  * glint over it. The steel tones are fixed; the eye is the theme's accent and its edge the accent
  * halfway to black.
  */
-object SentinelArt {
-  const val SIZE = SentinelPixels.SIZE
+object MascotArt {
+  const val SIZE = MascotPixels.SIZE
   private const val CLEAR = -1
-  private val GLOW = SentinelPixels.TONES.indexOf("glow")
-  private val GLOW_DIM = SentinelPixels.TONES.indexOf("glowdim")
+  private val GLOW = MascotPixels.TONES.indexOf("glow")
+  private val GLOW_DIM = MascotPixels.TONES.indexOf("glowdim")
 
   private fun tones(layer: String) = IntArray(SIZE * SIZE) { if (layer[it] == '.') CLEAR else layer[it] - 'a' }
 
-  private val body = tones(SentinelPixels.BODY)
-  private val lens = tones(SentinelPixels.LENS)
-  private val pupil = tones(SentinelPixels.PUPIL)
-  private val glint = tones(SentinelPixels.GLINT)
+  private val body = tones(MascotPixels.BODY)
+  private val lens = tones(MascotPixels.LENS)
+  private val pupil = tones(MascotPixels.PUPIL)
+  private val glint = tones(MascotPixels.GLINT)
 
-  private val steel = IntArray(SentinelPixels.TONES.size) { index ->
-    SentinelPixels.STEEL[SentinelPixels.TONES[index]]?.let(Tokens::parse) ?: 0
+  private val steel = IntArray(MascotPixels.TONES.size) { index ->
+    MascotPixels.STEEL[MascotPixels.TONES[index]]?.let(Tokens::parse) ?: 0
   }
 
   /** The mark's tones, row by row, with the pupil `dx` and `dy` mark pixels off centre. */

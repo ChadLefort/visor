@@ -1,11 +1,11 @@
-import { STARTUP_MARK_SIZE } from '@visor/brand/sentinel';
+import { STARTUP_MARK_SIZE } from '@visor/brand/mascot';
 import type { TicketStatus } from '@visor/shared/types';
 import { Radio } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { MascotMark } from './MascotMark';
 import { useWorkingPet } from './pets/useWorkingPet';
 import { WorkingPet } from './pets/WorkingPet';
-import { SentinelMark } from './SentinelMark';
 import { Bone, lineWidth, range, skeleton, wave } from './Skeleton';
 import { TICKET_STATUS } from './status-presentation';
 
@@ -67,13 +67,13 @@ const keepTime = (screen: HTMLDivElement | null) => {
 };
 
 /**
- * The first load, before there's a workspace to shape anything after. Sentinel sits where the
+ * The first load, before there's a workspace to shape anything after. The mascot sits where the
  * iPhone's launch image leaves it, at the same size, then its eye scans left and right. A `quiet`
- * one, for a switch to another instance, leaves Sentinel out.
+ * one, for a switch to another instance, leaves the mascot out.
  */
 export const StartupLoading = ({ label, quiet }: { label: string; quiet?: boolean }) => (
   <div ref={keepTime} className="full-loading" role="status" aria-label={label}>
-    {!quiet && <SentinelMark className="startup-mark scanning" size={STARTUP_MARK_SIZE} />}
+    {!quiet && <MascotMark className="startup-mark scanning" size={STARTUP_MARK_SIZE} />}
   </div>
 );
 

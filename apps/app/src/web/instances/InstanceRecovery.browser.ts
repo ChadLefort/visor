@@ -52,7 +52,7 @@ test.describe('on a phone', () => {
   }) => {
     await page.clock.install();
     await open(page, openFixture, remote, '&loading=1');
-    // A switch to another instance, so no Sentinel while it loads.
+    // A switch to another instance, so no the mascot while it loads.
     await expect(page.locator('.full-loading')).toBeAttached();
     await expect(page.locator('.startup-mark')).toHaveCount(0);
     await expect(page.locator('.full-loading')).toHaveAttribute(

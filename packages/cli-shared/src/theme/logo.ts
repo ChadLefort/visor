@@ -1,9 +1,9 @@
-import { introFrame, SCAN, SCAN_MS, SENTINEL_REACH, SPHERE } from '@visor/brand/intro';
-import { sentinelGrid, sentinelSample, type SentinelTone } from '@visor/brand/sentinel';
-import { SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
+import { introFrame, MASCOT_REACH, SCAN, SCAN_MS, SPHERE } from '@visor/brand/intro';
+import { mascotGrid, mascotSample, type MascotTone } from '@visor/brand/mascot';
+import { MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { channels } from '@visor/shared/appearance/themes';
 
-// Sentinel in the terminal, shrunk to a square of pixels drawn as half blocks: a column and half a
+// The mascot in the terminal, shrunk to a square of pixels drawn as half blocks: a column and half a
 // line each, so a pixel is about as wide as it's tall. Its eye takes the CLI's accent.
 
 export type Pixel = readonly number[] | null;
@@ -20,20 +20,20 @@ const accentPixel = (accent: string) => {
 };
 
 /** The eye's glass, which an unlit eye shows where the accent would be. */
-const LENS = channels(SENTINEL_STEEL.void);
+const LENS = channels(MASCOT_STEEL.void);
 
-const glows = (grid: (SentinelTone | undefined)[][], [left, top, right, bottom]: number[]) =>
+const glows = (grid: (MascotTone | undefined)[][], [left, top, right, bottom]: number[]) =>
   grid.slice(top, bottom).some((row) => row.slice(left, right).includes('glow'));
 
 const shrink = (size: number, eyeX: number, eyeY: number, accent: string): Pixel[][] => {
   const step = SPHERE.size / size;
-  const grid = sentinelGrid(Math.round(eyeX * step), Math.round(eyeY * step));
+  const grid = mascotGrid(Math.round(eyeX * step), Math.round(eyeY * step));
 
   return Array.from({ length: size }, (_, y) =>
     Array.from({ length: size }, (_, x) => {
       const [left, top] = [SPHERE.left + x * step, SPHERE.top + y * step];
       const box = [left, top, left + step, top + step] as const;
-      const { alpha, color } = sentinelSample(grid, accent, box);
+      const { alpha, color } = mascotSample(grid, accent, box);
 
       if (glows(grid, box.map(Math.round))) return accentPixel(accent);
 
@@ -45,7 +45,7 @@ const shrink = (size: number, eyeX: number, eyeY: number, accent: string): Pixel
 const shrunk = new Map<string, Pixel[][]>();
 
 /**
- * Sentinel shrunk to `size` by `size` pixels with its eye in `accent`, null where it's mostly clear, with its eye `eyeX` and
+ * The mascot shrunk to `size` by `size` pixels with its eye in `accent`, null where it's mostly clear, with its eye `eyeX` and
  * `eyeY` whole pixels off centre. A pixel holding any of the eye's core takes the accent whole, so
  * the eye still shows at a few pixels across.
  */
@@ -85,15 +85,15 @@ const eyeReach = (size: number, per16: number) => Math.max(1, Math.floor((size *
 export const scanEye = (ms: number, size: number) => {
   const at = SCAN[Math.floor(((ms % SCAN_MS) / SCAN_MS) * SCAN.length)] ?? 0;
 
-  return Math.round((at / SENTINEL_REACH) * eyeReach(size, 3)) + 0;
+  return Math.round((at / MASCOT_REACH) * eyeReach(size, 3)) + 0;
 };
 
-/** Sentinel at `size` pixels across, its eye in `accent`, `ms` into the launch intro the app plays too. */
+/** The mascot at `size` pixels across, its eye in `accent`, `ms` into the launch intro the app plays too. */
 export const introPixels = (accent: string, ms: number, size: number): Pixel[][] => {
   const { lit, eye } = introFrame(ms);
   const eyeColor = accentPixel(accent);
 
-  return markPixels(accent, size, Math.round((eye / SENTINEL_REACH) * eyeReach(size, 3)) + 0).map(
+  return markPixels(accent, size, Math.round((eye / MASCOT_REACH) * eyeReach(size, 3)) + 0).map(
     (row) => row.map((pixel) => (pixel === eyeColor && !lit ? LENS : pixel)),
   );
 };

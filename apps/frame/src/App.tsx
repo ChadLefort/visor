@@ -12,7 +12,7 @@ import { loadActive } from './lazy';
 import { isKiosk } from './stage';
 import { idleWait } from './time/schedule';
 import { Dim } from './ui/Dim';
-import { Sentinel } from './ui/Sentinel';
+import { Mascot } from './ui/Mascot';
 import { useModule } from './useModule';
 import { VoiceGate } from './voice/VoiceGate';
 
@@ -22,7 +22,7 @@ const SIGN_IN = `/?return=${encodeURIComponent(FRAME_PAGE_PATH)}`;
 
 const PairScreen = ({ failed }: { failed: boolean }) => (
   <main className="pair">
-    <Sentinel size={128} />
+    <Mascot size={128} />
     <h1>Pair this frame from Visor, Settings, Frame</h1>
     <p>
       {failed
@@ -35,7 +35,7 @@ const PairScreen = ({ failed }: { failed: boolean }) => (
 /** The page in someone's browser, without Visor's session: signing in shows the frame. */
 const SignInScreen = () => (
   <main className="pair" aria-label="Sign in">
-    <Sentinel size={128} />
+    <Mascot size={128} />
     <a className="button is-primary" href={SIGN_IN}>
       Sign in to Visor
     </a>

@@ -1,4 +1,4 @@
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import type { ReactNode } from 'react';
 
 type State = 'idle' | 'working' | 'done' | 'here';
@@ -17,8 +17,8 @@ export const Machine = ({
   <div className={`machine machine-${state} ${at}`}>
     <div className="machine-head">
       <b>{name}</b>
-      <SentinelMark
-        className="sentinel"
+      <MascotMark
+        className="mascot"
         size={64}
         look={
           state === 'working' ? { x: 0, y: 2 } : state === 'here' ? { x: 3, y: 0 } : { x: 0, y: 0 }
