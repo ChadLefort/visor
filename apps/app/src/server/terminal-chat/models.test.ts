@@ -2,12 +2,29 @@ import { describe, expect, test } from 'bun:test';
 
 import {
   canonicalModelId,
+  contextWindowOf,
   createTerminalModelCatalog,
   mergeActiveModel,
   parseAgyModelsOutput,
   parseCodexModelsCache,
   parseOpenCodeModelsOutput,
 } from './models';
+
+describe('contextWindowOf', () => {
+  test('reads a 1M window for Claude from 4.6 on, and for its aliases', () => {
+    expect(contextWindowOf('claude', 'claude-opus-5-5')).toBe(1_000_000);
+    expect(contextWindowOf('claude', 'claude-sonnet-4-6')).toBe(1_000_000);
+    expect(contextWindowOf('claude', 'opus')).toBe(1_000_000);
+    expect(contextWindowOf('pi', 'anthropic/claude-haiku-5-5')).toBe(1_000_000);
+  });
+
+  test('keeps 200k for Claude 3 through 4.5 unless the model asks for 1M', () => {
+    expect(contextWindowOf('claude', 'claude-sonnet-4-5-20250929')).toBe(200_000);
+    expect(contextWindowOf('claude', 'claude-sonnet-4-20250514')).toBe(200_000);
+    expect(contextWindowOf('claude', 'claude-3-5-sonnet-20241022')).toBe(200_000);
+    expect(contextWindowOf('claude', 'claude-sonnet-4-5[1m]')).toBe(1_000_000);
+  });
+});
 
 describe('parseAgyModelsOutput', () => {
   test('strips spinner carriage returns and parses id/label rows', () => {

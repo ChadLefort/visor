@@ -37,6 +37,40 @@ const ANTIGRAVITY_FALLBACK_MODELS: readonly TerminalChatModel[] = [
   { id: 'claude-sonnet-5-5-high', label: 'Claude Sonnet 5.5 (High)' },
 ];
 
+// Claude has a 1M window from Opus and Sonnet 4.6 on and 200k before; an alias like `opus` is the latest.
+const claudeWindow = (model: string) => {
+  const version = /claude-(?:[a-z]+-)?(\d+)(?:-(\d{1,2})(?!\d))?/.exec(model);
+
+  if (!version) return 1_000_000;
+
+  const major = Number(version[1]);
+  const minor = Number(version[2] ?? 0);
+
+  return major > 4 || (major === 4 && minor >= 6) ? 1_000_000 : 200_000;
+};
+
+/** The context window a harness's model reads, when its transcript doesn't say. */
+export const contextWindowOf = (harness: TerminalChatHarness, model?: string): number | null => {
+  const lower = (model ?? '').toLowerCase();
+
+  if (lower.includes('[1m]') || lower.includes('gemini') || harness === 'antigravity')
+    return 1_000_000;
+
+  if (lower.includes('claude') || harness === 'claude') return claudeWindow(lower);
+
+  if (
+    lower.includes('gpt-5') ||
+    lower.includes('gpt-6') ||
+    lower.includes('codex') ||
+    harness === 'codex'
+  )
+    return 272_000;
+
+  if (lower.includes('o3') || lower.includes('o4') || lower.includes('gpt-4')) return 200_000;
+
+  return null;
+};
+
 const parseCliModelLines = (
   output: string,
   parseLine: (cleaned: string) => TerminalChatModel | undefined,

@@ -27,6 +27,7 @@ import type { ParsedTranscript, TranscriptAdapter, TranscriptCandidate } from '.
 import { createLocalImageLoader, type LocalImageLoader } from './images';
 import { createSessionMatcher, type OpenFilesReader, type ScreenTextReader } from './match';
 import {
+  contextWindowOf,
   createTerminalModelCatalog,
   type TerminalModelCatalog,
   type TerminalModelCatalogOptions,
@@ -177,27 +178,6 @@ type SnapshotFields = {
   state: TerminalChatState;
 };
 
-const defaultContextWindow = (harness: TerminalChatHarness, model?: string): number | null => {
-  const lower = (model ?? '').toLowerCase();
-
-  if (lower.includes('[1m]') || lower.includes('gemini') || harness === 'antigravity')
-    return 1_000_000;
-
-  if (lower.includes('claude')) return 200_000;
-
-  if (
-    lower.includes('gpt-5') ||
-    lower.includes('gpt-6') ||
-    lower.includes('codex') ||
-    harness === 'codex'
-  )
-    return 272_000;
-
-  if (lower.includes('o3') || lower.includes('o4') || lower.includes('gpt-4')) return 200_000;
-
-  return null;
-};
-
 const usageProviderForHarness = (
   harness: TerminalChatHarness,
   model?: string,
@@ -221,7 +201,7 @@ const buildContext = (
   harness: TerminalChatHarness,
   parsed: ParsedTranscript,
 ): TerminalChatContext | undefined => {
-  const windowSize = parsed.contextWindow ?? defaultContextWindow(harness, parsed.model);
+  const windowSize = parsed.contextWindow ?? contextWindowOf(harness, parsed.model);
 
   if (parsed.contextTokens === undefined && windowSize === null) return undefined;
 
