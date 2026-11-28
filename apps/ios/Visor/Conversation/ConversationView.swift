@@ -126,7 +126,7 @@ struct ConversationView: View {
             model.loadEarlier()
           } label: {
             Group {
-              if model.loadingEarlier { SentinelDashes(color: Palette.muted) } else { Text("Show earlier") }
+              if model.loadingEarlier { MascotDashes(color: Palette.muted) } else { Text("Show earlier") }
             }
             .font(.subheadline.weight(.medium))
             .frame(maxWidth: .infinity, minHeight: 20)

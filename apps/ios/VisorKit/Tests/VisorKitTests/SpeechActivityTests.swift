@@ -15,6 +15,20 @@ import VisorKit
   #expect(vad.feed(level: 0.01, at: 1.66) == .ended)
 }
 
+@Test func hearsQuietSpeechFromAPhoneMicThroughDipsBetweenSyllables() {
+  var vad = SpeechActivity(pause: 1.3, patience: 8, maxDuration: 25)
+
+  for step in 1...6 {
+    #expect(vad.feed(level: 0.006, at: Double(step) * 0.05) == .waiting)
+  }
+
+  #expect(vad.feed(level: 0.05, at: 0.35) == .waiting)
+  #expect(vad.feed(level: 0.02, at: 0.40) == .waiting)
+  #expect(vad.feed(level: 0.06, at: 0.45) == .waiting)
+  #expect(vad.feed(level: 0.05, at: 0.50) == .speaking)
+  #expect(vad.spoke)
+}
+
 @Test func ignoresBriefClickAndAdaptsToSteadyRoomHum() {
   var vad = SpeechActivity(pause: 1.3, patience: 8)
 

@@ -3,7 +3,7 @@ import Foundation
 /// A place in the app a `visor://` link names. Widgets, intents, notifications and the tours build
 /// links from it, and the app reads them back through it.
 public enum DeepLink: Codable, Sendable, Hashable {
-  case home, needs, chats, terminals, settings, todos, calendar, code, work, github, servers, browser, search, sentinel
+  case home, needs, chats, terminals, settings, todos, calendar, code, work, github, servers, browser, search, mascot
   /// Home's composer, open for a new chat.
   case newChat
   case chat(String)
@@ -26,7 +26,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
     "home": .home, "needs": .needs, "chats": .chats, "terminals": .terminals, "settings": .settings,
     "todos": .todos, "calendar": .calendar, "code": .code, "work": .work, "servers": .servers, "search": .search,
     "github": .github, "browser": .browser,
-    "sentinel": .sentinel, "new-chat": .newChat,
+    "mascot": .mascot, "new-chat": .newChat,
   ]
 
   /// Reads a server-relative path like `/rex/<session>/<block>` or `/chat/<key>`.
@@ -98,7 +98,7 @@ public enum DeepLink: Codable, Sendable, Hashable {
       case .servers: "\(base)servers"
       case .browser: "\(base)browser"
       case .search: "\(base)search"
-      case .sentinel: "\(base)sentinel"
+      case .mascot: "\(base)mascot"
       case .newChat: "\(base)new-chat"
       case .chat(let key): "\(base)chat/\(VisorClient.escape(key))"
       case .reply(let key): "\(base)reply/\(VisorClient.escape(key))"

@@ -42,7 +42,7 @@ struct NeedsYouWidgetView: View {
 
     return VStack(alignment: .leading, spacing: 6) {
       HStack(alignment: .center, spacing: 6) {
-        SentinelMark().frame(width: 24, height: 24)
+        MascotMark().frame(width: 24, height: 24)
         Spacer(minLength: 0)
         Text("\(snapshot.needCount)")
           .font(.system(size: 16, weight: .semibold, design: .monospaced))
@@ -192,7 +192,7 @@ struct WorkingWidgetView: View {
   private var empty: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
-        SentinelMark().frame(width: 24, height: 24)
+        MascotMark().frame(width: 24, height: 24)
         Text("Working").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted)
       }
       Spacer(minLength: 0)
@@ -280,7 +280,7 @@ struct WorkingWidgetView: View {
   private var mediumList: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
-        SentinelMark().frame(width: 22, height: 22)
+        MascotMark().frame(width: 22, height: 22)
         Text("\(snapshot.runningCount) running").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.muted)
         Spacer()
         if snapshot.runningCount > WidgetSnapshot.maxRunning {
@@ -334,20 +334,20 @@ struct AskVisorWidgetView: View {
   var body: some View {
     if family == .systemSmall {
       VStack(alignment: .leading, spacing: 10) {
-        SentinelMark(glow: Palette.accent, halo: 1.5).frame(width: 40, height: 40)
+        MascotMark(glow: Palette.accent, halo: 1.5).frame(width: 40, height: 40)
         Spacer(minLength: 0)
         Text(summary).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
-        Button(intent: AskVisorIntent()) {
-          WidgetControlPill(title: "Ask Visor", systemImage: "waveform.badge.mic", prominent: true, expand: true)
+        Button(intent: TalkToVisorIntent()) {
+          WidgetControlPill(title: "Talk to Visor", systemImage: "waveform", prominent: true, expand: true)
         }
         .buttonStyle(.plain)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      .widgetURL(DeepLink.sentinel.url)
+      .widgetURL(DeepLink.mascot.url)
     } else {
       VStack(alignment: .leading, spacing: 12) {
         HStack(spacing: 12) {
-          SentinelMark(glow: Palette.accent, halo: 1.5).frame(width: 38, height: 38)
+          MascotMark(glow: Palette.accent, halo: 1.5).frame(width: 38, height: 38)
           VStack(alignment: .leading, spacing: 2) {
             Text("Visor").font(.headline).foregroundStyle(Palette.text)
             Text(summary).font(.caption).foregroundStyle(Palette.muted).lineLimit(1)
@@ -358,13 +358,8 @@ struct AskVisorWidgetView: View {
         Spacer(minLength: 0)
 
         HStack(spacing: 8) {
-          Button(intent: AskVisorIntent()) {
-            WidgetControlPill(title: "Ask", systemImage: "waveform.badge.mic", prominent: true, expand: true)
-          }
-          .buttonStyle(.plain)
-
           Button(intent: TalkToVisorIntent()) {
-            WidgetControlPill(title: "Talk", systemImage: "waveform", expand: true)
+            WidgetControlPill(title: "Talk to Visor", systemImage: "waveform", prominent: true, expand: true)
           }
           .buttonStyle(.plain)
 
@@ -375,7 +370,7 @@ struct AskVisorWidgetView: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-      .widgetURL(DeepLink.sentinel.url)
+      .widgetURL(DeepLink.mascot.url)
     }
   }
 

@@ -192,10 +192,10 @@ struct ThinkingRow<Avatar: View>: View {
   }
 }
 
-extension ThinkingRow where Avatar == SentinelMark {
+extension ThinkingRow where Avatar == MascotMark {
   init(activity: ResponseActivity, assistantName: String = "Visor") {
     self.init(
       assistantName: assistantName, since: activity.since.flatMap(ISO8601.date), retrying: activity.retryAt != nil,
-      avatar: { SentinelMark() })
+      avatar: { MascotMark() })
   }
 }

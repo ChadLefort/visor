@@ -10,7 +10,7 @@ struct IslandMark: View {
 
   var body: some View {
     // A square of its own, since the region proposes less height than the mark wants.
-    SentinelMark(glow: SurfaceColors.onBlack.accent, look: VoiceActivityAttributes.Gaze.atBars.point, halo: 2).frame(
+    MascotMark(glow: SurfaceColors.onBlack.accent, look: MascotMark.lookingRight, halo: 2).frame(
       width: size, height: size)
   }
 }
@@ -243,7 +243,7 @@ struct ActivityLockScreen: View {
     if state.runs.count > 1 {
       VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 10) {
-          SentinelMark(look: VoiceActivityAttributes.Gaze.atBars.point).frame(width: 26)
+          MascotMark(look: MascotMark.lookingRight).frame(width: 26)
           Text(state.running > 0 ? "\(state.running) running" : "Visor").font(.headline).foregroundStyle(Palette.text)
           Spacer()
 
@@ -261,7 +261,7 @@ struct ActivityLockScreen: View {
     } else if let run = state.runs.first {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 12) {
-          SentinelMark(look: VoiceActivityAttributes.Gaze.atBars.point).frame(width: 36)
+          MascotMark(look: MascotMark.lookingRight).frame(width: 36)
 
           VStack(alignment: .leading, spacing: 2) {
             Text(run.status.needsOwner ? run.ask : run.title).font(.headline).foregroundStyle(Palette.text)
@@ -299,7 +299,7 @@ struct ActivityLockScreen: View {
       }
     } else {
       HStack(spacing: 12) {
-        SentinelMark().frame(width: 30)
+        MascotMark().frame(width: 30)
         Text(state.detail).font(.subheadline).foregroundStyle(Palette.muted)
       }
     }

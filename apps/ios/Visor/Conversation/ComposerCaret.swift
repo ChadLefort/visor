@@ -3,7 +3,7 @@ import UIKit
 
 extension EnvironmentValues {
   /// An object rather than a closure, which SwiftUI can't compare, so a new one would redraw every reader.
-  @Entry var composerCaret: SentinelEye? = nil
+  @Entry var composerCaret: MascotEye? = nil
 }
 
 enum ComposerCaret {

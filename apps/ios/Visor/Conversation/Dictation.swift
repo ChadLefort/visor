@@ -76,7 +76,8 @@ final class Dictation {
     if chosen == .whisper { live.beginCapture() }
 
     do {
-      try await live.start(withPlayback: false, appleSpeech: chosen == .apple) { [weak self] update in
+      try await live.start(withPlayback: false, cancellingEcho: false, appleSpeech: chosen == .apple) {
+        [weak self] update in
         guard let self, self.phase == .recording else { return }
 
         if update.level > 0 { self.levels = VoiceLevels.pushing(update.level, onto: self.levels) }
@@ -180,15 +181,15 @@ final class Dictation {
   }
 }
 
-/// Replaces the composer's action row or the terminal's key bar while dictating: Sentinel looking
+/// Replaces the composer's action row or the terminal's key bar while dictating: the mascot looking
 /// around, live level bars, Cancel and Done, then a transcribing spinner until the text lands.
 struct DictationBar: View {
   let dictation: Dictation
-  @State private var eye = SentinelEye()
+  @State private var eye = MascotEye()
 
   var body: some View {
     HStack(spacing: 10) {
-      SentinelMark(look: eye.look, halo: 0)
+      MascotMark(look: eye.look, halo: 0)
         .frame(width: 24, height: 24)
         .task(id: dictation.phase) {
           switch dictation.phase {

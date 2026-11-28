@@ -6,19 +6,19 @@ final class NavigationTests: DemoTestCase {
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 15))
     XCTAssertFalse(app.buttons["composer-field"].exists)
 
-    let sentinel = app.buttons["sentinel-button"]
+    let mascot = app.buttons["mascot-button"]
 
-    XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Sentinel'")).count, 0)
-    XCTAssertEqual(sentinel.label, "Ask Visor")
+    XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == 'Visor'")).count, 0)
+    XCTAssertEqual(mascot.label, "Ask Visor")
     shot("nav-home")
 
     for tab in ["Chats", "Work", "Terminal"] {
       app.tabBars.buttons[tab].tap()
       XCTAssertTrue(waitUntil(app.tabBars.buttons[tab], "isSelected == true"))
-      XCTAssertTrue(sentinel.isHittable)
+      XCTAssertTrue(mascot.isHittable)
     }
 
-    sentinel.tap()
+    mascot.tap()
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["Send"].exists)
     XCTAssertTrue(app.tabBars.buttons["Terminal"].isSelected)
@@ -30,9 +30,9 @@ final class NavigationTests: DemoTestCase {
     app.tabBars.buttons["Home"].tap()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
 
-    sentinel.press(forDuration: 1.5)
+    mascot.press(forDuration: 1.5)
     XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
-    shot("nav-sentinel")
+    shot("nav-mascot")
     app.buttons["Close"].tap()
     XCTAssertTrue(app.staticTexts["Needs you"].waitForExistence(timeout: 5))
     XCTAssertTrue(app.tabBars.buttons["Home"].isSelected)

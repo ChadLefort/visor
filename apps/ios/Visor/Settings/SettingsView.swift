@@ -286,7 +286,7 @@ struct ActionButtonView: View {
           "Ask Visor",
           "Listens and answers without opening the app. Visor's bars move in the Dynamic Island; tap it for the full voice view.",
           symbol: "waveform.badge.mic")
-        control("Talk to Visor", "Opens voice mode and starts listening", mark: true)
+        control("Talk to Visor", "Opens voice mode and listens until you pause", mark: true)
         control("Needs you", "Opens what's waiting on you", symbol: "tray")
         control("New chat", "Opens Visor to start a new chat", symbol: "plus.bubble")
       } header: {
@@ -318,7 +318,7 @@ struct ActionButtonView: View {
   private func control(_ title: String, _ detail: String, mark: Bool = false, symbol: String = "") -> some View {
     HStack(spacing: 14) {
       Group {
-        if mark { SentinelMark().frame(width: 30) } else { Image(systemName: symbol).foregroundStyle(Palette.yellow) }
+        if mark { MascotMark().frame(width: 30) } else { Image(systemName: symbol).foregroundStyle(Palette.yellow) }
       }
       .frame(width: 44, height: 44)
       .background(Palette.panelDark, in: .circle)

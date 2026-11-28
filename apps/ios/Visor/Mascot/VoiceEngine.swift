@@ -31,12 +31,18 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
   private var taken = CMTime.zero
   /// How much audio the transcriber has been handed, in its own frames.
   private var fed = CMTime.zero
+  /// How far the transcriber's results are final, as far as the results loop has read them.
+  private var finalThrough = CMTime.zero
+  /// How far `finalize` has been asked to finish and has returned.
+  private var finalized = CMTime.zero
+  /// The host time the mic's audio has come through the tap up to.
+  private var heardThrough: UInt64 = 0
   private var transcribing: Error?
   private var sounded = false
   private var tapped = false
   private var capturing = false
   private var preRollSamples: Int?
-  private var currentLevel: Float = 0
+  private var peakLevel: Float = 0
   private var samples: [Float] = []
   private let lock = NSLock()
 
@@ -52,10 +58,19 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
   var failure: Error? { lock.withLock { transcribing } }
 
-  var latestLevel: Float { lock.withLock { currentLevel } }
+  /// The loudest buffer since the last ask, so a check between buffers doesn't miss a syllable.
+  func takePeakLevel() -> Float {
+    lock.withLock {
+      let peak = peakLevel
+
+      peakLevel = 0
+
+      return peak
+    }
+  }
 
   func start(
-    withPlayback: Bool = true, appleSpeech: Bool = true, update: @escaping @Sendable (Heard) -> Void
+    withPlayback: Bool, cancellingEcho: Bool, appleSpeech: Bool, update: @escaping @Sendable (Heard) -> Void
   ) async throws {
     let use: AudioSession.Use = withPlayback ? .voiceChat : .dictation
 
@@ -84,25 +99,28 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       try Task.checkCancellation()
 
       // The echo canceller, which hears what this engine plays and takes it out of the mic, so the
-      // owner can talk over Visor. Dictation never plays audio back, so it skips voice processing.
-      // On a phone, voice processing can leave the mic silent with no error, so without sound soon
-      // it resets and listens without it. The simulator has none to give.
+      // owner can talk over Visor hands-free. A held turn hushes Visor first and dictation plays
+      // nothing, so both skip it, and the gain control and second of waiting that come with it. On a
+      // phone, voice processing can leave the mic silent with no error, so without sound soon it
+      // resets and listens without it. The simulator has none to give.
       #if targetEnvironment(simulator)
         try listen(
           cancellingEcho: false, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
       #else
-        if withPlayback {
-          try listen(cancellingEcho: true, withPlayback: true, appleSpeech: appleSpeech, into: format, update: update)
+        if cancellingEcho {
+          try listen(
+            cancellingEcho: true, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
 
           if await !soundArrives(within: .seconds(1)) {
             try Task.checkCancellation()
             stopInput()
             engine.reset()
             try listen(
-              cancellingEcho: false, withPlayback: true, appleSpeech: appleSpeech, into: format, update: update)
+              cancellingEcho: false, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
           }
         } else {
-          try listen(cancellingEcho: false, withPlayback: false, appleSpeech: appleSpeech, into: format, update: update)
+          try listen(
+            cancellingEcho: false, withPlayback: withPlayback, appleSpeech: appleSpeech, into: format, update: update)
         }
       #endif
 
@@ -153,6 +171,8 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
           let text = String(result.text.characters)
           let current = self.lock.withLock { () -> String in
+            self.finalThrough = CMTimeMaximum(self.finalThrough, result.resultsFinalizationTime)
+
             // A result for audio already taken, like the final version of words already sent,
             // would hand them back as the next turn.
             guard CMTimeCompare(result.range.end, self.taken) > 0 else {
@@ -222,19 +242,21 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
       try engine.connectNode(voice, to: engine.mainMixerNode, format: nil)
     }
 
-    try engine.inputNode.installAudioTap(onBus: 0, bufferSize: 2048, format: hardware) { [weak self] tapped, _ in
+    try engine.inputNode.installAudioTap(onBus: 0, bufferSize: 2048, format: hardware) { [weak self] tapped, when in
       guard let self else { return }
 
       let buffer = AVAudioPCMBuffer(copying: tapped)
-      let level = Self.level(buffer)
+      let level = PCM.level(buffer)
+      let through = PCM.end(of: buffer, at: when)
 
       lock.withLock {
         sounded = true
-        currentLevel = level
+        peakLevel = max(peakLevel, level)
+        heardThrough = through
       }
       update(Heard(text: heard, level: level))
 
-      guard let converted = Self.convert(buffer, with: converter, to: format) else { return }
+      guard let converted = PCM.convert(buffer, with: converter, to: format) else { return }
 
       if appleSpeech {
         let continuation = lock.withLock { () -> AsyncStream<AnalyzerInput>.Continuation? in
@@ -267,17 +289,58 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
   #if !targetEnvironment(simulator)
     private func soundArrives(within wait: Duration) async -> Bool {
-      let until = ContinuousClock.now + wait
-
-      while ContinuousClock.now < until {
-        if lock.withLock({ sounded }) { return true }
-
-        try? await Task.sleep(for: .milliseconds(50))
-      }
+      await Self.wait(atMost: wait) { lock.withLock { sounded } }
 
       return lock.withLock { sounded }
     }
   #endif
+
+  private static func wait(atMost limit: Duration, until done: () -> Bool) async {
+    let until = ContinuousClock.now + limit
+
+    while !done(), !Task.isCancelled, ContinuousClock.now < until {
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+  }
+
+  /// The hardware hands audio over a buffer at a time, so the owner's last syllable is still on its way.
+  private func catchUp() async {
+    let now = mach_absolute_time()
+
+    await Self.wait(atMost: .milliseconds(300)) { lock.withLock { !tapped || heardThrough >= now } }
+  }
+
+  /// Ends a held turn but keeps the transcriber running for the next.
+  func finishTurn() async -> String {
+    await catchUp()
+
+    let through = lock.withLock { fed }
+
+    if let analyzer {
+      Task { [weak self] in
+        try? await analyzer.finalize(through: through)
+
+        guard let self else { return }
+
+        lock.withLock { finalized = CMTimeMaximum(finalized, through) }
+      }
+
+      // finalize can return before the results loop reads its words, and can stall, so wait on the loop.
+      await Self.wait(atMost: .seconds(1)) {
+        lock.withLock {
+          CMTimeCompare(finalThrough, through) >= 0 || (CMTimeCompare(finalized, through) >= 0 && volatile.isEmpty)
+        }
+      }
+    }
+
+    return take()
+  }
+
+  func finishCapture() async -> [Float] {
+    await catchUp()
+
+    return takeSamples()
+  }
 
   func beginCapture(preRollSeconds: Double? = nil) {
     lock.withLock {
@@ -340,19 +403,25 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     return take()
   }
 
-  func take() -> String {
-    lock.withLock {
+  /// Closes what was heard so far, so earlier words, like Visor's own, don't run on into the next turn.
+  func take(skippingEcho: Bool = false) -> String {
+    let (said, through) = lock.withLock {
       let said = (finished + volatile).trimmingCharacters(in: .whitespacesAndNewlines)
 
       finished = ""
       volatile = ""
-      // Everything the mic has heard so far, and a moment of the room's echo after it, even if the
-      // transcriber hasn't caught up yet: the tail of Visor's own voice lands after it stops.
-      taken = CMTimeMaximum(reached, CMTimeAdd(fed, CMTime(seconds: 0.4, preferredTimescale: 1000)))
+      taken = CMTimeMaximum(reached, skippingEcho ? CMTimeAdd(fed, Self.echoTail) : fed)
 
-      return said
+      return (said, fed)
     }
+
+    if let analyzer { Task { try? await analyzer.finalize(through: through) } }
+
+    return said
   }
+
+  // The tail of Visor's own voice lands a moment after it stops.
+  private static let echoTail = CMTime(seconds: 0.4, preferredTimescale: 1000)
 
   /// Plays Visor's voice through the engine, so the echo canceller knows it; returns when it ends or
   /// stops, and throws when the clip can't be read.
@@ -401,7 +470,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
 
   private func play(_ buffer: AVAudioPCMBuffer) async throws {
     let output = engine.mainMixerNode.outputFormat(forBus: 0)
-    let ready = Self.convert(buffer, with: AVAudioConverter(from: buffer.format, to: output), to: output) ?? buffer
+    let ready = PCM.convert(buffer, with: AVAudioConverter(from: buffer.format, to: output), to: output) ?? buffer
 
     try voice.playAudio()
 
@@ -420,7 +489,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     let (continuation, reader, runner, use) = lock.withLock {
       capturing = false
       preRollSamples = nil
-      currentLevel = 0
+      peakLevel = 0
       samples = []
       let state = (input, reading, analyzing, audioUse)
 
@@ -454,7 +523,18 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     if engine.isRunning { engine.stop() }
   }
 
-  private static func level(_ buffer: AVAudioPCMBuffer) -> Float {
+}
+
+private nonisolated enum PCM {
+  /// The host time a tapped buffer's audio runs to, or now when the tap doesn't say when it began.
+  static func end(of buffer: AVAudioPCMBuffer, at time: AVAudioTime) -> UInt64 {
+    guard time.isHostTimeValid else { return mach_absolute_time() }
+
+    return time.hostTime
+      + AVAudioTime.hostTime(forSeconds: Double(buffer.frameLength) / buffer.format.sampleRate)
+  }
+
+  static func level(_ buffer: AVAudioPCMBuffer) -> Float {
     guard let samples = buffer.floatChannelData?[0], buffer.frameLength > 0 else { return 0 }
 
     var sum: Float = 0
@@ -464,7 +544,7 @@ nonisolated final class VoiceEngine: @unchecked Sendable {
     return min(1, sqrt(sum / Float(buffer.frameLength)) * 8)
   }
 
-  private static func convert(
+  static func convert(
     _ buffer: AVAudioPCMBuffer, with converter: AVAudioConverter?, to format: AVAudioFormat
   ) -> AVAudioPCMBuffer? {
     guard let converter else { return buffer }

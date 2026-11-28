@@ -8,10 +8,10 @@ import {
   INTRO_MS,
   introFrame,
   LETTER_MS,
+  MASCOT_REACH,
   READ_REACH,
-  SENTINEL_REACH,
 } from '@visor/brand/intro';
-import { SENTINEL_LAYERS, SENTINEL_STEEL } from '@visor/brand/sentinel-mark';
+import { MASCOT_LAYERS, MASCOT_STEEL } from '@visor/brand/mascot-mark';
 import { PERMISSION_DECLINE } from '@visor/shared/agent-access';
 import {
   BADGE_INK,
@@ -141,10 +141,10 @@ export const GLYPH_LICENSE = 'packages/ui/src/assets/fonts/NerdFonts-LICENSE.txt
 export const IOS_GLYPH_LICENSE = 'apps/ios/Visor/Fonts/NerdFonts-LICENSE.txt';
 
 // The mark's runs as [x, y, width] in its 64 pixel grid; the glow tones follow the accent.
-const sentinel = () =>
-  SENTINEL_LAYERS.map(({ tone, d }) => ({
+const mascot = () =>
+  MASCOT_LAYERS.map(({ tone, d }) => ({
     tone,
-    color: tone === 'glow' || tone === 'glowdim' ? undefined : SENTINEL_STEEL[tone],
+    color: tone === 'glow' || tone === 'glowdim' ? undefined : MASCOT_STEEL[tone],
     runs: [...d.matchAll(/M(\d+) (\d+)h(\d+)v1h-\d+z/g)].map((run) => run.slice(1).map(Number)),
   }));
 
@@ -295,7 +295,7 @@ export const iosContract = () =>
     {
       tools: tools(),
       renamed: Object.fromEntries(SAVED_TOOL_NAMES),
-      sentinel: sentinel(),
+      mascot: mascot(),
       providerMarks: PROVIDER_MARKS.map(({ pattern, name }) => ({ pattern, name })),
       media: MEDIA_EXTENSIONS,
       events: contractEvents(),
@@ -337,7 +337,7 @@ export const iosContract = () =>
       snooze: { presets: SNOOZE_PRESETS, morningHour: SNOOZE_MORNING_HOUR },
       greetings: GREETINGS,
       typing: { letterMs: LETTER_MS, idleMs: IDLE_MS, reach: READ_REACH },
-      look: { reach: SENTINEL_REACH },
+      look: { reach: MASCOT_REACH },
       intro: { ms: INTRO_MS, fadeMs: INTRO_FADE_MS, steps: introSteps() },
       liveActivity: {
         dismissS: LIVE_ACTIVITY_DISMISS_S,

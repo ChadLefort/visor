@@ -20,6 +20,7 @@ public actor WhisperRunner {
 
   private var context: OpaquePointer?
   private var loadedPath: String?
+  private var loadedOnGPU = false
 
   public init() {}
 
@@ -40,10 +41,11 @@ public actor WhisperRunner {
 
   /// Transcribes 16 kHz mono Float32 PCM `samples` using the ggml model file at `modelPath`.
   /// Pass `"en"` for English-only models or `nil` for multilingual auto-detection.
-  public func transcribe(samples: [Float], modelPath: String, language: String?) throws -> String {
+  /// iOS refuses GPU work from an app in the background, so a transcription there passes `onGPU` false.
+  public func transcribe(samples: [Float], modelPath: String, language: String?, onGPU: Bool) throws -> String {
     guard !samples.isEmpty else { return "" }
 
-    let ctx = try load(path: modelPath)
+    let ctx = try load(path: modelPath, onGPU: onGPU)
     var params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY)
     let threads = max(1, min(8, ProcessInfo.processInfo.processorCount - 2))
 
@@ -81,23 +83,26 @@ public actor WhisperRunner {
     return Self.clean(parts.joined())
   }
 
-  private func load(path: String) throws -> OpaquePointer {
-    if let context, loadedPath == path { return context }
+  private func load(path: String, onGPU: Bool) throws -> OpaquePointer {
+    #if targetEnvironment(simulator)
+      let gpu = false
+    #else
+      let gpu = onGPU
+    #endif
+
+    if let context, loadedPath == path, loadedOnGPU == gpu { return context }
 
     unload()
 
     var cparams = whisper_context_default_params()
 
-    #if targetEnvironment(simulator)
-      cparams.use_gpu = false
-    #else
-      cparams.use_gpu = true
-    #endif
+    cparams.use_gpu = gpu
 
     guard let created = whisper_init_from_file_with_params(path, cparams) else { throw Failure.loadFailed }
 
     context = created
     loadedPath = path
+    loadedOnGPU = gpu
 
     return created
   }

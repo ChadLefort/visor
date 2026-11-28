@@ -3,6 +3,7 @@ import VisorKit
 
 struct RootView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     @Bindable var app = app
@@ -11,7 +12,7 @@ struct RootView: View {
       if app.signedOut {
         SignInView()
       } else if app.connecting {
-        SentinelLoading(caption: "Connecting to \(app.server?.origin.host() ?? "Visor")", size: 120)
+        MascotLoading(caption: "Connecting to \(app.server?.origin.host() ?? "Visor")", size: 120)
           .ignoresSafeArea()
       } else {
         AppStack()
@@ -33,6 +34,15 @@ struct RootView: View {
       }
     #endif
     .overlay { LaunchHandoff() }
+    // An overlay over everything, not a full-screen cover, which cancels the touch holding the mascot's button.
+    .overlay {
+      ZStack {
+        if app.mascot != nil, !app.signedOut {
+          MascotView().transition(reduceMotion ? .opacity : .move(edge: .bottom))
+        }
+      }
+      .animation(.snappy, value: app.mascot == nil)
+    }
     .preferredColorScheme(ThemeStore.shared.theme.light ? .light : .dark)
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
@@ -100,15 +110,6 @@ struct AppStack: View {
     // Outside what ignores the safe area, so it stays above the keyboard.
     .overlay { NewChatComposer() }
     .background(Palette.panelDark.ignoresSafeArea())
-    .fullScreenCover(
-      isPresented: Binding {
-        app.sentinel != nil
-      } set: {
-        if !$0 { app.closeSentinel() }
-      }
-    ) {
-      SentinelView()
-    }
     .sheet(isPresented: $app.paletteOpen) { CommandPalette() }
     // A link that asked for the palette at launch, before the tabs were on screen, opens it now.
     .task {
@@ -153,13 +154,13 @@ struct AppStack: View {
 
 private struct AppTabs: View {
   @Environment(AppModel.self) private var app
-  // Set for a moment when Sentinel's slot is picked without its button, as VoiceOver or a keyboard
+  // Set for a moment when the mascot's slot is picked without its button, as VoiceOver or a keyboard
   // can, so the bar picks the tab shown again after.
-  @State private var sentinelPicked = false
+  @State private var mascotPicked = false
 
   private enum Slot: Hashable {
     case place(Place)
-    case sentinel
+    case mascot
   }
 
   var body: some View {
@@ -186,23 +187,23 @@ private struct AppTabs: View {
         .accessibilityIdentifier("tab-\(place.rawValue)")
       }
 
-      Tab(value: Slot.sentinel, role: .prominent) {
+      Tab(value: Slot.mascot, role: .prominent) {
         Color.clear
       } label: {
         Label {
-          Text("Sentinel")
+          Text("Visor")
         } icon: {
-          Image(uiImage: UIImage.sentinelTab)
+          Image(uiImage: UIImage.mascotTab)
         }
-        // Sentinel's button over it is the one VoiceOver reads.
+        // The mascot's button over it is the one VoiceOver reads.
         .accessibilityHidden(true)
       }
     }
     .tint(Palette.accent)
     .overlay(alignment: .bottomTrailing) {
       if !barHidden {
-        SentinelButton()
-          .padding([.trailing, .bottom], SentinelButton.inset)
+        MascotButton()
+          .padding([.trailing, .bottom], MascotButton.inset)
           .ignoresSafeArea()
           .transition(.opacity)
       }
@@ -210,7 +211,7 @@ private struct AppTabs: View {
     .animation(.snappy, value: barHidden)
   }
 
-  // The screens that hide the tab bar for bars of their own hide Sentinel's button with it.
+  // The screens that hide the tab bar for bars of their own hide the mascot's button with it.
   private var barHidden: Bool {
     switch app.path.last {
     case .conversation, .linked, .terminal, .rexTerminal, .editor, .site, .newPage: true
@@ -220,14 +221,14 @@ private struct AppTabs: View {
 
   private var selection: Binding<Slot> {
     Binding {
-      sentinelPicked ? .sentinel : .place(app.shownTab)
+      mascotPicked ? .mascot : .place(app.shownTab)
     } set: { slot in
       switch slot {
       case .place(let place): app.tab = place
-      case .sentinel:
-        sentinelPicked = true
+      case .mascot:
+        mascotPicked = true
         if app.compose == nil { app.compose = NewChatRequest() }
-        Task { sentinelPicked = false }
+        Task { mascotPicked = false }
       }
     }
   }
@@ -242,25 +243,25 @@ private struct AppTabs: View {
 }
 
 extension UIImage {
-  /// Sentinel's mark in its own colours, at a tab icon's size.
+  /// The mascot's mark in its own colours, at a tab icon's size.
   /// Drawn once for each theme, since its eye glows in the theme's accent.
-  @MainActor static var sentinelTab: UIImage {
+  @MainActor static var mascotTab: UIImage {
     let theme = ThemeStore.shared.theme.id
 
-    if let drawn = sentinelTabs[theme] { return drawn }
+    if let drawn = mascotTabs[theme] { return drawn }
 
-    let renderer = ImageRenderer(content: SentinelMark(halo: 0).frame(width: 36, height: 36))
+    let renderer = ImageRenderer(content: MascotMark(halo: 0).frame(width: 36, height: 36))
 
     renderer.scale = 3
 
     let drawn = (renderer.uiImage ?? UIImage()).withRenderingMode(.alwaysOriginal)
 
-    sentinelTabs[theme] = drawn
+    mascotTabs[theme] = drawn
 
     return drawn
   }
 
-  @MainActor private static var sentinelTabs: [String: UIImage] = [:]
+  @MainActor private static var mascotTabs: [String: UIImage] = [:]
 
   static func tabMark(_ name: String) -> UIImage? {
     guard let mark = UIImage(named: name) else { return nil }
@@ -283,7 +284,7 @@ struct Sidebar: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 12) {
-        SentinelMark().frame(width: 34)
+        MascotMark().frame(width: 34)
         Wordmark(size: 22)
       }
       .padding(.horizontal, 20)

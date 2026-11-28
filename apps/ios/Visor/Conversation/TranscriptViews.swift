@@ -109,9 +109,9 @@ struct AssistantRow<Avatar: View, Content: View>: View {
   }
 }
 
-extension AssistantRow where Avatar == SentinelMark {
+extension AssistantRow where Avatar == MascotMark {
   init(assistantName: String = "Visor", @ViewBuilder content: () -> Content) {
-    self.init(assistantName: assistantName, avatar: { SentinelMark() }, content: content)
+    self.init(assistantName: assistantName, avatar: { MascotMark() }, content: content)
   }
 }
 
@@ -170,11 +170,11 @@ struct AssistantMessage<Avatar: View>: View {
   }
 }
 
-extension AssistantMessage where Avatar == SentinelMark {
+extension AssistantMessage where Avatar == MascotMark {
   init(text: String, images: [ImageAttachment] = [], assistantName: String = "Visor") {
     self.init(
       text: text, images: images, assistantName: assistantName, showsName: assistantName != "Visor",
-      avatar: { SentinelMark() })
+      avatar: { MascotMark() })
   }
 }
 

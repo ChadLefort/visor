@@ -126,7 +126,7 @@ struct ActivityButtonLabel: View {
   }
 }
 
-/// The runs in StandBy, when the phone charges on its side: Sentinel big with what waits on the
+/// The runs in StandBy, when the phone charges on its side: the mascot big with what waits on the
 /// owner under it, then the time and each run with its ring. It's sized like the Lock Screen
 /// presentation, which StandBy scales up to fill the screen; the system dims it, red at night.
 struct StandByActivity: View {
@@ -135,7 +135,7 @@ struct StandByActivity: View {
   var body: some View {
     HStack(spacing: 14) {
       VStack(spacing: 6) {
-        SentinelMark(glow: SurfaceColors.onBlack.accent, look: VoiceActivityAttributes.Gaze.atBars.point, halo: 2.5)
+        MascotMark(glow: SurfaceColors.onBlack.accent, look: MascotMark.lookingRight, halo: 2.5)
           .frame(
             width: 70, height: 70)
 

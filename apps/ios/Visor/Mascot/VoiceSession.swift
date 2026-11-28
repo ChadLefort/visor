@@ -4,8 +4,8 @@ import UIKit
 import VisorKit
 
 /// One go at talking: the mic and Visor's voice for as long as it runs, when the owner's turn ends,
-/// asking Visor and saying its answer. Sentinel, Ask Visor and dictation each run one, and stop it
-/// when they're done, however they finish.
+/// asking Visor and saying its answer. The mascot's screen, Ask Visor and dictation each run one, and
+/// stop it when they're done, however they finish.
 final class VoiceSession {
   enum Ending: Equatable {
     case said(String)
@@ -27,12 +27,13 @@ final class VoiceSession {
   private let engine = VoiceEngine()
 
   func start(
-    withPlayback: Bool = true, appleSpeech: Bool = true,
+    withPlayback: Bool, cancellingEcho: Bool, appleSpeech: Bool,
     hear: @escaping @MainActor @Sendable (VoiceEngine.Heard) -> Void
   ) async throws {
     guard await AVAudioApplication.requestRecordPermission() else { throw MicrophoneOff() }
 
-    try await engine.start(withPlayback: withPlayback, appleSpeech: appleSpeech) { update in
+    try await engine.start(withPlayback: withPlayback, cancellingEcho: cancellingEcho, appleSpeech: appleSpeech) {
+      update in
       Task { @MainActor in hear(update) }
     }
   }
@@ -82,7 +83,7 @@ final class VoiceSession {
 
       guard !Task.isCancelled else { return nil }
 
-      let outcome = activity.feed(level: engine.latestLevel, at: Date().timeIntervalSince(started))
+      let outcome = activity.feed(level: engine.takePeakLevel(), at: Date().timeIntervalSince(started))
 
       if !locked, activity.spoke {
         engine.lockCapture()
@@ -104,7 +105,11 @@ final class VoiceSession {
 
   func finishSpeech() async -> String { await engine.finishSpeech() }
 
-  func take() -> String { engine.take() }
+  func finishTurn() async -> String { await engine.finishTurn() }
+
+  func finishCapture() async -> [Float] { await engine.finishCapture() }
+
+  func take(skippingEcho: Bool = false) -> String { engine.take(skippingEcho: skippingEcho) }
 
   /// Says `text` in Visor's own voice, which the server reads with Piper, handing the clip's bars to
   /// `show` as they move. The answer matters more than the voice, so the phone's own says it when

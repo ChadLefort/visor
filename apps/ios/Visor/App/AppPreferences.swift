@@ -15,7 +15,7 @@ enum AppPreferences {
   static var speaksReplies: Bool {
     UserDefaults.standard.object(forKey: speakReplies) as? Bool ?? speaksRepliesByDefault
   }
-  static let handsFree = "sentinelHandsFree"
+  static let handsFree = "mascotHandsFree"
   static let dictationEngine = "dictationEngine"
   static let whisperModel = "whisperModel"
   static let siteRecents = "siteRecents"

@@ -466,6 +466,8 @@ struct StageRow: View {
 
 struct SideChatSheet: View {
   @Environment(ConversationModel.self) private var parentModel
+  @Environment(AppModel.self) private var app
+  @Environment(\.dismiss) private var dismiss
   let question: String
   let parent: Ticket?
   @State private var key: String?
@@ -480,12 +482,14 @@ struct SideChatSheet: View {
           ContentUnavailableView(
             "Couldn't start the side chat", systemImage: "exclamationmark.triangle", description: Text(failed))
         } else {
-          SentinelLoading(caption: "Starting the side chat")
+          MascotLoading(caption: "Starting the side chat")
         }
       }
       .screenBackground()
     }
     .presentationDetents([.medium, .large])
+    // The mascot opens over the app's screens, under any sheet, and its composer here can open it.
+    .onChange(of: app.mascot != nil) { _, open in if open { dismiss() } }
     .task {
       guard key == nil else { return }
 

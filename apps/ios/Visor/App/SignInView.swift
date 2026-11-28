@@ -62,7 +62,7 @@ struct SignInView: View {
 
   private var credentialsStep: some View {
     VStack(spacing: 28) {
-      ScanningSentinel(scanning: working || oidcWorking).frame(width: 96).padding(.top, 48)
+      ScanningMascot(scanning: working || oidcWorking).frame(width: 96).padding(.top, 48)
 
       VStack(spacing: 6) {
         Wordmark(size: 30)
@@ -95,7 +95,7 @@ struct SignInView: View {
         Task { await submit() }
       } label: {
         Group {
-          if working { SentinelDashes() } else { Text("Sign in").fontWeight(.semibold) }
+          if working { MascotDashes() } else { Text("Sign in").fontWeight(.semibold) }
         }
         .frame(maxWidth: .infinity, minHeight: 30)
       }
@@ -127,7 +127,7 @@ struct SignInView: View {
       } label: {
         Group {
           if oidcWorking {
-            SentinelDashes()
+            MascotDashes()
           } else {
             Label("Sign in with \(oidc.displayName)", systemImage: Self.oidcSymbol(for: oidc.presetKind))
               .fontWeight(.semibold)
@@ -325,7 +325,7 @@ private struct TwoFactorStepView: View {
 
   var body: some View {
     VStack(spacing: 28) {
-      ScanningSentinel(scanning: working).frame(width: 96).padding(.top, 48)
+      ScanningMascot(scanning: working).frame(width: 96).padding(.top, 48)
 
       VStack(spacing: 6) {
         Text("Two-factor verification").font(.title2.weight(.semibold)).foregroundStyle(Palette.text)
@@ -375,7 +375,7 @@ private struct TwoFactorStepView: View {
         Task { await verify() }
       } label: {
         Group {
-          if working { SentinelDashes() } else { Text("Verify").fontWeight(.semibold) }
+          if working { MascotDashes() } else { Text("Verify").fontWeight(.semibold) }
         }
         .frame(maxWidth: .infinity, minHeight: 30)
       }

@@ -1,7 +1,7 @@
 import AVFAudio
 import Foundation
 
-/// The one owner of the app's shared audio session: Sentinel's voice chat, a voice note playing, or a
+/// The one owner of the app's shared audio session: the mascot's voice chat, a voice note playing, or a
 /// video. Each use sets it up as it needs, and only the use that set it last lets it go.
 nonisolated enum AudioSession {
   enum Use {

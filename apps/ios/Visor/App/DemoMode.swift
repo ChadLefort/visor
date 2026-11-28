@@ -15,9 +15,9 @@
     /// `chat`, `many`, `crowd` or `needs`.
     static var activity: String? { defaults.string(forKey: "VisorActivityDemo") }
 
-    /// Shows Sentinel mid-answer without a microphone, which the simulator lacks:
-    /// `-VisorSentinelDemo speaking`, `listening` or `thinking`.
-    static var sentinel: String? { defaults.string(forKey: "VisorSentinelDemo") }
+    /// Shows the mascot mid-answer without a microphone, which the simulator lacks:
+    /// `-VisorMascotDemo speaking`, `listening` or `thinking`.
+    static var mascot: String? { defaults.string(forKey: "VisorMascotDemo") }
 
     /// Holds dictation in its recording state with live levels on the simulator, which has no
     /// microphone: `-VisorDictatingDemo YES`.

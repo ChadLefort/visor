@@ -99,7 +99,7 @@ struct AskVisorWidget: Widget {
       }
     }
     .configurationDisplayName("Ask Visor")
-    .description("Ask by voice, talk to Visor, or start a new chat.")
+    .description("Talk to Visor, or start a new chat.")
     .supportedFamilies([.systemSmall, .systemMedium])
   }
 }

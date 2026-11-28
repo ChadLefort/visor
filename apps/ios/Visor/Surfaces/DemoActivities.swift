@@ -48,7 +48,6 @@
           attributes: VisorActivityAttributes(), content: .init(state: runs(name), staleDate: nil), pushType: nil)
       }
     }
-
     static func walkQuickAsk() {
       guard
         let id = try? Activity.request(
@@ -56,7 +55,7 @@
         ).id
       else { return }
 
-      let reach = SentinelLook.reach
+      let reach = MascotLook.reach
 
       // Found by its id where it's used, since an activity can't be sent between threads.
       Task.detached {

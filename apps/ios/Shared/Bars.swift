@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Sentinel's level bars: the mic while it listens, Visor's voice while it speaks, and dashes while it
+/// The mascot's level bars: the mic while it listens, Visor's voice while it speaks, and dashes while it
 /// thinks. The app's voice view and the Dynamic Island draw the same ones.
 struct Bars: View {
   let levels: [Float]

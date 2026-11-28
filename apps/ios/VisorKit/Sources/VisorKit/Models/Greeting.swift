@@ -12,7 +12,7 @@ struct GreetingRules: Decodable, Sendable {
 
   struct Thresholds: Decodable, Sendable {
     let casual: Double
-    let sentinel: Double
+    let mascot: Double
   }
 
   struct Template: Decodable, Sendable {
@@ -33,7 +33,7 @@ struct GreetingRules: Decodable, Sendable {
   let timeOfDay: TimeOfDay
   let casual: [Template]
   let weekdays: [String: [Template]]
-  let sentinel: [Template]
+  let mascot: [Template]
 }
 
 public enum Greeting {
@@ -48,15 +48,15 @@ public enum Greeting {
 
     if clamped < rules.thresholds.casual {
       template = pick(timePool(hour, from: rules), fraction: clamped / rules.thresholds.casual)
-    } else if clamped < rules.thresholds.sentinel {
+    } else if clamped < rules.thresholds.mascot {
       let pool = rules.casual + (rules.weekdays[String(weekday)] ?? [])
-      let span = rules.thresholds.sentinel - rules.thresholds.casual
+      let span = rules.thresholds.mascot - rules.thresholds.casual
 
       template = pick(pool, fraction: (clamped - rules.thresholds.casual) / span)
     } else {
-      let span = 1 - rules.thresholds.sentinel
+      let span = 1 - rules.thresholds.mascot
 
-      template = pick(rules.sentinel, fraction: (clamped - rules.thresholds.sentinel) / span)
+      template = pick(rules.mascot, fraction: (clamped - rules.thresholds.mascot) / span)
     }
 
     let first = name?.split(whereSeparator: \.isWhitespace).first.map(String.init)

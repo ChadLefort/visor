@@ -19,7 +19,7 @@ enum VisorIntents {
   static var handler: (any VisorIntentHandler)?
 }
 
-/// Opens Sentinel and starts listening: the Action button, Control Center, the Lock Screen and Siri.
+/// Opens the mascot and starts listening: the Action button, Control Center, the Lock Screen and Siri.
 /// A control's intent runs in the widget extension unless it opens the app, so this one does.
 struct TalkToVisorIntent: AppIntent {
   static let title: LocalizedStringResource = "Talk to Visor"
@@ -35,13 +35,15 @@ struct TalkToVisorIntent: AppIntent {
 }
 
 /// Asks Visor without opening the app: it listens until the owner pauses, then answers out loud, with
-/// Sentinel's bars in the Dynamic Island. Pressing it again while it runs stops it.
-// A control's intent runs in the widget extension unless it's a Live Activity's, which runs in the
-// app, where the mic and the voice are.
+/// the mascot's bars in the Dynamic Island. Pressing it again while it runs stops it.
+// Pinned to the app, where the mic and its handler are; a control's intent may otherwise run in the widget.
 struct AskVisorIntent: AudioRecordingIntent, LiveActivityIntent {
   static let title: LocalizedStringResource = "Ask Visor"
   static let description: IntentDescription? = IntentDescription(
     "Listens and answers out loud, with Visor in the Dynamic Island.")
+  static let allowedExecutionTargets: IntentExecutionTargets = .main
+  // What's said goes to an agent that can act on this Visor's machine, so a locked phone unlocks first.
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
   @MainActor
   func perform() async throws -> some IntentResult {

@@ -32,7 +32,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 - **Outside the Bun workspace.** Imports nothing from Bun and talks to the backend over HTTP only.
 - **Stack.** SwiftUI, Observation, Swift 6 strict concurrency. Avoid third-party packages unless they solve a major need.
-- **Targets.** Main app, `VisorWidgets` (interactive widgets, controls, Live Activities), and `VisorShare` (share extension). `Shared` compiles into all three, excluding intents, activities, `Bars`, `SentinelMark`, `StatusLook.swift`, and `WidgetViews.swift` from `VisorShare`. `VisorKit` holds the HTTP client, wire types, SSE streams, `WidgetSnapshot`, and models.
+- **Targets.** Main app, `VisorWidgets` (interactive widgets, controls, Live Activities), and `VisorShare` (share extension). `Shared` compiles into all three, excluding intents, activities, `Bars`, `MascotMark`, `StatusLook.swift`, and `WidgetViews.swift` from `VisorShare`. `VisorKit` holds the HTTP client, wire types, SSE streams, `WidgetSnapshot`, and models.
 - **Packages.** The main app target links local packages `VisorKit`, `GhosttyVT` (`ghostty-vt.xcframework`), and `WhisperCore` (`whisper.xcframework`), plus Sentry Cocoa as the external error-reporting package (`VisorSnapshotTests` also links `swift-snapshot-testing`). `WhisperCore` and Sentry are app-target only (never `VisorKit`, `VisorWidgets`, or `VisorShare`).
 - **Liquid Glass on controls only.** Use on bars, tab bar, composer, menus, and sheets. Keep content on flat design-system backgrounds; the web app still bans frosted glass.
 - **Target iOS 27.0, not 27.1.** The 27.1 simulator runtime supports only iPhone Duo.
@@ -42,7 +42,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - **Hand-written wire types.** `VisorKit` decodes only fields it uses, makes new fields optional, and preserves unknown enum values. There is no OpenAPI spec.
 - **Fixture parity.** `bun run ios:fixtures <demo origin>` captures `VisorKit/Tests/VisorKitTests/Fixtures` from a `--port 0` demo (excluding `code-highlight.json`, `conversation.sse`, and `needs.sse`). `check:generated` validates committed captures against server schemas.
 - **Shared rules.** Logic duplicated in TypeScript and Swift keeps a `*.fixtures.json` file listed in `packages/shared/shared-fixtures.json`. Swift's `sharedFixture` loads only listed files, and edits trigger Swift tests.
-- **Generated contract.** `tooling/ios-contract.ts` exports the tool catalog, Sentinel mark, themes, provider marks, JetBrains Mono, and server limits into the app; `check:generated` verifies freshness.
+- **Generated contract.** `tooling/ios-contract.ts` exports the tool catalog, the mascot mark, themes, provider marks, JetBrains Mono, and server limits into the app; `check:generated` verifies freshness.
 - **Client-side slash commands.** The Swift composer mirrors `commands.ts`.
 - **Web-owned settings.** Home cards follow web `homeCards` and the drawer follows the web rail. Only `tabPlaces` and device settings (such as Action button) live on the phone.
 
@@ -66,12 +66,12 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - Under tight extension memory limits, `ShrunkPicture.swift` downscales images to 2048 px while reading, and `VisorClient.upload` streams request bodies from disk.
 - Share extensions cannot launch the main app, so the sheet simply confirms the chat started.
 
-## Voice and Sentinel
+## Voice and the mascot
 
-- **Single audio engine.** One engine (`VoiceEngine`, wrapped by `VoiceSession`) handles both voice-chat mic+playback (falling back from echo cancellation after 1 s of silence, muting capture while speaking, and in hands-free mode dropping echoes of its reply or the owner's last utterance) and non-playback dictation (`AudioSession.Use.dictation`) for Apple's on-device `SpeechAnalyzer` and 16 kHz mono Float32 PCM capture for local Whisper. Hands-off turns use `SpeechActivity` adaptive noise-floor VAD in `VisorKit`.
+- **Single audio engine.** One engine (`VoiceEngine`, wrapped by `VoiceSession`) handles both voice-chat mic+playback (hands-free turns cancel echo, falling back without it after 1 s of silence and dropping echoes of its reply or the owner's last utterance; held turns hush Visor and skip echo cancellation, and on release finalize the transcriber through the last tapped audio instead of tearing it down) and non-playback dictation (`AudioSession.Use.dictation`) for Apple's on-device `SpeechAnalyzer` and 16 kHz mono Float32 PCM capture for local Whisper. Hands-off turns use `SpeechActivity` adaptive noise-floor VAD in `VisorKit`.
 - **Local Whisper.** Runs via the local `WhisperCore` package (`apps/ios/WhisperCore`, wrapping `whisper.xcframework` / `whisper.cpp`, passing `"auto"` for multilingual models). `WhisperStore` downloads models from `ggerganov/whisper.cpp` at pinned commit `5359861c739e955e79d9a303bcbc70fb988958b1` and stream-verifies SHA-256 with `CryptoKit`.
-- **Sentinel button.** Drawn over the iOS 27 `.prominent` tab (`Sentinel/SentinelButton.swift`) because system tabs don't report long presses; the underlying tab reserves space and is hidden from VoiceOver.
-- **Action button.** Fires only on press-and-hold, so Ask Visor (`QuickAsk.swift`, answers inline) and Talk to Visor (opens Sentinel) are separate controls.
+- **The mascot button.** Drawn over the iOS 27 `.prominent` tab (`Mascot/MascotButton.swift`) because system tabs don't report long presses; the underlying tab reserves space and is hidden from VoiceOver. The mascot opens as an overlay in `RootView`, not a full-screen cover, which would take the tabs out of the window and cancel the held button's touch.
+- **Action button.** Fires only on press-and-hold and can't report the release, so both voice controls end a turn at a pause. Talk to Visor opens the mascot's screen. Ask Visor (`Mascot/QuickAsk.swift`) answers without opening the app, as an `AudioRecordingIntent` that starts its Live Activity before recording, runs only in the app (`allowedExecutionTargets = .main`, since the widget extension has no handler) and keeps the mic going in the background through the `audio` background mode. The mascot's screen rests when the app leaves the foreground.
 - **Backend path.** Uses Home Assistant's `voice.ask` route so turns land in the daily voice chat, speaking via `/api/speech/speak` with local TTS fallback.
 
 ## Siri and Spotlight
@@ -98,11 +98,11 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - **Single Live Activity.** Shows up to 3 runs plus overflow counts (`activities.ts` and `RunsActivity.of` share selection/ordering) and tracks only the phone's own Visor even while viewing a linked instance.
 - **Chat visibility.** Shows active turns and unread replies (`reply` never leads), dropping once read. Excludes heartbeat, memory, split, archived, and snoozed chats.
 - **Push budget.** Sends updates only on content changes (start and end of a turn). Waiting runs send silent updates because their notification already alerts. Push-to-start launches an activity when none is active unless the owner is at the desktop, viewing the conversation, or on Discord; the app closes duplicates from races.
-- **Visuals.** Dynamic Island is always black, so `SurfaceColors.onBlack` (`Shared/StatusLook.swift`) forces One Dark's light text and muted colors and lifts accent and status hues toward white on light themes so it stays legible. Interactive widgets (`NeedsYouWidget` with Face ID Approve and quick replies/Answer, `WorkingWidget` with stage ring/bar and Stop, `AskVisorWidget`) and Control Center controls (`NeedsYouControl` live count, `NewChatControl`, `TalkToVisorControl`, `AskVisorControl`) reload the theme on each draw; Live Activities cannot run continuous animations.
+- **Visuals.** Dynamic Island is always black, so `SurfaceColors.onBlack` (`Shared/StatusLook.swift`) forces One Dark's light text and muted colors and lifts accent and status hues toward white on light themes so it stays legible. Interactive widgets (`NeedsYouWidget` with Face ID Approve and quick replies/Answer, `WorkingWidget` with stage ring/bar and Stop, `AskVisorWidget` with Talk to Visor and New chat) and Control Center controls (`NeedsYouControl` live count, `NewChatControl`, `TalkToVisorControl`, `AskVisorControl`) reload the theme on each draw; Live Activities cannot run continuous animations.
 
 ## Only a phone can prove
 
-Physical hardware is still required to test voice Siri, Face ID prompts from Home Screen widget actions, Control Center live-count refresh, share extension memory on large files, signed Keychain groups, echo cancellation and barge-in, Action button background intents, Dynamic Island rate limits, and real linked-instance sign-in.
+Physical hardware is still required to test voice Siri, Face ID prompts from Home Screen widget actions, Control Center live-count refresh, share extension memory on large files, signed Keychain groups, echo cancellation and barge-in, held-turn capture, the Action button opening the mascot from a cold launch and from the background, Ask Visor answering in the Dynamic Island, Dynamic Island rate limits, and real linked-instance sign-in.
 
 Backend route changes follow [testing](testing.md) with colocated Bun tests. Swift checks:
 
