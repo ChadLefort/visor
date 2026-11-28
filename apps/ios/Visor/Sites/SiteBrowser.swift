@@ -65,6 +65,9 @@ final class SiteBrowser {
   @ObservationIgnored private var opening: Task<Void, Never>?
   @ObservationIgnored private var watching: [NSKeyValueObservation] = []
   @ObservationIgnored private var origins: [String: String] = [:]
+  /// Where the Visor CA may vouch for a certificate here: this Visor, its linked instances and the
+  /// sites it mirrors. Any other site gets only what iOS trusts.
+  @ObservationIgnored private(set) var anchoredHosts: Set<String> = []
 
   init(site: Site?, start: URL?, layout: SiteLayout) {
     self.site = site
@@ -77,9 +80,10 @@ final class SiteBrowser {
 
   var blank: Bool { site == nil }
 
-  func attach(_ web: WKWebView, client: VisorClient) {
+  func attach(_ web: WKWebView, client: VisorClient, linkedHosts: Set<String>) {
     self.web = web
     self.client = client
+    anchoredHosts = linkedHosts.union([client.server.origin.host()?.lowercased()].compactMap(\.self))
     watching = [
       web.observe(\.title) { [weak self] web, _ in MainActor.assumeIsolated { self?.title = web.title } },
       web.observe(\.url) { [weak self] web, _ in
@@ -128,6 +132,7 @@ final class SiteBrowser {
       if self.site == nil { self.site = listed?.site ?? Site.typed(page.absoluteString) }
 
       origins = list?.origins ?? origins
+      anchoredHosts.formUnion(list?.mirrorHosts ?? [])
       lay(web)
       web.load(URLRequest(url: destination))
     }

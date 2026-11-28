@@ -46,7 +46,7 @@ export const signIn = (username: string, password: string, rememberMe?: boolean)
     ...(rememberMe === undefined ? {} : { rememberMe }),
   });
 
-export const signOut = () => post('/api/auth/sign-out', OkSchema);
+export const signOut = () => post(AUTH_ENDPOINTS.signOut, OkSchema);
 
 export const getAuthenticationMetadata = () =>
   request('/api/auth/metadata', AuthenticationMetadataSchema);

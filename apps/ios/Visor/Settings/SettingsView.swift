@@ -71,6 +71,7 @@ struct SettingsView: View {
       section("AI", ai)
       section("Work", work)
       section("Visor", visor)
+      section("About", about)
     }
     .navigationLinkIndicatorVisibility(.visible)
     .listScreen()
@@ -189,9 +190,21 @@ struct SettingsView: View {
     ]
   }
 
+  private var about: [SettingsRow] {
+    [
+      SettingsRow("Privacy policy", "hand.raised", tint: Palette.blue, opens: Self.privacyPolicy, terms: ["Privacy"]),
+      SettingsRow("Open-source notices", "doc.text", tint: Palette.muted, terms: ["Licences", "Licenses"]) {
+        NoticesView()
+      },
+    ]
+  }
+
+  // The page App Store Connect links to as well.
+  private static let privacyPolicy = URL(string: "https://visor.chadlefort.com/privacy/")
+
   private var nothingFound: Bool {
     let instances = app.group.link.map { $0.linked ? $0.members.map(\.name) : [] } ?? []
-    let sections = [("This iPhone", thisIPhone), ("AI", ai), ("Work", work), ("Visor", visor)]
+    let sections = [("This iPhone", thisIPhone), ("AI", ai), ("Work", work), ("Visor", visor), ("About", about)]
 
     return !shows("Account") && !instances.contains { shows("Linked instances", $0) }
       && !sections.contains { title, rows in shows(title) || rows.contains { shows([$0.title] + $0.terms) } }
@@ -212,20 +225,26 @@ struct SettingsView: View {
     if !shown.isEmpty {
       Section(title) {
         ForEach(shown) { row in
-          NavigationLink(destination: row.destination) {
-            HStack {
-              Label {
-                Text(row.title)
-              } icon: {
-                TintedIcon(symbol: row.icon, tint: row.tint)
-              }
-              Spacer()
-              Text(row.value).foregroundStyle(Palette.muted)
-            }
+          if let page = row.page {
+            Link(destination: page) { label(row) }.foregroundStyle(Palette.text)
+          } else {
+            NavigationLink(destination: row.destination) { label(row) }
           }
         }
       }
       .listRowBackground(Palette.panel)
+    }
+  }
+
+  private func label(_ row: SettingsRow) -> some View {
+    HStack {
+      Label {
+        Text(row.title)
+      } icon: {
+        TintedIcon(symbol: row.icon, tint: row.tint)
+      }
+      Spacer()
+      Text(row.value).foregroundStyle(Palette.muted)
     }
   }
 }
@@ -237,8 +256,15 @@ private struct SettingsRow: Identifiable {
   let value: String
   let terms: [String]
   let destination: () -> AnyView
+  /// A web page the row opens instead of a screen.
+  var page: URL?
 
   var id: String { title }
+
+  init(_ title: String, _ icon: String, tint: Color, opens page: URL?, terms: [String] = []) {
+    self.init(title, icon, tint: tint, terms: terms) { EmptyView() }
+    self.page = page
+  }
 
   init<Destination: View>(
     _ title: String, _ icon: String, tint: Color, value: String = "", terms: [String] = [],

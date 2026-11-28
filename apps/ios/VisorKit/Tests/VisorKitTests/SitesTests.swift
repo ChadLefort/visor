@@ -32,6 +32,14 @@ import Testing
   #expect(docs.titled("Aperture docs").shownTitle == "Aperture docs")
 }
 
+@Test func trustsTheVisorCAForTheHostsItMirrorsSitesAtAndNoOthers() throws {
+  let list = try sharedFixture("packages/shared/src/sites.fixtures.json", as: SiteList.self)
+
+  #expect(list.mirrorHosts.contains("visor-studio.local"))
+  #expect(!list.mirrorHosts.contains("web.proj-12.shop.localhost"))
+  #expect(!list.mirrorHosts.contains("localhost"))
+}
+
 @Test func readsAnAnswerWithoutOriginsOrAPIsAsNone() throws {
   let list = try JSONDecoder().decode(SiteList.self, from: Data(#"{"sites":[]}"#.utf8))
 

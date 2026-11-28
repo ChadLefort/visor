@@ -45,7 +45,8 @@ public struct Server: Codable, Sendable, Hashable {
     self.authority = authority
   }
 
-  /// Reads a typed address, adding https:// when there's no scheme.
+  /// Reads a typed address, adding https:// when there's no scheme. Plain HTTP is only for a Visor
+  /// on this iPhone itself, so a password never crosses the network in the clear.
   public static func parse(_ text: String, authority: Data? = nil) -> Server? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     let withScheme = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
@@ -59,7 +60,16 @@ public struct Server: Codable, Sendable, Hashable {
     parts.query = nil
     parts.fragment = nil
 
-    return parts.url.map { Server(origin: $0, authority: authority) }
+    guard let server = parts.url.map({ Server(origin: $0, authority: authority) }), server.staysPrivate else {
+      return nil
+    }
+
+    return server
+  }
+
+  /// Whether what's sent here stays private: HTTPS, or plain HTTP that never leaves this iPhone.
+  public var staysPrivate: Bool {
+    origin.scheme == "https" || Contract.shared.loopbackHosts.contains(origin.host()?.lowercased() ?? "")
   }
 }
 
@@ -72,17 +82,22 @@ public final class VisorClient: Sendable {
   /// Their own watchdog ends one that goes quiet.
   let streams: URLSession
 
+  /// Hears each answer that was a server failure, with its status and the part of Visor it was
+  /// for, like `tickets`, never the path or what came back.
+  public typealias ServerFailed = @Sendable (_ status: Int, _ area: String) -> Void
+
+  let serverFailed: ServerFailed?
+
   static let encoder = JSONEncoder()
   static let decoder = JSONDecoder()
 
-  /// Hears each answer that was a server failure, with its status and the part of Visor it was
-  /// for, like `tickets`, never the path or what came back. The app sets it once at launch to
-  /// report them, and the share extension leaves it unset.
-  nonisolated(unsafe) public static var serverFailed: (@Sendable (_ status: Int, _ area: String) -> Void)?
-
-  public init(server: Server, cookie: SessionCookie?, configuration: URLSessionConfiguration = .default) {
+  public init(
+    server: Server, cookie: SessionCookie?, configuration: URLSessionConfiguration = .default,
+    serverFailed: ServerFailed? = nil
+  ) {
     self.server = server
     self.cookie = cookie
+    self.serverFailed = serverFailed
 
     // Off the network, a request fails at once and says so, rather than waiting for one. The app
     // reads again when the network comes back.
@@ -92,7 +107,7 @@ public final class VisorClient: Sendable {
     configuration.waitsForConnectivity = false
 
     let streaming = (configuration.copy() as? URLSessionConfiguration) ?? .default
-    let trust = TrustDelegate(authority: server.authority)
+    let trust = TrustDelegate(authority: server.authority, host: server.origin.host())
 
     // Long enough for a picture or a voice answer over a slow mobile network.
     configuration.timeoutIntervalForResource = 120
@@ -108,13 +123,14 @@ public final class VisorClient: Sendable {
   /// The Visor's host name or address, as failures name it.
   public var host: String { server.origin.host() ?? server.origin.absoluteString }
 
-  /// This client's session, for a web view to show the Visor's pages at `url` signed in as it.
+  /// This client's session, for a web view to show the Visor's pages at `url` signed in as it. The
+  /// page's scripts can't read it, as they can't read the one the server sets.
   public func webCookie(for url: URL) -> HTTPCookie? {
     guard let cookie, let host = url.host() else { return nil }
 
     return HTTPCookie(properties: [
       .name: cookie.name, .value: cookie.value, .domain: host, .path: "/",
-      .secure: url.scheme == "https" ? "TRUE" : "FALSE",
+      .secure: url.scheme == "https" ? "TRUE" : "FALSE", HTTPCookiePropertyKey("HttpOnly"): "TRUE",
     ])
   }
 
@@ -128,12 +144,19 @@ public final class VisorClient: Sendable {
     }
   }
 
+  /// A request to a path on this Visor. One that would leave it, by an absolute address or a `.` or
+  /// `..` segment, which the server's URL parser would follow even escaped, never carries the cookie.
   func request(
     _ path: String, method: String = "GET", body: Data? = nil, extraCookies: [SessionCookie] = []
   ) throws -> URLRequest {
-    guard let url = URL(string: path, relativeTo: server.origin) else { throw URLError(.badURL) }
+    let segments = path.prefix { $0 != "?" && $0 != "#" }.split(separator: "/", omittingEmptySubsequences: false)
 
-    var request = URLRequest(url: url.absoluteURL)
+    guard
+      !segments.contains(where: { [".", ".."].contains($0.removingPercentEncoding ?? String($0)) }),
+      let url = URL(string: path, relativeTo: server.origin)?.absoluteURL, url.sameOrigin(as: server.origin)
+    else { throw URLError(.badURL) }
+
+    var request = URLRequest(url: url)
 
     request.httpMethod = method
     request.httpBody = body
@@ -179,7 +202,7 @@ public final class VisorClient: Sendable {
       if http.statusCode >= 500 {
         let area = http.url?.pathComponents.dropFirst(2).first ?? "api"
 
-        Self.serverFailed?(http.statusCode, area)
+        serverFailed?(http.statusCode, area)
       }
 
       let message = (try? Self.decoder.decode([String: JSONValue].self, from: data))?["error"]?.string
@@ -320,19 +343,21 @@ public final class VisorClient: Sendable {
   }
 }
 
-/// Trusts what the system trusts, and also certificates the paired Visor CA issued. It follows no
-/// redirects, so a linked sign-in's 303 comes back with its cookie.
+/// Trusts what the system trusts, and also certificates the paired Visor CA issued for this client's
+/// own Visor. It follows no redirects, so a linked sign-in's 303 comes back with its cookie.
 final class TrustDelegate: NSObject, URLSessionTaskDelegate, Sendable {
   let authority: Data?
+  let hosts: Set<String>
 
-  init(authority: Data?) {
+  init(authority: Data?, host: String?) {
     self.authority = authority
+    hosts = Set(host.map { [$0] } ?? [])
   }
 
   func urlSession(
     _ session: URLSession, didReceive challenge: URLAuthenticationChallenge
   ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-    ServerTrust.answer(challenge, authority: authority)
+    ServerTrust.answer(challenge, authority: authority, for: hosts)
   }
 
   func urlSession(
@@ -343,13 +368,19 @@ final class TrustDelegate: NSObject, URLSessionTaskDelegate, Sendable {
 
 /// How the app answers a server's certificate, for its own requests and its web views alike.
 public enum ServerTrust {
-  /// Trusts what the system trusts, and also certificates the paired Visor CA issued.
+  /// Trusts what the system trusts, and also certificates the paired Visor CA issued for `hosts`.
   public static func answer(
-    _ challenge: URLAuthenticationChallenge, authority: Data?
+    _ challenge: URLAuthenticationChallenge, authority: Data?, for hosts: Set<String>
   ) -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-    let verdict = judge(challenge, authority: authority)
+    let verdict = judge(challenge, authority: authority, for: hosts)
 
     return (verdict.disposition, verdict.credential)
+  }
+
+  /// The Visor CA, for a host that is Visor's own: its address, a linked instance's or a site it
+  /// mirrors. Anywhere else, a CA that came from pairing could otherwise vouch for any site.
+  public static func anchor(_ authority: Data?, forHost host: String, in hosts: Set<String>) -> Data? {
+    hosts.contains(where: { $0.lowercased() == host.lowercased() }) ? authority : nil
   }
 
   /// An answer to a server's certificate, and what it was based on, for a page that stays blank to
@@ -362,8 +393,10 @@ public enum ServerTrust {
     public var rejected = false
   }
 
-  public static func judge(_ challenge: URLAuthenticationChallenge, authority: Data?) -> Verdict {
+  public static func judge(_ challenge: URLAuthenticationChallenge, authority: Data?, for hosts: Set<String>) -> Verdict
+  {
     let space = challenge.protectionSpace
+    let authority = anchor(authority, forHost: space.host, in: hosts)
     let held = authority.map { "CA \(SHA256.hash(data: $0).hex.prefix(12))" } ?? "no CA held"
     let place = "\(space.host):\(space.port)"
 
@@ -441,8 +474,11 @@ public struct PairingLink: Sendable, Hashable {
   /// The CA certificate's SHA-256, as hex.
   public let caHash: String
   public let code: String
-  /// Where the setup page serves the CA, on the LAN over plain HTTP, before anything is trusted.
-  public let caURL: URL
+  /// Where the setup page serves the CA, on the LAN over plain HTTP, before anything is trusted. Only
+  /// one on the Visor's own host counts, so a link can't send the phone to fetch from anywhere else.
+  /// Without one, as for a Visor reached through the owner's own address, the phone signs in with the
+  /// certificate iOS trusts and takes the CA over that connection once it's signed in.
+  public let caURL: URL?
 
   public init?(_ url: URL) {
     guard
@@ -452,19 +488,33 @@ public struct PairingLink: Sendable, Hashable {
       origin.scheme == "https",
       let hash = items.first(where: { $0.name == "ca" })?.value?.lowercased(), hash.count == 64,
       hash.allSatisfy(\.isHexDigit),
-      let code = items.first(where: { $0.name == "code" })?.value, !code.isEmpty,
-      let caURL = items.first(where: { $0.name == "caUrl" })?.value.flatMap(URL.init(string:)),
-      caURL.scheme == "http", caURL.host() != nil
+      let code = items.first(where: { $0.name == "code" })?.value, !code.isEmpty
     else { return nil }
+
+    let caURL = items.first(where: { $0.name == "caUrl" })?.value.flatMap(URL.init(string:))
 
     self.origin = origin
     caHash = hash
     self.code = code
-    self.caURL = caURL
+    self.caURL =
+      caURL?.scheme == "http" && caURL?.host()?.lowercased() == origin.host()?.lowercased() ? caURL : nil
   }
 
-  /// Fetches the CA and keeps it only when its SHA-256 is the one the code named.
-  public func fetchAuthority(using session: URLSession = .shared) async throws -> Data {
+  /// The CA's SHA-256 as Apple's certificate details write it, in pairs, to compare with the Mac's.
+  public var fingerprint: String { CertificateFingerprint.shown(caHash) }
+
+  /// What signing in through this link does to what the phone holds for `current`, its Visor now.
+  public func offer(against current: Server?) -> PairingOffer {
+    guard let current, current.origin.sameOrigin(as: origin) else { return .newVisor }
+
+    return current.authority.map { SHA256.hash(data: $0).hex } == caHash ? .sameVisor : .newCertificate
+  }
+
+  /// Fetches the CA and keeps it only when its SHA-256 is the one the code named; nil when the link
+  /// has nowhere to fetch it from.
+  public func fetchAuthority(using session: URLSession = .shared) async throws -> Data? {
+    guard let caURL else { return nil }
+
     let host = origin.host() ?? origin.absoluteString
     let data: Data
 
@@ -480,6 +530,29 @@ public struct PairingLink: Sendable, Hashable {
 
     return data
   }
+}
+
+/// How a pairing link stands against the Visor the phone signs in to now.
+public enum PairingOffer: Sendable, Equatable {
+  /// Another Visor than this phone's.
+  case newVisor
+  /// This phone's Visor, with the certificate it already trusts.
+  case sameVisor
+  /// This phone's Visor's address with another certificate: someone else's, unless Visor's was reset.
+  case newCertificate
+}
+
+/// A certificate's SHA-256 written for a person to compare.
+public enum CertificateFingerprint {
+  /// Upper-case pairs, as Apple's certificate details show a SHA-256.
+  public static func shown(_ hex: String) -> String {
+    let digits = Array(hex.uppercased())
+
+    return stride(from: 0, to: digits.count, by: 2).map { String(digits[$0..<min($0 + 2, digits.count)]) }
+      .joined(separator: " ")
+  }
+
+  public static func shown(_ certificate: Data) -> String { shown(SHA256.hash(data: certificate).hex) }
 }
 
 extension SHA256.Digest {

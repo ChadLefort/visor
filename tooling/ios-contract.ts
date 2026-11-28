@@ -42,7 +42,13 @@ import { BURDEN_TONES } from '@visor/shared/context-burden';
 import { CONTEXT_LEVELS } from '@visor/shared/conversation';
 import { MAX_MESSAGE, MESSAGE_RULES } from '@visor/shared/error-report-scrub';
 import { REPORTING_OFF_VARIABLES } from '@visor/shared/error-reports';
-import { GIT_LANE_COLORS, GIT_ROUTES, MAX_COMMIT_MESSAGE_LENGTH } from '@visor/shared/git';
+import {
+  GIT_LANE_COLORS,
+  GIT_PILLS,
+  GIT_REFUSALS,
+  GIT_ROUTES,
+  MAX_COMMIT_MESSAGE_LENGTH,
+} from '@visor/shared/git';
 import { GithubReviewerSchema, PULL_REQUEST_URL } from '@visor/shared/github';
 import { PULL_REVIEWS } from '@visor/shared/github-stage';
 import { GREETINGS } from '@visor/shared/greeting';
@@ -177,6 +183,8 @@ const introSteps = () =>
 
 const git = () => ({
   laneColors: GIT_LANE_COLORS,
+  refusals: GIT_REFUSALS,
+  pills: GIT_PILLS,
   commitInText: pattern(COMMIT_IN_TEXT),
   commitResolveLimit: COMMIT_RESOLVE_LIMIT,
   routes: Object.fromEntries(

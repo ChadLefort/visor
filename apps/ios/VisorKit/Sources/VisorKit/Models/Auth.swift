@@ -11,6 +11,7 @@ struct AuthEndpoints: Decodable, Sendable {
   let twoFactorVerifyBackup: String
   let oidcMobileStart: String
   let mobileRedeem: String
+  let signOut: String
 }
 
 /// Built-in OIDC identity provider presets shared with the server via `contract.json`.
@@ -243,6 +244,11 @@ extension VisorClient {
       session: try sessionCookie(response),
       trustDevice: cookie(endingWith: Contract.shared.trustDeviceCookieSuffix, in: response)
     )
+  }
+
+  /// Ends this session on the server, as the web's Sign out does, so its cookie stops working.
+  public func signOut() async throws {
+    try await send(Contract.shared.authEndpoints.signOut)
   }
 
   /// Redeems a one-time OIDC mobile sign-in claim and its PKCE verifier for a session cookie.

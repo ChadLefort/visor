@@ -31,7 +31,7 @@ nonisolated struct NeedsCountProvider: ControlValueProvider {
   var previewValue: Int { 3 }
 
   func currentValue() async throws -> Int {
-    AppGroup.snapshot.needCount
+    await SnapshotProvider.freshSnapshot().needCount
   }
 }
 

@@ -38,7 +38,7 @@ private struct SitePage: View {
     // The page runs under the glass bar, which blurs it at the scroll edge, while what's laid over it
     // keeps to the screen's safe area.
     Color.clear
-      .background { SiteWebView(browser: browser, client: client).ignoresSafeArea() }
+      .background { SiteWebView(browser: browser, client: client, linkedHosts: app.group.hosts).ignoresSafeArea() }
       .overlay {
         if let problem = browser.problem {
           ContentUnavailableView {

@@ -13,6 +13,7 @@ struct SignInView: View {
   @State private var error: String?
   @State private var oidcNote: String?
   @State private var scanning = false
+  @State private var scanned: PairingLink?
   @State private var nearby = NearbyBrowser()
   @State private var choosing: String?
   @State private var authMethods: AuthMethods?
@@ -45,7 +46,9 @@ struct SignInView: View {
     .animation(.snappy, value: app.pendingTwoFactor != nil)
     .scrollDismissesKeyboard(.interactively)
     .screenBackground()
-    .sheet(isPresented: $scanning) { PairingScannerSheet() }
+    // What was scanned is offered once the sheet is gone, as its question can't show over the sheet.
+    .sheet(isPresented: $scanning, onDismiss: offerScanned) { PairingScannerSheet { scanned = $0 } }
+    .trustOfferAlert()
     .task {
       seedAddressIfNeeded()
       nearby.start()
@@ -87,7 +90,7 @@ struct SignInView: View {
       }
       .panel()
 
-      if let error = error ?? app.signedOutReason {
+      if let error = error ?? app.signedOutReason ?? cleartextNote {
         Text(error).font(.footnote).foregroundStyle(Palette.red).multilineTextAlignment(.center)
       }
 
@@ -162,6 +165,20 @@ struct SignInView: View {
       .padding(16)
   }
 
+  // A typed http:// address, which Server.parse turns down off this iPhone.
+  private var cleartextNote: String? {
+    guard resolvedServer == nil, address.lowercased().hasPrefix("http://") else { return nil }
+
+    return "Visor signs in over https:// only, so your password never crosses the network in the clear."
+  }
+
+  private func offerScanned() {
+    guard let link = scanned else { return }
+
+    scanned = nil
+    app.pair(link)
+  }
+
   private func seedAddressIfNeeded() {
     guard address.isEmpty else { return }
 
@@ -200,8 +217,8 @@ struct SignInView: View {
     withAnimation(.snappy) { authMethods = methods }
   }
 
-  // A nearby Visor fills in its address, and its own certificate authority when it has one, checked
-  // against the one its advert names, as pairing would.
+  // A nearby Visor fills in its address. Its own certificate authority, when it has one, matches
+  // only the hash its own advert names, so the owner compares its fingerprint before it's trusted.
   private func choose(_ visor: NearbyVisor) async {
     choosing = visor.id
     error = nil
@@ -209,7 +226,9 @@ struct SignInView: View {
     address = visor.url.absoluteString
 
     do {
-      if let authority = try await visor.authority() { app.pairing = Server(origin: visor.url, authority: authority) }
+      if let authority = try await visor.authority() {
+        app.trustOffer = TrustOffer(nearby: visor, authority: authority)
+      }
     } catch {
       self.error = error.localizedDescription
     }
@@ -501,7 +520,7 @@ private struct NearbyVisors: View {
 
       if let problem = browser.problem {
         note(problem)
-      } else if browser.found.isEmpty {
+      } else if browser.found.isEmpty && browser.conflicts.isEmpty {
         HStack(spacing: 10) {
           if !waited { ProgressView().controlSize(.small) }
 
@@ -511,20 +530,13 @@ private struct NearbyVisors: View {
               : "Looking for Visors…")
         }
       } else {
-        VStack(spacing: 0) {
-          ForEach(browser.found) { visor in
-            Button {
-              choose(visor)
-            } label: {
-              row(visor)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Sign in to \(visor.name)")
+        if !browser.found.isEmpty { found }
 
-            if visor.id != browser.found.last?.id { Divider().overlay(Palette.borderSubtle).padding(.leading, 60) }
-          }
+        ForEach(browser.conflicts, id: \.first?.id) { claims in
+          note(
+            "\(claims.count) Visors here claim to be \(claims[0].name), at \(claims.compactMap { $0.url.host() }.formatted()). "
+              + "Only one can be. Scan the code from Add a phone on yours instead.")
         }
-        .panel()
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -532,6 +544,23 @@ private struct NearbyVisors: View {
       try? await Task.sleep(for: .seconds(4))
       waited = true
     }
+  }
+
+  private var found: some View {
+    VStack(spacing: 0) {
+      ForEach(browser.found) { visor in
+        Button {
+          choose(visor)
+        } label: {
+          row(visor)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Sign in to \(visor.name)")
+
+        if visor.id != browser.found.last?.id { Divider().overlay(Palette.borderSubtle).padding(.leading, 60) }
+      }
+    }
+    .panel()
   }
 
   private func row(_ visor: NearbyVisor) -> some View {

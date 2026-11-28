@@ -112,11 +112,29 @@ private final class AuthorityProbe: NSObject, URLSessionTaskDelegate, @unchecked
   }
 }
 
+extension NearbyVisor {
+  /// The adverts by id, sorted by name. Any advert can claim any id, so two that differ under one id
+  /// are a conflict to show rather than one to pick.
+  public static func grouped(_ adverts: [NearbyVisor]) -> (visors: [NearbyVisor], conflicts: [[NearbyVisor]]) {
+    let byName = { (one: NearbyVisor, other: NearbyVisor) in
+      one.name.localizedStandardCompare(other.name) == .orderedAscending
+    }
+    let claims = Dictionary(grouping: Set(adverts), by: \.id).values.map { $0.sorted(by: byName) }
+
+    return (
+      claims.filter { $0.count == 1 }.flatMap(\.self).sorted(by: byName),
+      claims.filter { $0.count > 1 }.sorted { byName($0[0], $1[0]) }
+    )
+  }
+}
+
 /// Browses for Visors sharing on this network while something shows them.
 @MainActor
 @Observable
 public final class NearbyBrowser {
   public private(set) var found: [NearbyVisor] = []
+  /// Adverts that claim one id with different addresses or certificates, which only one can own.
+  public private(set) var conflicts: [[NearbyVisor]] = []
   /// Why browsing can't go on, like Local Network access turned off for the app.
   public private(set) var problem: String?
   private var browser: NWBrowser?
@@ -136,10 +154,11 @@ public final class NearbyBrowser {
         return NearbyVisor(service: name, txt: txt.dictionary)
       }
 
+      let grouped = NearbyVisor.grouped(found)
+
       Task { @MainActor in
-        self?.found = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }).values.sorted {
-          $0.name.localizedStandardCompare($1.name) == .orderedAscending
-        }
+        self?.found = grouped.visors
+        self?.conflicts = grouped.conflicts
       }
     }
     browser.stateUpdateHandler = { [weak self] state in

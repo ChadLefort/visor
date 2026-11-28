@@ -62,6 +62,9 @@ extension AppModel {
   /// Opens a link the app shows, like a chat's or a ticket's: in Browser when it's on one of the sites
   /// Visor lists, through the address Visor gives it now, and as iOS would otherwise.
   func openLink(_ url: URL) -> OpenURLAction.Result {
+    // Text in the app, like an agent's reply, never pairs: iOS would hand the link back as if opened from outside.
+    if PairingLink(url) != nil { return .discarded }
+
     guard ["http", "https"].contains(url.scheme?.lowercased() ?? ""), let client else { return .systemAction }
 
     Task {

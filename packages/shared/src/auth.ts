@@ -91,6 +91,7 @@ export const AUTH_ENDPOINTS = {
   twoFactorVerifyBackup: '/api/auth/two-factor/verify-backup-code',
   oidcMobileStart: '/api/auth/oidc/mobile/start',
   mobileRedeem: '/api/auth/mobile/redeem',
+  signOut: '/api/auth/sign-out',
 } as const;
 
 const IPV4_LITERAL = /^\d{1,3}(?:\.\d{1,3}){3}$/;

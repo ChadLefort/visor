@@ -89,6 +89,13 @@ final class DraftStore {
     }
   }
 
+  /// Drops every draft, as signing out does: they're the owner's words, kept in the clear.
+  func forget() {
+    drafts = DraftCache(limit: 64)
+    chatImages = DraftCache(limit: 16)
+    UserDefaults.standard.removeObject(forKey: Self.storageKey)
+  }
+
   private func persist() {
     UserDefaults.standard.set(drafts.storage, forKey: Self.storageKey)
   }

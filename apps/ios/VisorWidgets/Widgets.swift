@@ -8,8 +8,8 @@ struct SnapshotEntry: TimelineEntry {
   let snapshot: WidgetSnapshot
 }
 
-/// Serves the app group's latest snapshot immediately for previews and snapshots, and refreshes
-/// directly from Visor over `SharedSession` on timeline reloads with clean fallback to cached data.
+/// Serves the app group's snapshot, and reads Visor over `SharedSession` on a timeline reload only once
+/// the app hasn't written it for a while, falling back to what the app wrote.
 struct SnapshotProvider: TimelineProvider {
   func placeholder(in context: Context) -> SnapshotEntry { SnapshotEntry(date: .now, snapshot: .preview) }
 
@@ -24,14 +24,14 @@ struct SnapshotProvider: TimelineProvider {
       completion(
         WidgetKit.Timeline(
           entries: [SnapshotEntry(date: .now, snapshot: snapshot)],
-          policy: .after(.now.addingTimeInterval(15 * 60))))
+          policy: .after(.now.addingTimeInterval(AppGroup.snapshotLasts))))
     }
   }
 
-  private nonisolated static func freshSnapshot() async -> WidgetSnapshot {
+  nonisolated static func freshSnapshot() async -> WidgetSnapshot {
     let current = AppGroup.snapshot
 
-    guard let saved = AppGroup.session?.load() else { return current }
+    guard !AppGroup.snapshotIsRecent, let saved = AppGroup.session?.load() else { return current }
 
     let configuration = URLSessionConfiguration.ephemeral
 
@@ -41,11 +41,7 @@ struct SnapshotProvider: TimelineProvider {
     let client = VisorClient(server: saved.server, cookie: saved.cookie, configuration: configuration)
     let (updated, _) = await WidgetSnapshot.fetch(using: client, previous: current)
 
-    guard let updated else { return current }
-
-    AppGroup.cacheFromWidget(updated)
-
-    return updated
+    return updated ?? current
   }
 }
 
@@ -58,7 +54,9 @@ private struct WidgetHost<Content: View>: View {
   var body: some View {
     let _ = ThemeStore.shared.reload()
 
+    // A locked phone's Lock Screen hides what's waiting, since anyone holding it can read it there.
     content(family)
+      .privacySensitive([.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(family))
       .containerBackground(Palette.bg, for: .widget)
   }
 }

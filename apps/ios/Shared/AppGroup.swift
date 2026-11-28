@@ -4,11 +4,15 @@ import WidgetKit
 
 /// The app group the app shares with its widgets and its share extension, named by each target's
 /// `VisorAppGroup` Info.plist key. The app writes and the others read, so a write that changes
-/// anything redraws the widgets and controls.
+/// anything redraws the widgets and controls. While the app hasn't written for a while, the widgets
+/// read Visor themselves, for what they show, and keep nothing.
 nonisolated enum AppGroup {
   static let needsControlKind = "visor.needs"
 
   private static let widgetSnapshotKey = "widgetSnapshot"
+  private static let widgetSnapshotSavedKey = "widgetSnapshotSaved"
+  /// How long the app's snapshot stands for the widgets, as long as they wait between reads.
+  static let snapshotLasts: TimeInterval = 15 * 60
   private static let themeKey = "theme"
 
   private static var name: String? { Bundle.main.object(forInfoDictionaryKey: "VisorAppGroup") as? String }
@@ -19,25 +23,20 @@ nonisolated enum AppGroup {
 
   static var snapshot: WidgetSnapshot { read(widgetSnapshotKey) ?? .empty }
 
+  /// Whether the app wrote the snapshot recently enough for the widgets to show it as it is.
+  static var snapshotIsRecent: Bool {
+    defaults.map { Date.now.timeIntervalSince1970 - $0.double(forKey: widgetSnapshotSavedKey) < snapshotLasts } ?? false
+  }
+
   static var theme: VisorTheme? { read(themeKey) }
 
   static func save(_ snapshot: WidgetSnapshot) {
+    defaults?.set(Date.now.timeIntervalSince1970, forKey: widgetSnapshotSavedKey)
+
     guard write(snapshot, widgetSnapshotKey) else { return }
 
     WidgetCenter.shared.reloadAllTimelines()
     ControlCenter.shared.reloadControls(ofKind: needsControlKind)
-  }
-
-  /// Stores a snapshot fetched by the widget extension itself without triggering a recursive widget
-  /// timeline reload; still updates the Needs you control if the count changed.
-  static func cacheFromWidget(_ snapshot: WidgetSnapshot) {
-    let previousCount = Self.snapshot.needCount
-
-    guard write(snapshot, widgetSnapshotKey) else { return }
-
-    if snapshot.needCount != previousCount {
-      ControlCenter.shared.reloadControls(ofKind: needsControlKind)
-    }
   }
 
   static func save(_ theme: VisorTheme) {

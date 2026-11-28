@@ -28,6 +28,8 @@ With sharing on and Visor's own certificates active, **Add a phone** displays a 
 - **iPhone and iPad (Safari).** Tap **Download the profile** (also adds Visor to your Home Screen), install it under Settings › General › VPN & Device Management, then enable full trust under Settings › General › About › Certificate Trust Settings. Once trusted, the setup page enables **Open Visor**.
 - **Android.** Download the certificate and install it as a CA certificate (usually Settings › Security › Install a certificate › CA certificate), then use Chrome's **Add to home screen**. Chrome trusts user CAs; Firefox for Android does not by default.
 
+In the Visor iPhone app, a setup link or code first asks whether this is your Visor and shows its certificate's SHA-256 fingerprint. A phone signed in to another Visor stays signed in there until the new sign-in works. Links inside chats never pair the app. The app signs in over HTTPS only.
+
 Sign in with your password once Visor opens. **Phones and browsers** shows how many phones downloaded the certificate. A phone that trusts a linked group's CA trusts every instance in that group.
 
 ### Use your own address

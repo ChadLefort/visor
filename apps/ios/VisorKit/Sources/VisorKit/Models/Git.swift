@@ -418,6 +418,9 @@ struct GitContract: Decodable, Sendable {
   }
 
   let routes: Routes
+  /// `GIT_REFUSALS` and `GIT_PILLS`, which `GitActionResult.Refusal` and `GitPill.Kind` know by name.
+  let refusals: [String]
+  let pills: [String]
   let commitInText: String
   let commitResolveLimit: Int
 }

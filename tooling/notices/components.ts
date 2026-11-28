@@ -21,6 +21,9 @@ export type Fetched = { name: string; source: string; license: string; flags: Fl
 // OkHttp-PublicSuffix-NOTICE.txt   okhttp3/internal/publicsuffix/NOTICE in okhttp-4.12.0.jar
 // Pi-MIT.txt       https://github.com/earendil-works/pi (its packages ship without it)
 // LobeIcons-MIT.txt   https://github.com/lobehub/lobe-icons/blob/master/LICENSE
+// Ghostty-MIT.txt  LICENSE-GHOSTTY in @opentui/core, which links the same libghostty-vt
+// whisper.cpp-MIT.txt   the MIT licence with whisper.cpp's copyright line, as its release xcframework ships no text
+// SentryCocoa-MIT.txt   LICENSE.md in the sentry-cocoa package at its pinned version
 const TEXTS = 'tooling/notices/texts';
 
 /** Electrobun's release and the CEF it bundles, which its npm bootstrap doesn't record. */
@@ -313,6 +316,59 @@ export const androidLibraries = (root: string) => {
     });
   });
 };
+
+// Where the iPhone app pins what it links: Ghostty's commit, whisper.cpp's release and Sentry's version.
+const IOS_PINS = {
+  ghostty: { file: 'tooling/ios-ghostty.ts', version: /const COMMIT = '([0-9a-f]{12})/ },
+  whisper: {
+    file: 'apps/ios/WhisperCore/Package.swift',
+    version: /releases\/download\/v([\d.]+)\//,
+  },
+  sentry: {
+    file: 'apps/ios/Visor.xcodeproj/project.pbxproj',
+    version: /sentry-cocoa";\s*requirement = \{\s*kind = exactVersion;\s*version = ([\d.]+);/,
+  },
+};
+
+const iosPin = (root: string, name: keyof typeof IOS_PINS) => {
+  const { file, version } = IOS_PINS[name];
+  const found = version.exec(readFileSync(join(root, file), 'utf8'))?.[1];
+
+  if (!found) throw new Error(`${file} no longer pins ${name}'s version.`);
+
+  return found;
+};
+
+/** What the iPhone app links beyond its own Swift, each at the version its build pins. */
+export const iosLibraries = (root: string) => [
+  declare(root, {
+    name: 'libghostty-vt (Ghostty)',
+    version: iosPin(root, 'ghostty'),
+    license: 'MIT',
+    texts: [`${TEXTS}/Ghostty-MIT.txt`],
+    note: 'The terminal, built from Ghostty at that commit by `bun run ios:ghostty` and linked into the app.',
+  }),
+  declare(root, {
+    name: 'whisper.cpp and ggml',
+    version: iosPin(root, 'whisper'),
+    license: 'MIT',
+    texts: [`${TEXTS}/whisper.cpp-MIT.txt`],
+    note: 'On-device dictation, from the release xcframework.',
+    flags: [
+      flag(
+        'no-text',
+        "whisper.cpp's release xcframework ships no licence text; the MIT text kept here carries the copyright line of whisper.cpp's repository.",
+      ),
+    ],
+  }),
+  declare(root, {
+    name: 'Sentry Cocoa',
+    version: iosPin(root, 'sentry'),
+    license: 'MIT',
+    texts: [`${TEXTS}/SentryCocoa-MIT.txt`],
+    note: 'Error reports, sent only once the owner turns them on.',
+  }),
+];
 
 const KIOSK = 'apps/frame/android/src/main/kotlin/com/visor/frame/MainActivity.kt';
 

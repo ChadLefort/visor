@@ -61,13 +61,26 @@ final class StubProtocol: URLProtocol, @unchecked Sendable {
   }
 }
 
-private func stubbed(_ origin: String) throws -> VisorClient {
+private func stubConfiguration() -> URLSessionConfiguration {
   let configuration = URLSessionConfiguration.ephemeral
 
   configuration.protocolClasses = [StubProtocol.self]
 
-  return VisorClient(
-    server: Server(origin: try #require(URL(string: origin))), cookie: nil, configuration: configuration)
+  return configuration
+}
+
+private func stubbed(_ origin: String) throws -> VisorClient {
+  VisorClient(
+    server: Server(origin: try #require(URL(string: origin))), cookie: nil, configuration: stubConfiguration())
+}
+
+private final class Heard: @unchecked Sendable {
+  private let lock = NSLock()
+  private var heard: [String] = []
+
+  var calls: [String] { lock.withLock { heard } }
+
+  func add(_ status: Int, _ area: String) { lock.withLock { heard.append("\(status) \(area)") } }
 }
 
 private func seenJSON() throws -> [String: JSONValue] {
@@ -150,6 +163,35 @@ private func seenJSON() throws -> [String: JSONValue] {
     await #expect(throws: VisorError.self) {
       try await link.fetchAuthority(using: URLSession(configuration: configuration))
     }
+  }
+
+  @Test func signsOutOnTheServer() async throws {
+    StubProtocol.handler = nil
+    StubProtocol.answer = (200, [:], #"{"success":true}"#)
+
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://visor.example.com"))),
+      cookie: SessionCookie(name: "visor.session_token", value: "abc"), configuration: stubConfiguration())
+
+    try await client.signOut()
+
+    #expect(StubProtocol.seen?.httpMethod == "POST")
+    #expect(StubProtocol.seen?.url?.path == "/api/auth/sign-out")
+    #expect(StubProtocol.seen?.value(forHTTPHeaderField: "Cookie") == "visor.session_token=abc")
+    #expect(StubProtocol.seen?.value(forHTTPHeaderField: "Origin") == "https://visor.example.com")
+  }
+
+  @Test func tellsTheReporterItWasGivenAboutServerFailures() async throws {
+    StubProtocol.handler = nil
+    StubProtocol.answer = (502, [:], "")
+
+    let heard = Heard()
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
+      configuration: stubConfiguration(), serverFailed: { heard.add($0, $1) })
+
+    await #expect(throws: VisorError.self) { try await client.stop("TEST-1") }
+    #expect(heard.calls == ["502 tickets"])
   }
 
   @Test func readsAuthMethodsAndFallsBackOn404ForOlderServers() async throws {

@@ -51,7 +51,7 @@ private struct TerminalContent: View {
   let host: TerminalHost
   @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
   @AppStorage(TerminalSettings.pad) private var showsPad = false
-  @AppStorage(TerminalSettings.openAgentsInChat) private var openAgentsInChat = false
+  @AppStorage(TerminalSettings.openAgentsInChat) private var openAgentsInChat = TerminalSettings.defaultOpenAgentsInChat
   @State private var barHeight: CGFloat = 0
   @State private var showingChat = false
   @FocusState private var composerFocused: Bool

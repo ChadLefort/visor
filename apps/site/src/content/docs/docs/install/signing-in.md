@@ -44,7 +44,7 @@ Configure extra sign-in methods in Settings, Account:
 
 The top bar's sign-out button ends this browser or app window's Visor session (unlike the browser pane's **Sign out of this browser**, which only clears website logins inside the pane).
 
-Signing out clears browser-local drafts and history (unsent review drafts, stashed composer text, recent chat folders, browser pane address history and open Code files) and removes that device's push notification subscription. It keeps comment snippets and UI preferences (theme, layout, keys, editor). Backend data (chats, tickets, settings and memory) stays untouched.
+Signing out of the iPhone app ends its session on the server too and clears its unsent drafts. Signing out clears browser-local drafts and history (unsent review drafts, stashed composer text, recent chat folders, browser pane address history and open Code files) and removes that device's push notification subscription. It keeps comment snippets and UI preferences (theme, layout, keys, editor). Backend data (chats, tickets, settings and memory) stays untouched.
 
 ## Reach Visor from your phone
 

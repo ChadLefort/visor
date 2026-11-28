@@ -2,18 +2,44 @@ import SwiftUI
 import VisorKit
 import WebKit
 
+extension WKSecurityOrigin {
+  /// Whether this is `origin`. WebKit gives a scheme's default port as 0.
+  func matches(_ origin: URL) -> Bool {
+    let scheme = origin.scheme?.lowercased() ?? ""
+    let port = { (port: Int?) in port ?? (scheme == "https" ? 443 : 80) }
+
+    return `protocol`.lowercased() == scheme && host.lowercased() == origin.host()?.lowercased()
+      && port(self.port == 0 ? nil : self.port) == port(origin.port)
+  }
+}
+
 struct EditorWebView: UIViewRepresentable {
   let url: URL
   let client: VisorClient
   let editor: EditorBridge
 
   final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
-    let authority: Data?
+    let server: Server
     let editor: EditorBridge
 
-    init(authority: Data?, editor: EditorBridge) {
-      self.authority = authority
+    init(server: Server, editor: EditorBridge) {
+      self.server = server
       self.editor = editor
+    }
+
+    // The page holds the owner's session and talks to the app, so it stays on Visor's own pages.
+    // A link elsewhere opens outside the app.
+    func webView(
+      _ webView: WKWebView, decidePolicyFor action: WKNavigationAction
+    ) async -> WKNavigationActionPolicy {
+      guard action.targetFrame?.isMainFrame ?? true, let url = action.request.url, !url.sameOrigin(as: server.origin)
+      else { return .allow }
+
+      if action.navigationType == .linkActivated, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+        await UIApplication.shared.open(url)
+      }
+
+      return .cancel
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -40,11 +66,13 @@ struct EditorWebView: UIViewRepresentable {
     func webView(
       _ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge
     ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-      ServerTrust.answer(challenge, authority: authority)
+      ServerTrust.answer(challenge, authority: server.authority, for: Set(server.origin.host().map { [$0] } ?? []))
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-      guard let message = try? EditorMessage(body: message.body) else { return }
+      guard message.frameInfo.securityOrigin.matches(server.origin),
+        let message = try? EditorMessage(body: message.body)
+      else { return }
 
       editor.receive(message)
     }
@@ -59,7 +87,7 @@ struct EditorWebView: UIViewRepresentable {
     await storage.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
   }
 
-  func makeCoordinator() -> Coordinator { Coordinator(authority: client.server.authority, editor: editor) }
+  func makeCoordinator() -> Coordinator { Coordinator(server: client.server, editor: editor) }
 
   func makeUIView(context: Context) -> EditorWKWebView {
     let configuration = WKWebViewConfiguration()

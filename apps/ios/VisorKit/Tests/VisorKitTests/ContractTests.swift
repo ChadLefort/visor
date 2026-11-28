@@ -77,6 +77,18 @@ private func inkCases() throws -> InkCases {
   }
 }
 
+@Test func everyGitRefusalAndPillTheServerNamesIsOneTheAppKnows() {
+  let git = Contract.shared.git
+
+  for reason in git.refusals {
+    #expect(GitActionResult.Refusal(rawValue: reason) != nil, "\(reason)")
+  }
+
+  for kind in git.pills {
+    #expect(GitPill.Kind(rawValue: kind) != nil, "\(kind)")
+  }
+}
+
 @Test func everyRunStateTheServerNamesIsOneTheAppKnows() {
   for state in Contract.shared.runs.labels.keys {
     #expect(RunState(rawValue: state) != nil, "\(state)")

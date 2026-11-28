@@ -11,4 +11,5 @@ enum TerminalSettings {
   static let panelTab = "terminalSnippetGroup"
   static let snippets = "terminalSnippets"
   static let openAgentsInChat = "terminalOpenAgentsInChat"
+  static let defaultOpenAgentsInChat = false
 }

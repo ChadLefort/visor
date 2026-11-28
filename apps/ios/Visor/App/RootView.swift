@@ -37,6 +37,7 @@ struct RootView: View {
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
     .failureAlert()
+    .changingServer()
   }
 }
 

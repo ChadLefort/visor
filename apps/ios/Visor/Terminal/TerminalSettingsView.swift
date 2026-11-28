@@ -4,7 +4,7 @@ import VisorKit
 struct TerminalSettingsView: View {
   @Environment(AppModel.self) private var app
   @AppStorage(TerminalSettings.keyBar) private var order = ""
-  @AppStorage(TerminalSettings.openAgentsInChat) private var openAgentsInChat = false
+  @AppStorage(TerminalSettings.openAgentsInChat) private var openAgentsInChat = TerminalSettings.defaultOpenAgentsInChat
   @State private var uploads: TerminalUploads?
   @State private var clearing = false
 

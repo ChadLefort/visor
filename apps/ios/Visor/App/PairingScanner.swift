@@ -46,15 +46,15 @@ struct PairingScanner: UIViewControllerRepresentable {
 
 /// The scanner in a sheet, with what to point it at.
 struct PairingScannerSheet: View {
-  @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
+  let found: (PairingLink) -> Void
 
   var body: some View {
     NavigationStack {
       Group {
         if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
           PairingScanner { link in
-            app.pair(link)
+            found(link)
             dismiss()
           }
           .ignoresSafeArea()

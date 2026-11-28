@@ -8,9 +8,10 @@ extension LinkView {
 }
 
 extension URL {
-  func sameOrigin(as other: URL) -> Bool {
-    let port = { (url: URL) in url.port ?? (url.scheme == "https" ? 443 : 80) }
+  public func sameOrigin(as other: URL) -> Bool {
+    let port = { (url: URL) in url.port ?? (url.scheme?.lowercased() == "https" ? 443 : 80) }
 
-    return scheme == other.scheme && host() == other.host() && port(self) == port(other)
+    return scheme?.lowercased() == other.scheme?.lowercased() && host()?.lowercased() == other.host()?.lowercased()
+      && port(self) == port(other)
   }
 }

@@ -85,11 +85,11 @@ final class TerminalDraftState {
 
       guard sent else { return }
 
-      TerminalAttachmentStore.shared.clearDraft(for: key)
+      TerminalAttachmentStore.shared.clear(sent: message, attachments: Set(pending.map(\.id)), for: key)
 
-      if loadedKey == nil || loadedKey == key {
-        text = ""
-        attachments = []
+      if loadedKey == key {
+        text = DraftStore.shared.draft(for: key)
+        attachments = TerminalAttachmentStore.shared.attachments(for: key)
       }
     }
   }
@@ -178,9 +178,10 @@ final class TerminalAttachmentStore {
     set(attachments(for: key) + additions, for: key)
   }
 
-  func clearDraft(for key: String) {
-    DraftStore.shared.set("", for: key)
-    set([], for: key)
+  /// Takes what was sent out of a pane's draft, leaving what the owner added while it went.
+  func clear(sent message: String, attachments sent: Set<UUID>, for key: String) {
+    DraftStore.shared.set(DraftText.remaining(after: message, in: DraftStore.shared.draft(for: key)), for: key)
+    set(attachments(for: key).filter { !sent.contains($0.id) }, for: key)
   }
 }
 

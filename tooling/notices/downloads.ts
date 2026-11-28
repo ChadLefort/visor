@@ -10,6 +10,7 @@ import {
   desktopComponents,
   type Entry,
   fonts,
+  iosLibraries,
 } from './components';
 import { readLicense } from './licenses';
 import { createInstall, type Platform, reachedPackages, type Shipped } from './packages';
@@ -44,6 +45,7 @@ const APP_ENTRIES = [
 ];
 
 const FRAME_FONTS = ['Roboto-OFL.txt', 'JetBrainsMono-OFL.txt'];
+const IOS_FONTS = ['JetBrainsMono-OFL.txt', 'NerdFonts-LICENSE.txt'];
 
 // Electrobun's npm package is only the bootstrap that fetches its release, which is listed apart.
 const LISTED_APART = new Set(['electrobun']);
@@ -163,6 +165,12 @@ export const downloads = async (root: string): Promise<Download[]> => {
         ...reader.licensed(reader.named(['lucide-react'])),
         ...fonts(root, FRAME_FONTS),
       ],
+    },
+    {
+      file: 'apps/ios/Visor/Licenses/THIRD-PARTY-NOTICES.md',
+      title: 'the Visor iPhone app',
+      where: 'the app, under Settings, Open-source notices',
+      entries: [...iosLibraries(root), ...fonts(root, IOS_FONTS)],
     },
   ];
 };

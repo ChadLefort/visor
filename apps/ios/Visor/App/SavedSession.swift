@@ -38,7 +38,15 @@ enum SavedSession {
       UserDefaults.standard.removeObject(forKey: AppPreferences.server)
     }
 
-    return AppGroup.session?.load()
+    // A sign-in from before plain HTTP was turned down off this iPhone signs in again over HTTPS, and
+    // the widgets and share extension, which read it too, stop sending its cookie in the clear.
+    guard let saved = AppGroup.session?.load(), saved.server.staysPrivate else {
+      forget()
+
+      return nil
+    }
+
+    return saved
   }
 
   /// Checks the server, signing in with a password unless it trusts this device already, like the

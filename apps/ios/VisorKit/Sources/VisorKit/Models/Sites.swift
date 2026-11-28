@@ -182,6 +182,14 @@ public struct SiteList: Decodable, Sendable {
     origins = try container.decodeIfPresent([String: String].self, forKey: .origins) ?? [:]
   }
 
+  /// The hosts Visor serves its sites from, whose certificates its own CA signs.
+  public var mirrorHosts: Set<String> {
+    Set(
+      (sites.compactMap(\.address) + origins.values.compactMap(URL.init(string:))).compactMap {
+        $0.host()?.lowercased()
+      })
+  }
+
   public func stopped(recents: [Site]) -> [Site] {
     let running = Set(sites.filter(\.running).map(\.id))
     let recent = recents.filter { !running.contains($0.id) && !apis.contains($0.id) }

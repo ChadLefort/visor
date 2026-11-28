@@ -82,6 +82,7 @@ final class SiteFrame: UIView {
 struct SiteWebView: UIViewRepresentable {
   let browser: SiteBrowser
   let client: VisorClient
+  let linkedHosts: Set<String>
 
   final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
     let browser: SiteBrowser
@@ -187,7 +188,7 @@ struct SiteWebView: UIViewRepresentable {
     func webView(
       _ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge
     ) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-      let verdict = ServerTrust.judge(challenge, authority: authority)
+      let verdict = ServerTrust.judge(challenge, authority: authority, for: browser.anchoredHosts)
 
       SiteLog.trust(verdict.note)
       browser.trust = verdict.note
@@ -237,7 +238,7 @@ struct SiteWebView: UIViewRepresentable {
     #if DEBUG
       web.isInspectable = true
     #endif
-    browser.attach(web, client: client)
+    browser.attach(web, client: client, linkedHosts: linkedHosts)
 
     let frame = SiteFrame(web: web)
 

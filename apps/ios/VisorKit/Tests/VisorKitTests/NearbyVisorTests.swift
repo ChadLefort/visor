@@ -18,6 +18,19 @@ private struct AdvertCase: Decodable {
   let found: Found?
 }
 
+@Test func listsAdvertsThatClaimOneIdAsAConflict() throws {
+  let advert = { (id: String, name: String, host: String) in
+    try #require(NearbyVisor(service: name, txt: ["id": id, "v": "1", "name": name, "url": "https://\(host)"]))
+  }
+  let real = try advert("0123456789abcdef", "Studio", "studio.local")
+  let lookalike = try advert("0123456789abcdef", "Studio", "studio-2.local")
+  let other = try advert("fedcba9876543210", "Attic", "attic.local")
+  let grouped = NearbyVisor.grouped([real, other, lookalike, real])
+
+  #expect(grouped.visors == [other])
+  #expect(grouped.conflicts.map(Set.init) == [[real, lookalike]])
+}
+
 @Test func readsNearbyAdvertsAsTheServerDoes() throws {
   let cases = try sharedFixture("packages/shared/src/sharing-adverts.fixtures.json", as: [AdvertCase].self)
 

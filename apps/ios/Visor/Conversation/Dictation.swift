@@ -22,6 +22,9 @@ final class Dictation {
   @ObservationIgnored private var session: VoiceSession?
   @ObservationIgnored private var task: Task<Void, Never>?
   @ObservationIgnored private var done: ((String) -> Void)?
+  /// Counts cancels. A task from a recording that was cancelled finds it changed and leaves alone
+  /// the session and phase of whatever recording came after.
+  @ObservationIgnored private var recording = 0
 
   isolated deinit {
     cancel()
@@ -67,10 +70,12 @@ final class Dictation {
     self.done = done
     phase = .recording
 
-    task = Task { [weak self] in await self?.begin(using: chosen) }
+    let current = recording
+
+    task = Task { [weak self] in await self?.begin(using: chosen, recording: current) }
   }
 
-  private func begin(using chosen: DictationEngine) async {
+  private func begin(using chosen: DictationEngine, recording current: Int) async {
     let live = VoiceSession()
 
     if chosen == .whisper { live.beginCapture() }
@@ -82,7 +87,7 @@ final class Dictation {
         if update.level > 0 { self.levels = VoiceLevels.pushing(update.level, onto: self.levels) }
       }
 
-      guard !Task.isCancelled else {
+      guard !Task.isCancelled, current == recording else {
         live.stop()
 
         return
@@ -91,9 +96,11 @@ final class Dictation {
       session = live
     } catch {
       live.stop()
-      cleanup()
 
-      if !Task.isCancelled { failure = error }
+      guard !Task.isCancelled, current == recording else { return }
+
+      cleanup()
+      failure = error
     }
   }
 
@@ -103,6 +110,7 @@ final class Dictation {
     let pendingStart = task
     let chosen = engine
     let deliver = done
+    let current = recording
 
     done = nil
     phase = .transcribing(chosen.transcribingLabel)
@@ -117,11 +125,7 @@ final class Dictation {
         }
       }
 
-      guard let self, !Task.isCancelled else {
-        self?.cleanup()
-
-        return
-      }
+      guard let self, !Task.isCancelled, current == self.recording else { return }
 
       do {
         let said: String
@@ -139,7 +143,7 @@ final class Dictation {
             let engineError = live.failure
 
             live.stop()
-            self.session = nil
+            if self.session === live { self.session = nil }
 
             if text.isEmpty, let engineError { throw engineError }
 
@@ -149,23 +153,21 @@ final class Dictation {
           said = ""
         }
 
-        guard !Task.isCancelled else {
-          self.cleanup()
-
-          return
-        }
+        guard !Task.isCancelled, current == self.recording else { return }
 
         self.cleanup()
         deliver?(said)
       } catch {
-        self.cleanup()
+        guard !Task.isCancelled, current == self.recording else { return }
 
-        if !Task.isCancelled { self.failure = error }
+        self.cleanup()
+        self.failure = error
       }
     }
   }
 
   func cancel() {
+    recording += 1
     task?.cancel()
     task = nil
     done = nil

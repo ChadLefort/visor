@@ -5,15 +5,16 @@ import VisorKit
 enum ErrorReporting {
   private static var active: ReportingTarget?
 
+  /// What each signed-in client tells about a server failure, reported while reports are on.
+  static let serverFailed: VisorClient.ServerFailed = { status, area in
+    guard SentrySDK.isEnabled else { return }
+
+    let failure = NSError(domain: "VisorServer", code: status)
+
+    SentrySDK.capture(error: failure) { $0.setTag(value: area, key: "area") }
+  }
+
   static func resume() {
-    VisorClient.serverFailed = { status, area in
-      guard SentrySDK.isEnabled else { return }
-
-      let failure = NSError(domain: "VisorServer", code: status)
-
-      SentrySDK.capture(error: failure) { $0.setTag(value: area, key: "area") }
-    }
-
     guard
       let saved = UserDefaults.standard.data(forKey: AppPreferences.errorReportsTarget),
       let target = try? JSONDecoder().decode(ReportingTarget.self, from: saved)

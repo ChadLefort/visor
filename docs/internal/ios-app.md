@@ -50,18 +50,23 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 - **Session auth.** `SignInView` probes `GET /api/auth/methods` (falling back to password-only on older servers). Password sign-in (`POST /api/auth/sign-in`, fallback `/api/auth/sign-in/username`) handles 2FA challenges inline (`/api/auth/two-factor/verify-totp` or `/verify-backup-code`) and stores `visor.session_token` plus any `trust_device` cookie in Keychain so Face ID 30-day session renewal stays seamless. When OIDC is enabled, `SignInView` reads the configured provider's button metadata (`displayName`, `color`, `ink`, `preset`) from `GET /api/auth/methods`, launches `ASWebAuthenticationSession` with a fresh PKCE S256 challenge (`GET /api/auth/oidc/mobile/start?code_challenge=<challenge>&code_challenge_method=S256`), handles the `visor://auth` callback directly inside `SignInView` (ignored as an external deep link), and redeems `{ claim, codeVerifier }` via `POST /api/auth/mobile/redeem` (never putting session cookies in URLs).
 - **Origin header.** Every non-GET request sends `Origin`; `request-policy.ts` and the LAN proxy reject POSTs without it.
-- **Certificates.** Trusts phone-trusted certs and the CA from `visor://pair`. Linked instances use the group CA.
+- **Certificates.** Trusts phone-trusted certs, plus the Visor CA from `visor://pair` or a nearby advert, but only for Visor's own hosts: each `VisorClient` anchors it for its own origin (linked instances get their own client with the group CA), the editor for the Visor origin, and Browser for that origin, the linked members and the hosts `/api/sites` mirrors (`ServerTrust.anchor`). Every other host gets system trust only.
+- **Pairing.** A `visor://pair` link only offers its Visor: `AppModel.trustOffer` asks the owner first, naming the origin and the CA's SHA-256 fingerprint in Apple's pairs, and warns when it would replace the certificate trusted for this phone's own origin (`PairingLink.offer`). Nothing is fetched before that, the CA comes only from `caUrl` on the origin's own host (otherwise the phone signs in with system trust and adopts the CA after sign-in), and a signed-in phone shows sign-in over the app (`changingServer`), keeping the old session until the new sign-in works. Links in the app's own text (`openLink`) never pair; the scanner and links opened from outside do, after the question. Nearby adverts show the same question, and adverts that claim one id with different addresses or CAs list as conflicts (`NearbyVisor.grouped`).
+- **Cleartext.** `Server.parse` takes `http://` only for loopback (the demo), and a saved `http://` sign-in to anywhere else signs in again.
+- **Requests.** `VisorClient.request` refuses an absolute address off its origin and any `.` or `..` path segment, escaped or not, so the cookie never leaves its Visor.
+- **Sign-out.** `AppModel.signOut` posts `/api/auth/sign-out` (`AUTH_ENDPOINTS.signOut`) best effort, then clears local state, drafts included. Signing in to another Visor through pairing does the same for the one before, once the new sign-in works.
 - **SSE streams.** Uses `/api/events` and `/api/tickets/:key/events` with UTF-16 patch offsets; revision gaps drop state and reconnect (no resume). Reconnects match `apps/app/src/web/data/event-stream.ts` (30 s max backoff, 15 s silence timeout, reopen on foreground or network change).
 - **Server-owned Needs you.** Reads `GET /api/needs` directly; do not duplicate its rules in Swift.
 - **Backward compatibility.** When an older Visor lacks the editor phone host or `/api/code/highlight`, the app falls back to the web editor toolbar and plain diffs. When `/api/rex` is missing, `TerminalsView` keeps the Visor `Home` shell and shows an error note inside the `Rex` section.
 
 ## Web pages inside the app
 
-- **Editor and diffs.** Loads web pages in a web view with `?phone=true` to hide web toolbars from first paint, dispatching commands via `apps/app/src/web/commands/phone-host.ts`. Pages report open files (`code/phone-tabs.ts`), comment threads (`code/phone-comments.ts`), and diff threads (`diff/phone-diff.ts`) for native menus and sheets; the page builds each message and the app posts it.
+- **Editor and diffs.** The editor's web view keeps to the Visor origin (other links open outside the app), takes the session cookie as HttpOnly, and reads `visorEditor` messages only from frames on that origin. Loads web pages in a web view with `?phone=true` to hide web toolbars from first paint, dispatching commands via `apps/app/src/web/commands/phone-host.ts`. Pages report open files (`code/phone-tabs.ts`), comment threads (`code/phone-comments.ts`), and diff threads (`diff/phone-diff.ts`) for native menus and sheets; the page builds each message and the app posts it.
 - **Browser.** Fetches a fresh `address` on every open because mirrored site tickets expire in 1 minute. `Site.listed` in `VisorKit` classifies listed sites. Desktop mode forces a 1440 px viewport because iOS WebKit desktop mode only changes the user agent.
 
 ## Share extension
 
+- **Widgets.** The app alone writes the widget snapshot (`AppGroup.save`, with when it saved). Widgets and the Needs you control show it while it's under 15 minutes old, and otherwise read `/api/needs` and `/api/dashboard` themselves for what they show, without writing back. Lock Screen families are `privacySensitive`.
 - Runs independently of the app. Sign-in writes the server URL to app group defaults and copies the session cookie to app group Keychain (`VisorKit/Sharing/SharedSession.swift`); sign-out clears both. The owner password never enters the app group.
 - Under tight extension memory limits, `ShrunkPicture.swift` downscales images to 2048 px while reading, and `VisorClient.upload` streams request bodies from disk.
 - Share extensions cannot launch the main app, so the sheet simply confirms the chat started.
@@ -78,6 +83,7 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 
 - **No App Schemas.** None fit staged tickets, and adopting one forces its sibling schemas in Xcode.
 - **Execution.** Intents run in the app (`.main`) to access the session and fetch fresh state since Siri may launch before SSE connects. Live Activity and control intents in `Shared` keep `VisorIntents.handler`.
+- **Locked phone.** Intents that read what agents do or start or approve work (`NeedsYouIntent`, `ConversationStatusIntent`, `StartChatIntent`, `ApproveConversationIntent`) require authentication, so a locked phone unlocks first.
 - **Server authority.** "What needs me" calls `GET /api/needs`, and voice approvals act only on items Needs you offers.
 - **Phrases.** App Shortcut phrases accept only entities or enums (no free text), so Siri prompts for new chat topics.
 - **Shortcuts chaining.** Intents expose `parameterSummary` and `ReturnsValue` results (`NeedEntity`, `ConversationEntity`, status strings), and entities expose read-only `@Property` metadata so downstream Shortcuts actions can inspect or chain them.
@@ -90,7 +96,12 @@ UI tests (`apps/ios/VisorUITests`, subclassing `DemoTestCase`) run against the d
 - **Server-controlled.** `GET /api/error-reports` returns `unavailable`, `blocked` (naming `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING`), `off`, or `on` with the iOS DSN. The app stores no DSN or env checks; toggling Settings > Error reports saves `errorReports` and re-queries.
 - **Launch persistence.** Remembers the last `on` target in `AppPreferences.errorReportsTarget` so `ErrorReporting.resume()` catches launch crashes. Re-checks on sign-in and foreground; any non-`on` answer or sign-out closes Sentry and clears the target, while offline failures preserve the last state.
 - **Scrubbing.** `ErrorReporting.start` disables sessions, performance tracing, app hangs, network/failed-request capture, MetricKit, swizzling, breadcrumbs, screenshots, and view hierarchies. `beforeSend` strips user ID and server name and scrubs messages/exceptions with `ErrorReportScrub` (from `contract.json` `MESSAGE_RULES`, verified by `error-report-scrub.fixtures.json`).
-- **Manual capture.** `VisorClient` calls `serverFailed` on HTTP >=500 with only the status code and first path segment (e.g. `tickets`), never response bodies.
+- **Manual capture.** Each signed-in `VisorClient` is given `ErrorReporting.serverFailed`, which it calls on HTTP >=500 with only the status code and first path segment (e.g. `tickets`), never response bodies. Sign-in probes, widgets and the share extension pass none.
+
+## App Store
+
+- **Privacy.** `Shared/PrivacyInfo.xcprivacy` declares crash and other diagnostic data (opt-in error reports: not linked, no tracking, app functionality), UserDefaults, and file timestamps (`C617.1`, for the `stat` family libghostty-vt and Sentry call). Settings, About links the privacy policy at `https://visor.chadlefort.com/privacy/`.
+- **Notices.** `bun run notices` writes `Visor/Licenses/THIRD-PARTY-NOTICES.md` from `tooling/notices` (libghostty-vt, whisper.cpp, Sentry Cocoa and the fonts, at their pinned versions); Settings, About, Open-source notices shows it.
 
 ## Notifications and the Live Activity
 

@@ -30,6 +30,12 @@ final class AppModel {
   private(set) var pendingTwoFactor: PendingTwoFactor?
   private(set) var signInServer: Server?
   var pairing: Server?
+  /// A Visor's certificate waiting on the owner, from a pairing link or a nearby advert, before the
+  /// phone fetches or trusts anything it names.
+  var trustOffer: TrustOffer?
+  /// Whether sign-in shows over this signed-in Visor, for another one the owner chose to pair with.
+  /// This one stays signed in until that sign-in works.
+  private(set) var changingServer = false
 
   var tab: Place = .home
   var paths: [Place: [Route]] = [:]
@@ -75,7 +81,7 @@ final class AppModel {
     #endif
 
     if let saved = SavedSession.saved {
-      connect(VisorClient(server: saved.server, cookie: saved.cookie))
+      connect(VisorClient(server: saved.server, cookie: saved.cookie, serverFailed: ErrorReporting.serverFailed))
     } else {
       signedOut = true
     }
@@ -135,15 +141,38 @@ final class AppModel {
 
   func reachable(_ place: Place) -> Bool { place.reachable(dashboard, gh: githubInstalled == true) }
 
+  /// A link can come from anywhere, so it only offers its Visor; nothing is fetched or trusted until
+  /// the owner says it's theirs.
   func pair(_ link: PairingLink) {
+    let current = homeClient?.server ?? signInServer
+    let offer = link.offer(against: current)
+
+    guard offer != .sameVisor || signedOut else {
+      failure = "This iPhone already signs in to \(link.origin.host() ?? "that Visor")."
+
+      return
+    }
+
+    trustOffer = TrustOffer(link, offer: offer)
+  }
+
+  func accept(_ offer: TrustOffer) {
+    trustOffer = nil
+
     Task {
       do {
-        pairing = Server(origin: link.origin, authority: try await link.fetchAuthority())
-        if !signedOut { signOut() }
+        pairing = Server(origin: offer.origin, authority: try await offer.authority())
+        if !signedOut { changingServer = true }
       } catch {
         failure = error.localizedDescription
       }
     }
+  }
+
+  func stopChangingServer() {
+    changingServer = false
+    pairing = nil
+    pendingTwoFactor = nil
   }
 
   private func connect(_ client: VisorClient) {
@@ -257,7 +286,7 @@ final class AppModel {
     let server = Server(origin: client.server.origin, authority: authority)
 
     try? SavedSession.keep(server, cookie: client.cookie)
-    show(VisorClient(server: server, cookie: client.cookie))
+    show(VisorClient(server: server, cookie: client.cookie, serverFailed: ErrorReporting.serverFailed))
   }
 
   private func loadPhoto() async {
@@ -504,10 +533,14 @@ extension AppModel {
   }
 
   private func completeSignIn(server: Server, cookie: SessionCookie?) {
+    // Signed in somewhere new while signed in here: the Visor before ends only now that this worked.
+    if !signedOut { leave(homeClient) }
+
+    changingServer = false
     pendingTwoFactor = nil
     signInServer = nil
     signedOutReason = nil
-    connect(VisorClient(server: server, cookie: cookie))
+    connect(VisorClient(server: server, cookie: cookie, serverFailed: ErrorReporting.serverFailed))
   }
 
   func signOut(reason: String? = nil) {
@@ -518,7 +551,18 @@ extension AppModel {
     self.pendingTwoFactor = pendingTwoFactor
     signInServer = rememberServer
     signedOutReason = reason
+    changingServer = false
     SavedSession.forget()
+    leave(homeClient)
+    signedOut = true
+  }
+
+  /// Ends the session on `client`'s Visor and clears what this phone kept from it. The server's
+  /// sign-out is best effort: a Visor out of reach never keeps the owner signed in here.
+  private func leave(_ client: VisorClient?) {
+    Task {
+      try? await client?.signOut()
+    }
     AppGroup.save(.empty)
     // A linked Visor being looked at, and the sign-ins to the others, belong to who's signing out.
     viewing = nil
@@ -531,11 +575,11 @@ extension AppModel {
     SpotlightIndex.clear()
     sites.forget()
     TerminalAgents.shared.forget()
+    DraftStore.shared.forget()
     Task {
       await EditorWebView.forgetStorage()
       await SiteWebView.forgetStorage()
     }
-    signedOut = true
   }
 
   /// Sessions last 30 days; this signs in again with the saved password behind Face ID, sending the
@@ -556,7 +600,7 @@ extension AppModel {
     do {
       switch try await SavedSession.signIn(server: server, username: username, password: password) {
       case .signedIn(let cookie):
-        completeSignIn(server: server, cookie: cookie)
+        connect(VisorClient(server: server, cookie: cookie, serverFailed: ErrorReporting.serverFailed))
       case .twoFactorRequired(let pending):
         signOut(
           reason: "Enter your two-factor code to renew your session.",

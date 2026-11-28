@@ -10,6 +10,8 @@ struct NeedsYouIntent: AppIntent {
     "Says what's waiting on you in Visor, with Approve and Open.")
   static let allowedExecutionTargets: IntentExecutionTargets = .main
   static let supportedModes: IntentModes = .background
+  // It reads or acts on what the owner's agents do, so a locked phone has to unlock first.
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
   func perform() async throws -> some IntentResult & ReturnsValue<[NeedEntity]> & ProvidesDialog & ShowsSnippetIntent {
     let needs = try await SiriData.needs()
@@ -40,6 +42,7 @@ struct NeedsSnippetIntent: SnippetIntent {
   static let title: LocalizedStringResource = "Needs You"
   static let isDiscoverable = false
   static let allowedExecutionTargets: IntentExecutionTargets = .main
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
   func perform() async throws -> some IntentResult & ShowsSnippetView {
     let needs = try await SiriData.needs()
@@ -53,6 +56,8 @@ struct StartChatIntent: AppIntent {
   static let description: IntentDescription? = IntentDescription("Starts a chat in Visor about what you say.")
   static let allowedExecutionTargets: IntentExecutionTargets = .main
   static let supportedModes: IntentModes = .background
+  // A chat runs commands on the owner's machine, so a locked phone has to unlock first.
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
   @Parameter(
     title: "About", description: "What Visor should look into",
@@ -81,6 +86,7 @@ struct ConversationStatusIntent: AppIntent {
     "Says a ticket's or chat's stage, what it's doing and what it waits on.")
   static let allowedExecutionTargets: IntentExecutionTargets = .main
   static let supportedModes: IntentModes = .background
+  static let authenticationPolicy = IntentAuthenticationPolicy.requiresAuthentication
 
   @Parameter(title: "Conversation", requestValueDialog: IntentDialog("Which one?"))
   var target: ConversationEntity

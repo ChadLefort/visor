@@ -5217,7 +5217,8 @@
     "twoFactorVerifyTotp": "/api/auth/two-factor/verify-totp",
     "twoFactorVerifyBackup": "/api/auth/two-factor/verify-backup-code",
     "oidcMobileStart": "/api/auth/oidc/mobile/start",
-    "mobileRedeem": "/api/auth/mobile/redeem"
+    "mobileRedeem": "/api/auth/mobile/redeem",
+    "signOut": "/api/auth/sign-out"
   },
   "loopbackHosts": [
     "localhost",
@@ -6263,6 +6264,18 @@
       "yellow",
       "red",
       "cyan"
+    ],
+    "refusals": [
+      "agent-running",
+      "confirm",
+      "changed",
+      "not-allowed"
+    ],
+    "pills": [
+      "head",
+      "branch",
+      "remote",
+      "tag"
     ],
     "commitInText": "(?<![\\w-])(?=[a-f0-9]*[0-9])[a-f0-9]{7,40}(?![\\w-])",
     "commitResolveLimit": 50,

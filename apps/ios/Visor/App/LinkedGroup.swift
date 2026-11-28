@@ -37,6 +37,9 @@ final class LinkedGroup {
 
   var link: LinkView? { linkRead.value }
 
+  /// The linked instances' hosts, which the group's CA signs.
+  var hosts: Set<String> { Set(link?.members.compactMap { URL(string: $0.url)?.host()?.lowercased() } ?? []) }
+
   var now: [LinkedNow] { nowRead.value ?? [] }
 
   /// A failed read keeps what the group showed, with its problem, until one works again.
@@ -66,7 +69,7 @@ final class LinkedGroup {
     else { throw VisorError(status: 502, message: "\(instance.name) gave an address the app can't read.") }
 
     let cookie = try await VisorClient(server: origin, cookie: nil).redeem(address)
-    let linked = VisorClient(server: origin, cookie: cookie)
+    let linked = VisorClient(server: origin, cookie: cookie, serverFailed: ErrorReporting.serverFailed)
 
     sessions[instance.url] = linked
 
