@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 
 import type { Plugin } from 'vite';
 
@@ -31,7 +32,13 @@ export const textImports = (): Plugin => ({
 
     const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
 
-    return resolved && `${PREFIX}${resolved.id.replace(/\?.*$/, '')}${SUFFIX}`;
+    // The server build keeps packages external, naming one as it was written rather than its file.
+    const path =
+      resolved && !resolved.external
+        ? resolved.id.replace(/\?.*$/, '')
+        : createRequire(importer).resolve(source);
+
+    return `${PREFIX}${path}${SUFFIX}`;
   },
   load: {
     filter: { id: /^\0visor-text:/ },
