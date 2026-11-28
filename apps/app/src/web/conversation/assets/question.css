@@ -28,6 +28,24 @@
   color: var(--accent);
 }
 
+.question-title {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.question-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.question-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-1);
+}
+
 .question-heading h3 {
   margin: 0;
   color: var(--text);
