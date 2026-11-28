@@ -9,6 +9,7 @@ import {
   type AppAttestChallenge,
   type AppAttestCredential,
   AppAttestRegisterSchema,
+  PUSH_ENVELOPE,
 } from '@visor/shared/push';
 
 import { APPLE_APP_ATTESTATION_ROOT, verifyAttestation } from './app-attest';
@@ -287,7 +288,7 @@ const apnsPayload = (push: ApnsRelayRequest) =>
           sound: 'default',
           'mutable-content': 1,
         },
-        enc: push.enc,
+        [PUSH_ENVELOPE.field]: push.enc,
       }
     : push.payload;
 

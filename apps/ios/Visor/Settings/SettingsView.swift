@@ -358,28 +358,56 @@ struct ActionButtonView: View {
 }
 
 struct NotificationsView: View {
+  @Environment(AppModel.self) private var app
   @State private var status: UNAuthorizationStatus = .notDetermined
+  /// Whether this Visor sends through a push relay, once it has said.
+  @State private var relayed: Bool?
   @Environment(\.openURL) private var openURL
 
   var body: some View {
     List {
-      Section {
-        LabeledContent(
-          "Notifications", value: status == .authorized ? "On" : status == .denied ? "Off" : "Not asked yet")
-
-        if status != .authorized, let settings = URL(string: UIApplication.openNotificationSettingsURLString) {
-          Button("Turn on in iOS Settings") { openURL(settings) }
-        }
-      } footer: {
-        Text(
-          "Approvals, blockers, questions and finished chats arrive with Approve, Reply and Stop right on the notification. Approve and Stop unlock the phone first. Nothing arrives about the conversation you're looking at."
+      if !RelayAttest.isSupported {
+        unavailable(
+          "Visor's push relay only sends to an iPhone that proves with Apple's App Attest that it runs the real Visor app, and this one can't. Simulators and some older iPhones don't have App Attest."
         )
+      } else if relayed == false {
+        unavailable(
+          "This Visor has iPhone notifications turned off. Turn them on under Settings > Notifications on the web.")
+      } else {
+        Section {
+          LabeledContent(
+            "Notifications", value: status == .authorized ? "On" : status == .denied ? "Off" : "Not asked yet")
+
+          if status != .authorized, let settings = URL(string: UIApplication.openNotificationSettingsURLString) {
+            Button("Turn on in iOS Settings") { openURL(settings) }
+          }
+        } footer: {
+          Text(
+            "Approvals, blockers, questions and finished chats arrive with Approve, Reply and Stop right on the notification. Approve and Stop unlock the phone first. Nothing arrives about the conversation you're looking at."
+          )
+        }
+        .listRowBackground(Palette.panel)
       }
-      .listRowBackground(Palette.panel)
     }
     .listScreen()
     .navigationTitle("Notifications")
-    .task { status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
+    .task {
+      status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+
+      guard let client = app.homeClient else { return }
+
+      // Left unknown when Visor can't be reached, so only a Visor that said so shows notifications off.
+      do { relayed = try await client.pushRelay() != nil } catch {}
+    }
+  }
+
+  private func unavailable(_ why: String) -> some View {
+    Section {
+      LabeledContent("Notifications", value: "Unavailable")
+    } footer: {
+      Text(why)
+    }
+    .listRowBackground(Palette.panel)
   }
 }
 

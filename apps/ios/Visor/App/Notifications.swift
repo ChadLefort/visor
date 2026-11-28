@@ -103,14 +103,18 @@ enum Notifications {
     for waiting in waitingForDevice { waiting.resume(returning: hex) }
     waitingForDevice = []
 
-    guard let client else { return }
+    // Without App Attest the relay takes no pushes for this phone, which Settings says.
+    guard let client, RelayAttest.isSupported else { return }
 
-    // Quiet on failure, like `tell`: without the key, notices only open the app until the next launch.
+    // Quiet on failure, like `tell`: without the key, alerts can't be read until the next launch.
+    // A Visor with no relay sends this phone nothing, which Settings says too.
     Task {
-      if let key = try? await client.registerPush(hex, environment: environment),
-        let stored = try? JSONEncoder().encode(PushKey(origin: client.server.origin, key: key))
+      if let origin = try? await client.pushRelay(),
+        let credential = try? await RelayAttest.credential(
+          from: PushRelay(origin: origin), for: hex, environment: environment),
+        let key = try? await client.registerPush(hex, environment: environment, relayCredential: credential)
       {
-        try? Keychain.write(stored, for: pushKeyAccount, protection: .afterFirstUnlockThisDeviceOnly)
+        try? AppGroup.pushKey?.save(key)
       }
 
       // Signing out made the server forget this phone's push-to-start token, and iOS only hands it
@@ -121,24 +125,6 @@ enum Notifications {
     }
   }
 
-  /// The key this phone's own Visor signs its alerts with, kept with that Visor's address so a key
-  /// from one server never vouches for another's notices.
-  nonisolated private struct PushKey: Codable {
-    let origin: URL
-    let key: String
-  }
-
-  private static let pushKeyAccount = "visor.push_key"
-
-  private static func pushKey(for client: VisorClient?) -> String? {
-    guard
-      let client, let data = Keychain.read(pushKeyAccount),
-      let stored = try? JSONDecoder().decode(PushKey.self, from: data), stored.origin == client.server.origin
-    else { return nil }
-
-    return stored.key
-  }
-
   /// Asks `client`'s Visor to forget this phone's token. A Visor that can't be reached keeps it until
   /// Apple tells it the phone is gone.
   static func unregister(from client: VisorClient?) async {
@@ -147,7 +133,7 @@ enum Notifications {
 
   /// Ends notifications on this phone itself, after signing out of its own Visor.
   static func forget() {
-    Keychain.delete(pushKeyAccount)
+    AppGroup.pushKey?.clear()
     UIApplication.shared.unregisterForRemoteNotifications()
   }
 
@@ -185,12 +171,9 @@ enum Notifications {
   static func handle(_ response: UNNotificationResponse, app: AppModel) async {
     let content = response.notification.request.content
 
-    // Anyone who learns this phone's token can send it a notification, so one that its own Visor
-    // didn't sign, or that has expired, only opens the app.
-    guard
-      let push = SignedPush(
-        userInfo: content.userInfo, category: content.categoryIdentifier, pushKey: pushKey(for: app.homeClient))
-    else {
+    // Only what the notification service opened with this phone's key came from its own Visor, so
+    // anything else, or an alert that has expired, only opens the app.
+    guard let push = PushAlert(verified: content.userInfo) else {
       switch response.actionIdentifier {
       case UNNotificationDefaultActionIdentifier: app.show([])
       case UNNotificationDismissActionIdentifier: break
@@ -248,7 +231,7 @@ enum Notifications {
     }
   }
 
-  private static func respondRex(_ action: RexRespondAction, push: SignedPush, app: AppModel) async {
+  private static func respondRex(_ action: RexRespondAction, push: PushAlert, app: AppModel) async {
     do {
       guard let target = try await rexTarget(from: push, app: app) else { return }
 
@@ -272,7 +255,7 @@ enum Notifications {
   }
 
   private static func rexTarget(
-    from push: SignedPush, app: AppModel
+    from push: PushAlert, app: AppModel
   ) async throws -> (client: VisorClient, session: String, block: String)? {
     if let path = push.path, case .rex(let session, let block) = DeepLink.fromPath(path) {
       return (try app.ownClient(), session, block)

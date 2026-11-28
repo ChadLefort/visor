@@ -11,7 +11,7 @@ import { envelopeKey, openEnvelope } from './envelope.fixture';
 const encKey = Buffer.from(vectors.encKey, 'base64url');
 
 it('derives the key and reads the additional data the shared cases were sealed with', () => {
-  expect(vectors).toMatchObject(PUSH_ENVELOPE);
+  expect(vectors).toMatchObject({ info: PUSH_ENVELOPE.info, aad: PUSH_ENVELOPE.aad });
   expect(envelopeKey(vectors.pushKey)).toEqual(encKey);
 
   for (const { enc, plaintext } of vectors.cases) {

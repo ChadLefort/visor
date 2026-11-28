@@ -561,6 +561,8 @@ extension AppModel {
   /// Ends the session on `client`'s Visor and clears what this phone kept from it. The server's
   /// sign-out is best effort: a Visor out of reach never keeps the owner signed in here.
   private func leave(_ client: VisorClient?) {
+    // Alerts sealed by the Visor being left no longer open, whether or not it hears the phone go.
+    AppGroup.pushKey?.clear()
     Task {
       await Notifications.unregister(from: client)
       try? await client?.signOut()

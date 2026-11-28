@@ -14,6 +14,7 @@ export const IOS_SWIFT_FOLDERS = [
   `${IOS}/Visor`,
   `${IOS}/VisorWidgets`,
   `${IOS}/VisorShare`,
+  `${IOS}/VisorNotifications`,
   `${IOS}/VisorUITests`,
   `${IOS}/VisorSnapshotTests`,
   `${IOS}/Shared`,

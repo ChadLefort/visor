@@ -17,6 +17,8 @@
 		5A1E00000000000000000070 /* Fixtures in Resources */ = {isa = PBXBuildFile; fileRef = 5A1E0000000000000000006F /* Fixtures */; };
 		5A1E00000000000000000082 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000081 /* Sentry */; };
 		5A1E00000000000000000090 /* WhisperCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E00000000000000000091 /* WhisperCore */; };
+		5A1E000000000000000000A0 /* VisorNotifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5A1E000000000000000000A1 /* VisorNotifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5A1E000000000000000000A2 /* VisorKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000A3 /* VisorKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +50,13 @@
 			remoteGlobalIDString = 5A1E00000000000000000008;
 			remoteInfo = Visor;
 		};
+		5A1E000000000000000000A4 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5A1E00000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A1E000000000000000000A9;
+			remoteInfo = VisorNotifications;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -59,6 +68,7 @@
 			files = (
 				5A1E0000000000000000000F /* VisorWidgets.appex in Embed Foundation Extensions */,
 				5A1E00000000000000000051 /* VisorShare.appex in Embed Foundation Extensions */,
+				5A1E000000000000000000A0 /* VisorNotifications.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -72,6 +82,7 @@
 		5A1E00000000000000000032 /* VisorUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VisorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A1E00000000000000000050 /* VisorShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VisorShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A1E00000000000000000060 /* VisorSnapshotTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VisorSnapshotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A1E000000000000000000A1 /* VisorNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = VisorNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5A1E0000000000000000006F /* Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Fixtures; path = VisorKit/Tests/VisorKitTests/Fixtures; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -111,6 +122,13 @@
 				WidgetViews.swift,
 			);
 			target = 5A1E0000000000000000005A /* VisorShare */;
+		};
+		5A1E000000000000000000A6 /* Exceptions for "VisorNotifications" folder in "VisorNotifications" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5A1E000000000000000000A9 /* VisorNotifications */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -155,6 +173,14 @@
 		5A1E00000000000000000061 /* VisorSnapshotTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = VisorSnapshotTests;
+			sourceTree = "<group>";
+		};
+		5A1E000000000000000000A7 /* VisorNotifications */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5A1E000000000000000000A6 /* Exceptions for "VisorNotifications" folder in "VisorNotifications" target */,
+			);
+			path = VisorNotifications;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -202,6 +228,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1E000000000000000000A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A1E000000000000000000A2 /* VisorKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -212,6 +246,7 @@
 				5A1E00000000000000000003 /* Visor */,
 				5A1E00000000000000000004 /* VisorWidgets */,
 				5A1E00000000000000000056 /* VisorShare */,
+				5A1E000000000000000000A7 /* VisorNotifications */,
 				5A1E00000000000000000028 /* Shared */,
 				5A1E00000000000000000033 /* VisorUITests */,
 				5A1E00000000000000000061 /* VisorSnapshotTests */,
@@ -226,6 +261,7 @@
 				5A1E00000000000000000006 /* Visor.app */,
 				5A1E00000000000000000007 /* VisorWidgets.appex */,
 				5A1E00000000000000000050 /* VisorShare.appex */,
+				5A1E000000000000000000A1 /* VisorNotifications.appex */,
 				5A1E00000000000000000032 /* VisorUITests.xctest */,
 				5A1E00000000000000000060 /* VisorSnapshotTests.xctest */,
 			);
@@ -249,6 +285,7 @@
 			dependencies = (
 				5A1E00000000000000000010 /* PBXTargetDependency */,
 				5A1E0000000000000000005C /* PBXTargetDependency */,
+				5A1E000000000000000000A5 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				5A1E00000000000000000003 /* Visor */,
@@ -358,6 +395,29 @@
 			productReference = 5A1E00000000000000000060 /* VisorSnapshotTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		5A1E000000000000000000A9 /* VisorNotifications */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A1E000000000000000000AC /* Build configuration list for PBXNativeTarget "VisorNotifications" */;
+			buildPhases = (
+				5A1E000000000000000000AA /* Sources */,
+				5A1E000000000000000000A8 /* Frameworks */,
+				5A1E000000000000000000AB /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5A1E000000000000000000A7 /* VisorNotifications */,
+			);
+			name = VisorNotifications;
+			packageProductDependencies = (
+				5A1E000000000000000000A3 /* VisorKit */,
+			);
+			productName = VisorNotifications;
+			productReference = 5A1E000000000000000000A1 /* VisorNotifications.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -379,6 +439,9 @@
 						TestTargetID = 5A1E00000000000000000008;
 					};
 					5A1E0000000000000000005A = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					5A1E000000000000000000A9 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 					5A1E00000000000000000063 = {
@@ -411,6 +474,7 @@
 				5A1E00000000000000000008 /* Visor */,
 				5A1E00000000000000000009 /* VisorWidgets */,
 				5A1E0000000000000000005A /* VisorShare */,
+				5A1E000000000000000000A9 /* VisorNotifications */,
 				5A1E00000000000000000034 /* VisorUITests */,
 				5A1E00000000000000000063 /* VisorSnapshotTests */,
 			);
@@ -454,6 +518,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1E000000000000000000AB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -492,6 +563,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1E000000000000000000AA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -514,6 +592,11 @@
 			isa = PBXTargetDependency;
 			target = 5A1E00000000000000000008 /* Visor */;
 			targetProxy = 5A1E00000000000000000068 /* PBXContainerItemProxy */;
+		};
+		5A1E000000000000000000A5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5A1E000000000000000000A9 /* VisorNotifications */;
+			targetProxy = 5A1E000000000000000000A4 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -606,6 +689,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 1;
+				VISOR_APP_ATTEST_ENVIRONMENT = development;
 			};
 			name = Debug;
 		};
@@ -636,6 +720,7 @@
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 1;
+				VISOR_APP_ATTEST_ENVIRONMENT = production;
 			};
 			name = Release;
 		};
@@ -813,6 +898,56 @@
 			};
 			name = Release;
 		};
+		5A1E000000000000000000AD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = VisorNotifications/VisorNotifications.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VISOR_DEVELOPMENT_TEAM)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VisorNotifications/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Visor;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISOR_BUNDLE_ID).notifications";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5A1E000000000000000000AE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = VisorNotifications/VisorNotifications.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VISOR_DEVELOPMENT_TEAM)";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = VisorNotifications/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Visor;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISOR_BUNDLE_ID).notifications";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -866,6 +1001,15 @@
 			buildConfigurations = (
 				5A1E0000000000000000006A /* Debug */,
 				5A1E0000000000000000006B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A1E000000000000000000AC /* Build configuration list for PBXNativeTarget "VisorNotifications" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A1E000000000000000000AD /* Debug */,
+				5A1E000000000000000000AE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -938,6 +1082,10 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5A1E00000000000000000092 /* XCLocalSwiftPackageReference "WhisperCore" */;
 			productName = WhisperCore;
+		};
+		5A1E000000000000000000A3 /* VisorKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = VisorKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

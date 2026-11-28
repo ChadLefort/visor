@@ -78,7 +78,24 @@ struct Levels: Decodable, Sendable {
   let context: FullnessLevels
 }
 
+/// The server's notifications: their buttons, what an alert shows before and unless the phone opens
+/// it, how it's sealed, and the push relay's paths the phone proves itself at.
 public struct NotificationButtons: Decodable, Sendable {
+  struct Placeholder: Decodable, Sendable {
+    let title: String
+  }
+
+  struct Envelope: Decodable, Sendable {
+    let info: String
+    let aad: String
+    let field: String
+  }
+
+  struct Relay: Decodable, Sendable {
+    let challengePath: String
+    let registerPath: String
+  }
+
   public struct Actions: Decodable, Sendable {
     public let approve: String
     public let reply: String
@@ -93,8 +110,11 @@ public struct NotificationButtons: Decodable, Sendable {
 
   public let actions: Actions
   public let categories: [String: [String]]
-  /// The fields of an alert the app acts on, which the server signs along with its category.
-  let signedKeys: [String]
+  let placeholder: Placeholder
+  let unreadableBody: String
+  let envelope: Envelope
+  let verifiedKey: String
+  let relay: Relay
 
   public static var server: NotificationButtons { Contract.shared.notifications }
 }

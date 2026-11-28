@@ -6546,7 +6546,8 @@
     "unreadableBody": "A notification couldn't be read.",
     "envelope": {
       "info": "visor-push-enc-1",
-      "aad": "visor-push-1"
+      "aad": "visor-push-1",
+      "field": "enc"
     },
     "verifiedKey": "visor.verified",
     "relay": {

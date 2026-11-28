@@ -2,8 +2,8 @@ import Foundation
 import VisorKit
 import WidgetKit
 
-/// The app group the app shares with its widgets and its share extension, named by each target's
-/// `VisorAppGroup` Info.plist key. The app writes and the others read, so a write that changes
+/// The app group the app shares with its widgets, its share extension and its notification service,
+/// named by each target's `VisorAppGroup` Info.plist key. The app writes and the others read, so a write that changes
 /// anything redraws the widgets and controls. While the app hasn't written for a while, the widgets
 /// read Visor themselves, for what they show, and keep nothing.
 nonisolated enum AppGroup {
@@ -20,6 +20,8 @@ nonisolated enum AppGroup {
   private static var defaults: UserDefaults? { name.flatMap(UserDefaults.init(suiteName:)) }
 
   static var session: SharedSession? { name.map(SharedSession.init(group:)) }
+
+  static var pushKey: SharedPushKey? { name.map(SharedPushKey.init(group:)) }
 
   static var snapshot: WidgetSnapshot { read(widgetSnapshotKey) ?? .empty }
 

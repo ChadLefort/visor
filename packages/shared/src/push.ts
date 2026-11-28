@@ -12,6 +12,32 @@ export const DEFAULT_APNS_RELAY_URL = 'https://visor.chadlefort.com';
 /** Path on the APNs relay Worker that signs and forwards one notification to Apple. */
 export const APNS_RELAY_PUSH_PATH = '/push';
 
+/** Where the phone asks the relay for a challenge to attest its key over: `{ challenge }`. */
+export const APNS_RELAY_CHALLENGE_PATH = `${APNS_RELAY_PUSH_PATH}/challenge`;
+
+/** Where the phone trades an App Attest attestation for its credential: `{ credential }`. */
+export const APNS_RELAY_REGISTER_PATH = `${APNS_RELAY_PUSH_PATH}/register`;
+
+/** What every alert shows until the phone reads it, which is all Apple and the relay ever see. */
+export const ALERT_PLACEHOLDER = { title: 'Visor', body: "Open Visor to see what's new." } as const;
+
+/** What the phone shows in place of an alert it couldn't read. */
+export const ALERT_UNREADABLE_BODY = "A notification couldn't be read.";
+
+/**
+ * How an alert is sealed for one phone: AES-256-GCM under HKDF-SHA256 of the phone's push key, with
+ * no salt and this info, over this additional data. `push-envelope.fixtures.json` holds cases both
+ * ends read.
+ */
+export const PUSH_ENVELOPE = {
+  info: 'visor-push-enc-1',
+  aad: 'visor-push-1',
+  field: 'enc',
+} as const;
+
+/** Set in an alert's userInfo only once the phone read it, so the app acts on nothing else. */
+export const APNS_VERIFIED_KEY = 'visor.verified';
+
 const PushDeviceIdSchema = z.string().check(z.regex(/^[\da-f]{16}$/));
 
 /** One browser or phone that gets notifications, named without its token or keys. */
@@ -122,22 +148,6 @@ export type ApnsEnvironment = z.infer<typeof ApnsEnvironmentSchema>;
  * a push under the 4 KB APNs takes, and each row's title, stage and the lead's detail are clipped.
  */
 export const LIVE_ACTIVITY_LIMITS = { runs: 3, title: 80, stage: 40, detail: 200 } as const;
-
-/** What every alert shows until the phone reads it, which is all Apple and the relay ever see. */
-export const ALERT_PLACEHOLDER = { title: 'Visor', body: "Open Visor to see what's new." } as const;
-
-/** What the phone shows in place of an alert it couldn't read. */
-export const ALERT_UNREADABLE_BODY = "A notification couldn't be read.";
-
-/**
- * How an alert is sealed for one phone: AES-256-GCM under HKDF-SHA256 of the phone's push key, with
- * no salt and this info, over this additional data. `push-envelope.fixtures.json` holds cases both
- * ends read.
- */
-export const PUSH_ENVELOPE = { info: 'visor-push-enc-1', aad: 'visor-push-1' } as const;
-
-/** Set in an alert's userInfo only once the phone read it, so the app acts on nothing else. */
-export const APNS_VERIFIED_KEY = 'visor.verified';
 
 /** How long a delivered alert's buttons and link keep working. */
 export const APNS_ALERT_LIFETIME_S = 24 * 60 * 60;
@@ -254,12 +264,6 @@ export const ApnsRelayResponseSchema = z.object({
   status: z.number(),
   reason: z.optional(z.string()),
 });
-
-/** Where the phone asks the relay for a challenge to attest its key over: `{ challenge }`. */
-export const APNS_RELAY_CHALLENGE_PATH = `${APNS_RELAY_PUSH_PATH}/challenge`;
-
-/** Where the phone trades an App Attest attestation for its credential: `{ credential }`. */
-export const APNS_RELAY_REGISTER_PATH = `${APNS_RELAY_PUSH_PATH}/register`;
 
 /**
  * What the phone posts to the relay to prove it's Visor's app on a real Apple device. Its key was
