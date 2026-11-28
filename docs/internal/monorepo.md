@@ -24,7 +24,7 @@ Packages export TypeScript source directly with no build step.
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------ |
 | [`@visor/shared`](../../packages/shared/README.md)               | Client/server types, schemas, and rules (no React)                                   | npm only                       |
 | [`@visor/antigravity`](antigravity.md)                           | Antigravity ACP agent relay, session runner, and turn tool (no React)                | shared                         |
-| [`@visor/brand`](../../packages/brand/README.md)                 | Sentinel, palette, wordmark, and brand asset renderers (no React)                    | shared, antigravity            |
+| [`@visor/brand`](../../packages/brand/README.md)                 | the mascot, palette, wordmark, and brand asset renderers (no React)                  | shared, antigravity            |
 | [`@visor/ui`](../../packages/ui/README.md)                       | Controls, overlays, commands, keymap, Vim, themes, styles, API helpers ([UI](ui.md)) | shared, antigravity, brand     |
 | [`@visor/testing`](../../packages/testing/README.md)             | Shared test utilities (tests and test tooling only)                                  | shared, antigravity, brand, ui |
 | [`@visor/editor`](../../packages/editor/README.md)               | In-app editor and Code view                                                          | shared, antigravity, brand, ui |
@@ -33,7 +33,7 @@ Packages export TypeScript source directly with no build step.
 
 - `tooling/package-boundaries.test.ts` enforces this table, blocks package imports into `apps/app/src/`, checks declared npm deps, and blocks shipping code from importing `@visor/testing`.
 - Export only cross-package entrypoints in `package.json`; use relative imports internally. `@visor/editor` exposes internal test helpers to app tests via one `testing/*` export.
-- `bun run brand:build` generates committed brand files, verified by `bun run brand:check` (in `bun run check`). `SentinelMark` stays in `@visor/ui` because it uses theme tokens.
+- `bun run brand:build` generates committed brand files, verified by `bun run brand:check` (in `bun run check`). `MascotMark` stays in `@visor/ui` because it uses theme tokens.
 - Group code by feature, drop redundant folder prefixes from filenames, and avoid generic `utils` or `helpers` folders.
 - Prefer maintained packages for generic problems, pin exact versions for new dependencies, and watch client bundle size.
 

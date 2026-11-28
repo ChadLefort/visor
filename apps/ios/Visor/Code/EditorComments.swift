@@ -135,7 +135,7 @@ private struct ThreadMessage: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
-        if fromAgent { SentinelMark().frame(width: 22) } else { AccountAvatar(owner: app.owner, size: 22) }
+        if fromAgent { MascotMark().frame(width: 22) } else { AccountAvatar(owner: app.owner, size: 22) }
 
         Text(fromAgent ? "Visor" : "You").font(.subheadline.weight(.semibold))
         Spacer()

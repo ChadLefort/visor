@@ -1,7 +1,7 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 
-import { sentinelIconPng } from '@visor/brand/image.node';
+import { mascotIconPng } from '@visor/brand/image.node';
 
 import manifest from './manifest.json';
 import extensionPackage from './package.json';
@@ -33,7 +33,7 @@ export const buildExtension = async (outdir = resolve(import.meta.dir, 'dist')) 
   await Promise.all([
     ...result.outputs.map((output) => Bun.write(resolve(outdir, basename(output.path)), output)),
     ...[16, 32, 48, 128].map((size) =>
-      Bun.write(resolve(outdir, `icon-${size}.png`), sentinelIconPng(size)),
+      Bun.write(resolve(outdir, `icon-${size}.png`), mascotIconPng(size)),
     ),
     // `bun run notices` writes the licences of everything the extension carries, its fonts included.
     Bun.write(

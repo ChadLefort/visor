@@ -276,7 +276,9 @@ const parseQuestionItem = (entry: unknown): TerminalChatQuestionItem | undefined
   if (options.length === 0) return undefined;
 
   const header = rawText(entry.header).trim();
-  const multiSelect = entry.multiSelect === true || entry.is_multi_select === true;
+
+  const multiSelect =
+    entry.multiSelect === true || entry.is_multi_select === true || entry.multiple === true;
 
   return {
     question,

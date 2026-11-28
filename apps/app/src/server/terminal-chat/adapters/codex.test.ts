@@ -9,6 +9,40 @@ const jsonl = (...entries: object[]) =>
   `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`;
 
 describe('parseCodexTranscript', () => {
+  test('asks a pending request_user_input, which submits after its last question', () => {
+    const raw = jsonl({
+      type: 'response_item',
+      payload: {
+        type: 'function_call',
+        call_id: 'call-ask',
+        name: 'request_user_input',
+        arguments: JSON.stringify({
+          questions: [
+            {
+              id: 'scope',
+              header: 'Scope',
+              question: 'Which part first?',
+              options: [{ label: 'Server', description: 'The API' }, { label: 'Web' }],
+            },
+          ],
+        }),
+      },
+    });
+
+    expect(parseCodexTranscript(raw, 60).question).toEqual({
+      id: 'call-ask',
+      submitMode: 'tui-menu',
+      confirm: false,
+      questions: [
+        {
+          header: 'Scope',
+          question: 'Which part first?',
+          options: [{ label: 'Server', description: 'The API' }, { label: 'Web' }],
+        },
+      ],
+    });
+  });
+
   test('parses response_item and event_msg entries, deduplicating mirrored messages', () => {
     const raw = jsonl(
       { type: 'session_meta', payload: { id: 'codex-1', cwd: '/work/visor', model: 'o3' } },

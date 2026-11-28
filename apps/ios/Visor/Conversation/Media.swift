@@ -232,7 +232,7 @@ private struct ZoomablePicture: View {
       } else if image.problem != nil {
         Label("Picture unavailable", systemImage: "photo.badge.exclamationmark").foregroundStyle(Palette.muted)
       } else {
-        SentinelLoading()
+        MascotLoading()
       }
     }
     .task(id: "\(client?.server.origin.absoluteString ?? ""):\(picture.id)") {

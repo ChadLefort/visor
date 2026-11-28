@@ -73,11 +73,11 @@
   min-width: 0;
 }
 
-/* Before the app has a shape: Sentinel on the launch image's colour, its eye scanning. */
+/* Before the app has a shape: the mascot on the launch image's colour, its eye scanning. */
 :root:has(.full-loading) {
   background: var(--panel);
 }
-/* After a switch between instances, the loading screen shows only the theme, without Sentinel. The
+/* After a switch between instances, the loading screen shows only the theme, without the mascot. The
    head script sets the attribute, by the name apps/app/src/web/pwa/launch-protocol.ts gives it. */
 :root[data-quiet-start] .full-loading > .startup-mark {
   visibility: hidden;
@@ -94,10 +94,10 @@
  * whole mark pixel every tenth of a second so it stays pixel art, then rests. It starts centred,
  * where the launch image draws it.
  */
-.scanning .sentinel-pupil {
-  animation: sentinel-scan 2s step-end infinite;
+.scanning .mascot-pupil {
+  animation: mascot-scan 2s step-end infinite;
 }
-@keyframes sentinel-scan {
+@keyframes mascot-scan {
   0% {
     translate: 0;
   }
@@ -139,7 +139,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scanning .sentinel-pupil {
+  .scanning .mascot-pupil {
     animation: none;
   }
 }

@@ -1,0 +1,293 @@
+import { MAX_MESSAGE_LENGTH } from '@visor/shared/messages';
+import { Button, Input, Tooltip, TooltipTrigger } from '@visor/ui/controls';
+import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
+import { ArrowUp, Check, MessageCircleQuestion } from 'lucide-react';
+import {
+  type FC,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
+import { Checkbox, Form, ListBox, ListBoxItem, TextField } from 'react-aria-components';
+
+import './assets/question.css';
+import '@/web/settings/assets/checkbox.css';
+
+type QuestionFormItem = {
+  question: string;
+  header?: string;
+  multiSelect?: boolean;
+  options: readonly { label: string; description?: string }[];
+};
+
+type QuestionFormAnswer = { selectedIndices: number[]; customText?: string };
+
+type QuestionFormProps = {
+  items: readonly QuestionFormItem[];
+  disabled: boolean;
+  error?: string;
+  onSubmit: (answers: QuestionFormAnswer[]) => void;
+  className?: string;
+  children?: ReactNode;
+};
+
+const useQuestionSteps = (
+  items: readonly QuestionFormItem[],
+  disabled: boolean,
+  onSubmit: (answers: QuestionFormAnswer[]) => void,
+) => {
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<QuestionFormAnswer[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const last = step >= items.length - 1;
+
+  const commit = (answer: QuestionFormAnswer) => {
+    if (disabled) return;
+
+    const next = [...answers, answer];
+
+    if (last) {
+      onSubmit(next);
+
+      return;
+    }
+
+    setAnswers(next);
+    setStep(step + 1);
+    setSelected([]);
+  };
+
+  const toggle = (index: number) =>
+    setSelected((current) =>
+      current.includes(index) ? current.filter((chosen) => chosen !== index) : [...current, index],
+    );
+
+  return { step, item: items[step] ?? items[0]!, last, selected, commit, toggle };
+};
+
+// Takes the composer's place while an agent waits on an answer, one question at a time.
+export const QuestionForm: FC<QuestionFormProps> = ({
+  items,
+  disabled,
+  error,
+  onSubmit,
+  className,
+  children,
+}) => {
+  const heading = useId();
+
+  const { step, item, last, selected, commit, toggle } = useQuestionSteps(
+    items,
+    disabled,
+    onSubmit,
+  );
+
+  const multiSelect = Boolean(item.multiSelect);
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey)
+      return;
+
+    const index = Number(event.key) - 1;
+
+    if (!Number.isInteger(index) || index < 0 || index >= item.options.length) return;
+
+    event.preventDefault();
+
+    if (multiSelect) toggle(index);
+    else commit({ selectedIndices: [index] });
+  };
+
+  return (
+    // oxlint-disable-next-line react-doctor/no-static-element-interactions -- Delegated number-key shortcuts for the options inside; the div takes no focus itself.
+    <div
+      className={['composer', 'question-prompt', className].filter(Boolean).join(' ')}
+      {...{ [VIM.pane]: true }}
+      onKeyDown={onKeyDown}
+    >
+      <QuestionHeading id={heading} item={item} step={step} total={items.length} />
+      <QuestionOptions
+        heading={heading}
+        item={item}
+        selected={selected}
+        disabled={disabled}
+        onPick={(index) => commit({ selectedIndices: [index] })}
+        onToggle={toggle}
+      />
+      <CustomAnswer
+        key={step}
+        number={item.options.length + 1}
+        disabled={disabled}
+        label={last ? 'Send answer' : 'Next question'}
+        onSend={(customText) =>
+          commit({ selectedIndices: multiSelect ? selected : [], customText })
+        }
+      />
+      {multiSelect && (
+        <div className="question-actions">
+          <Button
+            className="button button-primary"
+            isDisabled={disabled || selected.length === 0}
+            onPress={() => commit({ selectedIndices: selected })}
+          >
+            {last ? 'Submit' : 'Next'}
+          </Button>
+        </div>
+      )}
+      {error && <ErrorNotice>{error}</ErrorNotice>}
+      {children && <div className="composer-toolbar">{children}</div>}
+    </div>
+  );
+};
+
+type QuestionHeadingProps = { id: string; item: QuestionFormItem; step: number; total: number };
+
+const QuestionHeading: FC<QuestionHeadingProps> = ({ id, item, step, total }) => (
+  <div className="question-heading">
+    <MessageCircleQuestion size={18} aria-hidden="true" />
+    <div className="question-title">
+      {(total > 1 || item.header) && (
+        <div className="question-meta">
+          {total > 1 && (
+            <span className="badge">
+              Question {step + 1} of {total}
+            </span>
+          )}
+          {item.header && <span className="badge">{item.header}</span>}
+        </div>
+      )}
+      <h3 id={id}>{item.question}</h3>
+    </div>
+  </div>
+);
+
+type QuestionOptionsProps = {
+  heading: string;
+  item: QuestionFormItem;
+  selected: readonly number[];
+  disabled: boolean;
+  onPick: (index: number) => void;
+  onToggle: (index: number) => void;
+};
+
+const QuestionOptions: FC<QuestionOptionsProps> = ({
+  heading,
+  item,
+  selected,
+  disabled,
+  onPick,
+  onToggle,
+}) =>
+  item.multiSelect ? (
+    <div className="question-options" role="group" aria-labelledby={heading}>
+      {item.options.map((option, index) => (
+        <Checkbox
+          key={option.label}
+          className="question-option settings-checkbox"
+          isSelected={selected.includes(index)}
+          isDisabled={disabled}
+          onChange={() => onToggle(index)}
+        >
+          <span className="settings-check-indicator" aria-hidden="true">
+            <Check size={14} />
+          </span>
+          <OptionBody number={index + 1} option={option} />
+        </Checkbox>
+      ))}
+    </div>
+  ) : (
+    <ListBox
+      aria-labelledby={heading}
+      className="question-options"
+      items={item.options.map((option, index) => ({ ...option, id: index }))}
+      selectionMode="none"
+      disabledKeys={disabled ? item.options.map((_option, index) => index) : []}
+      autoFocus="first"
+      onAction={(index) => onPick(Number(index))}
+    >
+      {(option) => (
+        <ListBoxItem className="question-option" textValue={option.label}>
+          <OptionBody number={option.id + 1} option={option} />
+        </ListBoxItem>
+      )}
+    </ListBox>
+  );
+
+type OptionBodyProps = { number: number; option: { label: string; description?: string } };
+
+const OptionBody: FC<OptionBodyProps> = ({ number, option }) => (
+  <>
+    <kbd>{number}</kbd>
+    <span>
+      <strong>{option.label}</strong>
+      {option.description && <small>{option.description}</small>}
+    </span>
+  </>
+);
+
+type CustomAnswerProps = {
+  number: number;
+  disabled: boolean;
+  label: string;
+  onSend: (content: string) => void;
+};
+
+const CustomAnswer: FC<CustomAnswerProps> = ({ number, disabled, label, onSend }) => {
+  const [custom, setCustom] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const field = input.current;
+    const scroller = field?.closest(VIM_SELECTOR.pane);
+
+    if (!field || !scroller) return;
+
+    // The keyboard shrinks this area after the browser's initial focus scroll.
+    const observer = new ResizeObserver(() => {
+      if (document.activeElement === field) {
+        field.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+      }
+    });
+
+    observer.observe(scroller);
+
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <Form
+      className="question-custom"
+      onSubmit={(event) => {
+        event.preventDefault();
+
+        if (custom.trim()) onSend(custom.trim());
+      }}
+    >
+      <kbd>{number}</kbd>
+      <TextField
+        aria-label="Your own answer"
+        value={custom}
+        onChange={setCustom}
+        isDisabled={disabled}
+        maxLength={MAX_MESSAGE_LENGTH}
+      >
+        <Input ref={input} placeholder="Something else…" />
+      </TextField>
+      <TooltipTrigger>
+        <Button
+          className="send-button"
+          type="submit"
+          isDisabled={disabled || !custom.trim()}
+          aria-label={label}
+        >
+          <ArrowUp size={20} />
+        </Button>
+        <Tooltip>{label}</Tooltip>
+      </TooltipTrigger>
+    </Form>
+  );
+};

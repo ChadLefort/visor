@@ -19,7 +19,7 @@ import { InstanceBadge } from '../today/InstanceBadge';
 import { type CardLabel, CardTitle, NextUp } from '../today/TodayTab';
 import { conditionIcon, conditionTone, degrees, weatherSummary } from '../today/weather';
 import type { IconName } from '../ui/Icon';
-import { Sentinel } from '../ui/Sentinel';
+import { Mascot } from '../ui/Mascot';
 import { Stale } from '../ui/Stale';
 import { WeatherIcon } from '../ui/WeatherIcon';
 import { NowPanel } from '../weather/NowPanel';
@@ -219,7 +219,7 @@ const NeedRow = ({ need }: { need: Need }) => (
 );
 
 /**
- * What needs the owner: a pill with Sentinel and how many, or from 4 by 3 their titles as the
+ * What needs the owner: a pill with the mascot and how many, or from 4 by 3 their titles as the
  * tab's rows, without the buttons, since a tap here wakes the frame.
  */
 const NeedsCard = ({ size, label, style }: CardProps) => {
@@ -245,7 +245,7 @@ const NeedsCard = ({ size, label, style }: CardProps) => {
 
   return (
     <div className="needs-pill" style={style}>
-      <Sentinel size={32} />
+      <Mascot size={32} />
       <span className="dot is-warning" />
       <span>{count === 1 ? '1 needs you' : `${count} need you`}</span>
     </div>

@@ -1,6 +1,6 @@
 import { TAGLINE } from '@visor/brand/wordmark';
 import { GithubIcon } from '@visor/ui/BrandIcons';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { useRef } from 'react';
 import { Link } from 'react-aria-components';
 
@@ -12,7 +12,7 @@ import { useActive } from '../motion/useActive';
 import { useClock, useReducedMotion } from '../motion/useClock';
 import { useWatchPointer } from '../motion/useWatchPointer';
 
-/** The first screen: the Sentinel watching the pointer, the name, the tagline typing out. */
+/** The first screen: the mascot watching the pointer, the name, the tagline typing out. */
 export const Hero = ({ downloads }: { downloads: Downloads }) => {
   const ref = useRef<HTMLElement>(null);
   const active = useActive(ref);
@@ -24,7 +24,7 @@ export const Hero = ({ downloads }: { downloads: Downloads }) => {
 
   return (
     <header ref={ref} className="hero band-grid">
-      <SentinelMark ref={mark} className="sentinel" size={256} look={look ?? { x: 0, y: 0 }} />
+      <MascotMark ref={mark} className="mascot" size={256} look={look ?? { x: 0, y: 0 }} />
       <h1 className="wordmark">VISOR</h1>
       <p className="hero-tagline">
         <TypedLine text={TAGLINE} elapsed={time - 0.4} />

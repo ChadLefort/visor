@@ -49,15 +49,15 @@ class SvgPathTest {
   }
 
   @Test
-  fun sentinelsPupilMovesOnlyInsideTheLens() {
-    val rest = SentinelArt.grid(0, 0)
+  fun mascotsPupilMovesOnlyInsideTheLens() {
+    val rest = MascotArt.grid(0, 0)
     assertEquals(1976, rest.count { it >= 0 })
-    val glow = com.visor.frame.generated.SentinelPixels.TONES.indexOf("glow")
-    val glowDim = com.visor.frame.generated.SentinelPixels.TONES.indexOf("glowdim")
-    val void = com.visor.frame.generated.SentinelPixels.TONES.indexOf("void")
-    // The brand's sentinelGrid gives these counts for these pupil positions.
+    val glow = com.visor.frame.generated.MascotPixels.TONES.indexOf("glow")
+    val glowDim = com.visor.frame.generated.MascotPixels.TONES.indexOf("glowdim")
+    val void = com.visor.frame.generated.MascotPixels.TONES.indexOf("void")
+    // The brand's mascotGrid gives these counts for these pupil positions.
     for ((offset, counts) in mapOf((0 to 0) to Triple(32, 73, 143), (-3 to 0) to Triple(30, 67, 151), (1 to 1) to Triple(32, 73, 143))) {
-      val grid = SentinelArt.grid(offset.first, offset.second)
+      val grid = MascotArt.grid(offset.first, offset.second)
       assertEquals(1976, grid.count { it >= 0 })
       assertEquals(counts, Triple(grid.count { it == glow }, grid.count { it == glowDim }, grid.count { it == void }))
     }

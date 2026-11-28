@@ -74,8 +74,18 @@ struct ConversationView: View {
             }
 
             if let question = model.question {
-              QuestionPrompt(question: question, sending: model.answering == question.id) {
-                model.answer($0, to: question.id)
+              QuestionPrompt(
+                items: [
+                  .init(
+                    question: question.question,
+                    options: question.options.map { .init(label: $0.label, description: $0.description) })
+                ],
+                sending: model.answering == question.id
+              ) { answers in
+                let answer = answers.first
+
+                model.answer(
+                  answer?.custom ?? answer?.selected.first.map { question.options[$0].label } ?? "", to: question.id)
               }
               .id(question.id)
             } else if let request = model.permission {
@@ -126,7 +136,7 @@ struct ConversationView: View {
             model.loadEarlier()
           } label: {
             Group {
-              if model.loadingEarlier { SentinelDashes(color: Palette.muted) } else { Text("Show earlier") }
+              if model.loadingEarlier { MascotDashes(color: Palette.muted) } else { Text("Show earlier") }
             }
             .font(.subheadline.weight(.medium))
             .frame(maxWidth: .infinity, minHeight: 20)

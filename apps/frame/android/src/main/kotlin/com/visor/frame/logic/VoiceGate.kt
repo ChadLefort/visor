@@ -4,7 +4,7 @@ import com.visor.frame.data.Phase
 import com.visor.frame.data.Voice
 
 /**
- * When Sentinel shows: while a Home Assistant voice satellite listens, thinks or speaks, and with
+ * When the mascot shows: while a Home Assistant voice satellite listens, thinks or speaks, and with
  * the reply for a while after it goes quiet, timed from when the frame saw that. A reply already
  * quiet when the frame starts stays down. Closing it hides that exchange until the satellite
  * starts another. As the web page's VoiceGate.

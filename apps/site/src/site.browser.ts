@@ -134,7 +134,7 @@ test.describe('with reduced motion', () => {
     // The hero's eye doesn't follow the pointer either.
     await hydrated(page, '.hero');
 
-    const pupil = page.locator('.hero .sentinel-pupil');
+    const pupil = page.locator('.hero .mascot-pupil');
     const resting = await pupil.getAttribute('style');
 
     await page.mouse.move(5, 5);
@@ -241,7 +241,7 @@ test('tells search engines and link previews what each page is', async ({ page, 
 });
 
 // However deep the address, the page still finds its styles and scripts, and its eye still watches.
-test('answers a missing page with the Sentinel watching the pointer', async ({ page, site }) => {
+test('answers a missing page with the mascot watching the pointer', async ({ page, site }) => {
   const response = await page.goto(`${site}docs/nope/x/`);
 
   expect(response?.status()).toBe(404);
@@ -260,7 +260,7 @@ test('answers a missing page with the Sentinel watching the pointer', async ({ p
     await page.mouse.move(x, y);
 
     return page
-      .locator('.hero .sentinel-pupil')
+      .locator('.hero .mascot-pupil')
       .evaluate((node: SVGGElement) => node.style.transform);
   };
 

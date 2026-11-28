@@ -195,7 +195,7 @@ class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) :
   }
 }
 
-/** Over the photos, the needs are a pill: Sentinel, a warning dot and how many need the owner. */
+/** Over the photos, the needs are a pill: the mascot, a warning dot and how many need the owner. */
 class NeedsPill(deps: CardDeps) : CardView {
   private val ui = deps.ui
   private val store = deps.store
@@ -207,7 +207,7 @@ class NeedsPill(deps: CardDeps) : CardView {
   init {
     deps.overPhoto(pill, strong = true, radius = 999f)
     pill.pad(ui, 8f, 8f, 20f, 8f)
-    val mark = SentinelView(ui.context, ui.px(32))
+    val mark = MascotView(ui.context, ui.px(32))
     ui.bind(mark) { mark.theme(it) }
     pill.addView(mark, ui.linear(ui.px(32), ui.px(32)))
     pill.addView(ui.dot("warning"))

@@ -18,7 +18,7 @@ main {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  /* Sentinel is 32px so its pixels stay whole, so the header is tighter around it. */
+  /* The mascot is 32px so its pixels stay whole, so the header is tighter around it. */
   padding: var(--space-1) var(--space-4);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--sidebar);

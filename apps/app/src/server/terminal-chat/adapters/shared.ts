@@ -162,10 +162,18 @@ const findOpenMenuQuestion = (
   return undefined;
 };
 
+// Pi's `ask_user_question` extension answers inside its own call, and its result says so.
+const ANSWERED = /User has answered your questions|User declined to answer questions/;
+
 const findOpenPromptQuestion = (messages: readonly Message[]): TerminalChatQuestion | undefined => {
-  const failedIds = new Set(
+  const settledIds = new Set(
     messages
-      .filter((msg) => msg.toolPhase === 'result' && msg.error === true && msg.toolCallId)
+      .filter(
+        (msg) =>
+          msg.toolPhase === 'result' &&
+          msg.toolCallId &&
+          (msg.error === true || ANSWERED.test(msg.text ?? '')),
+      )
       .map((msg) => msg.toolCallId!),
   );
 
@@ -176,7 +184,7 @@ const findOpenPromptQuestion = (messages: readonly Message[]): TerminalChatQuest
 
     if (msg.toolName !== TOOL_NAMES.ask_question || msg.toolPhase !== 'call') continue;
 
-    if (msg.toolCallId && failedIds.has(msg.toolCallId)) continue;
+    if (msg.toolCallId && settledIds.has(msg.toolCallId)) continue;
 
     const parsed = parseQuestionInput(msg.toolCallId ?? msg.id, msg.toolArguments, 'prompt');
 

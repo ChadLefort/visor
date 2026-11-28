@@ -6,7 +6,7 @@ import { fetchChat, listenForChat, stopListening } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
 import { DetailHeader } from '../home/DetailHeader';
 import { Icon } from '../ui/Icon';
-import { Sentinel } from '../ui/Sentinel';
+import { Mascot } from '../ui/Mascot';
 import { InstanceBadge } from './InstanceBadge';
 import { LinkCard } from './ItemModal';
 import { type QrCode, qrFor } from './qr';
@@ -115,10 +115,10 @@ const useListen = (key: string) => {
   return { busy, satellite: listening?.satellite, listen, stop };
 };
 
-/** Visor's mark beside its messages: Sentinel, small. */
+/** Visor's mark beside its messages: the mascot, small. */
 const Mark = ({ size = 36 }: { size?: number }) => (
   <span className="chat-mark">
-    <Sentinel size={size} />
+    <Mascot size={size} />
   </span>
 );
 
@@ -192,7 +192,7 @@ const TalkBar = ({
   satellite ? (
     <div className="chat-bar is-listening" role="status">
       <span className="chat-ring">
-        <Sentinel size={40} />
+        <Mascot size={40} />
       </span>
       <div className="chat-bar-text">
         <strong>Listening on {satellite}</strong>

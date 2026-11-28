@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { lookToward } from './sentinel-look';
+import { lookToward } from './mascot-look';
 
 test('the pupil looks toward a far point by whole pixels, inside the lens', () => {
   expect(lookToward({ x: 0, y: 0 }, { x: 1000, y: 0 })).toEqual({ x: 3, y: 0 });

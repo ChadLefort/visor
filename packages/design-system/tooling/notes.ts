@@ -266,10 +266,10 @@ export const META = {
       'packages/ui/src/assets/fonts/jetbrains-mono.woff2',
     ],
     assets: [
-      'packages/brand/src/sentinel-mark.ts',
+      'packages/brand/src/mascot-mark.ts',
       'packages/brand/src/svg.ts',
       'packages/brand/src/image.node.ts',
-      'packages/ui/src/SentinelMark.tsx',
+      'packages/ui/src/MascotMark.tsx',
     ],
     docs: ['DESIGN.md', 'docs/internal/north-star.md', 'README.md'],
   },

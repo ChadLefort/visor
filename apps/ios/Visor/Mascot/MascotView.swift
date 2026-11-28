@@ -1,13 +1,14 @@
 import SwiftUI
 import VisorKit
 
-struct SentinelView: View {
+struct MascotView: View {
   @Environment(AppModel.self) private var app
-  @State private var model = SentinelModel()
-  @State private var eye = SentinelEye()
+  @State private var model = MascotModel()
+  @State private var eye = MascotEye()
   @State private var holding = false
   @Environment(\.openURL) private var openURL
   @AppStorage(AppPreferences.handsFree) private var handsFree = false
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     VStack(spacing: 0) {
@@ -35,13 +36,13 @@ struct SentinelView: View {
 
       Spacer(minLength: 40)
 
-      SentinelMark(look: eye.look).frame(width: 190)
+      MascotMark(look: eye.look).frame(width: 190)
         .animation(.easeInOut(duration: 0.6), value: model.phase)
         .task(id: model.phase) {
           switch model.phase {
           case .listening, .speaking: await eye.wander(scanning: false)
           case .thinking: await eye.wander(scanning: true)
-          case .ready, .failed, .microphoneOff, .resting: eye.look(0, 0)
+          case .starting, .ready, .failed, .microphoneOff, .resting: eye.look(0, 0)
           }
         }
 
@@ -53,6 +54,8 @@ struct SentinelView: View {
         switch model.phase {
         case .ready where model.unsaid != nil, .listening where model.heard.isEmpty && model.unsaid != nil:
           Text(model.unsaid ?? "").font(.title3.weight(.medium)).foregroundStyle(Palette.text)
+        case .starting:
+          Text("One moment").font(.title3).foregroundStyle(Palette.muted)
         case .ready:
           Text("Hold the button and talk").font(.title3).foregroundStyle(Palette.muted)
         case .listening:
@@ -95,6 +98,8 @@ struct SentinelView: View {
               ? "Hold to talk, and to cut in" : model.pauseEnds ? "A pause sends it" : "Let go to send")
         } else {
           switch model.phase {
+          case .starting:
+            note("Starting the mic")
           case .listening:
             note("Just talk. A pause sends it.")
           case .thinking:
@@ -123,17 +128,23 @@ struct SentinelView: View {
       .padding(.bottom, 32)
     }
     .screenBackground()
+    .accessibilityAddTraits(.isModal)
     .sensoryFeedback(.start, trigger: model.phase == .listening)
-    .task { model.start(app, handsFree: handsFree, opening: app.sentinel?.listening ?? .waiting) }
-    .onChange(of: app.sentinel?.listening == .whileHeld) { _, held in if !held { model.release() } }
-    .onChange(of: app.sentinel?.ask) { _, ask in if ask != nil { model.summoned() } }
+    .task {
+      // The keyboard belongs to the screen under the mascot, which an overlay doesn't take it from.
+      UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+      model.start(app, handsFree: handsFree, opening: app.mascot?.listening ?? .waiting)
+    }
+    .onChange(of: app.mascot?.listening == .whileHeld) { _, held in if !held { model.release() } }
+    .onChange(of: app.mascot?.ask) { _, ask in if ask != nil { model.summoned() } }
     .onChange(of: handsFree) { _, handsFree in model.start(app, handsFree: handsFree) }
+    .onChange(of: scenePhase) { _, phase in if phase == .background { model.rest() } }
     .onDisappear { model.stop() }
   }
 
   private var holdable: Bool {
     switch model.phase {
-    case .ready, .listening, .thinking, .speaking: true
+    case .starting, .ready, .listening, .thinking, .speaking: true
     case .resting, .failed, .microphoneOff: false
     }
   }
@@ -166,22 +177,18 @@ struct SentinelView: View {
       .accessibilityAddTraits(.isButton)
   }
 
-  private var held: Bool { holding || app.sentinel?.listening == .whileHeld }
+  private var held: Bool { holding || app.mascot?.listening == .whileHeld }
 
   private func note(_ text: String) -> some View {
     Text(text).font(.footnote).foregroundStyle(Palette.dim)
   }
 
   private var barColor: Color {
-    let phase: VoiceActivityAttributes.Phase =
-      switch model.phase {
-      case .listening: .listening
-      case .thinking: .thinking
-      case .speaking: .speaking
-      case .ready, .resting, .failed, .microphoneOff: .done
-      }
-
-    return SurfaceColors.theme(phase.role)
+    switch model.phase {
+    case .listening: Palette.text
+    case .speaking: Palette.accent
+    case .starting, .ready, .thinking, .resting, .failed, .microphoneOff: Palette.muted
+    }
   }
 
   private var voiceChat: Ticket? {
@@ -197,6 +204,6 @@ struct SentinelView: View {
 
   private func close() {
     model.stop()
-    app.closeSentinel()
+    app.closeMascot()
   }
 }

@@ -63,7 +63,7 @@ a {
   background: var(--band-black);
 }
 
-/* A faint pixel grid, drawn as a repeating dot like the Sentinel's own pixels, in the theme's faint
+/* A faint pixel grid, drawn as a repeating dot like the mascot's own pixels, in the theme's faint
    border colour. */
 .band-grid {
   position: relative;
@@ -192,18 +192,18 @@ a.button-quiet:hover {
   display: flex;
 }
 
-/* The Sentinel, glowing as it does everywhere, with a pupil that moves a whole pixel at a time. */
+/* The mascot, glowing as it does everywhere, with a pupil that moves a whole pixel at a time. */
 
-.sentinel {
+.mascot {
   display: inline-block;
   image-rendering: pixelated;
 }
 
-.sentinel .sentinel-pupil {
+.mascot .mascot-pupil {
   transition: transform 90ms steps(1);
 }
 
-/* Hero: the whole first screen, centred on the Sentinel. */
+/* Hero: the whole first screen, centred on the mascot. */
 
 .hero {
   display: flex;
@@ -237,7 +237,7 @@ a.button-quiet:hover {
   color: var(--muted);
 }
 
-/* Thesis: a constellation of views wired to the Sentinel. */
+/* Thesis: a constellation of views wired to the mascot. */
 
 .thesis {
   text-align: center;
@@ -324,7 +324,7 @@ a.button-quiet:hover {
   border-radius: var(--radius-xs);
 }
 
-/* Factory: a left-aligned pipeline with the Sentinel riding the rail. */
+/* Factory: a left-aligned pipeline with the mascot riding the rail. */
 
 .factory-head {
   display: flex;
@@ -394,7 +394,7 @@ a.button-quiet:hover {
   position: relative;
   margin-top: 192px;
   --slot: calc(100% / 8);
-  /* About two-thirds of a stage dot between the Sentinel and its stage, as in the tour video. */
+  /* About two-thirds of a stage dot between the mascot and its stage, as in the tour video. */
   --rider-gap: 32px;
 }
 

@@ -1,6 +1,6 @@
 import { Button, IconButton } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { useTabFocus } from '@visor/ui/tab-focus';
 import {
   ArrowRight,
@@ -270,7 +270,7 @@ export const CapturePopup: FC = () => {
   return (
     <main aria-label="Visor">
       <header className="capture-header">
-        <SentinelMark />
+        <MascotMark />
       </header>
       {pairing.isPending && (
         <p className="pending capture-body" role="status">

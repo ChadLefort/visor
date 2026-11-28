@@ -36,7 +36,7 @@ struct NewChatComposer: View {
         .disabled(sending)
         .environment(\.composerCaret, app.homeEye)
         // The tab bar's edges, measured on an iPhone 17.
-        .padding(.horizontal, SentinelButton.inset)
+        .padding(.horizontal, MascotButton.inset)
         .padding(.bottom, 8)
         .composerFade()
         .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

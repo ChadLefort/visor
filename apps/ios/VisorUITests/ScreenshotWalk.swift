@@ -28,13 +28,13 @@ final class ScreenshotWalk: DemoTestCase {
     sleep(1)
   }
 
-  func testSentinel() {
+  func testMascot() {
     visit("visor://home")
     sleep(1)
-    shot("sentinel-home-typing")
+    shot("mascot-home-typing")
     sleep(2)
-    shot("sentinel-home-read")
-    walk("visor://sentinel", "sentinel-screen")
+    shot("mascot-home-read")
+    walk("visor://mascot", "mascot-screen")
   }
 
   func testQuickAskIsland() {
@@ -121,7 +121,7 @@ final class ScreenshotWalk: DemoTestCase {
   func testEveryScreen() {
     walk("visor://needs", "every-needs")
     walk("visor://home", "every-home")
-    walk("visor://sentinel", "every-sentinel")
+    walk("visor://mascot", "every-mascot")
     walk("visor://chat/TEST-428", show: "progress", "every-progress")
     walk("visor://chat/TEST-428", show: "details", "every-details")
     walk("visor://chat/TEST-431", "every-chat-431")

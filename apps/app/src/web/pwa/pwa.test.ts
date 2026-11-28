@@ -34,7 +34,7 @@ const response = (path: string, init?: RequestInit) => {
   return result;
 };
 
-// An RGBA PNG's pixels as hex colours, rows of columns; sentinelPng writes no row filters.
+// An RGBA PNG's pixels as hex colours, rows of columns; mascotPng writes no row filters.
 const pixels = (png: Buffer) => {
   const width = png.readUInt32BE(16);
   const rows = inflateSync(png.subarray(png.indexOf('IDAT') + 4, png.indexOf('IEND') - 8));
@@ -43,7 +43,7 @@ const pixels = (png: Buffer) => {
     `#${rows.subarray(y * (width * 4 + 1) + 1 + x * 4, y * (width * 4 + 1) + 4 + x * 4).toString('hex')}`;
 };
 
-// How wide Sentinel is against the tile it's drawn on, across the image's middle row. The tile is
+// How wide the mascot is against the tile it's drawn on, across the image's middle row. The tile is
 // every pixel with any opacity; the mark, those that aren't the panel colour.
 const markShare = (png: Buffer) => {
   const width = png.readUInt32BE(16);
@@ -86,7 +86,7 @@ const manifestTests = () => {
     }
   });
 
-  it("keeps Sentinel inside the maskable icons' central 80% circle, on the panel colour", async () => {
+  it("keeps the mascot inside the maskable icons' central 80% circle, on the panel colour", async () => {
     for (const size of [192, 512]) {
       const at = pixels(await png(`/pwa/icon-${size}.png`));
       const outside = [];
@@ -135,7 +135,7 @@ const iconAndSplashTests = () => {
     expect(pwaResponse(request('/pwa/splash-100x100.png'), origin)).toBeUndefined();
   });
 
-  it('draws the launch image as the bare panel, for the intro to build Sentinel on', async () => {
+  it('draws the launch image as the bare panel, for the intro to build the mascot on', async () => {
     // The iPhone 17: 402 by 874 points at three pixels to a point.
     const at = pixels(await png('/pwa/splash-1206x2622.png'));
 
@@ -147,7 +147,7 @@ const iconAndSplashTests = () => {
       expect(at(x, y)).toBe(LAUNCH_BACKGROUND);
   });
 
-  it("fills four fifths of the iPhone's home screen icon with Sentinel's sphere, on a tile that shows", async () => {
+  it("fills four fifths of the iPhone's home screen icon with the mascot's sphere, on a tile that shows", async () => {
     const at = pixels(await png('/pwa/icon-180.png'));
 
     // A shade lighter than the panel, so its edge shows on a dark wallpaper.
@@ -175,7 +175,7 @@ const iconAndSplashTests = () => {
     expect(share).toBeGreaterThan(0.75);
   });
 
-  it('serves the favicon as Sentinel on its tile', async () => {
+  it('serves the favicon as the mascot on its tile', async () => {
     const result = response('/pwa/favicon.svg');
 
     expect(result.headers.get('content-type')).toBe('image/svg+xml');
@@ -680,19 +680,19 @@ it('plays no intro on switching to another instance, in the window or a frame', 
   expect(desktopHead({}, true)).toEqual(['.launch-intro{display:none!important}']);
 });
 
-// The loading screen keeps Sentinel only for a launch; a switch shows just the theme.
-it('hides Sentinel while loading after a switch or a switch back, and shows it on launch', () => {
+// The loading screen keeps the mascot only for a launch; a switch shows just the theme.
+it('hides the mascot while loading after a switch or a switch back, and shows it on launch', () => {
   const launch = { visorDesktop: {}, __visorLaunchShown: NOW - 400 };
 
   expect(runHead({ ...launch }, {}).quiet).toBe(false);
   expect(runHead({ ...launch }, { loadedBefore: true }).quiet).toBe(true);
   expect(runHead({ visorDesktop: {} }, {}).quiet).toBe(true);
   expect(runHead({}, { framed: true }).quiet).toBe(true);
-  // A browser tab never switches, so it keeps Sentinel.
+  // A browser tab never switches, so it keeps the mascot.
   expect(runHead({}, { loadedBefore: true }).quiet).toBe(false);
 });
 
-it('plays only the launch intro eye scan, with Sentinel whole from the first frame', () => {
+it('plays only the launch intro eye scan, with the mascot whole from the first frame', () => {
   const shown = INTRO_MS;
   const eye = /@keyframes launch-intro-eye\{(.*)\}$/.exec(launchIntroCss)?.[1] ?? '';
 
@@ -705,7 +705,7 @@ it('plays only the launch intro eye scan, with Sentinel whole from the first fra
   const fade = Number(/launch-intro-out 200ms ease-out (\d+)ms forwards/.exec(launchIntroCss)?.[1]);
 
   expect(launchIntroCss).toContain('@media (prefers-reduced-motion: no-preference)');
-  // Sentinel fades once the scan has played through.
+  // The mascot fades once the scan has played through.
   expect([scan, fade]).toEqual([shown, shown]);
   // The eye starts dark and lights a tenth of a second in.
   expect(stops[0]).toEqual([0, '0']);

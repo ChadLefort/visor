@@ -365,7 +365,10 @@ export const parseCodexTranscript = (raw: string, limit: number): ParsedTranscri
     else if (entry.type === 'event_msg') handleEventMsg(payload, id, entry.timestamp, state);
   });
 
-  return finishParsedTranscript(state, limit);
+  const parsed = finishParsedTranscript(state, limit);
+
+  // Codex submits after its last question, with no review to confirm.
+  return parsed.question ? { ...parsed, question: { ...parsed.question, confirm: false } } : parsed;
 };
 
 const enrichCodex = async (

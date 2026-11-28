@@ -3,14 +3,17 @@ import VisorKit
 
 /// Visor's mark: the pixel steel sphere whose eye glows in the accent. The pupil looks `look` whole
 /// mark pixels off centre and shows only through the lens, while the glint stays on the glass, as the
-/// web's `sentinelGrid` draws it.
-struct SentinelMark: View {
+/// web's `mascotGrid` draws it.
+struct MascotMark: View {
   var glow: Color = Palette.accent
   var look: CGPoint = .zero
   /// Whether the eye glows; off, the lens shows empty.
   var lit = true
   /// How strong the glow is: 1 as on Home, more where the mark sits on black or speaks.
   var halo: Double = 1
+
+  /// The eye turned toward what sits to the mark's right, as the Live Activity draws it beside its runs.
+  nonisolated static let lookingRight = CGPoint(x: 3, y: 0)
 
   var body: some View {
     Canvas(rendersAsynchronously: false) { context, size in
@@ -19,7 +22,7 @@ struct SentinelMark: View {
       let dx = Int(look.x)
       let dy = Int(look.y)
 
-      func fill(_ cells: [SentinelLayer.Cell], _ color: Color) {
+      func fill(_ cells: [MascotLayer.Cell], _ color: Color) {
         var path = Path()
 
         for cell in cells {
@@ -32,29 +35,29 @@ struct SentinelMark: View {
         context.fill(path, with: .color(color))
       }
 
-      for layer in SentinelLayer.body { fill(layer.cells, layer.steel) }
+      for layer in MascotLayer.body { fill(layer.cells, layer.steel) }
 
-      fill(SentinelLayer.lens, SentinelLayer.void)
+      fill(MascotLayer.lens, MascotLayer.void)
 
-      for layer in SentinelLayer.pupil where lit {
-        let moved = layer.cells.map { SentinelLayer.Cell(x: $0.x + dx, y: $0.y + dy) }
-          .filter { SentinelLayer.lensSet.contains($0) }
+      for layer in MascotLayer.pupil where lit {
+        let moved = layer.cells.map { MascotLayer.Cell(x: $0.x + dx, y: $0.y + dy) }
+          .filter { MascotLayer.lensSet.contains($0) }
 
         fill(moved, layer.tone == "glow" ? glow : glow.mix(with: .black, by: 0.5))
       }
 
-      for layer in SentinelLayer.glint { fill(layer.cells, layer.steel) }
+      for layer in MascotLayer.glint { fill(layer.cells, layer.steel) }
     }
     .aspectRatio(1, contentMode: .fit)
-    .modifier(SentinelGlow(glow: glow, halo: halo))
+    .modifier(MascotGlow(glow: glow, halo: halo))
     .accessibilityHidden(true)
   }
 }
 
-/// Sentinel's accent glow, the one glow Visor draws, as the design system's `.sentinel-mark` does: two
+/// The mascot's accent glow, the one glow Visor draws, as the design system's `.mascot-mark` does: two
 /// halos reaching a share of the mark's size, fainter on light themes, and none with Reduce
 /// Transparency. `halo` strengthens it.
-private struct SentinelGlow: ViewModifier {
+private struct MascotGlow: ViewModifier {
   let glow: Color
   let halo: Double
   @Environment(\.accessibilityReduceTransparency) private var plain
@@ -74,7 +77,7 @@ private struct SentinelGlow: ViewModifier {
   }
 }
 
-extension SentinelLayer {
+extension MascotLayer {
   struct Cell: Hashable {
     let x: Int
     let y: Int
@@ -98,5 +101,5 @@ extension SentinelLayer {
 }
 
 #Preview {
-  SentinelMark(look: CGPoint(x: 3, y: 2)).frame(width: 160).padding().background(Palette.bg)
+  MascotMark(look: CGPoint(x: 3, y: 2)).frame(width: 160).padding().background(Palette.bg)
 }

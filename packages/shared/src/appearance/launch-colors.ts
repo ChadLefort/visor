@@ -6,7 +6,7 @@ const HEX = /^#[0-9a-f]{6}$/;
 
 /**
  * The colors the Mac app's window opens in, before the app's page draws: the theme's panel, which
- * the app's loader fills, and its accent, which lights Sentinel's eye. This Mac's page sends them
+ * the app's loader fills, and its accent, which lights the mascot's eye. This Mac's page sends them
  * whenever it draws a theme, and the app keeps them for its next launch.
  */
 export const LaunchColorsSchema = z.object({

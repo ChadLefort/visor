@@ -247,6 +247,73 @@ describe('opencodeAdapter', () => {
     }
   });
 
+  test("asks a pending question tool in OpenCode's form, multi-select from its multiple flag", async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-opencode-ask-'));
+
+    try {
+      const { db } = await createOpenCodeDb(home);
+
+      try {
+        db.run(
+          'INSERT INTO session (id, parent_id, directory, title, time_created, time_updated, time_archived) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          ['ses_ask', null, '/work/visor', 'Pick agents', 1000, 2000, null],
+        );
+        db.run('INSERT INTO message (id, session_id, time_created, data) VALUES (?, ?, ?, ?)', [
+          'msg_ask',
+          'ses_ask',
+          2000,
+          JSON.stringify({ role: 'assistant', providerID: 'openai', modelID: 'gpt-5.4' }),
+        ]);
+        db.run(
+          'INSERT INTO part (id, message_id, session_id, time_created, data) VALUES (?, ?, ?, ?, ?)',
+          [
+            'prt_ask',
+            'msg_ask',
+            'ses_ask',
+            2001,
+            JSON.stringify({
+              type: 'tool',
+              callID: 'call_ask',
+              tool: 'question',
+              state: {
+                status: 'running',
+                input: {
+                  questions: [
+                    {
+                      header: 'Agents',
+                      question: 'Which agents should run?',
+                      multiple: true,
+                      options: [{ label: 'Build' }, { label: 'Plan' }],
+                    },
+                  ],
+                },
+              },
+            }),
+          ],
+        );
+
+        const parsed = await opencodeAdapter.readSession('ses_ask', home, 60);
+
+        expect(parsed.question).toEqual({
+          id: 'call_ask',
+          submitMode: 'tui-form',
+          questions: [
+            {
+              header: 'Agents',
+              question: 'Which agents should run?',
+              multiSelect: true,
+              options: [{ label: 'Build' }, { label: 'Plan' }],
+            },
+          ],
+        });
+      } finally {
+        db.close();
+      }
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
   test('streams live WAL errors and model.json changes and matches sessions without open-file hijacking', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-opencode-live-'));
 

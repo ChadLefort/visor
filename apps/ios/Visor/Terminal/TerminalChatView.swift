@@ -146,7 +146,7 @@ struct TerminalChatView: View {
           model.loadEarlier()
         } label: {
           Group {
-            if model.loadingEarlier { SentinelDashes(color: Palette.muted) } else { Text("Show earlier") }
+            if model.loadingEarlier { MascotDashes(color: Palette.muted) } else { Text("Show earlier") }
           }
           .font(.subheadline.weight(.medium))
           .frame(maxWidth: .infinity, minHeight: 20)
@@ -205,8 +205,17 @@ struct TerminalChatView: View {
 
     return VStack(spacing: 10) {
       if let question = model.snapshot?.question {
-        TerminalChatQuestionPrompt(question: question, sending: answeringQuestion == question.id) { answers in
-          answerQuestion(question, answers: answers)
+        QuestionPrompt(
+          items: question.questions.map { item in
+            .init(
+              question: item.question, header: item.header, multiSelect: item.multiSelect == true,
+              options: item.options.map { .init(label: $0.label, description: $0.description) })
+          },
+          sending: answeringQuestion == question.id
+        ) { answers in
+          answerQuestion(
+            question,
+            answers: answers.map { TerminalChatQuestionAnswer(selectedIndices: $0.selected, customText: $0.custom) })
         }
         .id(question.id)
         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -364,10 +373,11 @@ struct TerminalChatView: View {
 
     answeringQuestion = question.id
 
+    // Held after sending until the agent moves on, so a second tap can't answer twice.
     Task {
-      await host.session.send(steps: steps)
+      let sent = await host.session.send(steps: steps)
 
-      if answeringQuestion == question.id { answeringQuestion = nil }
+      if !sent, answeringQuestion == question.id { answeringQuestion = nil }
     }
   }
 

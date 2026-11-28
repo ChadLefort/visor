@@ -1,12 +1,12 @@
 import Foundation
 
 /// What the app shares with the web app, from `contract.json`, which `tooling/ios-contract.ts`
-/// writes: the tool catalog, the Sentinel mark, the themes, the provider marks, the file types each
+/// writes: the tool catalog, the mascot mark, the themes, the provider marks, the file types each
 /// viewer takes, and the limits and patterns the server checks that the app mirrors.
 struct Contract: Decodable, Sendable {
   let tools: [String: ToolInfo]
   let renamed: [String: String]
-  let sentinel: [SentinelLayer]
+  let mascot: [MascotLayer]
   let themes: [VisorTheme]
   let providerMarks: [ProviderMarkRule]
   let media: [String: [String]]
@@ -49,8 +49,8 @@ struct Contract: Decodable, Sendable {
   let snooze: SnoozeRules
   let greetings: GreetingRules
   let typing: TypingPace
-  let look: SentinelLook
-  let intro: SentinelIntro
+  let look: MascotLook
+  let intro: MascotIntro
   let liveActivity: LiveActivityRules
   let badgeInk: BadgeInk
   let burdenTones: [String: String]
@@ -217,15 +217,15 @@ public struct TypingPace: Decodable, Sendable {
   }
 }
 
-public struct SentinelLook: Decodable, Sendable {
+public struct MascotLook: Decodable, Sendable {
   let reach: Int
 
   public static var reach: Int { Contract.shared.look.reach }
 }
 
-/// Sentinel's launch intro, as the installed web app and the desktop window play it: the moments its
+/// The mascot's launch intro, as the installed web app and the desktop window play it: the moments its
 /// eye turns on or off or looks aside, then how long it holds before fading.
-public struct SentinelIntro: Decodable, Sendable {
+public struct MascotIntro: Decodable, Sendable {
   public struct Step: Decodable, Sendable {
     public let ms: Int
     public let lit: Bool
@@ -241,14 +241,14 @@ public struct SentinelIntro: Decodable, Sendable {
   public static var fade: Double { Double(Contract.shared.intro.fadeMs) / 1000 }
 }
 
-/// One tone of the Sentinel mark: its colour, or none for the eye, which glows in the accent,
+/// One tone of the mascot mark: its colour, or none for the eye, which glows in the accent,
 /// and its runs of pixels as [x, y, width] in a 64 pixel grid.
-public struct SentinelLayer: Decodable, Sendable {
+public struct MascotLayer: Decodable, Sendable {
   public let tone: String
   public let color: String?
   public let runs: [[Int]]
 
-  public static var all: [SentinelLayer] { Contract.shared.sentinel }
+  public static var all: [MascotLayer] { Contract.shared.mascot }
 }
 
 /// A theme as the web app's appearance settings have it: built in, or one the owner made.

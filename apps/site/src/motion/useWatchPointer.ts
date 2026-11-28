@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useState } from 'react';
 
-import { type Look, lookToward } from '../sentinel-look';
+import { type Look, lookToward } from '../mascot-look';
 
 /** Where the pupil looks to watch the pointer, worked out as the pointer moves. */
 export const useWatchPointer = (box: RefObject<Element | null>, enabled: boolean) => {

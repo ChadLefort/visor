@@ -7,7 +7,7 @@ import { useMinute } from '../time/clock';
 import { clockText, timeText, weekdayText } from '../time/format';
 import { nightOffset } from '../time/schedule';
 import { conditionLabel, degrees } from '../today/weather';
-import { Sentinel } from '../ui/Sentinel';
+import { Mascot } from '../ui/Mascot';
 import { Stale } from '../ui/Stale';
 import { useSwipe } from '../ui/swipe';
 import { useModule } from '../useModule';
@@ -29,7 +29,7 @@ const NightClock = ({ minute }: { minute: number }) => {
       className="night"
       style={{ transform: `translate(${offset.x}px, ${offset.y}px)` } satisfies CSSProperties}
     >
-      <Sentinel size={128} className="night-mark" />
+      <Mascot size={128} className="night-mark" />
       <div className="night-time">{clockText(now)}</div>
       <div className="night-line">
         {weather

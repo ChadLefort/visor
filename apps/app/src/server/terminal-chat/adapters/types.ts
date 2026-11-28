@@ -45,6 +45,8 @@ type TranscriptAdapterBase = {
     parsed: ParsedTranscript,
     context: TranscriptEnrichContext,
   ) => Promise<ParsedTranscript>;
+  /** A question the agent's menu asks on its screen, for one its transcript doesn't hold. */
+  screenQuestion?: (screen: string) => TerminalChatQuestion | undefined;
 };
 
 export type FileTranscriptAdapter = TranscriptAdapterBase & {

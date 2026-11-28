@@ -114,7 +114,7 @@ test("moves between an expanded PR's panes with Ctrl+H and Ctrl+L, never into th
   await expect(sidebar.locator(':focus')).toHaveCount(0);
   expect(await strength(pull)).toBe(1);
   expect(await strength(tree)).toBe(1);
-  expect(await strength(pull.locator('.diff-review-preview'))).toBeLessThan(0.75);
+  await expect.poll(() => strength(pull.locator('.diff-review-preview'))).toBeLessThan(0.75);
   await page.keyboard.press('Control+l');
   await expect(fold).toBeFocused();
 

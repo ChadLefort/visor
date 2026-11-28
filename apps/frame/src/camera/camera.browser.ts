@@ -321,7 +321,7 @@ test("the embedded view fits a card's small window, not the frame's 1280 by 800 
   expect(await video.getAttribute('poster')).toMatch(/^data:image\/gif/);
 });
 
-test('Sentinel scans while the camera connects and stops once its first frame shows', async ({
+test('The mascot scans while the camera connects and stops once its first frame shows', async ({
   page,
   frame,
   openFrame,
@@ -335,7 +335,7 @@ test('Sentinel scans while the camera connects and stops once its first frame sh
 
   const loader = page.getByRole('status', { name: 'Connecting' });
 
-  await expect(loader.locator('.sentinel-pupil')).toHaveCount(1);
+  await expect(loader.locator('.mascot-pupil')).toHaveCount(1);
   // See-through all the way down, so the scan draws on the native card's surface.
   expect(
     await page.evaluate(() =>

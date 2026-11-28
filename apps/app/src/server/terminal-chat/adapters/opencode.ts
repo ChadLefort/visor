@@ -363,7 +363,12 @@ const readOpenCodeSession = async (
       else if (role === 'assistant') handleOpenCodeAssistant(row, data, parts, state);
     }
 
-    const parsed = finishParsedTranscript(state, limit);
+    const read = finishParsedTranscript(state, limit);
+
+    // OpenCode asks in a form, which moves on from a multi-select with Tab.
+    const parsed = read.question
+      ? { ...read, question: { ...read.question, submitMode: 'tui-form' as const } }
+      : read;
 
     return total > messageRows.length ? { ...parsed, hasEarlier: true } : parsed;
   } catch {

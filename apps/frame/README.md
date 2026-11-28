@@ -1,6 +1,6 @@
 # Visor Frame
 
-Web dashboard served by Visor at `/frame/` for wall photo frames and browsers. It crossfades an album behind time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and shows Sentinel during Home Assistant voice phases.
+Web dashboard served by Visor at `/frame/` for wall photo frames and browsers. It crossfades an album behind time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and shows the mascot during Home Assistant voice phases.
 
 The wall frame runs the native Android app in `android/` against the same stream. Its **Use web version** menu toggle loads this page inside a WebView.
 
@@ -27,7 +27,7 @@ Run `bun apps/frame/build/bundle.ts` to build and print each asset's gzipped siz
 The page targets Android System WebView 106 on a 1 GB ARM board at 1280x800 (DPR 1, touch only).
 
 - **Compatibility and bundle budgets.** Scripts target `chrome106` and CSS targets `chrome61` (preventing 4- and 8-digit hex output). `build/bundle.test.ts` fails on unsupported CSS (`color-mix()`, `oklch()`, `:has()`, nesting, `dvh`, `backdrop-filter`, short/alpha hex) and caps gzipped initial assets at 100 KB JS and 15 KB CSS. Optional card backdrop blur is set inline only when enabled in Settings.
-- **Idle cost and performance.** Nothing loops while idle; photos crossfade on two stacked images outside React, the clock updates once per minute, and only Sentinel animates continuously during voice phases (`src/performance.browser.ts`). `bun run bench --only frame` measures under 6x CPU slowdown with budgets of 2.5 s for first idle paint, 100 ms for tab tap, and 200 ms for long tasks.
+- **Idle cost and performance.** Nothing loops while idle; photos crossfade on two stacked images outside React, the clock updates once per minute, and only the mascot animates continuously during voice phases (`src/performance.browser.ts`). `bun run bench --only frame` measures under 6x CPU slowdown with budgets of 2.5 s for first idle paint, 100 ms for tab tap, and 200 ms for long tasks.
 - **Memory.** At most two photos stay decoded in memory, only during crossfades.
 - **Unattended recovery.** The page retains the last good data with an age indicator, reconnects SSE with backoff, times out every request, and reloads at 3 AM (retrying every five minutes if Visor is down) or after a failed chunk load.
 - **Kiosk constraints.** No `alert()`, pop-ups, external links, CDNs, or remote fonts. Two-finger hold is reserved for the kiosk owner menu.

@@ -169,6 +169,55 @@ describe('parsePiTranscript', () => {
     });
   });
 
+  test('lets go of an ask_user_question once its result carries the answer', () => {
+    const raw = jsonl(
+      { type: 'session', id: 'pi-answered', cwd: '/work/visor' },
+      {
+        type: 'message',
+        id: 'm1',
+        parentId: null,
+        message: {
+          role: 'assistant',
+          content: [
+            {
+              type: 'toolCall',
+              id: 'call_1|fc_1',
+              name: 'ask_user_question',
+              arguments: {
+                questions: [
+                  {
+                    header: 'Publication',
+                    question: 'How should we provide the credential?',
+                    options: [{ label: "I'll configure it" }, { label: 'Validate first' }],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      {
+        type: 'message',
+        id: 'm2',
+        parentId: 'm1',
+        message: {
+          role: 'toolResult',
+          toolCallId: 'call_1|fc_1',
+          toolName: 'ask_user_question',
+          content: [
+            {
+              type: 'text',
+              text: 'User has answered your questions: "How should we provide the credential?"="Validate first"',
+            },
+          ],
+          isError: false,
+        },
+      },
+    );
+
+    expect(parsePiTranscript(raw, 60).question).toBeUndefined();
+  });
+
   test('preserves provider/model across assistant turns and surfaces error and aborted stopReasons', () => {
     const raw = jsonl(
       { type: 'session', id: 'pi-err', cwd: '/work/visor' },

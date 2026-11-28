@@ -47,7 +47,7 @@ export const InstanceRecovery: FC<InstanceRecoveryProps> = ({ url, page, loading
       setError('That instance did not respond. Try another or retry.');
   };
 
-  // This is a switch, not a launch, so the other instance loads without Sentinel.
+  // This is a switch, not a launch, so the other instance loads without the mascot.
   if (loading) return <StartupLoading label={`Connecting to ${name}`} quiet />;
 
   return (

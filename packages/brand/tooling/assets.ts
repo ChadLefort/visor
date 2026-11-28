@@ -1,5 +1,5 @@
-import { sentinelIconPng } from '../src/image.node';
-import { sentinelIconSvg, sentinelSvg } from '../src/svg';
+import { mascotIconPng } from '../src/image.node';
+import { mascotIconSvg, mascotSvg } from '../src/svg';
 import { APP_STORE_HEADER, appStoreHeaderHtml } from '../src/templates/app-store-header';
 import { BANNER, bannerHtml, SHARE_CARD, shareCardHtml } from '../src/templates/banner';
 import { coverHtml } from '../src/templates/cover';
@@ -64,17 +64,17 @@ export const ASSETS: Asset[] = [
       type: 'png' as const,
     }),
   })),
-  { path: 'apps/site/public/favicon.svg', contents: sentinelIconSvg },
+  { path: 'apps/site/public/favicon.svg', contents: mascotIconSvg },
   { path: 'packages/design-system/components/Cover/preview.html', contents: coverHtml },
-  { path: 'packages/design-system/assets/Logos/sentinel-mark.svg', contents: sentinelSvg },
-  { path: 'packages/design-system/assets/Logos/sentinel-icon.svg', contents: sentinelIconSvg },
-  { path: `${HOME_ASSISTANT}/icon.png`, contents: () => sentinelIconPng(256) },
-  { path: `${HOME_ASSISTANT}/icon@2x.png`, contents: () => sentinelIconPng(512) },
+  { path: 'packages/design-system/assets/Logos/mascot-mark.svg', contents: mascotSvg },
+  { path: 'packages/design-system/assets/Logos/mascot-icon.svg', contents: mascotIconSvg },
+  { path: `${HOME_ASSISTANT}/icon.png`, contents: () => mascotIconPng(256) },
+  { path: `${HOME_ASSISTANT}/icon@2x.png`, contents: () => mascotIconPng(512) },
   // The frame kiosk's launcher icon at each Android density, 48 dp square.
   ...Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }).map(
     ([density, size]) => ({
       path: `apps/frame/android/res/mipmap-${density}/ic_launcher.png`,
-      contents: () => sentinelIconPng(size),
+      contents: () => mascotIconPng(size),
     }),
   ),
 ];

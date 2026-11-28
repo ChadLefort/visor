@@ -2,8 +2,8 @@ import type { ModelLoginState } from '@visor/shared/setup';
 import { errorText } from '@visor/ui/api';
 import { Button, IconButton, Input } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { PasswordInput } from '@visor/ui/PasswordField';
-import { SentinelMark } from '@visor/ui/SentinelMark';
 import { copyText } from '@visor/ui/useCopy';
 import { CircleCheck, Copy, ExternalLink, RotateCcw } from 'lucide-react';
 import { type FC, useState } from 'react';
@@ -132,7 +132,7 @@ export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
   return (
     <section className="setup-login" role="status" aria-label={`Signing in to ${name}`}>
       <header className="setup-login-heading">
-        {login.status === 'waiting' && <SentinelMark className="setup-waiting scanning" />}
+        {login.status === 'waiting' && <MascotMark className="setup-waiting scanning" />}
         <strong>{key ? `Add your ${name} key` : `Sign in to ${name}`}</strong>
         {login.status === 'waiting' && (
           <Button className="button button-quiet" onPress={() => cancel.mutate(undefined)}>

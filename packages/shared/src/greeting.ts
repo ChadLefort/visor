@@ -13,7 +13,7 @@ export const GREETINGS = {
   },
   thresholds: {
     casual: 0.55,
-    sentinel: 0.75,
+    mascot: 0.75,
   },
   timeOfDay: {
     earlyMorning: [
@@ -61,7 +61,7 @@ export const GREETINGS = {
       { named: 'Weekend mode, {name}', plain: 'Weekend mode' },
     ],
   },
-  sentinel: [
+  mascot: [
     { named: 'Optics online, {name}.', plain: 'Optics online.' },
     { named: 'Core online, {name}.', plain: 'Core online.' },
     { named: 'Systems nominal, {name}.', plain: 'Systems nominal.' },
@@ -109,17 +109,17 @@ export type GreetingInput = {
 
 const pickTemplate = (hour: number, weekday: number, roll: number) => {
   const r = clampRoll(roll);
-  const { casual, sentinel } = GREETINGS.thresholds;
+  const { casual, mascot } = GREETINGS.thresholds;
 
   if (r < casual) return pickAt(GREETINGS.timeOfDay[timeSlot(hour)], r / casual);
 
-  if (r < sentinel) {
+  if (r < mascot) {
     const pool = [...GREETINGS.casual, ...weekdayTemplates(weekday)];
 
-    return pickAt(pool, (r - casual) / (sentinel - casual));
+    return pickAt(pool, (r - casual) / (mascot - casual));
   }
 
-  return pickAt(GREETINGS.sentinel, (r - sentinel) / (1 - sentinel));
+  return pickAt(GREETINGS.mascot, (r - mascot) / (1 - mascot));
 };
 
 export const greeting = ({ hour, weekday, name, roll = Math.random() }: GreetingInput) => {

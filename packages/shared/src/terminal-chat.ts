@@ -8,7 +8,7 @@ import { LiveToolSchema, MessageSchema, type ThinkingLevel, ThinkingLevelSchema 
 
 export type TerminalChatHarness = z.infer<typeof ChatHarnessSchema>;
 
-export const TerminalChatKeySchema = z.enum(['enter', 'escape', 'ctrl-c', 'down', 'space']);
+export const TerminalChatKeySchema = z.enum(['enter', 'escape', 'ctrl-c', 'down', 'space', 'tab']);
 
 export type TerminalChatKey = z.infer<typeof TerminalChatKeySchema>;
 
@@ -51,13 +51,16 @@ export const TerminalChatQuestionItemSchema = z.strictObject({
 
 export type TerminalChatQuestionItem = z.infer<typeof TerminalChatQuestionItemSchema>;
 
-export const TerminalChatQuestionSubmitModeSchema = z.enum(['tui-menu', 'prompt']);
+/** `tui-menu` for Claude Code, Pi and Codex menus, `tui-form` for OpenCode's form, `prompt` as a message. */
+export const TerminalChatQuestionSubmitModeSchema = z.enum(['tui-menu', 'tui-form', 'prompt']);
 
 export type TerminalChatQuestionSubmitMode = z.infer<typeof TerminalChatQuestionSubmitModeSchema>;
 
 export const TerminalChatQuestionSchema = z.strictObject({
   id: z.string(),
   submitMode: TerminalChatQuestionSubmitModeSchema,
+  /** Whether a review follows the last answer; unset, after several questions or a form's multi-select. */
+  confirm: z.optional(z.boolean()),
   questions: z.array(TerminalChatQuestionItemSchema).check(z.minLength(1)),
 });
 
@@ -232,6 +235,7 @@ export type TerminalChatQuestionAnswer = {
 
 const DOWN: TerminalChatKeyStep = { kind: 'key', key: 'down' };
 const ENTER: TerminalChatKeyStep = { kind: 'key', key: 'enter' };
+const TAB: TerminalChatKeyStep = { kind: 'key', key: 'tab' };
 
 const formatPromptAnswer = (
   item: TerminalChatQuestionItem,
@@ -262,6 +266,7 @@ const pushCustomAnswer = (steps: TerminalChatKeyStep[], moves: number, custom: s
 const encodeSingleMenuAnswer = (
   item: TerminalChatQuestionItem,
   answer: TerminalChatQuestionAnswer,
+  form: boolean,
 ): TerminalChatKeyStep[] => {
   const steps: TerminalChatKeyStep[] = [];
   const custom = answer.customText?.trim();
@@ -281,12 +286,15 @@ const encodeSingleMenuAnswer = (
 
     if (custom) {
       pushCustomAnswer(steps, item.options.length - cursor, custom);
-    } else {
+    } else if (!form) {
       // Multi-select lists append "Type something." at N and "Next"/"Submit" at N+1; Enter on an
       // option row only toggles it, so advance to the Next/Submit sentinel row to confirm.
       pushDownMoves(steps, item.options.length + 1 - cursor);
       steps.push(ENTER);
     }
+
+    // A form's multi-select only toggles on Enter or Space, and moves on with Tab.
+    if (form) steps.push(TAB);
 
     return steps;
   }
@@ -321,12 +329,18 @@ export const encodeQuestionAnswers = (
   }
 
   const steps: TerminalChatKeyStep[] = [];
+  const form = question.submitMode === 'tui-form';
 
   question.questions.forEach((item, index) => {
-    steps.push(...encodeSingleMenuAnswer(item, answers[index] ?? { selectedIndices: [] }));
+    steps.push(...encodeSingleMenuAnswer(item, answers[index] ?? { selectedIndices: [] }, form));
   });
 
-  if (question.questions.length > 1) steps.push(ENTER);
+  const confirms =
+    question.confirm ??
+    (question.questions.length > 1 ||
+      (form && question.questions.some((item) => item.multiSelect)));
+
+  if (confirms) steps.push(ENTER);
 
   return steps;
 };

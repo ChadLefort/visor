@@ -159,7 +159,7 @@ export const createHomeAssistantService = (options: ServiceOptions) => {
     voice: async (authorization: string | null, input: unknown) =>
       (await voiceAnswerer(options, authorization))?.(input),
     /**
-     * The signed-in owner's own voice request, like the iPhone's Sentinel, into the day's voice
+     * The signed-in owner's own voice request, like the iPhone's mascot, into the day's voice
      * chat. No voice key: the session is the owner's. Undefined for anything but spoken text.
      */
     ask: async (input: unknown) => {

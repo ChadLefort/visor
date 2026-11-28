@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react';
 import { usePanelLook } from '../idle/panel';
 import { useNightClock } from '../idle/useNightClock';
 import { Icon } from '../ui/Icon';
-import { Sentinel } from '../ui/Sentinel';
+import { Mascot } from '../ui/Mascot';
 
 import './voice.css';
 
@@ -80,7 +80,7 @@ const LABELS = {
 } as const;
 
 /**
- * Sentinel with what the satellite heard and what Visor said. Its loops run only during a phase:
+ * The mascot with what the satellite heard and what Visor said. Its loops run only during a phase:
  * the pupil steps a mark pixel at a time, the halo's opacity follows, and the bars meter the voice.
  */
 export const VoiceOverlay = ({
@@ -119,7 +119,7 @@ export const VoiceOverlay = ({
       )}
       <div className="voice-mark">
         <span className="voice-halo" />
-        <Sentinel size={full ? 320 : 128} />
+        <Mascot size={full ? 320 : 128} />
       </div>
       {full && (
         <div className="voice-bars" aria-hidden="true">

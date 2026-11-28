@@ -32,7 +32,7 @@ enum Route: Hashable {
 }
 
 extension DeepLink {
-  /// The screens a link opens, from Home; nil for a link that isn't a screen, like Go to or Sentinel.
+  /// The screens a link opens, from Home; nil for a link that isn't a screen, like Go to or the mascot.
   var routes: [Route]? {
     switch self {
     case .home: []
@@ -53,7 +53,7 @@ extension DeepLink {
     case .github: [.github]
     case .pull(let repository, let number): [.github, .pull(repository, number)]
     case .run(let repository, let id): [.github, .run(repository, id)]
-    case .editor, .search, .sentinel, .newChat: nil
+    case .editor, .search, .mascot, .newChat: nil
     }
   }
 }
@@ -82,7 +82,7 @@ extension AppModel {
 
   /// Opens what a `visor://` link names. Widgets, notifications, intents and the Action button open
   /// the app through these. What they show is this phone's own Visor's, so a screen they name opens
-  /// there; Sentinel, Go to and the editor stay with the Visor shown.
+  /// there; the mascot, Go to and the editor stay with the Visor shown.
   func open(_ url: URL) {
     // A link says where to go, so the app no longer comes back to the Visor it showed last.
     returnedToInstance = true
@@ -98,9 +98,9 @@ extension AppModel {
     switch link {
     case .search: paletteOpen = true
     case .newChat: if compose == nil { compose = NewChatRequest() }
-    case .sentinel:
+    case .mascot:
       QuickAsk.shared.stop()
-      openSentinel()
+      openMascot()
     case .editor(let folder, let file):
       path.append(.editor(CodeFolder(path: folder, name: (folder as NSString).lastPathComponent), file))
     case .reply(let key):

@@ -6,6 +6,7 @@ const KEY_BYTES = {
   'ctrl-c': '\x03',
   down: '\x1b[B',
   space: ' ',
+  tab: '\t',
 } as const satisfies Record<TerminalChatKey, string>;
 
 // Agent TUIs read what arrives together as one input: a Return sent with a paste is dropped, and a

@@ -12,7 +12,7 @@ struct ResourceStatus<Value>: View {
     if let problem = resource.problem, resource.value == nil {
       ContentUnavailableView(failure, systemImage: symbol, description: Text(problem))
     } else if resource.value == nil, !ghosted {
-      SentinelLoading(size: 56)
+      MascotLoading(size: 56)
     }
   }
 }

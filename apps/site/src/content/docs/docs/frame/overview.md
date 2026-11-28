@@ -19,7 +19,7 @@ While idle, the frame shows [Immich](/docs/connect/immich/) photos with the cloc
 | [Today](/docs/frame/today/)                      | Needs you, events, todos and Working, and what a tap does on each |
 | [Home devices](/docs/frame/home/)                | Lights, covers, locks, fans, sensors, speakers and vacuums        |
 | [Cameras and the doorbell](/docs/frame/cameras/) | Live video, and the doorbell filling the frame                    |
-| [Voice](/docs/frame/voice/)                      | Sentinel and the reply while a voice satellite talks to Visor     |
+| [Voice](/docs/frame/voice/)                      | Visor and the reply while a voice satellite talks to Visor        |
 | [Servers](/docs/frame/servers/)                  | Beszel's systems and busiest containers as cards                  |
 | [Night](/docs/frame/night/)                      | The dim clock between the night hours                             |
 

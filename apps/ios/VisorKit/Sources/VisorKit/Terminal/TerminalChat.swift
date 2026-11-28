@@ -14,7 +14,7 @@ public enum TerminalChatInterrupt: String, Decodable, Sendable, Equatable, CaseI
 
 /// A key the server types into an agent's terminal; it alone knows the bytes for each.
 public enum TerminalChatKey: String, Codable, Sendable, Equatable, CaseIterable {
-  case enter, escape, down, space
+  case enter, escape, down, space, tab
   case ctrlC = "ctrl-c"
 }
 
@@ -47,9 +47,14 @@ public struct TerminalChatQuestionItem: Hashable, Decodable, Sendable {
   public let options: [TerminalChatQuestionOption]
 }
 
-public enum TerminalChatQuestionSubmitMode: String, Hashable, Decodable, Sendable, CaseIterable {
+/// How a question is answered; one from a newer server answers as the common menu does.
+public enum TerminalChatQuestionSubmitMode: String, OpenEnum, Hashable, Sendable, CaseIterable {
   case tuiMenu = "tui-menu"
+  /// OpenCode's form, which moves on from a multi-select with Tab.
+  case tuiForm = "tui-form"
   case prompt
+
+  public init(unknown: String) { self = .tuiMenu }
 }
 
 public struct TerminalChatQuestionAnswer: Hashable, Sendable {
@@ -86,6 +91,8 @@ public enum TerminalChatKeyStep: Equatable, Sendable, Encodable {
 public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable {
   public let id: String
   public let submitMode: TerminalChatQuestionSubmitMode
+  /// Whether a review follows the last answer; unset, after several questions or a form's multi-select.
+  public let confirm: Bool?
   public let questions: [TerminalChatQuestionItem]
 
   /// Turns answers into the key steps `packages/shared/src/terminal-chat.ts` makes for them.
@@ -103,14 +110,17 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
     }
 
     var steps: [TerminalChatKeyStep] = []
+    let form = submitMode == .tuiForm
 
     for (index, item) in questions.enumerated() {
       let answer = index < answers.count ? answers[index] : TerminalChatQuestionAnswer()
 
-      steps.append(contentsOf: Self.encodeSingleMenuAnswer(item: item, answer: answer))
+      steps.append(contentsOf: Self.encodeSingleMenuAnswer(item: item, answer: answer, form: form))
     }
 
-    if questions.count > 1 { steps.append(.key(.enter)) }
+    if confirm ?? (questions.count > 1 || (form && questions.contains { $0.multiSelect == true })) {
+      steps.append(.key(.enter))
+    }
 
     return steps
   }
@@ -132,7 +142,7 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
   }
 
   private static func encodeSingleMenuAnswer(
-    item: TerminalChatQuestionItem, answer: TerminalChatQuestionAnswer
+    item: TerminalChatQuestionItem, answer: TerminalChatQuestionAnswer, form: Bool
   ) -> [TerminalChatKeyStep] {
     var steps: [TerminalChatKeyStep] = []
     let custom = answer.customText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -153,11 +163,14 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
 
         steps.append(.paste(custom))
         steps.append(.key(.enter))
-      } else {
+      } else if !form {
         for _ in cursor..<(item.options.count + 1) { steps.append(.key(.down)) }
 
         steps.append(.key(.enter))
       }
+
+      // A form's multi-select only toggles on Enter or Space, and moves on with Tab.
+      if form { steps.append(.key(.tab)) }
 
       return steps
     }

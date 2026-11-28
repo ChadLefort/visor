@@ -12,9 +12,9 @@ struct ComposerInput: View {
       field
 
       Button {
-        app.openSentinel()
+        app.openMascot()
       } label: {
-        SentinelMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
+        MascotMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
       }
       .foregroundStyle(Palette.accent)
       .glassEffect(Palette.glass.interactive(), in: .circle)

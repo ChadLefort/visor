@@ -10,7 +10,7 @@ import { toolOutputText } from '@visor/shared/tool-output';
 import type { LiveTool, Message, TicketStage } from '@visor/shared/types';
 import { messageFiles } from '@visor/shared/uploads';
 import { InstanceBadge } from '@visor/ui/InstanceBadge';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { AlertTriangle, BookOpen, Bot, Terminal } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 
@@ -155,7 +155,7 @@ const ChatMessage = ({ message, voice, ticketKey, assistant }: ChatMessageProps)
       {user ? (
         <Avatar />
       ) : (
-        <span className="message-avatar agent-avatar">{assistant?.avatar ?? <SentinelMark />}</span>
+        <span className="message-avatar agent-avatar">{assistant?.avatar ?? <MascotMark />}</span>
       )}
       <div className="message-body">
         <div className="message-heading">

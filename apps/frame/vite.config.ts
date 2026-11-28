@@ -22,7 +22,7 @@ const SOURCE = resolve(import.meta.dirname, 'src');
 
 /**
  * The frame's stylesheets with their lengths following the owner's scale. The voice screens keep
- * theirs: their pupil steps are whole pixels of Sentinel's grid.
+ * theirs: their pupil steps are whole pixels of the mascot's grid.
  */
 const scale = (): Plugin => ({
   name: 'visor-frame-scale',

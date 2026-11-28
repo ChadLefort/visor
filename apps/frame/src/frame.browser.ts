@@ -126,7 +126,7 @@ test('asks before unlocking the front door, on a dialog Visor words', async ({
   ]);
 });
 
-test('shows Sentinel through each voice phase, docked over the photos and full screen when active', async ({
+test('shows the mascot through each voice phase, docked over the photos and full screen when active', async ({
   page,
   frame,
   openFrame,

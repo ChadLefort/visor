@@ -1,4 +1,4 @@
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { Check, Minus } from 'lucide-react';
 import { type CSSProperties, useRef } from 'react';
 
@@ -41,13 +41,13 @@ const Stage = ({ name, index, state }: { name: string; index: number; state: Sta
   </li>
 );
 
-/** The Sentinel riding the rail above the stage it's on, asking and hearing back in Review. */
+/** The mascot riding the rail above the stage it's on, asking and hearing back in Review. */
 const Rider = ({ t, at }: { t: number; at: number }) => (
   <div className="rider" style={{ '--at': at } as CSSProperties}>
     {t >= ASKED_AT && t < ANSWERED_AT + 1.4 * PACE && (
       <p className="bubble bubble-bot">Should the banner be dismissible?</p>
     )}
-    <SentinelMark className="sentinel" size={64} look={{ x: 0, y: 3 }} />
+    <MascotMark className="mascot" size={64} look={{ x: 0, y: 3 }} />
     {t >= ANSWERED_AT && t < ANSWERED_AT + 1.4 * PACE && (
       <p className="bubble bubble-you">Dismissible, and remember it</p>
     )}

@@ -1,6 +1,6 @@
 # Visor frame app
 
-Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and renders Sentinel during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/shared/src/frame.ts`).
+Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens Today, Home, and Weather tabs on tap, and renders the mascot during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/shared/src/frame.ts`).
 
 The app supports Android 6 (API 23) and later and targets API 28. It uses Kotlin with Android Views and Canvas only (no Jetpack Compose or AndroidX in production code; instrumented tests use the AndroidX test runner). OkHttp and its SSE module are the only runtime dependencies.
 
@@ -35,9 +35,9 @@ bun run --cwd apps/frame build:apk
 
 This runs JVM tests and writes `apps/frame/android/build/visor-frame.apk` (git-ignored). Inside `apps/frame/android`, run `./gradlew testReleaseUnitTest` for JVM tests or `./gradlew assembleDebug` for a debug APK.
 
-- `tools/generate.ts` (invoked by Gradle; requires `bun` on `PATH` or `-Pbun=<path>`) generates Sentinel pixels and One Dark colors into `build/generated/visor`.
+- `tools/generate.ts` (invoked by Gradle; requires `bun` on `PATH` or `-Pbun=<path>`) generates the mascot pixels and One Dark colors into `build/generated/visor`.
 - `src/main/assets/fonts/` holds Latin-subset static TTFs (Roboto 300-600, JetBrains Mono 400-500). Rerun `bun run --cwd apps/frame fonts:android` (requires `uvx`) when app fonts change.
-- `bun run brand:build` updates Sentinel launcher icons in `res/mipmap-*` from `packages/brand`.
+- `bun run brand:build` updates the mascot launcher icons in `res/mipmap-*` from `packages/brand`.
 
 Without release signing variables, Gradle signs with `~/.android`'s debug keystore; keep the same machine or keystore so Android permits in-place updates (including upgrades from the legacy Java kiosk). For release signing, bump `VERSION_CODE` on every update:
 
@@ -137,7 +137,7 @@ adb shell am start -n com.visor.frame/.Setup --ez web false
 
 ### JVM tests
 
-`./gradlew testReleaseUnitTest` tests setup codes, pinning, origin locking, stream parsing, markdown parsing (`src/today/markdown-cases.ts`), QR encoding (`src/today/qr-cases.ts`), SSE reconnects, cookies, API calls, formatting, night hours, weather wording, entity states, motion rules, voice gating, optimistic updates, derived theme colors, and Sentinel pixels.
+`./gradlew testReleaseUnitTest` tests setup codes, pinning, origin locking, stream parsing, markdown parsing (`src/today/markdown-cases.ts`), QR encoding (`src/today/qr-cases.ts`), SSE reconnects, cookies, API calls, formatting, night hours, weather wording, entity states, motion rules, voice gating, optimistic updates, derived theme colors, and the mascot pixels.
 
 ### Emulator tests
 

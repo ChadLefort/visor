@@ -1,19 +1,19 @@
 import SwiftUI
 
-/// Sentinel scanning, for a wait with no layout to ghost: the app connecting, a sheet starting up, a
+/// The mascot scanning, for a wait with no layout to ghost: the app connecting, a sheet starting up, a
 /// picture on its way, with an optional caption under it.
-struct SentinelLoading: View {
+struct MascotLoading: View {
   var caption: String?
   var size: CGFloat = 96
   @State private var waited = false
 
   var body: some View {
-    // The caption waits a beat, so a quick load shows only Sentinel, and the space above it matches
+    // The caption waits a beat, so a quick load shows only the mascot, and the space above it matches
     // the caption's, so the mark keeps the centre.
     VStack(spacing: 20) {
       if caption != nil { Color.clear.frame(height: 20) }
 
-      ScanningSentinel().frame(width: size)
+      ScanningMascot().frame(width: size)
 
       if let caption {
         Text(caption)
@@ -32,23 +32,23 @@ struct SentinelLoading: View {
   }
 }
 
-/// Sentinel's mark with its eye scanning side to side while `scanning`, as it does while it thinks;
+/// The mascot's mark with its eye scanning side to side while `scanning`, as it does while it thinks;
 /// still with Reduce Motion.
-struct ScanningSentinel: View {
+struct ScanningMascot: View {
   var scanning = true
   @Environment(\.accessibilityReduceMotion) private var still
-  @State private var eye = SentinelEye()
+  @State private var eye = MascotEye()
 
   var body: some View {
-    SentinelMark(look: eye.look)
+    MascotMark(look: eye.look)
       .task(id: scanning && !still) {
         if scanning && !still { await eye.wander(scanning: true) } else { eye.look(0, 0) }
       }
   }
 }
 
-/// Sentinel's dashes while it thinks, breathing in a wave, for a button that's working.
-struct SentinelDashes: View {
+/// The mascot's dashes while it thinks, breathing in a wave, for a button that's working.
+struct MascotDashes: View {
   var color: Color = Palette.onAccent
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var bright = false

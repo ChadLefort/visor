@@ -258,7 +258,7 @@
     "chrome_fill_credential": "screen_fill_credential",
     "chrome_fill_login": "screen_fill_login"
   },
-  "sentinel": [
+  "mascot": [
     {
       "tone": "g0",
       "color": "#34373b",
@@ -6004,7 +6004,7 @@
     },
     "thresholds": {
       "casual": 0.55,
-      "sentinel": 0.75
+      "mascot": 0.75
     },
     "timeOfDay": {
       "earlyMorning": [
@@ -6132,7 +6132,7 @@
         }
       ]
     },
-    "sentinel": [
+    "mascot": [
       {
         "named": "Optics online, {name}.",
         "plain": "Optics online."

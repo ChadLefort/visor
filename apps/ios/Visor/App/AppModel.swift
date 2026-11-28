@@ -42,8 +42,8 @@ final class AppModel {
   var sidebarOpen = false
   var paletteOpen = false
   var compose: NewChatRequest?
-  let homeEye = SentinelEye()
-  var sentinel: SentinelRequest?
+  let homeEye = MascotEye()
+  var mascot: MascotRequest?
   var replying: ReplyRequest?
   var failure: String?
   private(set) var wakes = 0

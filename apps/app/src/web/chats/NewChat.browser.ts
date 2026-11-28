@@ -565,7 +565,7 @@ const watchPupil = () => {
   Object.assign(globalThis, { pupilLooks: before });
   new MutationObserver((records) => {
     for (const { target, oldValue } of records)
-      if (target instanceof Element && target.matches('.new-chat-mark .sentinel-pupil'))
+      if (target instanceof Element && target.matches('.new-chat-mark .mascot-pupil'))
         before.push(oldValue);
   }).observe(document, { subtree: true, attributeFilter: ['transform'], attributeOldValue: true });
 };
@@ -575,14 +575,14 @@ const looks = (page: Page, from = 0) =>
   page.evaluate(
     (start) => [
       ...(Reflect.get(globalThis, 'pupilLooks') as (string | null)[]).slice(start),
-      document.querySelector('.new-chat-mark .sentinel-pupil')?.getAttribute('transform') ?? null,
+      document.querySelector('.new-chat-mark .mascot-pupil')?.getAttribute('transform') ?? null,
     ],
     from,
   );
 
 const looked = async (page: Page) => (await looks(page)).length - 1;
 
-test("has the greeting's Sentinel read its greeting, then look down at the caret while the owner types", async ({
+test("has the greeting's mascot read its greeting, then look down at the caret while the owner types", async ({
   page,
   openFixture,
 }) => {
@@ -632,7 +632,7 @@ test("has the greeting's Sentinel read its greeting, then look down at the caret
       (await looks(page, further)).some((look) => /^translate\((-1|0|1|2|3) 3\)$/.test(look ?? '')),
     )
     .toBe(true);
-  await expect(page.locator('.new-chat-mark .sentinel-pupil')).toHaveAttribute(
+  await expect(page.locator('.new-chat-mark .mascot-pupil')).toHaveAttribute(
     'transform',
     'translate(0 0)',
   );

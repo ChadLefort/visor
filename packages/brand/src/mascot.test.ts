@@ -1,20 +1,20 @@
 import { expect, it } from 'bun:test';
 
-import { READ_REACH, SENTINEL_REACH } from './intro';
-import { SENTINEL_PARTS, sentinelGrid, type SentinelTone, toneColor } from './sentinel';
+import { MASCOT_REACH, READ_REACH } from './intro';
+import { MASCOT_PARTS, mascotGrid, type MascotTone, toneColor } from './mascot';
 
-const LENS = new Set<SentinelTone | undefined>(['void', 'glowdim', 'glow', 'spec']);
+const LENS = new Set<MascotTone | undefined>(['void', 'glowdim', 'glow', 'spec']);
 
 it('keeps the pupil inside the lens and leaves the body where it is when it looks around', () => {
-  const centred = sentinelGrid();
+  const centred = mascotGrid();
 
   for (const [x, y] of [
-    [-SENTINEL_REACH, 0],
-    [SENTINEL_REACH, 0],
+    [-MASCOT_REACH, 0],
+    [MASCOT_REACH, 0],
     [-READ_REACH, READ_REACH],
     [READ_REACH, READ_REACH],
   ] as const) {
-    const looking = sentinelGrid(x, y);
+    const looking = mascotGrid(x, y);
 
     looking.forEach((row, rowIndex) =>
       row.forEach((tone, column) => {
@@ -27,16 +27,16 @@ it('keeps the pupil inside the lens and leaves the body where it is when it look
 });
 
 it('moves the pupil a whole pixel at a time under a glint that stays put', () => {
-  expect(sentinelGrid()[31]?.[32]).toBe('glow');
-  expect(sentinelGrid(-3, 0)[31]?.[29]).toBe('glow');
-  expect(sentinelGrid(-3, 0)[31]?.[34]).not.toBe('glow');
-  expect(SENTINEL_PARTS.glint).toHaveLength(1);
+  expect(mascotGrid()[31]?.[32]).toBe('glow');
+  expect(mascotGrid(-3, 0)[31]?.[29]).toBe('glow');
+  expect(mascotGrid(-3, 0)[31]?.[34]).not.toBe('glow');
+  expect(MASCOT_PARTS.glint).toHaveLength(1);
   expect(
-    sentinelGrid(3, 3)
+    mascotGrid(3, 3)
       .flat()
       .filter((tone) => tone === 'spec'),
   ).toEqual(
-    sentinelGrid()
+    mascotGrid()
       .flat()
       .filter((tone) => tone === 'spec'),
   );

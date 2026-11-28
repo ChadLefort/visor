@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings';
 import { Button } from '@visor/ui/controls';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { toast } from '@visor/ui/toast';
 import { StartupLoading } from '@visor/ui/ui';
 import { ArrowLeft, ArrowRight, Check, Rocket } from 'lucide-react';
@@ -346,14 +346,14 @@ const SetupFlow: FC<{ snapshot: SettingsSnapshot }> = ({ snapshot }) => {
     <SetupShell>
       <section className="setup-card" aria-labelledby="setup-title">
         <nav className="setup-rail" aria-label="Setup">
-          <SentinelMark className="setup-mark" />
+          <MascotMark className="setup-mark" />
           <StepList current={current} reached={reached} onGo={(index) => void go(index)} />
           <StepProgress reached={reached} />
         </nav>
         <div className="setup-main">
           <div key={step.id} className="setup-body">
             <header className="setup-heading">
-              {step.id === 'done' && <SentinelMark className="setup-celebrate" />}
+              {step.id === 'done' && <MascotMark className="setup-celebrate" />}
               <h1 id="setup-title" ref={heading} tabIndex={-1}>
                 {step.heading}
               </h1>

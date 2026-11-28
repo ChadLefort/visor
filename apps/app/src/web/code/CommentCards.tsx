@@ -6,7 +6,7 @@ import type { AgentCard, SentCard, ThreadReply } from '@visor/editor/host';
 import type { AgentComment } from '@visor/shared/types';
 import { call } from '@visor/ui/api';
 import { Button } from '@visor/ui/controls';
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { toast } from '@visor/ui/toast';
 import { CircleCheck, MessageSquare, Reply } from 'lucide-react';
 import { type FC, type ReactNode, useState } from 'react';
@@ -38,7 +38,7 @@ const Replies: FC<{ replies: ThreadReply[] }> = ({ replies }) =>
         <li key={id} className="review-comment-reply">
           {by === 'agent' ? (
             <span className="message-avatar agent-avatar">
-              <SentinelMark />
+              <MascotMark />
             </span>
           ) : (
             <Avatar />

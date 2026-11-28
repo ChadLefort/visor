@@ -145,7 +145,7 @@ const readableOnBlack = (hex: string) => {
  * What the frame needs beyond a theme's tokens, worked out from them: the see-through grounds over a
  * photo for the voice and camera views (flat fills; the idle cards' panels take the owner's opacity
  * and blur instead), the darker dialog tint, the accent's glow and
- * its half-to-black edge for Sentinel, and the night clock, which stays black in every theme with
+ * its half-to-black edge for the mascot, and the night clock, which stays black in every theme with
  * its text in the theme's `dim` and `accent`, each lifted until it reads at 4.5:1 on black, a dark
  * panel for the voice over it, the weather icons' colors and the charts' two series.
  * Answers nothing for a token that isn't a six-digit hex, so the defaults stay.

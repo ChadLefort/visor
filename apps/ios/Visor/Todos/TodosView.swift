@@ -43,7 +43,7 @@ struct TodosView: View {
           "No todos", systemImage: "checkmark.circle", description: Text("Add one below, or ask Visor to."))
       }
     }
-    // 21 points in from each side lines the field up with the floating tab bar and the Sentinel button.
+    // 21 points in from each side lines the field up with the floating tab bar and the mascot button.
     .pinnedBar(.bottom, inset: false) { captureField.padding(.horizontal, 21).padding(.bottom, 6) }
     .sheet(item: $editing) { TodoEditor(todo: $0).failureAlert() }
   }

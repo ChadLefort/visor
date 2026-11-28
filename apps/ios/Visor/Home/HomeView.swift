@@ -51,7 +51,7 @@ struct HomeView: View {
     .safeAreaInset(edge: .bottom) {
       if app.dashboard?.running.isEmpty == false {
         RunningAccessory()
-          .padding(.horizontal, SentinelButton.inset)
+          .padding(.horizontal, MascotButton.inset)
           .padding(.bottom, 6)
           .composerFade()
       }
@@ -108,14 +108,14 @@ struct HomeView: View {
   private var greeting: some View {
     VStack(spacing: 14) {
       Button {
-        app.openSentinel()
+        app.openMascot()
       } label: {
-        SentinelMark(look: app.homeEye.look).frame(width: 112)
+        MascotMark(look: app.homeEye.look).frame(width: 112)
       }
       .buttonStyle(.plain)
       .accessibilityLabel("Talk to Visor")
 
-      // Sentinel reads its greeting as it types out, which is once a launch.
+      // The mascot reads its greeting as it types out, which is once a launch.
       TypedText(text: salutation, size: 32)
         .task(id: salutation) {
           if !TypedText.typedOnce && !reduceMotion { await app.homeEye.readAlong(salutation.count) }

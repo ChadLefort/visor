@@ -1,4 +1,4 @@
-import { SentinelMark } from '@visor/ui/SentinelMark';
+import { MascotMark } from '@visor/ui/MascotMark';
 import { useRef } from 'react';
 
 import conversation from '../media/linked-conversation.webp';
@@ -11,7 +11,7 @@ import { useActive } from '../motion/useActive';
 import { useClock } from '../motion/useClock';
 import { useInView } from '../motion/useInView';
 
-/** Each view, where it sits around the Sentinel (percent of the stage), and where he looks for it. */
+/** Each view, where it sits around the mascot (percent of the stage), and where he looks for it. */
 const VIEWS = [
   {
     src: jira,
@@ -57,7 +57,7 @@ const VIEWS = [
 const CENTRE = { x: 50, y: 38 };
 const GLANCE = 1.1;
 
-/** The thesis as a constellation: the Sentinel in the middle, every view of the work wired to him. */
+/** The thesis as a constellation: the mascot in the middle, every view of the work wired to him. */
 export const Thesis = () => {
   const ref = useRef<HTMLElement>(null);
   const seen = useInView(ref, 0.25);
@@ -94,7 +94,7 @@ export const Thesis = () => {
           ))}
         </svg>
         <div className="constellation-bot">
-          <SentinelMark className="sentinel" size={192} look={glance?.look ?? { x: 0, y: 0 }} />
+          <MascotMark className="mascot" size={192} look={glance?.look ?? { x: 0, y: 0 }} />
         </div>
         {VIEWS.map((view, index) => (
           <figure
