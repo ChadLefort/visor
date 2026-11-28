@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { type ConversationId, type Harness, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
-import { dashboardEventsPath } from '@visor/shared/transport';
+import type { TerminalChatStatus } from '@visor/shared/terminal-chat';
+import { dashboardEventsPath, SSE_EVENTS } from '@visor/shared/transport';
 
 import { createBrowserActions } from '@/server/browser/actions';
 import { createChatPanes } from '@/server/browser/panes';
@@ -334,6 +335,7 @@ const windowOf = async (query: string) => {
     commits: { settled: 0 },
     dashboard: async () => ({}),
     browserExtension: { pairings: { subscribe: () => () => {} } },
+    terminals: { watchHarnesses: () => () => {} },
     browser: createBrowserActions({
       harness: {} as Harness,
       engine: {} as Engine,
@@ -385,4 +387,63 @@ test("another computer's window names that computer, and never counts as this in
 
   for (const [query, opened] of cases)
     expect({ query, ...(await windowOf(query)) }).toEqual({ query, ...opened });
+});
+
+test('the dashboard stream tells a page what each open shell runs, then each change', async () => {
+  let tell = (_id: string, _status: TerminalChatStatus) => {};
+  let stopped = false;
+
+  const app = {
+    commits: { settled: 0 },
+    dashboard: async () => ({}),
+    browserExtension: { pairings: { subscribe: () => () => {} } },
+    terminals: {
+      watchHarnesses: (listener: typeof tell) => {
+        tell = listener;
+        listener('home', { harness: null });
+
+        return () => (stopped = true);
+      },
+    },
+  } as unknown as Application;
+
+  const events = createEvents({
+    app,
+    streams: new Set(),
+    reads: new Set(),
+    authenticated: async () => true,
+    finish: () => undefined,
+  });
+
+  const leave = new AbortController();
+
+  const response = await createDashboardRoutes(app.dashboard, events).request(
+    new Request('http://localhost/events', { signal: leave.signal }),
+  );
+
+  tell('home', { harness: 'pi', mark: 'pi', name: 'Pi', interrupt: 'escape' });
+
+  const reader = response.body?.getReader();
+  let text = '';
+
+  while (!text.includes('"pi"')) {
+    const chunk = await reader?.read();
+
+    if (!chunk || chunk.done) break;
+
+    text += new TextDecoder().decode(chunk.value);
+  }
+
+  leave.abort();
+
+  const sent = text
+    .split('\n\n')
+    .filter((event) => event.startsWith(`event: ${SSE_EVENTS.terminalHarness}\n`))
+    .map((event) => JSON.parse(event.slice(event.indexOf('data: ') + 6)));
+
+  expect(sent).toEqual([
+    { terminalId: 'home', status: { harness: null } },
+    { terminalId: 'home', status: { harness: 'pi', mark: 'pi', name: 'Pi', interrupt: 'escape' } },
+  ]);
+  expect(stopped).toBe(true);
 });

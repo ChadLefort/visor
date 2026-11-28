@@ -14,6 +14,8 @@ export const SSE_EVENTS = {
   unavailable: 'unavailable',
   data: 'data',
   exit: 'exit',
+  /** A Visor shell started or left an agent CLI (`TerminalHarnessEvent`). */
+  terminalHarness: 'terminal-harness',
 } as const;
 
 /** A stream that's heard nothing, not even a ping, for this long is dead even if it looks open. */

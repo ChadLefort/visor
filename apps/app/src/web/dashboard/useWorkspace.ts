@@ -30,6 +30,7 @@ import { useRerunSetup } from '@/web/settings/rerun-setup';
 import { useSettings } from '@/web/settings/useSettings';
 import { useSidebarCommand } from '@/web/shell/useSidebarCommand';
 import { useSidebarLayout } from '@/web/shell/useSidebarLayout';
+import { TERMINAL_HARNESSES } from '@/web/terminal/useTerminalChat';
 import { useThemeSync } from '@/web/themes/apply';
 import { useTodosRefresh } from '@/web/todos/data';
 
@@ -96,6 +97,7 @@ const useDashboardStream = (paused: boolean, { desktop, paneHost }: DesktopBrows
     DashboardSchema,
     undefined,
     { event: VIEW_STREAMS.dashboard.notice, key: EXTENSION_PAIRINGS_KEY },
+    TERMINAL_HARNESSES,
   );
 };
 

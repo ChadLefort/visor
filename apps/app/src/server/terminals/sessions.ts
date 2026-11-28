@@ -1,9 +1,10 @@
 import { basename } from 'node:path';
 
-import { chatHarnessForProgram } from '@visor/shared/terminal-chat';
+import { chatHarnessForProgram, type TerminalChatStatus } from '@visor/shared/terminal-chat';
 import type { TerminalSize } from '@visor/shared/terminals';
 import type { Subprocess } from 'bun';
 
+import { createHarnessWatch, type HarnessWatch } from './harness-watch';
 import { runBoundedCommand } from './run-bounded';
 
 const SCRIPT_RUNTIMES = new Set(['node', 'bun', 'deno', 'python', 'python3', 'env']);
@@ -97,20 +98,15 @@ const processCwd = async (pid: number): Promise<string | undefined> => {
   return output ? parseLsofCwd(output) : undefined;
 };
 
-/** Inspects the foreground descendant of a Visor terminal shell using `ps` and `lsof` (250ms timeout). */
-export const foregroundProcess = async (
-  pid: number,
-): Promise<{ pid: number; program: string; cwd?: string } | undefined> => {
+type ForegroundProgram = { pid: number; program: string };
+
+/** Finds the foreground descendant of a Visor terminal shell using `ps` (250ms timeout). */
+const foregroundProgram = async (pid: number): Promise<ForegroundProgram | undefined> => {
   if (!Number.isSafeInteger(pid) || pid <= 0) return undefined;
 
   const output = await runBoundedCommand(['ps', '-eo', 'pid=,ppid=,comm=,args=']);
-  const detected = output ? parseProcessTable(output, pid) : undefined;
 
-  if (!detected) return undefined;
-
-  const cwd = await processCwd(detected.pid);
-
-  return cwd ? { ...detected, cwd } : detected;
+  return output ? parseProcessTable(output, pid) : undefined;
 };
 
 // Enough scrollback to redraw a reopened panel without keeping a whole session in memory.
@@ -126,19 +122,27 @@ type Session = {
   replay: string[];
   replayBytes: number;
   listeners: Set<Listener>;
+  harness: HarnessWatch;
 };
 
 type TerminalOptions = {
   shell?: string;
   environment?: () => Record<string, string | undefined>;
+  /** What runs in front of a shell, given its process id. */
+  detect?: (pid: number) => Promise<ForegroundProgram | undefined>;
 };
 
 type Sessions = Map<string, Session>;
+
+type HarnessListener = (terminalId: string, status: TerminalChatStatus) => void;
 
 type TerminalContext = {
   sessions: Sessions;
   shell: string;
   environment: () => Record<string, string | undefined>;
+  detect: (pid: number) => Promise<ForegroundProgram | undefined>;
+  /** Who hears each shell's harness change. */
+  harnessListeners: Set<HarnessListener>;
 };
 
 const remember = (session: Session, text: string) => {
@@ -151,7 +155,7 @@ const remember = (session: Session, text: string) => {
 
 // Returns the folder the shell runs in: a reopened one keeps its own, even after the worktree appears.
 const openSession = (context: TerminalContext, id: string, cwd: string, size: TerminalSize) => {
-  const { sessions } = context;
+  const { sessions, harnessListeners } = context;
   const existing = sessions.get(id);
 
   if (existing) {
@@ -171,6 +175,7 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
       const text = session.decoder.decode(bytes, { stream: true });
 
       remember(session, text);
+      session.harness.output();
 
       for (const listener of session.listeners) listener.data(text);
     },
@@ -191,6 +196,12 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
     replay: [],
     replayBytes: 0,
     listeners: new Set(),
+    harness: createHarnessWatch(
+      async () => (await context.detect(child.pid))?.program,
+      (status) => {
+        for (const listener of harnessListeners) listener(id, status);
+      },
+    ),
   };
 
   sessions.set(id, session);
@@ -200,6 +211,7 @@ const openSession = (context: TerminalContext, id: string, cwd: string, size: Te
 
     sessions.delete(id);
     terminal.close();
+    session.harness.ended();
 
     for (const listener of session.listeners) listener.exit();
   });
@@ -230,6 +242,7 @@ const closeSession = (sessions: Sessions, id: string) => {
   sessions.delete(id);
   session.process.kill('SIGHUP');
   session.terminal.close();
+  session.harness.ended();
 
   for (const listener of session.listeners) listener.exit();
 };
@@ -238,22 +251,57 @@ const closeSession = (sessions: Sessions, id: string) => {
 export const createTerminals = ({
   shell = process.env.SHELL || '/bin/zsh',
   environment = () => process.env,
+  detect = foregroundProgram,
 }: TerminalOptions = {}) => {
-  const sessions: Sessions = new Map();
+  const context: TerminalContext = {
+    sessions: new Map(),
+    shell,
+    environment,
+    detect,
+    harnessListeners: new Set(),
+  };
+  const { sessions, harnessListeners } = context;
   const close = (id: string) => closeSession(sessions, id);
 
   return {
-    open: (id: string, cwd: string, size: TerminalSize) =>
-      openSession({ sessions, shell, environment }, id, cwd, size),
+    open: (id: string, cwd: string, size: TerminalSize) => openSession(context, id, cwd, size),
     subscribe: (id: string, listener: Listener) => subscribe(sessions, id, listener),
     close,
+    /** What runs in front of a shell, if it's open, and the folder it runs in (`lsof`, 250ms timeout). */
+    foreground: async (id: string): Promise<(ForegroundProgram & { cwd?: string }) | undefined> => {
+      const pid = sessions.get(id)?.process.pid;
+      const found = pid ? await detect(pid) : undefined;
+      const cwd = found && (await processCwd(found.pid));
+
+      return found && cwd ? { ...found, cwd } : found;
+    },
+    /**
+     * Sends the chat harness each open shell runs, as far as it's known, then each change, with
+     * null once a shell runs none or ends.
+     */
+    watchHarnesses: (listener: HarnessListener) => {
+      for (const [id, session] of sessions) {
+        const status = session.harness.current();
+
+        if (status) listener(id, status);
+      }
+
+      harnessListeners.add(listener);
+
+      return () => {
+        harnessListeners.delete(listener);
+      };
+    },
     /** The folder a running shell started in. */
     folder: (id: string) => sessions.get(id)?.cwd,
-    /** The process id of a running shell, if open. */
-    pid: (id: string) => sessions.get(id)?.process.pid,
     /** Recent terminal output retained in memory for replay and session matching. */
     replay: (id: string) => sessions.get(id)?.replay.join('') ?? '',
-    write: (id: string, data: string) => sessions.get(id)?.terminal.write(data),
+    write: (id: string, data: string) => {
+      const session = sessions.get(id);
+
+      session?.terminal.write(data);
+      session?.harness.input(data);
+    },
     resize: (id: string, size: TerminalSize) =>
       sessions.get(id)?.terminal.resize(size.cols, size.rows),
     closeAll: () => {

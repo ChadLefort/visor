@@ -23,15 +23,12 @@ export const shellRoutes = (id: string) => {
     keys: (steps: TerminalChatKeyStep[]) => routes.keys.$post({ param, json: { steps } }),
     resize: (size: { cols: number; rows: number }) => routes.resize.$post({ param, json: size }),
     close: () => routes.close.$post({ param }),
-    chatStatus: () => routes.chat.status.$get({ param }),
   };
 };
 
 export type ShellRoutes = ReturnType<typeof shellRoutes>;
 
 export type ActiveTerminalChatHarness = Exclude<TerminalChatStatus, { harness: null }>;
-
-export const terminalChatStatus = (id: string) => call(shellRoutes(id).chatStatus());
 
 export const terminalChatEventsUrl = (
   id: string,

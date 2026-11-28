@@ -3,6 +3,8 @@ import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { TerminalChatStatus } from '@visor/shared/terminal-chat';
+
 import { createTerminals, type Terminals } from './sessions';
 
 // A viewer of the shell, which can wait for text to show and for the shell to exit.
@@ -31,12 +33,13 @@ const view = (terminals: Terminals, id: string) => {
   };
 };
 
-const fixture = async () => {
+const fixture = async (detect?: (pid: number) => Promise<{ pid: number; program: string }>) => {
   const directory = await realpath(await mkdtemp(join(tmpdir(), 'visor-terminal-')));
 
   const terminals = createTerminals({
     shell: '/bin/sh',
     environment: () => ({ PATH: '/usr/bin:/bin', HOME: directory, PS1: '$ ' }),
+    detect,
   });
 
   return { directory, terminals };
@@ -90,6 +93,48 @@ test('opening again reuses the running shell, and exiting tells viewers', async 
 
     expect(late).toBe(true);
   } finally {
+    terminals.closeAll();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('a watcher hears what each open shell runs, now and as it changes, and none once it ends', async () => {
+  const { directory, terminals } = await fixture(async (pid) => ({ pid, program: 'claude' }));
+  const heard: [string, TerminalChatStatus['harness']][] = [];
+  let changed = () => {};
+
+  const hears = (count: number) =>
+    new Promise<void>((resolve) => {
+      changed = () => {
+        if (heard.length >= count) resolve();
+      };
+      changed();
+    });
+
+  const stop = terminals.watchHarnesses((id, status) => {
+    heard.push([id, status.harness]);
+    changed();
+  });
+
+  try {
+    terminals.open('home', directory, { cols: 80, rows: 24 });
+    await hears(1);
+
+    // A page that loads later is told what runs now.
+    const later: [string, TerminalChatStatus['harness']][] = [];
+
+    terminals.watchHarnesses((id, status) => later.push([id, status.harness]))();
+
+    terminals.write('home', 'exit\n');
+    await hears(2);
+
+    expect(heard).toEqual([
+      ['home', 'claude'],
+      ['home', null],
+    ]);
+    expect(later).toEqual([['home', 'claude']]);
+  } finally {
+    stop();
     terminals.closeAll();
     await rm(directory, { recursive: true, force: true });
   }

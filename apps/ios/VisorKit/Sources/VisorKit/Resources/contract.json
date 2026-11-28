@@ -4850,6 +4850,7 @@
     "unavailable",
     "data",
     "exit",
+    "terminal-harness",
     "resize",
     "status",
     "program",

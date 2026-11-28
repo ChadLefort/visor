@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import {
   encodeQuestionAnswers,
   type TerminalChatKeyStep,
@@ -10,7 +10,6 @@ import type { FC } from 'react';
 import { QuestionForm } from '@/web/conversation/QuestionForm';
 
 import { sendTerminalKeySteps } from './api';
-import { terminalChatStatusKey } from './useTerminalChat';
 
 type TerminalChatQuestionPromptProps = {
   terminalId: string;
@@ -23,14 +22,11 @@ export const TerminalChatQuestionPrompt: FC<TerminalChatQuestionPromptProps> = (
   question,
   onSent,
 }) => {
-  const queryClient = useQueryClient();
-
+  // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The terminal's chat and harness streams push what typing changes.
   const submit = useMutation({
     retry: false,
     mutationFn: (steps: TerminalChatKeyStep[]) => sendTerminalKeySteps(terminalId, steps),
     onSuccess: onSent,
-    onSettled: () =>
-      void queryClient.invalidateQueries({ queryKey: terminalChatStatusKey(terminalId) }),
   });
 
   return (

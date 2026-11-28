@@ -491,3 +491,49 @@ test('a mutation refetches a view only while no stream pushes it', async () => {
 
   close();
 });
+
+test('an entries event sets its own query, and each connection starts the family over', async () => {
+  const document = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+
+  Object.assign(globals, { EventSource: FakeSource, window: new EventTarget(), document });
+
+  const client = new QueryClient();
+  const entry = z.object({ id: z.string(), on: z.boolean() });
+
+  const close = openEventStream({
+    path: '/',
+    event: 'dashboard',
+    key: ['dashboard'],
+    schema: present,
+    client,
+    setState() {},
+    entries: { event: 'entry', schema: entry, family: ['entry'], key: ({ id }) => id },
+  });
+
+  const stream = FakeSource.opened[0];
+
+  if (!stream) throw new Error('Missing the stream.');
+
+  const send = (value: unknown) =>
+    stream.dispatchEvent(new MessageEvent('entry', { data: JSON.stringify(value) }));
+
+  stream.readyState = FakeSource.OPEN;
+  stream.dispatchEvent(new Event('open'));
+  send({ id: 'a', on: true });
+  send({ id: 'b', on: false });
+  send({ id: 'c', on: 'yes' });
+
+  expect(client.getQueryData(['entry', 'a'])).toEqual({ id: 'a', on: true });
+  expect(client.getQueryData(['entry', 'b'])).toEqual({ id: 'b', on: false });
+  expect(client.getQueryData(['entry', 'c'])).toBeUndefined();
+
+  // One that ended while the stream was away isn't sent again, so it reads as gone.
+  stream.dispatchEvent(new Event('open'));
+  await Promise.resolve();
+  send({ id: 'b', on: true });
+
+  expect(client.getQueryData(['entry', 'a'])).toBeUndefined();
+  expect(client.getQueryData(['entry', 'b'])).toEqual({ id: 'b', on: true });
+
+  close();
+});

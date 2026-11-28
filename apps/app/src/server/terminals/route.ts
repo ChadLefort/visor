@@ -1,12 +1,6 @@
 import { CODE_TERMINAL } from '@visor/shared/code/code';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
-import {
-  chatHarnessForProgram,
-  chatHarnessInfo,
-  TERMINAL_CHAT_EVENTS,
-  TerminalChatKeyStepsSchema,
-  type TerminalChatStatus,
-} from '@visor/shared/terminal-chat';
+import { TERMINAL_CHAT_EVENTS, TerminalChatKeyStepsSchema } from '@visor/shared/terminal-chat';
 import {
   AGENT_TERMINAL,
   StartAgentSchema,
@@ -26,7 +20,7 @@ import {
 } from '@/server/terminal-chat/service';
 import type { AgentLauncher } from '@/server/terminals/agents';
 import { writeKeySteps } from '@/server/terminals/key-steps';
-import { foregroundProcess, type Terminals } from '@/server/terminals/sessions';
+import type { Terminals } from '@/server/terminals/sessions';
 
 /** Output a slow client hasn't read yet; past this the stream ends and the client reconnects. */
 const MAX_BACKLOG_BYTES = 1024 * 1024;
@@ -94,10 +88,6 @@ const TERMINAL_CHAT = '/:id/chat/*';
 const unknownTerminal = { error: 'Unknown terminal.' };
 const sized = jsonBody(TerminalSizeSchema, { message: 'Terminal size is out of range.' });
 
-type ProcessDetector = (
-  pid: number,
-) => Promise<{ pid: number; program: string; cwd?: string } | undefined>;
-
 const terminalChatEvents = (
   terminalChat: TerminalChatService,
   terminals: Terminals,
@@ -131,22 +121,6 @@ const terminalChatEvents = (
       ),
   );
 
-const chatStatus = async (
-  terminals: Terminals,
-  detectProcess: ProcessDetector,
-  id: string,
-): Promise<TerminalChatStatus> => {
-  const pid = terminals.pid(id);
-  const active = pid ? await detectProcess(pid) : undefined;
-  const harness = active ? chatHarnessForProgram(active.program) : null;
-
-  if (!harness) return { harness: null };
-
-  const { mark, name, interrupt } = chatHarnessInfo(harness);
-
-  return { harness, mark, name, interrupt };
-};
-
 const guardKnownId = async (c: Context<ApiEnv>, next: () => Promise<void>) => {
   const id = c.req.param('id');
 
@@ -161,7 +135,6 @@ export const createTerminalRoutes = (
   terminals: Terminals,
   hooks: (c: Context<ApiEnv>) => StreamHooks,
   terminalChat: TerminalChatService = createTerminalChatService(),
-  detectProcess: ProcessDetector = foregroundProcess,
 ) =>
   new Hono<ApiEnv>()
     .basePath('/terminals')
@@ -178,17 +151,13 @@ export const createTerminalRoutes = (
     )
     .use(TERMINAL, guardKnownId)
     .use(TERMINAL_CHAT, guardKnownId)
-    .get('/:id/chat/status', async (c) =>
-      c.json(await chatStatus(terminals, detectProcess, c.req.param('id'))),
-    )
     .get('/:id/chat/events', async (c) => {
       const parsed = parseChatStreamQuery(c.req.url);
 
       if (!parsed.ok) return c.json({ error: parsed.error }, 400);
 
       const id = c.req.param('id');
-      const pid = terminals.pid(id);
-      const active = pid ? await detectProcess(pid) : undefined;
+      const active = await terminals.foreground(id);
       const cwd = active?.cwd ?? terminals.folder(id) ?? (await directory(folders, id, terminals));
 
       return terminalChatEvents(

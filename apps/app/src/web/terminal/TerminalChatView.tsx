@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import type { ContextSnapshot } from '@visor/shared/conversation';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
@@ -52,7 +52,7 @@ import {
 } from './api';
 import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
 import { TerminalSessionPicker } from './TerminalSessionPicker';
-import { terminalChatStatusKey, useTerminalChatStream } from './useTerminalChat';
+import { useTerminalChatStream } from './useTerminalChat';
 
 const BOTTOM_SLACK_PX = 24;
 const TOP_LOAD_THRESHOLD_PX = 160;
@@ -448,9 +448,9 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
 };
 
 const useChatComposer = (terminalId: string, commands: SlashCommand[], onSent: () => void) => {
-  const queryClient = useQueryClient();
   const [draft, setDraft] = useState('');
 
+  // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The terminal's chat and harness streams push what typing changes.
   const send = useMutation({
     retry: false,
     mutationFn: (text: string) => sendTerminalPrompt(terminalId, text),
@@ -458,8 +458,6 @@ const useChatComposer = (terminalId: string, commands: SlashCommand[], onSent: (
     onError: (_error, sent) => {
       setDraft((current) => (current ? current : sent));
     },
-    onSettled: () =>
-      void queryClient.invalidateQueries({ queryKey: terminalChatStatusKey(terminalId) }),
   });
 
   const submitPrompt = () => {
@@ -569,9 +567,9 @@ const useTerminalChatActions = (
   snapshot: TerminalChatSnapshot | undefined,
   onSwitchToTerminal: () => void,
 ) => {
-  const queryClient = useQueryClient();
   const [pendingModel, setPendingModel] = useState<PendingModel>();
 
+  // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- The terminal's chat and harness streams push what typing changes.
   const switchModel = useMutation({
     retry: false,
     mutationFn: (modelId: string) => sendTerminalModelSwitch(terminalId, activeHarness, modelId),
@@ -579,8 +577,6 @@ const useTerminalChatActions = (
       setPendingModel(undefined);
       toast.error("Couldn't switch model", { error });
     },
-    onSettled: () =>
-      void queryClient.invalidateQueries({ queryKey: terminalChatStatusKey(terminalId) }),
   });
 
   const activeSessionId = snapshot?.sessionId ?? null;

@@ -34,6 +34,7 @@ type EventStreamOptions<T> = {
   client: QueryClient;
   setState: (state: EventStreamState) => void;
   notice?: StreamNotice;
+  entries?: StreamEntries<unknown>;
 };
 
 /**
@@ -41,6 +42,18 @@ type EventStreamOptions<T> = {
  * opens, for any it missed.
  */
 type StreamNotice = { event: string; key: readonly unknown[] };
+
+/**
+ * An event that sets one query of a family the stream owns, the one `key` names from its value.
+ * Each connection sends them all again, so opening clears what the last one left.
+ */
+export type StreamEntries<T> = {
+  event: string;
+  schema: z.core.$ZodType<T>;
+  family: readonly string[];
+  // A method, so entries of any value type can stand for entries of unknown values.
+  key(value: T): string;
+};
 
 /** Query keys a connected event stream keeps current, so they needn't poll as well. */
 const streaming = new Set<string>();
@@ -405,6 +418,26 @@ const noticeListeners = (client: QueryClient, notice?: StreamNotice): StreamList
   ];
 };
 
+const entryListeners = <T>(options: EventStreamOptions<T>): StreamListener[] => {
+  const { path, client, setState, entries } = options;
+
+  if (!entries) return [];
+
+  const { event, schema, family, key } = entries;
+
+  const set = (value: unknown) => {
+    const parsed = z.safeParse(schema, value);
+
+    if (parsed.success) client.setQueryData([...family, key(parsed.data)], parsed.data);
+    else setState({ path, status: 'reconnecting' });
+  };
+
+  return [
+    ['open', () => void client.resetQueries({ queryKey: family })],
+    [event, dataListener(options, set)],
+  ];
+};
+
 export const openEventStream = <T>(input: EventStreamOptions<T>) => {
   let status: EventStreamState['status'] | undefined;
 
@@ -435,24 +468,28 @@ export const openEventStream = <T>(input: EventStreamOptions<T>) => {
       ? splitListeners(options, { split, schema }, publish, resync)
       : [[event, dataListener(options, showing(options, publish))]];
 
-  const close = keepOpen(path, [...listeners, ...noticeListeners(client, notice)], {
-    onOpen: () => {
-      streaming.add(id);
-      setState({ path, status: 'connected' });
+  const close = keepOpen(
+    path,
+    [...listeners, ...noticeListeners(client, notice), ...entryListeners(options)],
+    {
+      onOpen: () => {
+        streaming.add(id);
+        setState({ path, status: 'connected' });
+      },
+      // Dropped: the query polls again until the stream is back. Only the first drop of a
+      // connected stream refetches; each retry while the backend restarts leaves it to polling.
+      onDrop: () => {
+        const wasConnected = streaming.delete(id);
+
+        setState({ path, status: 'reconnecting' });
+
+        if (!wasConnected) return;
+
+        void client.invalidateQueries({ queryKey: SESSION_KEY });
+        void client.invalidateQueries({ queryKey: key });
+      },
     },
-    // Dropped: the query polls again until the stream is back. Only the first drop of a
-    // connected stream refetches; each retry while the backend restarts leaves it to polling.
-    onDrop: () => {
-      const wasConnected = streaming.delete(id);
-
-      setState({ path, status: 'reconnecting' });
-
-      if (!wasConnected) return;
-
-      void client.invalidateQueries({ queryKey: SESSION_KEY });
-      void client.invalidateQueries({ queryKey: key });
-    },
-  });
+  );
 
   reconnect = close.reopen;
 
@@ -472,13 +509,15 @@ const parseKey = (json: string) => {
     : undefined;
 };
 
-export const useEventStream = <T>(
+export const useEventStream = <T, E = never>(
   path: string | null,
   event: string,
   queryKey: readonly string[],
   schema: z.core.$ZodType<T>,
   split?: string,
   notice?: { event: string; key: readonly string[] },
+  /** Kept the same between renders, like a module's constant, or the stream opens again. */
+  entries?: StreamEntries<E>,
 ) => {
   const client = useQueryClient();
 
@@ -508,8 +547,9 @@ export const useEventStream = <T>(
       client,
       setState,
       notice: noticeEvent && noticed ? { event: noticeEvent, key: noticed } : undefined,
+      entries,
     });
-  }, [path, event, split, cacheKey, noticeEvent, noticeKey, schema, client]);
+  }, [path, event, split, cacheKey, noticeEvent, noticeKey, schema, client, entries]);
 
   const status = state.path === path ? state.status : 'connecting';
   const id = useId();

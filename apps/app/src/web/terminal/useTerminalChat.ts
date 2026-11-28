@@ -3,31 +3,39 @@ import {
   TERMINAL_CHAT_EVENTS,
   type TerminalChatSnapshot,
   TerminalChatSnapshotSchema,
+  type TerminalHarnessEvent,
+  TerminalHarnessEventSchema,
 } from '@visor/shared/terminal-chat';
+import { SSE_EVENTS } from '@visor/shared/transport';
 
-import { useEventStream } from '@/web/data/event-stream';
+import { type StreamEntries, useEventStream } from '@/web/data/event-stream';
 
-import { type ActiveTerminalChatHarness, terminalChatEventsUrl, terminalChatStatus } from './api';
+import { type ActiveTerminalChatHarness, terminalChatEventsUrl } from './api';
 
-const HARNESS_POLL_MS = 4000;
+/** Each shell's harness, which the app's `/api/events` stream keeps for every open shell. */
+export const TERMINAL_HARNESSES: StreamEntries<TerminalHarnessEvent> = {
+  event: SSE_EVENTS.terminalHarness,
+  schema: TerminalHarnessEventSchema,
+  family: ['terminal-chat', 'harness'],
+  key: ({ terminalId }) => terminalId,
+};
 
-export const terminalChatStatusKey = (terminalId: string) =>
-  ['terminal-chat', 'status', terminalId] as const;
+export const terminalHarnessKey = (terminalId: string) => [
+  ...TERMINAL_HARNESSES.family,
+  terminalId,
+];
 
-export const useTerminalChatHarness = (
-  terminalId: string,
-  active: boolean,
-): ActiveTerminalChatHarness | null => {
-  const { data } = useQuery({
-    queryKey: terminalChatStatusKey(terminalId),
-    queryFn: () => terminalChatStatus(terminalId),
-    enabled: active,
-    refetchInterval: active ? HARNESS_POLL_MS : false,
-    retry: false,
-    staleTime: 2000,
+/** The agent a shell runs, if the chat view can follow it; the server says when it changes. */
+export const useTerminalChatHarness = (terminalId: string): ActiveTerminalChatHarness | null => {
+  const { data } = useQuery<TerminalHarnessEvent>({
+    queryKey: terminalHarnessKey(terminalId),
+    queryFn: skipToken,
+    staleTime: Infinity,
   });
 
-  return data && data.harness !== null ? data : null;
+  const status = data?.status;
+
+  return status && status.harness !== null ? status : null;
 };
 
 /** Each stream's snapshots, which only its events write. */

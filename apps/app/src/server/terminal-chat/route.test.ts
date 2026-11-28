@@ -281,7 +281,7 @@ describe('Rex & Terminals terminal chat routes', () => {
     }
   });
 
-  test('exposes /api/terminals/:id/chat/status and /chat/events for Web login shells', async () => {
+  test('exposes /api/terminals/:id/chat/events for Web login shells', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-term-chat-'));
     const cwd = join(home, 'proj');
 
@@ -312,7 +312,8 @@ describe('Rex & Terminals terminal chat routes', () => {
         subscribe: () => () => {},
         close: () => {},
         folder: (id) => (id === 'home' ? home : undefined),
-        pid: (id) => (id === 'home' ? 500 : undefined),
+        foreground: async (id) => (id === 'home' ? { pid: 501, program: 'pi', cwd } : undefined),
+        watchHarnesses: () => () => {},
         replay: () => '',
         write: () => {},
         resize: () => {},
@@ -337,18 +338,8 @@ describe('Rex & Terminals terminal chat routes', () => {
           terminals,
           hooks,
           chatService,
-          async () => ({ pid: 501, program: 'pi', cwd }),
         ),
       );
-
-      const statusRes = await app.request('/api/terminals/home/chat/status');
-
-      expect(await statusRes.json()).toEqual({
-        harness: 'pi',
-        mark: 'pi',
-        name: 'Pi',
-        interrupt: 'escape',
-      });
 
       const bad = await app.request('/api/terminals/home/chat/events?sessionId=../../etc/passwd');
 

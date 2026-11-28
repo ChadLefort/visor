@@ -31,7 +31,7 @@ const TerminalView = lazy(() =>
 );
 
 const useTerminalChatToggle = (id: string) => {
-  const harness = useTerminalChatHarness(id, true);
+  const harness = useTerminalChatHarness(id);
   const [openedFor, setOpenedFor] = useState<{ id: string; harness: string }>();
 
   const chatOpen = Boolean(

@@ -7,18 +7,34 @@ import {
   TERMINAL_CHAT_EVENTS,
   TerminalChatKeyStepsSchema,
   type TerminalChatSnapshot,
+  type TerminalChatStatus,
 } from '@visor/shared/terminal-chat';
+import { testQueryClient } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toast';
 
 import { renderWebComponent } from '@/web/testing/render.fixture';
 
-import { terminalChatStatusKey } from './useTerminalChat';
+import { terminalHarnessKey } from './useTerminalChat';
 
 mock.module('./TerminalView', () => ({
   TerminalView: () => <div className="terminal-view">Terminal emulator</div>,
 }));
 
 const { TerminalPanel } = await import('./TerminalPanel');
+
+// What the app's event stream last said the shell runs, as the panel finds it in the cache.
+const shellRuns = (status: TerminalChatStatus, client = testQueryClient()) => {
+  client.setQueryData(terminalHarnessKey('home'), { terminalId: 'home', status });
+
+  return client;
+};
+
+const claudeHarness: TerminalChatStatus = {
+  harness: 'claude',
+  mark: 'claude-code',
+  name: 'Claude Code',
+  interrupt: 'escape',
+};
 
 class FakeEventSource extends EventTarget {
   static readonly CONNECTING = 0;
@@ -113,7 +129,9 @@ const recordKeys = async (request: Request, inputs: string[]) => {
   return jsonResponse({ ok: true });
 };
 
-test('hides the harness toggle button for a plain shell', async () => {
+test('hides the harness toggle button for a plain shell, which the page never polls', async () => {
+  const requested: string[] = [];
+
   await renderWebComponent(
     <TerminalPanel
       id="home"
@@ -124,26 +142,22 @@ test('hides the harness toggle button for a plain shell', async () => {
     />,
     {
       handleRequest: (request) => {
-        if (new URL(request.url).pathname === '/api/terminals/home/chat/status')
-          return jsonResponse({ harness: null });
+        requested.push(new URL(request.url).pathname);
+
+        return undefined;
       },
     },
   );
 
   await waitFor(() => expect(screen.getByText('Terminal emulator')).toBeTruthy());
   expect(screen.queryByRole('button', { name: /chat view/i })).toBeNull();
+  // The harness comes on the app's own stream, so the panel opens none of its own.
   expect(FakeEventSource.instances).toHaveLength(0);
+  expect(requested).toEqual([]);
 });
 
 test('toggles into chat view, streams messages and tools, sends prompts, and switches back', async () => {
   const inputs: string[] = [];
-
-  let statusPayload: Record<string, unknown> = {
-    harness: 'claude',
-    mark: 'claude-code',
-    name: 'Claude Code',
-    interrupt: 'escape',
-  };
 
   const view = await renderWebComponent(
     <TerminalPanel
@@ -154,10 +168,9 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
       onClose={() => {}}
     />,
     {
+      queryClient: shellRuns(claudeHarness),
       handleRequest: async (request) => {
         const url = new URL(request.url);
-
-        if (url.pathname === '/api/terminals/home/chat/status') return jsonResponse(statusPayload);
 
         if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
           return recordKeys(request, inputs);
@@ -240,10 +253,8 @@ test('toggles into chat view, streams messages and tools, sends prompts, and swi
   fireEvent.click(screen.getByRole('button', { name: 'Open Claude Code chat view' }));
   await screen.findByRole('region', { name: 'Claude Code chat messages' });
 
-  statusPayload = { harness: null };
-  await act(async () => {
-    await view.queryClient.invalidateQueries({ queryKey: terminalChatStatusKey('home') });
-  });
+  // The agent quits, so the server says the shell runs no harness now.
+  act(() => void shellRuns({ harness: null }, view.queryClient));
 
   await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
   expect(screen.queryByRole('button', { name: /chat view/i })).toBeNull();
@@ -261,16 +272,9 @@ const openClaudeChat = async () => {
       onClose={() => {}}
     />,
     {
+      queryClient: shellRuns(claudeHarness),
       handleRequest: async (request) => {
         const url = new URL(request.url);
-
-        if (url.pathname === '/api/terminals/home/chat/status')
-          return jsonResponse({
-            harness: 'claude',
-            mark: 'claude-code',
-            name: 'Claude Code',
-            interrupt: 'escape',
-          });
 
         if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
           return recordKeys(request, inputs);
@@ -380,16 +384,14 @@ test('opens /models in terminal for OpenCode instead of sending an unsupported /
       onClose={() => {}}
     />,
     {
+      queryClient: shellRuns({
+        harness: 'opencode',
+        mark: 'opencode',
+        name: 'OpenCode',
+        interrupt: 'escape',
+      }),
       handleRequest: async (request) => {
         const url = new URL(request.url);
-
-        if (url.pathname === '/api/terminals/home/chat/status')
-          return jsonResponse({
-            harness: 'opencode',
-            mark: 'opencode',
-            name: 'OpenCode',
-            interrupt: 'escape',
-          });
 
         if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
           return recordKeys(request, inputs);
@@ -493,11 +495,9 @@ test('opens the terminal picker for a harness that cannot resume a session direc
       onClose={() => {}}
     />,
     {
+      queryClient: shellRuns({ harness: 'pi', mark: 'pi', name: 'Pi', interrupt: 'escape' }),
       handleRequest: async (request) => {
         const url = new URL(request.url);
-
-        if (url.pathname === '/api/terminals/home/chat/status')
-          return jsonResponse({ harness: 'pi', mark: 'pi', name: 'Pi', interrupt: 'escape' });
 
         if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
           return recordKeys(request, inputs);
@@ -698,16 +698,9 @@ test('restores the composer draft when sending a prompt fails and toasts termina
       onClose={() => {}}
     />,
     {
+      queryClient: shellRuns(claudeHarness),
       handleRequest: (request) => {
         const url = new URL(request.url);
-
-        if (url.pathname === '/api/terminals/home/chat/status')
-          return jsonResponse({
-            harness: 'claude',
-            mark: 'claude-code',
-            name: 'Claude Code',
-            interrupt: 'escape',
-          });
 
         if (url.pathname === '/api/terminals/home/keys' && request.method === 'POST')
           return new Response(JSON.stringify({ error: 'Terminal unavailable.' }), {

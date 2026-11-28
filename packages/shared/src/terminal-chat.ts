@@ -389,13 +389,29 @@ export const TerminalChatSnapshotSchema = z.strictObject({
 export type TerminalChatSnapshot = z.infer<typeof TerminalChatSnapshotSchema>;
 
 /** Whether a Visor shell runs an agent the chat view can follow, and which. */
-export type TerminalChatStatus =
-  | { harness: null }
-  | { harness: TerminalChatHarness; mark: string; name: string; interrupt: TerminalChatInterrupt };
+export const TerminalChatStatusSchema = z.union([
+  z.strictObject({ harness: z.null() }),
+  z.strictObject({
+    harness: ChatHarnessSchema,
+    mark: z.string(),
+    name: z.string(),
+    interrupt: TerminalChatInterruptSchema,
+  }),
+]);
+
+export type TerminalChatStatus = z.infer<typeof TerminalChatStatusSchema>;
 
 export const TERMINAL_CHAT_EVENTS = {
   snapshot: 'chat_snapshot',
 } as const;
+
+/** A Visor shell's harness on `/api/events`, sent for each open shell as it opens and on each change. */
+export const TerminalHarnessEventSchema = z.object({
+  terminalId: z.string(),
+  status: TerminalChatStatusSchema,
+});
+
+export type TerminalHarnessEvent = z.infer<typeof TerminalHarnessEventSchema>;
 
 export const TerminalChatSessionIdSchema = z.string().check(
   z.regex(/^[a-zA-Z0-9._-]{1,128}$/),
