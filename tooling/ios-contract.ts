@@ -117,6 +117,7 @@ import {
   TERMINAL_CHAT_LIMITS,
 } from '@visor/shared/terminal-chat';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, TERMINAL_LIMITS } from '@visor/shared/terminals';
+import { THINKING_FOLD } from '@visor/shared/thinking';
 import { MAX_TODO_NOTES, MAX_TODO_TITLE } from '@visor/shared/todo-list';
 import { SAVED_TOOL_NAMES, TOOL_CATALOG } from '@visor/shared/tool-catalog';
 import {
@@ -372,6 +373,7 @@ export const iosContract = () =>
       reviewerStates: GithubReviewerSchema.shape.state.options,
       pullReviews: PULL_REVIEWS,
       shimmer: WORKING_SHIMMER,
+      thinkingFold: THINKING_FOLD,
       // What the app reads for itself before any Visor answers: nearby badges, notification
       // buttons, and where generate_image says it saved a picture.
       instanceIcons: INSTANCE_ICONS,

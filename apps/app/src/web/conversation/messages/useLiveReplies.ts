@@ -16,7 +16,8 @@ export type LiveReplies = {
   count: number;
 };
 
-const isReply = (message: Message) => message.role === 'assistant' && !message.source;
+const isReply = (message: Message) =>
+  message.role === 'assistant' && !message.source && message.thinking === undefined;
 
 const openReplies = (activity: readonly Message[], partial: string): LiveReplies => ({
   first: activity[0]?.id,

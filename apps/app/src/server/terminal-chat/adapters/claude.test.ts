@@ -61,6 +61,7 @@ describe('parseClaudeTranscript', () => {
     expect(parsed.hasEarlier).toBe(false);
     expect(parsed.messages).toEqual([
       { id: 'u1', role: 'user', text: 'Inspect package.json' },
+      { id: 'a1:thinking:0', role: 'assistant', text: '', thinking: 'Reading package.json first' },
       { id: 'a1:text:1', role: 'assistant', text: 'Let me check that file.' },
       {
         id: 'a1:call:2',
@@ -222,6 +223,7 @@ describe('parseClaudeTranscript', () => {
     expect(parsed.thinking).toBeUndefined();
     expect(parsed.messages).toEqual([
       { id: 'u1', role: 'user', text: 'Deploy now' },
+      { id: 'a1:thinking:0', role: 'assistant', text: '', thinking: 'Planning...' },
       { id: 'a2:error', role: 'system', text: 'API Error: Rate limit reached.', error: true },
       { id: 's1:error', role: 'system', text: 'Overloaded — retrying in 5s.', error: true },
     ]);
@@ -318,4 +320,30 @@ describe('claudeAdapter.discover', () => {
       await rm(home, { recursive: true, force: true });
     }
   });
+});
+
+test("reads Claude Code's effort from its `/effort` answer, as its transcript writes it", () => {
+  const raw = jsonl(
+    {
+      type: 'user',
+      uuid: 'c1',
+      message: {
+        role: 'user',
+        content:
+          '<command-name>/effort</command-name>\n            <command-message>effort</command-message>\n            <command-args></command-args>',
+      },
+    },
+    {
+      type: 'user',
+      uuid: 'c2',
+      message: {
+        role: 'user',
+        content:
+          '<local-command-stdout>Set effort level to xhigh (saved as your default for new sessions): Deeper reasoning than high, just below maximum (on supported models)</local-command-stdout>',
+      },
+    },
+  );
+
+  expect(parseClaudeTranscript(raw, 60).thinkingLevel).toBe('xhigh');
+  expect(parseClaudeTranscript(jsonl(), 60).thinkingLevel).toBeUndefined();
 });

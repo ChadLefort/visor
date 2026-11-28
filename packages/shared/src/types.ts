@@ -600,6 +600,8 @@ export const MessageSchema = z.object({
   council: z.optional(CouncilReportSchema),
   error: z.optional(z.boolean()),
   images: z.optional(ImageAttachmentsSchema),
+  /** What the model thought at this point of its turn, as a message of its own with no `text`. */
+  thinking: z.optional(z.string()),
 });
 
 export type Message = z.infer<typeof MessageSchema>;

@@ -139,6 +139,8 @@ export const ConversationSnapshotSchema = z.object({
   /** Older messages than these exist, to load as the reader scrolls up to them. */
   earlier: z.optional(z.literal(true)),
   partial: z.string(),
+  /** The thinking streaming in, while Settings shows thinking. */
+  partialThinking: z.optional(z.string()),
   tools: z.array(LiveToolSchema),
   /** What the chat's agent asks the owner before it goes on, with the answers it offers. */
   permission: z.optional(PermissionRequestSchema),

@@ -26,6 +26,7 @@ import {
   positiveNumber,
   readJsonModelFile,
   recordModel,
+  recordThinkingLevel,
   type TranscriptParseState,
 } from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
@@ -42,6 +43,15 @@ const recordClaudeModel = (model: string, timestamp: unknown, state: TranscriptP
   if (!trimmed || trimmed === '<synthetic>') return;
 
   recordModel(state, trimmed, timestamp);
+};
+
+// `/effort` answers in the transcript like `Set effort level to xhigh (saved as your default…)`.
+const SET_EFFORT_PATTERN = /^Set effort level to (\w+)/;
+
+const parseClaudeEffort = (rawText: string) => {
+  const stdout = LOCAL_STDOUT_TAG.exec(rawText)?.[1];
+
+  return stdout ? SET_EFFORT_PATTERN.exec(Bun.stripANSI(stdout).trim())?.[1] : undefined;
 };
 
 const parseClaudeModelSwitch = (rawText: string): string | undefined => {
@@ -126,6 +136,8 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
   const switchedModel = parseClaudeModelSwitch(rawText);
 
   if (switchedModel) recordClaudeModel(switchedModel, entry.timestamp, state);
+
+  recordThinkingLevel(state, parseClaudeEffort(rawText));
 
   if (typeof content === 'string') {
     const value = cleanUserText(content);

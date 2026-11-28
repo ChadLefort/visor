@@ -241,6 +241,7 @@ const buildSnapshot = (fields: SnapshotFields, revision: number): TerminalChatSn
     ...(fields.context ? { context: fields.context } : {}),
     ...(fields.providerUsage ? { providerUsage: fields.providerUsage } : {}),
     ...(fields.parsed.thinking ? { thinking: fields.parsed.thinking } : {}),
+    ...(fields.parsed.thinkingLevel ? { thinkingLevel: fields.parsed.thinkingLevel } : {}),
     ...(fields.parsed.question ? { question: fields.parsed.question } : {}),
     messages: fields.parsed.messages,
     tools: fields.parsed.tools,

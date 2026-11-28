@@ -2,7 +2,7 @@ import type { SkillInfo } from '@visor/shared/capabilities';
 import type { AgentStatus } from '@visor/shared/conversation';
 import { BRANCH_NAME } from '@visor/shared/github';
 import { findModel } from '@visor/shared/models/model-search';
-import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
+import { readThinkingCommand, SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import {
   hasRepository,
   isChat,
@@ -12,6 +12,7 @@ import {
   type Ticket,
 } from '@visor/shared/types';
 import { runCommand } from '@visor/ui/commands/registry';
+import { toast } from '@visor/ui/toast';
 
 import { choose, preferences } from '@/web/preferences/store';
 import { SHOW_KEYS } from '@/web/vim/command-ids';
@@ -28,6 +29,8 @@ type CommandActions = {
   btw: (question: string) => void;
   send: (message: string) => void;
   setThinking: (level: ThinkingLevel) => void;
+  /** Whether Visor's chats show thinking, which `/thinking` on its own flips. */
+  thinkingShown: { on: boolean; set: (on: boolean) => void };
   newChat?: () => void;
   /** Left out on narrow screens, where Vim is off. */
   toggleVim?: () => void;
@@ -96,18 +99,20 @@ const skillCommands = (skills: SkillInfo[], runSkill: CommandActions['runSkill']
   }));
 
 const thinkingCommand = (
-  levels: ThinkingLevel[],
-  current: ThinkingLevel,
-  setThinking: CommandActions['setThinking'],
+  levels: readonly ThinkingLevel[],
+  current: ThinkingLevel | undefined,
+  { setThinking, thinkingShown }: Pick<CommandActions, 'setThinking' | 'thinkingShown'>,
 ): SlashCommand => ({
   name: 'thinking',
-  argument: levels.join('|'),
-  description: `Set the thinking level (now ${current})`,
-  isDisabled: levels.length < 2,
-  run: (level) => {
-    const thinking = levels.find((item) => item === level.trim());
+  ...SLASH_COMMANDS.thinking,
+  ...(current ? { description: `${SLASH_COMMANDS.thinking.description} (now ${current})` } : {}),
+  run: (argument) => {
+    const command = readThinkingCommand(argument, levels);
 
-    if (thinking) setThinking(thinking);
+    if (command.kind === 'toggle') thinkingShown.set(!thinkingShown.on);
+    else if (command.kind === 'show') thinkingShown.set(command.on);
+    else if (command.kind === 'level') setThinking(command.level);
+    else toast.info(command.message);
   },
 });
 
@@ -228,7 +233,7 @@ export const composerCommands = (
     ...SLASH_COMMANDS.compact,
     run: actions.compact,
   },
-  thinkingCommand(agent.model.thinkingLevels, agent.thinkingLevel, actions.setThinking),
+  thinkingCommand(agent.model.thinkingLevels, agent.thinkingLevel, actions),
   ...modelCommands(agent, actions),
   ...(ticket.status === 'running'
     ? [{ name: 'stop', ...SLASH_COMMANDS.stop, run: actions.stop }]
@@ -240,7 +245,10 @@ export const composerCommands = (
   ...skillCommands(skills, actions.runSkill),
 ];
 
-type NewChatActions = Pick<CommandActions, 'setThinking' | 'toggleVim' | 'runSkill'> & {
+type NewChatActions = Pick<
+  CommandActions,
+  'setThinking' | 'thinkingShown' | 'toggleVim' | 'runSkill'
+> & {
   setMode?: (mode: 'folder' | 'worktree') => void;
 };
 
@@ -264,9 +272,7 @@ export const newChatCommands = (
         },
       ]
     : []),
-  ...(model && thinking
-    ? [thinkingCommand(model.thinkingLevels, thinking, actions.setThinking)]
-    : []),
+  thinkingCommand(model?.thinkingLevels ?? [], thinking, actions),
   ...(actions.toggleVim ? [vimCommand(actions.toggleVim)] : []),
   ...skillCommands(skills, actions.runSkill),
 ];

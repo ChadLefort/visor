@@ -27,7 +27,9 @@ struct TimelineRow: View {
           UserBubble(message: message)
         }
       case .assistant:
-        if let reply = model.replies?.stored[message.id], !message.text.isEmpty {
+        if let thinking = message.thinking {
+          ThinkingTrace(text: thinking)
+        } else if let reply = model.replies?.stored[message.id], !message.text.isEmpty {
           TypingReply(typing: model.typing(reply), text: message.text, images: message.images ?? [], ended: true)
         } else if !message.text.isEmpty || !(message.images ?? []).isEmpty {
           AssistantMessage(text: message.text, images: message.images ?? [])

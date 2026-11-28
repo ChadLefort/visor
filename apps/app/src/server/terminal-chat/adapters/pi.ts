@@ -25,6 +25,7 @@ import {
   positiveNumber,
   qualifyProviderModel,
   readLiveModelFile,
+  recordThinkingLevel,
   type TranscriptParseState,
 } from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
@@ -147,6 +148,7 @@ const handlePiMessage = (msg: Raw, id: string, state: TranscriptParseState) => {
     if (tokens > 0) state.contextTokens = tokens;
 
     parseAssistantBlocks(msg, id, state, 'toolCall', 'arguments');
+    recordThinkingLevel(state, msg.thinkingLevel);
 
     // Keep `provider/model` intact so provider usage and switcher matching work after assistant turns.
     const qualified = qualifyProviderModel(text(msg.provider), text(msg.model));
@@ -190,6 +192,12 @@ export const parsePiTranscript = (raw: string, limit: number): ParsedTranscript 
 
   branch.forEach((entry, index) => {
     const id = text(entry.id) || `pi-${index}`;
+
+    if (entry.type === 'thinking_level_change') {
+      recordThinkingLevel(state, entry.thinkingLevel);
+
+      return;
+    }
 
     if (entry.type === 'model_change') {
       const qualified = qualifyProviderModel(text(entry.provider), text(entry.modelId));

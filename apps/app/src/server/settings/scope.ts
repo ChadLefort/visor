@@ -59,6 +59,7 @@ const SCOPES = {
   sidebarOrder: 'portable',
   homeCards: 'portable',
   sidebarOff: 'portable',
+  showThinking: 'portable',
   errorReports: 'local',
 } as const satisfies Record<SettingId, 'portable' | 'local'>;
 

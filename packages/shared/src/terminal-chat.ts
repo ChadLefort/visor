@@ -4,7 +4,7 @@ import { ContextSnapshotSchema } from './conversation';
 import { ProviderUsageSnapshotSchema } from './models/provider-usage';
 import { RexPromptIdSchema, RexStatusSchema } from './rex';
 import { AGENT_CLIS, CHAT_HARNESS_IDS, ChatHarnessSchema } from './terminals';
-import { LiveToolSchema, MessageSchema } from './types';
+import { LiveToolSchema, MessageSchema, type ThinkingLevel, ThinkingLevelSchema } from './types';
 
 export type TerminalChatHarness = z.infer<typeof ChatHarnessSchema>;
 
@@ -117,6 +117,11 @@ export type TerminalChatHarnessCommands = {
   directModelSwitch: boolean;
   resumePicker: string;
   directResume: boolean;
+  /**
+   * The command that picks how hard the agent thinks, and the levels it takes after a space. With
+   * no levels it only opens the agent's own picker. Left out where the agent has no such command.
+   */
+  thinking?: { command: string; levels: readonly ThinkingLevel[] };
 };
 
 export const DEFAULT_HARNESS_COMMANDS: TerminalChatHarnessCommands = {
@@ -129,11 +134,33 @@ export const DEFAULT_HARNESS_COMMANDS: TerminalChatHarnessCommands = {
 
 /** Per-harness slash command capabilities, shared with iOS via `contract.json`. */
 export const TERMINAL_CHAT_COMMANDS: Record<TerminalChatHarness, TerminalChatHarnessCommands> = {
-  claude: { ...DEFAULT_HARNESS_COMMANDS, directResume: true },
-  pi: { ...DEFAULT_HARNESS_COMMANDS },
-  codex: { ...DEFAULT_HARNESS_COMMANDS, interrupt: 'ctrl-c' },
+  claude: {
+    ...DEFAULT_HARNESS_COMMANDS,
+    directResume: true,
+    // Claude Code also keeps the level as the default for its new sessions.
+    thinking: { command: '/effort', levels: ['low', 'medium', 'high', 'xhigh', 'max'] },
+  },
+  pi: {
+    ...DEFAULT_HARNESS_COMMANDS,
+    thinking: {
+      command: '/thinking',
+      levels: ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
+    },
+  },
+  // Codex picks the reasoning effort in its model menu, after the model.
+  codex: {
+    ...DEFAULT_HARNESS_COMMANDS,
+    interrupt: 'ctrl-c',
+    thinking: { command: '/model', levels: [] },
+  },
   antigravity: { ...DEFAULT_HARNESS_COMMANDS },
-  opencode: { ...DEFAULT_HARNESS_COMMANDS, modelPicker: '/models', directModelSwitch: false },
+  // OpenCode's variants are each model's own, so only its `/variants` menu lists them.
+  opencode: {
+    ...DEFAULT_HARNESS_COMMANDS,
+    modelPicker: '/models',
+    directModelSwitch: false,
+    thinking: { command: '/variants', levels: [] },
+  },
 };
 
 const harnessCommands = (
@@ -171,6 +198,31 @@ export const resumeSessionCommand = (
   const commands = harnessCommands(harness);
 
   return trimmed && commands.directResume ? `${commands.resumePicker} ${trimmed}` : null;
+};
+
+/**
+ * What `/thinking` types into the agent: its own command with the level, or the command alone,
+ * which opens its picker. An error names the levels it takes; undefined means it has none.
+ */
+export const terminalThinkingCommand = (
+  harness: TerminalChatHarness | null,
+  argument: string,
+): { command: string } | { error: string } | undefined => {
+  const thinking = harnessCommands(harness).thinking;
+  const typed = argument.trim().toLowerCase();
+
+  if (!thinking) return undefined;
+
+  if (!typed) return { command: thinking.command };
+
+  if (thinking.levels.some((level) => level === typed))
+    return { command: `${thinking.command} ${typed}` };
+
+  return {
+    error: thinking.levels.length
+      ? `Use one of: ${thinking.levels.join(', ')}.`
+      : `Pick the level in ${thinking.command}.`,
+  };
 };
 
 export type TerminalChatQuestionAnswer = {
@@ -309,6 +361,8 @@ export const TerminalChatSnapshotSchema = z.strictObject({
   context: z.optional(ContextSnapshotSchema),
   providerUsage: z.optional(z.catch(z.optional(ProviderUsageSnapshotSchema), undefined)),
   thinking: z.optional(z.string()),
+  /** The thinking level the transcript last set, where the agent writes it down. */
+  thinkingLevel: z.optional(ThinkingLevelSchema),
   question: z.optional(TerminalChatQuestionSchema),
   messages: z.array(MessageSchema),
   tools: z.array(LiveToolSchema),

@@ -8,7 +8,7 @@ import type {
   TerminalChatQuestionSubmitMode,
 } from '@visor/shared/terminal-chat';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
-import type { Message } from '@visor/shared/types';
+import { type Message, type ThinkingLevel, ThinkingLevelSchema } from '@visor/shared/types';
 
 import type { PendingLocalImage } from '../images';
 import {
@@ -32,6 +32,7 @@ export type TranscriptParseState = {
   openTools: Map<string, OpenTool>;
   pendingImages: PendingLocalImage[];
   thinking?: string;
+  thinkingLevel?: ThinkingLevel;
   model?: string;
   lastModelAtMs?: number;
   contextTokens?: number;
@@ -128,6 +129,19 @@ export const applyLiveModelOverride = (
   return parsed;
 };
 
+/** A thought the agent showed, kept in its place in the transcript and as its latest. */
+export const recordThought = (state: TranscriptParseState, id: string, thought: string) => {
+  state.thinking = thought;
+  state.messages.push({ id, role: 'assistant', text: '', thinking: thought });
+};
+
+/** A thinking level the transcript names; one Visor doesn't know, like `auto`, reads as unknown. */
+export const recordThinkingLevel = (state: TranscriptParseState, value: unknown) => {
+  if (typeof value !== 'string') return;
+
+  state.thinkingLevel = ThinkingLevelSchema.safeParse(value).data;
+};
+
 export const createParseState = (): TranscriptParseState => ({
   messages: [],
   openTools: new Map(),
@@ -200,6 +214,7 @@ export const finishParsedTranscript = (
     ...(state.contextTokens !== undefined ? { contextTokens: state.contextTokens } : {}),
     ...(state.contextWindow !== undefined ? { contextWindow: state.contextWindow } : {}),
     ...(state.thinking ? { thinking: state.thinking } : {}),
+    ...(state.thinkingLevel ? { thinkingLevel: state.thinkingLevel } : {}),
     ...(question ? { question } : {}),
     ...(pendingImages.length > 0 ? { pendingImages } : {}),
   };
@@ -222,7 +237,7 @@ export const parseAssistantBlocks = (
     if (kind === 'thinking') {
       const thought = text(block.thinking).trim();
 
-      if (thought) state.thinking = thought;
+      if (thought) recordThought(state, `${id}:thinking:${index}`, thought);
 
       return;
     }

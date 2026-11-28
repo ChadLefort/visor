@@ -24,10 +24,26 @@ import { AGENT_REPORT_ENTRY } from '@/server/workflow/subagents/documents';
 
 type ModelMessage = NonNullable<EntryRecord['model']>[number];
 
-const assistantMessages = (message: Extract<ModelMessage, { role: 'assistant' }>, id: string) =>
+/** What a transcript's messages carry beyond what every reader gets. */
+export type TranscriptOptions = {
+  /** The model's thinking, as the owner turned it on in Settings. */
+  thinking?: boolean;
+};
+
+const assistantMessages = (
+  message: Extract<ModelMessage, { role: 'assistant' }>,
+  id: string,
+  { thinking = false }: TranscriptOptions,
+) =>
   message.content.flatMap((block, index): Message[] => {
     if (block.type === 'text')
       return [{ id: `${id}:${index}`, role: 'assistant', text: block.text }];
+
+    // A redacted block holds only the provider's encrypted payload, so it has nothing to show.
+    if (block.type === 'thinking')
+      return thinking && !block.redacted && block.thinking.trim()
+        ? [{ id: `${id}:${index}`, role: 'assistant', text: '', thinking: block.thinking.trim() }]
+        : [];
 
     // The turn's own steps stand in for this call, from its result.
     if (block.type === 'toolCall' && block.name === TOOL_NAMES.antigravity) return [];
@@ -164,12 +180,17 @@ const reportBody = (text: string) => {
   return start === -1 ? text : text.slice(start + 2);
 };
 
-const modelMessages = (message: ModelMessage, id: string, entry: EntryRecord): Message[] => {
+const modelMessages = (
+  message: ModelMessage,
+  id: string,
+  entry: EntryRecord,
+  options: TranscriptOptions,
+): Message[] => {
   const origin = originOf(entry);
 
   if (message.role === 'system') return [];
 
-  if (message.role === 'assistant') return assistantMessages(message, id);
+  if (message.role === 'assistant') return assistantMessages(message, id, options);
 
   if (message.role === 'toolResult' && message.toolName === TOOL_NAMES.antigravity)
     return turnMessages(message.details, id);
@@ -202,6 +223,7 @@ const modelMessages = (message: ModelMessage, id: string, entry: EntryRecord): M
 export const snapshotMessages = (
   entries: readonly EntryRecord[],
   shells: Record<string, ShellCommand> = {},
+  options: TranscriptOptions = {},
 ): Message[] =>
   [...entries].reverse().flatMap((entry) => {
     if (entry.kind === SHELL_CONTEXT_ENTRY || entry.kind === TICKET_CONTEXT_ENTRY) return [];
@@ -217,6 +239,6 @@ export const snapshotMessages = (
     }
 
     return (entry.model ?? []).flatMap((message, index) =>
-      modelMessages(message, `${entry.id}:${index}`, entry),
+      modelMessages(message, `${entry.id}:${index}`, entry, options),
     );
   });

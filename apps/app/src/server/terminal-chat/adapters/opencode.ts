@@ -23,6 +23,7 @@ import {
   qualifyProviderModel,
   readLiveModelFile,
   recordModel,
+  recordThought,
   selectCandidatesForCwd,
   type TranscriptParseState,
 } from './shared';
@@ -253,7 +254,7 @@ const handleOpenCodeAssistant = (
     if (kind === 'reasoning') {
       const thought = text(part.text).trim();
 
-      if (thought) state.thinking = thought;
+      if (thought) recordThought(state, partRow.id, thought);
     } else if (kind === 'text' && part.ignored !== true) {
       const reply = text(part.text).trim();
 

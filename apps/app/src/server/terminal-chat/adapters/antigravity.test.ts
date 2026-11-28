@@ -89,6 +89,12 @@ describe('parseAntigravityTranscript', () => {
     expect(parsed.thinking).toBe('Searching workspace for config');
     expect(parsed.messages).toEqual([
       { id: 'agy-0', role: 'user', text: 'Find the config file' },
+      {
+        id: 'agy-1:thinking',
+        role: 'assistant',
+        text: '',
+        thinking: 'Searching workspace for config',
+      },
       { id: 'agy-1:text', role: 'assistant', text: 'Searching now.' },
       {
         id: 'agy-1:call:0',
@@ -416,6 +422,7 @@ describe('Antigravity error steps and live settings model', () => {
     expect(parsed.thinking).toBeUndefined();
     expect(parsed.messages).toEqual([
       { id: 'agy-0', role: 'user', text: 'First prompt' },
+      { id: 'agy-1:thinking', role: 'assistant', text: '', thinking: 'Checking...' },
       { id: 'agy-1:text', role: 'assistant', text: 'Working on it.' },
       { id: 'agy-2', role: 'user', text: 'Continue' },
       { id: 'agy-error-13', role: 'system', text: 'Third-party quota reached.', error: true },

@@ -26,6 +26,7 @@ it('offers a new chat its skills, thinking and Vim, and where a project chat edi
 
   const actions = {
     setThinking: (level: string) => ran.push(`thinking ${level}`),
+    thinkingShown: { on: false, set: (on: boolean) => ran.push(`shown ${on}`) },
     toggleVim: () => ran.push('vim'),
     runSkill: (name: string, request: string) => ran.push(`skill ${name} ${request}`),
   };
@@ -48,18 +49,53 @@ it('offers a new chat its skills, thinking and Vim, and where a project chat edi
     setMode: (mode) => ran.push(`mode ${mode}`),
   });
 
-  expect(project.map((command) => command.name)).toEqual(['worktree', 'folder', 'vim']);
+  expect(project.map((command) => command.name)).toEqual(['worktree', 'folder', 'thinking', 'vim']);
 
   // Narrow screens leave Vim out, so toggling there can't change the saved desktop choice.
   const { toggleVim: _toggleVim, ...narrow } = actions;
 
-  expect(newChatCommands(undefined, undefined, narrow).map((command) => command.name)).toEqual([]);
+  expect(newChatCommands(undefined, undefined, narrow).map((command) => command.name)).toEqual([
+    'thinking',
+  ]);
 
   general.find((command) => command.name === 'thinking')?.run('high');
   general.find((command) => command.name === 'skill:pr-description')?.run('for #42');
   project.find((command) => command.name === 'worktree')?.run('');
 
   expect(ran).toEqual(['thinking high', 'skill pr-description for #42', 'mode worktree']);
+});
+
+it('/thinking flips whether chats show thinking, sets it, or sets a level the model offers', () => {
+  const ran: string[] = [];
+  const ignore = () => {};
+
+  const thinking = composerCommands(
+    { kind: 'chat', status: 'waiting' } as Ticket,
+    { model: { thinkingLevels: [...model.thinkingLevels] }, thinkingLevel: 'low' } as AgentStatus,
+    {
+      approve: ignore,
+      setMode: ignore,
+      stop: ignore,
+      compact: ignore,
+      addTodo: ignore,
+      btw: ignore,
+      send: ignore,
+      setThinking: (level) => ran.push(`level ${level}`),
+      thinkingShown: { on: true, set: (on) => ran.push(`shown ${on}`) },
+      runSkill: ignore,
+      models: [],
+      setModel: ignore,
+      copyReply: ignore,
+      resume: ignore,
+    },
+  ).find((command) => command.name === 'thinking');
+
+  expect(thinking?.argument).toBe('[on|off|level]');
+  expect(thinking?.description).toEndWith('(now low)');
+
+  for (const argument of ['', 'on', 'OFF', 'high', 'galaxy']) thinking?.run(argument);
+
+  expect(ran).toEqual(['shown false', 'shown true', 'shown false', 'level high']);
 });
 
 it('compacts a conversation with an optional focus', () => {
@@ -78,6 +114,7 @@ it('compacts a conversation with an optional focus', () => {
       btw: ignore,
       send: ignore,
       setThinking: ignore,
+      thinkingShown: { on: false, set: ignore },
       toggleVim: ignore,
       runSkill: ignore,
       models: [],
@@ -111,6 +148,7 @@ it('asks a side question with /btw, and only with a question', () => {
       btw: (question) => asked.push(question),
       send: ignore,
       setThinking: ignore,
+      thinkingShown: { on: false, set: ignore },
       runSkill: ignore,
       models: [],
       setModel: ignore,
@@ -144,6 +182,7 @@ it('offers /voice only once this machine can speak, and says what it will do', (
         btw: ignore,
         send: ignore,
         setThinking: ignore,
+        thinkingShown: { on: false, set: ignore },
         toggleVim: ignore,
         runSkill: ignore,
         models: [],
@@ -179,6 +218,7 @@ it('/progress brings back a section its X closed, or every one, or hides them al
       btw: ignore,
       send: ignore,
       setThinking: ignore,
+      thinkingShown: { on: false, set: ignore },
       toggleVim: ignore,
       runSkill: ignore,
       models: [],
@@ -250,6 +290,7 @@ it('offers model, fast and the open commands only where they have something to a
         btw: ignore,
         send: ignore,
         setThinking: ignore,
+        thinkingShown: { on: false, set: ignore },
         toggleVim: ignore,
         runSkill: ignore,
         models: MODELS,

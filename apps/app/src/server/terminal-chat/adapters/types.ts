@@ -1,5 +1,5 @@
 import type { TerminalChatHarness, TerminalChatQuestion } from '@visor/shared/terminal-chat';
-import type { LiveTool, Message } from '@visor/shared/types';
+import type { LiveTool, Message, ThinkingLevel } from '@visor/shared/types';
 
 import type { PendingLocalImage } from '../images';
 
@@ -16,6 +16,7 @@ export type ParsedTranscript = {
   messages: Message[];
   tools: LiveTool[];
   thinking?: string;
+  thinkingLevel?: ThinkingLevel;
   model?: string;
   /** Timestamp (ms) of the latest model observation in the transcript, used for live settings overrides. */
   lastModelAtMs?: number;

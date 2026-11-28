@@ -64,6 +64,7 @@ struct Contract: Decodable, Sendable {
   let reviewerStates: [String]
   let pullReviews: [String: PullReview.Badge]
   let shimmer: ThinkingLabel.Shimmer
+  let thinkingFold: ThinkingFold.Rules
   let instanceIcons: [String]
   let notifications: NotificationButtons
   let savedImage: String
@@ -128,10 +129,17 @@ struct MobileOidcErrorCodes: Decodable, Sendable {
 
 /// Per-harness slash command capabilities (`TERMINAL_CHAT_COMMANDS`).
 struct TerminalChatCommands: Decodable, Sendable {
+  /// The command that picks how hard the agent thinks, and the levels it takes after it.
+  struct Thinking: Decodable, Sendable {
+    let command: String
+    let levels: [String]
+  }
+
   let modelPicker: String
   let directModelSwitch: Bool
   let resumePicker: String
   let directResume: Bool
+  let thinking: Thinking?
 }
 
 public struct TerminalChatLimits: Decodable, Sendable {

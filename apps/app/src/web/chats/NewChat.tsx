@@ -22,6 +22,7 @@ import { useWorkspaceSearch } from '@/web/router/workspace-state';
 import { unavailableModel, useModelMarks } from '@/web/runs/model/availability';
 import { ModelPickerOpener, useModelPickerOpener } from '@/web/runs/model/model-picker-opener';
 import { capabilitiesOptions } from '@/web/settings/data';
+import { useThinkingShown } from '@/web/settings/show-thinking';
 import { useWindowLayout } from '@/web/shared/layout/useWindowLayout';
 
 import { useGreetingPlays } from './greeting';
@@ -116,6 +117,7 @@ const useNewChatCommands = ({ project, agent, setAgent, setMode, run }: CommandO
   const { settings, model } = useNewChatAgent(agent);
   const toggleVim = useVimToggle();
   const skills = useQuery(capabilitiesOptions).data?.skills;
+  const thinkingShown = useThinkingShown();
 
   return newChatCommands(
     model,
@@ -124,6 +126,7 @@ const useNewChatCommands = ({ project, agent, setAgent, setMode, run }: CommandO
       setThinking: (thinkingLevel) => {
         if (settings) setAgent({ ...settings, thinkingLevel });
       },
+      thinkingShown,
       ...(toggleVim ? { toggleVim } : {}),
       runSkill: (name, request) => run(`/skill:${name}${request ? ` ${request}` : ''}`),
       ...(project ? { setMode } : {}),

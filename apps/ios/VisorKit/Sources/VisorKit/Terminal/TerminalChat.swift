@@ -182,6 +182,12 @@ public struct TerminalChatQuestion: Identifiable, Hashable, Decodable, Sendable 
   }
 }
 
+/// What `/thinking` does in an agent's terminal: type a command, or say which levels it takes.
+public enum TerminalThinkingCommand: Equatable, Sendable {
+  case command(String)
+  case error(String)
+}
+
 public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let harness: String?
   public let mark: String
@@ -198,6 +204,8 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
   public let context: AgentStatus.Context?
   public let providerUsage: ProviderUsage?
   public let thinking: String?
+  /// The thinking level the transcript last set, kept as sent so a level the app doesn't know isn't guessed.
+  public let thinkingLevel: String?
   public let question: TerminalChatQuestion?
   public let messages: [Message]
   public let tools: [LiveTool]
@@ -238,7 +246,8 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
       harness: harness, mark: mark, name: name, interrupt: interrupt, status: status, promptId: promptId,
       error: error, sessionId: sessionId,
       model: nextModel, availableModels: availableModels, context: context, providerUsage: providerUsage,
-      thinking: thinking, question: question, messages: messages, tools: tools, hasEarlier: hasEarlier,
+      thinking: thinking, thinkingLevel: thinkingLevel, question: question, messages: messages, tools: tools,
+      hasEarlier: hasEarlier,
       candidates: candidates, state: state, revision: revision)
   }
 
@@ -265,6 +274,26 @@ public struct TerminalChatSnapshot: Equatable, Decodable, Sendable {
     guard !trimmed.isEmpty, commands.directModelSwitch else { return nil }
 
     return "\(commands.modelPicker) \(trimmed)"
+  }
+
+  /// The levels the agent takes after its thinking command; empty where only its own picker sets one, nil where it has none.
+  public static func thinkingLevels(harness: String?) -> [String]? {
+    Contract.shared.terminal.chatCommands(for: harness).thinking?.levels
+  }
+
+  /// What `/thinking` types into the agent, as `terminalThinkingCommand` in `packages/shared` has it.
+  public static func thinkingCommand(harness: String?, argument: String) -> TerminalThinkingCommand? {
+    guard let thinking = Contract.shared.terminal.chatCommands(for: harness).thinking else { return nil }
+
+    let typed = argument.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+
+    if typed.isEmpty { return .command(thinking.command) }
+
+    if thinking.levels.contains(typed) { return .command("\(thinking.command) \(typed)") }
+
+    return .error(
+      thinking.levels.isEmpty
+        ? "Pick the level in \(thinking.command)." : "Use one of: \(thinking.levels.joined(separator: ", ")).")
   }
 
   public static func resumePickerCommand(harness: String? = nil) -> String {

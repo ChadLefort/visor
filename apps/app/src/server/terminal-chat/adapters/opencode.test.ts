@@ -203,6 +203,7 @@ describe('opencodeAdapter', () => {
         ]);
         expect(parsed.messages).toEqual([
           { id: 'msg_1', role: 'user', text: 'Inspect package.json' },
+          { id: 'prt_2', role: 'assistant', text: '', thinking: 'Checking package.json' },
           {
             id: 'prt_3:call',
             role: 'tool',

@@ -4954,21 +4954,47 @@
         "modelPicker": "/model",
         "directModelSwitch": true,
         "resumePicker": "/resume",
-        "directResume": true
+        "directResume": true,
+        "thinking": {
+          "command": "/effort",
+          "levels": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
       },
       "pi": {
         "interrupt": "escape",
         "modelPicker": "/model",
         "directModelSwitch": true,
         "resumePicker": "/resume",
-        "directResume": false
+        "directResume": false,
+        "thinking": {
+          "command": "/thinking",
+          "levels": [
+            "off",
+            "minimal",
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ]
+        }
       },
       "codex": {
         "interrupt": "ctrl-c",
         "modelPicker": "/model",
         "directModelSwitch": true,
         "resumePicker": "/resume",
-        "directResume": false
+        "directResume": false,
+        "thinking": {
+          "command": "/model",
+          "levels": []
+        }
       },
       "antigravity": {
         "interrupt": "escape",
@@ -4982,7 +5008,11 @@
         "modelPicker": "/models",
         "directModelSwitch": false,
         "resumePicker": "/resume",
-        "directResume": false
+        "directResume": false,
+        "thinking": {
+          "command": "/variants",
+          "levels": []
+        }
       }
     },
     "chatDefaultCommands": {
@@ -6409,6 +6439,10 @@
     },
     "copy": {
       "description": "Copy Visor's last reply"
+    },
+    "thinking": {
+      "argument": "[on|off|level]",
+      "description": "Show or hide thinking, or set the thinking level"
     }
   },
   "reviewerStates": [
@@ -6437,6 +6471,10 @@
     "peak": 0.65,
     "rise": 0.18,
     "fall": 0.36
+  },
+  "thinkingFold": {
+    "lines": 4,
+    "characters": 480
   },
   "instanceIcons": [
     "laptop",

@@ -153,6 +153,8 @@ struct ConversationView: View {
             }
           }
 
+          if let thinking = snapshot.partialThinking { ThinkingTrace(text: thinking, streaming: true) }
+
           if let reply = model.replies?.partial, !snapshot.partial.isEmpty {
             TypingReply(typing: model.typing(reply), text: snapshot.partial)
           } else if let activity = snapshot.responseActivity, snapshot.tools.isEmpty {

@@ -2,7 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
-import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import { createRegistry, Harness, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import { sendEntry, withSendNote } from '@visor/shared/send-notes';
 
 import { WORKFLOW_ENTRY } from '@/server/workflow/documents';
@@ -133,6 +133,73 @@ it('projects stored send outcomes and historical English notes through the same 
       { text: 'Old input', sendOutcome: { ids: [], switched } },
       { text: 'New input', sendOutcome: { ids: [], switched } },
     ]);
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+  }
+});
+
+const thinkingReply = {
+  role: 'assistant' as const,
+  content: [
+    { type: 'thinking' as const, thinking: '  Check the tests first.  ' },
+    { type: 'thinking' as const, thinking: 'sealed', thinkingSignature: 'sig', redacted: true },
+    { type: 'text' as const, text: 'They pass.' },
+  ],
+  api: 'anthropic-messages' as const,
+  provider: 'anthropic',
+  model: 'fixture',
+  usage: {
+    input: 0,
+    output: 0,
+    cacheRead: 0,
+    cacheWrite: 0,
+    totalTokens: 0,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+  },
+  stopReason: 'stop' as const,
+  timestamp: 1,
+};
+
+it('shows thinking only to a reader that asks for it, never a redacted block', async () => {
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry: createRegistry() },
+    BACKGROUND_CONTEXT,
+  );
+
+  try {
+    const conversation = await harness.root(BACKGROUND_CONTEXT);
+    const { id } = conversation;
+
+    await conversation.commit(async (tx) => {
+      await tx.appendEntry(id, { kind: 'fixture.reply', model: [thinkingReply] });
+      (await tx.doc(LiveDoc, id)).generation = {
+        attempt: 1,
+        message: {
+          ...thinkingReply,
+          content: [
+            { type: 'thinking', thinking: 'Now the docs.' },
+            { type: 'text', text: 'Next' },
+          ],
+        },
+      };
+    }, BACKGROUND_CONTEXT);
+
+    const read = (thinking?: boolean) =>
+      conversation.commit((tx) => readTranscript(tx, id, { thinking }), BACKGROUND_CONTEXT);
+
+    const [hidden, shown] = await Promise.all([read(), read(true)]);
+
+    expect(hidden.messages.map(({ text, thinking }) => ({ text, thinking }))).toEqual([
+      { text: 'They pass.', thinking: undefined },
+    ]);
+    expect(hidden.partial).toBe('Next');
+    expect(hidden.partialThinking).toBeUndefined();
+    expect(shown.messages.map(({ text, thinking }) => ({ text, thinking }))).toEqual([
+      { text: '', thinking: 'Check the tests first.' },
+      { text: 'They pass.', thinking: undefined },
+    ]);
+    expect(shown.partialThinking).toBe('Now the docs.');
   } finally {
     await harness.close(BACKGROUND_CONTEXT);
   }

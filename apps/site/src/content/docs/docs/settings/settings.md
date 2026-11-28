@@ -29,6 +29,10 @@ Search in the sidebar matches setting names, section names and keywords, then ju
 
 To revisit first-run setup without losing existing values, open Settings, Account and choose **Run setup again**.
 
+## Appearance
+
+Settings, Appearance holds the theme, sidebar size, working pets and message sides. **Show thinking** shows the model's thinking in Visor's chats, in faint text above each reply and while it streams, on every device and linked instance. It's off until you turn it on, and `/thinking` in a chat flips it too. Providers that redact or encrypt their thinking show nothing for it. An open chat shows the change with its next update. Agent CLIs in the terminal's [chat view](/docs/using/conversations/#chat-view-for-agent-clis) show their thinking whenever they write it, whatever this switch says.
+
 ## Sidebar
 
 Settings, Sidebar lets you reorder the rail and toggle features without restarting.

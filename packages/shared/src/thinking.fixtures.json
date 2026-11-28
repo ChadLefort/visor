@@ -1,0 +1,140 @@
+{
+  "fold": [
+    {
+      "text": "Check the tests first.",
+      "folds": false
+    },
+    {
+      "text": "one\ntwo\nthree\nfour",
+      "folds": false
+    },
+    {
+      "text": "one\ntwo\nthree\nfour\nfive",
+      "folds": true
+    },
+    {
+      "text": "  \n\nshort\n\n  ",
+      "folds": false
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "folds": false
+    },
+    {
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "folds": true
+    }
+  ],
+  "command": [
+    {
+      "argument": "",
+      "levels": ["off", "low", "high"],
+      "result": {
+        "kind": "toggle"
+      }
+    },
+    {
+      "argument": " On ",
+      "levels": ["off", "low", "high"],
+      "result": {
+        "kind": "show",
+        "on": true
+      }
+    },
+    {
+      "argument": "off",
+      "levels": ["off", "low", "high"],
+      "result": {
+        "kind": "show",
+        "on": false
+      }
+    },
+    {
+      "argument": "HIGH",
+      "levels": ["off", "low", "high"],
+      "result": {
+        "kind": "level",
+        "level": "high"
+      }
+    },
+    {
+      "argument": "max",
+      "levels": ["off", "low", "high"],
+      "result": {
+        "kind": "unknown",
+        "message": "Use /thinking on, off, low, high."
+      }
+    },
+    {
+      "argument": "low",
+      "levels": ["off"],
+      "result": {
+        "kind": "unknown",
+        "message": "Use /thinking on, off."
+      }
+    }
+  ],
+  "terminal": [
+    {
+      "harness": "claude",
+      "argument": "",
+      "result": {
+        "command": "/effort"
+      }
+    },
+    {
+      "harness": "claude",
+      "argument": " XHigh ",
+      "result": {
+        "command": "/effort xhigh"
+      }
+    },
+    {
+      "harness": "claude",
+      "argument": "off",
+      "result": {
+        "error": "Use one of: low, medium, high, xhigh, max."
+      }
+    },
+    {
+      "harness": "pi",
+      "argument": "off",
+      "result": {
+        "command": "/thinking off"
+      }
+    },
+    {
+      "harness": "pi",
+      "argument": "minimal",
+      "result": {
+        "command": "/thinking minimal"
+      }
+    },
+    {
+      "harness": "codex",
+      "argument": "",
+      "result": {
+        "command": "/model"
+      }
+    },
+    {
+      "harness": "codex",
+      "argument": "high",
+      "result": {
+        "error": "Pick the level in /model."
+      }
+    },
+    {
+      "harness": "opencode",
+      "argument": "",
+      "result": {
+        "command": "/variants"
+      }
+    },
+    {
+      "harness": "antigravity",
+      "argument": "high",
+      "result": null
+    }
+  ]
+}

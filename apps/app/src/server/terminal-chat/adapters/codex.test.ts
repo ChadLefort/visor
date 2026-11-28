@@ -60,6 +60,7 @@ describe('parseCodexTranscript', () => {
     expect(parsed.messages.filter((m) => m.role === 'user')).toHaveLength(1);
     expect(parsed.messages).toEqual([
       { id: 'codex-1', role: 'user', text: 'Check status' },
+      { id: 'codex-3:thinking', role: 'assistant', text: '', thinking: 'Running git status' },
       {
         id: 'codex-4',
         role: 'tool',
@@ -223,4 +224,25 @@ describe('codexAdapter.discover', () => {
       await rm(home, { recursive: true, force: true });
     }
   });
+});
+
+test('keeps one thinking message for a reasoning item Codex also streams part by part', () => {
+  const raw = jsonl(
+    { type: 'event_msg', payload: { type: 'agent_reasoning', text: 'Read the config' } },
+    { type: 'event_msg', payload: { type: 'agent_reasoning', text: 'Then run the tests' } },
+    {
+      type: 'response_item',
+      payload: {
+        type: 'reasoning',
+        summary: [
+          { type: 'summary_text', text: 'Read the config' },
+          { type: 'summary_text', text: 'Then run the tests' },
+        ],
+      },
+    },
+  );
+
+  expect(parseCodexTranscript(raw, 60).messages.map((message) => message.thinking)).toEqual([
+    'Read the config\nThen run the tests',
+  ]);
 });

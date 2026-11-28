@@ -4,7 +4,7 @@ import VisorKit
 
 enum SettingKey: String {
   case provider, model, gitCommitModel, homeCards, workflow, workflowDefaultMode, jiraEnabled, jiraIntervalMs,
-    errorReports
+    errorReports, showThinking
 }
 
 /// Sends the keys the phone doesn't know back as read, with the revision. Switches save at once; typed changes wait for the save bar.

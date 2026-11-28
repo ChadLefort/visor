@@ -25,6 +25,7 @@ import {
   positiveNumber,
   readLiveModelFile,
   recordModel,
+  recordThought,
   type TranscriptParseState,
 } from './shared';
 import type {
@@ -237,7 +238,7 @@ const handleResponseItem = (payload: Raw, id: string, state: TranscriptParseStat
   if (kind === 'reasoning') {
     const thought = extractReasoningText(payload);
 
-    if (thought) state.thinking = thought;
+    if (thought) recordThought(state, `${id}:thinking`, thought);
 
     return;
   }
@@ -300,6 +301,7 @@ const handleEventMsg = (
   else if (kind === 'agent_message')
     pushUniqueMessage(state, id, 'assistant', text(payload.message) || text(payload.text));
   else if (kind === 'agent_reasoning') {
+    // The same thought comes again as a `reasoning` response item, which keeps it in the transcript.
     const thought = text(payload.text).trim();
 
     if (thought) state.thinking = thought;

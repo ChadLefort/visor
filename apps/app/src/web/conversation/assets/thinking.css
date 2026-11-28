@@ -1,0 +1,43 @@
+/* The model's thinking: ghost text under a reply's avatar column, folded to a few lines when long. */
+.thinking-trace {
+  margin: 0 0 12px 42px;
+  color: var(--dim);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.thinking-trace-text {
+  margin: 0;
+  font-style: italic;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Its line count comes inline from THINKING_FOLD, which the iPhone folds by too. */
+.thinking-trace-text[data-folded] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* While it streams, the newest lines stay in view. */
+.thinking-trace-text[data-streaming] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.thinking-trace-more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.thinking-trace-more[data-hovered],
+.thinking-trace-more[data-focus-visible] {
+  color: var(--text);
+}

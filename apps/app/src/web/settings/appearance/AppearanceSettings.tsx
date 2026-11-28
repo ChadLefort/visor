@@ -26,6 +26,9 @@ import {
   useThemeSync,
 } from '@/web/themes/apply';
 
+import type { SettingsGroupProps } from '../draft';
+import { useSettingChanges } from '../setting-changes';
+import { thinkingFailure } from '../show-thinking';
 import { ThemeEditor } from './ThemeEditor';
 
 const ThemeSwatch: FC<{ theme: Theme }> = ({ theme: { palette } }) => (
@@ -76,9 +79,37 @@ export const ThemeGrid: FC<ThemeGridProps> = ({ themes, value, isDisabled, onCha
   </RadioGroup>
 );
 
-type AppearanceSettingsProps = {
+type AppearanceSettingsProps = Pick<SettingsGroupProps, 'value' | 'disabled'> & {
   /** Whether a theme is being edited, so leaving Settings asks first. */
   onEditingChange: (editing: boolean) => void;
+};
+
+/** The model's thinking in Visor's chats; the server leaves it out of every chat while it's off. */
+const ThinkingSwitch: FC<Pick<AppearanceSettingsProps, 'value' | 'disabled'>> = ({
+  value,
+  disabled,
+}) => {
+  const changes = useSettingChanges();
+
+  return (
+    <Switch
+      className="switch"
+      isSelected={value.showThinking === true}
+      isDisabled={disabled}
+      onChange={(on) => changes.set('showThinking', on || undefined, thinkingFailure(on))}
+      data-setting-id="showThinking"
+      data-setting-field
+    >
+      <span className="settings-switch-label" data-setting-label>
+        <strong>Show thinking</strong>
+        <span>
+          Visor's chats show the model's thinking in faint text above its reply, where the provider
+          sends it. On every device and linked instance.
+        </span>
+      </span>
+      <span className="switch-track" aria-hidden="true" />
+    </Switch>
+  );
 };
 
 /** Working conversations' animated pets, which only this device turns off. */
@@ -349,6 +380,7 @@ export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
       <CardSize />
       <PetsSwitch />
       <SidesSwitch />
+      <ThinkingSwitch value={props.value} disabled={props.disabled} />
     </fieldset>
   );
 };

@@ -34,6 +34,7 @@ import { HandOffCards, SwitchNote, WorkflowNote } from './SendNotes';
 import { ShellCommandEntry } from './ShellCommandEntry';
 import { skillInvocation } from './skill-presentation';
 import { StartedChatCard } from './StartedChatCard';
+import { ThinkingTrace } from './ThinkingTrace';
 import '../assets/messages.css';
 import '../assets/skill.css';
 import { TOOL_BATCH } from '../tools/tool-batches';
@@ -303,6 +304,8 @@ export const MessageItem = ({
     return <ToolMessage message={message} liveTool={liveTool} stages={stages} />;
 
   if (message.source === 'agent') return <AgentMessage message={message} ticketKey={ticketKey} />;
+
+  if (message.thinking !== undefined) return <ThinkingTrace text={message.thinking} />;
 
   if (message.role === 'system')
     return (

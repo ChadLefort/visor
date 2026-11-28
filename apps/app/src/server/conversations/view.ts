@@ -69,7 +69,8 @@ export const createConversationViews = (
     snapshot: async (key: string): Promise<ConversationSnapshot> => {
       const conversation = await engine.conversationFor(key);
       const contextTokens = await estimate(conversation);
-      const workflowOf = workflowLookup(await readSettings());
+      const settings = await readSettings();
+      const workflowOf = workflowLookup(settings);
 
       await modelState.whenLoaded();
 
@@ -81,6 +82,7 @@ export const createConversationViews = (
             contextTokens,
             providerUsage: usage.read,
             archived: (read, ticket) => withArchiveMark(read, root.id, ticket),
+            thinking: settings.showThinking === true,
           }),
         context,
       );
@@ -94,8 +96,9 @@ export const createConversationViews = (
       contextBurden(await (await engine.conversationFor(key)).context(context)),
     earlier: async (key: string, pages: number) => {
       const conversation = await engine.conversationFor(key);
+      const thinking = (await readSettings()).showThinking === true;
 
-      return harness.commit((tx) => readEarlier(tx, conversation.id, pages), context);
+      return harness.commit((tx) => readEarlier(tx, conversation.id, pages, { thinking }), context);
     },
     // The artifact as its own sandboxed page, or undefined when it doesn't exist.
     artifact: async (key: string, id: string, version?: number) => {

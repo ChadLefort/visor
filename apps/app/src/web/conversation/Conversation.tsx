@@ -48,6 +48,7 @@ import { MessageSkeleton } from './ConversationSkeleton';
 import { LiveReplyMessage } from './messages/LiveReplyMessage';
 import { MessageItem } from './messages/MessageItem';
 import { loadYaml } from './messages/skill-presentation';
+import { ThinkingTrace } from './messages/ThinkingTrace';
 import { useLiveReplies } from './messages/useLiveReplies';
 import { conversationOutline, OUTLINE_ANCHOR } from './outline';
 import { PermissionPrompt } from './PermissionPrompt';
@@ -462,17 +463,29 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
             </LiveReplyMessage>
           </div>
         )}
-        trailing={
-          replies.partial && {
-            key: replies.partial.key,
-            // The same elements as the message it becomes, so the reveal carries on through it.
-            node: (
-              <div>
-                <LiveReplyMessage text={partial} live={replies.partial} />
-              </div>
-            ),
-          }
-        }
+        trailing={[
+          ...(snapshot.partialThinking
+            ? [
+                {
+                  key: 'thinking',
+                  node: <ThinkingTrace text={snapshot.partialThinking} streaming />,
+                },
+              ]
+            : []),
+          ...(replies.partial
+            ? [
+                {
+                  key: replies.partial.key,
+                  // The same elements as the message it becomes, so the reveal carries on through it.
+                  node: (
+                    <div>
+                      <LiveReplyMessage text={partial} live={replies.partial} />
+                    </div>
+                  ),
+                },
+              ]
+            : []),
+        ]}
       />
       {snapshot.responseActivity && !partial && tools.length === 0 && (
         <WorkingMessage activity={snapshot.responseActivity} />

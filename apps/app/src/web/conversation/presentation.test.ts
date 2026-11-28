@@ -439,6 +439,10 @@ it("says so under the owner's message when a finished or stopped turn wrote noth
   expect(notices([answer, asked, shell, offer])).toEqual(unanswered);
   // A failed question is no answer either.
   expect(notices([asked, { ...shell, toolName: 'ask_question', error: true }])).toEqual(unanswered);
+  // Nor is the model's thinking, which shows apart from its reply.
+  expect(
+    notices([asked, { id: 'thought', role: 'assistant', text: '', thinking: 'Maybe.' }]),
+  ).toEqual(unanswered);
 
   expect(notices([asked, shell, answer, offer])).toEqual([]);
   expect(notices([asked, { ...shell, toolName: 'ask_question' }])).toEqual([]);

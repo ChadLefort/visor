@@ -242,6 +242,7 @@ struct TerminalChatView: View {
         selectedSessionId: model.selectedSessionId,
         onSelectModel: switchModel,
         onOpenModelPicker: openModelPicker,
+        onThinking: setThinking,
         onSelectSession: selectSession,
         onOpenResumePicker: openResumePicker,
         onCompact: compactSession)
@@ -292,6 +293,20 @@ struct TerminalChatView: View {
       if await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app) {
         model.noteModelSwitch(modelId)
       }
+    }
+  }
+
+  // A level goes in after the agent's own command; none, or an agent that takes none, opens its menu.
+  private func setThinking(_ argument: String) {
+    switch TerminalChatSnapshot.thinkingCommand(harness: model.snapshot?.harness, argument: argument) {
+    case .command(let command)?:
+      Task {
+        _ = await TerminalPromptSender.send(text: command, attachments: [], to: host.session, app: app)
+      }
+
+      if argument.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { onOpenTerminal() }
+    case .error(let message)?: app.failure = message
+    case nil: break
     }
   }
 
@@ -369,6 +384,16 @@ struct TerminalChatView: View {
   }
 
   private func send() {
+    let typed = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    if TerminalChatSnapshot.thinkingLevels(harness: model.snapshot?.harness) != nil,
+      SlashCommands.run(typed, in: [SlashCommand("thinking", run: setThinking)])
+    {
+      draft.text = ""
+
+      return
+    }
+
     draft.send(key: draftKey, dictation: dictation, to: host.session, app: app)
   }
 }
@@ -419,7 +444,9 @@ private struct TerminalChatRow: View {
           UserBubble(message: message)
         }
       case .assistant:
-        if !message.text.isEmpty || !(message.images ?? []).isEmpty {
+        if let thinking = message.thinking {
+          ThinkingTrace(text: thinking)
+        } else if !message.text.isEmpty || !(message.images ?? []).isEmpty {
           AssistantMessage(
             text: message.text, images: message.images ?? [],
             assistantName: snapshot.name.isEmpty ? (program ?? "Agent") : snapshot.name

@@ -185,8 +185,25 @@ Long conversations load the latest messages first and fetch older pages smoothly
 
 ### Manage context and panels
 
+Run `/thinking` to show or hide the model's thinking in every chat, the same switch as [Show thinking](/docs/settings/settings/#appearance), and `/thinking on` or `/thinking off` to set it. `/thinking high`, or any level the chat's model offers, sets this chat's thinking level for the next request; a level it doesn't offer lists the ones it does. Pick **off** from the **Thinking level** chip, since `/thinking off` hides thinking.
+
 Run `/compact`, with an optional focus like `/compact the open review threads`, to summarize history and free context once the conversation is idle. Agents can load `tidy_up` via `tool_search` to clear completed checklist items and finished subagents while keeping open items and active subagents.
 
 ## Use the terminal
 
 The built-in terminal runs Ghostty's emulator with your login shell, including your zsh profile, in the conversation's worktree, project folder, or home folder. Hiding the panel keeps the shell alive until the backend stops. Code view shares the same shell [beside a file and type test commands](/docs/using/code/#terminal-and-test-commands).
+
+### Chat view for agent CLIs
+
+When the terminal runs Claude Code, Codex, Pi, OpenCode or Antigravity, its agent icon flips the terminal into a chat view of that agent's own session: your messages, its replies, its tool calls, and its thinking in faint text above the reply. Thinking shows whenever the agent writes it to its transcript, which its own settings decide, whatever **Show thinking** says. Long thinking folds to its first lines until you open it.
+
+The **Thinking level** chip and `/thinking` set how hard the agent thinks with its own command:
+
+| Agent       | What it changes                                                                                            |
+| ----------- | ---------------------------------------------------------------------------------------------------------- |
+| Claude Code | `/effort`: low, medium, high, xhigh or max. Claude Code also keeps it as the default for its new sessions. |
+| Pi          | `/thinking`: off, minimal, low, medium, high, xhigh or max.                                                |
+| Codex       | Opens `/model` in the terminal, where Codex picks the reasoning effort after the model.                    |
+| OpenCode    | Opens `/variants` in the terminal, since each model has its own variants.                                  |
+
+The chip shows the level the agent last wrote down (Claude Code's `/effort` answers and Pi's level changes), or **unknown** until it does. `/thinking` on its own opens the agent's picker in the terminal. Antigravity has no thinking control in chat view.

@@ -76,6 +76,7 @@ describe('parsePiTranscript', () => {
     expect(parsed.messages.map((m) => m.text)).not.toContain('Abandoned branch');
     expect(parsed.messages).toEqual([
       { id: 'e2', role: 'user', text: 'Run checks' },
+      { id: 'e3:thinking:0', role: 'assistant', text: '', thinking: 'Executing tests' },
       {
         id: 'e3:call:1',
         role: 'tool',
@@ -224,6 +225,7 @@ describe('parsePiTranscript', () => {
     expect(parsed.thinking).toBeUndefined();
     expect(parsed.messages).toEqual([
       { id: 'e2', role: 'user', text: 'Run build' },
+      { id: 'e3:thinking:0', role: 'assistant', text: '', thinking: 'Checking...' },
       {
         id: 'e3:error',
         role: 'system',
@@ -321,4 +323,22 @@ describe('piAdapter.discover', () => {
       await rm(home, { recursive: true, force: true });
     }
   });
+});
+
+test('reads the thinking level Pi last set, from its changes and its replies', () => {
+  const raw = jsonl(
+    { type: 'thinking_level_change', id: 't1', parentId: null, thinkingLevel: 'high' },
+    {
+      type: 'message',
+      id: 't2',
+      parentId: 't1',
+      message: { role: 'assistant', thinkingLevel: 'low', content: [{ type: 'text', text: 'Hi' }] },
+    },
+    { type: 'thinking_level_change', id: 't3', parentId: 't2', thinkingLevel: 'galaxy-brain' },
+  );
+
+  // A level Visor doesn't know reads as unknown rather than the one before it.
+  expect(parsePiTranscript(raw, 60).thinkingLevel).toBeUndefined();
+  expect(parsePiTranscript(raw.split('\n').slice(0, 2).join('\n'), 60).thinkingLevel).toBe('low');
+  expect(parsePiTranscript(jsonl({ type: 'session', id: 's' }), 60).thinkingLevel).toBeUndefined();
 });

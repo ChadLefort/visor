@@ -28,12 +28,18 @@ import { ArtifactsDoc, isOwnerMessage, TodosDoc, userText } from '@/server/workf
 import { AgentsDoc, agentStatus } from '@/server/workflow/subagents/documents';
 
 import { readSessionUsage } from './session-usage';
-import { snapshotMessages, TRANSCRIPT_PAGE } from './snapshot-messages';
+import { snapshotMessages, TRANSCRIPT_PAGE, type TranscriptOptions } from './snapshot-messages';
 
 const PAGE = TRANSCRIPT_PAGE;
 
 // The messages of `pages` pages of entries before the latest `skip`, and whether any are older.
-const readMessages = async (tx: Tx, id: ConversationId, pages: number, skip = 0) => {
+const readMessages = async (
+  tx: Tx,
+  id: ConversationId,
+  pages: number,
+  skip: number,
+  options: TranscriptOptions,
+) => {
   const page = await tx.scanEntries(
     { conversationId: id, order: 'descending' },
     PAGE * pages + skip,
@@ -58,15 +64,20 @@ const readMessages = async (tx: Tx, id: ConversationId, pages: number, skip = 0)
   }
 
   return {
-    messages: snapshotMessages(entries, shells),
+    messages: snapshotMessages(entries, shells, options),
     ...(page.next ? { earlier: true as const } : {}),
     ...(Object.keys(running).length ? { shells: running } : {}),
   };
 };
 
 /** Older messages than the latest page shows, `pages` pages of them, for a reader scrolling up. */
-export const readEarlier = async (tx: Tx, id: ConversationId, pages: number) => {
-  const { shells: _shells, ...earlier } = await readMessages(tx, id, pages, PAGE);
+export const readEarlier = async (
+  tx: Tx,
+  id: ConversationId,
+  pages: number,
+  options: TranscriptOptions = {},
+) => {
+  const { shells: _shells, ...earlier } = await readMessages(tx, id, pages, PAGE, options);
 
   return earlier;
 };
@@ -77,28 +88,39 @@ export const liveText = (live: Readonly<LiveState>) =>
     .flatMap((block) => (block.type === 'text' ? [block.text] : []))
     .join('') ?? '';
 
+// The thinking streaming in, as far as it has come; a redacted block has none to show.
+const liveThinking = (live: Readonly<LiveState>) =>
+  live.generation?.message?.content
+    .flatMap((block) => (block.type === 'thinking' && !block.redacted ? [block.thinking] : []))
+    .join('\n\n')
+    .trim() ?? '';
+
 // The latest visible messages and in-flight output of one conversation, primary or subagent.
 export const readTranscript = async (
   tx: Tx,
   id: ConversationId,
+  options: TranscriptOptions = {},
 ): Promise<{
   messages: Message[];
   earlier?: true;
   shells?: Record<string, ShellCommand>;
   partial: string;
+  partialThinking?: string;
   tools: LiveTool[];
   permission?: PermissionRequest;
 }> => {
-  const latest = await readMessages(tx, id, 1);
+  const latest = await readMessages(tx, id, 1, 0, options);
   const live = await tx.doc(LiveDoc, id);
   const running = live.tools?.filter((tool) => tool.status !== 'done') ?? [];
   // Antigravity's turn is the reply: its text streams in as one, and its steps are its tools.
   const turn = running.find((tool) => tool.name === TOOL_NAMES.antigravity);
   const pending = turn ? readTurnPending(turn.details) : undefined;
+  const thinking = options.thinking && !turn ? liveThinking(live) : '';
 
   return {
     ...latest,
     partial: turn ? (turn.output ?? '') : liveText(live),
+    ...(thinking ? { partialThinking: thinking } : {}),
     tools: running.flatMap((tool) =>
       tool === turn
         ? turnTools(tool.details, tool.callId)
@@ -146,6 +168,7 @@ export const readSnapshot = async (
     contextTokens,
     providerUsage,
     archived,
+    thinking,
   }: {
     models: Models;
     /** Names the ticket's stages from the workflow it follows. */
@@ -154,6 +177,8 @@ export const readSnapshot = async (
     providerUsage?: (selection?: ProviderUsageSelection) => ProviderUsageSnapshot;
     /** Marks the ticket archived while it is, as the dashboard no longer lists it then. */
     archived: (tx: Tx, ticket: Ticket) => Promise<Ticket>;
+    /** Whether the owner turned on thinking in Settings. */
+    thinking: boolean;
   },
 ): Promise<ConversationSnapshot> => {
   // oxlint-disable-next-line react-doctor/async-parallel -- Each tx.doc read runs its own SQLite transaction on one connection, so the reads don't overlap.
@@ -182,7 +207,7 @@ export const readSnapshot = async (
     ...(council.proposal || council.runs.length ? { council } : {}),
     agent: await readAgentStatus(tx, id, models, contextTokens, providerUsage),
     ticket,
-    ...(await readTranscript(tx, id)),
+    ...(await readTranscript(tx, id, { thinking })),
     pending: inbox.items.filter(isOwnerMessage).map(pendingMessage),
     usage: await readSessionUsage(tx, id),
   };

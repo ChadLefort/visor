@@ -323,6 +323,52 @@ test('lists available models in the shared ModelPicker and sends /model commands
   await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
 });
 
+test("shows the agent's thinking as ghost text and sets its effort from the picker or /thinking", async () => {
+  const inputs = await openClaudeChat();
+
+  act(() => {
+    latestStream()?.pushSnapshot(
+      claudeSnapshot({
+        thinkingLevel: 'medium',
+        messages: [
+          { id: 'u1', role: 'user', text: 'Check the build' },
+          { id: 'a1:thinking:0', role: 'assistant', text: '', thinking: 'Read the logs first.' },
+          { id: 'a1', role: 'assistant', text: 'Running tests now.' },
+        ],
+      }),
+    );
+  });
+
+  const trace = await screen.findByRole('group', { name: 'Thinking' });
+
+  expect(trace.textContent).toBe('Read the logs first.');
+
+  const level = screen.getByRole('button', { name: /Thinking level/ });
+
+  expect(level.textContent).toContain('medium');
+  fireEvent.click(level);
+  fireEvent.click(await screen.findByRole('menuitemradio', { name: 'high' }));
+  await waitFor(() => expect(inputs).toEqual(['paste:/effort high', 'enter']));
+
+  const send = (text: string) => {
+    const editor = EditorView.findFromDOM(
+      screen.getByRole('textbox', { name: 'Message Claude Code' }),
+    );
+
+    act(() => {
+      editor?.dispatch({ changes: { from: 0, insert: text } });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+  };
+
+  send('/thinking MAX');
+  await waitFor(() => expect(inputs.slice(-2)).toEqual(['paste:/effort max', 'enter']));
+
+  send('/thinking');
+  await waitFor(() => expect(inputs.slice(-2)).toEqual(['paste:/effort', 'enter']));
+  await waitFor(() => expect(screen.queryByRole('region', { name: /chat messages/i })).toBeNull());
+});
+
 test('opens /models in terminal for OpenCode instead of sending an unsupported /model command', async () => {
   const inputs: string[] = [];
 

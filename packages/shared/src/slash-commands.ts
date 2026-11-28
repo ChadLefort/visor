@@ -1,3 +1,5 @@
+import type { ThinkingLevel } from './types';
+
 export const SLASH_COMMANDS = {
   new: { description: 'Start a new chat' },
   auto: { description: 'Continue through stages' },
@@ -13,4 +15,38 @@ export const SLASH_COMMANDS = {
   },
   stop: { description: 'Stop the current response' },
   copy: { description: "Copy Visor's last reply" },
+  thinking: {
+    argument: '[on|off|level]',
+    description: 'Show or hide thinking, or set the thinking level',
+  },
 } as const satisfies Record<string, { argument?: string; description: string }>;
+
+/**
+ * What `/thinking` asks for in a Visor chat: on its own it flips whether chats show thinking, `on`
+ * and `off` set that, and a level the model offers sets this chat's thinking level. Its `off`
+ * level stays in the model picker, since `off` hides thinking here.
+ */
+export type ThinkingCommand =
+  | { kind: 'toggle' }
+  | { kind: 'show'; on: boolean }
+  | { kind: 'level'; level: ThinkingLevel }
+  | { kind: 'unknown'; message: string };
+
+export const readThinkingCommand = (
+  argument: string,
+  levels: readonly ThinkingLevel[],
+): ThinkingCommand => {
+  const typed = argument.trim().toLowerCase();
+
+  if (!typed) return { kind: 'toggle' };
+
+  if (typed === 'on' || typed === 'off') return { kind: 'show', on: typed === 'on' };
+
+  const level = levels.find((item) => item === typed);
+
+  if (level) return { kind: 'level', level };
+
+  const valid = ['on', 'off', ...levels.filter((item) => item !== 'off')];
+
+  return { kind: 'unknown', message: `Use /thinking ${valid.join(', ')}.` };
+};

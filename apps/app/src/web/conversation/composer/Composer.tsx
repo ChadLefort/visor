@@ -26,6 +26,7 @@ import { ModelPickerOpener, useModelPickerOpener } from '@/web/runs/model/model-
 import { useAgentPicks, useModelCatalog } from '@/web/runs/model/queries';
 import { useTicketAction } from '@/web/runs/ticket-actions';
 import { capabilitiesOptions } from '@/web/settings/data';
+import { useThinkingShown } from '@/web/settings/show-thinking';
 import { useReviewDraft } from '@/web/shared/review/draft';
 import { useBtw } from '@/web/side-chats/btw';
 import { useConversationVoice } from '@/web/speech/voice-preference';
@@ -104,6 +105,7 @@ const useComposerCommands = ({
   const voice = useConversationVoice(ticket);
   const skills = useQuery(capabilitiesOptions).data?.skills;
   const targets = useCommandTargets(ticket, agent);
+  const thinkingShown = useThinkingShown();
 
   const commands = composerCommands(
     ticket,
@@ -122,6 +124,7 @@ const useComposerCommands = ({
           send.mutate({ content: text, requestId: crypto.randomUUID(), images, fileMentions });
       },
       setThinking: (thinkingLevel) => picks.thinking(agent, thinkingLevel),
+      thinkingShown,
       newChat: onNewChat,
       ...(toggleVim ? { toggleVim } : {}),
       voice,

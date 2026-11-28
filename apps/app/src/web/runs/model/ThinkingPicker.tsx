@@ -8,7 +8,8 @@ import { RuntimePicker } from './RuntimePicker';
 
 type ThinkingPickerProps = {
   levels: readonly ThinkingLevel[];
-  value: ThinkingLevel;
+  /** Left out where the level isn't known, like an agent whose transcript never says. */
+  value?: ThinkingLevel;
   isDisabled: boolean;
   onChange: (level: ThinkingLevel) => void;
 };
@@ -23,10 +24,10 @@ export const ThinkingPicker: FC<ThinkingPickerProps> = ({
   <RuntimePicker
     label="Thinking level"
     className="runtime-thinking"
-    color={thinkingColor(value)}
+    color={value && thinkingColor(value)}
     icon={<Brain size={17} />}
-    value={value}
-    displayValue={value}
+    value={value ?? ''}
+    displayValue={value ?? 'unknown'}
     options={levels.map((level) => ({ id: level, label: level }))}
     isDisabled={isDisabled}
     onChange={(key) => {

@@ -17,8 +17,8 @@ type TimelineItemsProps = {
   renderMessage: (item: TimelineMessage) => ReactNode;
   /** A message's key, for one that keeps the key it had while it streamed. */
   keyOf?: (message: Message) => string;
-  /** The reply streaming in, after the rest in the same list, so it keeps its place as it lands. */
-  trailing?: { key: string; node: ReactNode };
+  /** What's streaming in, after the rest in the same list, so each keeps its place as it lands. */
+  trailing?: readonly { key: string; node: ReactNode }[];
 };
 
 export const TimelineItems = ({
@@ -54,7 +54,7 @@ export const TimelineItems = ({
             </Fragment>
           ),
         ),
-        trailing && <Fragment key={trailing.key}>{trailing.node}</Fragment>,
+        ...(trailing ?? []).map((item) => <Fragment key={item.key}>{item.node}</Fragment>),
       ]}
     </>
   );

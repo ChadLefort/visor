@@ -187,6 +187,7 @@
     "./rex": "./src/rex.ts",
     "./terminal-chat": "./src/terminal-chat.ts",
     "./terminals": "./src/terminals.ts",
+    "./thinking": "./src/thinking.ts",
     "./ticket-description": "./src/ticket-description.ts",
     "./todo-groups": "./src/todo-groups.ts",
     "./todo-list": "./src/todo-list.ts",

@@ -32,6 +32,8 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let images: [ImageAttachment]?
   /// A command the owner ran from the composer, with what it printed.
   public let shell: ShellCommand?
+  /// What the model thought at this point of its turn, as a message of its own with no `text`.
+  public let thinking: String?
 
   public struct ShellCommand: Decodable, Sendable, Hashable {
     public let command: String
@@ -59,6 +61,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
     self.error = error
     self.images = images
     shell = nil
+    thinking = nil
   }
 
   public struct Workflow: Decodable, Sendable, Hashable {
@@ -302,6 +305,8 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var messages: [Message]
   public var earlier: Bool?
   public var partial: String
+  /// The thinking streaming in, while Settings shows thinking.
+  public var partialThinking: String?
   public var tools: [LiveTool]
   /// What the chat's agent asks the owner before it goes on.
   public var permission: PermissionRequest?

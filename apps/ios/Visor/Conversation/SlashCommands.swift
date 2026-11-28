@@ -48,17 +48,20 @@ enum SlashCommands {
       .init("compact") { text in model.compact(text) },
     ]
 
-    if agent.model.thinkingLevels.count > 1 {
-      commands.append(
-        .init(
-          name: "thinking", argument: agent.model.thinkingLevels.map(\.rawValue).joined(separator: "|"),
-          description: "Set the thinking level (now \(agent.thinkingLevel.rawValue))"
-        ) { text in
-          if let level = ThinkingLevel(rawValue: text.trimmingCharacters(in: .whitespaces)) {
-            model.choose(thinking: level)
-          }
-        })
-    }
+    let thinking = SlashCommandWords.of("thinking")
+
+    commands.append(
+      .init(
+        name: "thinking", argument: thinking?.argument,
+        description: "\(thinking?.description ?? "") (now \(agent.thinkingLevel.rawValue))"
+      ) { text in
+        switch ThinkingCommand(text, levels: agent.model.thinkingLevels) {
+        case .toggle: showThinking(nil, app: app)
+        case .show(let on): showThinking(on, app: app)
+        case .level(let level): model.choose(thinking: level)
+        case .unknown(let message): app.failure = message
+        }
+      })
 
     if app.catalog.models.count > 1 {
       commands.append(
@@ -87,12 +90,33 @@ enum SlashCommands {
 
     commands.append(
       .init("copy") { _ in
-        if let reply = model.snapshot?.messages.last(where: { $0.role == .assistant }) {
+        if let reply = model.snapshot?.messages.last(where: { $0.role == .assistant && !$0.text.isEmpty }) {
           UIPasteboard.general.string = reply.text
         }
       })
 
     return commands
+  }
+
+  /// Shows or hides thinking in every chat, through the server setting Appearance in Settings switches; nil flips it.
+  @MainActor
+  private static func showThinking(_ on: Bool?, app: AppModel) {
+    guard let client = app.client else { return }
+
+    Task {
+      let store = SettingsStore()
+
+      do {
+        await store.load(client)
+
+        let next = on ?? !(store.value(.showThinking)?.bool ?? false)
+
+        try await store.write(
+          client, now: next ? [.showThinking: .bool(true)] : [:], remove: next ? [] : [.showThinking])
+      } catch {
+        app.failure = "Couldn't change whether chats show thinking: \(error.localizedDescription)"
+      }
+    }
   }
 
   static func matching(_ text: String, in commands: [SlashCommand]) -> [SlashCommand]? {

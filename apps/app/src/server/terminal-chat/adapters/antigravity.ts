@@ -31,6 +31,7 @@ import {
   positiveNumber,
   readJsonModelFile,
   recordModel,
+  recordThought,
   selectCandidatesForCwd,
   type TranscriptParseState,
 } from './shared';
@@ -375,7 +376,7 @@ const handlePlannerResponse = (entry: Raw, id: string, state: TranscriptParseSta
 
   const thought = (text(entry.thinking) || text(nested.thinking)).trim();
 
-  if (thought) state.thinking = thought;
+  if (thought) recordThought(state, `${id}:thinking`, thought);
 
   const reply = (
     text(entry.content) ||

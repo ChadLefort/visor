@@ -6,6 +6,8 @@ struct TerminalChatStatusChips: View {
   let selectedSessionId: String?
   let onSelectModel: (String) -> Void
   let onOpenModelPicker: () -> Void
+  /// Types `/thinking` with a level, or with none to open the agent's own picker.
+  let onThinking: (String) -> Void
   let onSelectSession: (String) -> Void
   let onOpenResumePicker: () -> Void
   let onCompact: (String) -> Void
@@ -29,6 +31,10 @@ struct TerminalChatStatusChips: View {
         .chip()
       }
       .accessibilityLabel("Switch model \(snapshot.shortModelName)")
+
+      if let levels = TerminalChatSnapshot.thinkingLevels(harness: snapshot.harness) {
+        thinkingChip(levels)
+      }
 
       if snapshot.context != nil {
         Button {
@@ -82,6 +88,40 @@ struct TerminalChatStatusChips: View {
       case .context: TerminalContextSheet(snapshot: snapshot, onCompact: onCompact)
       case .usage: UsageSheet(usage: snapshot.providerUsage)
       }
+    }
+  }
+}
+
+extension TerminalChatStatusChips {
+  // The agent's own levels where it takes one after its command, else a way into its own menu.
+  @ViewBuilder
+  fileprivate func thinkingChip(_ levels: [String]) -> some View {
+    let label = HStack(spacing: 5) {
+      Image(systemName: "brain").font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.muted)
+      Text(snapshot.thinkingLevel ?? "Thinking").font(.mono(12)).foregroundStyle(Palette.muted).lineLimit(1)
+    }
+    .chip()
+
+    if levels.isEmpty {
+      Button {
+        onThinking("")
+      } label: {
+        label
+      }
+      .accessibilityLabel("Thinking level, in the terminal")
+    } else {
+      Menu {
+        ForEach(levels, id: \.self) { level in
+          Button {
+            onThinking(level)
+          } label: {
+            if level == snapshot.thinkingLevel { Label(level, systemImage: "checkmark") } else { Text(level) }
+          }
+        }
+      } label: {
+        label
+      }
+      .accessibilityLabel("Thinking level \(snapshot.thinkingLevel ?? "unknown")")
     }
   }
 }

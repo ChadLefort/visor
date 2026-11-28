@@ -33,6 +33,7 @@
   "packages/shared/src/status-lines.fixtures.json",
   "packages/shared/src/terminal-chat-commands.fixtures.json",
   "packages/shared/src/terminal-chat-questions.fixtures.json",
+  "packages/shared/src/thinking.fixtures.json",
   "packages/shared/src/ticket-description.fixtures.json",
   "packages/shared/src/todo-groups.fixtures.json",
   "packages/shared/src/uploads.fixtures.json"

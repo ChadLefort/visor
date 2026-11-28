@@ -1,21 +1,24 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ContextSnapshot } from '@visor/shared/conversation';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
+import { SLASH_COMMANDS } from '@visor/shared/slash-commands';
 import {
   modelPickerCommand,
   modelSwitchCommand,
   resumeSessionCommand,
+  TERMINAL_CHAT_COMMANDS,
   TERMINAL_CHAT_LIMITS,
   type TerminalChatHarness,
   type TerminalChatModel,
   type TerminalChatSnapshot,
+  terminalThinkingCommand,
 } from '@visor/shared/terminal-chat';
 import type { ModelOption } from '@visor/shared/types';
 import { ProviderIcon } from '@visor/ui/BrandIcons';
 import { Button } from '@visor/ui/controls';
 import { ErrorNotice } from '@visor/ui/ErrorNotice';
 import { toast } from '@visor/ui/toast';
-import { ArrowDown, Gauge } from 'lucide-react';
+import { ArrowDown, Brain, Gauge } from 'lucide-react';
 import {
   type FC,
   type FormEvent,
@@ -27,9 +30,11 @@ import {
 } from 'react';
 
 import { ComposerForm } from '@/web/conversation/composer/ComposerForm';
+import { parseCommand, type SlashCommand } from '@/web/conversation/composer/slash-commands';
 import { MessageItem } from '@/web/conversation/messages/MessageItem';
 import { TimelineItems } from '@/web/conversation/TimelineItems';
 import { ModelPicker } from '@/web/runs/model/ModelPicker';
+import { ThinkingPicker } from '@/web/runs/model/ThinkingPicker';
 import { AccountLimits } from '@/web/runs/statusline/AccountLimits';
 import { contextColor, contextPercent } from '@/web/runs/statusline/color';
 import { contextText } from '@/web/runs/statusline/format';
@@ -199,6 +204,50 @@ const ContextMeter: FC<ContextMeterProps> = ({ context }) => {
   );
 };
 
+type TerminalThinkingProps = {
+  harness: TerminalChatHarness;
+  level?: TerminalChatSnapshot['thinkingLevel'];
+  isDisabled: boolean;
+  /** Types `/thinking` with a level, or with none to open the agent's own picker. */
+  onThinking: (argument: string) => void;
+};
+
+// The agent's own levels where it takes one after its command, else a way into its own menu.
+const TerminalThinking: FC<TerminalThinkingProps> = ({
+  harness,
+  level,
+  isDisabled,
+  onThinking,
+}) => {
+  const thinking = TERMINAL_CHAT_COMMANDS[harness].thinking;
+
+  if (!thinking) return null;
+
+  if (thinking.levels.length)
+    return (
+      <ThinkingPicker
+        levels={thinking.levels}
+        value={level}
+        isDisabled={isDisabled}
+        onChange={onThinking}
+      />
+    );
+
+  return (
+    <div className="runtime-segment runtime-thinking">
+      <Button
+        className="runtime-control"
+        aria-label={`Thinking level: open ${thinking.command} in terminal`}
+        isDisabled={isDisabled}
+        onPress={() => onThinking('')}
+      >
+        <Brain size={17} />
+        <span>{level ?? 'Thinking'}</span>
+      </Button>
+    </div>
+  );
+};
+
 type ChatStatuslineProps = {
   harness: TerminalChatHarness;
   mark: string;
@@ -209,6 +258,7 @@ type ChatStatuslineProps = {
   sessionId: string | null;
   onSelectModel: (modelId: string) => void;
   onOpenTerminalModel: () => void;
+  onThinking: (argument: string) => void;
   onSelectSession: (sessionId: string) => void;
   onOpenTerminalResume: () => void;
 };
@@ -223,6 +273,7 @@ const ChatStatusline: FC<ChatStatuslineProps> = ({
   sessionId,
   onSelectModel,
   onOpenTerminalModel,
+  onThinking,
   onSelectSession,
   onOpenTerminalResume,
 }) => {
@@ -245,6 +296,12 @@ const ChatStatusline: FC<ChatStatuslineProps> = ({
 
               if (nextId !== activeModel) onSelectModel(nextId);
             }}
+          />
+          <TerminalThinking
+            harness={harness}
+            level={snapshot?.thinkingLevel}
+            isDisabled={modelSwitching}
+            onThinking={onThinking}
           />
           {snapshot?.context && <ContextMeter context={snapshot.context} />}
           {snapshot?.providerUsage && <AccountLimits usage={snapshot.providerUsage} />}
@@ -390,7 +447,7 @@ const ChatTranscript: FC<ChatTranscriptProps> = ({
   );
 };
 
-const useChatComposer = (terminalId: string, onSent: () => void) => {
+const useChatComposer = (terminalId: string, commands: SlashCommand[], onSent: () => void) => {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState('');
 
@@ -411,7 +468,11 @@ const useChatComposer = (terminalId: string, onSent: () => void) => {
     if (!text || send.isPending) return;
 
     setDraft('');
-    send.mutate(text);
+
+    const typed = parseCommand(commands, text);
+
+    if (typed) typed.command.run(typed.argument);
+    else send.mutate(text);
   };
 
   const sendVoice = (spoken: string) => {
@@ -429,6 +490,8 @@ type ChatFooterProps = {
   terminalId: string;
   name: string;
   question?: TerminalChatSnapshot['question'];
+  /** What the box runs itself rather than typing into the agent. */
+  commands: SlashCommand[];
   showJumpToLatest: boolean;
   onJumpToLatest: () => void;
   statusline: ReactNode;
@@ -439,12 +502,17 @@ const ChatFooter: FC<ChatFooterProps> = ({
   terminalId,
   name,
   question,
+  commands,
   showJumpToLatest,
   onJumpToLatest,
   statusline,
   onSent,
 }) => {
-  const { draft, setDraft, send, submitPrompt, sendVoice } = useChatComposer(terminalId, onSent);
+  const { draft, setDraft, send, submitPrompt, sendVoice } = useChatComposer(
+    terminalId,
+    commands,
+    onSent,
+  );
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -531,6 +599,29 @@ const useTerminalChatActions = (
     onSwitchToTerminal();
   };
 
+  // A level goes in after the agent's own command; none, or an agent that takes none, opens its menu.
+  const thinking = (argument: string) => {
+    const typed = terminalThinkingCommand(activeHarness, argument);
+
+    if (!typed) return;
+
+    if ('error' in typed) {
+      toast.info(typed.error);
+
+      return;
+    }
+
+    void sendTerminalPrompt(terminalId, typed.command).catch((error) =>
+      toast.error("Couldn't change the thinking level", { error }),
+    );
+
+    if (!argument.trim()) onSwitchToTerminal();
+  };
+
+  const commands: SlashCommand[] = TERMINAL_CHAT_COMMANDS[activeHarness].thinking
+    ? [{ name: 'thinking', description: SLASH_COMMANDS.thinking.description, run: thinking }]
+    : [];
+
   const selectModel = (modelId: string) => {
     if (!modelSwitchCommand(modelId, activeHarness)) {
       openTerminalModel();
@@ -546,7 +637,14 @@ const useTerminalChatActions = (
     switchModel.mutate(modelId);
   };
 
-  return { activeModel, selectModel, modelSwitching: switchModel.isPending, openTerminalModel };
+  return {
+    activeModel,
+    selectModel,
+    modelSwitching: switchModel.isPending,
+    openTerminalModel,
+    thinking,
+    commands,
+  };
 };
 
 const useTerminalChatSession = (
@@ -645,6 +743,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
         terminalId={terminalId}
         name={name}
         question={snapshot?.question}
+        commands={actions.commands}
         showJumpToLatest={!atBottom && hasTranscriptContent(snapshot)}
         onJumpToLatest={jumpToBottom}
         onSent={jumpToBottom}
@@ -659,6 +758,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
             sessionId={session.sessionId}
             onSelectModel={actions.selectModel}
             onOpenTerminalModel={actions.openTerminalModel}
+            onThinking={actions.thinking}
             onSelectSession={session.selectSession}
             onOpenTerminalResume={session.openTerminalResume}
           />

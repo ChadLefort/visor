@@ -29,7 +29,9 @@ public struct LiveReplies: Equatable, Sendable {
     if !partial.isEmpty { self.partial = LiveReply(key: "reply-0", fresh: false) }
   }
 
-  private static func isReply(_ message: Message) -> Bool { message.role == .assistant && message.source == nil }
+  private static func isReply(_ message: Message) -> Bool {
+    message.role == .assistant && message.source == nil && message.thinking == nil
+  }
 
   public func following(_ messages: [Message], partial text: String) -> LiveReplies {
     var next = self
