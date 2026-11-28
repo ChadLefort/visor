@@ -9,7 +9,7 @@ import { buildRexBlockedNotice, createRexBlockedNotifier } from './notifications
 
 const SESSION = 'session:00000000-0000-4000-8000-000000000001';
 const BLOCK = 'block:00000000-0000-4000-8000-000000000002';
-const SENTINEL_BLOCK = 'block:00000000-0000-4000-8000-000000000003';
+const MASCOT_BLOCK = 'block:00000000-0000-4000-8000-000000000003';
 const PROMPT_ID = '0123456789abcdef';
 
 const baseInfo = (patch: Partial<RexPaneInfo> = {}): RexPaneInfo => ({
@@ -68,7 +68,7 @@ test('formats a 2-option and 3-option single-choice question with direct action 
         questions: [
           {
             question: 'Pick a voice',
-            options: [{ label: 'Baritone' }, { label: 'HAL' }, { label: 'Sentinel' }],
+            options: [{ label: 'Baritone' }, { label: 'HAL' }, { label: 'Mascot' }],
           },
         ],
       },
@@ -76,7 +76,7 @@ test('formats a 2-option and 3-option single-choice question with direct action 
   });
 
   expect(three.category).toBe('VISOR_REX_QUESTION_3');
-  expect(three.body).toBe('Pick a voice\n1. Baritone\n2. HAL\n3. Sentinel');
+  expect(three.body).toBe('Pick a voice\n1. Baritone\n2. HAL\n3. Mascot');
 });
 
 test('falls back to reply-only for 4+ options and omits inline actions for multi-select questions', () => {
@@ -257,13 +257,13 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
     reconnectMs: 1_000,
   });
 
-  const flushThroughSentinel = async () => {
+  const flushThroughMascot = async () => {
     const before = announced.length;
 
-    paneStatuses.set(SENTINEL_BLOCK, 'working');
-    listener!.status(SENTINEL_BLOCK, 'working', SESSION);
-    paneStatuses.set(SENTINEL_BLOCK, 'blocked');
-    listener!.status(SENTINEL_BLOCK, 'blocked', SESSION);
+    paneStatuses.set(MASCOT_BLOCK, 'working');
+    listener!.status(MASCOT_BLOCK, 'working', SESSION);
+    paneStatuses.set(MASCOT_BLOCK, 'blocked');
+    listener!.status(MASCOT_BLOCK, 'blocked', SESSION);
     await eventually(() => announced.length > before);
   };
 
@@ -272,7 +272,7 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
 
   paneStatuses.set(BLOCK, 'blocked');
   listener!.status(BLOCK, 'blocked', SESSION);
-  await flushThroughSentinel();
+  await flushThroughMascot();
   expect(announced.filter((notice) => notice.tag === `rex:${BLOCK}`)).toHaveLength(0);
 
   paneStatuses.set(BLOCK, 'working');
@@ -281,14 +281,14 @@ test('notifies once per transition into blocked, skips seeded/viewed/transient b
   listener!.status(BLOCK, 'blocked', SESSION);
   paneStatuses.set(BLOCK, 'working');
   listener!.status(BLOCK, 'working', SESSION);
-  await flushThroughSentinel();
+  await flushThroughMascot();
   expect(announced.filter((notice) => notice.tag === `rex:${BLOCK}`)).toHaveLength(0);
 
   viewing = true;
   paneStatuses.set(BLOCK, 'blocked');
   listener!.status(BLOCK, 'blocked', SESSION);
   await eventually(() => viewingChecks > 0);
-  await flushThroughSentinel();
+  await flushThroughMascot();
   expect(announced.filter((notice) => notice.tag === `rex:${BLOCK}`)).toHaveLength(0);
 
   viewing = false;
