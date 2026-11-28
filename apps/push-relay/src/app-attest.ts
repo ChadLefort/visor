@@ -2,7 +2,6 @@
 import 'reflect-metadata';
 
 import { BasicConstraintsExtension, X509Certificate } from '@peculiar/x509';
-import type { ApnsEnvironment } from '@visor/shared/push';
 import { decode } from 'cborg';
 
 // Apple's App Attestation Root CA, from
@@ -29,11 +28,13 @@ const NONCE_PREFIX = [0x30, 0x24, 0xa1, 0x22, 0x04, 0x20];
 
 const encoder = new TextEncoder();
 
-// The authenticator data's AAGUID says which App Attest environment made the key.
-const AAGUIDS: Record<ApnsEnvironment, Uint8Array> = {
-  development: encoder.encode('appattestdevelop'),
-  production: new Uint8Array([...encoder.encode('appattest'), 0, 0, 0, 0, 0, 0, 0]),
-};
+// The authenticator data's AAGUID says which App Attest environment made the key. Either one is
+// Visor, since rpIdHash pins the team and bundle. It needn't match the APNs environment: a Release
+// build signed with a Development profile attests in production but gets development tokens.
+const AAGUIDS = [
+  encoder.encode('appattestdevelop'),
+  new Uint8Array([...encoder.encode('appattest'), 0, 0, 0, 0, 0, 0, 0]),
+];
 
 export type AttestationCheck = {
   attestation: Uint8Array;
@@ -42,7 +43,6 @@ export type AttestationCheck = {
   clientDataHash: Uint8Array;
   /** Team identifier and bundle identifier, as `N4VK8ABGJL.com.visor.ios`. */
   appId: string;
-  environment: ApnsEnvironment;
   /** The CA the chain must end at, as PEM: Apple's App Attestation Root CA outside tests. */
   root: string;
   now: Date;
@@ -135,14 +135,14 @@ const attested = async (check: AttestationCheck) => {
     equal(await sha256(await publicKeyOf(leaf)), check.keyId) &&
     equal(data.rpIdHash, await sha256(encoder.encode(check.appId))) &&
     data.counter === 0 &&
-    equal(data.aaguid, AAGUIDS[check.environment]) &&
+    AAGUIDS.some((aaguid) => equal(data.aaguid, aaguid)) &&
     equal(data.credentialId, check.keyId)
   );
 };
 
 /**
  * Whether an App Attest attestation proves the key `keyId` names was made by `appId` on a genuine
- * Apple device, in `environment`, for `clientDataHash`, as Apple's "Validating apps that connect
+ * Apple device, in either App Attest environment, for `clientDataHash`, as Apple's "Validating apps that connect
  * to your server" lays out. Anything that doesn't parse proves nothing.
  */
 export const verifyAttestation = (check: AttestationCheck) => attested(check).catch(() => false);

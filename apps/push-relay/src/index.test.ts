@@ -601,3 +601,43 @@ it('gives a phone that proves it is Visor a credential for its token, which its 
 
   expect(apple.sent).toHaveLength(1);
 });
+
+// A Release build signed with a Development profile attests in production but gets development
+// tokens, and the other way round; rpIdHash, not the AAGUID, says the key is Visor's.
+it('takes either App Attest environment for a token and binds the credential to its APNs one', async () => {
+  const { env } = await makeSigningEnv();
+  const authority = await createTestAuthority();
+  const handler = createRelayHandler({
+    now: () => Date.parse('2026-11-27T12:00:00Z'),
+    appAttestRoot: authority.root,
+  });
+  const token = 'AB'.repeat(32);
+
+  const register = async (appId: string) => {
+    const challenge = (
+      (await (
+        await handler.fetch(
+          new Request(`https://visor.chadlefort.com${APNS_RELAY_CHALLENGE_PATH}`),
+          env,
+        )
+      ).json()) as { challenge: string }
+    ).challenge;
+
+    const made = await authority.attest({
+      appId,
+      environment: 'development',
+      clientDataHash: await sha256(`${challenge}${token}production`),
+    });
+
+    return handler.fetch(
+      registerRequest({ ...made, challenge, token, environment: 'production' }),
+      env,
+    );
+  };
+
+  const registered = await register('N4VK8ABGJL.com.visor.ios');
+
+  expect(registered.status).toBe(200);
+  expect(await registered.json()).toEqual({ credential: await credential(token, 'production') });
+  expect((await register('N4VK8ABGJL.com.someone.else')).status).toBe(401);
+});

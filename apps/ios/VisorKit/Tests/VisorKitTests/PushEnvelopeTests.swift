@@ -122,10 +122,42 @@ extension StubbedNetworkTests {
 
     StubProtocol.answer = (200, [:], #"{"pushKey":"fixture-push-key"}"#)
     #expect(
-      try await client.registerPush("ab12", environment: "development", relayCredential: credential)
-        == "fixture-push-key")
+      try await client.registerPush("ab12", environment: "development") { renew in
+        renew ? "renewed-credential" : credential
+      } == "fixture-push-key")
     #expect(
       try JSONDecoder().decode([String: String].self, from: try #require(StubProtocol.seenBody))
         == ["token": "ab12", "environment": "development", "relayCredential": "fixture-credential"])
+  }
+
+  @Test func registersAgainWithANewCredentialWhenVisorSaysTheRelayRefusedIt() async throws {
+    nonisolated(unsafe) var sent: [String] = []
+
+    StubProtocol.handler = { _ in
+      let body = StubProtocol.seenBody.flatMap { try? JSONDecoder().decode([String: String].self, from: $0) }
+      let credential = body?["relayCredential"] ?? ""
+
+      sent.append(credential)
+
+      return credential == "kept-credential"
+        ? (200, [:], #"{"pushKey":"fixture-push-key","attest":true}"#)
+        : (200, [:], #"{"pushKey":"fixture-push-key"}"#)
+    }
+    defer { StubProtocol.handler = nil }
+
+    let configuration = URLSessionConfiguration.ephemeral
+
+    configuration.protocolClasses = [StubProtocol.self]
+
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://visor.example.com"))), cookie: nil,
+      configuration: configuration)
+
+    let key = try await client.registerPush("ab12", environment: "production") { renew in
+      renew ? "renewed-credential" : "kept-credential"
+    }
+
+    #expect(key == "fixture-push-key")
+    #expect(sent == ["kept-credential", "renewed-credential"])
   }
 }

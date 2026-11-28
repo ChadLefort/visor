@@ -110,9 +110,13 @@ enum Notifications {
     // A Visor with no relay sends this phone nothing, which Settings says too.
     Task {
       if let origin = try? await client.pushRelay(),
-        let credential = try? await RelayAttest.credential(
-          from: PushRelay(origin: origin), for: hex, environment: environment),
-        let key = try? await client.registerPush(hex, environment: environment, relayCredential: credential)
+        let key = try? await client.registerPush(
+          hex, environment: environment,
+          credential: { renew in
+            if renew { await RelayAttest.forgetCredential() }
+
+            return try await RelayAttest.credential(from: PushRelay(origin: origin), for: hex, environment: environment)
+          })
       {
         try? AppGroup.pushKey?.save(key)
       }

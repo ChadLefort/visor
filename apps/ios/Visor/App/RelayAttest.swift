@@ -13,7 +13,8 @@ enum RelayAttest {
   private static let keyAccount = "visor.relay_attest_key"
   private static let credentialAccount = "visor.relay_credential"
 
-  /// The credential a relay gave for one token, which stays good while the token does.
+  /// The credential a relay gave for one token, which stays good while the token and the relay's
+  /// secret do.
   nonisolated private struct Credential: Codable {
     let relay: URL
     let token: String
@@ -59,6 +60,10 @@ enum RelayAttest {
 
     return credential
   }
+
+  /// Drops the kept credential once the relay refuses it, as after its secret changed, so the next
+  /// `credential` attests again.
+  static func forgetCredential() { Keychain.delete(credentialAccount) }
 
   private static func unattestedKey(_ service: DCAppAttestService) async throws -> String {
     if let saved = Keychain.read(keyAccount).flatMap({ String(data: $0, encoding: .utf8) }) { return saved }

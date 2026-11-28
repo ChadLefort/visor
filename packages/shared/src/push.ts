@@ -304,6 +304,13 @@ export const ApnsRegisterSchema = z.strictObject({
 
 export type ApnsRegister = z.infer<typeof ApnsRegisterSchema>;
 
+/**
+ * What registering answers: the key this instance seals the phone's alerts with, and `attest` when
+ * the relay refused the credential sent, as after its secret changed, so the phone attests again
+ * and registers with the credential that gives it.
+ */
+export type ApnsRegistered = { pushKey: string; attest?: true };
+
 /** The phone signing out, so this instance stops sending to it. */
 export const ApnsUnregisterSchema = z.strictObject({ token: ApnsTokenSchema });
 

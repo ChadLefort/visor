@@ -669,7 +669,8 @@ const fakeApnsRelay = () => {
   const browsers: string[] = [];
   const waiters: ((request: ApnsRelayRequest) => void)[] = [];
 
-  type Answer = { status: number; reason?: string };
+  // Apple's answer, which the relay passes on, or the relay's own refusal.
+  type Answer = { status: number; reason?: string } | Response;
 
   let reply: (request: ApnsRelayRequest) => Answer = () => ({ status: 200 });
 
@@ -698,7 +699,9 @@ const fakeApnsRelay = () => {
       requests.push(request);
       waiters.shift()?.(request);
 
-      return Response.json(reply(request));
+      const answer = reply(request);
+
+      return answer instanceof Response ? answer : Response.json(answer);
     }) as typeof fetch,
   };
 };
@@ -855,6 +858,67 @@ it('forgets a phone stored before the relay gave out credentials, which it would
   await push.start();
 
   expect(push.settings().devices).toEqual([]);
+});
+
+it('asks a phone to attest again once the relay refuses its credential, until it brings a new one', async () => {
+  const { push, apns, row, show } = await phones();
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  apns.answer(() => Response.json({ error: 'No credential.' }, { status: 401 }));
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  expect(apns.requests).toHaveLength(1);
+  expect(push.settings().devices).toHaveLength(1);
+  expect(await row.read()).toMatchObject({ apnsDevices: [{ credentialRefused: true }] });
+
+  // The app registers on every launch, with the credential it kept, until it attests again.
+  expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
+    pushKey,
+    attest: true,
+  });
+  expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
+    pushKey,
+    attest: true,
+  });
+
+  const renewed = { ...phoneOf(phoneToken, 'production'), relayCredential: 'n'.repeat(43) };
+
+  expect(await push.registerPhone(renewed)).toEqual({ pushKey });
+  expect(await push.registerPhone(renewed)).toEqual({ pushKey });
+
+  expect(JSON.stringify(await row.read())).not.toContain('credentialRefused');
+
+  apns.answer(() => ({ status: 200 }));
+  show({ chats: [chat('running')] });
+  await push.fire();
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  expect(apns.requests.at(-1)?.credential).toBe('n'.repeat(43));
+});
+
+it('stops asking a phone to attest again once the relay takes the same credential, as after a secret is put back', async () => {
+  const { push, apns, row, show } = await phones();
+  const { pushKey } = await push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  apns.answer(() => Response.json({ error: 'No credential.' }, { status: 401 }));
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({
+    pushKey,
+    attest: true,
+  });
+
+  apns.answer(() => ({ status: 200 }));
+  show({ chats: [chat('running')] });
+  await push.fire();
+  show({ chats: [chat('waiting')] });
+  await push.fire();
+
+  expect(JSON.stringify(await row.read())).not.toContain('credentialRefused');
+  expect(await push.registerPhone(phoneOf(phoneToken, 'production'))).toEqual({ pushKey });
 });
 
 it('masks what looks like a secret in a notice on its way to phones, here and from a linked instance', async () => {
@@ -1467,6 +1531,27 @@ it("keeps each phone's Live Activity for a conversation, and starts one only on 
   const starts = apns.activities().filter((request) => request.payload.aps.event === 'start');
 
   expect(starts.map((request) => request.token)).toEqual(['56'.repeat(40)]);
+});
+
+it("keeps a Live Activity token that arrives before its phone's registration, and updates it once it's in", async () => {
+  const { push, apns, row, show } = await phones([staged('running', 'plan')], []);
+  const token = 'cd'.repeat(80);
+
+  await push.fire();
+  // Registering waits on App Attest, so the activity's token can come first.
+  await push.registerActivity({ token, device: phoneToken, environment: 'development' });
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+
+  expect(apns.requests).toEqual([]);
+  expect(await row.read()).toMatchObject({ activities: [{ token, device: phoneToken }] });
+
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
+  await push.fire();
+
+  expect(apns.activities()).toMatchObject([
+    { token, device: phoneToken, credential: credentialOf(phoneToken) },
+  ]);
 });
 
 it('forgets a gone phone along with its Live Activity and push-to-start tokens', async () => {

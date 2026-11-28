@@ -266,7 +266,6 @@ const registerRoute =
       keyId: fromBase64(keyId),
       clientDataHash: await sha256(`${challenge}${token}${environment}`),
       appId: config.appId,
-      environment,
       root,
       now: new Date(now()),
     });

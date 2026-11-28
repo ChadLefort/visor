@@ -13,7 +13,6 @@ const genuine: AttestationCheck = {
   keyId: bytes(sample.keyId),
   clientDataHash: bytes(sample.clientDataHash),
   appId: sample.appId,
-  environment: 'development',
   root: APPLE_APP_ATTESTATION_ROOT,
   now: new Date(sample.timestamp),
 };
@@ -22,12 +21,11 @@ it("takes a real device's attestation, which chains to Apple's root", async () =
   expect(await verifyAttestation(genuine)).toBe(true);
 });
 
-it('refuses a real attestation for another app, environment, key, challenge, day, or root', async () => {
+it('refuses a real attestation for another app, key, challenge, day, or root', async () => {
   const authority = await createTestAuthority();
 
   for (const changed of [
     { appId: 'N4VK8ABGJL.com.visor.ios' },
-    { environment: 'production' as const },
     { keyId: new Uint8Array(32) },
     { clientDataHash: new Uint8Array(32) },
     { now: new Date('2026-11-27T00:00:00Z') },
@@ -52,7 +50,6 @@ it('takes an attestation only as a genuine device makes it', async () => {
       keyId: bytes(made.keyId),
       clientDataHash,
       appId,
-      environment,
       root: authority.root,
       now,
     });
@@ -63,7 +60,7 @@ it('takes an attestation only as a genuine device makes it', async () => {
 
   for (const forge of [
     { counter: 1 },
-    { aaguid: new TextEncoder().encode('appattestdevelop') },
+    { aaguid: new TextEncoder().encode('appattestsomeone') },
     { nonceOver: new Uint8Array(32) },
     { credentialId: new Uint8Array(32) },
     { fmt: 'packed' },

@@ -9,6 +9,7 @@ import {
   type ApnsActivityStart,
   type ApnsEnvironment,
   type ApnsRegister,
+  type ApnsRegistered,
   PUSH_RELAY_PATH,
   type PushDeviceView,
   type PushNotice,
@@ -35,6 +36,7 @@ import {
   relayedMessage,
 } from './apns-alerts';
 import {
+  type ApnsDevice,
   type ApnsStartToken,
   deviceFrom,
   MAX_DEVICES,
@@ -137,6 +139,37 @@ const withoutPhones = (config: PushConfig, gone: ReadonlySet<string>): PushConfi
   activityStarts: config.activityStarts.filter(({ device }) => !gone.has(device)),
 });
 
+type CredentialVerdict = { credential: string; refused: boolean };
+
+const judged = (phone: ApnsDevice, verdict: CredentialVerdict | undefined): ApnsDevice => {
+  if (verdict?.credential !== phone.relayCredential) return phone;
+
+  if (verdict.refused)
+    return phone.credentialRefused ? phone : { ...phone, credentialRefused: true };
+
+  if (!phone.credentialRefused) return phone;
+
+  const { credentialRefused: _cleared, ...accepted } = phone;
+
+  return accepted;
+};
+
+// What the relay said of each phone's credential, by its token: a refusal marks it so the phone
+// attests again, and a delivery clears a mark, as after a wrong secret is deployed and then put
+// back. A credential the phone has replaced since the push went out stays as it is.
+const noteCredentials = async (
+  state: PushState,
+  verdicts: ReadonlyMap<string, CredentialVerdict>,
+) => {
+  if (!verdicts.size) return;
+
+  const phones = state.config.apnsDevices.map((phone) => judged(phone, verdicts.get(phone.token)));
+
+  if (phones.every((phone, index) => phone === state.config.apnsDevices[index])) return;
+
+  await save(state, { ...state.config, apnsDevices: phones });
+};
+
 // What's already happened when someone starts listening is taken as seen, so only what comes after
 // is sent.
 const takeStock = async (state: PushState) => {
@@ -234,6 +267,19 @@ const sendToPhones = async (state: PushState, alert: Alert) => {
   );
 
   if (gone.size) await save(state, withoutPhones(state.config, gone));
+
+  await noteCredentials(
+    state,
+    new Map(
+      phones.flatMap((phone, index) => {
+        const result = results[index];
+
+        return result === 'refused' || result === 'sent'
+          ? [[phone.token, { credential: phone.relayCredential, refused: result === 'refused' }]]
+          : [];
+      }),
+    ),
+  );
 };
 
 const forward = async ({ options }: PushState, notice: PushNotice) => {
@@ -307,6 +353,7 @@ const syncActivities = async (
   if (!relay) return;
 
   const before = state.config;
+  const verdicts = new Map<string, CredentialVerdict>();
 
   const { activities, starts } = await state.activities.sync({
     dashboard,
@@ -315,22 +362,35 @@ const syncActivities = async (
     starts: before.activityStarts,
     quiet,
     focused: state.presence.desktopFocused(),
-    // A Live Activity's push carries the credential of the phone it's on.
+    // A Live Activity's push carries the credential of the phone it's on. Its token can reach here
+    // before the phone has registered, which waits on App Attest, so it's kept for the next try;
+    // a phone that goes away takes its activities with it.
     send: async (activity, message) => {
       const phone = state.config.apnsDevices.find(({ token }) => token === activity.device);
 
-      return phone
-        ? relay.send({
-            type: 'liveactivity',
-            token: activity.token,
-            device: activity.device,
-            environment: activity.environment,
-            credential: phone.relayCredential,
-            ...message,
-          })
-        : 'gone';
+      if (!phone) return 'failed';
+
+      const result = await relay.send({
+        type: 'liveactivity',
+        token: activity.token,
+        device: activity.device,
+        environment: activity.environment,
+        credential: phone.relayCredential,
+        ...message,
+      });
+
+      // In another environment than its phone's, the credential can't have been for it.
+      if (activity.environment === phone.environment && (result === 'refused' || result === 'sent'))
+        verdicts.set(phone.token, {
+          credential: phone.relayCredential,
+          refused: result === 'refused',
+        });
+
+      return result === 'refused' ? 'failed' : result;
     },
   });
+
+  await noteCredentials(state, verdicts);
 
   const dropped = new Set(
     [...before.activities, ...before.activityStarts].flatMap(({ token }) =>
@@ -505,11 +565,13 @@ const readAgain = async (state: PushState, next: PushConfig) => {
 };
 
 // The app registers each time it opens, with the credential the relay gave it. Its key stays the
-// same across those, so the notices already on its screen keep working.
-const registerPhone = async (state: PushState, input: ApnsRegister) => {
+// same across those, so the notices already on its screen keep working. A credential the relay
+// refused, as after its secret changed, has the app attest again and register with the new one.
+const registerPhone = async (state: PushState, input: ApnsRegister): Promise<ApnsRegistered> => {
   const token = input.token.toLowerCase();
   const known = state.config.apnsDevices.find((item) => item.token === token);
   const others = state.config.apnsDevices.filter((item) => item.token !== token);
+  const refused = known?.credentialRefused && known.relayCredential === input.relayCredential;
 
   const phone = {
     token,
@@ -517,6 +579,7 @@ const registerPhone = async (state: PushState, input: ApnsRegister) => {
     relayCredential: input.relayCredential,
     pushKey: known?.pushKey ?? createPushKey(),
     registeredAt: known?.registeredAt ?? new Date().toISOString(),
+    ...(refused ? { credentialRefused: true as const } : {}),
   };
 
   await readAgain(state, {
@@ -524,7 +587,7 @@ const registerPhone = async (state: PushState, input: ApnsRegister) => {
     apnsDevices: [...others, phone].slice(-MAX_DEVICES),
   });
 
-  return { pushKey: phone.pushKey };
+  return { pushKey: phone.pushKey, ...(refused ? { attest: true as const } : {}) };
 };
 
 const unregisterPhone = (state: PushState, token: string) =>

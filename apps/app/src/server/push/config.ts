@@ -10,9 +10,14 @@ export type Device = PushSubscription & { origin: string; addedAt?: string };
 
 /**
  * An iPhone's APNs device token with the APNs environment its build uses, the credential the relay
- * gave it, and the key its alerts are sealed with, which only that phone was told.
+ * gave it, and the key its alerts are sealed with, which only that phone was told. A credential the
+ * relay refused stays marked until the phone registers with another.
  */
-export type ApnsDevice = ApnsRegister & { pushKey: string; registeredAt: string };
+export type ApnsDevice = ApnsRegister & {
+  pushKey: string;
+  registeredAt: string;
+  credentialRefused?: true;
+};
 
 /** A Live Activity's or push-to-start token, with the device token of the phone it's on. */
 export type ApnsStartToken = Pick<ApnsRegister, 'token' | 'environment'> & { device: string };
@@ -99,6 +104,7 @@ const PhoneSchema = z.object({
   relayCredential: ApnsRegisterSchema.shape.relayCredential,
   pushKey: decodedLength(32),
   registeredAt: z.iso.datetime(),
+  credentialRefused: z.literal(true).optional(),
 });
 
 const StartTokenSchema = z.object({

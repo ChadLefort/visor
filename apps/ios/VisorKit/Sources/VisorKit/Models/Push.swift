@@ -2,14 +2,26 @@ import Foundation
 
 extension VisorClient {
   /// Hands over this phone's device token with the push relay's credential for it, and answers the
-  /// key the server will seal its alerts with.
-  public func registerPush(_ token: String, environment: String, relayCredential: String) async throws -> String {
-    nonisolated struct Answer: Decodable { let pushKey: String }
+  /// key the server will seal its alerts with. `credential(false)` gives the credential the phone
+  /// kept; when the server says the relay refused it, as after the relay's secret changed, the phone
+  /// registers once more with `credential(true)`, a new one.
+  public func registerPush(
+    _ token: String, environment: String, credential: @Sendable (_ renew: Bool) async throws -> String
+  ) async throws -> String {
+    nonisolated struct Answer: Decodable {
+      let pushKey: String
+      let attest: Bool?
+    }
 
-    return try await post(
-      "/api/push/apns/register", ["token": token, "environment": environment, "relayCredential": relayCredential],
-      as: Answer.self
-    ).pushKey
+    func register(_ relayCredential: String) async throws -> Answer {
+      try await post(
+        "/api/push/apns/register", ["token": token, "environment": environment, "relayCredential": relayCredential],
+        as: Answer.self)
+    }
+
+    let answer = try await register(credential(false))
+
+    return answer.attest == true ? try await register(credential(true)).pushKey : answer.pushKey
   }
 
   /// The push relay this Visor sends through, or nil when it sends no iPhone notifications.

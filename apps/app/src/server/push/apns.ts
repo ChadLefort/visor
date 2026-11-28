@@ -7,7 +7,8 @@ import {
 
 import { unreachableReason } from '@/server/link/peer-call';
 
-export type ApnsResult = 'sent' | 'gone' | 'failed';
+/** `refused`: the relay took no credential for the phone, as after its secret changed. */
+export type ApnsResult = 'sent' | 'gone' | 'failed' | 'refused';
 
 const logger = getLogger(['visor', 'push', 'apns']);
 
@@ -44,7 +45,7 @@ const logRefusal = (
 export const createApnsRelaySender = (relayUrl: string, send: typeof fetch = fetch) => {
   const endpoint = `${relayUrl.replace(/\/+$/, '')}${APNS_RELAY_PUSH_PATH}`;
 
-  const post = async (body: ApnsRelayRequest) => {
+  const post = async (body: ApnsRelayRequest): Promise<ApnsResult> => {
     try {
       const response = await send(endpoint, {
         method: 'POST',
@@ -62,27 +63,22 @@ export const createApnsRelaySender = (relayUrl: string, send: typeof fetch = fet
           status: response.status,
         });
 
-        return undefined;
+        // The relay answers 401 only for a credential it didn't give for this token.
+        return response.status === 401 ? 'refused' : 'failed';
       }
 
       logRefusal(body.type, parsed.data);
 
-      return parsed.data;
+      return resultOf(parsed.data);
     } catch (error) {
       logger.warning('A {type} push could not reach the APNs relay: {reason}', {
         type: body.type,
         reason: unreachableReason(error),
       });
 
-      return undefined;
+      return 'failed';
     }
   };
 
-  return {
-    send: async (request: ApnsRelayRequest): Promise<ApnsResult> => {
-      const answer = await post(request);
-
-      return answer ? resultOf(answer) : 'failed';
-    },
-  };
+  return { send: post };
 };

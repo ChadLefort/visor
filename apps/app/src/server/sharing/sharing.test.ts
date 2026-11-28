@@ -28,6 +28,7 @@ import { createMemorySecretRows } from '@/server/database/secret-rows';
 import { savedLinks, signedPost } from '@/server/link/link-state.fixture';
 import { createLinkService } from '@/server/link/service';
 import { createMcpRoute } from '@/server/mcp/route';
+import { MERMAID_SCRIPT_PATH } from '@/server/workflow/artifacts';
 import { dashboard, generalTicket } from '@/web/local-tasks/test-fixtures';
 import { settingsFixture } from '@/web/settings/fixtures.test-utils';
 
@@ -656,6 +657,27 @@ it('opens pages linked from other sites but keeps their other requests out', asy
     '/development',
     '/chat',
   ]);
+});
+
+it("passes a diagram's cross-site load of the Mermaid script, and no other cross-site read", async () => {
+  const f = await fixture();
+
+  await f.start();
+
+  // As a sandboxed artifact's script tag asks: cross-site, with no Origin.
+  const script = { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'script' };
+
+  expect((await f.request(MERMAID_SCRIPT_PATH, { headers: script })).status).not.toBe(403);
+
+  const refused = [
+    f.request('/api/dashboard', { headers: script }),
+    f.request(`${MERMAID_SCRIPT_PATH}.map`, { headers: script }),
+    f.request(MERMAID_SCRIPT_PATH, { method: 'POST', headers: script }),
+  ];
+
+  for (const response of await Promise.all(refused)) expect(response.status).toBe(403);
+
+  expect(f.requests.map((request) => new URL(request.url).pathname)).toEqual([MERMAID_SCRIPT_PATH]);
 });
 
 it("passes Home Assistant's voice key through only on its originless voice route", async () => {

@@ -20,6 +20,7 @@ import { privateStat, readPrivateFile } from '@/server/files/private-files';
 import { isFramePagePath } from '@/server/frame/page';
 import { KEYED_PATHS } from '@/server/keyed-paths';
 import type { SiteHost } from '@/server/sites/mirror';
+import { MERMAID_SCRIPT_PATH } from '@/server/workflow/artifacts';
 
 import { bonjourPublisher } from './mdns';
 import { isLanAddress, LOCAL_HOSTNAME } from './rules';
@@ -201,6 +202,10 @@ const responseHeaders = (source: Headers, privateOrigin: string, publicOrigin: s
 // their own keys, not browsers with cookies.
 const isKeyed = (request: Request, url: URL) => KEYED_PATHS.get(url.pathname) === request.method;
 
+// A diagram artifact's opaque origin loads the vendored Mermaid script cross-site.
+const isMermaidScript = (request: Request, url: URL) =>
+  request.method === 'GET' && url.pathname === MERMAID_SCRIPT_PATH;
+
 const rejectedRequest = (request: Request, url: URL, publicOrigin: string) => {
   const origin = requestOrigin(request, publicOrigin);
   const site = request.headers.get('sec-fetch-site');
@@ -216,7 +221,8 @@ const rejectedRequest = (request: Request, url: URL, publicOrigin: string) => {
       site !== 'same-origin' &&
       !(safe && site === 'none') &&
       !isPageNavigation(request) &&
-      !isOfflineProbe(request)) ||
+      !isOfflineProbe(request) &&
+      !isMermaidScript(request, url)) ||
     blockedPath(url.pathname)
   );
 };
