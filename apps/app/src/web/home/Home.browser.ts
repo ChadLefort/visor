@@ -809,7 +809,7 @@ const expectAt = (card: Placed | undefined, cells: ReturnType<typeof cellsAt>) =
   }
 };
 
-test('lays a Home saved before the grid on 12 columns, as Home showed it, at 1280px', async ({
+test('lays cards saved without boxes a third wide each, in reading order, at 1280px', async ({
   page,
   openFixture,
 }) => {
@@ -819,9 +819,9 @@ test('lays a Home saved before the grid on 12 columns, as Home showed it, at 128
 
   expect(cards.map(({ title }) => title)).toEqual(['Clock', 'Needs you', 'Working', 'Todos']);
   expectAt(cards[0], cellsAt(width, [0, 0, 12, 3]));
-  expectAt(cards[1], cellsAt(width, [0, 3, 8, 6]));
-  expectAt(cards[2], cellsAt(width, [8, 3, 4, 6]));
-  expectAt(cards[3], cellsAt(width, [0, 9, 4, 6]));
+  expectAt(cards[1], cellsAt(width, [0, 3, 4, 6]));
+  expectAt(cards[2], cellsAt(width, [4, 3, 4, 6]));
+  expectAt(cards[3], cellsAt(width, [8, 3, 4, 6]));
 });
 
 const BOXED: HomeCard[] = [
