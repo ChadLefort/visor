@@ -2,6 +2,8 @@
 // `.localhost` address a phone can't reach, as behind a dev proxy. The API lets in only the
 // client's origin, with credentials, and signs the page in with a JSON post and a cookie, which
 // takes a preflight.
+import * as z from 'zod/mini';
+
 import type { DevServer } from '~/server/browser/dev-servers';
 
 const SESSION = 'chamber-session';
@@ -118,7 +120,8 @@ const apiServer = (client: () => string) =>
       }
 
       if (new URL(request.url).pathname === '/login') {
-        const { subject } = (await request.json()) as { subject?: string };
+        const subject = z.object({ subject: z.string() }).safeParse(await request.json())
+          .data?.subject;
 
         return new Response(null, {
           status: 204,

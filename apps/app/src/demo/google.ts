@@ -93,13 +93,16 @@ const flag = (args: string[], name: string): unknown => {
   return index === -1 ? {} : JSON.parse(args[index + 1] ?? '{}');
 };
 
-const demoSignIn = (async (input: string | URL | Request) =>
-  new URL(input instanceof Request ? input.url : String(input)).pathname === '/token'
-    ? Response.json({ access_token: 'demo-google-token', expires_in: 3600 })
-    : Response.json({
-        email: AGENT,
-        scope: 'https://www.googleapis.com/auth/calendar',
-      })) as typeof fetch;
+const demoSignIn = Object.assign(
+  async (input: string | URL | Request) =>
+    new URL(input instanceof Request ? input.url : String(input)).pathname === '/token'
+      ? Response.json({ access_token: 'demo-google-token', expires_in: 3600 })
+      : Response.json({
+          email: AGENT,
+          scope: 'https://www.googleapis.com/auth/calendar',
+        }),
+  { preconnect: fetch.preconnect },
+);
 
 const saveDemoLogin = (app: Application) =>
   app.google.save({

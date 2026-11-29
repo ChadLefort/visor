@@ -1,18 +1,23 @@
 import { join } from 'node:path';
 
 import { isApiPath } from '@visor/shared/web-shell';
+import * as z from 'zod/mini';
 
 import { clientAssetResponse } from '~/lib/http/client-assets.server';
 import { getRuntimeConfig, onRuntimeClose } from '~/lib/runtime.server';
+import type ServerEntry from '~/server';
 
 import { BUILD } from './build';
 
-type Entry = {
-  fetch: (
-    request: Request,
-    options: { context: { clientAddress?: string } },
-  ) => Response | Promise<Response>;
-};
+const ServerModuleSchema = z.object({
+  default: z.custom<typeof ServerEntry>(
+    (value) =>
+      typeof value === 'object' &&
+      value !== null &&
+      'fetch' in value &&
+      typeof value.fetch === 'function',
+  ),
+});
 
 // What the demo imports as Vite and its config, under the bench's preload. The demo's runtime
 // state lives on globalThis, so the production server bundle serves the demo's own runtime.
@@ -20,8 +25,11 @@ export default async () => ({});
 
 export const createServer = async () => {
   const build = process.env.DEMO_PRODUCTION_BUILD ?? BUILD;
-  const serverModule: unknown = await import(join(build, 'server/server.js'));
-  const { default: entry } = serverModule as { default: Entry };
+
+  const { default: entry } = ServerModuleSchema.parse(
+    await import(join(build, 'server/server.js')),
+  );
+
   const client = join(build, 'client');
 
   return {

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
 import { mascotPaths } from '@visor/brand/svg';
 import { BUILT_IN_THEMES } from '@visor/shared/appearance/themes';
+import { objectKeys } from '@visor/shared/object-keys';
 import { JiraIcon, PROVIDER_MARKS, ProviderIcon } from '@visor/ui/BrandIcons';
 import { INSTANCE_ICON_LABELS, InstanceGlyph } from '@visor/ui/instance-icons';
 import { chromium } from 'playwright';
@@ -148,7 +149,7 @@ const drawFileTypes = async () => {
 
 const ONE_DARK = BUILT_IN_THEMES[0]?.palette;
 
-const INSTANCE_ICONS = Object.keys(INSTANCE_ICON_LABELS) as (keyof typeof INSTANCE_ICON_LABELS)[];
+const INSTANCE_ICONS = objectKeys(INSTANCE_ICON_LABELS);
 
 export const colorSets = () => {
   if (!ONE_DARK) throw new Error('No built-in themes.');

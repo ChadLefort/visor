@@ -4,6 +4,7 @@ import type { TextContent, ToolCall, TranscriptContext } from '@earendil-works/p
 import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { getCurrentSystemPrompt } from '@earendil-works/pi-ai/utils/transcript';
 import type { Stage } from '@visor/shared/types';
+import * as z from 'zod/mini';
 
 import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';
 
@@ -238,7 +239,11 @@ const signInCopyScenario = (siteOrigin: string): Scenario => ({
       {
         say: 'Reading the page.',
         call: (results) => {
-          const opened = JSON.parse(textOf(results.at(-1) as Message)) as { screen: string };
+          const last = results.at(-1);
+
+          if (!last) throw new Error('The sign-in page never opened.');
+
+          const opened = z.object({ screen: z.string() }).parse(JSON.parse(textOf(last)));
 
           return fauxToolCall('screen_snapshot', { screen: opened.screen });
         },

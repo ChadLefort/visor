@@ -2,6 +2,8 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { arch, cpus, loadavg, platform, release, totalmem } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
+import { objectKeys } from '@visor/shared/object-keys';
+
 import { measureBackend } from './backend';
 import { combineRuns, formatSpreads } from './baseline';
 import { closeBrowser, measureGrowth, measureLoads, measureStreaming } from './browser';
@@ -31,7 +33,7 @@ import { measureShift } from './shift';
 import { readSource } from './source';
 import { measureVisor } from './visor';
 
-const GROUP_NAMES = Object.keys(GROUPS) as Group[];
+const GROUP_NAMES = objectKeys(GROUPS);
 
 // The iPhone's group needs Xcode and a simulator and takes about 20 minutes, so only `--only ios`
 // runs it, and on its own, since its results describe the phone rather than this machine.

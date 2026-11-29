@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { PROFILE_DATABASE } from '@visor/shared/desktop-runtime';
 import { guardIsolation } from '@visor/testing/isolation';
+import * as z from 'zod/mini';
 
 import { resolveDatabase } from '~/server/runtime/config';
 import type { Config } from '~/server/runtime/config';
@@ -30,7 +31,9 @@ const ROUNDS = 3;
 const SAMPLES = 20;
 const WARMUPS = 3;
 
-type Todo = { id: string; revision: number };
+const TodoSchema = z.object({ id: z.string(), revision: z.number() });
+
+type Todo = z.infer<typeof TodoSchema>;
 
 type Endpoint = {
   name: string;
@@ -38,8 +41,6 @@ type Endpoint = {
   run: () => Promise<{ status: number; text: string }>;
   after?: () => Promise<unknown>;
 };
-
-const json = <T>(text: string): T => JSON.parse(text) as T;
 
 // The clock moves past every window a read may reuse an earlier one in.
 const agingClock = () => {
@@ -67,13 +68,15 @@ const seed = async (counted: CountedApplication) => {
 
   for (let index = 0; index < TODOS; index += 1) {
     todos.push(
-      json(
-        (
-          await counted.request('POST', '/api/todos', {
-            title: `Todo ${index}`,
-            notes: 'Check the pricing card on a phone.',
-          })
-        ).text,
+      TodoSchema.parse(
+        JSON.parse(
+          (
+            await counted.request('POST', '/api/todos', {
+              title: `Todo ${index}`,
+              notes: 'Check the pricing card on a phone.',
+            })
+          ).text,
+        ),
       ),
     );
   }
@@ -120,7 +123,9 @@ const endpoints = (
       { revision: stored.revision },
     );
 
-    if (answered.status < 300) stored.revision = json<Todo>(answered.text).revision;
+    if (answered.status < 300) {
+      stored.revision = TodoSchema.parse(JSON.parse(answered.text)).revision;
+    }
 
     return answered;
   };

@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 import { chromium } from '@playwright/test';
 import type { CDPSession, Page } from '@playwright/test';
-import { DEFAULT_FRAME_LAYOUT } from '@visor/shared/frame';
+import { DEFAULT_FRAME_LAYOUT, FramePhotosSchema, FrameTodaySchema } from '@visor/shared/frame';
+import * as z from 'zod/mini';
 
 import { fixtureHome } from '../src/testing/sections.fixture';
 import { FIXTURE_CODE, startFrameServer } from '../src/testing/server.fixture';
@@ -28,10 +29,10 @@ const RUNS = 3;
 
 const SCREEN = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
 
-type Recorded = {
-  marks: Record<string, number>;
-  long: number[];
-};
+const RecordedSchema = z.object({
+  marks: z.record(z.string(), z.number()),
+  long: z.array(z.number()),
+});
 
 const instrument = (page: Page) =>
   page.addInitScript(() => {
@@ -75,13 +76,9 @@ const instrument = (page: Page) =>
     });
   });
 
-const recorded = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __frame: Recorded }).__frame);
+const recorded = async (page: Page) => RecordedSchema.parse(await page.evaluate('window.__frame'));
 
-const resetLong = (page: Page) =>
-  page.evaluate(() => {
-    (window as unknown as { __frame: Recorded }).__frame.long.length = 0;
-  });
+const resetLong = (page: Page) => page.evaluate('window.__frame.long.length = 0');
 
 const longest = async (page: Page) => Math.max(0, ...(await recorded(page)).long);
 
@@ -124,9 +121,7 @@ const morning = async (page: Page, frame: FrameServer) => {
   // same pointer events.
   await page.getByRole('button', { name: 'Show today' }).click();
   await page.getByRole('heading', { name: 'Needs you' }).waitFor();
-  await page.waitForFunction(
-    () => (window as unknown as { __frame: Recorded }).__frame.marks.shown !== undefined,
-  );
+  await page.waitForFunction('window.__frame.marks.shown !== undefined');
 
   const after = (await recorded(page)).marks;
   const wake = await longest(page);
@@ -142,7 +137,7 @@ const morning = async (page: Page, frame: FrameServer) => {
   const tabs = await longest(page);
 
   await resetLong(page);
-  frame.push('today', { ...(frame.section('today') as object), needsCount: 3 });
+  frame.push('today', { ...FrameTodaySchema.parse(frame.section('today')), needsCount: 3 });
   await page.waitForFunction(() => document.querySelector('.count')?.textContent === '3');
 
   const tap = (mark: number | undefined) => (mark ?? Number.NaN) - (after.tap ?? Number.NaN);
@@ -169,7 +164,7 @@ const idle = async (page: Page, frame: FrameServer) => {
   await page.goto(`${frame.url}#pair=${FIXTURE_CODE}`);
   await photoShown(page);
   // A new photos section restarts the slideshow, so the photo shows again after it.
-  frame.push('photos', { ...(frame.section('photos') as object), seconds: 3600 });
+  frame.push('photos', { ...FramePhotosSchema.parse(frame.section('photos')), seconds: 3600 });
   await photoShown(page);
   await page.clock.runFor(2500);
   await dashboardLoaded(page);
@@ -178,7 +173,7 @@ const idle = async (page: Page, frame: FrameServer) => {
 
   await session.send('Performance.enable');
 
-  const today = frame.section('today') as { needsCount: number };
+  const today = FrameTodaySchema.parse(frame.section('today'));
 
   const showToday = async (needs: number) => {
     frame.push('today', { ...today, needsCount: needs });

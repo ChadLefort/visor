@@ -2,14 +2,16 @@ import { resolve, sep } from 'node:path';
 
 import { chromeExecutable } from '@visor/testing/chrome';
 import { chromium } from 'playwright';
+import * as z from 'zod/mini';
 
 import { THEME_CONTRAST } from './contrast';
 
 const started = performance.now();
 const root = resolve('storybook-static');
 
-const rawIndex: unknown = await Bun.file(resolve(root, 'index.json')).json();
-const index = rawIndex as { entries: Record<string, { id: string; type: string }> };
+const index = z
+  .object({ entries: z.record(z.string(), z.object({ id: z.string(), type: z.string() })) })
+  .parse(await Bun.file(resolve(root, 'index.json')).json());
 
 const stories = Object.values(index.entries).filter(({ type }) => type === 'story');
 

@@ -39,38 +39,8 @@ class BlockedSocket extends EventTarget {
 }
 Object.assign(globalThis, { window: page, WebSocket: BlockedSocket });
 
-type ElectrobunHost = {
-  setTransport: (transport: {
-    send: (message: unknown) => void;
-    registerHandler: (handler: (message: unknown) => void) => void;
-  }) => void;
-};
-
-type DefineElectrobunRPC = <_Schema, Side extends string>(
-  side: Side,
-  config: {
-    handlers: {
-      requests: { claimSession: () => Promise<{ claim: string }> };
-      messages: Record<string, never>;
-    };
-  },
-) => ElectrobunHost;
-
-type ElectrobunRPCClient = {
-  request: { claimSession: () => Promise<{ claim: string }> };
-};
-
-type ElectroviewConstructor = {
-  new (options: { rpc: ElectrobunRPCClient }): unknown;
-  defineRPC: <_Schema>(config: {
-    handlers: { requests: Record<string, never>; messages: Record<string, never> };
-  }) => ElectrobunRPCClient;
-};
-
-const browserModule: unknown = await import('../.hutch/devkit/api/browser/index.ts');
-const rpcModule: unknown = await import('../.hutch/devkit/api/shared/rpc.ts');
-const { Electroview } = browserModule as { Electroview: ElectroviewConstructor };
-const { defineElectrobunRPC } = rpcModule as { defineElectrobunRPC: DefineElectrobunRPC };
+const { Electroview } = await import('../.hutch/devkit/api/browser/index.ts');
+const { defineElectrobunRPC } = await import('../.hutch/devkit/api/shared/rpc.ts');
 
 const host = defineElectrobunRPC<DesktopRPC, 'bun'>('bun', {
   handlers: {

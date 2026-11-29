@@ -62,13 +62,11 @@ const load = () => {
 const channels = (hex: string) => {
   const match = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(hex);
 
-  return match
-    ? ([1, 2, 3].map((index) => Number.parseInt(match[index] ?? '0', 16)) as [
-        number,
-        number,
-        number,
-      ])
-    : undefined;
+  if (!match) return undefined;
+
+  const channel = (index: number) => Number.parseInt(match[index] ?? '0', 16);
+
+  return [channel(1), channel(2), channel(3)] satisfies [number, number, number];
 };
 
 /**

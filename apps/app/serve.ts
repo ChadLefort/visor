@@ -2,14 +2,35 @@ import { resolve } from 'node:path';
 
 import { getLogger } from '@logtape/logtape';
 import { isApiPath } from '@visor/shared/web-shell';
+import * as z from 'zod/mini';
 
 import { clientAssetResponse } from '~/lib/http/client-assets.server';
 import { securityHeaders } from '~/lib/http/response.server';
+import type * as ServerEntry from '~/server';
 import { parseWebLaunchOptions, webLaunchHelp } from '~/server/auth/launch/web-launch-options';
 import { rejectUntrustedRequest } from '~/server/auth/request-policy';
 import { reuseWebBackend } from '~/server/auth/web-backend';
 import { framePageResponse } from '~/server/frame/page';
 import { FRAME_PAGE_ROOT } from '~/server/frame/page-root';
+
+const exported = <T>() => z.custom<T>((value) => typeof value === 'function');
+
+const ServerModuleSchema = z.object({
+  default: z.custom<typeof ServerEntry.default>(
+    (value) =>
+      typeof value === 'object' &&
+      value !== null &&
+      'fetch' in value &&
+      typeof value.fetch === 'function',
+  ),
+  closeRuntime: exported<typeof ServerEntry.closeRuntime>(),
+  enableRuntimeRestart: exported<typeof ServerEntry.enableRuntimeRestart>(),
+  startRuntime: exported<typeof ServerEntry.startRuntime>(),
+  onRuntimeClose: exported<typeof ServerEntry.onRuntimeClose>(),
+  getRuntimeConfig: exported<typeof ServerEntry.getRuntimeConfig>(),
+  bindRuntimeListener: exported<typeof ServerEntry.bindRuntimeListener>(),
+  openRuntimeBrowserAfterListen: exported<typeof ServerEntry.openRuntimeBrowserAfterListen>(),
+});
 
 const options = parseWebLaunchOptions(process.argv.slice(2));
 const logger = getLogger(['visor', 'runtime']);
@@ -23,8 +44,6 @@ if (!(await reuseWebBackend({ open: options.open }))) {
   const clientRoot = resolve(import.meta.dir, 'dist/client');
   const entryPath = new URL('./dist/server/server.js', import.meta.url).href;
 
-  const serverModule: unknown = await import(entryPath);
-
   const {
     default: entry,
     closeRuntime,
@@ -34,21 +53,7 @@ if (!(await reuseWebBackend({ open: options.open }))) {
     getRuntimeConfig,
     bindRuntimeListener,
     openRuntimeBrowserAfterListen,
-  } = serverModule as {
-    default: {
-      fetch: (
-        request: Request,
-        options: { context: { clientAddress?: string } },
-      ) => Response | Promise<Response>;
-    };
-    openRuntimeBrowserAfterListen: () => Promise<unknown>;
-    closeRuntime: () => Promise<void>;
-    enableRuntimeRestart: () => void;
-    startRuntime: () => Promise<unknown>;
-    bindRuntimeListener: <T>(bind: () => T) => Promise<T>;
-    onRuntimeClose: (callback: () => void | Promise<void>) => void;
-    getRuntimeConfig: () => { host: string; port: number; origin: string };
-  };
+  } = ServerModuleSchema.parse(await import(entryPath));
 
   let stopServer: () => void | Promise<void> = () => {};
 

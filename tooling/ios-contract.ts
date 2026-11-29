@@ -20,7 +20,6 @@ import {
   readablePalette,
   terminalPalette,
 } from '@visor/shared/appearance/themes';
-import type { Palette } from '@visor/shared/appearance/themes';
 import {
   APP_URL_SCHEME,
   AUTH_ENDPOINTS,
@@ -163,7 +162,12 @@ const mascot = () =>
   }));
 
 const terminalFromPalette = () =>
-  terminalPalette({}, Object.fromEntries(PALETTE_KEYS.map((key) => [key, key])) as Palette);
+  terminalPalette(
+    {},
+    z
+      .record(z.enum(PALETTE_KEYS), z.string())
+      .parse(Object.fromEntries(PALETTE_KEYS.map((key) => [key, key]))),
+  );
 
 const rexActions = () =>
   RexActionSchema.def.options.flatMap(({ shape: { action } }) =>

@@ -11,8 +11,13 @@ export const moveClock = (offset: number) => {
   const now = () => RealDate.now() + offset;
 
   globalThis.Date = new Proxy(RealDate, {
-    construct: (target, args, newTarget) =>
-      Reflect.construct(target, args.length ? args : [now()], newTarget) as Date,
+    construct: (target, args, newTarget) => {
+      const date: unknown = Reflect.construct(target, args.length ? args : [now()], newTarget);
+
+      if (!(date instanceof RealDate)) throw new TypeError('Date built no date.');
+
+      return date;
+    },
     apply: () => new RealDate(now()).toString(),
     get: (target, key, receiver): unknown =>
       key === 'now' ? now : (Reflect.get(target, key, receiver) as unknown),

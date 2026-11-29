@@ -1,6 +1,8 @@
 import { chmod, mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
+import { objectKeys } from '@visor/shared/object-keys';
+
 import { NEAR_FLOOR, SKIPPED } from './check-output';
 import { git } from './repo';
 
@@ -50,7 +52,7 @@ export const installGitHooks = async (cwd: string) => {
   const folder = resolve(cwd, found.trim());
   const results: Partial<Record<HookName, 'installed' | 'kept'>> = {};
 
-  for (const [name, hook] of Object.entries(HOOKS) as [HookName, string][]) {
+  for (const name of objectKeys(HOOKS)) {
     const path = join(folder, name);
 
     const existing = await Bun.file(path)
@@ -63,7 +65,7 @@ export const installGitHooks = async (cwd: string) => {
     }
 
     await mkdir(dirname(path), { recursive: true });
-    await Bun.write(path, hook);
+    await Bun.write(path, HOOKS[name]);
     await chmod(path, 0o755);
     results[name] = 'installed';
   }

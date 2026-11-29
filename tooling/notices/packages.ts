@@ -1,22 +1,46 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 
+import * as z from 'zod/mini';
+
 import { namedBeside } from '../import-graph';
 import { packageOf } from '../package-boundaries';
 
 export type Platform = { os: string; cpu: string; libc?: string };
 
-type LockEntry = [id: string, registry: string, meta?: LockMeta];
+const PlatformsSchema = z.optional(z.union([z.string(), z.array(z.string())]));
 
-type LockMeta = {
-  dependencies?: Record<string, string>;
-  optionalDependencies?: Record<string, string>;
-  peerDependencies?: Record<string, string>;
-  optionalPeers?: string[];
-  os?: string | string[];
-  cpu?: string | string[];
-  libc?: string | string[];
-};
+const LockMetaSchema = z.object({
+  os: PlatformsSchema,
+  cpu: PlatformsSchema,
+  libc: PlatformsSchema,
+});
+
+type LockMeta = z.infer<typeof LockMetaSchema>;
+
+const LockSchema = z.object({
+  packages: z.record(
+    z.string(),
+    z.pipe(
+      z.tuple([z.string()], z.unknown()),
+      z.transform(([id, , meta]) => ({ id, meta: LockMetaSchema.safeParse(meta).data })),
+    ),
+  ),
+});
+
+const NamesSchema = z.catch(z.record(z.string(), z.unknown()), {});
+
+const PackageSchema = z.object({
+  name: z.unknown(),
+  version: z.unknown(),
+  dependencies: NamesSchema,
+  optionalDependencies: NamesSchema,
+  peerDependencies: NamesSchema,
+  peerDependenciesMeta: z.catch(
+    z.record(z.string(), z.catch(z.object({ optional: z.optional(z.unknown()) }), {})),
+    {},
+  ),
+});
 
 export type Shipped = {
   name: string;
@@ -29,11 +53,7 @@ export type Shipped = {
 const CODE = /\.(?:[cm]?[jt]sx?)$/;
 const CSS_IMPORT = /@import\s+(?:url\()?['"]([^'"]+)['"]/g;
 
-const readJson = (path: string): Record<string, unknown> =>
-  JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
-
-const record = (value: unknown): Record<string, string> =>
-  value && typeof value === 'object' ? (value as Record<string, string>) : {};
+const readPackage = (path: string) => PackageSchema.parse(JSON.parse(readFileSync(path, 'utf8')));
 
 const packageFolder = (root: string, file: string) => {
   const path = relative(root, file);
@@ -132,15 +152,13 @@ const lockKeyFor = (root: string, folder: string) => {
 
   if (!workspace) return key;
 
-  const name = readJson(join(root, workspace, 'package.json')).name;
+  const { name } = readPackage(join(root, workspace, 'package.json'));
 
   return `${String(name)}/${key}`;
 };
 
 export const createInstall = (root: string) => {
-  const lock = Bun.JSONC.parse(readFileSync(join(root, 'bun.lock'), 'utf8')) as {
-    packages: Record<string, LockEntry>;
-  };
+  const lock = LockSchema.parse(Bun.JSONC.parse(readFileSync(join(root, 'bun.lock'), 'utf8')));
 
   const host: Platform = { os: process.platform, cpu: process.arch };
   const lockKey = (folder: string) => lockKeyFor(root, folder);
@@ -148,9 +166,9 @@ export const createInstall = (root: string) => {
   const entry = (folder: string) => lock.packages[lockKey(folder)];
 
   const installed = (folder: string): Shipped => {
-    const data = readJson(join(root, folder, 'package.json'));
+    const data = readPackage(join(root, folder, 'package.json'));
     const version = String(data.version);
-    const locked = entry(folder)?.[0];
+    const locked = entry(folder)?.id;
 
     // A package pinned to a Git commit locks as `name@github:owner/repo#commit`, without a version.
     if (locked && !locked.includes('@github:') && !locked.endsWith(`@${version}`)) {
@@ -166,13 +184,13 @@ export const createInstall = (root: string) => {
    * and their licence is read from the host's build of the same release.
    */
   const platformBuilds = (folder: string, platforms: Platform[]) => {
-    const data = readJson(join(root, folder, 'package.json'));
+    const data = readPackage(join(root, folder, 'package.json'));
 
-    const optional = Object.keys(record(data.optionalDependencies)).map((name) => {
+    const optional = Object.keys(data.optionalDependencies).map((name) => {
       const path = resolveFrom(`${name}/package.json`, join(root, folder));
       const key = path ? lockKey(relative(root, dirname(path))) : name;
 
-      return { name, path, meta: (lock.packages[key] ?? lock.packages[name])?.[2], key };
+      return { name, path, meta: (lock.packages[key] ?? lock.packages[name])?.meta, key };
     });
 
     const builds = optional.filter(({ meta }) => restricted(meta));
@@ -191,7 +209,7 @@ export const createInstall = (root: string) => {
         throw new Error(`${name}, which ${folder} loads, has no installed build to read.`);
       }
 
-      const id = lock.packages[key]?.[0] ?? '';
+      const id = lock.packages[key]?.id ?? '';
 
       return [
         {
@@ -226,24 +244,24 @@ export const createInstall = (root: string) => {
 
       found.set(folder, { ...installed(folder), whole: true });
 
-      const data = readJson(join(root, folder, 'package.json'));
-      const optionalPeers = Object.entries(record(data.peerDependenciesMeta));
+      const data = readPackage(join(root, folder, 'package.json'));
+      const optionalPeers = Object.entries(data.peerDependenciesMeta);
 
       const skipped = new Set(
-        optionalPeers.filter(([, meta]) => record(meta).optional).map(([name]) => name),
+        optionalPeers.filter(([, meta]) => meta.optional).map(([name]) => name),
       );
 
-      for (const name of Object.keys(record(data.dependencies))) {
+      for (const name of Object.keys(data.dependencies)) {
         queue.push({ name, from: folder, optional: false });
       }
 
-      for (const name of Object.keys(record(data.peerDependencies))) {
+      for (const name of Object.keys(data.peerDependencies)) {
         if (!skipped.has(name)) queue.push({ name, from: folder, optional: false });
       }
 
       // Platform builds are added for every package by platformBuilds.
-      for (const name of Object.keys(record(data.optionalDependencies))) {
-        if (!restricted(lock.packages[name]?.[2])) {
+      for (const name of Object.keys(data.optionalDependencies)) {
+        if (!restricted(lock.packages[name]?.meta)) {
           queue.push({ name, from: folder, optional: true });
         }
       }

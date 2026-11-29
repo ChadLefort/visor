@@ -22,6 +22,7 @@ import {
   DESKTOP_RUNTIME,
   desktopPlatform,
 } from '@visor/shared/desktop-runtime';
+import * as z from 'zod/mini';
 
 import { bundleAppManifest } from './app-manifest';
 import { stageDesktop } from './build-artifact';
@@ -37,18 +38,15 @@ const project = resolve(import.meta.dir, '..');
 const output = join(project, RELEASE);
 const entitlements = join(project, 'desktop/entitlements.plist');
 
-const pkg: unknown = await Bun.file(join(project, 'package.json')).json();
+const pkg = z
+  .object({ version: z.string() })
+  .safeParse(await Bun.file(join(project, 'package.json')).json());
 
-if (
-  typeof pkg !== 'object' ||
-  pkg === null ||
-  !('version' in pkg) ||
-  typeof pkg.version !== 'string'
-) {
+if (!pkg.success) {
   throw new Error("The app's package.json has no version.");
 }
 
-const { version } = pkg;
+const { version } = pkg.data;
 
 const identity = process.env.VISOR_SIGN_IDENTITY;
 const platform = desktopPlatform();

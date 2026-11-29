@@ -336,29 +336,35 @@ export const createDemoBeszel = ({
   const accepted = new Set<string>([DEMO_BESZEL.token]);
   const requests: { method: string; path: string; authorized: boolean }[] = [];
 
-  const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init);
-    const url = new URL(request.url);
-    const authorized = accepted.has(request.headers.get('authorization') ?? '');
+  const fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const url = new URL(request.url);
+      const authorized = accepted.has(request.headers.get('authorization') ?? '');
 
-    requests.push({ method: request.method, path: `${url.pathname}${url.search}`, authorized });
+      requests.push({ method: request.method, path: `${url.pathname}${url.search}`, authorized });
 
-    if (url.origin !== DEMO_BESZEL.url) throw new TypeError('fetch failed');
+      if (url.origin !== DEMO_BESZEL.url) throw new TypeError('fetch failed');
 
-    if (request.method !== 'GET') return json(404, { message: 'Not found.' });
+      if (request.method !== 'GET') return json(404, { message: 'Not found.' });
 
-    if (url.pathname === `/api/collections/users/records/${DEMO_USER}`) {
-      return authorized ? json(200, { id: DEMO_USER }) : json(404, { message: 'Not found.' });
-    }
+      if (url.pathname === `/api/collections/users/records/${DEMO_USER}`) {
+        return authorized ? json(200, { id: DEMO_USER }) : json(404, { message: 'Not found.' });
+      }
 
-    const name = /^\/api\/collections\/([a-z_]+)\/records$/.exec(url.pathname)?.[1];
-    const collection = name && collections[name];
+      const name = /^\/api\/collections\/([a-z_]+)\/records$/.exec(url.pathname)?.[1];
+      const collection = name && collections[name];
 
-    if (!collection) return json(404, { message: 'Not found.' });
+      if (!collection) return json(404, { message: 'Not found.' });
 
-    // PocketBase reads a token it doesn't take as a guest's, whose lists are empty.
-    return listPage(authorized ? collection(parseFilter(url.searchParams.get('filter'))) : [], url);
-  }) as typeof globalThis.fetch;
+      // PocketBase reads a token it doesn't take as a guest's, whose lists are empty.
+      return listPage(
+        authorized ? collection(parseFilter(url.searchParams.get('filter'))) : [],
+        url,
+      );
+    },
+    { preconnect: globalThis.fetch.preconnect },
+  );
 
   return {
     fetch,

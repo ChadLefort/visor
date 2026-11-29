@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import release from '@visor/app/desktop/release.json';
 import { VOICES } from '@visor/app/src/server/speech/voices';
+import * as z from 'zod/mini';
 
 import { copyrightLines } from './licenses';
 import type { Flag, Licensed, Text } from './licenses';
@@ -56,11 +57,14 @@ const declare = (root: string, item: Declared): Entry => {
   };
 };
 
-const json = (root: string, path: string) =>
-  JSON.parse(readFileSync(join(root, path), 'utf8')) as Record<string, unknown>;
+const json = (root: string, path: string): unknown =>
+  JSON.parse(readFileSync(join(root, path), 'utf8'));
 
 export const bunRuntime = (root: string) => {
-  const engines = json(root, 'package.json').engines as { bun: string };
+  const { engines } = z
+    .object({ engines: z.object({ bun: z.string() }) })
+    .parse(json(root, 'package.json'));
+
   const version = /\d+\.\d+\.\d+/.exec(engines.bun)?.[0] ?? engines.bun;
 
   return declare(root, {
@@ -81,7 +85,10 @@ export const bunRuntime = (root: string) => {
 };
 
 const desktopRuntime = (root: string) => {
-  const installed = String(json(root, 'node_modules/electrobun/package.json').version);
+  const installed = String(
+    z.object({ version: z.unknown() }).parse(json(root, 'node_modules/electrobun/package.json'))
+      .version,
+  );
 
   if (installed !== ELECTROBUN.version) {
     throw new Error(

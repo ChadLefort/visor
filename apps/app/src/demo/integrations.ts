@@ -1,7 +1,10 @@
 import { jiraInProgressJql } from '@visor/shared/jira-panel';
+import { objectKeys, ownKey } from '@visor/shared/object-keys';
 import * as z from 'zod';
 
 import type { GhCommand } from '~/server/github/commands';
+import { AdfNodeSchema } from '~/server/jira/adf';
+import type { AdfNode } from '~/server/jira/adf';
 import { parseJiraIssues } from '~/server/jira/jira';
 import type { JiraReader } from '~/server/jira/jira';
 import { JIRA_READ_FAILED, JiraNotFound } from '~/server/jira/panel';
@@ -540,7 +543,7 @@ const user = (id: Person) => ({
   avatarUrls: { '48x48': `${DEMO_JIRA_SITE}/avatars/${id}.png` },
 });
 
-const doc = (text: string) => ({
+const doc = (text: string): AdfNode & { version?: number } => ({
   type: 'doc',
   version: 1,
   content: [{ type: 'paragraph', content: [{ type: 'text', text }] }],
@@ -696,9 +699,9 @@ const avatarSvg = (id: Person) => {
 export const demoJiraRest: JiraRest = {
   site: async () => DEMO_JIRA_SITE,
   avatar: async (url) => {
-    const id = /\/avatars\/(\w+)\.png$/.exec(url)?.[1] as Person | undefined;
+    const id = ownKey(PEOPLE, /\/avatars\/(\w+)\.png$/.exec(url)?.[1] ?? '');
 
-    if (!id || !(id in PEOPLE)) throw new Error('Unknown demo avatar.');
+    if (!id) throw new Error('Unknown demo avatar.');
 
     return {
       body: new TextEncoder().encode(avatarSvg(id)).buffer,
@@ -718,13 +721,13 @@ export const demoJiraRest: JiraRest = {
     if (path.startsWith('/user/assignable/search')) {
       const query = new URL(path, DEMO_JIRA_SITE).searchParams.get('query')?.toLowerCase() ?? '';
 
-      return (Object.keys(PEOPLE) as Person[])
+      return objectKeys(PEOPLE)
         .filter((id) => PEOPLE[id].name.toLowerCase().includes(query))
         .map(user);
     }
 
     if (path === '/search/jql') {
-      const jql = String((options.body as { jql?: string } | undefined)?.jql ?? '');
+      const jql = z.object({ jql: z.string() }).safeParse(options.body).data?.jql ?? '';
       const key = /^key = (\S+)/.exec(jql)?.[1];
       const text = /text ~ "(.+)"/.exec(jql)?.[1]?.toLowerCase();
 
@@ -759,7 +762,8 @@ export const demoJiraRest: JiraRest = {
       }
 
       const status = demoTransitionStatus(
-        String((options.body as { transition?: { id?: string } }).transition?.id),
+        z.object({ transition: z.object({ id: z.string() }) }).safeParse(options.body).data
+          ?.transition.id ?? '',
       );
 
       if (status && moved) moved.fields.status = demoStatus(status);
@@ -770,9 +774,9 @@ export const demoJiraRest: JiraRest = {
     const described = ISSUES.find((item) => path === `/issue/${item.key}`);
 
     if (described && options.method === 'PUT') {
-      described.fields.description = (
-        options.body as { fields: { description: DemoIssue['fields']['description'] } }
-      ).fields.description;
+      described.fields.description = z
+        .object({ fields: z.object({ description: AdfNodeSchema }) })
+        .parse(options.body).fields.description;
 
       return {};
     }

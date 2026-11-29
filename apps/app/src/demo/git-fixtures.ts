@@ -44,7 +44,7 @@ const gitAt = (path: string, ...args: string[]) => {
   return result.stdout.toString().trim();
 };
 
-const steady = <T>(root: string, value: T): T =>
+const steady = (root: string, value: unknown): unknown =>
   JSON.parse(
     JSON.stringify(value)
       .replaceAll(root, '/demo')
@@ -52,7 +52,7 @@ const steady = <T>(root: string, value: T): T =>
       .replaceAll(/"undo":"[^"]+"/g, '"undo":"undo-id"')
       .replaceAll(/"cursor":"[^"]+"/g, '"cursor":"next-page"')
       .replaceAll(/"capturedAt":"[^"]+"/g, '"capturedAt":"2026-11-22T16:00:00.000Z"'),
-  ) as T;
+  );
 
 const pushElsewhere = (repository: string) => {
   const upstream = `origin/${BRANCH}`;

@@ -89,29 +89,32 @@ const demoEvents = (startedAt: number): Record<string, DemoEvent[]> => {
 };
 
 const homeFetch = (events: Record<string, DemoEvent[]>) =>
-  (async (input: string | URL | Request) => {
-    const url = new URL(input instanceof Request ? input.url : String(input));
+  Object.assign(
+    async (input: string | URL | Request) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
 
-    if (url.pathname === '/api/config') {
-      return Response.json({ location_name: 'Aperture Enrichment Center', version: '2026.11.0' });
-    }
+      if (url.pathname === '/api/config') {
+        return Response.json({ location_name: 'Aperture Enrichment Center', version: '2026.11.0' });
+      }
 
-    if (url.pathname === '/api/calendars') return Response.json(CALENDARS);
+      if (url.pathname === '/api/calendars') return Response.json(CALENDARS);
 
-    if (url.pathname.startsWith('/api/calendars/')) {
-      const id = decodeURIComponent(url.pathname.slice('/api/calendars/'.length));
-      const start = Date.parse(url.searchParams.get('start') ?? '');
-      const end = Date.parse(url.searchParams.get('end') ?? '');
+      if (url.pathname.startsWith('/api/calendars/')) {
+        const id = decodeURIComponent(url.pathname.slice('/api/calendars/'.length));
+        const start = Date.parse(url.searchParams.get('start') ?? '');
+        const end = Date.parse(url.searchParams.get('end') ?? '');
 
-      return Response.json(eventsBetween(events[id] ?? [], start, end));
-    }
+        return Response.json(eventsBetween(events[id] ?? [], start, end));
+      }
 
-    if (url.pathname === '/api/states' || url.pathname === '/api/services') {
-      return Response.json([]);
-    }
+      if (url.pathname === '/api/states' || url.pathname === '/api/services') {
+        return Response.json([]);
+      }
 
-    return Response.json({ message: 'Not in the demo office' }, { status: 404 });
-  }) as typeof fetch;
+      return Response.json({ message: 'Not in the demo office' }, { status: 404 });
+    },
+    { preconnect: fetch.preconnect },
+  );
 
 export const createDemoHome = (startedAt = Date.now()) => ({
   fetch: homeFetch(demoEvents(startedAt)),

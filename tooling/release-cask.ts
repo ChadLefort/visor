@@ -9,6 +9,8 @@
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
+import * as z from 'zod/mini';
+
 import { GITHUB } from '../apps/site/src/links';
 import { APP_NAME, BUNDLE_ID, MAC_APP } from '../packages/shared/src/desktop-runtime';
 import { SITE_ORIGIN } from '../packages/shared/src/site';
@@ -78,18 +80,15 @@ const releaseSha256 = (version: string) => {
 if (import.meta.main) {
   const [given, tapArg] = process.argv.slice(2);
 
-  const app: unknown = await Bun.file(join(ROOT, 'apps/app/package.json')).json();
+  const app = z
+    .object({ version: z.string() })
+    .safeParse(await Bun.file(join(ROOT, 'apps/app/package.json')).json());
 
-  if (
-    typeof app !== 'object' ||
-    app === null ||
-    !('version' in app) ||
-    typeof app.version !== 'string'
-  ) {
+  if (!app.success) {
     throw new Error('apps/app/package.json has no version.');
   }
 
-  const version = given ?? app.version;
+  const version = given ?? app.data.version;
 
   const tap = resolve(tapArg ?? join(ROOT, '..', 'homebrew-visor'));
   const cask = join(tap, 'Casks', 'visor.rb');

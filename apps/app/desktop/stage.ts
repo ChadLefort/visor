@@ -7,6 +7,7 @@ import { describeBuild } from '@visor/shared/build-version';
 import { bundleLayout, DESKTOP_RUNTIME, desktopPlatform } from '@visor/shared/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 import { PRODUCTION_DEFINE, REACT_DEVELOPMENT } from '@visor/shared/production-build';
+import * as z from 'zod/mini';
 
 import { FRAME_APP } from '~/server/frame/page-root';
 
@@ -218,20 +219,21 @@ await builder.buildApp();
 const clientOutput = join(project, STAGED.client);
 
 if (/^[0-9a-f]{7,40}$/.test(commit)) {
-  const pkg: unknown = await Bun.file(join(source, 'package.json')).json();
+  const pkg = z
+    .object({ version: z.string() })
+    .safeParse(await Bun.file(join(source, 'package.json')).json());
 
-  if (
-    typeof pkg !== 'object' ||
-    pkg === null ||
-    !('version' in pkg) ||
-    typeof pkg.version !== 'string'
-  ) {
+  if (!pkg.success) {
     throw new Error("The app's package.json has no version.");
   }
 
-  await uploadSourceMaps(clientOutput, `visor@${describeBuild({ version: pkg.version, commit })}`, {
-    env: callerEnv,
-  });
+  await uploadSourceMaps(
+    clientOutput,
+    `visor@${describeBuild({ version: pkg.data.version, commit })}`,
+    {
+      env: callerEnv,
+    },
+  );
 } else console.log(`Not uploading source maps to Sentry: ${commit} isn't a clean commit.`);
 
 await removeSourceMaps(clientOutput);
