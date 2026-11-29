@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import type { Model } from '@earendil-works/pi-ai';
 import type { EventBus, ExtensionContext, ExtensionFactory } from '@earendil-works/pi-coding-agent';
-import { isRecord } from '@visor/shared/json-shape';
 import type { PiUsageFamily } from '@visor/shared/models/provider-usage';
 import { PI_USAGE_FAMILIES } from '@visor/shared/models/provider-usage';
+import { z } from 'zod';
 
 import type { ProviderResult } from '../types';
 import { requestUsage } from './client';
@@ -214,6 +214,8 @@ const createSignIns = (
   },
 });
 
+const AuthUnavailableSchema = z.object({ reason: z.literal('auth-unavailable') });
+
 const createHost = async (): Promise<UsageHost> => {
   const folder = await prepare();
   const { readStoredCredential } = await import('@earendil-works/pi-coding-agent');
@@ -246,7 +248,7 @@ const createHost = async (): Promise<UsageHost> => {
 
       // pi-usage says only that the sign-in couldn't be used; Pi says whether it has to be renewed.
       const problem =
-        signIn === 'oauth' && isRecord(answer) && answer.reason === 'auth-unavailable'
+        signIn === 'oauth' && AuthUnavailableSchema.safeParse(answer).success
           ? await signIns.problem(family)
           : undefined;
 

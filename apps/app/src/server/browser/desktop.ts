@@ -1,10 +1,12 @@
 import { getLogger } from '@logtape/logtape';
 import type { BrowserFrameInput } from '@visor/shared/conversation';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import { LRUCache } from 'lru-cache';
+import * as z from 'zod/mini';
 
 import { fetchPageIcon } from '~/server/images/remote-image';
 
-import { connect, debuggerUrl, endpointUrl, metadata, NavigationFailed, record } from './cdp';
+import { connect, debuggerUrl, endpointUrl, metadata, navigateTo, parseReply } from './cdp';
 import { deliverInFrame, pageOrigin, TooLate } from './frames';
 import { BrowserRefusal } from './refusal';
 
@@ -39,26 +41,33 @@ const MAX_FAVICONS = 500;
 
 const isPage = (url: string) => /^https?:/.test(url);
 
+const ListSchema = z.array(z.unknown());
+
+const TargetSchema = z.object({
+  type: z.literal('page'),
+  id: z.string(),
+  title: z.string(),
+  url: z.string(),
+  webSocketDebuggerUrl: z.string(),
+  faviconUrl: z.catch(z.optional(z.string()), undefined),
+});
+
 const listTargets = async (origin: URL, signal: AbortSignal): Promise<Target[]> => {
   const data = await metadata(origin, signal);
 
-  if (!Array.isArray(data)) throw new Error('Invalid desktop browser page list.');
+  const list = parseOrThrow(
+    ListSchema,
+    data,
+    () => new Error('Invalid desktop browser page list.'),
+  );
 
-  return data.flatMap((value) => {
-    const page = record(value);
+  return list.flatMap((value) => {
+    const parsed = TargetSchema.safeParse(parseReply(JsonObjectSchema, value));
 
-    if (
-      page.type !== 'page' ||
-      typeof page.id !== 'string' ||
-      typeof page.title !== 'string' ||
-      typeof page.url !== 'string' ||
-      typeof page.webSocketDebuggerUrl !== 'string'
-    ) {
-      return [];
-    }
+    if (!parsed.success) return [];
 
-    const favicon =
-      typeof page.faviconUrl === 'string' && isPage(page.faviconUrl) ? page.faviconUrl : undefined;
+    const page = parsed.data;
+    const favicon = page.faviconUrl && isPage(page.faviconUrl) ? page.faviconUrl : undefined;
 
     return [
       {
@@ -186,11 +195,7 @@ const navigate = async (
   );
 
   try {
-    await logged('navigating the browser pane', pane, async () => {
-      const result = record(await cdp.send('Page.navigate', { url }));
-
-      if (result.errorText) throw new NavigationFailed(result.errorText);
-    });
+    await logged('navigating the browser pane', pane, () => navigateTo(cdp, url));
   } finally {
     cdp.close();
   }

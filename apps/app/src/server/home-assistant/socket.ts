@@ -1,4 +1,5 @@
-import { record } from '@visor/shared/json-shape';
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 // Bun's client socket can drop a connection without the closing handshake, which a dead link never
 // answers; the DOM types don't declare it.
@@ -22,6 +23,10 @@ type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => vo
 
 export const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
+const RefusalSchema = z.object({
+  error: z.object({ message: z.string().check(z.minLength(1)) }),
+});
+
 const websocketUrl = (url: string) => {
   const address = new URL('/api/websocket', url);
 
@@ -34,7 +39,7 @@ const parse = (data: unknown): Record<string, unknown>[] => {
   try {
     const parsed: unknown = JSON.parse(String(data));
 
-    return (Array.isArray(parsed) ? parsed : [parsed]).map(record);
+    return z.parse(z.array(ObjectOrEmptySchema), Array.isArray(parsed) ? parsed : [parsed]);
   } catch {
     // Home Assistant only sends JSON; anything else is ignored rather than ending the connection.
     return [];
@@ -78,8 +83,10 @@ const createCommands = (send: (message: Record<string, unknown>) => void, comman
       pending.delete(id);
 
       if (message.success === false) {
+        const refusal = z.safeParse(RefusalSchema, message);
+
         waiting.reject(
-          new Error(text(record(message.error).message) ?? 'Home Assistant refused it.'),
+          new Error(refusal.success ? refusal.data.error.message : 'Home Assistant refused it.'),
         );
       } else waiting.resolve(message.result);
     },
@@ -156,7 +163,7 @@ export const openHomeSocket = (options: HomeSocketOptions) => {
       case 'result':
         return commands.settle(message);
       case 'event':
-        return subscriptions.get(Number(message.id))?.(record(message.event));
+        return subscriptions.get(Number(message.id))?.(z.parse(ObjectOrEmptySchema, message.event));
     }
   };
 

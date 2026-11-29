@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { sharedDirectory } from '@visor/cli-shared/cli/state';
 import { writeJsonFile } from '@visor/cli-shared/utils/json-file';
+import { z } from 'zod';
 
 import type { ProviderResult } from '../types';
 import { readJsonFile } from './json';
@@ -26,8 +27,19 @@ export type AnthropicUsageSlot = 'anthropic-usage' | 'claude-code-usage';
 const cachePath = (slot: AnthropicUsageSlot) =>
   join(sharedDirectory(process.env.XDG_CACHE_HOME || join(homedir(), '.cache')), `${slot}.json`);
 
-const isResult = (value: unknown): value is ProviderResult =>
-  Boolean(value) && typeof value === 'object' && (value as ProviderResult).status === 'success';
+const SuccessSchema = z.object({ status: z.literal('success') });
+
+const CacheSchema = z.object({
+  last: z
+    .object({
+      result: z.custom<ProviderResult>((value) => SuccessSchema.safeParse(value).success),
+      fetchedAt: z.number(),
+    })
+    .optional()
+    .catch(undefined),
+  failures: z.number().catch(0),
+  blockedUntil: z.number().catch(0),
+});
 
 const readCache = (slot: AnthropicUsageSlot) => {
   try {
@@ -39,16 +51,7 @@ const readCache = (slot: AnthropicUsageSlot) => {
 
 export const readAnthropicUsageCache = (
   slot: AnthropicUsageSlot = 'anthropic-usage',
-): AnthropicUsageCache => {
-  const data = readCache(slot);
-  const last = data?.last as AnthropicUsageCache['last'] | undefined;
-
-  return {
-    ...(last && isResult(last.result) && typeof last.fetchedAt === 'number' ? { last } : {}),
-    failures: typeof data?.failures === 'number' ? data.failures : 0,
-    blockedUntil: typeof data?.blockedUntil === 'number' ? data.blockedUntil : 0,
-  };
-};
+): AnthropicUsageCache => CacheSchema.parse(readCache(slot) ?? {});
 
 const write = (cache: AnthropicUsageCache, slot: AnthropicUsageSlot) => {
   const path = cachePath(slot);

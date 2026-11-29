@@ -7,6 +7,7 @@ import {
   parseActionJob,
   parseActionRun,
   parseGithubCheck,
+  parseWorkflowRuns,
   pullTicket,
 } from './github';
 import type { GithubCheck } from './github';
@@ -102,4 +103,22 @@ test('a run or job the GitHub view lists needs a numeric id', () => {
     ),
   ).toEqual({ id: 7, name: 'test', state: 'passed', steps: [{ name: '', state: 'running' }] });
   expect(githubJob(parseActionJob({ name: 'test' }, false))).toBeUndefined();
+});
+
+test('a workflow run for another head says so before its other fields are checked', () => {
+  const head = 'a'.repeat(40);
+  const run = { databaseId: 1, name: 'CI', status: 'completed', conclusion: 'success' };
+
+  expect(parseWorkflowRuns([{ ...run, headSha: head }], 'o/r', head)).toMatchObject([
+    { id: 1, head, name: 'CI', conclusion: 'success' },
+  ]);
+  expect(() =>
+    parseWorkflowRuns([{ ...run, headSha: 'b'.repeat(40), databaseId: 'x' }], 'o/r', head),
+  ).toThrow('GitHub returned workflow runs for a different head.');
+  expect(() => parseWorkflowRuns([{ ...run, headSha: 'main' }], 'o/r', head)).toThrow(
+    'Invalid GitHub head identity.',
+  );
+  expect(() =>
+    parseWorkflowRuns([{ ...run, headSha: head, databaseId: 'x' }], 'o/r', head),
+  ).toThrow('GitHub returned metadata of the wrong shape.');
 });

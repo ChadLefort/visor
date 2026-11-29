@@ -1,11 +1,13 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
+import { parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { readOwner } from '~/server/workflow/documents';
 
-import { browserDebuggerUrl, connect, endpointUrl, metadata, record } from './cdp';
+import { browserDebuggerUrl, connect, endpointUrl, metadata, parseReply } from './cdp';
 import type { Cdp } from './cdp';
 
 /** No `contextId` means the pages sit in Chrome's own profile, where sign-ins persist. */
@@ -18,13 +20,22 @@ const ChromeContextDoc = defineDoc<{ context?: ChromeContext }>({
   initial: () => ({}),
 });
 
-const id = (value: unknown) => {
-  if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,200}$/.test(value)) {
-    throw new Error('Invalid Chrome context or target identifier.');
-  }
+const IdSchema = z.string().check(z.regex(/^[a-zA-Z0-9_-]{1,200}$/));
 
-  return value;
-};
+const id = (value: unknown) =>
+  parseOrThrow(IdSchema, value, () => new Error('Invalid Chrome context or target identifier.'));
+
+const VersionSchema = z.object({
+  webSocketDebuggerUrl: z.catch(z.optional(z.string()), undefined),
+});
+
+const ContextListSchema = z.object({
+  browserContextIds: z.catch(z.optional(z.array(z.unknown())), undefined),
+});
+
+const CreatedContextSchema = z.object({ browserContextId: z.optional(z.unknown()) });
+
+const CreatedTargetSchema = z.object({ targetId: z.optional(z.unknown()) });
 
 const signal = (context: Context) => context.abortSignal ?? AbortSignal.timeout(10_000);
 
@@ -32,9 +43,9 @@ const browser = async (endpoint: string | undefined, context: Context) => {
   if (!endpoint) throw new Error('Configure the local Chrome endpoint before opening a page.');
 
   const url = endpointUrl(endpoint);
-  const version = record(await metadata(url, signal(context), '/json/version'));
+  const version = parseReply(VersionSchema, await metadata(url, signal(context), '/json/version'));
 
-  if (typeof version.webSocketDebuggerUrl !== 'string') {
+  if (version.webSocketDebuggerUrl === undefined) {
     throw new Error('Chrome browser debugger URL is missing.');
   }
 
@@ -45,9 +56,9 @@ const browser = async (endpoint: string | undefined, context: Context) => {
 };
 
 const contexts = async (cdp: Cdp) => {
-  const result = record(await cdp.send('Target.getBrowserContexts'));
+  const result = parseReply(ContextListSchema, await cdp.send('Target.getBrowserContexts'));
 
-  if (!Array.isArray(result.browserContextIds)) throw new Error('Invalid Chrome context list.');
+  if (!result.browserContextIds) throw new Error('Invalid Chrome context list.');
 
   return result.browserContextIds.map(id);
 };
@@ -104,7 +115,10 @@ const placeFor = async (
     return current;
   }
 
-  const created = record(await cdp.send('Target.createBrowserContext', { disposeOnDetach: false }));
+  const created = parseReply(
+    CreatedContextSchema,
+    await cdp.send('Target.createBrowserContext', { disposeOnDetach: false }),
+  );
 
   return { endpoint, contextId: id(created.browserContextId), pageIds: [] };
 };
@@ -158,7 +172,8 @@ export const openChromePage = async (
     // A chat that moved into or out of a project, or lost a race to start its place, closes the other.
     if (left?.endpoint === connection.endpoint) await release(connection.cdp, left);
 
-    const page = record(
+    const page = parseReply(
+      CreatedTargetSchema,
       await connection.cdp.send('Target.createTarget', {
         url,
         ...(place.contextId ? { browserContextId: place.contextId } : {}),

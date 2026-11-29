@@ -1,5 +1,6 @@
 import type { makeFetchTransport } from '@sentry/bun';
-import { isRecord } from '@visor/shared/json-shape';
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 type Transport = ReturnType<typeof makeFetchTransport>;
 
@@ -7,26 +8,31 @@ type Envelope = Parameters<Transport['send']>[0];
 
 const NEVER = { infer_ip: 'never', infer_user_agent: 'never' } as const;
 
+const PayloadSchema = z.object({
+  sdk: z.catch(z.looseObject({ settings: ObjectOrEmptySchema }), { settings: {} }),
+});
+
 // The server SDK doesn't set infer_ip: never, so Sentry would otherwise derive geo from our socket IP before scrubbing.
 const withoutIpInference = <E extends Envelope>(envelope: E): E => {
   const [, items] = envelope;
 
   for (const [header, item] of items) {
-    const payload: unknown = item;
+    const payload = z.safeParse(PayloadSchema, item);
 
-    if (!isRecord(payload)) {
+    if (!payload.success) {
       continue;
     }
 
     if (header.type === 'span') {
-      payload.ingest_settings = NEVER;
+      Object.assign(item, { ingest_settings: NEVER });
     }
 
     if (header.type === 'event' || header.type === 'transaction') {
-      const sdk = isRecord(payload.sdk) ? payload.sdk : {};
-      const settings = isRecord(sdk.settings) ? sdk.settings : {};
+      const { sdk } = payload.data;
 
-      payload.sdk = { ...sdk, settings: { ...settings, infer_ip: NEVER.infer_ip } };
+      Object.assign(item, {
+        sdk: { ...sdk, settings: { ...sdk.settings, infer_ip: NEVER.infer_ip } },
+      });
     }
   }
 

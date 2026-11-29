@@ -6,8 +6,9 @@ import type {
   ExtensionLinkedRequest,
   ExtensionLinkedResponse,
 } from '@visor/shared/browser-extension-linked';
-import { isRecord } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { memberCall } from './member-call';
 import type { LinkState } from './trade';
@@ -44,7 +45,8 @@ export const extensionRequest = async <O extends ExtensionLinkedOperation>(
     signal,
   );
 
-  const value = isRecord(read) ? read : undefined;
+  const object = z.safeParse(JsonObjectSchema, read);
+  const value = object.success ? object.data : undefined;
 
   if (!response.ok) {
     const json =

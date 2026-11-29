@@ -1,4 +1,5 @@
-import { isRecord } from '@visor/shared/json-shape';
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 // A window left open across an update still asks for the old build's hashed files, which are gone,
 // so trying the same import again can't work. Reloading the page brings the new build.
@@ -19,20 +20,22 @@ const CHUNK_ERRORS = [
 export const isChunkLoadError = (error: unknown) =>
   error instanceof Error && CHUNK_ERRORS.some((text) => error.message.includes(text));
 
+const ReloadedSchema = z.object({ [RELOADED_AT]: z.number() });
+const HistoryStateSchema = z.catch(JsonObjectSchema, () => ({}));
+
 // Kept in the history entry, which a reload keeps and every other window and tab doesn't share.
 const reloadedRecently = () => {
-  const state: unknown = window.history.state;
-  const at = isRecord(state) ? state[RELOADED_AT] : undefined;
+  const state = z.safeParse(ReloadedSchema, window.history.state);
 
-  return typeof at === 'number' && Date.now() - at < RELOAD_WINDOW_MS;
+  return state.success && Date.now() - state.data[RELOADED_AT] < RELOAD_WINDOW_MS;
 };
 
 const reloadForNewBuild = () => {
   if (reloadedRecently()) return;
 
-  const state: unknown = window.history.state;
+  const state = z.parse(HistoryStateSchema, window.history.state);
 
-  window.history.replaceState({ ...(isRecord(state) ? state : {}), [RELOADED_AT]: Date.now() }, '');
+  window.history.replaceState({ ...state, [RELOADED_AT]: Date.now() }, '');
   window.location.reload();
 };
 

@@ -1,7 +1,7 @@
 import type { FrameHomeCall } from '@visor/shared/frame';
 import type { FrameMediaQueue } from '@visor/shared/frame-devices';
-import { record } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
+import * as z from 'zod/mini';
 
 import type { Registry } from '../registry';
 
@@ -56,15 +56,40 @@ export const mediaData = (
 const text = (value: unknown) =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, 200) : undefined;
 
+const OptionalSchema = z.optional(z.unknown());
+
+const NamedSchema = z.catch(z.object({ name: OptionalSchema }), {});
+
+const QueueItemSchema = z.catch(
+  z.object({
+    name: OptionalSchema,
+    duration: OptionalSchema,
+    media_item: z.catch(
+      z.object({ name: OptionalSchema, artists: z.catch(z.array(NamedSchema), []) }),
+      { artists: [] },
+    ),
+  }),
+  { media_item: { artists: [] } },
+);
+
+const QueueResponseSchema = z.catch(
+  z.object({
+    response: z.catch(
+      z.record(z.string(), z.catch(z.object({ next_item: OptionalSchema }), {})),
+      {},
+    ),
+  }),
+  { response: {} },
+);
+
 const queueItem = (value: unknown): FrameMediaQueue['items'] => {
-  const item = record(value);
-  const media = record(item.media_item);
+  const item = z.parse(QueueItemSchema, value);
+  const media = item.media_item;
   const title = text(media.name) ?? text(item.name);
 
   if (!title) return [];
 
-  const artists = Array.isArray(media.artists) ? media.artists : [];
-  const artist = text(record(artists[0]).name);
+  const artist = text(media.artists[0]?.name);
 
   const duration =
     typeof item.duration === 'number' && item.duration > 0 ? item.duration : undefined;
@@ -73,9 +98,9 @@ const queueItem = (value: unknown): FrameMediaQueue['items'] => {
 };
 
 export const mediaQueue = (entity: string, response: unknown): FrameMediaQueue => {
-  const queue = record(record(record(response).response)[entity]);
+  const queue = z.parse(QueueResponseSchema, response).response[entity];
 
-  return { items: queueItem(queue.next_item) };
+  return { items: queueItem(queue?.next_item) };
 };
 
 // oxlint-disable-next-line visor/comments

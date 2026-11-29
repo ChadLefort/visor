@@ -2,8 +2,6 @@ import { open } from 'node:fs/promises';
 
 import { IMAGE_TYPES, MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { isRecord, text as rawText } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
 import { TERMINAL_CHAT_LIMITS, TerminalChatSessionIdSchema } from '@visor/shared/terminal-chat';
 import type {
   TerminalChatQuestion,
@@ -13,6 +11,16 @@ import type {
 } from '@visor/shared/terminal-chat';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
+import {
+  LooseFlagSchema,
+  looseList,
+  LooseTextSchema,
+  ObjectOrEmptySchema,
+} from '@visor/shared/wire';
+import * as z from 'zod/mini';
+
+export const looseRecord = <S extends z.core.$ZodShape>(shape: S) =>
+  z.pipe(ObjectOrEmptySchema, z.object(shape));
 
 const TOOL_NAME_MAP: Record<string, string> = {
   Read: TOOL_NAMES.read,
@@ -119,13 +127,38 @@ export const parseDataUrlImage = (url: string): ImageAttachment | undefined => {
   return { mimeType: mimeType as ImageAttachment['mimeType'], data };
 };
 
-const parseInlineImageBlock = (block: Raw): ImageAttachment | undefined => {
-  const kind = rawText(block.type);
+const ImageSourceSchema = z.object({
+  media_type: LooseTextSchema,
+  mimeType: LooseTextSchema,
+  data: LooseTextSchema,
+});
 
-  if (kind === 'image') {
-    const source = isRecord(block.source) ? block.source : block;
-    const mimeType = (rawText(source.media_type) || rawText(source.mimeType)).toLowerCase();
-    const data = rawText(source.data).trim();
+const ImageBlockSchema = looseRecord({
+  ...ImageSourceSchema.shape,
+  type: LooseTextSchema,
+  source: z.optional(z.unknown()),
+  image_url: z.catch(
+    z.union([
+      z.string(),
+      z.pipe(
+        z.object({ url: LooseTextSchema }),
+        z.transform(({ url }) => url),
+      ),
+    ]),
+    '',
+  ),
+});
+
+const ImageBlocksSchema = looseList(ImageBlockSchema);
+
+const parseInlineImageBlock = (
+  block: z.output<typeof ImageBlockSchema>,
+): ImageAttachment | undefined => {
+  if (block.type === 'image') {
+    const source = ImageSourceSchema.safeParse(block.source).data ?? block;
+
+    const mimeType = (source.media_type || source.mimeType).toLowerCase();
+    const data = source.data.trim();
 
     if (VALID_IMAGE_TYPES.has(mimeType) && data.length > 0 && data.length <= MAX_IMAGE_LENGTH) {
       return { mimeType: mimeType as ImageAttachment['mimeType'], data };
@@ -134,24 +167,17 @@ const parseInlineImageBlock = (block: Raw): ImageAttachment | undefined => {
     return undefined;
   }
 
-  if (kind === 'input_image' || kind === 'image_url') {
-    const url =
-      rawText(block.image_url) || (isRecord(block.image_url) ? rawText(block.image_url.url) : '');
-
-    return parseDataUrlImage(url);
+  if (block.type === 'input_image' || block.type === 'image_url') {
+    return parseDataUrlImage(block.image_url);
   }
 
   return undefined;
 };
 
 export const extractImageBlocks = (content: unknown): ImageAttachment[] => {
-  if (!Array.isArray(content)) return [];
-
   const images: ImageAttachment[] = [];
 
-  for (const block of content) {
-    if (!isRecord(block)) continue;
-
+  for (const block of ImageBlocksSchema.parse(content)) {
     const image = parseInlineImageBlock(block);
 
     if (image) images.push(image);
@@ -235,14 +261,35 @@ const parseMaybeJson = (value: unknown): unknown => {
   }
 };
 
+const QuestionOptionsSchema = z.catch(
+  z.array(
+    z.union([
+      z.string(),
+      looseRecord({
+        label: LooseTextSchema,
+        text: LooseTextSchema,
+        description: LooseTextSchema,
+      }),
+    ]),
+  ),
+  [],
+);
+
+const QuestionItemSchema = z.object({
+  question: LooseTextSchema,
+  options: z.optional(z.unknown()),
+  header: LooseTextSchema,
+  multiSelect: LooseFlagSchema,
+  is_multi_select: LooseFlagSchema,
+  multiple: LooseFlagSchema,
+});
+
+const QuestionArgsSchema = z.object({ questions: z.optional(z.unknown()) });
+
 const parseQuestionOptions = (rawOptions: unknown): TerminalChatQuestionOption[] => {
-  const list = parseMaybeJson(rawOptions);
-
-  if (!Array.isArray(list)) return [];
-
   const options: TerminalChatQuestionOption[] = [];
 
-  for (const entry of list) {
+  for (const entry of QuestionOptionsSchema.parse(parseMaybeJson(rawOptions))) {
     if (typeof entry === 'string') {
       const label = entry.trim();
 
@@ -251,13 +298,11 @@ const parseQuestionOptions = (rawOptions: unknown): TerminalChatQuestionOption[]
       continue;
     }
 
-    if (!isRecord(entry)) continue;
-
-    const label = rawText(entry.label).trim() || rawText(entry.text).trim();
+    const label = entry.label.trim() || entry.text.trim();
 
     if (!label) continue;
 
-    const description = rawText(entry.description).trim();
+    const description = entry.description.trim();
 
     options.push(description ? { label, description } : { label });
   }
@@ -265,10 +310,12 @@ const parseQuestionOptions = (rawOptions: unknown): TerminalChatQuestionOption[]
   return options;
 };
 
-const parseQuestionItem = (entry: unknown): TerminalChatQuestionItem | undefined => {
-  if (!isRecord(entry)) return undefined;
+const parseQuestionItem = (raw: unknown): TerminalChatQuestionItem | undefined => {
+  const entry = QuestionItemSchema.safeParse(raw).data;
 
-  const question = rawText(entry.question).trim();
+  if (!entry) return undefined;
+
+  const question = entry.question.trim();
 
   if (!question) return undefined;
 
@@ -276,10 +323,8 @@ const parseQuestionItem = (entry: unknown): TerminalChatQuestionItem | undefined
 
   if (options.length === 0) return undefined;
 
-  const header = rawText(entry.header).trim();
-
-  const multiSelect =
-    entry.multiSelect === true || entry.is_multi_select === true || entry.multiple === true;
+  const header = entry.header.trim();
+  const multiSelect = entry.multiSelect || entry.is_multi_select || entry.multiple;
 
   return {
     question,
@@ -295,10 +340,11 @@ export const parseQuestionInput = (
   submitMode: TerminalChatQuestionSubmitMode,
 ): TerminalChatQuestion | undefined => {
   const args = parseMaybeJson(rawArgs);
+  const parsed = QuestionArgsSchema.safeParse(args);
 
-  if (!isRecord(args)) return undefined;
+  if (!parsed.success) return undefined;
 
-  const nested = parseMaybeJson(args.questions);
+  const nested = parseMaybeJson(parsed.data.questions);
   const items: TerminalChatQuestionItem[] = [];
 
   if (Array.isArray(nested)) {
@@ -337,8 +383,8 @@ export const finalizeTranscript = (
   };
 };
 
-export const parseJsonLines = (raw: string): Raw[] => {
-  const entries: Raw[] = [];
+export const parseJsonLines = <S extends z.core.$ZodType>(raw: string, schema: S) => {
+  const entries: z.output<S>[] = [];
 
   for (const line of raw.split('\n')) {
     const trimmed = line.trim();
@@ -346,9 +392,9 @@ export const parseJsonLines = (raw: string): Raw[] => {
     if (!trimmed) continue;
 
     try {
-      const parsed: unknown = JSON.parse(trimmed);
+      const parsed = z.safeParse(schema, JSON.parse(trimmed));
 
-      if (isRecord(parsed)) entries.push(parsed);
+      if (parsed.success) entries.push(parsed.data);
     } catch {
       // Skip incomplete or malformed trailing JSONL lines.
     }
@@ -357,7 +403,11 @@ export const parseJsonLines = (raw: string): Raw[] => {
   return entries;
 };
 
-export const readHeadLines = async (filePath: string, maxBytes = 16_384): Promise<Raw[]> => {
+export const readHeadLines = async <S extends z.core.$ZodType>(
+  filePath: string,
+  schema: S,
+  maxBytes = 16_384,
+): Promise<z.output<S>[]> => {
   const handle = await open(filePath, 'r');
 
   try {
@@ -369,7 +419,7 @@ export const readHeadLines = async (filePath: string, maxBytes = 16_384): Promis
     const buffer = Buffer.allocUnsafe(length);
     const { bytesRead } = await handle.read(buffer, 0, length, 0);
 
-    return parseJsonLines(buffer.subarray(0, bytesRead).toString('utf8'));
+    return parseJsonLines(buffer.subarray(0, bytesRead).toString('utf8'), schema);
   } finally {
     await handle.close();
   }
@@ -379,17 +429,18 @@ export const normalizeCwd = (cwd: string) => cwd.replace(/\/+$/, '') || '/';
 
 export const encodePathSegment = (cwd: string) => normalizeCwd(cwd).replaceAll(/[/. \t]/g, '-');
 
+const TextContentSchema = z.catch(
+  z.union([z.string(), z.array(looseRecord({ type: LooseTextSchema, text: LooseTextSchema }))]),
+  [],
+);
+
 export const extractTextBlocks = (content: unknown, types = new Set(['text'])): string => {
-  if (typeof content === 'string') return content.trim();
+  const parsed = TextContentSchema.parse(content);
 
-  if (!Array.isArray(content)) return '';
+  if (typeof parsed === 'string') return parsed.trim();
 
-  return content
-    .map((block) => {
-      if (!isRecord(block)) return '';
-
-      return types.has(rawText(block.type)) ? rawText(block.text) : '';
-    })
+  return parsed
+    .map((block) => (types.has(block.type) ? block.text : ''))
     .filter(Boolean)
     .join('\n')
     .trim();

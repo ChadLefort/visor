@@ -1,9 +1,9 @@
-import { isRecord } from '@visor/shared/json-shape';
 import { isUsageCurrency, usageShare } from '@visor/shared/models/provider-usage';
 import type {
   ProviderUsageLimitAmount,
   ProviderUsageLimitKind,
 } from '@visor/shared/models/provider-usage';
+import { z } from 'zod';
 
 import { accountNameOf, claudeCodeAccountName } from '../auth/account-name';
 import {
@@ -56,25 +56,49 @@ type AnthropicBucket = {
   amount?: ProviderUsageLimitAmount;
 };
 
-const amountOf = (value: unknown) =>
-  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+const AmountSchema = z.number().nonnegative().optional().catch(undefined);
+
+// Only the date Anthropic gives: extra usage often has none, and a guessed one would read as fact.
+const ResetsAtSchema = z.string().nullable().catch(null);
+
+const BucketSchema = z.object({
+  is_enabled: z.boolean().catch(false),
+  utilization: z.number().nullable().catch(null),
+  resets_at: ResetsAtSchema,
+  currency: z.unknown().optional(),
+  decimal_places: z.int().min(0).max(6).optional().catch(undefined),
+  used_credits: AmountSchema,
+  monthly_limit: AmountSchema,
+});
+
+type Bucket = z.infer<typeof BucketSchema>;
+
+// The model a scoped limit counts alone, such as Fable, and not a limit scoped to a surface.
+const ScopedLimitSchema = z.object({
+  kind: z.literal('weekly_scoped'),
+  percent: z.number(),
+  resets_at: ResetsAtSchema,
+  scope: z.object({
+    model: z.object({ display_name: z.string() }),
+    surface: z.null().optional(),
+  }),
+});
+
+const UsageResponseSchema = z.looseObject({
+  error: z.unknown().optional(),
+  limits: z.array(z.unknown()).catch([]),
+});
 
 /**
  * Extra usage's spend this month against its monthly limit, in the account's currency; Anthropic
  * counts both in minor units.
  */
-const extraUsageAmount = (
-  bucket: Record<string, unknown>,
-): ProviderUsageLimitAmount | undefined => {
-  const { currency, decimal_places: places } = bucket;
+const extraUsageAmount = (bucket: Bucket): ProviderUsageLimitAmount | undefined => {
+  const { currency, decimal_places: places, used_credits: used, monthly_limit: limit } = bucket;
 
-  if (!isUsageCurrency(currency) || typeof places !== 'number' || !/^[0-6]$/.test(String(places))) {
-    return undefined;
-  }
+  if (!isUsageCurrency(currency) || places === undefined) return undefined;
 
   const scale = 10 ** places;
-  const used = amountOf(bucket.used_credits);
-  const limit = amountOf(bucket.monthly_limit);
 
   if (used === undefined && limit === undefined) return undefined;
 
@@ -97,42 +121,29 @@ const amountShare = (amount?: ProviderUsageLimitAmount) =>
 const createAnthropicError = (errorMessage: string) =>
   createProviderErrorResult(STATIC_USAGE_PROVIDERS.anthropic, errorMessage);
 
-const getAnthropicApiError = (data: Record<string, unknown>) => {
-  if (!data.error) return null;
+const ApiErrorSchema = z
+  .union([z.object({ message: z.string() }).transform(({ message }) => message), z.string()])
+  .catch('Unknown error');
 
-  const errorObject = data.error as Record<string, unknown>;
-
-  if (typeof errorObject.message === 'string') return errorObject.message;
-
-  if (typeof data.error === 'string') return data.error;
-
-  return 'Unknown error';
-};
-
-// Only the date Anthropic gives: extra usage often has none, and a guessed one would read as fact.
-const getBucketResetAt = (bucket: Record<string, unknown>): string | null =>
-  typeof bucket.resets_at === 'string' ? bucket.resets_at : null;
-
-const utilizationOf = (bucket: Record<string, unknown>) =>
-  typeof bucket.utilization === 'number' && Number.isFinite(bucket.utilization)
-    ? bucket.utilization
-    : null;
+const getAnthropicApiError = (error: unknown) => (error ? ApiErrorSchema.parse(error) : null);
 
 const extractAnthropicBuckets = (data: Record<string, unknown>) => {
   const buckets: AnthropicBucket[] = [];
 
   for (const [order, { key, label, windowMinutes }] of BUCKETS.entries()) {
-    const bucket = data[key];
+    const parsed = BucketSchema.safeParse(data[key]);
 
-    if (!isRecord(bucket)) continue;
+    if (!parsed.success) continue;
+
+    const bucket = parsed.data;
 
     const extra = key === 'extra_usage';
 
     // Extra usage is monthly paid credits, reported even while it is switched off.
-    if (extra && bucket.is_enabled !== true) continue;
+    if (extra && !bucket.is_enabled) continue;
 
     const amount = extra ? extraUsageAmount(bucket) : undefined;
-    const pct = utilizationOf(bucket) ?? amountShare(amount);
+    const pct = bucket.utilization ?? amountShare(amount);
 
     if (pct === null && !amount) continue;
 
@@ -143,7 +154,7 @@ const extractAnthropicBuckets = (data: Record<string, unknown>) => {
       ...(windowMinutes ? { windowMinutes } : {}),
       order,
       pct,
-      resetsAt: getBucketResetAt(bucket),
+      resetsAt: bucket.resets_at,
       ...(amount ? { amount } : {}),
     });
   }
@@ -153,22 +164,16 @@ const extractAnthropicBuckets = (data: Record<string, unknown>) => {
 
 const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9 .-]{0,30}$/;
 
-// The model a scoped limit counts alone, such as Fable, and not a limit scoped to a surface.
-const scopedModel = (scope: unknown) => {
-  if (!isRecord(scope) || !isRecord(scope.model) || (scope.surface ?? null) !== null) return null;
+const extractScopedBuckets = (limits: unknown[]) =>
+  limits.flatMap((value): AnthropicBucket[] => {
+    const parsed = ScopedLimitSchema.safeParse(value);
 
-  const name = scope.model.display_name;
+    if (!parsed.success) return [];
 
-  return typeof name === 'string' && MODEL_NAME.test(name.trim()) ? name.trim() : null;
-};
+    const entry = parsed.data;
+    const model = entry.scope.model.display_name.trim();
 
-const extractScopedBuckets = (data: Record<string, unknown>) =>
-  (Array.isArray(data.limits) ? data.limits : []).flatMap((entry): AnthropicBucket[] => {
-    if (!isRecord(entry) || entry.kind !== 'weekly_scoped') return [];
-
-    const model = scopedModel(entry.scope);
-
-    if (!model || typeof entry.percent !== 'number' || !Number.isFinite(entry.percent)) return [];
+    if (!MODEL_NAME.test(model)) return [];
 
     return [
       {
@@ -179,7 +184,7 @@ const extractScopedBuckets = (data: Record<string, unknown>) =>
         windowMinutes: 10_080,
         order: WEEKLY + 0.5,
         pct: entry.percent,
-        resetsAt: getBucketResetAt(entry),
+        resetsAt: entry.resets_at,
       },
     ];
   });
@@ -230,14 +235,20 @@ export const fetchAnthropicUsage = async (
 
     if (!response.ok) return failedAnthropicResponse(response);
 
-    const data = (await response.json()) as Record<string, unknown>;
-    const apiError = getAnthropicApiError(data);
+    const parsed = UsageResponseSchema.safeParse(await response.json());
+
+    if (!parsed.success) {
+      return createAnthropicError('Anthropic returned an unexpected usage response');
+    }
+
+    const data = parsed.data;
+    const apiError = getAnthropicApiError(data.error);
 
     if (apiError) {
       return createAnthropicError(apiError);
     }
 
-    const buckets = [...extractAnthropicBuckets(data), ...extractScopedBuckets(data)];
+    const buckets = [...extractAnthropicBuckets(data), ...extractScopedBuckets(data.limits)];
 
     if (buckets.length === 0) {
       return {

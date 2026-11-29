@@ -1,6 +1,6 @@
 import type { FrameEntity, FrameHomeCall } from '@visor/shared/frame';
-import { record } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
+import * as z from 'zod/mini';
 
 import type { LiveEntity } from '../live';
 import { deviceEntities, domainOf, shownOnDevice } from '../registry';
@@ -106,17 +106,24 @@ const battery = (entity: LiveEntity, rows: RegistryEntity[], home: VacuumHome) =
     .map((part) => (part?.attributes.device_class === 'battery' ? percent(part.state) : undefined))
     .find((value) => value !== undefined);
 
-const areaMappingEntries = (vacuumId: string, registry: Registry) => {
-  const options = registry.entities.get(vacuumId)?.options;
+const VacuumOptionsSchema = z.catch(
+  z.object({
+    vacuum: z.catch(
+      z.object({
+        area_mapping: z.catch(z.record(z.string(), z.catch(z.array(z.unknown()), [])), {}),
+      }),
+      { area_mapping: {} },
+    ),
+  }),
+  { vacuum: { area_mapping: {} } },
+);
 
-  return Object.entries(record(record(options?.vacuum).area_mapping)).map(
+const areaMappingEntries = (vacuumId: string, registry: Registry) => {
+  const options = z.parse(VacuumOptionsSchema, registry.entities.get(vacuumId)?.options);
+
+  return Object.entries(options.vacuum.area_mapping).map(
     ([area, segments]) =>
-      [
-        area,
-        Array.isArray(segments)
-          ? segments.filter((each): each is string => typeof each === 'string')
-          : [],
-      ] as const,
+      [area, segments.filter((each): each is string => typeof each === 'string')] as const,
   );
 };
 

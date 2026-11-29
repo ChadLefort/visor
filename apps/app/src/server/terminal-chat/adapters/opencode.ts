@@ -3,12 +3,13 @@ import { join } from 'node:path';
 
 import { MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
-import { isRecord, record, text } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
 import type { TerminalChatModel } from '@visor/shared/terminal-chat';
+import { JsonObjectSchema, LooseFlagSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import {
   cleanUserText,
+  looseRecord,
   normalizeCwd,
   normalizeToolName,
   parseDataUrlImage,
@@ -22,12 +23,12 @@ import {
   createParseState,
   finishParsedTranscript,
   openReadonlySqlite,
-  positiveNumber,
   qualifyProviderModel,
   readLiveSettings,
   recordModel,
   recordThought,
   selectCandidatesForCwd,
+  TokenCountSchema,
 } from './shared';
 import type { TranscriptParseState } from './shared';
 import type {
@@ -70,13 +71,67 @@ type PartRow = {
   data: string;
 };
 
-const parseJsonRecord = (raw: string): Raw => {
-  try {
-    const parsed: unknown = JSON.parse(raw);
+const TokensSchema = looseRecord({
+  input: TokenCountSchema,
+  total: TokenCountSchema,
+  cache: looseRecord({ read: TokenCountSchema, write: TokenCountSchema }),
+});
 
-    return isRecord(parsed) ? parsed : {};
+const OpenCodeErrorSchema = z.catch(
+  z.optional(
+    z.object({
+      name: LooseTextSchema,
+      message: LooseTextSchema,
+      data: looseRecord({ message: LooseTextSchema }),
+    }),
+  ),
+  undefined,
+);
+
+const PROVIDER_MODEL_FIELDS = { providerID: LooseTextSchema, modelID: LooseTextSchema };
+
+const MessageDataSchema = looseRecord({
+  ...PROVIDER_MODEL_FIELDS,
+  role: LooseTextSchema,
+  agent: LooseTextSchema,
+  finish: LooseTextSchema,
+  model: looseRecord(PROVIDER_MODEL_FIELDS),
+  tokens: TokensSchema,
+  error: OpenCodeErrorSchema,
+  time: looseRecord({ completed: z.optional(z.unknown()) }),
+});
+
+type MessageData = z.output<typeof MessageDataSchema>;
+
+const PartDataSchema = looseRecord({
+  type: LooseTextSchema,
+  text: LooseTextSchema,
+  synthetic: LooseFlagSchema,
+  ignored: LooseFlagSchema,
+  url: LooseTextSchema,
+  callID: LooseTextSchema,
+  tool: LooseTextSchema,
+  state: looseRecord({
+    status: LooseTextSchema,
+    input: z.optional(z.unknown()),
+    output: LooseTextSchema,
+    error: LooseTextSchema,
+  }),
+  tokens: TokensSchema,
+  error: OpenCodeErrorSchema,
+});
+
+type PartData = z.output<typeof PartDataSchema>;
+
+const ModelListSchema = looseList(looseRecord(PROVIDER_MODEL_FIELDS));
+
+const ModelStateSchema = looseRecord({ recent: ModelListSchema, favorite: ModelListSchema });
+
+const parseJson = (raw: string): unknown => {
+  try {
+    return JSON.parse(raw);
   } catch {
-    return {};
+    return undefined;
   }
 };
 
@@ -123,22 +178,16 @@ const discoverOpenCode = async (
   }
 };
 
-const extractOpenCodeTokens = (rawTokens: unknown): number => {
-  const tokens = record(rawTokens);
-  const cache = record(tokens.cache);
+const extractOpenCodeTokens = (tokens: z.output<typeof TokensSchema>): number =>
+  tokens.input + tokens.cache.read + tokens.cache.write || tokens.total;
 
-  return (
-    positiveNumber(tokens.input) + positiveNumber(cache.read) + positiveNumber(cache.write) ||
-    positiveNumber(tokens.total)
-  );
-};
+const extractOpenCodeError = (
+  error: z.output<typeof OpenCodeErrorSchema>,
+): { name: string; text: string } | undefined => {
+  if (!error) return undefined;
 
-const extractOpenCodeError = (rawError: unknown): { name: string; text: string } | undefined => {
-  if (!isRecord(rawError)) return undefined;
-
-  const name = text(rawError.name).trim();
-  const data = record(rawError.data);
-  const rawMessage = text(data.message).trim() || text(rawError.message).trim();
+  const name = error.name.trim();
+  const rawMessage = error.data.message.trim() || error.message.trim();
   const message = rawMessage || name;
 
   if (!message) return undefined;
@@ -147,9 +196,11 @@ const extractOpenCodeError = (rawError: unknown): { name: string; text: string }
 };
 
 const normalizeOpenCodeArgs = (rawArgs: unknown): unknown => {
-  if (!isRecord(rawArgs)) return rawArgs ?? {};
+  const parsed = JsonObjectSchema.safeParse(rawArgs);
 
-  const out: Record<string, unknown> = { ...rawArgs };
+  if (!parsed.success) return rawArgs ?? {};
+
+  const out = parsed.data;
 
   if (typeof out.filePath === 'string' && out.path === undefined) out.path = out.filePath;
 
@@ -160,15 +211,13 @@ const normalizeOpenCodeArgs = (rawArgs: unknown): unknown => {
 
 const handleOpenCodeUser = (
   row: MessageRow,
-  data: Raw,
+  data: MessageData,
   parts: readonly PartRow[],
   state: TranscriptParseState,
 ) => {
-  const model = record(data.model);
-
   recordModel(
     state,
-    qualifyProviderModel(text(model.providerID), text(model.modelID)),
+    qualifyProviderModel(data.model.providerID, data.model.modelID),
     row.time_created,
   );
 
@@ -176,15 +225,15 @@ const handleOpenCodeUser = (
   const images: ImageAttachment[] = [];
 
   for (const partRow of parts) {
-    const part = parseJsonRecord(partRow.data);
-    const kind = text(part.type);
+    const part = PartDataSchema.parse(parseJson(partRow.data));
+    const kind = part.type;
 
-    if (kind === 'text' && part.synthetic !== true && part.ignored !== true) {
-      const value = text(part.text).trim();
+    if (kind === 'text' && !part.synthetic && !part.ignored) {
+      const value = part.text.trim();
 
       if (value) chunks.push(value);
     } else if (kind === 'file' && images.length < MAX_IMAGES) {
-      const image = parseDataUrlImage(text(part.url));
+      const image = parseDataUrlImage(part.url);
 
       if (image) images.push(image);
     }
@@ -203,20 +252,18 @@ const handleOpenCodeUser = (
   });
 };
 
-const handleOpenCodeToolPart = (partRow: PartRow, part: Raw, state: TranscriptParseState) => {
-  const callId = text(part.callID) || partRow.id;
-  const name = normalizeToolName(text(part.tool) || 'tool');
-  const toolState = record(part.state);
-  const status = text(toolState.status);
+const handleOpenCodeToolPart = (partRow: PartRow, part: PartData, state: TranscriptParseState) => {
+  const callId = part.callID || partRow.id;
+  const name = normalizeToolName(part.tool || 'tool');
+  const toolState = part.state;
+  const { status } = toolState;
   const args = normalizeOpenCodeArgs(toolState.input);
 
   state.messages.push(toolCallMessage(`${partRow.id}:call`, callId, name, args));
 
   if (status === 'completed') {
     state.openTools.delete(callId);
-    state.messages.push(
-      toolResultMessage(`${partRow.id}:res`, callId, name, text(toolState.output)),
-    );
+    state.messages.push(toolResultMessage(`${partRow.id}:res`, callId, name, toolState.output));
 
     return;
   }
@@ -224,7 +271,7 @@ const handleOpenCodeToolPart = (partRow: PartRow, part: Raw, state: TranscriptPa
   if (status === 'error') {
     state.openTools.delete(callId);
 
-    const output = text(toolState.error) || text(toolState.output) || 'Tool failed.';
+    const output = toolState.error || toolState.output || 'Tool failed.';
 
     state.messages.push(toolResultMessage(`${partRow.id}:res`, callId, name, output, true));
 
@@ -236,15 +283,11 @@ const handleOpenCodeToolPart = (partRow: PartRow, part: Raw, state: TranscriptPa
 
 const handleOpenCodeAssistant = (
   row: MessageRow,
-  data: Raw,
+  data: MessageData,
   parts: readonly PartRow[],
   state: TranscriptParseState,
 ) => {
-  recordModel(
-    state,
-    qualifyProviderModel(text(data.providerID), text(data.modelID)),
-    row.time_created,
-  );
+  recordModel(state, qualifyProviderModel(data.providerID, data.modelID), row.time_created);
 
   const messageTokens = extractOpenCodeTokens(data.tokens);
 
@@ -253,15 +296,15 @@ const handleOpenCodeAssistant = (
   let pendingRetry: { id: string; text: string } | undefined;
 
   for (const partRow of parts) {
-    const part = parseJsonRecord(partRow.data);
-    const kind = text(part.type);
+    const part = PartDataSchema.parse(parseJson(partRow.data));
+    const kind = part.type;
 
     if (kind === 'reasoning') {
-      const thought = text(part.text).trim();
+      const thought = part.text.trim();
 
       if (thought) recordThought(state, partRow.id, thought);
-    } else if (kind === 'text' && part.ignored !== true) {
-      const reply = text(part.text).trim();
+    } else if (kind === 'text' && !part.ignored) {
+      const reply = part.text.trim();
 
       if (reply) {
         pendingRetry = undefined;
@@ -368,8 +411,8 @@ const readOpenCodeSession = async (
     const state = createParseState();
 
     for (const row of messageRows) {
-      const data = parseJsonRecord(row.data);
-      const role = text(data.role);
+      const data = MessageDataSchema.parse(parseJson(row.data));
+      const { role } = data;
       const parts = partsByMessage.get(row.id) ?? [];
 
       if (role === 'user') handleOpenCodeUser(row, data, parts, state);
@@ -392,20 +435,14 @@ const readOpenCodeSession = async (
 };
 
 export const parseOpenCodeModelState = (raw: string): TerminalChatModel[] => {
-  const parsed = parseJsonRecord(raw);
+  const parsed = ModelStateSchema.parse(parseJson(raw));
   const models: TerminalChatModel[] = [];
   const seen = new Set<string>();
 
   for (const key of ['recent', 'favorite'] as const) {
-    const entries = parsed[key];
-
-    if (!Array.isArray(entries)) continue;
-
-    for (const entry of entries) {
-      if (!isRecord(entry)) continue;
-
-      const provider = text(entry.providerID).trim();
-      const modelId = text(entry.modelID).trim();
+    for (const entry of parsed[key]) {
+      const provider = entry.providerID.trim();
+      const modelId = entry.modelID.trim();
       const id = qualifyProviderModel(provider, modelId);
 
       if (!id || seen.has(id)) continue;
@@ -441,15 +478,15 @@ const enrichOpenCode = async (
 // OpenCode titles a subagent's session with what it was asked and `(@<agent> subagent)`.
 const SUBAGENT_TITLE = /\s*\(@([^)]+) subagent\)$/;
 
-const finished = (latest: Raw) =>
-  text(latest.role) === 'assistant' &&
-  record(latest.time).completed !== undefined &&
-  text(latest.finish) !== 'tool-calls';
+const finished = (latest: MessageData) =>
+  latest.role === 'assistant' &&
+  latest.time.completed !== undefined &&
+  latest.finish !== 'tool-calls';
 
 const toSubagent = (
   dbPath: string,
   row: SessionRow,
-  latest: Raw,
+  latest: MessageData,
 ): TranscriptSubagent | undefined => {
   const id = sanitizeSessionId(row.id);
 
@@ -461,7 +498,7 @@ const toSubagent = (
   return {
     id,
     filePath: dbPath,
-    name: text(latest.agent).trim() || SUBAGENT_TITLE.exec(title)?.[1] || 'Subagent',
+    name: latest.agent.trim() || SUBAGENT_TITLE.exec(title)?.[1] || 'Subagent',
     ...(description ? { description } : {}),
     state: finished(latest) ? 'done' : 'running',
     ...(row.time_created > 0 ? { createdAt: row.time_created } : {}),
@@ -492,7 +529,9 @@ const listOpenCodeSubagents = async (
     );
 
     const agents = rows
-      .map((row) => toSubagent(dbPath, row, parseJsonRecord(latest.get(row.id)?.data ?? '')))
+      .map((row) =>
+        toSubagent(dbPath, row, MessageDataSchema.parse(parseJson(latest.get(row.id)?.data ?? ''))),
+      )
       .filter((agent): agent is TranscriptSubagent => agent !== undefined);
 
     return { ...NO_SUBAGENTS, agents };

@@ -22,9 +22,18 @@ import type {
   GithubRun,
 } from '@visor/shared/github';
 import { withStage } from '@visor/shared/github-stage';
-import { count, list, record, strictShape, text } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
 import { singleQuote } from '@visor/shared/shell-quote';
+import {
+  JsonObjectSchema,
+  lenient,
+  LooseCountSchema,
+  LooseFlagSchema,
+  looseList,
+  LooseTextSchema,
+  ObjectOrEmptySchema,
+  parseOrThrow,
+} from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 export type GithubPullChecks = Pick<GithubPullDetail, 'pull' | 'checks'> & { changedFiles: number };
 
@@ -50,7 +59,58 @@ const runGh = async (args: string[]): Promise<Result<string>> => {
   return { ok: true, data: result.stdout };
 };
 
-const strict = strictShape(() => new Error('gh returned JSON of the wrong shape'));
+const wrongShape = () => new Error('gh returned JSON of the wrong shape');
+
+const AuthorSchema = lenient({ login: LooseTextSchema });
+
+const GhListSchema = z.array(z.unknown()).check(z.maxLength(500));
+
+const PullFields = {
+  number: LooseCountSchema,
+  title: LooseTextSchema,
+  url: LooseTextSchema,
+  author: AuthorSchema,
+  isDraft: LooseFlagSchema,
+  state: LooseTextSchema,
+  headRefName: LooseTextSchema,
+  baseRefName: LooseTextSchema,
+  additions: LooseCountSchema,
+  deletions: LooseCountSchema,
+  changedFiles: LooseCountSchema,
+  reviewDecision: LooseTextSchema,
+  mergeable: LooseTextSchema,
+  statusCheckRollup: looseList(z.unknown()),
+  updatedAt: LooseTextSchema,
+};
+
+const PullsSchema = z.array(lenient(PullFields)).check(z.maxLength(500));
+
+type Pull = z.output<typeof PullsSchema>[number];
+
+const PullDetailSchema = z.object({
+  ...PullFields,
+  body: LooseTextSchema,
+  comments: looseList(
+    lenient({ author: AuthorSchema, body: LooseTextSchema, createdAt: LooseTextSchema }),
+  ),
+});
+
+const BranchPullsSchema = z.object({
+  data: lenient({ repository: ObjectOrEmptySchema }),
+});
+
+const BranchNodesSchema = lenient({
+  nodes: looseList(
+    lenient({ number: LooseCountSchema, state: LooseTextSchema, mergeable: LooseTextSchema }),
+  ),
+});
+
+const RepoSchema = lenient({
+  nameWithOwner: LooseTextSchema,
+  name: LooseTextSchema,
+  description: LooseTextSchema,
+  isPrivate: LooseFlagSchema,
+});
 
 const readGh = async <T>(
   args: string[],
@@ -85,29 +145,29 @@ const rollupState = (checks: GithubCheck[]): GithubCheckState => {
   return states.has('passed') ? 'passed' : 'neutral';
 };
 
-const parsePR = (repository: string, raw: Raw): GithubPullChecks => {
-  const checks = list(raw.statusCheckRollup).flatMap((check) => parseGithubCheck(check) ?? []);
+const parsePR = (repository: string, raw: Pull): GithubPullChecks => {
+  const checks = raw.statusCheckRollup.flatMap((check) => parseGithubCheck(check) ?? []);
 
   const pull: GithubPull = withStage({
     repository,
-    number: count(raw.number),
-    title: text(raw.title),
-    url: text(raw.url),
-    author: text(record(raw.author).login),
-    draft: raw.isDraft === true,
-    state: GITHUB_PULL_STATES[text(raw.state)] ?? 'open',
-    branch: text(raw.headRefName),
-    base: text(raw.baseRefName),
-    additions: count(raw.additions),
-    deletions: count(raw.deletions),
-    review: GITHUB_REVIEW_DECISIONS[text(raw.reviewDecision)] ?? 'none',
-    mergeable: GITHUB_MERGEABLE[text(raw.mergeable)] ?? 'unknown',
+    number: raw.number,
+    title: raw.title,
+    url: raw.url,
+    author: raw.author.login,
+    draft: raw.isDraft,
+    state: GITHUB_PULL_STATES[raw.state] ?? 'open',
+    branch: raw.headRefName,
+    base: raw.baseRefName,
+    additions: raw.additions,
+    deletions: raw.deletions,
+    review: GITHUB_REVIEW_DECISIONS[raw.reviewDecision] ?? 'none',
+    mergeable: GITHUB_MERGEABLE[raw.mergeable] ?? 'unknown',
     checks: rollupState(checks),
     labels: [],
-    updatedAt: text(raw.updatedAt),
+    updatedAt: raw.updatedAt,
   });
 
-  return { pull, checks, changedFiles: count(raw.changedFiles) };
+  return { pull, checks, changedFiles: raw.changedFiles };
 };
 
 const PR_LIST_FIELDS =
@@ -117,7 +177,7 @@ const readPRList = (repo: string, filter: string[], what: string) =>
   readGh(
     ['pr', 'list', '--repo', repo, ...filter, '--json', PR_LIST_FIELDS, '--limit', '20'],
     what,
-    (value) => strict.list(value).map((pr) => parsePR(repo, record(pr))),
+    (value) => parseOrThrow(PullsSchema, value, wrongShape).map((pr) => parsePR(repo, pr)),
   );
 
 export const fetchMyPRs = (repo: string): Promise<Result<GithubPullChecks[]>> =>
@@ -162,20 +222,20 @@ export const fetchBranchPulls = async (
     ],
     'branch pull requests',
     (value) => {
-      const found = record(record(strict.record(value).data).repository);
+      const found = parseOrThrow(BranchPullsSchema, value, wrongShape).data.repository;
 
       return Object.fromEntries(
         branches.flatMap((branch, index) => {
-          const [newest] = list(record(found[`b${index}`]).nodes);
+          const [newest] = BranchNodesSchema.parse(found[`b${index}`]).nodes;
 
           return newest
             ? [
                 [
                   branch,
                   {
-                    number: count(newest.number),
-                    state: GITHUB_PULL_STATES[text(newest.state)] ?? 'open',
-                    mergeable: GITHUB_MERGEABLE[text(newest.mergeable)] ?? 'unknown',
+                    number: newest.number,
+                    state: GITHUB_PULL_STATES[newest.state] ?? 'open',
+                    mergeable: GITHUB_MERGEABLE[newest.mergeable] ?? 'unknown',
                   },
                 ],
               ]
@@ -200,28 +260,28 @@ export const fetchPRDetail = (prNumber: number, repo: string): Promise<Result<Gi
     ['pr', 'view', String(prNumber), '--repo', repo, '--json', `${PR_LIST_FIELDS},body,comments`],
     'PR detail',
     (value) => {
-      const raw = strict.record(value);
+      const raw = parseOrThrow(PullDetailSchema, value, wrongShape);
 
-      const comments = list(raw.comments).map((comment) => ({
-        author: text(record(comment.author).login),
-        body: text(comment.body),
-        createdAt: text(comment.createdAt),
+      const comments = raw.comments.map((comment) => ({
+        author: comment.author.login,
+        body: comment.body,
+        createdAt: comment.createdAt,
       }));
 
-      return { ...parsePR(repo, raw), body: text(raw.body), comments };
+      return { ...parsePR(repo, raw), body: raw.body, comments };
     },
   );
 
-const parseRepo = (raw: Raw): GithubRepo => {
-  const nameWithOwner = text(raw.nameWithOwner);
-  const { owner, name } = splitRepository(nameWithOwner);
+const parseRepo = (value: unknown): GithubRepo => {
+  const raw = RepoSchema.parse(value);
+  const { owner, name } = splitRepository(raw.nameWithOwner);
 
   return {
-    nameWithOwner,
+    nameWithOwner: raw.nameWithOwner,
     owner,
-    name: name || text(raw.name),
-    description: text(raw.description),
-    isPrivate: raw.isPrivate === true,
+    name: name || raw.name,
+    description: raw.description,
+    isPrivate: raw.isPrivate,
   };
 };
 
@@ -230,9 +290,8 @@ export const fetchActionRepos = (): Promise<Result<GithubRepo[]>> =>
     ['repo', 'list', '--json', 'name,nameWithOwner,description,isPrivate', '--limit', '100'],
     'repository list',
     (value) =>
-      strict
-        .list(value)
-        .map((repo) => parseRepo(record(repo)))
+      parseOrThrow(GhListSchema, value, wrongShape)
+        .map(parseRepo)
         .sort((a, b) => a.nameWithOwner.localeCompare(b.nameWithOwner)),
   );
 
@@ -240,12 +299,17 @@ export const fetchAllRuns = (repo: string): Promise<Result<GithubRun[]>> =>
   readGh(
     ['run', 'list', '--repo', repo, '--json', ACTION_RUN_FIELDS, '--limit', '50'],
     'workflow runs',
-    (value) => strict.list(value).flatMap((run) => githubRun(repo, parseActionRun(run)) ?? []),
+    (value) =>
+      parseOrThrow(GhListSchema, value, wrongShape).flatMap(
+        (run) => githubRun(repo, parseActionRun(run)) ?? [],
+      ),
   );
 
 export const fetchRunJobs = (runId: number, repo: string): Promise<Result<GithubJob[]>> =>
   readGh(['run', 'view', String(runId), '--repo', repo, '--json', 'jobs'], 'run jobs', (value) =>
-    parseActionRun(strict.record(value)).jobs.flatMap((job) => githubJob(job) ?? []),
+    parseActionRun(parseOrThrow(JsonObjectSchema, value, wrongShape)).jobs.flatMap(
+      (job) => githubJob(job) ?? [],
+    ),
   );
 
 export const fetchJobLog = async (jobId: number, repo: string): Promise<Result<string>> => {

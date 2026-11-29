@@ -1,4 +1,5 @@
-import { list, record } from '@visor/shared/json-shape';
+import { looseList, ObjectOrEmptySchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { text } from './socket';
 
@@ -43,6 +44,8 @@ export const EMPTY_REGISTRY: Registry = {
   onDevice: new Map(),
 };
 
+const RowsSchema = looseList(ObjectOrEmptySchema);
+
 const trimmed = (value: unknown) =>
   typeof value === 'string' && value.trim() ? value.trim() : undefined;
 
@@ -59,7 +62,7 @@ const entityOf = (row: Record<string, unknown>, id: string): RegistryEntity => (
   category: text(row.entity_category),
   translationKey: text(row.translation_key),
   icon: text(row.icon),
-  options: record(row.options),
+  options: z.parse(ObjectOrEmptySchema, row.options),
 });
 
 const deviceOf = (row: Record<string, unknown>, id: string): RegistryDevice => ({
@@ -78,13 +81,13 @@ export const parseRegistry = (entityList: unknown, deviceList: unknown): Registr
   const devices = new Map<string, RegistryDevice>();
   const onDevice = new Map<string, RegistryEntity[]>();
 
-  for (const row of list(deviceList)) {
+  for (const row of z.parse(RowsSchema, deviceList)) {
     const id = text(row.id);
 
     if (id) devices.set(id, deviceOf(row, id));
   }
 
-  for (const row of list(entityList)) {
+  for (const row of z.parse(RowsSchema, entityList)) {
     const id = text(row.entity_id);
 
     if (!id) continue;

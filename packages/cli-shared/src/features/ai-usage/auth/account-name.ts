@@ -1,18 +1,30 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-import { isRecord } from '@visor/shared/json-shape';
 import { usageText } from '@visor/shared/models/provider-usage';
+import { z } from 'zod';
 
 import { readJsonFile } from './json';
 
-const nameOf = (value: unknown) => (typeof value === 'string' && usageText(value)) || undefined;
+const nameOf = (value?: string) => (value && usageText(value)) || undefined;
+
+const NameSchema = z.string().optional().catch(undefined);
+
+const ProfileSchema = z.object({
+  account: z.object({ email: NameSchema, email_address: NameSchema }).catch({}),
+  organization: z.object({ name: NameSchema }).catch({}),
+});
+
+const ClaudeConfigSchema = z.object({
+  oauthAccount: z.object({ emailAddress: NameSchema, organizationName: NameSchema }).catch({}),
+});
 
 export const accountNameOf = (profile: unknown) => {
-  if (!isRecord(profile)) return undefined;
+  const parsed = ProfileSchema.safeParse(profile);
 
-  const account = isRecord(profile.account) ? profile.account : {};
-  const organization = isRecord(profile.organization) ? profile.organization : {};
+  if (!parsed.success) return undefined;
+
+  const { account, organization } = parsed.data;
 
   return nameOf(account.email) ?? nameOf(account.email_address) ?? nameOf(organization.name);
 };
@@ -25,9 +37,9 @@ export const claudeCodeAccountName = () => {
       folder ? join(folder, '.claude.json') : join(homedir(), '.claude.json'),
     );
 
-    const account = data && isRecord(data.oauthAccount) ? data.oauthAccount : {};
+    const { oauthAccount } = ClaudeConfigSchema.parse(data ?? {});
 
-    return nameOf(account.emailAddress) ?? nameOf(account.organizationName);
+    return nameOf(oauthAccount.emailAddress) ?? nameOf(oauthAccount.organizationName);
   } catch {
     return undefined;
   }

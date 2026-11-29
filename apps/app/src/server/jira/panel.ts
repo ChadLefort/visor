@@ -20,8 +20,9 @@ import type {
   JiraIssueDetail,
   JiraTransition,
 } from '@visor/shared/jira-panel';
-import { list, record, text } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
+import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { createPromiseCache } from '~/server/cache/promises';
 import { readImageResponse } from '~/server/images/remote-image';
@@ -132,14 +133,18 @@ const request = async (
   return text ? (JSON.parse(text) as unknown) : {};
 };
 
+const RefusalSchema = lenient({
+  errorMessages: looseList(LooseTextSchema),
+  errors: z.catch(z.record(z.string(), LooseTextSchema), {}),
+});
+
 const refusalReasons = (body: string) => {
   if (body.length > MAX_REFUSAL) return [];
 
-  const value = record(tryJson(body));
-  const messages: unknown[] = Array.isArray(value.errorMessages) ? value.errorMessages : [];
+  const { errorMessages, errors } = RefusalSchema.parse(tryJson(body));
 
-  return [...messages, ...Object.values(record(value.errors))]
-    .flatMap((reason) => (typeof reason === 'string' && reason.trim() ? [reason.trim()] : []))
+  return [...errorMessages, ...Object.values(errors)]
+    .flatMap((reason) => (reason.trim() ? [reason.trim()] : []))
     .slice(0, 3)
     .map((reason) => (reason.length > 300 ? `${reason.slice(0, 299)}…` : reason));
 };
@@ -242,11 +247,26 @@ const DESCRIPTION_FIELDS = ['description', 'attachment'];
 
 const DETAIL_FIELDS = [...FIELDS, 'reporter', 'labels', ...DESCRIPTION_FIELDS, 'comment'].join(',');
 
+const IssueSchema = lenient({
+  fields: lenient({ description: z.optional(z.unknown()), attachment: z.optional(z.unknown()) }),
+  editmeta: lenient({ fields: ObjectOrEmptySchema }),
+});
+
 const issueDescription = (issue: unknown) => {
-  const fields = record(record(issue).fields);
+  const { fields } = IssueSchema.parse(issue);
 
   return { description: fields.description, images: jiraImages(fields.attachment) };
 };
+
+const SearchSchema = lenient({ issues: looseList(z.unknown()), nextPageToken: LooseTextSchema });
+
+const AccountSchema = lenient({ accountId: LooseTextSchema });
+
+const TransitionsSchema = lenient({
+  transitions: looseList(
+    lenient({ id: LooseTextSchema, name: LooseTextSchema, to: z.optional(z.unknown()) }),
+  ),
+});
 
 export type ReadJiraBoard = (id?: number) => Promise<JiraBoard>;
 
@@ -277,7 +297,7 @@ const searchPages = async (
   let token = '';
 
   do {
-    const value = record(
+    const value = SearchSchema.parse(
       await rest.request('/search/jql', {
         method: 'POST',
         body: {
@@ -290,8 +310,8 @@ const searchPages = async (
       }),
     );
 
-    issues.push(...list(value.issues));
-    token = text(value.nextPageToken);
+    issues.push(...value.issues);
+    token = value.nextPageToken;
   } while (token && issues.length < limit);
 
   return issues;
@@ -305,7 +325,7 @@ const search = async (rest: JiraRest, jql: string, limit: number, signal?: Abort
 
 const myself = (panel: PanelContext, signal?: AbortSignal) =>
   panel.me.read(undefined, () =>
-    panel.rest.request('/myself', { signal }).then((value) => text(record(value).accountId)),
+    panel.rest.request('/myself', { signal }).then((value) => AccountSchema.parse(value).accountId),
   );
 
 type BoardSearch = (board: JiraBoard) => Promise<JiraIssue[]>;
@@ -374,7 +394,7 @@ const searchIssues = (panel: PanelContext, query: string, signal?: AbortSignal) 
 
 // Jira lists a field under the issue's edit metadata only when the owner may change it.
 const descriptionEditable = (value: unknown) =>
-  'description' in record(record(record(value).editmeta).fields);
+  'description' in IssueSchema.parse(value).editmeta.fields;
 
 const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
   read(async (): Promise<JiraIssueDetail> => {
@@ -401,12 +421,14 @@ const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
 
 const readUsers = (rest: JiraRest, key: string, query: string, signal?: AbortSignal) =>
   read(async () =>
-    list(
-      await rest.request(
-        `/user/assignable/search?${new URLSearchParams({ issueKey: key, query: query.slice(0, 100), maxResults: '8' })}`,
-        { signal },
-      ),
-    ).flatMap((user) => jiraPerson(user) ?? []),
+    looseList(z.unknown())
+      .parse(
+        await rest.request(
+          `/user/assignable/search?${new URLSearchParams({ issueKey: key, query: query.slice(0, 100), maxResults: '8' })}`,
+          { signal },
+        ),
+      )
+      .flatMap((user) => jiraPerson(user) ?? []),
   );
 
 // The owner's own comment; the agent never calls this.
@@ -466,19 +488,16 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
 
 const readTransitions = (rest: JiraRest, key: string, signal?: AbortSignal) =>
   read(async () =>
-    list(record(await rest.request(`/issue/${key}/transitions`, { signal })).transitions).flatMap(
-      (transition) => {
-        const id = text(transition.id);
-        const status = jiraName(transition.to);
+    TransitionsSchema.parse(
+      await rest.request(`/issue/${key}/transitions`, { signal }),
+    ).transitions.flatMap(({ id, name, to }) => {
+      const status = jiraName(to);
 
-        const found: JiraTransition[] =
-          id && status
-            ? [{ id, name: text(transition.name), status, ...jiraStatusCategory(transition.to) }]
-            : [];
+      const found: JiraTransition[] =
+        id && status ? [{ id, name, status, ...jiraStatusCategory(to) }] : [];
 
-        return found;
-      },
-    ),
+      return found;
+    }),
   );
 
 // The owner moving their issue; the agent never calls this.

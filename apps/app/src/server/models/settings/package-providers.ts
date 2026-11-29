@@ -13,7 +13,7 @@ import {
 import type { PackageSource } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
-import { isRecord } from '@visor/shared/json-shape';
+import * as z from 'zod/mini';
 
 import { readSettingsJson } from './global-settings-file';
 
@@ -53,12 +53,13 @@ const providerPaths = async (extensions: { path: string; enabled: boolean }[]) =
     )
   ).filter((path): path is string => Boolean(path));
 
-const configuredPackages = (agentDir: string): PackageSource[] => {
-  const settings = readSettingsJson(join(agentDir, 'settings.json'));
-  const packages = isRecord(settings) ? settings.packages : undefined;
+const PackagesSchema = z.catch(z.object({ packages: z.array(z.unknown()) }), () => ({
+  packages: [],
+}));
 
-  return Array.isArray(packages) ? (packages as PackageSource[]) : [];
-};
+const configuredPackages = (agentDir: string): PackageSource[] =>
+  z.parse(PackagesSchema, readSettingsJson(join(agentDir, 'settings.json')))
+    .packages as PackageSource[];
 
 const load = async (agentDir: string) => {
   const configured = configuredPackages(agentDir);

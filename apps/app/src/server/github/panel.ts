@@ -37,11 +37,11 @@ import type {
 } from '@visor/shared/github';
 import { withStage } from '@visor/shared/github-stage';
 import { githubImageUrl } from '@visor/shared/images/github-images';
-import { count, list, record, text } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { GithubRepositories } from '@visor/shared/settings';
+import { lenient, LooseCountSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
 import { LRUCache } from 'lru-cache';
+import * as z from 'zod/mini';
 
 import { createPromiseCache, memoPromise } from '~/server/cache/promises';
 import { AVATAR_HOST } from '~/server/git/avatar-keys';
@@ -77,7 +77,141 @@ const githubError = (error: unknown, wording: FailureWording = {}) => {
     : new GithubError(GITHUB_READ_FAILED, { cause: error });
 };
 
-const optional = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
+const Filled = z.catch(z.optional(z.string().check(z.minLength(1))), undefined);
+
+const MaybeNumber = z.catch(z.optional(z.number()), undefined);
+
+const Flag = z.catch(z.optional(z.boolean()), undefined);
+
+const nodesOf = <Item extends z.core.$ZodType>(item: Item) => lenient({ nodes: looseList(item) });
+
+const LoginSchema = lenient({ login: LooseTextSchema });
+
+const PersonSchema = lenient({
+  login: LooseTextSchema,
+  name: LooseTextSchema,
+  slug: LooseTextSchema,
+  avatarUrl: LooseTextSchema,
+});
+
+type Person = z.output<typeof PersonSchema>;
+
+const LabelSchema = lenient({
+  name: LooseTextSchema,
+  color: LooseTextSchema,
+  description: LooseTextSchema,
+});
+
+const CommentSchema = lenient({
+  author: PersonSchema,
+  authorAssociation: LooseTextSchema,
+  body: LooseTextSchema,
+  bodyHTML: LooseTextSchema,
+  state: LooseTextSchema,
+  createdAt: z.optional(z.unknown()),
+  submittedAt: z.optional(z.unknown()),
+});
+
+type Comment = z.output<typeof CommentSchema>;
+
+const CommitsSchema = nodesOf(
+  lenient({
+    commit: lenient({
+      statusCheckRollup: lenient({
+        state: z.optional(z.unknown()),
+        contexts: nodesOf(z.unknown()),
+      }),
+    }),
+  }),
+);
+
+const ThreadSchema = lenient({
+  id: LooseTextSchema,
+  path: LooseTextSchema,
+  line: MaybeNumber,
+  startLine: MaybeNumber,
+  originalLine: MaybeNumber,
+  originalStartLine: MaybeNumber,
+  diffSide: LooseTextSchema,
+  isResolved: Flag,
+  isOutdated: Flag,
+  viewerCanResolve: Flag,
+  comments: nodesOf(CommentSchema),
+});
+
+const StackSchema = lenient({
+  number: MaybeNumber,
+  baseRefName: LooseTextSchema,
+  entries: nodesOf(
+    lenient({
+      position: MaybeNumber,
+      pullRequest: lenient({
+        number: MaybeNumber,
+        title: LooseTextSchema,
+        state: LooseTextSchema,
+        isDraft: Flag,
+        headRefName: LooseTextSchema,
+        mergeStateStatus: LooseTextSchema,
+      }),
+    }),
+  ),
+});
+
+const PullNodeSchema = lenient({
+  number: MaybeNumber,
+  title: LooseTextSchema,
+  url: LooseTextSchema,
+  state: LooseTextSchema,
+  isDraft: Flag,
+  updatedAt: LooseTextSchema,
+  headRefName: LooseTextSchema,
+  headRefOid: LooseTextSchema,
+  baseRefName: LooseTextSchema,
+  additions: LooseCountSchema,
+  deletions: LooseCountSchema,
+  reviewDecision: LooseTextSchema,
+  mergeable: LooseTextSchema,
+  author: PersonSchema,
+  repository: lenient({ nameWithOwner: LooseTextSchema, isArchived: Flag }),
+  commits: CommitsSchema,
+  checks: CommitsSchema,
+  labels: nodesOf(LabelSchema),
+  stackEntry: lenient({
+    position: MaybeNumber,
+    stack: lenient({ number: MaybeNumber, size: MaybeNumber }),
+  }),
+  latestOpinionatedReviews: nodesOf(CommentSchema),
+  latestReviews: nodesOf(CommentSchema),
+  reviews: nodesOf(CommentSchema),
+  comments: nodesOf(CommentSchema),
+  reviewRequests: nodesOf(lenient({ requestedReviewer: PersonSchema })),
+  reviewThreads: nodesOf(ThreadSchema),
+  stack: StackSchema,
+  body: LooseTextSchema,
+  bodyHTML: LooseTextSchema,
+  viewerCanUpdate: Flag,
+  viewerCanMergeAsAdmin: Flag,
+  mergeStateStatus: LooseTextSchema,
+  mergedAt: Filled,
+  mergedBy: lenient({ login: Filled }),
+  mergeCommit: lenient({ oid: Filled }),
+  closedAt: Filled,
+  suggestedReviewers: looseList(lenient({ reviewer: PersonSchema })),
+});
+
+type PullNode = z.output<typeof PullNodeSchema>;
+
+const RepositorySchema = lenient({
+  mergeCommitAllowed: Flag,
+  squashMergeAllowed: Flag,
+  rebaseMergeAllowed: Flag,
+  viewerDefaultMergeMethod: LooseTextSchema,
+  viewerPermission: LooseTextSchema,
+  pullRequest: z.optional(z.unknown()),
+  assignableUsers: nodesOf(PersonSchema),
+});
+
+type Repository = z.output<typeof RepositorySchema>;
 
 const PULL_FIELDS = `number title url state isDraft updatedAt headRefName headRefOid baseRefName additions deletions
   reviewDecision mergeable author { login } repository { nameWithOwner }
@@ -85,11 +219,7 @@ const PULL_FIELDS = `number title url state isDraft updatedAt headRefName headRe
   labels(first: 20) { nodes { name color description } }
   stackEntry { position stack { number size } }`;
 
-const parseLabel = (node: Raw): GithubLabel[] => {
-  const name = text(node.name);
-  const color = text(node.color);
-  const description = text(node.description);
-
+const parseLabel = ({ name, color, description }: z.output<typeof LabelSchema>): GithubLabel[] => {
   if (!name) return [];
 
   return [
@@ -101,76 +231,68 @@ const parseLabel = (node: Raw): GithubLabel[] => {
   ];
 };
 
-const stackPlace = (node: Raw): GithubStackPlace | undefined => {
-  const entry = record(node.stackEntry);
-  const stack = record(entry.stack);
-
-  return typeof entry.position === 'number' &&
-    typeof stack.number === 'number' &&
-    typeof stack.size === 'number'
-    ? { number: stack.number, position: entry.position, size: stack.size }
+const stackPlace = ({ stackEntry: { position, stack } }: PullNode): GithubStackPlace | undefined =>
+  position !== undefined && stack.number !== undefined && stack.size !== undefined
+    ? { number: stack.number, position, size: stack.size }
     : undefined;
-};
 
-const authorLogin = (node: Raw) => text(record(node.author).login) || 'ghost';
+const authorLogin = (node: Comment | PullNode) => node.author.login || 'ghost';
 
-const parsePull = (node: Raw): GithubPull | undefined => {
-  const repository = text(record(node.repository).nameWithOwner);
+const rollupOf = (commits: z.output<typeof CommitsSchema>) =>
+  commits.nodes[0]?.commit.statusCheckRollup;
 
-  if (!GITHUB_REPOSITORY.test(repository) || typeof node.number !== 'number') return undefined;
+const parsePull = (node: PullNode): GithubPull | undefined => {
+  const repository = node.repository.nameWithOwner;
 
-  const commit = record(record(list(record(node.commits).nodes)[0]).commit);
+  if (!GITHUB_REPOSITORY.test(repository) || node.number === undefined) return undefined;
+
   const stack = stackPlace(node);
-  const head = text(node.headRefOid);
+  const head = node.headRefOid;
 
   return withStage({
     repository,
     number: node.number,
-    title: text(node.title),
-    url: text(node.url),
+    title: node.title,
+    url: node.url,
     author: authorLogin(node),
     draft: node.isDraft === true,
-    state: GITHUB_PULL_STATES[text(node.state)] ?? 'open',
-    branch: text(node.headRefName),
-    base: text(node.baseRefName),
-    additions: count(node.additions),
-    deletions: count(node.deletions),
-    review: GITHUB_REVIEW_DECISIONS[text(node.reviewDecision)] ?? 'none',
-    mergeable: GITHUB_MERGEABLE[text(node.mergeable)] ?? 'unknown',
-    checks: statusState(record(commit.statusCheckRollup).state),
-    labels: list(record(node.labels).nodes).flatMap(parseLabel),
-    updatedAt: text(node.updatedAt),
+    state: GITHUB_PULL_STATES[node.state] ?? 'open',
+    branch: node.headRefName,
+    base: node.baseRefName,
+    additions: node.additions,
+    deletions: node.deletions,
+    review: GITHUB_REVIEW_DECISIONS[node.reviewDecision] ?? 'none',
+    mergeable: GITHUB_MERGEABLE[node.mergeable] ?? 'unknown',
+    checks: statusState(rollupOf(node.commits)?.state),
+    labels: node.labels.nodes.flatMap(parseLabel),
+    updatedAt: node.updatedAt,
     ...(head ? { head } : {}),
     ...(stack ? { stack } : {}),
   });
 };
 
-const parseStack = (node: Raw): GithubStack | undefined => {
-  const stack = record(node.stack);
+const parseStack = ({ stack }: PullNode): GithubStack | undefined => {
+  if (stack.number === undefined) return undefined;
 
-  if (typeof stack.number !== 'number') return undefined;
-
-  const pulls = list(record(stack.entries).nodes).flatMap((entry) => {
-    const pull = record(entry.pullRequest);
-
-    return typeof entry.position === 'number' && typeof pull.number === 'number'
+  const pulls = stack.entries.nodes.flatMap(({ position, pullRequest: pull }) =>
+    position !== undefined && pull.number !== undefined
       ? [
           withStage({
             number: pull.number,
-            title: text(pull.title),
-            branch: text(pull.headRefName),
-            state: GITHUB_PULL_STATES[text(pull.state)] ?? ('open' as const),
+            title: pull.title,
+            branch: pull.headRefName,
+            state: GITHUB_PULL_STATES[pull.state] ?? ('open' as const),
             draft: pull.isDraft === true,
-            position: entry.position,
-            status: MERGE_STATES[text(pull.mergeStateStatus)] ?? ('unknown' as const),
+            position,
+            status: MERGE_STATES[pull.mergeStateStatus] ?? ('unknown' as const),
           }),
         ]
-      : [];
-  });
+      : [],
+  );
 
   return {
     number: stack.number,
-    base: text(stack.baseRefName),
+    base: stack.baseRefName,
     pulls: pulls.sort((a, b) => a.position - b.position),
   };
 };
@@ -178,11 +300,8 @@ const parseStack = (node: Raw): GithubStack | undefined => {
 // The pulls and runs views poll together, so they share one read of the owner's pull requests.
 const AUTHORED_FRESH = 15_000;
 
-const avatarOf = (who: Raw) => {
-  const avatar = text(who.avatarUrl);
-
-  return avatar.startsWith(`${AVATAR_HOST}/`) ? { avatar } : {};
-};
+const avatarOf = ({ avatarUrl: avatar }: Person) =>
+  avatar.startsWith(`${AVATAR_HOST}/`) ? { avatar } : {};
 
 // Whose words an unattended agent may act on: people with a place in the repository, not anyone
 // who can comment on a public one.
@@ -190,17 +309,17 @@ const COLLABORATORS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 
 const WORKFLOW_AUTHORS = new Set(['github-actions', 'github-actions[bot]']);
 
-const parseComment = (node: Raw, review?: GithubComment['review']): GithubComment => {
+const parseComment = (node: Comment, review?: GithubComment['review']): GithubComment => {
   const author = authorLogin(node);
-  const body = text(node.body);
+  const { body } = node;
 
   return {
     author,
-    ...avatarOf(record(node.author)),
+    ...avatarOf(node.author),
     body,
-    createdAt: text(node.createdAt ?? node.submittedAt),
+    createdAt: LooseTextSchema.parse(node.createdAt ?? node.submittedAt),
     ...(review ? { review } : {}),
-    ...(COLLABORATORS.has(text(node.authorAssociation)) ? { collaborator: true } : {}),
+    ...(COLLABORATORS.has(node.authorAssociation) ? { collaborator: true } : {}),
     ...(WORKFLOW_AUTHORS.has(author) && body.trim() ? { collapsed: true } : {}),
   };
 };
@@ -213,34 +332,81 @@ const read = async (command: GhCommand, args: string[], signal?: AbortSignal, su
   }
 };
 
-const graphql = async (
+const AnswerSchema = lenient({ data: z.optional(z.unknown()) });
+
+const graphql = async <Data extends z.core.$ZodType>(
   command: GhCommand,
+  data: Data,
   query: string,
   variables: Record<string, string | number>,
   signal?: AbortSignal,
-) =>
-  record(
-    record(
-      await read(
-        command,
-        [
-          'api',
-          'graphql',
-          '-f',
-          `query=${query}`,
-          ...Object.entries(variables).flatMap(([name, value]) => [
-            typeof value === 'number' ? '-F' : '-f',
-            `${name}=${value}`,
-          ]),
-        ],
-        signal,
-      ),
-    ).data,
+) => {
+  const answer = AnswerSchema.parse(
+    await read(
+      command,
+      [
+        'api',
+        'graphql',
+        '-f',
+        `query=${query}`,
+        ...Object.entries(variables).flatMap(([name, value]) => [
+          typeof value === 'number' ? '-F' : '-f',
+          `${name}=${value}`,
+        ]),
+      ],
+      signal,
+    ),
   );
+
+  return z.parse(data, answer.data);
+};
+
+const AuthoredSchema = lenient({
+  viewer: lenient({ login: LooseTextSchema, pullRequests: nodesOf(PullNodeSchema) }),
+});
+
+const ReviewRequestsSchema = lenient({
+  viewer: LoginSchema,
+  search: nodesOf(PullNodeSchema),
+  reviewed: nodesOf(PullNodeSchema),
+});
+
+const SearchSchema = lenient({ search: nodesOf(PullNodeSchema) });
+
+const PullDetailSchema = lenient({ viewer: LoginSchema, repository: RepositorySchema });
+
+const ReadySchema = lenient({ repository: lenient({ pullRequest: PullNodeSchema }) });
+
+const ThreadNodeSchema = lenient({
+  node: lenient({
+    isResolved: Flag,
+    viewerCanResolve: Flag,
+    pullRequest: lenient({
+      number: MaybeNumber,
+      repository: lenient({ nameWithOwner: LooseTextSchema }),
+    }),
+  }),
+});
+
+const MergeAnswerSchema = lenient({
+  status: LooseTextSchema,
+  details: lenient({ uuid: LooseTextSchema, message: LooseTextSchema }),
+});
+
+const CandidatesSchema = lenient({
+  repository: lenient({ pullRequest: PullNodeSchema, assignableUsers: nodesOf(PersonSchema) }),
+});
+
+const ViewerSchema = lenient({ viewer: LoginSchema });
+
+const AccountsSchema = lenient({
+  viewer: lenient({ login: LooseTextSchema, organizations: nodesOf(LoginSchema) }),
+});
 
 const readAuthored = async (command: GhCommand, state: GithubPullsQuery['state']) => {
   const data = await graphql(
     command,
+    AuthoredSchema,
     `query {
         viewer { login pullRequests(states: ${state.toUpperCase()}, first: 50, orderBy: { field: UPDATED_AT, direction: DESC }) {
           nodes { ${PULL_FIELDS} repository { isArchived } }
@@ -249,42 +415,40 @@ const readAuthored = async (command: GhCommand, state: GithubPullsQuery['state']
     {},
   );
 
-  const viewer = record(data.viewer);
+  const { viewer } = data;
 
   return {
-    login: text(viewer.login),
-    authored: list(record(viewer.pullRequests).nodes)
-      .filter((node) => record(node.repository).isArchived !== true)
+    login: viewer.login,
+    authored: viewer.pullRequests.nodes
+      .filter((node) => node.repository.isArchived !== true)
       .flatMap((node) => parsePull(node) ?? [])
       .filter((pull) => pull.state === state),
   };
 };
 
-const needsViewerReview = (node: Raw, login: string) => {
+const needsViewerReview = (node: PullNode, login: string) => {
   if (!login) return true;
 
-  const requested = list(record(node.reviewRequests).nodes).some(
-    (request) =>
-      text(record(request.requestedReviewer).login).toLowerCase() === login.toLowerCase(),
+  const requested = node.reviewRequests.nodes.some(
+    (request) => request.requestedReviewer.login.toLowerCase() === login.toLowerCase(),
   );
 
   // An explicit request overrides an earlier approval, but a new commit alone does not.
   if (requested) return true;
 
-  return !list(record(node.latestOpinionatedReviews).nodes).some(
+  return !node.latestOpinionatedReviews.nodes.some(
     (review) =>
-      text(record(review.author).login).toLowerCase() === login.toLowerCase() &&
-      review.state === 'APPROVED',
+      review.author.login.toLowerCase() === login.toLowerCase() && review.state === 'APPROVED',
   );
 };
 
-const needsDismissedReview = (node: Raw, login: string) => {
+const needsDismissedReview = (node: PullNode, login: string) => {
   if (!login || node.reviewDecision !== 'REVIEW_REQUIRED' || !needsViewerReview(node, login)) {
     return false;
   }
 
-  const latest = list(record(node.reviews).nodes)
-    .filter((review) => text(record(review.author).login).toLowerCase() === login.toLowerCase())
+  const latest = node.reviews.nodes
+    .filter((review) => review.author.login.toLowerCase() === login.toLowerCase())
     .at(-1);
 
   return latest?.state === 'DISMISSED';
@@ -293,6 +457,7 @@ const needsDismissedReview = (node: Raw, login: string) => {
 const readReviewRequests = async (command: GhCommand, signal?: AbortSignal) => {
   const data = await graphql(
     command,
+    ReviewRequestsSchema,
     `query {
         viewer { login }
         search(query: "is:pr is:open draft:false archived:false review-requested:@me sort:updated-desc", type: ISSUE, first: 40) {
@@ -316,12 +481,10 @@ const readReviewRequests = async (command: GhCommand, signal?: AbortSignal) => {
     signal,
   );
 
-  const login = text(record(data.viewer).login);
-  const nodes = list(record(data.search).nodes);
+  const { login } = data.viewer;
+  const { nodes } = data.search;
 
-  const dismissed = list(record(data.reviewed).nodes).filter((node) =>
-    needsDismissedReview(node, login),
-  );
+  const dismissed = data.reviewed.nodes.filter((node) => needsDismissedReview(node, login));
 
   const pulls = [...nodes.filter((node) => needsViewerReview(node, login)), ...dismissed]
     .flatMap((node) => parsePull(node) ?? [])
@@ -358,6 +521,7 @@ const searchPulls = async (
 
   const data = await graphql(
     command,
+    SearchSchema,
     `query($q: String!) {
         search(query: $q, type: ISSUE, first: 20) {
           nodes { ... on PullRequest { ${PULL_FIELDS} } }
@@ -367,63 +531,54 @@ const searchPulls = async (
     signal,
   );
 
-  return list(record(data.search).nodes).flatMap((node) => parsePull(node) ?? []);
+  return data.search.nodes.flatMap((node) => parsePull(node) ?? []);
 };
 
 // A push that moves or drops the commented line leaves GitHub only the line it was first left on,
 // so an outdated thread keeps that one and stays in the conversation.
-const lineOf = (current: unknown, original: unknown) => {
-  if (typeof current === 'number') return current;
+const parseThreads = (node: PullNode) =>
+  node.reviewThreads.nodes.flatMap((thread) => {
+    const line = thread.line ?? thread.originalLine;
+    const startLine = thread.startLine ?? thread.originalStartLine;
 
-  return typeof original === 'number' ? original : undefined;
-};
-
-const parseThreads = (node: Raw) =>
-  list(record(node.reviewThreads).nodes).flatMap((thread) => {
-    const line = lineOf(thread.line, thread.originalLine);
-    const startLine = lineOf(thread.startLine, thread.originalStartLine);
-
-    return line !== undefined && text(thread.path)
+    return line !== undefined && thread.path
       ? [
           {
-            id: text(thread.id),
-            path: text(thread.path),
+            id: thread.id,
+            path: thread.path,
             side: thread.diffSide === 'LEFT' ? ('old' as const) : ('new' as const),
             line,
             ...(startLine !== undefined ? { startLine } : {}),
             resolved: thread.isResolved === true,
             outdated: thread.isOutdated === true,
             resolvable:
-              Boolean(text(thread.id)) &&
-              thread.isResolved !== true &&
-              thread.viewerCanResolve === true,
-            comments: list(record(thread.comments).nodes).map((item) => parseComment(item)),
+              Boolean(thread.id) && thread.isResolved !== true && thread.viewerCanResolve === true,
+            comments: thread.comments.nodes.map((item) => parseComment(item)),
           },
         ]
       : [];
   });
 
-const parseDetailComments = (node: Raw) => {
-  const reviews = list(record(node.reviews).nodes)
+const parseDetailComments = (node: PullNode) => {
+  const reviews = node.reviews.nodes
     // An empty approval says nothing beyond the state the header already shows.
     .filter(
       (review) =>
-        text(review.body) || review.state === 'CHANGES_REQUESTED' || review.state === 'APPROVED',
+        review.body || review.state === 'CHANGES_REQUESTED' || review.state === 'APPROVED',
     )
-    .map((review) => parseComment(review, GITHUB_REVIEW_STATES[text(review.state)]));
+    .map((review) => parseComment(review, GITHUB_REVIEW_STATES[review.state]));
 
-  return [...list(record(node.comments).nodes).map((item) => parseComment(item)), ...reviews].sort(
-    (a, b) => a.createdAt.localeCompare(b.createdAt),
+  return [...node.comments.nodes.map((item) => parseComment(item)), ...reviews].sort((a, b) =>
+    a.createdAt.localeCompare(b.createdAt),
   );
 };
 
 // Who's asked to review and where each one stands. A request still open wins over an older review,
 // as GitHub shows it once a reviewer is asked again; a team counts by its name.
-const parseReviewers = (node: Raw): GithubReviewer[] => {
-  const requested = list(record(node.reviewRequests).nodes).flatMap((request) => {
-    const who = record(request.requestedReviewer);
-    const login = text(who.login) || text(who.name);
-    const team = text(who.slug);
+const parseReviewers = (node: PullNode): GithubReviewer[] => {
+  const requested = node.reviewRequests.nodes.flatMap(({ requestedReviewer: who }) => {
+    const login = who.login || who.name;
+    const team = who.slug;
 
     return login
       ? [
@@ -439,10 +594,9 @@ const parseReviewers = (node: Raw): GithubReviewer[] => {
 
   const asked = new Set(requested.map((reviewer) => reviewer.login));
 
-  const reviewed = list(record(node.latestReviews).nodes).flatMap((review) => {
-    const author = record(review.author);
-    const login = text(author.login);
-    const state = GITHUB_REVIEW_STATES[text(review.state)];
+  const reviewed = node.latestReviews.nodes.flatMap(({ author, state: said }) => {
+    const { login } = author;
+    const state = GITHUB_REVIEW_STATES[said];
 
     return login && state && !asked.has(login) ? [{ login, ...avatarOf(author), state }] : [];
   });
@@ -460,52 +614,51 @@ const MERGE_STATES: Record<string, GithubMerge['status']> = {
   DRAFT: 'draft',
 };
 
-const MERGE_ALLOWED: [GithubMergeMethod, string][] = [
+const MERGE_ALLOWED: [
+  GithubMergeMethod,
+  'mergeCommitAllowed' | 'squashMergeAllowed' | 'rebaseMergeAllowed',
+][] = [
   ['MERGE', 'mergeCommitAllowed'],
   ['SQUASH', 'squashMergeAllowed'],
   ['REBASE', 'rebaseMergeAllowed'],
 ];
 
-const parseMerged = (node: Raw): GithubMerge['merged'] => ({
-  at: optional(node.mergedAt),
-  by: optional(record(node.mergedBy).login),
-  commit: optional(record(node.mergeCommit).oid),
+const parseMerged = (node: PullNode): GithubMerge['merged'] => ({
+  at: node.mergedAt,
+  by: node.mergedBy.login,
+  commit: node.mergeCommit.oid,
 });
 
-const parseMerge = (repository: Raw, node: Raw): GithubMerge => {
+const parseMerge = (repository: Repository, node: PullNode): GithubMerge => {
   const methods = MERGE_ALLOWED.flatMap(([method, field]) =>
     repository[field] === true ? [method] : [],
   );
 
-  const usual = methods.find((method) => method === text(repository.viewerDefaultMergeMethod));
+  const usual = methods.find((method) => method === repository.viewerDefaultMergeMethod);
 
   return {
     methods,
     preferred: usual ?? methods[0] ?? 'MERGE',
-    status: MERGE_STATES[text(node.mergeStateStatus)] ?? 'unknown',
+    status: MERGE_STATES[node.mergeStateStatus] ?? 'unknown',
     bypass: node.viewerCanMergeAsAdmin === true,
-    head: text(node.headRefOid),
-    ...(text(node.state) === 'MERGED' ? { merged: parseMerged(node) } : {}),
-    closedAt: optional(node.closedAt),
+    head: node.headRefOid,
+    ...(node.state === 'MERGED' ? { merged: parseMerged(node) } : {}),
+    closedAt: node.closedAt,
   };
 };
 
 // Labels take triage access; an author without it can edit their pull request but not its labels.
 const LABEL_PERMISSIONS = new Set(['ADMIN', 'MAINTAIN', 'WRITE', 'TRIAGE']);
 
-const pullImageSources = (node: Raw) => {
+const pullImageSources = (node: PullNode) => {
   const bodies = [
     node,
-    ...list(record(node.comments).nodes),
-    ...list(record(node.reviews).nodes),
-    ...list(record(node.reviewThreads).nodes).flatMap((thread) =>
-      list(record(thread.comments).nodes),
-    ),
+    ...node.comments.nodes,
+    ...node.reviews.nodes,
+    ...node.reviewThreads.nodes.flatMap((thread) => thread.comments.nodes),
   ];
 
-  return new Map(
-    bodies.flatMap((body) => [...githubImageSources(text(body.body), text(body.bodyHTML))]),
-  );
+  return new Map(bodies.flatMap((body) => [...githubImageSources(body.body, body.bodyHTML)]));
 };
 
 const PULL_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
@@ -549,10 +702,16 @@ const readPull = async (
 ) => {
   const { owner, name } = splitRepository(repository);
 
-  const data = await graphql(command, PULL_DETAIL_QUERY, { owner, name, number }, signal);
+  const data = await graphql(
+    command,
+    PullDetailSchema,
+    PULL_DETAIL_QUERY,
+    { owner, name, number },
+    signal,
+  );
 
-  const repositoryNode = record(data.repository);
-  const node = record(repositoryNode.pullRequest);
+  const repositoryNode = data.repository;
+  const node = PullNodeSchema.parse(repositoryNode.pullRequest);
   const pull = parsePull(node);
 
   // GitHub answers a pull request or repository that isn't there, or the account can't see, with null.
@@ -566,12 +725,9 @@ const readPull = async (
     throw new GithubError(GITHUB_READ_FAILED);
   }
 
-  const rollup = record(
-    record(record(list(record(node.checks).nodes)[0]).commit).statusCheckRollup,
-  );
-
+  const rollup = rollupOf(node.checks);
   const comments = parseDetailComments(node);
-  const { avatar: authorAvatar } = avatarOf(record(node.author));
+  const { avatar: authorAvatar } = avatarOf(node.author);
   const stack = parseStack(node);
 
   const detail: GithubPullDetail = {
@@ -579,12 +735,12 @@ const readPull = async (
     merge: parseMerge(repositoryNode, node),
     reviewers: parseReviewers(node),
     ...(authorAvatar ? { authorAvatar } : {}),
-    viewer: text(record(data.viewer).login),
-    body: text(node.body),
+    viewer: data.viewer.login,
+    body: node.body,
     editable: node.viewerCanUpdate === true,
-    labelable: LABEL_PERMISSIONS.has(text(repositoryNode.viewerPermission)),
+    labelable: LABEL_PERMISSIONS.has(repositoryNode.viewerPermission),
     threads: parseThreads(node),
-    checks: list(record(rollup.contexts).nodes).flatMap((check) => parseGithubCheck(check) ?? []),
+    checks: (rollup?.contexts.nodes ?? []).flatMap((check) => parseGithubCheck(check) ?? []),
     comments,
     ...(stack ? { stack } : {}),
   };
@@ -669,6 +825,7 @@ const ready = async (command: GhCommand, repository: string, number: number, dra
 
   const data = await graphql(
     command,
+    ReadySchema,
     `
       query ($owner: String!, $name: String!, $number: Int!) {
         repository(owner: $owner, name: $name) {
@@ -683,7 +840,7 @@ const ready = async (command: GhCommand, repository: string, number: number, dra
     { owner, name, number },
   );
 
-  const pull = record(record(data.repository).pullRequest);
+  const pull = data.repository.pullRequest;
 
   if (pull.viewerCanUpdate !== true || pull.state !== 'OPEN' || pull.isDraft !== !draft) {
     throw new WorkflowControlError(
@@ -714,6 +871,7 @@ const resolveThread = async (
 ) => {
   const data = await graphql(
     command,
+    ThreadNodeSchema,
     `
       query ($id: ID!) {
         node(id: $id) {
@@ -733,9 +891,9 @@ const resolveThread = async (
     { id: thread },
   );
 
-  const node = record(data.node);
-  const pull = record(node.pullRequest);
-  const owner = text(record(pull.repository).nameWithOwner);
+  const { node } = data;
+  const pull = node.pullRequest;
+  const owner = pull.repository.nameWithOwner;
 
   if (
     pull.number !== number ||
@@ -808,10 +966,9 @@ const MERGE_WAIT_MS = 60_000;
 const MERGE_POLL_MS = 1000;
 
 const mergeAnswer = (value: unknown) => {
-  const answer = record(value);
-  const details = record(answer.details);
+  const { status, details } = MergeAnswerSchema.parse(value);
 
-  return { status: text(answer.status), uuid: text(details.uuid), message: text(details.message) };
+  return { status, uuid: details.uuid, message: details.message };
 };
 
 // Through the API rather than `gh pr merge`, which can touch a local checkout. The asynchronous
@@ -907,9 +1064,9 @@ const changeLabel = (
 
 // The repository's labels, for the picker; a hundred covers all but the busiest repositories.
 const readLabels = async (command: GhCommand, repository: string, signal?: AbortSignal) =>
-  list(await read(command, ['api', `repos/${repository}/labels?per_page=100`], signal)).flatMap(
-    parseLabel,
-  );
+  looseList(LabelSchema)
+    .parse(await read(command, ['api', `repos/${repository}/labels?per_page=100`], signal))
+    .flatMap(parseLabel);
 
 const rerunJob = (command: GhCommand, repository: string, job: number) =>
   write(command, ['api', '--method', 'POST', `repos/${repository}/actions/jobs/${job}/rerun`]);
@@ -944,9 +1101,8 @@ const rerunRun = async (
   ]);
 };
 
-const candidate = (who: Raw, suggested: boolean): GithubReviewerCandidate[] => {
-  const login = text(who.login);
-  const name = text(who.name);
+const candidate = (who: Person, suggested: boolean): GithubReviewerCandidate[] => {
+  const { login, name } = who;
 
   return login ? [{ login, ...(name ? { name } : {}), ...avatarOf(who), suggested }] : [];
 };
@@ -962,6 +1118,7 @@ const readReviewerCandidates = async (
 
   const data = await graphql(
     command,
+    CandidatesSchema,
     `
       query ($owner: String!, $name: String!, $number: Int!, $search: String!) {
         repository(owner: $owner, name: $name) {
@@ -989,20 +1146,18 @@ const readReviewerCandidates = async (
     signal,
   );
 
-  const repo = record(data.repository);
+  const repo = data.repository;
 
   const suggested = query
     ? []
-    : list(record(repo.pullRequest).suggestedReviewers).flatMap((item) =>
-        candidate(record(item.reviewer), true),
-      );
+    : repo.pullRequest.suggestedReviewers.flatMap((item) => candidate(item.reviewer, true));
 
   const seen = new Set(suggested.map((person) => person.login));
 
   return [
     ...suggested,
-    ...list(record(repo.assignableUsers).nodes)
-      .filter((who) => !seen.has(text(who.login)))
+    ...repo.assignableUsers.nodes
+      .filter((who) => !seen.has(who.login))
       .flatMap((who) => candidate(who, false)),
   ];
 };
@@ -1046,24 +1201,21 @@ export const createGithubPanel = (
   sleep: (ms: number) => Promise<void> = Bun.sleep,
 ) => {
   const login = memoPromise(() =>
-    graphql(command, 'query { viewer { login } }', {}).then((data) =>
-      text(record(data.viewer).login),
+    graphql(command, ViewerSchema, 'query { viewer { login } }', {}).then(
+      (data) => data.viewer.login,
     ),
   );
 
   const accounts = memoPromise(() =>
     graphql(
       command,
+      AccountsSchema,
       'query { viewer { login organizations(first: 100) { nodes { login } } } }',
       {},
-    ).then((data) => {
-      const viewer = record(data.viewer);
-
-      return {
-        login: text(viewer.login),
-        organizations: list(record(viewer.organizations).nodes).map((node) => text(node.login)),
-      };
-    }),
+    ).then(({ viewer }) => ({
+      login: viewer.login,
+      organizations: viewer.organizations.nodes.map((node) => node.login),
+    })),
   );
 
   // No caller's signal reaches this read, since another view may be waiting on it too. A write

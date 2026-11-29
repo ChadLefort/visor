@@ -5,7 +5,8 @@ import type {
   FrameForecastHour,
   FrameWeatherNow,
 } from '@visor/shared/frame';
-import { record } from '@visor/shared/json-shape';
+import { lenient, looseList, ObjectOrEmptySchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { localDay, machineTimeZone } from '~/server/chats/day-chats';
 
@@ -170,11 +171,11 @@ const readForecast = (
   };
 };
 
-const forecastOf = (value: unknown) => {
-  const forecast = record(value).forecast;
+const ForecastSchema = lenient({ forecast: looseList(ObjectOrEmptySchema) });
 
-  return Array.isArray(forecast) ? forecast.map(record) : [];
-};
+const ServiceResponseSchema = lenient({ response: ObjectOrEmptySchema });
+
+const forecastOf = (value: unknown) => z.parse(ForecastSchema, value).forecast;
 
 type Followed = {
   id: string;
@@ -201,7 +202,9 @@ const askForecast = (live: HomeAssistantLive, socket: HomeSocket, forecast: Foll
         target: { entity_id: forecast.id },
         return_response: true,
       })
-      .then((result) => forecast.set(forecastOf(record(record(result).response)[forecast.id])))
+      .then((result) =>
+        forecast.set(forecastOf(z.parse(ServiceResponseSchema, result).response[forecast.id])),
+      )
       .catch((error: unknown) => {
         logger.debug('Home Assistant has no {type} forecast: {error}', {
           type: forecast.type,

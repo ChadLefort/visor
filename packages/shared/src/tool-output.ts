@@ -1,16 +1,12 @@
+import * as z from 'zod/mini';
+
+const BlocksSchema = z.array(z.catch(z.object({ text: z.string() }), { text: '' }));
+
 export const toolOutputText = (output: string) => {
   try {
-    const blocks: unknown = JSON.parse(output);
+    const blocks = BlocksSchema.safeParse(JSON.parse(output));
 
-    if (Array.isArray(blocks)) {
-      return blocks
-        .map((block: unknown) =>
-          block && typeof block === 'object' && 'text' in block && typeof block.text === 'string'
-            ? block.text
-            : '',
-        )
-        .join('\n');
-    }
+    if (blocks.success) return blocks.data.map((block) => block.text).join('\n');
   } catch {
     // Plain text already.
   }

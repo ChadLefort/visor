@@ -1,12 +1,25 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { isRecord, text } from '@visor/shared/json-shape';
 import type { TerminalChatHarness, TerminalChatModel } from '@visor/shared/terminal-chat';
+import { LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { which } from '~/server/setup/search-path';
 
 import { parseOpenCodeModelState } from './adapters/opencode';
+import { looseRecord } from './normalize';
+
+const CodexModelsCacheSchema = z.object({
+  models: z.array(
+    looseRecord({
+      slug: LooseTextSchema,
+      id: LooseTextSchema,
+      display_name: LooseTextSchema,
+      name: LooseTextSchema,
+    }),
+  ),
+});
 
 const DEFAULT_CACHE_TTL_MS = 5 * 60_000;
 const FAILURE_CACHE_TTL_MS = 15_000;
@@ -142,22 +155,20 @@ const readOpenCodeStateModels = async (home: string): Promise<TerminalChatModel[
 
 export const parseCodexModelsCache = (raw: string): TerminalChatModel[] => {
   try {
-    const parsed: unknown = JSON.parse(raw);
+    const parsed = CodexModelsCacheSchema.safeParse(JSON.parse(raw));
 
-    if (!isRecord(parsed) || !Array.isArray(parsed.models)) return [];
+    if (!parsed.success) return [];
 
     const models: TerminalChatModel[] = [];
     const seen = new Set<string>();
 
-    for (const entry of parsed.models) {
-      if (!isRecord(entry)) continue;
-
-      const id = text(entry.slug) || text(entry.id);
+    for (const entry of parsed.data.models) {
+      const id = entry.slug || entry.id;
 
       if (!id || seen.has(id)) continue;
 
       seen.add(id);
-      models.push({ id, label: text(entry.display_name) || text(entry.name) || id });
+      models.push({ id, label: entry.display_name || entry.name || id });
     }
 
     return models;

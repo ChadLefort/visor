@@ -9,7 +9,8 @@ import type {
   TaskId,
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
-import { isRecord } from '@visor/shared/json-shape';
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
 import { serialize } from '~/server/runtime/serialize';
@@ -24,29 +25,29 @@ type CallResult = Pick<NestedToolExecutionResult, 'structuredOutput' | 'isError'
 
 export type RunningTurn = { api: ToolExecutionApi; context: Context };
 
-const isImage = (value: unknown): value is { type: 'image'; data: string; mimeType: string } =>
-  isRecord(value) &&
-  value.type === 'image' &&
-  typeof value.data === 'string' &&
-  typeof value.mimeType === 'string';
+const BlockSchema = z.union([
+  z.object({ type: z.literal('image'), data: z.string(), mimeType: z.string() }),
+  z.object({ type: z.literal('text'), text: z.string() }),
+]);
+
+const ItemsSchema = z.array(JsonObjectSchema);
 
 const block = (value: unknown): Content => {
   if (typeof value === 'string') return value ? [{ type: 'text', text: value }] : [];
 
-  if (isImage(value)) return [{ type: 'image', data: value.data, mimeType: value.mimeType }];
+  const known = z.safeParse(BlockSchema, value);
 
-  if (isRecord(value) && value.type === 'text' && typeof value.text === 'string') {
-    return block(value.text);
-  }
+  if (known.success) return known.data.type === 'text' ? block(known.data.text) : [known.data];
 
   return value === undefined ? [] : [{ type: 'text', text: JSON.stringify(value) }];
 };
 
 // A nested call returns a schema-less tool's bounded output as one item or as the content list.
-const contentOf = (value: unknown): Content =>
-  Array.isArray(value) && value.every((item) => isImage(item) || isRecord(item))
-    ? value.flatMap(block)
-    : block(value);
+const contentOf = (value: unknown): Content => {
+  const items = z.safeParse(ItemsSchema, value);
+
+  return items.success ? items.data.flatMap(block) : block(value);
+};
 
 const toMcp = ({ structuredOutput, isError, diagnostics }: CallResult): McpToolResult => ({
   content: [

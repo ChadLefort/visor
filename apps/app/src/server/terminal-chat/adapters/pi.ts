@@ -1,13 +1,14 @@
 import { join } from 'node:path';
 
-import { isRecord, record, text } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
+import { LooseFlagSchema, LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import {
   cleanUserText,
   encodePathSegment,
   extractImageBlocks,
   extractTextBlocks,
+  looseRecord,
   normalizeCwd,
   normalizeToolName,
   parseJsonLines,
@@ -23,10 +24,10 @@ import {
   finishParsedTranscript,
   metaByModification,
   parseAssistantBlocks,
-  positiveNumber,
   qualifyProviderModel,
   readLiveSettings,
   recordThinkingLevel,
+  TokenCountSchema,
 } from './shared';
 import type { TranscriptParseState } from './shared';
 import type { ParsedTranscript, TranscriptAdapter, TranscriptEnrichContext } from './types';
@@ -35,13 +36,54 @@ const piDir = (home: string) => join(home, '.pi', 'agent');
 const piRoot = (home: string) => join(piDir(home), 'sessions');
 const piSettingsPath = (home: string) => join(piDir(home), 'settings.json');
 
+const PiMessageSchema = looseRecord({
+  role: LooseTextSchema,
+  content: z.optional(z.unknown()),
+  usage: looseRecord({
+    input: TokenCountSchema,
+    cacheRead: TokenCountSchema,
+    cacheWrite: TokenCountSchema,
+    totalTokens: TokenCountSchema,
+  }),
+  thinkingLevel: z.optional(z.unknown()),
+  provider: LooseTextSchema,
+  model: LooseTextSchema,
+  stopReason: LooseTextSchema,
+  errorMessage: LooseTextSchema,
+  toolCallId: LooseTextSchema,
+  toolName: LooseTextSchema,
+  isError: LooseFlagSchema,
+});
+
+type PiMessage = z.output<typeof PiMessageSchema>;
+
+const PiEntrySchema = z.object({
+  type: LooseTextSchema,
+  id: LooseTextSchema,
+  parentId: LooseTextSchema,
+  cwd: LooseTextSchema,
+  name: LooseTextSchema,
+  thinkingLevel: z.optional(z.unknown()),
+  provider: LooseTextSchema,
+  modelId: LooseTextSchema,
+  message: PiMessageSchema,
+});
+
+type PiEntry = z.output<typeof PiEntrySchema>;
+
+const PiSettingsSchema = looseRecord({
+  defaultProvider: LooseTextSchema,
+  defaultModel: LooseTextSchema,
+  defaultThinkingLevel: z.optional(z.unknown()),
+});
+
 const encodePiFolder = (cwd: string) => `--${encodePathSegment(cwd).replace(/^-/, '')}--`;
 
 // Pi writes its full system prompt (~50-80 KB) before the first user turn and `session_info` title.
 const PI_HEAD_BYTES = 262_144;
 
 const piCandidateMeta = async (filePath: string) => {
-  const head = await readHeadLines(filePath, PI_HEAD_BYTES);
+  const head = await readHeadLines(filePath, PiEntrySchema, PI_HEAD_BYTES);
   let id: string | undefined;
   let cwd: string | undefined;
   let sessionName: string | undefined;
@@ -49,19 +91,19 @@ const piCandidateMeta = async (filePath: string) => {
 
   for (const entry of head) {
     if (entry.type === 'session') {
-      if (typeof entry.id === 'string') id = sanitizeSessionId(entry.id);
+      if (entry.id) id = sanitizeSessionId(entry.id);
 
-      if (typeof entry.cwd === 'string' && entry.cwd) cwd = normalizeCwd(entry.cwd);
+      if (entry.cwd) cwd = normalizeCwd(entry.cwd);
     }
 
-    if (entry.type === 'session_info' && typeof entry.name === 'string') {
+    if (entry.type === 'session_info') {
       const cleaned = trimTitle(entry.name);
 
       if (cleaned) sessionName = cleaned;
     }
 
     if (!firstUser && entry.type === 'message') {
-      const msg = record(entry.message);
+      const msg = entry.message;
 
       if (msg.role === 'user') firstUser = trimTitle(cleanUserText(extractTextBlocks(msg.content)));
     }
@@ -80,14 +122,14 @@ const discoverPi = (cwd: string | undefined, home: string) =>
     readMeta: piMeta,
   });
 
-const activeBranch = (entries: Raw[]): Raw[] => {
-  const byId = new Map<string, Raw>();
-  let leaf: Raw | undefined;
+const activeBranch = (entries: PiEntry[]): PiEntry[] => {
+  const byId = new Map<string, PiEntry>();
+  let leaf: PiEntry | undefined;
 
   for (const entry of entries) {
     if (entry.type === 'session') continue;
 
-    const id = text(entry.id);
+    const { id } = entry;
 
     if (!id) continue;
 
@@ -97,50 +139,44 @@ const activeBranch = (entries: Raw[]): Raw[] => {
 
   if (!leaf) return entries;
 
-  const branch: Raw[] = [];
+  const branch: PiEntry[] = [];
   const seen = new Set<string>();
-  let cursor: Raw | undefined = leaf;
+  let cursor: PiEntry | undefined = leaf;
 
   while (cursor) {
-    const id = text(cursor.id);
+    const { id } = cursor;
 
     if (seen.has(id)) break;
 
     seen.add(id);
     branch.push(cursor);
 
-    const parentId = text(cursor.parentId);
-
-    cursor = parentId ? byId.get(parentId) : undefined;
+    cursor = cursor.parentId ? byId.get(cursor.parentId) : undefined;
   }
 
   return branch.reverse();
 };
 
-const handlePiAssistant = (msg: Raw, id: string, state: TranscriptParseState) => {
-  const usage = record(msg.usage);
-
-  const tokens =
-    positiveNumber(usage.input) +
-      positiveNumber(usage.cacheRead) +
-      positiveNumber(usage.cacheWrite) || positiveNumber(usage.totalTokens);
+const handlePiAssistant = (msg: PiMessage, id: string, state: TranscriptParseState) => {
+  const { usage } = msg;
+  const tokens = usage.input + usage.cacheRead + usage.cacheWrite || usage.totalTokens;
 
   if (tokens > 0) state.contextTokens = tokens;
 
-  parseAssistantBlocks(msg, id, state, 'toolCall', 'arguments');
+  parseAssistantBlocks(msg.content, id, state, 'toolCall', 'arguments');
   recordThinkingLevel(state, msg.thinkingLevel);
 
   // Keep `provider/model` intact so provider usage and switcher matching work after assistant turns.
-  const qualified = qualifyProviderModel(text(msg.provider), text(msg.model));
+  const qualified = qualifyProviderModel(msg.provider, msg.model);
 
   if (qualified) state.model = qualified;
 
-  const stopReason = text(msg.stopReason);
+  const { stopReason } = msg;
 
   if (stopReason === 'error' || stopReason === 'aborted') {
     state.thinking = undefined;
 
-    const detail = text(msg.errorMessage).trim();
+    const detail = msg.errorMessage.trim();
 
     state.messages.push({
       id: `${id}:${stopReason}`,
@@ -151,8 +187,8 @@ const handlePiAssistant = (msg: Raw, id: string, state: TranscriptParseState) =>
   }
 };
 
-const handlePiMessage = (msg: Raw, id: string, state: TranscriptParseState) => {
-  const role = text(msg.role);
+const handlePiMessage = (msg: PiMessage, id: string, state: TranscriptParseState) => {
+  const { role } = msg;
 
   if (role === 'user') {
     const userText = cleanUserText(extractTextBlocks(msg.content));
@@ -178,24 +214,24 @@ const handlePiMessage = (msg: Raw, id: string, state: TranscriptParseState) => {
   }
 
   if (role === 'toolResult') {
-    const callId = text(msg.toolCallId) || `${id}:res`;
+    const callId = msg.toolCallId || `${id}:res`;
     const open = state.openTools.get(callId);
 
     state.openTools.delete(callId);
 
-    const name = normalizeToolName(text(msg.toolName) || open?.name || 'tool');
+    const name = normalizeToolName(msg.toolName || open?.name || 'tool');
     const output = extractTextBlocks(msg.content);
 
-    state.messages.push(toolResultMessage(id, callId, name, output, msg.isError === true));
+    state.messages.push(toolResultMessage(id, callId, name, output, msg.isError));
   }
 };
 
 export const parsePiTranscript = (raw: string, limit: number): ParsedTranscript => {
   const state = createParseState();
-  const branch = activeBranch(parseJsonLines(raw));
+  const branch = activeBranch(parseJsonLines(raw, PiEntrySchema));
 
   branch.forEach((entry, index) => {
-    const id = text(entry.id) || `pi-${index}`;
+    const id = entry.id || `pi-${index}`;
 
     if (entry.type === 'thinking_level_change') {
       recordThinkingLevel(state, entry.thinkingLevel);
@@ -204,26 +240,24 @@ export const parsePiTranscript = (raw: string, limit: number): ParsedTranscript 
     }
 
     if (entry.type === 'model_change') {
-      const qualified = qualifyProviderModel(text(entry.provider), text(entry.modelId));
+      const qualified = qualifyProviderModel(entry.provider, entry.modelId);
 
       if (qualified) state.model = qualified;
 
       return;
     }
 
-    if (entry.type === 'message') handlePiMessage(record(entry.message), id, state);
+    if (entry.type === 'message') handlePiMessage(entry.message, id, state);
   });
 
   return finishParsedTranscript(state, limit, 'prompt');
 };
 
 const piSettings = (raw: string) => {
-  const parsed: unknown = JSON.parse(raw);
-
-  if (!isRecord(parsed)) return {};
+  const parsed = PiSettingsSchema.parse(JSON.parse(raw));
 
   return {
-    model: qualifyProviderModel(text(parsed.defaultProvider), text(parsed.defaultModel)),
+    model: qualifyProviderModel(parsed.defaultProvider, parsed.defaultModel),
     thinkingLevel: parsed.defaultThinkingLevel,
   };
 };

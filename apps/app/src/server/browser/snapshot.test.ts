@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { changedLines, formatTree } from './snapshot';
+import { AxNodeSchema, changedLines, formatTree } from './snapshot';
 import type { Numbering } from './snapshot';
 
 const numbering = (counter = { next: 1 }): Numbering => ({
@@ -9,17 +9,13 @@ const numbering = (counter = { next: 1 }): Numbering => ({
   byBackend: new Map(),
 });
 
-const node = (
-  nodeId: string,
-  role: string,
-  name: string,
-  extra: Record<string, unknown> = {},
-): Record<string, unknown> => ({
-  nodeId,
-  role: { value: role },
-  name: { value: name },
-  ...extra,
-});
+const node = (nodeId: string, role: string, name: string, extra: Record<string, unknown> = {}) =>
+  AxNodeSchema.parse({
+    nodeId,
+    role: { value: role },
+    name: { value: name },
+    ...extra,
+  });
 
 const page = [
   node('1', 'RootWebArea', 'Sign in', { childIds: ['2'], backendDOMNodeId: 1 }),

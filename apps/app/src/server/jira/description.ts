@@ -1,10 +1,10 @@
 import { blockImage, jiraAttachmentId } from '@visor/shared/jira-attachments';
 import type { JiraImages } from '@visor/shared/jira-attachments';
-import { isRecord, record } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
 import { adfMarkdown } from '@visor/shared/ticket-description';
+import { JsonObjectSchema, looseList, ObjectOrEmptySchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
-import { isAdfNode, markdownToAdf } from './adf';
+import { AdfNodeSchema, markdownToAdf } from './adf';
 import type { AdfMedia, AdfNode } from './adf';
 
 const KEPT = new Set([
@@ -53,19 +53,32 @@ const LOST: Record<string, string> = {
 
 const webAddress = (value: unknown) => typeof value === 'string' && /^https?:\/\//i.test(value);
 
-const children = (node: Raw) => (Array.isArray(node.content) ? node.content.filter(isRecord) : []);
+type AdfRecord = z.output<typeof JsonObjectSchema>;
 
-const marksOf = (node: Raw) => (Array.isArray(node.marks) ? node.marks.filter(isRecord) : []);
+const ObjectsSchema = z.pipe(
+  looseList(z.unknown()),
+  z.transform((items) =>
+    items.flatMap((item) => {
+      const object = JsonObjectSchema.safeParse(item);
+
+      return object.success ? [object.data] : [];
+    }),
+  ),
+);
+
+const children = (node: AdfRecord) => ObjectsSchema.parse(node.content);
+
+const marksOf = (node: AdfRecord) => ObjectsSchema.parse(node.marks);
 
 // The attachment an image block shows, which saving puts back as Jira had it. Markdown has no form
 // for a caption, so a block holding anything beside its image isn't one the editor can keep.
-const imageId = (node: Raw, images: JiraImages | undefined) => {
+const imageId = (node: AdfRecord, images: JiraImages | undefined) => {
   const src = children(node).length === 1 ? blockImage(node, images)?.src : undefined;
 
   return src && jiraAttachmentId(src);
 };
 
-const lost = (node: Raw, images: JiraImages | undefined, found = new Set<string>()) => {
+const lost = (node: AdfRecord, images: JiraImages | undefined, found = new Set<string>()) => {
   const type = String(node.type);
 
   if (type === 'mediaSingle') {
@@ -76,7 +89,7 @@ const lost = (node: Raw, images: JiraImages | undefined, found = new Set<string>
 
   if (!KEPT.has(type)) found.add(LOST[type] ?? 'formatting Visor has no Markdown for');
 
-  if (type === 'inlineCard' && !webAddress(record(node.attrs).url)) {
+  if (type === 'inlineCard' && !webAddress(ObjectOrEmptySchema.parse(node.attrs).url)) {
     found.add('links to non-web addresses');
   }
 
@@ -85,7 +98,7 @@ const lost = (node: Raw, images: JiraImages | undefined, found = new Set<string>
 
     if (!KEPT_MARKS.has(kind)) found.add(LOST[kind] ?? 'formatting Visor has no Markdown for');
 
-    if (kind === 'link' && !webAddress(record(mark.attrs).href)) {
+    if (kind === 'link' && !webAddress(ObjectOrEmptySchema.parse(mark.attrs).href)) {
       found.add('links to non-web addresses');
     }
   }
@@ -95,11 +108,17 @@ const lost = (node: Raw, images: JiraImages | undefined, found = new Set<string>
   return found;
 };
 
-type Plain = { type: string; attrs?: Raw; text?: string; marks?: string[]; content?: Plain[] };
+type Plain = {
+  type: string;
+  attrs?: AdfRecord;
+  text?: string;
+  marks?: string[];
+  content?: Plain[];
+};
 
 // The attributes that change what a reader sees. Jira's own ids and a mention's display name, which
 // Jira looks up again, are left out.
-const keptAttrs = (type: string, attrs: Raw): Raw | undefined => {
+const keptAttrs = (type: string, attrs: AdfRecord): AdfRecord | undefined => {
   if (type === 'heading') return { level: attrs.level };
 
   if (type === 'codeBlock' && attrs.language) return { language: attrs.language };
@@ -123,10 +142,10 @@ const keptAttrs = (type: string, attrs: Raw): Raw | undefined => {
 };
 
 // A web address that is its own link text is just the address, as Markdown writes it either way.
-const markNames = (node: Raw) =>
+const markNames = (node: AdfRecord) =>
   marksOf(node)
     .filter((mark) => {
-      const href = record(mark.attrs).href;
+      const href = ObjectOrEmptySchema.parse(mark.attrs).href;
 
       return !(
         mark.type === 'link' &&
@@ -134,13 +153,15 @@ const markNames = (node: Raw) =>
       );
     })
     .map((mark) =>
-      mark.type === 'link' ? `link:${String(record(mark.attrs).href)}` : String(mark.type),
+      mark.type === 'link'
+        ? `link:${String(ObjectOrEmptySchema.parse(mark.attrs).href)}`
+        : String(mark.type),
     )
     .sort();
 
-const plainInline = (node: Raw): Plain => {
+const plainInline = (node: AdfRecord): Plain => {
   const type = String(node.type);
-  const attrs = keptAttrs(type, record(node.attrs));
+  const attrs = keptAttrs(type, ObjectOrEmptySchema.parse(node.attrs));
   const marks = type === 'text' ? markNames(node) : [];
 
   return {
@@ -194,7 +215,7 @@ const mergeRuns = (nodes: Plain[]) =>
   }, []);
 
 // Runs with the same marks are one, and spaces at a line's edges or around a break show as nothing.
-const plainLine = (nodes: Raw[]) => {
+const plainLine = (nodes: AdfRecord[]) => {
   const merged = mergeRuns(mergeRuns(nodes.map(plainInline)).flatMap(edgeSpaces));
 
   while (isBreak(merged[0])) merged.shift();
@@ -216,9 +237,9 @@ const plainLine = (nodes: Raw[]) => {
 
 const INLINE_PARENTS = new Set(['paragraph', 'heading']);
 
-const plain = (node: Raw): Plain[] => {
+const plain = (node: AdfRecord): Plain[] => {
   const type = String(node.type);
-  const attrs = keptAttrs(type, record(node.attrs));
+  const attrs = keptAttrs(type, ObjectOrEmptySchema.parse(node.attrs));
 
   if (type === 'codeBlock') {
     return [
@@ -242,7 +263,8 @@ const plain = (node: Raw): Plain[] => {
 };
 
 const same = (a: unknown, b: unknown) =>
-  JSON.stringify(plain(record(a))) === JSON.stringify(plain(record(b)));
+  JSON.stringify(plain(ObjectOrEmptySchema.parse(a))) ===
+  JSON.stringify(plain(ObjectOrEmptySchema.parse(b)));
 
 const and = (items: string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items.at(-1)}` : (items[0] ?? '');
@@ -250,14 +272,15 @@ const and = (items: string[]) =>
 export const descriptionMedia = (description: unknown, images: JiraImages): AdfMedia => {
   const media = new Map<string, AdfNode>();
 
-  const visit = (node: Raw) => {
+  const visit = (node: AdfRecord) => {
     const id = node.type === 'mediaSingle' ? imageId(node, images) : undefined;
+    const adf = AdfNodeSchema.safeParse(node);
 
-    if (id && isAdfNode(node)) media.set(id, node);
+    if (id && adf.success) media.set(id, adf.data);
     else children(node).forEach(visit);
   };
 
-  visit(record(description));
+  visit(ObjectOrEmptySchema.parse(description));
 
   return media;
 };
@@ -268,14 +291,15 @@ export const descriptionEdit = (description: unknown, images?: JiraImages): Desc
   if (description === null || description === undefined) return { markdown: '' };
 
   const markdown = adfMarkdown(description, { mentions: true, media: images });
+  const document = JsonObjectSchema.safeParse(description);
 
-  if (markdown === undefined || !isRecord(description)) {
+  if (markdown === undefined || !document.success) {
     return {
       locked: "Visor can't edit this description, since Jira didn't send it as a document.",
     };
   }
 
-  const missing = [...lost(description, images)];
+  const missing = [...lost(document.data, images)];
 
   if (missing.length) {
     return { locked: `Visor can't edit this description without losing its ${and(missing)}.` };

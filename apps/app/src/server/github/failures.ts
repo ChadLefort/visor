@@ -1,4 +1,5 @@
-import { record, text } from '@visor/shared/json-shape';
+import { isMissing } from '@visor/shared/fs-errors';
+import { lenient, LooseTextSchema } from '@visor/shared/wire';
 
 export type GithubFailureKind =
   'not-found' | 'signed-out' | 'rate-limited' | 'offline' | 'slow' | 'missing' | 'other';
@@ -73,7 +74,7 @@ export const ghFailure = ({ code, signal, overLimit, stderr }: GhEnded, options?
 
 /** Bun can't start a command it can't find, and says so with ENOENT. */
 export const startFailure = (error: unknown) =>
-  new GithubFailure(record(error).code === 'ENOENT' ? 'missing' : 'other', undefined, {
+  new GithubFailure(isMissing(error) ? 'missing' : 'other', undefined, {
     cause: error,
   });
 
@@ -83,8 +84,10 @@ const STATUS_KINDS: Partial<Record<number, GithubFailureKind>> = {
   429: 'rate-limited',
 };
 
+const ErrorBodySchema = lenient({ message: LooseTextSchema });
+
 export const httpFailure = async (response: Response) => {
-  const message = text(record(await response.json().catch(() => undefined)).message);
+  const { message } = ErrorBodySchema.parse(await response.json().catch(() => undefined));
 
   const kind =
     response.headers.get('x-ratelimit-remaining') === '0' || /rate limit/i.test(message)
@@ -97,9 +100,13 @@ export const httpFailure = async (response: Response) => {
 export const fetchFailure = (error: unknown) =>
   error instanceof GithubFailure
     ? error
-    : new GithubFailure(record(error).name === 'TimeoutError' ? 'slow' : 'offline', undefined, {
-        cause: error,
-      });
+    : new GithubFailure(
+        error instanceof Error && error.name === 'TimeoutError' ? 'slow' : 'offline',
+        undefined,
+        {
+          cause: error,
+        },
+      );
 
 const SAYS: Record<Exclude<GithubFailureKind, 'other'>, (subject: string) => string> = {
   'not-found': (subject) =>

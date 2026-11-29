@@ -8,7 +8,7 @@ import type {
   RequestPermissionResponse,
   SessionNotification,
 } from '@agentclientprotocol/sdk/unstable';
-import { isRecord } from '@visor/shared/json-shape';
+import { JsonObjectSchema } from '@visor/shared/wire';
 import type {
   AntigravityAcpConnection,
   AntigravityConnectionOptions,
@@ -133,6 +133,7 @@ const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
       const output = toolOutput(update.content);
       const edits = toolEdits(update.content);
       const path = update.locations?.[0]?.path;
+      const input = JsonObjectSchema.safeParse(update.rawInput);
 
       return [
         {
@@ -143,7 +144,7 @@ const eventsOf = ({ update }: SessionNotification): TurnEvent[] => {
           ...(update.status ? { status: update.status } : {}),
           ...(output ? { output } : {}),
           ...(path ? { path } : {}),
-          ...(isRecord(update.rawInput) ? { input: update.rawInput } : {}),
+          ...(input.success ? { input: input.data } : {}),
           ...(edits.length ? { edits } : {}),
         },
       ];

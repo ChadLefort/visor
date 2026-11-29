@@ -1,5 +1,5 @@
-import { isRecord } from '@visor/shared/json-shape';
 import { readOwnedJson } from '@visor/shared/owned-json.node';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 
 const UNAVAILABLE = 'Usage credential source is unavailable.';
 
@@ -12,7 +12,5 @@ export const readJsonFile = (path: string): Record<string, unknown> | null => {
 
   if (data === undefined) return null;
 
-  if (!isRecord(data)) throw new Error(UNAVAILABLE);
-
-  return data;
+  return parseOrThrow(JsonObjectSchema, data, () => new Error(UNAVAILABLE));
 };

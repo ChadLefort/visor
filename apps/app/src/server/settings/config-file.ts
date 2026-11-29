@@ -4,8 +4,8 @@ import { lstat, open, readlink } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
-import { isRecord } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
+import { JsonObjectSchema } from '@visor/shared/wire';
 import {
   applyEdits,
   findNodeAtLocation,
@@ -15,6 +15,7 @@ import {
   printParseErrorCode,
 } from 'jsonc-parser';
 import type { JSONPath, ParseError } from 'jsonc-parser';
+import * as z from 'zod/mini';
 
 import { writeFileAtomic } from '~/server/files/write-atomic';
 
@@ -81,9 +82,11 @@ export type ConfigContents = {
 export const parseConfig = (text: string): ConfigContents => {
   if (!text.trim()) return { settings: {} };
 
-  const value = parseSettingsJson(text);
+  const config = z.safeParse(JsonObjectSchema, parseSettingsJson(text));
 
-  if (!isRecord(value)) throw problemAt(text, [], 'The file must hold one object.');
+  if (!config.success) throw problemAt(text, [], 'The file must hold one object.');
+
+  const value = config.data;
 
   const unknown = Object.keys(value).find((key) => !SECTIONS.has(key));
 
@@ -95,9 +98,11 @@ export const parseConfig = (text: string): ConfigContents => {
     throw problemAt(text, ['version'], `Use version ${CONFIG_VERSION}.`);
   }
 
-  if (!isRecord(settings)) throw problemAt(text, ['settings'], '"settings" must be an object.');
+  const fields = z.safeParse(JsonObjectSchema, settings);
 
-  const local = Object.keys(settings).find(isLocalSetting);
+  if (!fields.success) throw problemAt(text, ['settings'], '"settings" must be an object.');
+
+  const local = Object.keys(fields.data).find(isLocalSetting);
 
   if (local) {
     throw problemAt(
@@ -107,7 +112,7 @@ export const parseConfig = (text: string): ConfigContents => {
     );
   }
 
-  return { settings, appearance };
+  return { settings: fields.data, appearance };
 };
 
 const FORMATTING = { insertSpaces: true, tabSize: 2, eol: '\n' };

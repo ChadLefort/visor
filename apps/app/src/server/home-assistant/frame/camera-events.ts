@@ -1,12 +1,13 @@
 import { getLogger } from '@logtape/logtape';
 import { FRAME_QUIET_MS } from '@visor/shared/frame-camera';
 import type { FrameCameraInfo, FrameCameraToday, FrameRing } from '@visor/shared/frame-camera';
-import { record } from '@visor/shared/json-shape';
+import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
 import { deviceEntities } from '../registry';
 import { text } from '../socket';
 import { entityName } from './entity';
+import { HistorySchema } from './history';
 import { followHome } from './watch';
 
 const logger = getLogger(['visor', 'home-assistant', 'frame']);
@@ -133,7 +134,8 @@ const readToday = async (
 
   if (!ids.length) return { events: [] };
 
-  const result = record(
+  const result = z.parse(
+    HistorySchema,
     await live.command({
       type: 'history/history_during_period',
       start_time: new Date(since).toISOString(),
@@ -146,11 +148,9 @@ const readToday = async (
   );
 
   const events = ids.flatMap(([kind, id]) => {
-    const rows = result[id];
     const times = new Set<number>();
 
-    for (const row of Array.isArray(rows) ? rows : []) {
-      const state = record(row).s;
+    for (const { s: state } of result[id] ?? []) {
       const at = typeof state === 'string' ? firedAt(state) : undefined;
 
       if (at !== undefined && at >= since && at <= now) times.add(at);

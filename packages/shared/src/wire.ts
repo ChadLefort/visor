@@ -2,6 +2,38 @@ import * as z from 'zod/mini';
 
 export const JsonObjectSchema = z.record(z.string(), z.unknown());
 
+export const ObjectOrEmptySchema = z.catch(JsonObjectSchema, {});
+
+export const LooseTextSchema = z.catch(z.string(), '');
+
+export const LooseCountSchema = z.catch(z.number(), 0);
+
+export const LooseFlagSchema = z.catch(z.boolean(), false);
+
+export const lenient = <Shape extends z.core.$ZodShape>(shape: Shape) => {
+  const schema = z.object(shape);
+
+  return z.catch(schema, () => schema.parse({}));
+};
+
+export const looseList = <Item extends z.core.$ZodType>(item: Item) => z.catch(z.array(item), []);
+
+// oxlint-disable-next-line visor/comments
+/** Text longer than this is shown as it is rather than parsed as JSON, which would hold up the page. */
+export const MAX_PARSE_LENGTH = 2_000_000;
+
+export const parseOrThrow = <S extends z.core.$ZodType>(
+  schema: S,
+  value: unknown,
+  fail: () => Error,
+): z.output<S> => {
+  const parsed = z.safeParse(schema, value);
+
+  if (!parsed.success) throw fail();
+
+  return parsed.data;
+};
+
 export const withError = <S extends z.core.$ZodType>(schema: S, error: string) =>
   z.pipe(z.unknown().check(z.refine((value) => z.validate(schema, value), { error })), schema);
 

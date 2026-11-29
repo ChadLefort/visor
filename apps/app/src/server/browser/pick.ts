@@ -1,7 +1,8 @@
-import { MAX_PICK_HTML } from '@visor/shared/browser-pick';
-import type { BrowserPick, PickedElement } from '@visor/shared/browser-pick';
+import { MAX_PICK_HTML, PickedElementSchema } from '@visor/shared/browser-pick';
+import type { BrowserPick } from '@visor/shared/browser-pick';
+import * as z from 'zod/mini';
 
-import { connect, record } from './cdp';
+import { connect, parseReply } from './cdp';
 
 /** Screenshots arrive base64 encoded on the same socket, so the picker gets more room. */
 const PICK_BYTES = 24_000_000;
@@ -19,13 +20,29 @@ const HIGHLIGHT = {
   marginColor: { r: 246, g: 178, b: 107, a: 0.66 },
 };
 
-type Measured = {
-  element?: Omit<PickedElement, 'html'> & { html: string };
-  rect?: { x: number; y: number; width: number; height: number };
-  viewport: { x: number; y: number; width: number; height: number };
-  url: string;
-  title: string;
-};
+const BoxSchema = z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() });
+
+const MeasuredSchema = z.object({
+  result: z.object({
+    value: z.object({
+      element: z.optional(PickedElementSchema),
+      rect: z.optional(BoxSchema),
+      viewport: BoxSchema,
+      url: z.string(),
+      title: z.string(),
+    }),
+  }),
+});
+
+type Measured = z.output<typeof MeasuredSchema>['result']['value'];
+
+const ScreenshotSchema = z.object({ data: z.catch(z.optional(z.string()), undefined) });
+
+const ResolvedSchema = z.object({
+  object: z.object({ objectId: z.catch(z.optional(z.string()), undefined) }),
+});
+
+const InspectedSchema = z.object({ backendNodeId: z.number() });
 
 // Runs in the page's own world, where frameworks leave their development details on elements.
 // It stays plain JavaScript: Chrome receives it as text.
@@ -158,24 +175,20 @@ const MEASURE = `function (maxHtml) {
 
 type Cdp = Awaited<ReturnType<typeof connect>>;
 
-const measure = async (cdp: Cdp, objectId?: string): Promise<Measured> => {
-  const result = objectId
-    ? record(
-        await cdp.send('Runtime.callFunctionOn', {
-          objectId,
-          functionDeclaration: MEASURE,
-          arguments: [{ value: MAX_PICK_HTML }],
-          returnByValue: true,
-        }),
-      )
-    : record(
-        await cdp.send('Runtime.evaluate', {
-          expression: `(${MEASURE}).call(null, ${MAX_PICK_HTML})`,
-          returnByValue: true,
-        }),
-      );
+const measure = async (cdp: Cdp, objectId?: string) => {
+  const reply = objectId
+    ? await cdp.send('Runtime.callFunctionOn', {
+        objectId,
+        functionDeclaration: MEASURE,
+        arguments: [{ value: MAX_PICK_HTML }],
+        returnByValue: true,
+      })
+    : await cdp.send('Runtime.evaluate', {
+        expression: `(${MEASURE}).call(null, ${MAX_PICK_HTML})`,
+        returnByValue: true,
+      });
 
-  return record(record(result.result).value) as unknown as Measured;
+  return parseReply(MeasuredSchema, reply).result.value;
 };
 
 const clipFor = ({ rect, viewport }: Measured) => {
@@ -197,11 +210,12 @@ const clipFor = ({ rect, viewport }: Measured) => {
 const screenshot = async (cdp: Cdp, measured: Measured): Promise<BrowserPick> => {
   const clip = clipFor(measured);
 
-  const shot = record(
+  const shot = parseReply(
+    ScreenshotSchema,
     await cdp.send('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 } }),
   );
 
-  if (typeof shot.data !== 'string') throw new Error('The browser pane gave no screenshot.');
+  if (shot.data === undefined) throw new Error('The browser pane gave no screenshot.');
 
   const { rect, element } = measured;
 
@@ -257,7 +271,9 @@ const untilPicked = (cdp: Cdp, signal: AbortSignal) =>
     cdp.onClose(abandon);
 
     cdp.on('Overlay.inspectNodeRequested', (params) => {
-      if (typeof params.backendNodeId === 'number') done({ backendNodeId: params.backendNodeId });
+      const inspected = InspectedSchema.safeParse(params);
+
+      if (inspected.success) done(inspected.data);
     });
     cdp.on('Overlay.inspectModeCanceled', abandon);
     signal.addEventListener('abort', abandon, { once: true });
@@ -282,13 +298,14 @@ export const pickElement = async (url: URL, signal: AbortSignal) => {
 
     if (picked === 'cancelled') return undefined;
 
-    const node = record(
-      record(await cdp.send('DOM.resolveNode', { backendNodeId: picked.backendNodeId })).object,
+    const { object } = parseReply(
+      ResolvedSchema,
+      await cdp.send('DOM.resolveNode', { backendNodeId: picked.backendNodeId }),
     );
 
-    if (typeof node.objectId !== 'string') throw new Error('The picked element is gone.');
+    if (object.objectId === undefined) throw new Error('The picked element is gone.');
 
-    return await screenshot(cdp, await measure(cdp, node.objectId));
+    return await screenshot(cdp, await measure(cdp, object.objectId));
   } finally {
     cdp.close();
     connection.abort();

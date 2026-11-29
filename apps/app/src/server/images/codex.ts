@@ -1,3 +1,4 @@
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import { createParser } from 'eventsource-parser';
 
 import type { ImageAuth } from './auth';
@@ -28,15 +29,10 @@ type ImageRequest = {
   send?: Send;
 };
 
-const object = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-
 const QUOTA = /quota|usage_limit|billing/;
 
 const failureText = (error: unknown) => {
-  const { code, type } = object(error);
+  const { code, type } = ObjectOrEmptySchema.parse(error);
   const name = `${String(code)} ${String(type)}`;
 
   if (QUOTA.test(name)) return 'Your ChatGPT image quota is used up. It comes back when it resets.';
@@ -51,7 +47,7 @@ const failureText = (error: unknown) => {
 const httpFailure = async (response: Response) => {
   if (response.status === 401) return `ChatGPT rejected the image sign-in. ${SIGN_IN}`;
 
-  const body = object(
+  const body = ObjectOrEmptySchema.parse(
     await response
       .json()
       .catch(() => /* A non-JSON provider error still has its HTTP status to report. */ ({})),
@@ -61,7 +57,7 @@ const httpFailure = async (response: Response) => {
 };
 
 const asImage = (value: unknown): GeneratedImage | undefined => {
-  const item = object(value);
+  const item = ObjectOrEmptySchema.parse(value);
 
   if (item.type !== 'image_generation_call') return undefined;
 
@@ -81,12 +77,14 @@ type StreamState = { image?: GeneratedImage; text: string; done: boolean };
 const readEvent = (data: string, state: StreamState) => {
   if (!data || data === '[DONE]') return;
 
-  const event = object(JSON.parse(data));
+  const event = ObjectOrEmptySchema.parse(JSON.parse(data));
 
   switch (event.type) {
     case 'error':
     case 'response.failed':
-      throw new Error(failureText(object(event.response).error ?? event.error ?? event));
+      throw new Error(
+        failureText(ObjectOrEmptySchema.parse(event.response).error ?? event.error ?? event),
+      );
     case 'response.incomplete':
       throw new Error('ChatGPT stopped before the image was done.');
     case 'response.output_text.delta':
@@ -97,7 +95,7 @@ const readEvent = (data: string, state: StreamState) => {
       state.image ??= asImage(event.item);
       break;
     case 'response.completed': {
-      const { output } = object(event.response);
+      const { output } = ObjectOrEmptySchema.parse(event.response);
 
       state.image ??= (Array.isArray(output) ? output : []).map(asImage).find(Boolean);
       state.done = true;

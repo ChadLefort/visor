@@ -4,12 +4,14 @@ import {
   parseActionJobsPage,
   parseActionRun,
 } from '@visor/shared/github';
-import { list } from '@visor/shared/json-shape';
+import * as z from 'zod/mini';
+
+const RunsSchema = z.catch(z.array(z.unknown()), []);
 
 export type GithubRead = (args: string[]) => Promise<unknown>;
 
 export const readActionRuns = async (read: GithubRead, repository: string, filters: string[]) =>
-  list(
+  RunsSchema.parse(
     await read(['run', 'list', '--repo', repository, ...filters, '--json', ACTION_RUN_FIELDS]),
   ).map(parseActionRun);
 

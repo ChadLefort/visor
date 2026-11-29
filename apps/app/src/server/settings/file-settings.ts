@@ -3,11 +3,12 @@ import { dirname, join } from 'node:path';
 
 import type { Appearance } from '@visor/shared/appearance/themes';
 import { isMissing } from '@visor/shared/fs-errors';
-import { isRecord } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import { settingsFileProblem } from '@visor/shared/settings-file';
 import type { SettingsFile } from '@visor/shared/settings-file';
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 
@@ -101,6 +102,8 @@ const saveSettings = async (
   return load();
 };
 
+const WrittenSchema = z.catch(JsonObjectSchema, () => ({}));
+
 const saveAppearance = async (
   place: SettingsPlace,
   load: Load,
@@ -108,7 +111,7 @@ const saveAppearance = async (
 ) => {
   const current = await load();
   const file = readable(place, current);
-  const written = isRecord(file.contents.appearance) ? file.contents.appearance : {};
+  const written = z.parse(WrittenSchema, file.contents.appearance);
 
   const text = patchConfig(
     file.text,

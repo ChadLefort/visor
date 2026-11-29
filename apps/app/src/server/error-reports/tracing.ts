@@ -1,4 +1,5 @@
 import { scrubMessage } from '@visor/shared/error-report-scrub';
+import * as z from 'zod/mini';
 
 const KEPT_ATTRIBUTES = new Set([
   'gen_ai.operation.name',
@@ -20,15 +21,15 @@ export const sampleTrace = ({
 // Sentry repeats the trace's root span name in this attribute on every child span.
 const NAMES = 'sentry.segment.name';
 
-const scrubbedName = (value: unknown) =>
-  typeof value === 'string'
-    ? scrubMessage(value)
-    : typeof value === 'object' &&
-        value !== null &&
-        'value' in value &&
-        typeof value.value === 'string'
-      ? { ...value, value: scrubMessage(value.value) }
-      : value;
+const NamedSchema = z.looseObject({ value: z.string() });
+
+const scrubbedName = (value: unknown) => {
+  if (typeof value === 'string') return scrubMessage(value);
+
+  const named = z.safeParse(NamedSchema, value);
+
+  return named.success ? { ...named.data, value: scrubMessage(named.data.value) } : value;
+};
 
 type Span = { name: string; attributes: Record<string, unknown> };
 

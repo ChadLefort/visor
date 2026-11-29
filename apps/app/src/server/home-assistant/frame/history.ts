@@ -3,7 +3,7 @@ import { FRAME_HISTORY, FRAME_LIMITS } from '@visor/shared/frame';
 import type { FrameHistory } from '@visor/shared/frame';
 import { FRAME_SENSOR_RANGES } from '@visor/shared/frame-devices';
 import type { FrameSensorDays, FrameSensorHistory } from '@visor/shared/frame-devices';
-import { record } from '@visor/shared/json-shape';
+import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
 import { domainOf } from '../registry';
@@ -15,6 +15,41 @@ const logger = getLogger(['visor', 'home-assistant', 'history']);
 const BUCKET_S = (FRAME_HISTORY.hours * 3600) / FRAME_HISTORY.points;
 
 type Sample = [seconds: number, value: number];
+
+const OptionalSchema = z.optional(z.unknown());
+
+const StatisticsSchema = z.catch(
+  z.record(
+    z.string(),
+    z.catch(z.array(z.catch(z.object({ start: OptionalSchema, mean: OptionalSchema }), {})), []),
+  ),
+  {},
+);
+
+export const HistorySchema = z.catch(
+  z.record(
+    z.string(),
+    z.catch(
+      z.array(
+        z.catch(
+          z.object({
+            s: OptionalSchema,
+            a: z.catch(z.object({ current_temperature: OptionalSchema }), {}),
+            lu: OptionalSchema,
+            lc: OptionalSchema,
+          }),
+          { a: {} },
+        ),
+      ),
+      [],
+    ),
+  ),
+  {},
+);
+
+type StatisticRows = z.output<typeof StatisticsSchema>[string];
+
+type HistoryRows = z.output<typeof HistorySchema>[string];
 
 type FrameHistoryOptions = {
   live: Pick<
@@ -83,9 +118,8 @@ const statisticSeconds = (value: unknown) => {
   return Number.isNaN(time) ? undefined : time / 1000;
 };
 
-const statisticSamples = (rows: unknown): Sample[] =>
-  (Array.isArray(rows) ? rows : []).flatMap((row) => {
-    const { start, mean } = record(row);
+const statisticSamples = (rows: StatisticRows): Sample[] =>
+  rows.flatMap(({ start, mean }) => {
     const seconds = statisticSeconds(start);
     const value = number(mean);
 
@@ -93,12 +127,11 @@ const statisticSamples = (rows: unknown): Sample[] =>
   });
 
 // History rows are compressed: `s` state, `a` attributes, `lu` and `lc` in seconds.
-const historySamples = (rows: unknown, climate: boolean): Sample[] =>
-  (Array.isArray(rows) ? rows : []).flatMap((row) => {
-    const state = record(row);
+const historySamples = (rows: HistoryRows, climate: boolean): Sample[] =>
+  rows.flatMap((state) => {
     const seconds = number(state.lu) ?? number(state.lc);
 
-    const value = climate ? number(record(state.a).current_temperature) : number(state.s);
+    const value = climate ? number(state.a.current_temperature) : number(state.s);
 
     return seconds === undefined || value === undefined ? [] : [[seconds, value] as Sample];
   });
@@ -123,7 +156,9 @@ const readStatistics = async (
     })
     .catch(() => /* A recorder without statistics falls back to plain history. */ ({}));
 
-  return Object.fromEntries(ids.map((id) => [id, statisticSamples(record(result)[id])]));
+  const statistics = z.parse(StatisticsSchema, result);
+
+  return Object.fromEntries(ids.map((id) => [id, statisticSamples(statistics[id] ?? [])]));
 };
 
 const readHistory = async (
@@ -135,7 +170,8 @@ const readHistory = async (
   if (!ids.length) return {};
 
   // A thermostat's reading is an attribute, so its rows keep their attributes.
-  const result = record(
+  const result = z.parse(
+    HistorySchema,
     await live.command({
       type: 'history/history_during_period',
       ...window,
@@ -146,7 +182,7 @@ const readHistory = async (
     }),
   );
 
-  return Object.fromEntries(ids.map((id) => [id, historySamples(result[id], climate)]));
+  return Object.fromEntries(ids.map((id) => [id, historySamples(result[id] ?? [], climate)]));
 };
 
 const unitOf = (live: FrameHistoryOptions['live'], id: string) => {

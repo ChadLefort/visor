@@ -1,8 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { isRecord, record, text } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
+import { LooseFlagSchema, LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import {
   cleanUserText,
@@ -12,6 +12,7 @@ import {
   extractImageBlocks,
   extractTextBlocks,
   LOCAL_STDOUT_TAG,
+  looseRecord,
   normalizeCwd,
   parseJsonLines,
   readHeadLines,
@@ -29,10 +30,10 @@ import {
   jsonSettings,
   metaByModification,
   parseAssistantBlocks,
-  positiveNumber,
   readLiveSettings,
   recordModel,
   recordThinkingLevel,
+  TokenCountSchema,
 } from './shared';
 import type { TranscriptParseState } from './shared';
 import type {
@@ -47,6 +48,58 @@ import type {
 const claudeDir = (home: string) => join(home, '.claude');
 const claudeRoot = (home: string) => join(claudeDir(home), 'projects');
 const claudeSettingsPath = (home: string) => join(claudeDir(home), 'settings.json');
+
+const ClaudeEntrySchema = z.object({
+  type: LooseTextSchema,
+  subtype: LooseTextSchema,
+  level: LooseTextSchema,
+  uuid: LooseTextSchema,
+  agentId: z.optional(z.unknown()),
+  cwd: LooseTextSchema,
+  summary: LooseTextSchema,
+  timestamp: z.optional(z.unknown()),
+  isSidechain: LooseFlagSchema,
+  isMeta: LooseFlagSchema,
+  isCompactSummary: LooseFlagSchema,
+  isApiErrorMessage: LooseFlagSchema,
+  content: LooseTextSchema,
+  error: z.optional(z.unknown()),
+  origin: looseRecord({ kind: LooseTextSchema }),
+  message: looseRecord({
+    content: z.optional(z.unknown()),
+    model: LooseTextSchema,
+    usage: looseRecord({
+      input_tokens: TokenCountSchema,
+      cache_read_input_tokens: TokenCountSchema,
+      cache_creation_input_tokens: TokenCountSchema,
+    }),
+  }),
+});
+
+type ClaudeEntry = z.output<typeof ClaudeEntrySchema>;
+
+const ClaudeErrorSchema = looseRecord({
+  message: LooseTextSchema,
+  error: looseRecord({ message: LooseTextSchema }),
+});
+
+const ToolResultBlockSchema = z.object({
+  type: z.literal('tool_result'),
+  tool_use_id: LooseTextSchema,
+  content: z.optional(z.unknown()),
+  is_error: LooseFlagSchema,
+});
+
+const AgentMetaSchema = looseRecord({
+  agentType: LooseTextSchema,
+  description: LooseTextSchema,
+  finished: LooseFlagSchema,
+});
+
+const ProcessSessionSchema = looseRecord({
+  pid: z.optional(z.unknown()),
+  sessionId: LooseTextSchema,
+});
 
 const SET_MODEL_PATTERN = /Set model to\s+([^\n]+)/i;
 const TASK_SUMMARY_TAG = /<summary>([\s\S]*?)<\/summary>/;
@@ -92,17 +145,17 @@ const parseClaudeModelSwitch = (rawText: string): string | undefined => {
   return undefined;
 };
 
-const extractClaudeErrorText = (entry: Raw, msg: Raw): string => {
-  const fromBlocks = extractTextBlocks(msg.content);
+const extractClaudeErrorText = (entry: ClaudeEntry, messageContent: unknown): string => {
+  const fromBlocks = extractTextBlocks(messageContent);
 
   if (fromBlocks) return fromBlocks;
 
-  const content = text(entry.content).trim();
+  const content = entry.content.trim();
 
   if (content) return content;
 
-  const errRecord = record(entry.error);
-  const nested = text(errRecord.message).trim() || text(record(errRecord.error).message).trim();
+  const error = ClaudeErrorSchema.parse(entry.error);
+  const nested = error.message.trim() || error.error.message.trim();
 
   if (nested) return nested;
 
@@ -111,22 +164,20 @@ const extractClaudeErrorText = (entry: Raw, msg: Raw): string => {
 
 // Claude Code keeps what it adds for the model, like a pasted image's file path, a skill's
 // instructions or a compaction's summary, as user entries its own screen never shows.
-const hiddenFromOwner = (entry: Raw) => entry.isMeta === true || entry.isCompactSummary === true;
+const hiddenFromOwner = (entry: ClaudeEntry) => entry.isMeta || entry.isCompactSummary;
 
 const candidateMeta = async (filePath: string) => {
-  const head = await readHeadLines(filePath);
+  const head = await readHeadLines(filePath, ClaudeEntrySchema);
   let cwd: string | undefined;
   let title: string | undefined;
 
   for (const entry of head) {
-    if (!cwd && typeof entry.cwd === 'string' && entry.cwd) cwd = normalizeCwd(entry.cwd);
+    if (!cwd && entry.cwd) cwd = normalizeCwd(entry.cwd);
 
-    if (!title && entry.type === 'summary' && typeof entry.summary === 'string') {
-      title = trimTitle(entry.summary);
-    }
+    if (!title && entry.type === 'summary') title = trimTitle(entry.summary);
 
-    if (!title && entry.type === 'user' && entry.isSidechain !== true && !hiddenFromOwner(entry)) {
-      title = trimTitle(cleanUserText(extractTextBlocks(record(entry.message).content)));
+    if (!title && entry.type === 'user' && !entry.isSidechain && !hiddenFromOwner(entry)) {
+      title = trimTitle(cleanUserText(extractTextBlocks(entry.message.content)));
     }
   }
 
@@ -144,10 +195,12 @@ const discoverClaude = (cwd: string | undefined, home: string) =>
   });
 
 const recordClaudeToolResults = (content: unknown[], id: string, state: TranscriptParseState) => {
-  content.forEach((block, index) => {
-    if (!isRecord(block) || block.type !== 'tool_result') return;
+  content.forEach((raw, index) => {
+    const block = ToolResultBlockSchema.safeParse(raw).data;
 
-    const callId = text(block.tool_use_id);
+    if (!block) return;
+
+    const callId = block.tool_use_id;
     const open = callId ? state.openTools.get(callId) : undefined;
 
     if (callId) state.openTools.delete(callId);
@@ -160,14 +213,14 @@ const recordClaudeToolResults = (content: unknown[], id: string, state: Transcri
         callId || `${id}:${index}`,
         open?.name ?? 'tool',
         output,
-        block.is_error === true,
+        block.is_error,
       ),
     );
   });
 };
 
-const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) => {
-  const content = record(entry.message).content;
+const handleClaudeUser = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
+  const { content } = entry.message;
 
   const rawText =
     typeof content === 'string'
@@ -184,7 +237,7 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
 
   // Claude Code tells the model a background task ended in a user entry of its own, as XML whose
   // summary reads like `Agent "Fix the build" finished`.
-  if (record(entry.origin).kind === 'task-notification') {
+  if (entry.origin.kind === 'task-notification') {
     const summary = TASK_SUMMARY_TAG.exec(rawText)?.[1]?.trim();
 
     if (summary) state.messages.push({ id: `${id}:task`, role: 'system', text: summary });
@@ -223,38 +276,35 @@ const handleClaudeUser = (entry: Raw, id: string, state: TranscriptParseState) =
   recordClaudeToolResults(content, id, state);
 };
 
-const handleClaudeAssistant = (entry: Raw, id: string, state: TranscriptParseState) => {
-  const msg = record(entry.message);
+const handleClaudeAssistant = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
+  const msg = entry.message;
 
   const isError =
-    entry.isApiErrorMessage === true ||
-    (typeof entry.error === 'string' && entry.error.trim().length > 0);
+    entry.isApiErrorMessage || (typeof entry.error === 'string' && entry.error.trim().length > 0);
 
   if (isError) {
     state.thinking = undefined;
-    recordClaudeModel(text(msg.model), entry.timestamp, state);
+    recordClaudeModel(msg.model, entry.timestamp, state);
 
-    const message = extractClaudeErrorText(entry, msg) || 'API request failed.';
+    const message = extractClaudeErrorText(entry, msg.content) || 'API request failed.';
 
     state.messages.push({ id: `${id}:error`, role: 'system', text: message, error: true });
 
     return;
   }
 
-  const usage = record(msg.usage);
+  const { usage } = msg;
 
   const tokens =
-    positiveNumber(usage.input_tokens) +
-    positiveNumber(usage.cache_read_input_tokens) +
-    positiveNumber(usage.cache_creation_input_tokens);
+    usage.input_tokens + usage.cache_read_input_tokens + usage.cache_creation_input_tokens;
 
   if (tokens > 0) state.contextTokens = tokens;
 
-  parseAssistantBlocks(msg, id, state, 'tool_use', 'input');
-  recordClaudeModel(text(msg.model), entry.timestamp, state);
+  parseAssistantBlocks(msg.content, id, state, 'tool_use', 'input');
+  recordClaudeModel(msg.model, entry.timestamp, state);
 };
 
-const handleClaudeSystem = (entry: Raw, id: string, state: TranscriptParseState) => {
+const handleClaudeSystem = (entry: ClaudeEntry, id: string, state: TranscriptParseState) => {
   if (entry.subtype === 'compact_boundary') {
     state.messages.push({ id: `${id}:compacted`, role: 'system', text: 'Conversation compacted' });
 
@@ -263,7 +313,7 @@ const handleClaudeSystem = (entry: Raw, id: string, state: TranscriptParseState)
 
   if (entry.subtype !== 'api_error' && entry.level !== 'error') return;
 
-  const message = extractClaudeErrorText(entry, {});
+  const message = extractClaudeErrorText(entry, undefined);
 
   if (!message) return;
 
@@ -277,13 +327,13 @@ export const parseClaudeTranscript = (
   agentId?: string,
 ): ParsedTranscript => {
   const state = createParseState();
-  const entries = parseJsonLines(raw);
+  const entries = parseJsonLines(raw, ClaudeEntrySchema);
 
   entries.forEach((entry, index) => {
     // A session's own transcript can hold its subagents' entries too, as sidechains.
-    if (agentId === undefined ? entry.isSidechain === true : entry.agentId !== agentId) return;
+    if (agentId === undefined ? entry.isSidechain : entry.agentId !== agentId) return;
 
-    const id = text(entry.uuid) || `claude-${index}`;
+    const id = entry.uuid || `claude-${index}`;
 
     if (entry.type === 'user') handleClaudeUser(entry, id, state);
     else if (entry.type === 'assistant') handleClaudeAssistant(entry, id, state);
@@ -304,12 +354,12 @@ const enrichClaude = async (
   );
 
 const readAgentMeta = metaByModification(async (metaPath: string) => {
-  const meta = record(JSON.parse(await readFile(metaPath, 'utf8')));
+  const meta = AgentMetaSchema.parse(JSON.parse(await readFile(metaPath, 'utf8')));
 
   return {
-    type: text(meta.agentType).trim(),
-    description: trimTitle(text(meta.description)),
-    finished: meta.finished === true,
+    type: meta.agentType.trim(),
+    description: trimTitle(meta.description),
+    finished: meta.finished,
   };
 });
 
@@ -318,8 +368,11 @@ const INTERRUPTED = '[Request interrupted by user';
 // Claude Code marks a subagent finished when it ends on its own, but not one the owner stops, whose
 // transcript ends on the interruption instead.
 const endedByInterruption = metaByModification(async (filePath: string) => {
-  const last = parseJsonLines((await readBoundedTail(filePath, 4096)).text).at(-1);
-  const content = record(last?.message).content;
+  const last = parseJsonLines((await readBoundedTail(filePath, 4096)).text, ClaudeEntrySchema).at(
+    -1,
+  );
+
+  const content = last?.message.content;
 
   return (typeof content === 'string' ? content : extractTextBlocks(content)).startsWith(
     INTERRUPTED,
@@ -364,11 +417,11 @@ const readSubagent = async (
 // before that session writes its transcript.
 const claudeProcessSession = async (pid: number, home: string) => {
   try {
-    const entry = record(
+    const entry = ProcessSessionSchema.parse(
       JSON.parse(await readFile(join(claudeDir(home), 'sessions', `${pid}.json`), 'utf8')),
     );
 
-    return entry.pid === pid ? sanitizeSessionId(text(entry.sessionId)) : undefined;
+    return entry.pid === pid ? sanitizeSessionId(entry.sessionId) : undefined;
   } catch {
     return undefined;
   }

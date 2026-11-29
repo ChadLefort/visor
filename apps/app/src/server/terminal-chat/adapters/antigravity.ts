@@ -2,12 +2,19 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { isRecord, record, text } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
+import {
+  JsonObjectSchema,
+  LooseFlagSchema,
+  looseList,
+  LooseTextSchema,
+  ObjectOrEmptySchema,
+} from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import {
   cleanUserText,
   extractTextBlocks,
+  looseRecord,
   normalizeCwd,
   normalizeToolName,
   parseJsonLines,
@@ -30,11 +37,11 @@ import {
   jsonSettings,
   metaByModification,
   openReadonlySqlite,
-  positiveNumber,
   readLiveSettings,
   recordModel,
   recordThought,
   selectCandidatesForCwd,
+  TokenCountSchema,
 } from './shared';
 import type { LiveSettings, TranscriptParseState } from './shared';
 import type {
@@ -71,6 +78,74 @@ type ConversationSummary = {
   cwd?: string;
   isSubagent: boolean;
 };
+
+const ToolCallsSchema = z.catch(z.optional(z.array(z.unknown())), undefined);
+
+const PLANNER_FIELDS = {
+  model: LooseTextSchema,
+  input_tokens: TokenCountSchema,
+  cache_read_tokens: TokenCountSchema,
+  thinking: LooseTextSchema,
+  response: LooseTextSchema,
+  tool_calls: ToolCallsSchema,
+};
+
+const WORKSPACE_FIELDS = {
+  cwd: LooseTextSchema,
+  workspace: LooseTextSchema,
+  active_workspaces: z.optional(z.unknown()),
+};
+
+const AntigravityEntrySchema = z.object({
+  ...PLANNER_FIELDS,
+  ...WORKSPACE_FIELDS,
+  type: LooseTextSchema,
+  step_type: LooseTextSchema,
+  step_index: z.catch(z.optional(z.int()), undefined),
+  content: LooseTextSchema,
+  text: LooseTextSchema,
+  user_input: looseRecord({
+    items: looseList(looseRecord({ text: LooseTextSchema })),
+  }),
+  payload: looseRecord({ content: z.optional(z.unknown()), text: LooseTextSchema }),
+  metadata: looseRecord(WORKSPACE_FIELDS),
+  media: looseList(
+    looseRecord({
+      uri: LooseTextSchema,
+      path: LooseTextSchema,
+      mime_type: LooseTextSchema,
+      mimeType: LooseTextSchema,
+    }),
+  ),
+  created_at: z.optional(z.unknown()),
+  cache_creation_tokens: TokenCountSchema,
+  planner_response: looseRecord({ ...PLANNER_FIELDS, modified_response: LooseTextSchema }),
+  tool_call_id: LooseTextSchema,
+  id: LooseTextSchema,
+  name: LooseTextSchema,
+  output: LooseTextSchema,
+  result: z.optional(z.unknown()),
+  error: LooseFlagSchema,
+});
+
+type AntigravityEntry = z.output<typeof AntigravityEntrySchema>;
+
+const ToolCallSchema = z.object({
+  id: LooseTextSchema,
+  name: LooseTextSchema,
+  args: z.optional(z.unknown()),
+  arguments: z.optional(z.unknown()),
+});
+
+const StepsSchema = looseList(z.unknown());
+
+const StepSchema = z.object({ status: LooseTextSchema, title: LooseTextSchema });
+
+const McpCallSchema = z.object({
+  ServerName: LooseTextSchema,
+  ToolName: LooseTextSchema,
+  Arguments: ObjectOrEmptySchema,
+});
 
 const parseWorkspaceUri = (raw: string): string | undefined => {
   try {
@@ -127,37 +202,31 @@ const readConversationSummaries = (home: string): Map<string, ConversationSummar
   return summaries;
 };
 
-const entryKind = (entry: Raw) => text(entry.type) || text(entry.step_type);
+const entryKind = (entry: AntigravityEntry) => entry.type || entry.step_type;
 
-const extractRawUserText = (entry: Raw): string => {
-  const direct = text(entry.content) || text(entry.text);
+const extractRawUserText = (entry: AntigravityEntry): string => {
+  const direct = entry.content || entry.text;
 
   if (direct.trim()) return direct.trim();
 
-  const nested = record(entry.user_input);
+  const joined = entry.user_input.items
+    .map((item) => item.text)
+    .filter(Boolean)
+    .join('\n')
+    .trim();
 
-  if (Array.isArray(nested.items)) {
-    const joined = nested.items
-      .map((item) => (isRecord(item) ? text(item.text) : ''))
-      .filter(Boolean)
-      .join('\n')
-      .trim();
+  if (joined) return joined;
 
-    if (joined) return joined;
-  }
-
-  return (
-    extractTextBlocks(record(entry.payload).content) || text(record(entry.payload).text).trim()
-  );
+  return extractTextBlocks(entry.payload.content) || entry.payload.text.trim();
 };
 
-const extractEntryCwd = (entry: Raw): string | undefined => {
-  const direct = text(entry.cwd) || text(entry.workspace);
+const extractEntryCwd = (entry: AntigravityEntry): string | undefined => {
+  const direct = entry.cwd || entry.workspace;
 
   if (direct) return normalizeCwd(direct);
 
-  const meta = record(entry.metadata);
-  const metaCwd = text(meta.cwd) || text(meta.workspace);
+  const meta = entry.metadata;
+  const metaCwd = meta.cwd || meta.workspace;
 
   if (metaCwd) return normalizeCwd(metaCwd);
 
@@ -171,7 +240,7 @@ const extractEntryCwd = (entry: Raw): string | undefined => {
 };
 
 const antigravityMeta = async (filePath: string) => {
-  const head = await readHeadLines(filePath, HEAD_SCAN_BYTES);
+  const head = await readHeadLines(filePath, AntigravityEntrySchema, HEAD_SCAN_BYTES);
   let cwd: string | undefined;
   let title: string | undefined;
   let hasUserInput = false;
@@ -298,15 +367,17 @@ const unwrapArgValue = (value: unknown): unknown => {
 };
 
 const summarizeSteps = (steps: unknown): string | undefined => {
-  if (!Array.isArray(steps) || steps.length === 0) return undefined;
+  const valid = StepsSchema.parse(steps).flatMap((step) => {
+    const parsed = StepSchema.safeParse(step);
 
-  const valid = steps.filter(isRecord);
+    return parsed.success ? [parsed.data] : [];
+  });
 
   if (valid.length === 0) return undefined;
 
   const done = valid.filter((step) => step.status === 'done').length;
   const active = valid.find((step) => step.status === 'in_progress');
-  const activeTitle = active ? text(active.title).trim() : '';
+  const activeTitle = active ? active.title.trim() : '';
 
   return activeTitle ? `${done}/${valid.length} · ${activeTitle}` : `${done}/${valid.length} done`;
 };
@@ -315,21 +386,20 @@ const normalizeAntigravityCall = (
   rawName: string,
   rawArgs: unknown,
 ): { name: string; args: unknown } => {
-  if (!isRecord(rawArgs)) return { name: normalizeToolName(rawName), args: rawArgs ?? {} };
+  const parsed = JsonObjectSchema.safeParse(rawArgs);
+
+  if (!parsed.success) return { name: normalizeToolName(rawName), args: rawArgs ?? {} };
 
   const unwrapped: Record<string, unknown> = {};
 
-  for (const [key, value] of Object.entries(rawArgs)) unwrapped[key] = unwrapArgValue(value);
+  for (const [key, value] of Object.entries(parsed.data)) unwrapped[key] = unwrapArgValue(value);
 
   if (rawName === 'call_mcp_tool') {
-    const server = text(unwrapped.ServerName).trim();
-    const tool = text(unwrapped.ToolName).trim();
+    const mcp = McpCallSchema.parse(unwrapped);
+    const server = mcp.ServerName.trim();
+    const tool = mcp.ToolName.trim();
 
-    if (server && tool) {
-      const mcpArgs = isRecord(unwrapped.Arguments) ? unwrapped.Arguments : {};
-
-      return { name: `mcp__${server}__${tool}`, args: mcpArgs };
-    }
+    if (server && tool) return { name: `mcp__${server}__${tool}`, args: mcp.Arguments };
   }
 
   const out: Record<string, unknown> = {};
@@ -353,19 +423,19 @@ const normalizeAntigravityCall = (
   return { name: normalizeToolName(rawName), args: out };
 };
 
-const collectMediaRefs = (entry: Raw, messageId: string, state: TranscriptParseState) => {
-  if (!Array.isArray(entry.media)) return 0;
-
+const collectMediaRefs = (
+  entry: AntigravityEntry,
+  messageId: string,
+  state: TranscriptParseState,
+) => {
   let added = 0;
 
   for (const item of entry.media) {
-    if (!isRecord(item)) continue;
-
-    const uri = text(item.uri) || text(item.path);
+    const uri = item.uri || item.path;
 
     if (!uri) continue;
 
-    const mimeType = text(item.mime_type) || text(item.mimeType) || undefined;
+    const mimeType = item.mime_type || item.mimeType || undefined;
 
     state.pendingImages.push({ messageId, uri, mimeType });
     added += 1;
@@ -374,44 +444,46 @@ const collectMediaRefs = (entry: Raw, messageId: string, state: TranscriptParseS
   return added;
 };
 
-const handlePlannerResponse = (entry: Raw, id: string, state: TranscriptParseState) => {
-  const nested = record(entry.planner_response);
+const handlePlannerResponse = (
+  entry: AntigravityEntry,
+  id: string,
+  state: TranscriptParseState,
+) => {
+  const nested = entry.planner_response;
 
-  recordModel(state, text(entry.model) || text(nested.model), entry.created_at);
+  recordModel(state, entry.model || nested.model, entry.created_at);
 
   const tokens =
-    positiveNumber(entry.input_tokens) +
-    positiveNumber(entry.cache_read_tokens) +
-    positiveNumber(entry.cache_creation_tokens) +
-    positiveNumber(nested.input_tokens) +
-    positiveNumber(nested.cache_read_tokens);
+    entry.input_tokens +
+    entry.cache_read_tokens +
+    entry.cache_creation_tokens +
+    nested.input_tokens +
+    nested.cache_read_tokens;
 
   if (tokens > 0) state.contextTokens = tokens;
 
-  const thought = (text(entry.thinking) || text(nested.thinking)).trim();
+  const thought = (entry.thinking || nested.thinking).trim();
 
   if (thought) recordThought(state, `${id}:thinking`, thought);
 
   const reply = (
-    text(entry.content) ||
-    text(entry.response) ||
-    text(nested.modified_response) ||
-    text(nested.response)
+    entry.content ||
+    entry.response ||
+    nested.modified_response ||
+    nested.response
   ).trim();
 
   if (reply) state.messages.push({ id: `${id}:text`, role: 'assistant', text: reply });
 
-  const calls = Array.isArray(entry.tool_calls)
-    ? entry.tool_calls
-    : Array.isArray(nested.tool_calls)
-      ? nested.tool_calls
-      : [];
+  const calls = entry.tool_calls ?? nested.tool_calls ?? [];
 
-  calls.forEach((rawCall, index) => {
-    if (!isRecord(rawCall)) return;
+  calls.forEach((raw, index) => {
+    const rawCall = ToolCallSchema.safeParse(raw).data;
 
-    const callId = text(rawCall.id) || `${id}:call:${index}`;
-    const rawName = text(rawCall.name) || 'tool';
+    if (!rawCall) return;
+
+    const callId = rawCall.id || `${id}:call:${index}`;
+    const rawName = rawCall.name || 'tool';
     const { name, args } = normalizeAntigravityCall(rawName, rawCall.args ?? rawCall.arguments);
 
     state.openTools.set(callId, { name, args });
@@ -419,26 +491,26 @@ const handlePlannerResponse = (entry: Raw, id: string, state: TranscriptParseSta
   });
 };
 
-const handleToolResult = (entry: Raw, id: string, state: TranscriptParseState) => {
-  const callId = text(entry.tool_call_id) || text(entry.id) || id;
+const handleToolResult = (entry: AntigravityEntry, id: string, state: TranscriptParseState) => {
+  const callId = entry.tool_call_id || entry.id || id;
   const open = state.openTools.get(callId);
 
   state.openTools.delete(callId);
 
-  const name = normalizeToolName(text(entry.name) || open?.name || 'tool');
+  const name = normalizeToolName(entry.name || open?.name || 'tool');
 
   const output =
-    text(entry.output) ||
-    text(entry.content) ||
+    entry.output ||
+    entry.content ||
     (entry.result !== undefined ? JSON.stringify(entry.result) : '');
 
-  state.messages.push(toolResultMessage(id, callId, name, output, entry.error === true));
+  state.messages.push(toolResultMessage(id, callId, name, output, entry.error));
 };
 
 const TIMESTAMP_PREFIX = /^(?:Created At: [^\n]+\n)?(?:Completed At: [^\n]+\n)?/;
 
 // Antigravity compact transcripts record completed tool executions as sequential `GENERIC` steps.
-const handleGenericResult = (entry: Raw, id: string, state: TranscriptParseState) => {
+const handleGenericResult = (entry: AntigravityEntry, id: string, state: TranscriptParseState) => {
   const first = state.openTools.entries().next();
 
   if (first.done) return;
@@ -447,21 +519,16 @@ const handleGenericResult = (entry: Raw, id: string, state: TranscriptParseState
 
   state.openTools.delete(callId);
 
-  const rawOutput = text(entry.content) || text(entry.output);
+  const rawOutput = entry.content || entry.output;
   const output = rawOutput.replace(TIMESTAMP_PREFIX, '').trim();
 
-  state.messages.push(toolResultMessage(id, callId, open.name, output, entry.error === true));
+  state.messages.push(toolResultMessage(id, callId, open.name, output, entry.error));
 };
 
 export type AntigravityParseExtras = {
   errors?: readonly AntigravityErrorStep[];
   settingsModel?: LiveSettings;
 };
-
-const entryStepIndex = (entry: Raw): number | undefined =>
-  typeof entry.step_index === 'number' && Number.isInteger(entry.step_index)
-    ? entry.step_index
-    : undefined;
 
 const emitErrorStep = (errorStep: AntigravityErrorStep, state: TranscriptParseState) => {
   state.thinking = undefined;
@@ -479,8 +546,11 @@ export const parseAntigravityTranscript = (
   extras?: AntigravityParseExtras,
 ): ParsedTranscript => {
   const state = createParseState();
-  const entries = parseJsonLines(raw);
-  const firstStep = entries.map(entryStepIndex).find((step): step is number => step !== undefined);
+  const entries = parseJsonLines(raw, AntigravityEntrySchema);
+
+  const firstStep = entries
+    .map((entry) => entry.step_index)
+    .find((step): step is number => step !== undefined);
 
   const pendingErrors = (extras?.errors ?? []).filter(
     (errorStep) => firstStep === undefined || errorStep.idx >= firstStep,
@@ -500,7 +570,7 @@ export const parseAntigravityTranscript = (
   };
 
   entries.forEach((entry, index) => {
-    const stepIndex = entryStepIndex(entry);
+    const stepIndex = entry.step_index;
 
     if (stepIndex !== undefined) flushErrorsBefore(stepIndex);
 

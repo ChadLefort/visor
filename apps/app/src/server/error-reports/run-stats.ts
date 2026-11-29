@@ -12,7 +12,8 @@ import type {
   JsonObject,
   TaskId,
 } from '@earendil-works/pi-durable';
-import { isRecord } from '@visor/shared/json-shape';
+import { LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import type { ErrorReporter, SpanHandle } from './reporter';
 
@@ -148,23 +149,32 @@ export const createRunStatsExtension = (stats: RunStats, nameOf: (tool: string) 
     ],
   });
 
-const firstInput = (live: JsonObject) => {
-  const input =
-    isRecord(live.run) && Array.isArray(live.run.inputs) ? live.run.inputs[0] : undefined;
+const RunningSchema = z.object({
+  run: z.object({ inputs: z.tuple([z.number()], z.unknown()) }),
+});
 
-  return typeof input === 'number' ? input : undefined;
+const FailureSchema = z.object({
+  runFailure: z.object({
+    inputs: z.tuple([z.unknown()], z.unknown()),
+    reason: LooseTextSchema,
+  }),
+});
+
+const firstInput = (live: JsonObject) => {
+  const running = z.safeParse(RunningSchema, live);
+
+  return running.success ? running.data.run.inputs[0] : undefined;
 };
 
 const STOPPED = new Set(['aborted', 'reset']);
 
 const failedRun = (live: JsonObject, input: number) => {
-  const failure = live.runFailure;
+  const failed = z.safeParse(FailureSchema, live);
 
   return (
-    isRecord(failure) &&
-    Array.isArray(failure.inputs) &&
-    failure.inputs[0] === input &&
-    !(typeof failure.reason === 'string' && STOPPED.has(failure.reason))
+    failed.success &&
+    failed.data.runFailure.inputs[0] === input &&
+    !STOPPED.has(failed.data.runFailure.reason)
   );
 };
 

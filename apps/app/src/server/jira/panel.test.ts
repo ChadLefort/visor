@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira-panel';
+import * as z from 'zod/mini';
 
 import { createJiraPanel, createJiraRest, JiraRefusal } from './panel';
 import type { JiraRest } from './panel';
@@ -86,9 +87,7 @@ test('the board follows Jira’s pages past the first hundred issues', async () 
   const { calls, panel } = fake((path, body) => {
     if (path === '/myself') return user('me', 'Chell');
 
-    const next = body && typeof body === 'object' && 'nextPageToken' in body;
-
-    return next && body.nextPageToken === 'page-2'
+    return z.object({ nextPageToken: z.literal('page-2') }).safeParse(body).success
       ? { issues: [issue('PROJ-101', user('me', 'Chell'))], isLast: true }
       : { issues: [issue('PROJ-1')], nextPageToken: 'page-2' };
   });

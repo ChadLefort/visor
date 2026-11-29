@@ -1,10 +1,11 @@
 import { getFiletypeFromFileName } from '@pierre/diffs';
 import { SAVED_IMAGE } from '@visor/shared/images/saved-image';
-import { isRecord, MAX_PARSE_LENGTH } from '@visor/shared/json-shape';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { mcpToolParts, TOOL_NAMES, toolDisplayInfo } from '@visor/shared/tool-catalog';
 import { stageNameOf } from '@visor/shared/types';
 import type { Message, TicketStage } from '@visor/shared/types';
+import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { plainText } from '~/web/shared/plain-text';
 
@@ -59,18 +60,24 @@ type Fields = Record<string, unknown>;
 
 export type FileEdit = { before: string; after: string };
 
+const FieldsSchema = z.catch(JsonObjectSchema, () => ({}));
+
+const EditsSchema = z.array(z.unknown());
+
+const ChangeSchema = z.object({ before: z.string(), after: z.string() });
+
 const editChanges = (fields: Fields): FileEdit[] => {
-  const edits = Array.isArray(fields.edits) ? fields.edits : [fields];
+  const listed = z.safeParse(EditsSchema, fields.edits);
 
-  return edits.flatMap((edit) => {
-    if (!isRecord(edit)) {
-      return [];
-    }
+  return (listed.success ? listed.data : [fields]).flatMap((item) => {
+    const edit = z.parse(FieldsSchema, item);
 
-    const before = edit.oldText ?? edit.old_string;
-    const after = edit.newText ?? edit.new_string;
+    const change = z.safeParse(ChangeSchema, {
+      before: edit.oldText ?? edit.old_string,
+      after: edit.newText ?? edit.new_string,
+    });
 
-    return typeof before === 'string' && typeof after === 'string' ? [{ before, after }] : [];
+    return change.success ? [change.data] : [];
   });
 };
 
@@ -192,7 +199,7 @@ export const toolPresentation = (
   stages: readonly TicketStage[] = [],
 ) => {
   const input = parse(args);
-  const fields = isRecord(input) ? input : {};
+  const fields = z.parse(FieldsSchema, input);
   const skillYaml = readsSkill(name, fields.path) ? yaml : undefined;
   const readable = expanded || error || skillYaml ? readableOutput(output, name) : '';
   const skill = skillYaml && skillDocument(readable, skillYaml);
@@ -249,6 +256,13 @@ export type Question = {
   options: { label: string; description?: string }[];
 };
 
+const QuestionSchema = z.object({ question: z.string(), options: z.array(z.unknown()) });
+
+const OptionSchema = z.object({
+  label: z.string(),
+  description: z.catch(z.optional(z.string()), undefined),
+});
+
 export const openQuestion = (activity: Message[]): Question | undefined => {
   const message = activity.findLast(
     // A background subagent's report doesn't answer the owner's question.
@@ -263,22 +277,28 @@ export const openQuestion = (activity: Message[]): Question | undefined => {
 
   const input = parse(message.toolArguments ?? '');
 
-  if (!isRecord(input) || typeof input.question !== 'string' || !Array.isArray(input.options)) {
+  const asked = z.safeParse(QuestionSchema, input);
+
+  if (!asked.success) {
     return;
   }
 
-  const options = input.options.flatMap((option) =>
-    isRecord(option) && typeof option.label === 'string'
+  const options = asked.data.options.flatMap((option) => {
+    const offered = z.safeParse(OptionSchema, option);
+
+    return offered.success
       ? [
           {
-            label: option.label,
-            ...(typeof option.description === 'string' ? { description: option.description } : {}),
+            label: offered.data.label,
+            ...(offered.data.description === undefined
+              ? {}
+              : { description: offered.data.description }),
           },
         ]
-      : [],
-  );
+      : [];
+  });
 
-  return { id: message.id, question: input.question, options };
+  return { id: message.id, question: asked.data.question, options };
 };
 
 export type SuggestedReplies = { id: string; replies: string[]; question?: string };

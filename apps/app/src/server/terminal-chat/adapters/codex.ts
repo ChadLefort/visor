@@ -1,13 +1,14 @@
 import { readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import { isRecord, record, text } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
+import { JsonObjectSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import {
   cleanUserText,
   extractImageBlocks,
   extractTextBlocks,
+  looseRecord,
   normalizeCwd,
   normalizeToolName,
   parseJsonLines,
@@ -23,11 +24,11 @@ import {
   createParseState,
   finishParsedTranscript,
   metaByModification,
-  positiveNumber,
   readLiveSettings,
   recordModel,
   recordThinkingLevel,
   recordThought,
+  TokenCountSchema,
 } from './shared';
 import type { TranscriptParseState } from './shared';
 import type {
@@ -120,47 +121,95 @@ const collectRolloutFiles = async (root: string): Promise<string[]> => {
 
 const CODEX_TEXT_TYPES = new Set(['text', 'input_text', 'output_text']);
 
+const SPAWN_FIELDS = {
+  agent_nickname: LooseTextSchema,
+  agent_role: LooseTextSchema,
+  parent_thread_id: LooseTextSchema,
+};
+
+const CodexPayloadSchema = looseRecord({
+  ...SPAWN_FIELDS,
+  type: LooseTextSchema,
+  id: LooseTextSchema,
+  cwd: LooseTextSchema,
+  model: LooseTextSchema,
+  effort: z.optional(z.unknown()),
+  source: looseRecord({ subagent: z.optional(z.unknown()) }),
+  role: LooseTextSchema,
+  message: LooseTextSchema,
+  text: LooseTextSchema,
+  content: z.optional(z.unknown()),
+  summary: looseList(looseRecord({ text: LooseTextSchema })),
+  call_id: LooseTextSchema,
+  name: LooseTextSchema,
+  arguments: z.optional(z.unknown()),
+  input: z.optional(z.unknown()),
+  output: z.optional(z.unknown()),
+  info: looseRecord({
+    model_context_window: TokenCountSchema,
+    last_token_usage: looseRecord({
+      total_tokens: TokenCountSchema,
+      input_tokens: TokenCountSchema,
+      cached_input_tokens: TokenCountSchema,
+    }),
+  }),
+  error: LooseTextSchema,
+  additional_details: LooseTextSchema,
+  reason: LooseTextSchema,
+  to_model: LooseTextSchema,
+});
+
+type CodexPayload = z.output<typeof CodexPayloadSchema>;
+
+const CodexEntrySchema = z.object({
+  type: LooseTextSchema,
+  timestamp: z.optional(z.unknown()),
+  payload: CodexPayloadSchema,
+});
+
+const SubagentSourceSchema = looseRecord({ thread_spawn: looseRecord(SPAWN_FIELDS) });
+
 type CodexSpawn = { parentId?: string; name?: string };
 
 // A thread Codex runs as a subagent says so in its source. One spawned for another thread names
 // that thread, which other kinds, like a review, leave out.
-const spawnOf = (meta: Raw): CodexSpawn | undefined => {
-  const source = record(meta.source).subagent;
+const spawnOf = (meta: CodexPayload): CodexSpawn | undefined => {
+  const source = meta.source.subagent;
 
   if (source === undefined) return undefined;
 
-  const spawned = record(record(source).thread_spawn);
+  const spawned = SubagentSourceSchema.parse(source).thread_spawn;
 
   const name = [meta.agent_nickname, spawned.agent_nickname, meta.agent_role, spawned.agent_role]
-    .map((value) => text(value).trim())
+    .map((value) => value.trim())
     .find(Boolean);
 
   return {
-    parentId: sanitizeSessionId(text(spawned.parent_thread_id) || text(meta.parent_thread_id)),
+    parentId: sanitizeSessionId(spawned.parent_thread_id || meta.parent_thread_id),
     ...(name ? { name } : {}),
   };
 };
 
 const codexCandidateMeta = async (filePath: string) => {
-  const head = await readHeadLines(filePath);
+  const head = await readHeadLines(filePath, CodexEntrySchema);
   let id: string | undefined;
   let cwd: string | undefined;
   let title: string | undefined;
   let spawn: CodexSpawn | undefined;
 
   for (const entry of head) {
-    const payload = record(entry.payload);
+    const { payload } = entry;
 
     if (entry.type === 'session_meta') {
-      if (typeof payload.id === 'string') id = sanitizeSessionId(payload.id);
+      if (payload.id) id = sanitizeSessionId(payload.id);
 
-      if (typeof payload.cwd === 'string' && payload.cwd) cwd = normalizeCwd(payload.cwd);
+      if (payload.cwd) cwd = normalizeCwd(payload.cwd);
 
       spawn = spawnOf(payload);
     }
 
     if (!title && entry.type === 'event_msg' && payload.type === 'user_message') {
-      title = trimTitle(cleanUserText(text(payload.message) || text(payload.text)));
+      title = trimTitle(cleanUserText(payload.message || payload.text));
     }
 
     if (
@@ -230,9 +279,9 @@ const TURN_STARTS = new Set(['task_started', 'turn_started']);
 const TURN_ENDS = new Set(['task_complete', 'turn_complete', 'turn_aborted']);
 
 const lastTurnRunning = metaByModification(async (filePath: string) => {
-  const kinds = parseJsonLines((await readBoundedTail(filePath, 65_536)).text)
+  const kinds = parseJsonLines((await readBoundedTail(filePath, 65_536)).text, CodexEntrySchema)
     .filter((entry) => entry.type === 'event_msg')
-    .map((entry) => text(record(entry.payload).type));
+    .map((entry) => entry.payload.type);
 
   const last = kinds.findLast((kind) => TURN_STARTS.has(kind) || TURN_ENDS.has(kind));
 
@@ -283,13 +332,11 @@ const pushUniqueMessage = (
   state.messages.push({ id, role, text: trimmed, ...(hasImages ? { images } : {}) });
 };
 
-const extractReasoningText = (payload: Raw): string => {
-  const summary = Array.isArray(payload.summary)
-    ? payload.summary
-        .map((item) => (isRecord(item) ? text(item.text) : ''))
-        .filter(Boolean)
-        .join('\n')
-    : '';
+const extractReasoningText = (payload: CodexPayload): string => {
+  const summary = payload.summary
+    .map((item) => item.text)
+    .filter(Boolean)
+    .join('\n');
 
   if (summary.trim()) return summary.trim();
 
@@ -300,9 +347,9 @@ const normalizeCodexToolArgs = (rawArgs: unknown): unknown => {
   if (typeof rawArgs !== 'string' || !rawArgs.trim().startsWith('{')) return rawArgs;
 
   try {
-    const parsed: unknown = JSON.parse(rawArgs);
+    const parsed = JsonObjectSchema.safeParse(JSON.parse(rawArgs)).data;
 
-    return isRecord(parsed) && typeof parsed.cmd === 'string' && parsed.command === undefined
+    return parsed && typeof parsed.cmd === 'string' && parsed.command === undefined
       ? { ...parsed, command: parsed.cmd }
       : rawArgs;
   } catch {
@@ -310,11 +357,11 @@ const normalizeCodexToolArgs = (rawArgs: unknown): unknown => {
   }
 };
 
-const handleResponseItem = (payload: Raw, id: string, state: TranscriptParseState) => {
-  const kind = text(payload.type);
+const handleResponseItem = (payload: CodexPayload, id: string, state: TranscriptParseState) => {
+  const kind = payload.type;
 
   if (kind === 'message') {
-    const role = text(payload.role);
+    const { role } = payload;
     const body = extractTextBlocks(payload.content, CODEX_TEXT_TYPES);
     const images = role === 'user' ? extractImageBlocks(payload.content) : [];
 
@@ -332,8 +379,8 @@ const handleResponseItem = (payload: Raw, id: string, state: TranscriptParseStat
   }
 
   if (kind === 'function_call' || kind === 'custom_tool_call') {
-    const callId = text(payload.call_id) || id;
-    const name = normalizeToolName(text(payload.name) || 'tool');
+    const callId = payload.call_id || id;
+    const name = normalizeToolName(payload.name || 'tool');
     const args = normalizeCodexToolArgs(payload.arguments ?? payload.input ?? {});
 
     state.openTools.set(callId, { name, args });
@@ -343,7 +390,7 @@ const handleResponseItem = (payload: Raw, id: string, state: TranscriptParseStat
   }
 
   if (kind === 'function_call_output' || kind === 'custom_tool_call_output') {
-    const callId = text(payload.call_id) || id;
+    const callId = payload.call_id || id;
     const open = state.openTools.get(callId);
 
     state.openTools.delete(callId);
@@ -382,40 +429,37 @@ const pushCodexError = (
 };
 
 const handleEventMsg = (
-  payload: Raw,
+  payload: CodexPayload,
   id: string,
   timestamp: unknown,
   state: TranscriptParseState,
 ) => {
-  const kind = text(payload.type);
+  const kind = payload.type;
 
   if (kind === 'user_message') {
-    pushUniqueMessage(state, id, 'user', text(payload.message) || text(payload.text));
+    pushUniqueMessage(state, id, 'user', payload.message || payload.text);
   } else if (kind === 'agent_message') {
-    pushUniqueMessage(state, id, 'assistant', text(payload.message) || text(payload.text));
+    pushUniqueMessage(state, id, 'assistant', payload.message || payload.text);
   } else if (kind === 'agent_reasoning') {
     // The same thought comes again as a `reasoning` response item, which keeps it in the transcript.
-    const thought = text(payload.text).trim();
+    const thought = payload.text.trim();
 
     if (thought) state.thinking = thought;
   } else if (kind === 'token_count') {
-    const info = record(payload.info);
-    const last = record(info.last_token_usage);
-
-    const tokens =
-      positiveNumber(last.total_tokens) ||
-      positiveNumber(last.input_tokens) + positiveNumber(last.cached_input_tokens);
+    const { info } = payload;
+    const last = info.last_token_usage;
+    const tokens = last.total_tokens || last.input_tokens + last.cached_input_tokens;
 
     if (tokens > 0) state.contextTokens = tokens;
 
-    const windowSize = positiveNumber(info.model_context_window);
+    const windowSize = info.model_context_window;
 
     if (windowSize > 0) state.contextWindow = windowSize;
   } else if (kind === 'error' || kind === 'stream_error') {
     state.thinking = undefined;
 
-    const primary = text(payload.message).trim() || text(payload.error).trim();
-    const extra = text(payload.additional_details).trim();
+    const primary = payload.message.trim() || payload.error.trim();
+    const extra = payload.additional_details.trim();
 
     const combined =
       extra && primary && !primary.includes(extra) ? `${primary}\n${extra}` : primary || extra;
@@ -425,31 +469,31 @@ const handleEventMsg = (
     state.thinking = undefined;
     state.openTools.clear();
 
-    const reason = text(payload.reason).trim();
+    const reason = payload.reason.trim();
     const interrupted = reason === 'interrupted';
 
     const message =
-      text(payload.message).trim() ||
+      payload.message.trim() ||
       (interrupted ? 'Turn interrupted.' : reason ? `Turn aborted (${reason}).` : 'Turn aborted.');
 
     pushCodexError(state, id, message, !interrupted);
   } else if (kind === 'warning') {
-    pushCodexError(state, id, text(payload.message), false);
+    pushCodexError(state, id, payload.message, false);
   } else if (kind === 'model_reroute') {
-    recordModel(state, text(payload.to_model), timestamp);
+    recordModel(state, payload.to_model, timestamp);
   }
 };
 
 export const parseCodexTranscript = (raw: string, limit: number): ParsedTranscript => {
   const state = createParseState();
-  const entries = parseJsonLines(raw);
+  const entries = parseJsonLines(raw, CodexEntrySchema);
 
   entries.forEach((entry, index) => {
     const id = `codex-${index}`;
-    const payload = record(entry.payload);
+    const { payload } = entry;
 
     if (entry.type === 'session_meta' || entry.type === 'turn_context') {
-      recordModel(state, text(payload.model), entry.timestamp);
+      recordModel(state, payload.model, entry.timestamp);
       recordThinkingLevel(state, payload.effort);
 
       return;

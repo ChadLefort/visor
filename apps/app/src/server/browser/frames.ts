@@ -1,4 +1,7 @@
-import { connect, record } from './cdp';
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
+
+import { connect, parseReply } from './cdp';
 import type { Cdp } from './cdp';
 
 /** How long a frame has to answer, inside the 2 s a DevTools command gets. */
@@ -20,15 +23,33 @@ export type FrameSend = (
   params?: Record<string, unknown>,
 ) => Promise<unknown>;
 
-type Frame = { id: string; url: string };
+const FrameSchema = z.catch(z.optional(z.object({ id: z.string(), url: z.string() })), undefined);
 
-const frameOf = (value: unknown): Frame | undefined => {
-  const frame = value && typeof value === 'object' ? record(value) : {};
+type Frame = NonNullable<z.output<typeof FrameSchema>>;
 
-  return typeof frame.id === 'string' && typeof frame.url === 'string'
-    ? { id: frame.id, url: frame.url }
-    : undefined;
-};
+const FrameTreeSchema = z.object({
+  frameTree: z.object({
+    frame: JsonObjectSchema,
+    childFrames: z.catch(
+      z.array(z.catch(z.object({ frame: FrameSchema }), { frame: undefined })),
+      [],
+    ),
+  }),
+});
+
+const WorldSchema = z.object({ executionContextId: z.number() });
+
+const EvaluatedSchema = z.object({
+  result: z.optional(z.object({ value: z.catch(z.optional(z.string()), undefined) })),
+});
+
+const AttachedSchema = z.object({
+  sessionId: z.string(),
+  targetInfo: z.object({ type: z.literal('iframe'), url: z.string() }),
+});
+
+const evaluatedText = async (send: FrameSend, params: Record<string, unknown>) =>
+  parseReply(EvaluatedSchema, await send('Runtime.evaluate', params)).result?.value;
 
 // The frame posts to itself from a world its page can't reach, so the page's listener gets a real
 // message from its own origin, with a port only this script holds. An acknowledgement is skipped:
@@ -55,7 +76,8 @@ export const postInFrame = async (
 ) => {
   if (URL.parse(frame.url)?.origin !== origin) return undefined;
 
-  const world = record(
+  const world = parseReply(
+    WorldSchema,
     await send('Page.createIsolatedWorld', { frameId: frame.id, worldName: 'visor-frame-message' }),
   );
 
@@ -63,22 +85,20 @@ export const postInFrame = async (
 
   if (wait < MIN_REPLY_MS) throw new TooLate();
 
-  const evaluated = record(
-    await send('Runtime.evaluate', {
-      expression: selfPost(origin, data, Math.round(wait)),
-      contextId: world.executionContextId,
-      awaitPromise: true,
-      returnByValue: true,
-    }),
-  );
+  const value = await evaluatedText(send, {
+    expression: selfPost(origin, data, Math.round(wait)),
+    contextId: world.executionContextId,
+    awaitPromise: true,
+    returnByValue: true,
+  });
 
-  const value = evaluated.result && record(evaluated.result).value;
-
-  return typeof value === 'string' ? (JSON.parse(value) as unknown) : undefined;
+  return value === undefined ? undefined : (JSON.parse(value) as unknown);
 };
 
-export const topFrame = async (send: FrameSend) =>
-  frameOf(record(record(await send('Page.getFrameTree')).frameTree).frame);
+const frameTree = async (send: FrameSend) =>
+  parseReply(FrameTreeSchema, await send('Page.getFrameTree')).frameTree;
+
+export const topFrame = async (send: FrameSend) => FrameSchema.parse((await frameTree(send)).frame);
 
 /**
  * The real origin of the page in a target's top frame, read from a world its scripts can't reach.
@@ -89,26 +109,21 @@ export const pageOrigin = async (send: FrameSend) => {
 
   if (!frame) return undefined;
 
-  const world = record(
+  const world = parseReply(
+    WorldSchema,
     await send('Page.createIsolatedWorld', { frameId: frame.id, worldName: 'visor-page-origin' }),
   );
 
-  const evaluated = record(
-    await send('Runtime.evaluate', {
-      expression: 'self.origin',
-      contextId: world.executionContextId,
-      returnByValue: true,
-    }),
-  );
-
-  const value = evaluated.result && record(evaluated.result).value;
-
-  return typeof value === 'string' ? value : undefined;
+  return evaluatedText(send, {
+    expression: 'self.origin',
+    contextId: world.executionContextId,
+    returnByValue: true,
+  });
 };
 
 // Chrome reports a frame's address without its fragment, which a page's own list may keep.
-const sameAddress = (one: unknown, other: string) =>
-  typeof one === 'string' && one.split('#')[0] === other.split('#')[0];
+const sameAddress = (one: string | undefined, other: string) =>
+  one?.split('#')[0] === other.split('#')[0];
 
 type Delivery = { found: false } | { found: true; reply: unknown };
 
@@ -124,11 +139,11 @@ export const deliverInFrame = async (
   try {
     const attached: string[] = [];
 
-    cdp.on('Target.attachedToTarget', ({ sessionId, targetInfo }) => {
-      const info = targetInfo && typeof targetInfo === 'object' ? record(targetInfo) : {};
+    cdp.on('Target.attachedToTarget', (params) => {
+      const target = AttachedSchema.safeParse(params);
 
-      if (typeof sessionId === 'string' && info.type === 'iframe' && sameAddress(info.url, url)) {
-        attached.push(sessionId);
+      if (target.success && sameAddress(target.data.targetInfo.url, url)) {
+        attached.push(target.data.sessionId);
       }
     });
     await cdp.send('Target.setAutoAttach', {
@@ -148,11 +163,10 @@ export const deliverInFrame = async (
         : { found: false };
     }
 
-    const tree = record(record(await cdp.send('Page.getFrameTree')).frameTree);
-    const children = Array.isArray(tree.childFrames) ? tree.childFrames : [];
+    const { childFrames } = await frameTree(cdp.send);
 
-    const frame = children
-      .map((child: unknown) => frameOf(child && typeof child === 'object' && record(child).frame))
+    const frame = childFrames
+      .map((child) => child.frame)
       .find((child) => sameAddress(child?.url, url));
 
     return frame

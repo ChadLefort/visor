@@ -1,6 +1,7 @@
 import { BoundedBodyError, readBoundedJson } from '@visor/shared/bounded-body';
-import { strictShape } from '@visor/shared/json-shape';
 import { isLoopbackHost } from '@visor/shared/network';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 const MAX_BYTES = 1_000_000;
 const TIMEOUT_MS = 2000;
@@ -25,7 +26,10 @@ const commandLimit = (method: Method) => {
   return TIMEOUT_MS;
 };
 
-export const { record } = strictShape(() => new Error('Invalid Chrome response.'));
+const invalidResponse = () => new Error('Invalid Chrome response.');
+
+export const parseReply = <S extends z.core.$ZodType>(schema: S, value: unknown) =>
+  parseOrThrow(schema, value, invalidResponse);
 
 const localUrl = (value: string, protocols = ['http:', 'https:']) => {
   const url = new URL(value);
@@ -150,14 +154,13 @@ type Method =
 
 export class CommandFailed extends Error {}
 
+const NetErrorSchema = z.string().check(z.regex(/^net::[A-Z_]{1,80}$/));
+
 export class NavigationFailed extends Error {
   readonly reason?: string;
 
   constructor(errorText: unknown) {
-    const reason =
-      typeof errorText === 'string' && /^net::[A-Z_]{1,80}$/.test(errorText)
-        ? errorText
-        : undefined;
+    const reason = NetErrorSchema.safeParse(errorText).data;
 
     super(reason ? `The page couldn't load: ${reason}.` : "The page couldn't load.");
     this.reason = reason;
@@ -190,6 +193,11 @@ type Pending = {
 
 type EventListener = (params: Record<string, unknown>) => void;
 
+const MessageSchema = z.union([
+  z.object({ id: z.number(), result: z.optional(z.unknown()), error: z.optional(z.unknown()) }),
+  z.object({ method: z.string(), params: z.optional(JsonObjectSchema) }),
+]);
+
 const settleReply = (
   pending: Map<number, Pending>,
   listeners: Map<string, EventListener>,
@@ -197,12 +205,14 @@ const settleReply = (
 ) => {
   if (typeof data !== 'string') throw new Error('Invalid Chrome message.');
 
-  const message = record(JSON.parse(data));
+  const message = parseOrThrow(
+    MessageSchema,
+    JSON.parse(data),
+    () => new Error('Invalid Chrome message.'),
+  );
 
-  if (typeof message.id !== 'number') {
-    if (typeof message.method !== 'string') throw new Error('Invalid Chrome event.');
-
-    listeners.get(message.method)?.(message.params ? record(message.params) : {});
+  if (!('id' in message)) {
+    listeners.get(message.method)?.(message.params ?? {});
 
     return;
   }
@@ -352,3 +362,11 @@ export const connect = async (url: URL, signal: AbortSignal, { maxBytes = MAX_BY
 };
 
 export type Cdp = Awaited<ReturnType<typeof connect>>;
+
+const NavigatedSchema = z.object({ errorText: z.optional(z.unknown()) });
+
+export const navigateTo = async (cdp: Cdp, url: string) => {
+  const { errorText } = parseReply(NavigatedSchema, await cdp.send('Page.navigate', { url }));
+
+  if (errorText) throw new NavigationFailed(errorText);
+};

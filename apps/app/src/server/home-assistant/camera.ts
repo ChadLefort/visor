@@ -5,7 +5,6 @@ import type {
   FrameCameraConfig,
   FrameCameraEvent,
 } from '@visor/shared/frame-camera';
-import { record } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
@@ -93,12 +92,19 @@ const holdConnection = <T>(
     });
   });
 
+const ClientConfigSchema = z.catch(
+  z.object({
+    configuration: z.catch(z.object({ iceServers: z.optional(z.unknown()) }), {}),
+    dataChannel: z.catch(z.optional(z.string()), undefined),
+  }),
+  { configuration: {} },
+);
+
 const readConfig = (value: unknown): FrameCameraConfig => {
-  const config = record(value);
-  const dataChannel = text(config.dataChannel);
+  const { configuration, dataChannel } = z.parse(ClientConfigSchema, value);
 
   const parsed = z.safeParse(FrameCameraConfigSchema, {
-    iceServers: record(config.configuration).iceServers ?? [],
+    iceServers: configuration.iceServers ?? [],
     ...(dataChannel ? { dataChannel } : {}),
   });
 
@@ -122,7 +128,7 @@ const readSignal = (event: Record<string, unknown>): Signal | undefined => {
       return answer ? { event: 'answer', data: { answer } } : undefined;
     }
     case 'candidate': {
-      const parsed = z.safeParse(FrameCameraCandidateSchema, record(event.candidate));
+      const parsed = z.safeParse(FrameCameraCandidateSchema, event.candidate);
 
       return parsed.success ? { event: 'candidate', data: parsed.data } : undefined;
     }

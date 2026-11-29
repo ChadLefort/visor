@@ -1,7 +1,8 @@
 import type { JiraBoardRead, JiraBoardSummary, JiraConnection } from '@visor/shared/jira-boards';
 import { jiraPerson, jiraStatusCategory } from '@visor/shared/jira-issues';
 import { JiraBoardIdSchema, JiraBoardSchema, JiraStatusIdSchema } from '@visor/shared/jira-panel';
-import { list, record, text } from '@visor/shared/json-shape';
+import { lenient, looseList, LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { createJiraPanel, JIRA_READ_FAILED, JiraError, JiraNotFound } from './panel';
 import type { JiraRest, ReadJiraBoard } from './panel';
@@ -10,22 +11,55 @@ import type { JiraRest, ReadJiraBoard } from './panel';
 const MAX_BOARDS = 500;
 const PROJECT_KEY = /^[A-Z][A-Z0-9]{0,9}$/;
 
-const summary = (value: unknown): JiraBoardSummary[] => {
-  const board = record(value);
+const BoardSchema = lenient({
+  id: z.optional(z.unknown()),
+  name: LooseTextSchema,
+  type: LooseTextSchema,
+  location: lenient({
+    projectKey: LooseTextSchema,
+    projectName: LooseTextSchema,
+    displayName: LooseTextSchema,
+  }),
+});
+
+const BoardsSchema = lenient({ values: looseList(BoardSchema), isLast: z.optional(z.unknown()) });
+
+const StatusesSchema = looseList(
+  lenient({ id: LooseTextSchema, name: LooseTextSchema, statusCategory: z.optional(z.unknown()) }),
+);
+
+const ProjectsSchema = lenient({ values: looseList(lenient({ key: LooseTextSchema })) });
+
+const FeaturesSchema = lenient({
+  features: looseList(lenient({ boardFeature: LooseTextSchema, state: LooseTextSchema })),
+});
+
+const ConfigurationSchema = lenient({
+  name: LooseTextSchema,
+  type: LooseTextSchema,
+  columnConfig: lenient({
+    columns: looseList(
+      lenient({ name: LooseTextSchema, statuses: looseList(lenient({ id: LooseTextSchema })) }),
+    ),
+  }),
+});
+
+const MyselfSchema = lenient({ emailAddress: LooseTextSchema });
+
+const summary = (board: z.output<typeof BoardSchema>): JiraBoardSummary[] => {
   const id = JiraBoardIdSchema.safeParse(board.id);
-  const name = text(board.name).trim();
+  const name = board.name.trim();
 
   if (!id.success || !name) return [];
 
-  const location = record(board.location);
-  const key = text(location.projectKey);
-  const project = text(location.projectName) || text(location.displayName) || key;
+  const key = board.location.projectKey;
+  const project = board.location.projectName || board.location.displayName || key;
 
   return [
     {
       id: id.data,
       name,
-      type: text(board.type) || 'simple',
+      type: board.type || 'simple',
       ...(PROJECT_KEY.test(key) ? { project: { key, name: project } } : {}),
     },
   ];
@@ -36,11 +70,11 @@ const readBoards = async (rest: JiraRest, signal?: AbortSignal) => {
   let last = false;
 
   for (let startAt = 0; startAt < MAX_BOARDS && !last;) {
-    const page = record(
+    const page = BoardsSchema.parse(
       await rest.request(`/board?startAt=${startAt}&maxResults=50`, { signal, api: 'agile' }),
     );
 
-    const values = list(page.values);
+    const { values } = page;
 
     boards.push(...values.flatMap(summary));
     startAt += values.length;
@@ -61,16 +95,16 @@ const searchBoards = async (rest: JiraRest, query: string, signal?: AbortSignal)
       : []),
   ]);
 
-  const found = pages.flatMap((page) => list(record(page).values).flatMap(summary));
+  const found = pages.flatMap((page) => BoardsSchema.parse(page).values.flatMap(summary));
 
   return [...new Map(found.map((board) => [board.id, board])).values()];
 };
 
 const readStatuses = async (rest: JiraRest, signal?: AbortSignal) =>
   new Map(
-    list(await rest.request('/status', { signal })).flatMap((status) => {
-      const id = JiraStatusIdSchema.safeParse(text(status.id));
-      const name = text(status.name).trim();
+    StatusesSchema.parse(await rest.request('/status', { signal })).flatMap((status) => {
+      const id = JiraStatusIdSchema.safeParse(status.id);
+      const name = status.name.trim();
 
       return id.success && name
         ? [[id.data, { name, category: jiraStatusCategory(status).statusCategory }] as const]
@@ -79,14 +113,9 @@ const readStatuses = async (rest: JiraRest, signal?: AbortSignal) =>
   );
 
 const readProjects = async (rest: JiraRest, id: number, signal?: AbortSignal) =>
-  list(
-    record(await rest.request(`/board/${id}/project?maxResults=50`, { signal, api: 'agile' }))
-      .values,
-  ).flatMap((project) => {
-    const key = text(project.key);
-
-    return PROJECT_KEY.test(key) ? [key] : [];
-  });
+  ProjectsSchema.parse(
+    await rest.request(`/board/${id}/project?maxResults=50`, { signal, api: 'agile' }),
+  ).values.flatMap(({ key }) => (PROJECT_KEY.test(key) ? [key] : []));
 
 // The board's features are optional to it, so their read gives up long before Jira's own timeout.
 const FEATURES_TIMEOUT = 3000;
@@ -100,12 +129,12 @@ const readBacklogOn = async (rest: JiraRest, id: number, signal?: AbortSignal) =
   ]);
 
   try {
-    const features = record(
+    const { features } = FeaturesSchema.parse(
       await rest.request(`/board/${id}/features`, { signal: timeout, api: 'agile' }),
-    ).features;
+    );
 
-    return list(features).some(
-      (feature) => text(feature.boardFeature) === 'BACKLOG' && text(feature.state) === 'ENABLED',
+    return features.some(
+      (feature) => feature.boardFeature === 'BACKLOG' && feature.state === 'ENABLED',
     );
   } catch (error) {
     if (signal?.aborted) throw error;
@@ -124,25 +153,25 @@ const readBoard = async (rest: JiraRest, id: number, signal?: AbortSignal, known
     readBacklogOn(rest, id, signal),
   ]);
 
-  const config = record(configuration);
+  const config = ConfigurationSchema.parse(configuration);
 
-  const columns = list(record(config.columnConfig).columns).map((column) => ({
-    name: text(column.name).trim(),
-    statuses: list(column.statuses).flatMap((status) => {
-      const found = statuses.get(text(status.id));
+  const columns = config.columnConfig.columns.map((column) => ({
+    name: column.name.trim(),
+    statuses: column.statuses.flatMap((status) => {
+      const found = statuses.get(status.id);
 
-      return found ? [{ id: text(status.id), ...found }] : [];
+      return found ? [{ id: status.id, ...found }] : [];
     }),
   }));
 
   // A Kanban board with its backlog on keeps it in the first column. A Scrum board's backlog is
   // what's outside its sprints, so it has no column of its own.
-  const kanban = text(config.type) === 'kanban';
+  const kanban = config.type === 'kanban';
   const backlog = kanban && backlogOn ? columns[0]?.name : undefined;
 
   const board: JiraBoardRead = {
     id,
-    name: text(config.name).trim(),
+    name: config.name.trim(),
     projectKeys: [...new Set(projects)].slice(0, 20),
     columns,
     ...(backlog ? { backlog } : {}),
@@ -163,9 +192,9 @@ const readConnection = async (rest: JiraRest, signal?: AbortSignal): Promise<Jir
   const site = await rest.site();
 
   try {
-    const me = record(await rest.request('/myself', { signal }));
+    const me = await rest.request('/myself', { signal });
     const person = jiraPerson(me);
-    const email = text(me.emailAddress);
+    const { emailAddress: email } = MyselfSchema.parse(me);
 
     return {
       connected: true,

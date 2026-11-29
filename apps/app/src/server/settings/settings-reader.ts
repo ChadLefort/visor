@@ -9,11 +9,11 @@ import {
   parseAppearance,
 } from '@visor/shared/appearance/themes';
 import type { Appearance } from '@visor/shared/appearance/themes';
-import { isRecord } from '@visor/shared/json-shape';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings';
 import { settingsFileProblem } from '@visor/shared/settings-file';
 import type { SettingsFile } from '@visor/shared/settings-file';
+import { JsonObjectSchema } from '@visor/shared/wire';
 import { eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
@@ -67,18 +67,26 @@ const stampOf = async (root: string) => {
   ).join('|');
 };
 
+const KeysSchema = z.catch(z.array(z.unknown()), []);
+
+const CauseSchema = z.object({
+  issues: z.tuple(
+    [z.object({ code: z.optional(z.unknown()), keys: KeysSchema, path: KeysSchema })],
+    z.unknown(),
+  ),
+});
+
 const issuePath = (cause: unknown): string[] => {
-  const issues: unknown[] =
-    isRecord(cause) && Array.isArray(cause.issues) ? (cause.issues as unknown[]) : [];
+  const parsed = z.safeParse(CauseSchema, cause);
 
-  const [issue] = issues;
+  if (!parsed.success) return [];
 
-  if (!isRecord(issue)) return [];
+  const [issue] = parsed.data.issues;
 
-  const path = issue.code === 'unrecognized_keys' ? issue.keys : issue.path;
-
-  return Array.isArray(path) ? path.map(String) : [];
+  return (issue.code === 'unrecognized_keys' ? issue.keys : issue.path).map(String);
 };
+
+const AppearanceFieldsSchema = z.optional(JsonObjectSchema);
 
 const valuesOf = (contents: ConfigContents, text: string, local: Record<string, unknown>) => {
   const stored = (() => {
@@ -91,14 +99,11 @@ const valuesOf = (contents: ConfigContents, text: string, local: Record<string, 
     }
   })();
 
-  if (contents.appearance !== undefined && !isRecord(contents.appearance)) {
-    throw problemAt(text, ['appearance'], '"appearance" must be an object.');
-  }
+  const written = z.safeParse(AppearanceFieldsSchema, contents.appearance);
 
-  const appearance = z.safeParse(AppearanceSchema, {
-    ...DEFAULT_APPEARANCE,
-    ...contents.appearance,
-  });
+  if (!written.success) throw problemAt(text, ['appearance'], '"appearance" must be an object.');
+
+  const appearance = z.safeParse(AppearanceSchema, { ...DEFAULT_APPEARANCE, ...written.data });
 
   if (!appearance.success) {
     throw problemAt(
@@ -143,11 +148,13 @@ export const describe = (config: string, problem: ConfigFileError): SettingsFile
   },
 });
 
+const SettledSchema = z.catch(JsonObjectSchema, () => ({}));
+
 const lastGood = (
   saved: { settings?: unknown; appearance?: unknown } | undefined,
   local: Record<string, unknown> | undefined,
 ): Values => {
-  const settled = isRecord(saved?.settings) ? saved.settings : {};
+  const settled = z.parse(SettledSchema, saved?.settings);
 
   const resolvedSettings = (() => {
     if (!local) return readStoredSettings(settled);

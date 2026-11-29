@@ -4,8 +4,11 @@ import { str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
 import type { PanePageRefusal } from '@visor/shared/browser-pane-refusal';
 import { LOOPBACK_HOSTS } from '@visor/shared/network';
+import { PositiveIdSchema, shownText } from '@visor/shared/shown-text';
+import { parseOrThrow } from '@visor/shared/wire';
 import escapeStringRegexp from 'escape-string-regexp';
 import { LRUCache } from 'lru-cache';
+import * as z from 'zod/mini';
 
 import { parseScreen } from '~/server/devices/screens';
 import type { DeviceScreens } from '~/server/devices/screens';
@@ -22,16 +25,17 @@ import {
   debuggerUrl,
   endpointUrl,
   metadata,
+  navigateTo,
   NavigationFailed,
-  record,
+  parseReply,
   ResponseTooLarge,
 } from './cdp';
 import type { Cdp } from './cdp';
 import { isThisComputer, reachedHosts } from './local-address';
 import type { ResolveHost } from './local-address';
 import { BrowserRefusal } from './refusal';
-import { changedLines, formatTree, MAX_LINES } from './snapshot';
-import type { Numbering } from './snapshot';
+import { AxNodeSchema, changedLines, formatTree, MAX_LINES } from './snapshot';
+import type { AxNode, Numbering } from './snapshot';
 
 export type OwnedPages = {
   list: () => Promise<Set<string>>;
@@ -142,30 +146,44 @@ export const webUrl = async (
   return url;
 };
 
-const text = (value: unknown, limit = 2048) => {
-  if (typeof value !== 'string' || !value || value.length > limit || /\p{Cc}/u.test(value)) {
-    throw new Error('Invalid browser identifier or URL.');
-  }
-
-  return value;
-};
-
 const MAX_ADDRESS = 8192;
+
+const identifier = (max: number) => shownText(max, /\p{Cc}/u).check(z.minLength(1));
+
+const IdentifierSchema = identifier(2048);
+
+const AddressSchema = identifier(MAX_ADDRESS);
+
+const TargetIdSchema = identifier(200);
+
+const text = (value: unknown, schema = IdentifierSchema) =>
+  parseOrThrow(schema, value, () => new Error('Invalid browser identifier or URL.'));
+
+const TooLongAddressSchema = z.string().check(z.minLength(MAX_ADDRESS + 1));
 
 // A page's own address, which a page can make as long as it likes.
 const address = (value: unknown) => {
-  if (typeof value === 'string' && value.length > MAX_ADDRESS) {
+  if (TooLongAddressSchema.safeParse(value).success) {
     throw new Error(
       `The page's address is longer than ${MAX_ADDRESS} characters, more than the screen tools read. Open a shorter address with screen_open.`,
     );
   }
 
-  return text(value, MAX_ADDRESS);
+  return text(value, AddressSchema);
 };
 
+const FrameTreeSchema = z.object({
+  frameTree: z.object({
+    frame: z.object({
+      id: z.optional(z.unknown()),
+      loaderId: z.optional(z.unknown()),
+      url: z.optional(z.unknown()),
+    }),
+  }),
+});
+
 const frame = async (cdp: Cdp): Promise<Frame> => {
-  const root = record(record(await cdp.send('Page.getFrameTree')).frameTree);
-  const current = record(root.frame);
+  const current = parseReply(FrameTreeSchema, await cdp.send('Page.getFrameTree')).frameTree.frame;
 
   return { id: text(current.id), loaderId: text(current.loaderId), url: address(current.url) };
 };
@@ -312,6 +330,15 @@ export const browserEndpoint = (config: BrowserConfig) => {
   return endpointUrl(config.chromeEndpoint);
 };
 
+const ListSchema = z.array(z.unknown());
+
+const PageEntrySchema = z.object({
+  type: z.optional(z.unknown()),
+  id: z.optional(z.unknown()),
+  url: z.optional(z.unknown()),
+  webSocketDebuggerUrl: z.optional(z.unknown()),
+});
+
 export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promise<Page[]> => {
   const endpoint = browserEndpoint(config);
   const owned = await config.owned?.list();
@@ -320,19 +347,18 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
 
   const data = await metadata(endpoint, signal ?? AbortSignal.timeout(10_000));
 
-  if (!Array.isArray(data)) throw new Error('Invalid Chrome page list.');
-
+  const list = parseOrThrow(ListSchema, data, () => new Error('Invalid Chrome page list.'));
   const result: Page[] = [];
 
   // Other conversations' pages and parked views don't count toward the limit, only this one's.
-  for (const entry of data) {
+  for (const entry of list) {
     if (result.length === 200) break;
 
-    const page = record(entry);
+    const page = parseReply(PageEntrySchema, entry);
 
     if (page.type !== 'page') continue;
 
-    const id = text(page.id, 200);
+    const id = text(page.id, TargetIdSchema);
 
     if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('Invalid Chrome target identifier.');
 
@@ -346,7 +372,7 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
       result.push({
         id,
         url,
-        debuggerUrl: debuggerUrl(text(page.webSocketDebuggerUrl, 8192), endpoint, id),
+        debuggerUrl: debuggerUrl(text(page.webSocketDebuggerUrl, AddressSchema), endpoint, id),
       });
     } catch {
       continue;
@@ -451,15 +477,7 @@ export const navigatePage = async (
 
     await webUrl(latest.url, config);
 
-    await timedStep(
-      'screen_navigate',
-      async () => {
-        const result = record(await cdp.send('Page.navigate', { url }));
-
-        if (result.errorText) throw new NavigationFailed(result.errorText);
-      },
-      url,
-    );
+    await timedStep('screen_navigate', () => navigateTo(cdp, url), url);
 
     const after = await frame(cdp);
 
@@ -469,37 +487,46 @@ export const navigatePage = async (
   });
 };
 
+const WorldSchema = z.object({ executionContextId: z.optional(z.unknown()) });
+
 const isolatedWorld = async (cdp: Cdp, frameId: string) => {
-  const world = record(
+  const world = parseReply(
+    WorldSchema,
     await cdp.send('Page.createIsolatedWorld', {
       frameId,
       worldName: 'visor-browser',
     }),
   );
 
-  if (
-    typeof world.executionContextId !== 'number' ||
-    !Number.isSafeInteger(world.executionContextId) ||
-    world.executionContextId <= 0
-  ) {
-    throw new Error('Invalid Chrome context.');
-  }
-
-  return world.executionContextId;
+  return parseOrThrow(
+    PositiveIdSchema,
+    world.executionContextId,
+    () => new Error('Invalid Chrome context.'),
+  );
 };
+
+const ResolvedSchema = z.object({ object: z.object({ objectId: z.optional(z.unknown()) }) });
 
 const isolatedObject = async (cdp: Cdp, frameId: string, backendNodeId: number) => {
-  const resolved = record(
-    record(
-      await cdp.send('DOM.resolveNode', {
-        backendNodeId,
-        executionContextId: await isolatedWorld(cdp, frameId),
-      }),
-    ).object,
+  const resolved = parseReply(
+    ResolvedSchema,
+    await cdp.send('DOM.resolveNode', {
+      backendNodeId,
+      executionContextId: await isolatedWorld(cdp, frameId),
+    }),
   );
 
-  return text(resolved.objectId);
+  return text(resolved.object.objectId);
 };
+
+const RemoteValueSchema = z.object({ value: z.optional(z.unknown()) });
+
+const EvaluatedSchema = z.object({ result: RemoteValueSchema });
+
+const CalledSchema = z.object({
+  exceptionDetails: z.optional(z.unknown()),
+  result: z.optional(z.unknown()),
+});
 
 export const mutate = async (
   { config, privateValues, observations }: Scope,
@@ -532,7 +559,8 @@ export const mutate = async (
       throw new BrowserRefusal('Page changed. Take a fresh snapshot.', STALE);
     }
 
-    const result = record(
+    const result = parseReply(
+      CalledSchema,
       await cdp.send('Runtime.callFunctionOn', {
         objectId,
         functionDeclaration: MUTATE,
@@ -541,52 +569,53 @@ export const mutate = async (
       }),
     );
 
-    const answer = result.exceptionDetails ? undefined : record(result.result).value;
+    const answer = result.exceptionDetails
+      ? undefined
+      : parseReply(RemoteValueSchema, result.result).value;
 
     if (answer !== 'done') throw refusal(answer);
 
     return output(privateValues, MUTATION_RESULTS[action]);
   });
 
-const hiddenContent = (tree: Record<string, unknown>[]) => {
+const hiddenContent = (tree: AxNode[]) => {
   const hiddenValues: string[] = [];
   const hiddenNodes = new Set<string>();
   const byId = new Map(tree.map((ax) => [ax.nodeId, ax]));
-  const descendants: unknown[] = [];
+  const descendants: string[] = [];
 
   for (const ax of tree) {
-    const value = ax.value && typeof ax.value === 'object' ? record(ax.value).value : undefined;
+    const { value } = ax.value;
 
-    if (typeof value === 'string' && value) hiddenValues.push(value);
+    if (value) hiddenValues.push(value);
 
-    const role = ax.role && typeof ax.role === 'object' ? record(ax.role).value : undefined;
-
-    const editable =
-      Array.isArray(ax.properties) &&
-      ax.properties.some((property: unknown) => record(property).name === 'editable');
+    const editable = ax.properties.some((property) => property?.name === 'editable');
 
     if (
       editable ||
-      ['textbox', 'searchbox', 'combobox', 'spinbutton', 'slider'].includes(String(role))
+      ['textbox', 'searchbox', 'combobox', 'spinbutton', 'slider'].includes(String(ax.role.value))
     ) {
-      if (Array.isArray(ax.childIds)) descendants.push(...(ax.childIds as unknown[]));
+      descendants.push(...ax.childIds);
     }
   }
 
   while (descendants.length) {
     const id = descendants.pop();
 
-    if (typeof id !== 'string' || hiddenNodes.has(id)) continue;
+    if (id === undefined || hiddenNodes.has(id)) continue;
 
     hiddenNodes.add(id);
-
-    const children = byId.get(id)?.childIds;
-
-    if (Array.isArray(children)) descendants.push(...(children as unknown[]));
+    descendants.push(...(byId.get(id)?.childIds ?? []));
   }
 
   return { hiddenValues, hiddenNodes };
 };
+
+const AxNodesSchema = z.array(AxNodeSchema);
+
+const AxTreeSchema = z.object({
+  nodes: z.catch(z.optional(z.array(z.unknown())), undefined),
+});
 
 type SnapshotOptions = { interactive?: boolean; within?: string; changes?: boolean };
 
@@ -643,13 +672,16 @@ export const snapshotPage = async (
   current: Frame,
   options: SnapshotOptions,
 ) => {
-  const result = record(await cdp.send('Accessibility.getFullAXTree', { frameId: current.id }));
+  const { nodes: axNodes } = parseReply(
+    AxTreeSchema,
+    await cdp.send('Accessibility.getFullAXTree', { frameId: current.id }),
+  );
 
-  if (!Array.isArray(result.nodes)) throw new Error('Invalid accessibility snapshot.');
+  if (!axNodes) throw new Error('Invalid accessibility snapshot.');
 
-  if (result.nodes.length > MAX_AX_NODES) throw new Error(TOO_MANY_NODES);
+  if (axNodes.length > MAX_AX_NODES) throw new Error(TOO_MANY_NODES);
 
-  const tree = result.nodes.map(record);
+  const tree = parseReply(AxNodesSchema, axNodes);
   const { hiddenValues, hiddenNodes } = hiddenContent(tree);
   const scrub = redactor(privateValues, hiddenValues);
   const page = pageNumbering({ numbering, counter }, pageId, current);
@@ -712,7 +744,8 @@ const painted = async (cdp: Cdp, frameId: string) => {
 
   while (Date.now() < deadline) {
     try {
-      const result = record(
+      const result = parseReply(
+        EvaluatedSchema,
         await cdp.send('Runtime.evaluate', {
           expression: PAINTED,
           contextId: await isolatedWorld(cdp, frameId),
@@ -721,7 +754,7 @@ const painted = async (cdp: Cdp, frameId: string) => {
         }),
       );
 
-      if (record(result.result).value === true) return;
+      if (result.result.value === true) return;
     } catch (error) {
       // A navigation takes the document away mid-question; the next one asks its replacement.
       if (!(error instanceof CommandFailed)) throw error;
@@ -731,12 +764,17 @@ const painted = async (cdp: Cdp, frameId: string) => {
   }
 };
 
+const ScreenshotSchema = z.object({ data: z.catch(z.optional(z.string()), undefined) });
+
 export const capture = async (cdp: Cdp, current: Frame) => {
   await painted(cdp, current.id);
 
-  const shot = record(await cdp.send('Page.captureScreenshot', { format: 'png' }));
+  const shot = parseReply(
+    ScreenshotSchema,
+    await cdp.send('Page.captureScreenshot', { format: 'png' }),
+  );
 
-  if (typeof shot.data !== 'string') throw new Error('Chrome gave no screenshot.');
+  if (shot.data === undefined) throw new Error('Chrome gave no screenshot.');
 
   return shot.data;
 };

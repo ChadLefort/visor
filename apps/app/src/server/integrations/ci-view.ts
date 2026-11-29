@@ -5,7 +5,8 @@ import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/ex
 import type { CiIdentity, CiJob, CiJobsView, CiLogView, CiView } from '@visor/shared/ci/view';
 import { ACTION_STEPS_LIMIT, checkState } from '@visor/shared/github';
 import type { ActionJob } from '@visor/shared/github';
-import { strictShape, UNSAFE_NAME_CHARACTERS } from '@visor/shared/json-shape';
+import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 
 import { abortable } from '~/server/cache/promises';
 import { readActionJobs, readActionRun } from '~/server/github/actions';
@@ -74,26 +75,20 @@ const stale = () =>
   );
 
 // Job and step names are the repository's own, like the checks': emoji joiners are fine, overrides aren't.
-const { record, text } = strictShape(
-  () => invalid('GitHub returned metadata of the wrong shape.'),
-  UNSAFE_NAME_CHARACTERS,
-);
+const NameSchema = shownText(300, UNSAFE_NAME_CHARACTERS);
 
-const positive = (value: unknown): number => {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) {
-    throw new CiViewError('invalid-request', 'CI IDs must be positive safe integers.');
-  }
+const wrongShape = () => invalid('GitHub returned metadata of the wrong shape.');
 
-  return value;
-};
+const shownName = (value: unknown) => parseOrThrow(NameSchema, value, wrongShape);
 
-const metadataId = (value: unknown) => {
-  try {
-    return positive(value);
-  } catch {
-    throw invalid();
-  }
-};
+const positive = (value: number) =>
+  parseOrThrow(
+    PositiveIdSchema,
+    value,
+    () => new CiViewError('invalid-request', 'CI IDs must be positive safe integers.'),
+  );
+
+const metadataId = (value: unknown) => parseOrThrow(PositiveIdSchema, value, () => invalid());
 
 const identity = (scope: CiScope): CiIdentity => ({
   ticketId: scope.ticketId,
@@ -331,7 +326,8 @@ const json = async (
 const repoArgs = (scope: CiScope) => ['--repo', `github.com/${scope.binding.repo}`];
 
 const verifyPr = async (service: CiService, scope: CiScope, context: Context) => {
-  const pr = record(
+  const pr = parseOrThrow(
+    JsonObjectSchema,
     await json(
       service,
       scope,
@@ -345,6 +341,7 @@ const verifyPr = async (service: CiService, scope: CiScope, context: Context) =>
       ],
       context,
     ),
+    wrongShape,
   );
 
   if (
@@ -500,7 +497,7 @@ const parseSteps = (job: ActionJob) => {
 
     return {
       number,
-      name: text(step.name),
+      name: shownName(step.name),
       state: step.state,
     };
   });
@@ -537,7 +534,7 @@ const parseJob = (
 
   return {
     id,
-    name: text(job.name),
+    name: shownName(job.name),
     link,
     state: job.state,
     finished: job.finished,

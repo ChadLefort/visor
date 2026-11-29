@@ -14,6 +14,8 @@ import type {
   ProviderUsageFamily,
   ProviderUsageRead,
 } from '@visor/shared/models/provider-usage';
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { within } from '~/server/cache/promises';
 import { writeFileAtomicSync } from '~/server/files/write-atomic';
@@ -79,29 +81,25 @@ type UsageContext = {
   closing?: Promise<void>;
 };
 
+const SavedReadingSchema = z.object({ snapshot: ProviderUsageReadSchema, receivedAt: z.number() });
+
 const restoreCache = ({ options, cache }: UsageContext) => {
   if (!options.cacheFile) {
     return;
   }
 
   try {
-    const saved: unknown = JSON.parse(readFileSync(options.cacheFile, 'utf8'));
-    const entries = typeof saved === 'object' && saved !== null ? Object.entries(saved) : [];
+    const saved = ObjectOrEmptySchema.parse(JSON.parse(readFileSync(options.cacheFile, 'utf8')));
 
-    for (const [key, value] of entries) {
-      const { snapshot, receivedAt } = (value ?? {}) as {
-        snapshot?: unknown;
-        receivedAt?: unknown;
-      };
+    for (const [key, value] of Object.entries(saved)) {
+      const parsed = SavedReadingSchema.safeParse(value);
 
-      const parsed = ProviderUsageReadSchema.safeParse(snapshot);
+      if (!parsed.success || parsed.data.snapshot.providerId !== key) continue;
 
-      if (!parsed.success || parsed.data.providerId !== key || typeof receivedAt !== 'number') {
-        continue;
-      }
+      const { snapshot, receivedAt } = parsed.data;
 
       cache.set(key, {
-        snapshot: { ...parsed.data, cacheAgeMs: 0, stale: true },
+        snapshot: { ...snapshot, cacheAgeMs: 0, stale: true },
         attemptedAt: Number.NEGATIVE_INFINITY,
         receivedAt,
         pending: false,

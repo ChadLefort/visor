@@ -1,33 +1,34 @@
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { AnyModel, Credential, CredentialStore, ModelsStore } from '@earendil-works/pi-ai';
+import type { Credential, CredentialStore, ModelsStore } from '@earendil-works/pi-ai';
 import { getAgentDir } from '@earendil-works/pi-coding-agent';
-import { isRecord } from '@visor/shared/json-shape';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { readPiJson } from './settings/global-settings-file';
 
-const stringRecord = (value: unknown): value is Record<string, string> =>
-  isRecord(value) && Object.values(value).every((entry) => typeof entry === 'string');
+const atMost = (max: number) =>
+  z.refine<Record<string, unknown>>((value) => Object.keys(value).length <= max);
 
-const finite = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value);
-
-const credential = (value: unknown): value is Credential => {
-  if (!isRecord(value)) return false;
-
-  if (value.type === 'oauth') {
-    return (
-      typeof value.access === 'string' && typeof value.refresh === 'string' && finite(value.expires)
-    );
-  }
-
-  return (
-    value.type === 'api_key' &&
-    (value.key === undefined || typeof value.key === 'string') &&
-    (value.env === undefined || stringRecord(value.env))
-  );
-};
+const CredentialsSchema = z
+  .record(
+    z.string(),
+    z.union([
+      z.looseObject({
+        type: z.literal('oauth'),
+        access: z.string(),
+        refresh: z.string(),
+        expires: z.number(),
+      }),
+      z.looseObject({
+        type: z.literal('api_key'),
+        key: z.optional(z.string()),
+        env: z.optional(z.record(z.string(), z.string())),
+      }),
+    ]),
+  )
+  .check(atMost(256));
 
 // Match Pi's non-command interpolation, but never resolve a stored !command here.
 const discoveryKey = (key: string | undefined, env: Record<string, string> | undefined) => {
@@ -76,19 +77,15 @@ export const createDiscoveryCredentials = (agentDir = getAgentDir()): Credential
 
     if (snapshot && snapshot.changed === changed) return snapshot.entries;
 
-    const data = readPiJson(path) ?? {};
-
-    if (!isRecord(data) || Object.keys(data).length > 256) {
-      throw new Error('Pi credentials are unavailable.');
-    }
+    const data = parseOrThrow(
+      CredentialsSchema,
+      readPiJson(path) ?? {},
+      () => new Error('Pi credentials are unavailable.'),
+    );
 
     const entries = Object.create(null) as Record<string, Credential>;
 
-    for (const [provider, entry] of Object.entries(data)) {
-      if (!credential(entry)) throw new Error('Pi credentials are unavailable.');
-
-      entries[provider] = entry;
-    }
+    for (const [provider, entry] of Object.entries(data)) entries[provider] = entry;
 
     snapshot = { entries, changed };
 
@@ -120,76 +117,65 @@ export const createDiscoveryCredentials = (agentDir = getAgentDir()): Credential
   };
 };
 
-const cachedModel = (value: unknown): value is AnyModel => {
-  if (
-    !isRecord(value) ||
-    !['id', 'name', 'api', 'provider', 'baseUrl'].every((key) => typeof value[key] === 'string')
-  ) {
-    return false;
-  }
+const MODALITIES = z.array(z.enum(['text', 'image']));
+const POSITIVE = z.number().check(z.positive());
 
-  if (
-    !Array.isArray(value.input) ||
-    !value.input.every((entry) => entry === 'text' || entry === 'image')
-  ) {
-    return false;
-  }
-
-  if (
-    !isRecord(value.cost) ||
-    !['input', 'output', 'cacheRead', 'cacheWrite'].every(
-      (key) => isRecord(value.cost) && finite(value.cost[key]),
-    )
-  ) {
-    return false;
-  }
-
-  if (value.type === 'image') {
-    return (
-      Array.isArray(value.output) &&
-      value.output.includes('image') &&
-      value.output.every((entry) => entry === 'text' || entry === 'image')
-    );
-  }
-
-  if (value.type === 'classifier') return finite(value.contextWindow) && value.contextWindow > 0;
-
-  return (
-    (value.type === undefined || value.type === 'chat') &&
-    typeof value.reasoning === 'boolean' &&
-    finite(value.contextWindow) &&
-    value.contextWindow > 0 &&
-    finite(value.maxTokens) &&
-    value.maxTokens > 0
-  );
+const BASE_MODEL = {
+  id: z.string(),
+  name: z.string(),
+  api: z.string(),
+  provider: z.string(),
+  baseUrl: z.string(),
+  input: MODALITIES,
+  cost: z.looseObject({
+    input: z.number(),
+    output: z.number(),
+    cacheRead: z.number(),
+    cacheWrite: z.number(),
+  }),
 };
 
-export const createDiscoveryModelsStore = (agentDir = getAgentDir()): ModelsStore => {
-  const data = readPiJson(join(agentDir, 'models-store.json'), 8_388_608) ?? {};
+const CachedModelSchema = z.union([
+  z.looseObject({
+    ...BASE_MODEL,
+    type: z.literal('image'),
+    output: MODALITIES.check(z.refine((output) => output.includes('image'))),
+  }),
+  z.looseObject({ ...BASE_MODEL, type: z.literal('classifier'), contextWindow: POSITIVE }),
+  z.looseObject({
+    ...BASE_MODEL,
+    type: z.optional(z.literal('chat')),
+    reasoning: z.boolean(),
+    contextWindow: POSITIVE,
+    maxTokens: POSITIVE,
+  }),
+]);
 
-  if (!isRecord(data) || Object.keys(data).length > 256) {
-    throw new Error('Pi catalog cache is unavailable.');
-  }
+const CatalogEntrySchema = z.object({
+  models: z.array(CachedModelSchema).check(z.maxLength(16_384)),
+  lastModified: z.optional(z.number()),
+  checkedAt: z.optional(z.number()),
+  etag: z.optional(z.string()),
+});
+
+const catalogUnavailable = () => new Error('Pi catalog cache is unavailable.');
+
+export const createDiscoveryModelsStore = (agentDir = getAgentDir()): ModelsStore => {
+  const data = parseOrThrow(
+    JsonObjectSchema.check(atMost(256)),
+    readPiJson(join(agentDir, 'models-store.json'), 8_388_608) ?? {},
+    catalogUnavailable,
+  );
 
   return {
     read: async (provider, options) => {
       options?.signal?.throwIfAborted();
 
-      const entry = data[provider];
+      const found = data[provider];
 
-      if (entry === undefined) return undefined;
+      if (found === undefined) return undefined;
 
-      if (
-        !isRecord(entry) ||
-        !Array.isArray(entry.models) ||
-        entry.models.length > 16_384 ||
-        !entry.models.every(cachedModel) ||
-        (entry.lastModified !== undefined && !finite(entry.lastModified)) ||
-        (entry.checkedAt !== undefined && !finite(entry.checkedAt)) ||
-        (entry.etag !== undefined && typeof entry.etag !== 'string')
-      ) {
-        throw new Error('Pi catalog cache is unavailable.');
-      }
+      const entry = parseOrThrow(CatalogEntrySchema, found, catalogUnavailable);
 
       return {
         models: structuredClone(entry.models),

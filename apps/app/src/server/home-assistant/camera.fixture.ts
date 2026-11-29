@@ -1,4 +1,5 @@
-import { record } from '@visor/shared/json-shape';
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import type { FakeHomeOptions } from './fake-home.fixture';
 
@@ -73,7 +74,7 @@ export const fakeCameras = ({
       case 'camera/webrtc/candidate':
         candidates.push({
           session: String(message.session_id),
-          candidate: record(message.candidate),
+          candidate: z.parse(ObjectOrEmptySchema, message.candidate),
         });
         result(send, message.id);
 

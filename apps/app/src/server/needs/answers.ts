@@ -1,7 +1,8 @@
-import { isRecord, MAX_PARSE_LENGTH } from '@visor/shared/json-shape';
 import { readSuggestedReplies } from '@visor/shared/suggested-replies';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { Message, Ticket } from '@visor/shared/types';
+import { MAX_PARSE_LENGTH } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 const parse = (text: string): unknown => {
   if (text.length > MAX_PARSE_LENGTH) return undefined;
@@ -13,14 +14,17 @@ const parse = (text: string): unknown => {
   }
 };
 
-const questionOptions = (input: unknown) =>
-  isRecord(input) && Array.isArray(input.options)
-    ? input.options.flatMap((option) =>
-        isRecord(option) && typeof option.label === 'string' && option.label.trim()
-          ? [option.label.trim()]
-          : [],
-      )
+const QuestionSchema = z.object({
+  options: z.array(z.catch(z.object({ label: z.string() }), { label: '' })),
+});
+
+const questionOptions = (input: unknown) => {
+  const question = z.safeParse(QuestionSchema, input);
+
+  return question.success
+    ? question.data.options.flatMap(({ label }) => (label.trim() ? [label.trim()] : []))
     : [];
+};
 
 export const offeredAnswers = (messages: readonly Message[]): string[] => {
   const message = messages.findLast(

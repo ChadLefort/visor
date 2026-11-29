@@ -9,7 +9,9 @@ import {
   WORKFLOW_RUN_FIELDS,
 } from '@visor/shared/github';
 import type { PullCheck, WorkflowRun } from '@visor/shared/github';
-import { strictShape, UNSAFE_NAME_CHARACTERS } from '@visor/shared/json-shape';
+import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '@visor/shared/shown-text';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { readTaskCheckout, runBounded, runInEnvironment } from '~/server/github/commands';
 import type { Checkout, CommandRunner } from '~/server/github/commands';
@@ -37,13 +39,12 @@ export type PrSnapshot = {
 
 // Branch and check names are the repository's own: emoji joiners are fine, control characters and
 // bidirectional overrides aren't.
-const { record, text, positive } = strictShape(
-  () => new Error('GitHub returned metadata of the wrong shape.'),
-  UNSAFE_NAME_CHARACTERS,
-);
+const NameSchema = shownText(300, UNSAFE_NAME_CHARACTERS);
+
+const wrongShape = () => new Error('GitHub returned metadata of the wrong shape.');
 
 const sha = (value: unknown) => {
-  const result = text(value, 64);
+  const result = parseOrThrow(shownText(64, UNSAFE_NAME_CHARACTERS), value, wrongShape);
 
   if (!OBJECT_ID.test(result)) throw new Error('Invalid GitHub head identity.');
 
@@ -57,13 +58,23 @@ export const validatePrRequest = (
 ) => {
   if (!isGithubRepository(repo)) throw new Error('Use one explicit GitHub OWNER/REPO.');
 
-  if (pr !== undefined) positive(pr);
+  if (pr !== undefined) parseOrThrow(PositiveIdSchema, pr, wrongShape);
 
   if (expectedHead !== undefined) sha(expectedHead);
 };
 
 const PR_FIELDS =
   'number,url,headRefOid,headRefName,baseRefName,baseRefOid,state,isCrossRepository';
+
+const PrViewSchema = z.object({
+  number: PositiveIdSchema,
+  url: z.optional(z.unknown()),
+  headRefOid: z.optional(z.unknown()),
+  headRefName: NameSchema,
+  baseRefName: NameSchema,
+  baseRefOid: z.optional(z.unknown()),
+  state: NameSchema,
+});
 
 type PrInput = Omit<PrBinding, 'pr' | 'expectedHead' | 'expectedBranch'> & {
   pr?: number;
@@ -125,19 +136,29 @@ const createGh =
   };
 
 const viewPr = async (gh: GhReader, repo: string, selector: string) => {
-  const raw = record(await gh(['pr', 'view', selector, '--json', PR_FIELDS]));
+  const raw = parseOrThrow(
+    JsonObjectSchema,
+    await gh(['pr', 'view', selector, '--json', PR_FIELDS]),
+    wrongShape,
+  );
 
-  if (typeof raw.isCrossRepository !== 'boolean') throw new Error('Invalid GitHub PR flags.');
+  const crossRepository = parseOrThrow(
+    z.boolean(),
+    raw.isCrossRepository,
+    () => new Error('Invalid GitHub PR flags.'),
+  );
+
+  const view = parseOrThrow(PrViewSchema, raw, wrongShape);
 
   return {
-    pr: positive(raw.number),
-    link: githubLink(raw.url, repo, { pr: positive(raw.number) }),
-    head: sha(raw.headRefOid),
-    branch: text(raw.headRefName),
-    base: text(raw.baseRefName),
-    baseHead: sha(raw.baseRefOid),
-    crossRepository: raw.isCrossRepository,
-    state: text(raw.state),
+    pr: view.number,
+    link: githubLink(view.url, repo, { pr: view.number }),
+    head: sha(view.headRefOid),
+    branch: view.headRefName,
+    base: view.baseRefName,
+    baseHead: sha(view.baseRefOid),
+    crossRepository,
+    state: view.state,
   };
 };
 

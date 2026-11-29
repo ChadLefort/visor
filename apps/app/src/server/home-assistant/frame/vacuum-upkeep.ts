@@ -1,10 +1,11 @@
 import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/shared/frame-vacuum';
-import { record } from '@visor/shared/json-shape';
+import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveEntity } from '../live';
 import { deviceEntities, domainOf } from '../registry';
 import { text } from '../socket';
 import { entityName, shortName } from './entity';
+import { HistorySchema } from './history';
 import { number } from './values';
 
 export type UpkeepHome = Pick<HomeAssistantLive, 'entities' | 'registry'>;
@@ -277,7 +278,8 @@ const readCleans = async (
   vacuumId: string,
   now: number,
 ) => {
-  const result = record(
+  const result = z.parse(
+    HistorySchema,
     await live.command({
       type: 'history/history_during_period',
       start_time: new Date(now - WEEK_MS).toISOString(),
@@ -289,10 +291,7 @@ const readCleans = async (
     }),
   );
 
-  const rows = result[vacuumId];
-
-  const samples = (Array.isArray(rows) ? rows : []).flatMap((row): Sample[] => {
-    const { s, lu, lc } = record(row);
+  const samples = (result[vacuumId] ?? []).flatMap(({ s, lu, lc }): Sample[] => {
     const seconds = number(lu) ?? number(lc);
 
     return typeof s === 'string' && seconds !== undefined ? [{ state: s, at: seconds * 1000 }] : [];

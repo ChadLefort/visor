@@ -1,6 +1,8 @@
+import * as z from 'zod/mini';
+
 import { blockImage } from './jira-attachments';
 import type { JiraImages } from './jira-attachments';
-import { isRecord, MAX_PARSE_LENGTH } from './json-shape';
+import { JsonObjectSchema, MAX_PARSE_LENGTH } from './wire';
 
 type AdfNode = {
   type: string;
@@ -10,49 +12,52 @@ type AdfNode = {
   content?: AdfNode[];
 };
 
-const adfDocument = (value: unknown): value is AdfNode => {
-  if (
-    !isRecord(value) ||
-    value.type !== 'doc' ||
-    value.version !== 1 ||
-    !Array.isArray(value.content)
-  ) {
-    return false;
-  }
+const AdfDocumentSchema = z.object({
+  type: z.literal('doc'),
+  version: z.literal(1),
+  content: z.array(z.unknown()),
+});
+
+const AdfNodeSchema = z.object({
+  type: z.string(),
+  text: z.optional(z.string()),
+  attrs: z.optional(JsonObjectSchema),
+  marks: z.optional(
+    z
+      .array(z.looseObject({ type: z.string(), attrs: z.optional(JsonObjectSchema) }))
+      .check(z.maxLength(32)),
+  ),
+  content: z.optional(z.array(z.unknown())),
+});
+
+const adfDocument = (value: unknown) => {
+  if (!AdfDocumentSchema.safeParse(value).success) return undefined;
 
   let remaining = 20_000;
   let characters = 2_000_000;
 
-  const node = (input: unknown, depth: number): boolean => {
-    if (--remaining < 0 || depth > 64 || !isRecord(input) || typeof input.type !== 'string') {
-      return false;
+  const node = (input: unknown, depth: number): AdfNode | undefined => {
+    if (--remaining < 0 || depth > 64) return undefined;
+
+    const parsed = AdfNodeSchema.safeParse(input);
+
+    if (!parsed.success || (characters -= parsed.data.text?.length ?? 0) < 0) return undefined;
+
+    const { content, ...rest } = parsed.data;
+
+    if (content === undefined) return rest;
+
+    const children: AdfNode[] = [];
+
+    for (const child of content) {
+      const parsedChild = node(child, depth + 1);
+
+      if (!parsedChild) return undefined;
+
+      children.push(parsedChild);
     }
 
-    if (input.text !== undefined && typeof input.text !== 'string') return false;
-
-    if (typeof input.text === 'string' && (characters -= input.text.length) < 0) return false;
-
-    if (input.attrs !== undefined && !isRecord(input.attrs)) return false;
-
-    if (
-      input.marks !== undefined &&
-      (!Array.isArray(input.marks) ||
-        input.marks.length > 32 ||
-        !input.marks.every(
-          (mark: unknown) =>
-            isRecord(mark) &&
-            typeof mark.type === 'string' &&
-            (mark.attrs === undefined || isRecord(mark.attrs)),
-        ))
-    ) {
-      return false;
-    }
-
-    return (
-      input.content === undefined ||
-      (Array.isArray(input.content) &&
-        input.content.every((child: unknown) => node(child, depth + 1)))
-    );
+    return { ...rest, content: children };
   };
 
   return node(value, 0);
@@ -278,7 +283,11 @@ const renderNode = (node: AdfNode, options: AdfMarkdownOptions): string => {
 export const adfMarkdown = (
   value: unknown,
   options: AdfMarkdownOptions = {},
-): string | undefined => (adfDocument(value) ? renderNode(value, options).trim() : undefined);
+): string | undefined => {
+  const document = adfDocument(value);
+
+  return document && renderNode(document, options).trim();
+};
 
 export const ticketDescription = (raw: string): { text: string; raw?: string } => {
   if (raw.length > MAX_PARSE_LENGTH || !raw.trimStart().startsWith('{')) return { text: raw };

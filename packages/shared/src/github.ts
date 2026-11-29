@@ -3,8 +3,8 @@ import * as z from 'zod/mini';
 import { githubLink } from './ci/external-links';
 import type { ExternalLink } from './ci/external-links';
 import { ticketKeys } from './jira-panel';
-import { list, record, strictShape, text, UNSAFE_NAME_CHARACTERS } from './json-shape';
-import type { Raw } from './json-shape';
+import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from './shown-text';
+import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema, parseOrThrow } from './wire';
 import { WORK_STAGES } from './work-stage';
 
 export const PULL_REQUEST_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/;
@@ -45,8 +45,11 @@ export const checkState = (status: string, conclusion: string | null): GithubChe
   return WAITING.has(outcome) ? 'running' : 'neutral';
 };
 
+const objectOrEmpty = <Shape extends z.core.$ZodLooseShape>(shape: Shape) =>
+  z.pipe(ObjectOrEmptySchema, z.looseObject(shape));
+
 export const statusState = (state: unknown): GithubCheckState => {
-  switch (text(state).toUpperCase()) {
+  switch (LooseTextSchema.parse(state).toUpperCase()) {
     case 'SUCCESS':
       return 'passed';
     case 'FAILURE':
@@ -489,7 +492,10 @@ export type GithubHotSpot = {
 
 export type GithubPullReview = { hotSpots: GithubHotSpot[]; patch: string; truncated: boolean };
 
-const actionState = (node: Raw) => checkState(text(node.status), text(node.conclusion));
+const ActionNodeSchema = objectOrEmpty({ status: LooseTextSchema, conclusion: LooseTextSchema });
+
+const actionState = (node: z.output<typeof ActionNodeSchema>) =>
+  checkState(node.status, node.conclusion);
 
 export const ACTION_RUN_FIELDS =
   'databaseId,displayTitle,workflowName,status,conclusion,headBranch,event,url,createdAt,headSha,attempt';
@@ -498,18 +504,25 @@ export const ACTION_JOBS_LIMIT = 50;
 
 export const ACTION_STEPS_LIMIT = 100;
 
-const parseActionStep = (value: unknown) => {
-  const step = record(value);
+const ActionStepsSchema = z.nullish(z.array(ActionNodeSchema));
 
-  return { number: step.number, name: step.name, state: actionState(step) };
-};
+const ActionRunSchema = objectOrEmpty({
+  status: LooseTextSchema,
+  conclusion: LooseTextSchema,
+  displayTitle: LooseTextSchema,
+  workflowName: LooseTextSchema,
+  event: LooseTextSchema,
+  createdAt: LooseTextSchema,
+  jobs: looseList(z.unknown()),
+});
 
 /**
  * One job, from `gh run view --json jobs` or the REST jobs page (`rest`). Ids, URLs and heads stay
  * unknown, for the reader to hold to what it expects.
  */
 export const parseActionJob = (value: unknown, rest: boolean) => {
-  const job = record(value);
+  const job = ActionNodeSchema.parse(value);
+  const steps = ActionStepsSchema.safeParse(job.steps);
 
   return {
     id: rest ? job.id : job.databaseId,
@@ -520,26 +533,31 @@ export const parseActionJob = (value: unknown, rest: boolean) => {
     runId: job.run_id,
     attempt: job.run_attempt,
     head: job.head_sha,
-    steps: Array.isArray(job.steps) ? job.steps.map(parseActionStep) : null,
-    invalidSteps: job.steps !== undefined && job.steps !== null && !Array.isArray(job.steps),
+    steps:
+      steps.data?.map((step) => ({
+        number: step.number,
+        name: step.name,
+        state: actionState(step),
+      })) ?? null,
+    invalidSteps: !steps.success,
   };
 };
 
 export const parseActionRun = (value: unknown) => {
-  const run = record(value);
+  const run = ActionRunSchema.parse(value);
 
   return {
     id: run.databaseId,
-    title: text(run.displayTitle),
-    workflow: text(run.workflowName),
+    title: run.displayTitle,
+    workflow: run.workflowName,
     branch: run.headBranch,
     head: run.headSha,
     attempt: run.attempt,
-    event: text(run.event),
+    event: run.event,
     state: actionState(run),
     url: run.url,
-    createdAt: text(run.createdAt),
-    jobs: list(run.jobs).map((job) => parseActionJob(job, false)),
+    createdAt: run.createdAt,
+    jobs: run.jobs.map((job) => parseActionJob(job, false)),
   };
 };
 
@@ -554,10 +572,10 @@ export const githubRun = (repository: string, run: ActionRun): GithubRun | undef
         id: run.id,
         title: run.title,
         workflow: run.workflow,
-        branch: text(run.branch),
+        branch: LooseTextSchema.parse(run.branch),
         event: run.event,
         state: run.state,
-        url: text(run.url),
+        url: LooseTextSchema.parse(run.url),
         createdAt: run.createdAt,
       }
     : undefined;
@@ -566,12 +584,31 @@ export const githubJob = (job: ActionJob): GithubJob | undefined =>
   typeof job.id === 'number'
     ? {
         id: job.id,
-        name: text(job.name),
+        name: LooseTextSchema.parse(job.name),
         state: job.state,
-        url: text(job.url) || undefined,
-        steps: (job.steps ?? []).map((step) => ({ name: text(step.name), state: step.state })),
+        url: LooseTextSchema.parse(job.url) || undefined,
+        steps: (job.steps ?? []).map((step) => ({
+          name: LooseTextSchema.parse(step.name),
+          state: step.state,
+        })),
       }
     : undefined;
+
+const OptionalTextSchema = z.catch(z.optional(z.string()), undefined);
+
+const RollupCheckSchema = lenient({
+  context: OptionalTextSchema,
+  name: OptionalTextSchema,
+  state: z.optional(z.unknown()),
+  targetUrl: LooseTextSchema,
+  detailsUrl: LooseTextSchema,
+  status: LooseTextSchema,
+  conclusion: LooseTextSchema,
+  workflowName: LooseTextSchema,
+  checkSuite: lenient({
+    workflowRun: lenient({ workflow: lenient({ name: LooseTextSchema }) }),
+  }),
+});
 
 /**
  * One check in a pull request's status rollup: a status context, or a check run with the Actions
@@ -579,45 +616,43 @@ export const githubJob = (job: ActionJob): GithubJob | undefined =>
  * `workflowName`; GraphQL nests it under the check suite.
  */
 export const parseGithubCheck = (value: unknown): GithubCheck | undefined => {
-  const node = record(value);
+  const node = RollupCheckSchema.parse(value);
 
-  if (typeof node.context === 'string') {
+  if (node.context !== undefined) {
     return {
       name: node.context,
       state: statusState(node.state),
-      url: text(node.targetUrl) || undefined,
+      url: node.targetUrl || undefined,
     };
   }
 
-  if (typeof node.name !== 'string') return undefined;
+  if (node.name === undefined) return undefined;
 
-  const job = text(node.detailsUrl).match(/\/actions\/runs\/(\d+)\/job\/(\d+)/);
-
-  const workflow =
-    text(node.workflowName) ||
-    text(record(record(record(node.checkSuite).workflowRun).workflow).name);
+  const job = node.detailsUrl.match(/\/actions\/runs\/(\d+)\/job\/(\d+)/);
+  const workflow = node.workflowName || node.checkSuite.workflowRun.workflow.name;
 
   return {
     name: node.name,
     workflow: workflow || undefined,
-    state: checkState(text(node.status), text(node.conclusion)),
-    url: text(node.detailsUrl) || undefined,
+    state: checkState(node.status, node.conclusion),
+    url: node.detailsUrl || undefined,
     ...(job ? { runId: Number(job[1]), jobId: Number(job[2]) } : {}),
   };
 };
 
-export const parseActionJobsPage = (value: unknown) => {
-  const data = record(value);
+const ActionJobsPageSchema = z
+  .object({
+    jobs: z.array(z.unknown()).check(z.maxLength(ACTION_JOBS_LIMIT)),
+    total_count: z.int(),
+  })
+  .check(z.refine((page) => page.total_count >= page.jobs.length));
 
-  if (
-    !Array.isArray(data.jobs) ||
-    data.jobs.length > ACTION_JOBS_LIMIT ||
-    typeof data.total_count !== 'number' ||
-    !Number.isSafeInteger(data.total_count) ||
-    data.total_count < data.jobs.length
-  ) {
-    throw new Error('Invalid GitHub jobs page.');
-  }
+export const parseActionJobsPage = (value: unknown) => {
+  const data = parseOrThrow(
+    ActionJobsPageSchema,
+    value,
+    () => new Error('Invalid GitHub jobs page.'),
+  );
 
   return {
     jobs: data.jobs.map((job) => parseActionJob(job, true)),
@@ -625,20 +660,23 @@ export const parseActionJobsPage = (value: unknown) => {
   };
 };
 
+const wrongShape = () => new Error('GitHub returned metadata of the wrong shape.');
+
 // Check, workflow, run and branch names are the repository's own, like "🧑‍💻 Lint", so only control
 // characters and bidirectional overrides are refused.
-const strict = strictShape(
-  () => new Error('GitHub returned metadata of the wrong shape.'),
-  UNSAFE_NAME_CHARACTERS,
-);
+const NameSchema = shownText(200, UNSAFE_NAME_CHARACTERS);
 
-const commitId = (value: unknown) => {
-  const id = strict.text(value, 64);
-
-  if (!OBJECT_ID.test(id)) throw new Error('Invalid GitHub head identity.');
-
-  return id;
-};
+const PullChecksSchema = z
+  .array(
+    z.object({
+      name: NameSchema,
+      workflow: z.nullable(NameSchema),
+      link: LooseTextSchema,
+      state: NameSchema,
+      bucket: NameSchema,
+    }),
+  )
+  .check(z.maxLength(500));
 
 export type PullCheck = { context: string; state: string; bucket: string; link?: ExternalLink };
 
@@ -647,21 +685,14 @@ export type PullCheck = { context: string; state: string; bucket: string; link?:
  * link names. A check's own link is never trusted: only a verified Actions job gives one.
  */
 export const parsePullChecks = (value: unknown) =>
-  strict
-    .list(value)
-    .map((item) => {
-      const raw = strict.record(item);
-      const name = strict.text(raw.name, 200);
-      const workflow = raw.workflow === null ? '' : strict.text(raw.workflow, 200);
-
-      const run = /\/actions\/runs\/(\d+)\//.exec(
-        typeof raw.link === 'string' ? raw.link : '',
-      )?.[1];
+  parseOrThrow(PullChecksSchema, value, wrongShape)
+    .map(({ name, workflow, link, state, bucket }) => {
+      const run = /\/actions\/runs\/(\d+)\//.exec(link)?.[1];
 
       const check: PullCheck = {
         context: workflow ? `${workflow}/${name}` : name,
-        state: strict.text(raw.state, 200),
-        bucket: strict.text(raw.bucket, 200),
+        state,
+        bucket,
         link: {
           state: 'unavailable',
           reason: 'External checks do not provide verified Actions job logs.',
@@ -691,26 +722,42 @@ export type WorkflowRun = {
 export const WORKFLOW_RUN_FIELDS =
   'databaseId,headSha,status,conclusion,name,url,attempt,workflowDatabaseId';
 
-export const parseWorkflowRuns = (value: unknown, repository: string, head: string) =>
-  strict
-    .list(value, 100)
-    .map((item): WorkflowRun => {
-      const raw = strict.record(item);
-      const runHead = commitId(raw.headSha);
+const WorkflowRunHeadSchema = z.object({ headSha: shownText(64, UNSAFE_NAME_CHARACTERS) });
 
-      if (runHead !== head) throw new Error('GitHub returned workflow runs for a different head.');
+const WorkflowRunSchema = z.object({
+  databaseId: PositiveIdSchema,
+  attempt: z.optional(PositiveIdSchema),
+  workflowDatabaseId: z.optional(PositiveIdSchema),
+  url: z.optional(z.unknown()),
+  name: NameSchema,
+  status: NameSchema,
+  conclusion: z.nullable(NameSchema),
+});
+
+const WorkflowRunsSchema = z.array(z.unknown()).check(z.maxLength(100));
+
+export const parseWorkflowRuns = (value: unknown, repository: string, head: string) =>
+  parseOrThrow(WorkflowRunsSchema, value, wrongShape)
+    .map((item): WorkflowRun => {
+      const { headSha } = parseOrThrow(WorkflowRunHeadSchema, item, wrongShape);
+
+      if (!OBJECT_ID.test(headSha)) throw new Error('Invalid GitHub head identity.');
+
+      if (headSha !== head) {
+        throw new Error('GitHub returned workflow runs for a different head.');
+      }
+
+      const run = parseOrThrow(WorkflowRunSchema, item, wrongShape);
 
       return {
-        id: strict.positive(raw.databaseId),
-        ...(raw.attempt !== undefined ? { attempt: strict.positive(raw.attempt) } : {}),
-        ...(raw.workflowDatabaseId !== undefined
-          ? { workflow: strict.positive(raw.workflowDatabaseId) }
-          : {}),
-        link: githubLink(raw.url, repository, { run: strict.positive(raw.databaseId) }),
-        head: runHead,
-        name: strict.text(raw.name, 200),
-        status: strict.text(raw.status, 200),
-        conclusion: raw.conclusion === null ? '' : strict.text(raw.conclusion, 200),
+        id: run.databaseId,
+        ...(run.attempt !== undefined ? { attempt: run.attempt } : {}),
+        ...(run.workflowDatabaseId !== undefined ? { workflow: run.workflowDatabaseId } : {}),
+        link: githubLink(run.url, repository, { run: run.databaseId }),
+        head: headSha,
+        name: run.name,
+        status: run.status,
+        conclusion: run.conclusion ?? '',
       };
     })
     .sort((a, b) => a.id - b.id);

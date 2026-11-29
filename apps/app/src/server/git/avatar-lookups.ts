@@ -1,6 +1,7 @@
 import { getLogger } from '@logtape/logtape';
 import { GITHUB_REPOSITORY } from '@visor/shared/github';
-import { isRecord, list, text } from '@visor/shared/json-shape';
+import { lenient, looseList, LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { repositoryIdentity } from '~/server/chats/repository-identity';
 import type { GithubFetch } from '~/server/github/rest';
@@ -32,6 +33,13 @@ const githubRepository = async (checkout: string) => {
 
 type Job = Lookup & { repository: Promise<string | undefined> };
 
+const AuthorSchema = z.object({
+  login: LooseTextSchema,
+  avatar_url: LooseTextSchema,
+});
+
+const CommitsSchema = looseList(lenient({ author: z.catch(z.optional(AuthorSchema), undefined) }));
+
 const accountOf = async (github: GithubFetch, repository: string, commit: string) => {
   const response = await github(`repos/${repository}/commits?sha=${commit}&per_page=1`);
 
@@ -47,13 +55,11 @@ const accountOf = async (github: GithubFetch, repository: string, commit: string
     return undefined;
   }
 
-  const [found] = list(await response.json());
+  const [found] = CommitsSchema.parse(await response.json());
 
   if (!found) return undefined;
 
-  const author = found.author;
-
-  return isRecord(author) ? keyOfAccount(text(author.login), text(author.avatar_url)) : null;
+  return found.author ? keyOfAccount(found.author.login, found.author.avatar_url) : null;
 };
 
 export const createAvatarLookups = ({

@@ -2,8 +2,6 @@ import { Database } from 'bun:sqlite';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import { isRecord, text } from '@visor/shared/json-shape';
-import type { Raw } from '@visor/shared/json-shape';
 import type {
   TerminalChatQuestion,
   TerminalChatQuestionSubmitMode,
@@ -11,10 +9,13 @@ import type {
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import { ThinkingLevelSchema } from '@visor/shared/types';
 import type { Message, ThinkingLevel } from '@visor/shared/types';
+import { JsonObjectSchema, LooseTextSchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import type { PendingLocalImage } from '../images';
 import {
   finalizeTranscript,
+  looseRecord,
   normalizeCwd,
   normalizeToolName,
   openToolsToLive,
@@ -45,8 +46,7 @@ export type LiveSettings = { model?: string; thinkingLevel?: ThinkingLevel; mtim
 
 type SettingsFields = { model?: string; thinkingLevel?: unknown };
 
-export const positiveNumber = (value: unknown): number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+export const TokenCountSchema = z.catch(z.number().check(z.positive()), 0);
 
 export const qualifyProviderModel = (provider: string, model: string): string => {
   const trimmed = model.trim();
@@ -112,16 +112,18 @@ export const readLiveSettings = async (
   }
 };
 
+const JsonSettingsSchema = z.looseObject({ model: LooseTextSchema });
+
 export const jsonSettings =
   (levelField?: string) =>
   (raw: string): SettingsFields => {
-    const parsed: unknown = JSON.parse(raw);
+    const parsed = JsonSettingsSchema.safeParse(JSON.parse(raw));
 
-    if (!isRecord(parsed)) return {};
+    if (!parsed.success) return {};
 
     return {
-      model: text(parsed.model),
-      ...(levelField ? { thinkingLevel: parsed[levelField] } : {}),
+      model: parsed.data.model,
+      ...(levelField ? { thinkingLevel: parsed.data[levelField] } : {}),
     };
   };
 
@@ -237,22 +239,33 @@ export const finishParsedTranscript = (
   };
 };
 
+const AssistantBlocksSchema = z.catch(
+  z.array(
+    looseRecord({
+      type: LooseTextSchema,
+      thinking: LooseTextSchema,
+      text: LooseTextSchema,
+      id: LooseTextSchema,
+      name: LooseTextSchema,
+      input: z.optional(z.unknown()),
+      arguments: z.optional(z.unknown()),
+    }),
+  ),
+  [],
+);
+
 export const parseAssistantBlocks = (
-  msg: Raw,
+  content: unknown,
   id: string,
   state: TranscriptParseState,
   toolBlockType: 'tool_use' | 'toolCall',
   argsField: 'input' | 'arguments',
 ) => {
-  if (!Array.isArray(msg.content)) return;
-
-  msg.content.forEach((block, index) => {
-    if (!isRecord(block)) return;
-
-    const kind = text(block.type);
+  AssistantBlocksSchema.parse(content).forEach((block, index) => {
+    const kind = block.type;
 
     if (kind === 'thinking') {
-      const thought = text(block.thinking).trim();
+      const thought = block.thinking.trim();
 
       if (thought) recordThought(state, `${id}:thinking:${index}`, thought);
 
@@ -260,7 +273,7 @@ export const parseAssistantBlocks = (
     }
 
     if (kind === 'text') {
-      const reply = text(block.text).trim();
+      const reply = block.text.trim();
 
       if (reply) state.messages.push({ id: `${id}:text:${index}`, role: 'assistant', text: reply });
 
@@ -268,13 +281,14 @@ export const parseAssistantBlocks = (
     }
 
     if (kind === toolBlockType) {
-      const callId = text(block.id) || `${id}:call:${index}`;
-      const name = normalizeToolName(text(block.name) || 'tool');
+      const callId = block.id || `${id}:call:${index}`;
+      const name = normalizeToolName(block.name || 'tool');
       const rawArgs = block[argsField];
+      const record = JsonObjectSchema.safeParse(rawArgs).data;
 
       const args =
-        isRecord(rawArgs) && typeof rawArgs.pattern === 'string' && rawArgs.query === undefined
-          ? { ...rawArgs, query: rawArgs.pattern }
+        record && typeof record.pattern === 'string' && record.query === undefined
+          ? { ...record, query: record.pattern }
           : rawArgs;
 
       state.openTools.set(callId, { name, args });

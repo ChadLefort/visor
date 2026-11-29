@@ -10,10 +10,11 @@ import type {
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
-import { isRecord } from '@visor/shared/json-shape';
-import { isIdentifier } from '@visor/shared/models/model-preferences';
+import { identifier, isIdentifier } from '@visor/shared/models/model-preferences';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { modelReference, THINKING_LEVELS } from '@visor/shared/types';
+import { modelReference, ThinkingLevelSchema } from '@visor/shared/types';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import type { GithubFetch } from '~/server/github/rest';
 import type { Config } from '~/server/runtime/config';
@@ -55,48 +56,55 @@ export type ApplicationModels = {
   globalDefaults?: GlobalModelSettings;
 };
 
-const thinkingLevel = (value: unknown): value is ModelThinkingLevel =>
-  THINKING_LEVELS.some((level) => level === value);
+const loose = <S extends z.core.$ZodType>(schema: S) => z.catch(z.optional(schema), undefined);
 
 // Pi's own list of the models it scopes to, as patterns Pi resolves. One Visor can't read only
 // leaves the pickers' starting choice unnarrowed, so it doesn't stop the defaults loading.
-const enabledModels = (value: unknown) =>
-  Array.isArray(value) &&
-  value.length <= 4096 &&
-  value.every((pattern): pattern is string => isIdentifier(pattern, 300))
-    ? value
-    : undefined;
+const EnabledModelsSchema = loose(z.array(identifier(300)).check(z.maxLength(4096)));
+
+const GlobalSettingsSchema = z.object({
+  defaultProvider: loose(z.string()),
+  defaultModel: loose(z.string()),
+  defaultThinkingLevel: loose(ThinkingLevelSchema),
+  modelThinkingLevels: z.optional(z.unknown()),
+  enabledModels: EnabledModelsSchema,
+});
+
+const ThinkingLevelsSchema = JsonObjectSchema.check(
+  z.refine((levels) => Object.keys(levels).length <= 4096),
+);
 
 export const readGlobalSettings = (): GlobalModelSettings => {
-  const data = readSettingsJson(join(getAgentDir(), 'settings.json')) ?? {};
-
-  if (!isRecord(data)) throw new Error('Unable to read global Pi settings.');
+  const data = parseOrThrow(
+    GlobalSettingsSchema,
+    readSettingsJson(join(getAgentDir(), 'settings.json')) ?? {},
+    () => new Error('Unable to read global Pi settings.'),
+  );
 
   const modelThinkingLevels = Object.create(null) as Record<string, ModelThinkingLevel>;
 
   if (data.modelThinkingLevels !== undefined) {
-    if (
-      !isRecord(data.modelThinkingLevels) ||
-      Object.keys(data.modelThinkingLevels).length > 4096
-    ) {
-      throw new Error('Invalid model thinking levels.');
-    }
+    const levels = parseOrThrow(
+      ThinkingLevelsSchema,
+      data.modelThinkingLevels,
+      () => new Error('Invalid model thinking levels.'),
+    );
 
-    for (const [key, value] of Object.entries(data.modelThinkingLevels)) {
-      if (!thinkingLevel(value)) throw new Error('Invalid model thinking level.');
-
-      modelThinkingLevels[key] = value;
+    for (const [key, value] of Object.entries(levels)) {
+      modelThinkingLevels[key] = parseOrThrow(
+        ThinkingLevelSchema,
+        value,
+        () => new Error('Invalid model thinking level.'),
+      );
     }
   }
 
   return {
-    defaultProvider: typeof data.defaultProvider === 'string' ? data.defaultProvider : undefined,
-    defaultModel: typeof data.defaultModel === 'string' ? data.defaultModel : undefined,
-    defaultThinkingLevel: thinkingLevel(data.defaultThinkingLevel)
-      ? data.defaultThinkingLevel
-      : undefined,
+    defaultProvider: data.defaultProvider,
+    defaultModel: data.defaultModel,
+    defaultThinkingLevel: data.defaultThinkingLevel,
     modelThinkingLevels,
-    enabledModels: enabledModels(data.enabledModels),
+    enabledModels: data.enabledModels,
   };
 };
 

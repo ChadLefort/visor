@@ -3,6 +3,7 @@ import { CALENDAR_EVENT_ID, CalendarEventSchema } from '@visor/shared/calendar';
 import { TODO_ID, TodoSchema } from '@visor/shared/todo-list';
 import type { Todo } from '@visor/shared/todo-list';
 import { sameWords } from '@visor/shared/todo-start';
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import type * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -65,15 +66,12 @@ const tombstones = (graves: Graves | undefined, live: Record<string, unknown> | 
 
 const readable = (record: SyncRecord) => Number.isFinite(record.at);
 
-const fields = (value: unknown) =>
-  value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-
 const parsed = <T extends { id: string; updatedAt: string }>(
   schema: z.ZodMiniType<T>,
   record: SyncRecord,
   revision: number,
 ) => {
-  const result = schema.safeParse({ ...fields(record.value), revision });
+  const result = schema.safeParse({ ...ObjectOrEmptySchema.parse(record.value), revision });
 
   return result.success &&
     result.data.id === record.id &&

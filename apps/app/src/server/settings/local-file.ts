@@ -1,7 +1,8 @@
 import { join } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
-import { isRecord } from '@visor/shared/json-shape';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { privateFilePath, readPrivateFile } from '~/server/files/private-files';
 import { writeFileAtomic } from '~/server/files/write-atomic';
@@ -11,15 +12,14 @@ import { LOCAL_FILE } from './machine-settings';
 
 const LIMIT = 128 * 1024;
 
-const settingsOf = (text: string) => {
-  const value = parseSettingsJson(text);
+const LocalFileSchema = z.object({ version: z.literal(1), settings: JsonObjectSchema });
 
-  if (!isRecord(value) || value.version !== 1 || !isRecord(value.settings)) {
-    throw new ConfigFileError('It has an unknown format.', 1, 1);
-  }
-
-  return value.settings;
-};
+const settingsOf = (text: string) =>
+  parseOrThrow(
+    LocalFileSchema,
+    parseSettingsJson(text),
+    () => new ConfigFileError('It has an unknown format.', 1, 1),
+  ).settings;
 
 export const readLocalFile = async (root: string, uid: number) => {
   const path = join(root, LOCAL_FILE);

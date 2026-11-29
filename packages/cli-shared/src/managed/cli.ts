@@ -140,18 +140,15 @@ const stopWorkspace = async (
   return command === 'remove' ? { removed: true } : result;
 };
 
+const HostInputSchema = z.object({ host: z.optional(z.unknown()) });
+
 export const runManagedCommand = async (
   provider: ManagedProvider,
   command: Command,
   input: unknown,
 ) => {
-  if (
-    (command === 'prepare' || command === 'start') &&
-    input &&
-    typeof input === 'object' &&
-    'host' in input
-  ) {
-    validateHost(input.host);
+  if (command === 'prepare' || command === 'start') {
+    validateHost(z.safeParse(HostInputSchema, input).data?.host);
   }
 
   switch (command) {

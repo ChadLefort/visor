@@ -1,6 +1,7 @@
-import { isRecord, record } from '@visor/shared/json-shape';
 import { singleQuote } from '@visor/shared/shell-quote';
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import escapeStringRegexp from 'escape-string-regexp';
+import * as z from 'zod/mini';
 
 import { testLanguage } from './test-names';
 import type { TestName } from './test-names';
@@ -85,28 +86,37 @@ const CONFIG_EXTENSIONS = ['ts', 'js', 'mts', 'mjs', 'cts', 'cjs', 'json'];
 const hasConfig = (files: ReadonlySet<string>, folder: string, name: string) =>
   CONFIG_EXTENSIONS.some((extension) => files.has(`${folder}${name}.config.${extension}`));
 
+const PackageJsonSchema = z.catch(
+  z.object({
+    dependencies: ObjectOrEmptySchema,
+    devDependencies: ObjectOrEmptySchema,
+    scripts: ObjectOrEmptySchema,
+  }),
+  { dependencies: {}, devDependencies: {}, scripts: {} },
+);
+
+type PackageJson = z.output<typeof PackageJsonSchema>;
+
 export const readPackageJson = (text: string | undefined) => {
   try {
-    const value: unknown = JSON.parse(text ?? '');
-
-    return record(value);
+    return PackageJsonSchema.parse(JSON.parse(text ?? ''));
   } catch {
-    return {};
+    return PackageJsonSchema.parse(undefined);
   }
 };
 
-const fromPackage = (manifest: Record<string, unknown>): JsRunner | undefined => {
-  const { dependencies, devDependencies, scripts } = manifest;
-
-  const has = (name: string) =>
-    (isRecord(dependencies) && name in dependencies) ||
-    (isRecord(devDependencies) && name in devDependencies);
+const fromPackage = ({
+  dependencies,
+  devDependencies,
+  scripts,
+}: PackageJson): JsRunner | undefined => {
+  const has = (name: string) => name in dependencies || name in devDependencies;
 
   if (has('vitest')) return 'vitest';
 
   if (has('jest')) return 'jest';
 
-  const test = isRecord(scripts) ? scripts.test : undefined;
+  const { test } = scripts;
 
   if (typeof test !== 'string') return undefined;
 
@@ -121,7 +131,7 @@ type JsProject = {
   files: ReadonlySet<string>;
   path: string;
   folder: string;
-  manifest: Record<string, unknown>;
+  manifest: PackageJson;
 };
 
 const jsRunner = ({ files, folder, manifest }: JsProject, manager: PackageManager) => {

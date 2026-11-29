@@ -1,21 +1,32 @@
 import { AGENT_MCP_SERVER, mcpEntry } from '@visor/shared/agent-mcp';
 import { TurnDetailsSchema } from '@visor/shared/agent-turn';
 import type { TurnStep } from '@visor/shared/agent-turn';
-import { isRecord } from '@visor/shared/json-shape';
 import { TOOL_NAMES } from '@visor/shared/tool-catalog';
 import type { LiveTool, Message } from '@visor/shared/types';
+import { JsonObjectSchema } from '@visor/shared/wire';
+import * as z from 'zod';
 
 type ToolStep = Extract<TurnStep, { type: 'tool' }>;
 
-const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+const OptionalTextSchema = z.string().optional().catch(undefined);
+
+const StepInputSchema = z.object({
+  path: OptionalTextSchema,
+  file_path: OptionalTextSchema,
+  command: OptionalTextSchema,
+  pattern: OptionalTextSchema,
+  query: OptionalTextSchema,
+  url: OptionalTextSchema,
+});
 
 const visorCall = (step: ToolStep) => {
   const input = step.input ?? {};
-  const path = step.path ?? text(input.path) ?? text(input.file_path);
+  const fields = StepInputSchema.parse(input);
+  const path = step.path ?? fields.path ?? fields.file_path;
 
   switch (step.kind) {
     case 'execute':
-      return { name: TOOL_NAMES.bash, args: { command: text(input.command) ?? step.title } };
+      return { name: TOOL_NAMES.bash, args: { command: fields.command ?? step.title } };
     case 'read':
       return { name: TOOL_NAMES.read, args: { path: path ?? step.title } };
     case 'edit':
@@ -34,12 +45,12 @@ const visorCall = (step: ToolStep) => {
       return {
         name: TOOL_NAMES.grep,
         args: {
-          pattern: text(input.pattern) ?? text(input.query) ?? step.title,
+          pattern: fields.pattern ?? fields.query ?? step.title,
           ...(path ? { path } : {}),
         },
       };
     case 'fetch':
-      return { name: TOOL_NAMES.web_fetch, args: { url: text(input.url) ?? step.title } };
+      return { name: TOOL_NAMES.web_fetch, args: { url: fields.url ?? step.title } };
     default: {
       // agy titles an MCP call `<server>_<tool>` and nests what it was called with under `arguments`.
       const name = step.title.startsWith(`${AGENT_MCP_SERVER}_`)
@@ -47,7 +58,7 @@ const visorCall = (step: ToolStep) => {
         : '';
 
       return mcpEntry(name)
-        ? { name, args: isRecord(input.arguments) ? input.arguments : input }
+        ? { name, args: JsonObjectSchema.safeParse(input.arguments).data ?? input }
         : undefined;
     }
   }

@@ -16,9 +16,10 @@ import { dirname, extname, join, relative, sep } from 'node:path';
 
 import { nodeFileTrace } from '@vercel/nft';
 import { isMissing } from '@visor/shared/fs-errors';
-import { isRecord } from '@visor/shared/json-shape';
 import { PRODUCTION_DEFINE } from '@visor/shared/production-build';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import type { BunPlugin } from 'bun';
+import * as z from 'zod/mini';
 
 import { RESOURCE_PACKAGES } from '../src/build/server-externals';
 import { allowedResourcePath } from './resources';
@@ -29,42 +30,38 @@ import {
   workspacePackages,
 } from './stage-manifest';
 
+const PackageSchema = z.object({
+  name: z.string(),
+  dependencies: z.optional(z.unknown()),
+  optionalDependencies: z.optional(z.unknown()),
+  peerDependencies: z.optional(z.unknown()),
+  peerDependenciesMeta: z.catch(
+    z.record(
+      z.string(),
+      z.catch(z.object({ optional: z.optional(z.unknown()) }), { optional: undefined }),
+    ),
+    {},
+  ),
+});
+
+const DependenciesSchema = z.optional(z.union([JsonObjectSchema, z.array(z.unknown())]));
+
 const packageData = async (path: string) => {
-  const value: unknown = await Bun.file(join(path, 'package.json')).json();
+  const value = parseOrThrow(
+    PackageSchema,
+    await Bun.file(join(path, 'package.json')).json(),
+    () => new Error('Invalid dependency metadata.'),
+  );
 
-  if (!value || typeof value !== 'object' || !('name' in value) || typeof value.name !== 'string') {
-    throw new Error('Invalid dependency metadata.');
-  }
-
-  const fields: Record<string, unknown> = Object.fromEntries(Object.entries(value));
-
-  const names = (key: 'dependencies' | 'optionalDependencies' | 'peerDependencies') => {
-    if (!(key in fields)) return [];
-
-    const entries = fields[key];
-
-    if (!entries || typeof entries !== 'object') throw new Error('Invalid dependency map.');
-
-    return Object.keys(entries);
-  };
-
-  const peerMeta =
-    'peerDependenciesMeta' in value &&
-    value.peerDependenciesMeta &&
-    typeof value.peerDependenciesMeta === 'object'
-      ? Object.fromEntries(Object.entries(value.peerDependenciesMeta))
-      : {};
-
-  const peers = names('peerDependencies').filter((name) => {
-    const metadata: unknown = peerMeta[name];
-
-    return (
-      !metadata ||
-      typeof metadata !== 'object' ||
-      !('optional' in metadata) ||
-      metadata.optional !== true
+  const names = (key: 'dependencies' | 'optionalDependencies' | 'peerDependencies') =>
+    Object.keys(
+      parseOrThrow(DependenciesSchema, value[key], () => new Error('Invalid dependency map.')) ??
+        {},
     );
-  });
+
+  const peers = names('peerDependencies').filter(
+    (name) => value.peerDependenciesMeta[name]?.optional !== true,
+  );
 
   return {
     name: value.name,
@@ -370,7 +367,9 @@ const spellStarExports = async (text: string, path: string) => {
   for (const [statement, quote, specifier] of stars) {
     const namespace: unknown = await import(Bun.resolveSync(specifier ?? '', dirname(path)));
 
-    const names = (isRecord(namespace) ? Object.keys(namespace) : []).filter(
+    const keys = typeof namespace === 'object' && namespace !== null ? Object.keys(namespace) : [];
+
+    const names = keys.filter(
       (name) => name !== 'default' && !own.has(name) && /^[A-Za-z_$][\w$]*$/.test(name),
     );
 
@@ -437,6 +436,8 @@ const builtinDecoder: BunPlugin = {
   },
 };
 
+const ModuleManifestSchema = z.object({ type: z.literal('module') });
+
 const isCommonJs = async (file: string): Promise<boolean> => {
   if (file.endsWith('.cjs')) return true;
 
@@ -450,9 +451,7 @@ const isCommonJs = async (file: string): Promise<boolean> => {
     const manifest = Bun.file(join(directory, 'package.json'));
 
     if (await manifest.exists()) {
-      const data: unknown = await manifest.json();
-
-      return !isRecord(data) || data.type !== 'module';
+      return !z.safeParse(ModuleManifestSchema, await manifest.json()).success;
     }
   }
 
@@ -590,9 +589,12 @@ const copyFiles = async (modules: string, destination: string, patterns: string[
 
 const writeManifest = async (context: BundleContext, entries: Map<string, string>) => {
   const { modules, destination, name } = context;
-  const data: unknown = await Bun.file(join(modules, name, 'package.json')).json();
 
-  if (!isRecord(data)) throw new Error(`Invalid package metadata: ${name}`);
+  const data = parseOrThrow(
+    JsonObjectSchema,
+    await Bun.file(join(modules, name, 'package.json')).json(),
+    () => new Error(`Invalid package metadata: ${name}`),
+  );
 
   const exports = Object.fromEntries(
     [...entries].map(([specifier, entry]) => [

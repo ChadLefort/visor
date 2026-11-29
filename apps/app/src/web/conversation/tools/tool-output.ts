@@ -1,7 +1,8 @@
 import { JIRA_KEY } from '@visor/shared/jira-panel';
-import { isRecord, MAX_PARSE_LENGTH } from '@visor/shared/json-shape';
 import { adfMarkdown } from '@visor/shared/ticket-description';
 import { toolDisplayInfo } from '@visor/shared/tool-catalog';
+import { JsonObjectSchema, MAX_PARSE_LENGTH } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 const inspect = 'Only a readable preview is shown.';
 
@@ -24,12 +25,10 @@ const parsed = (text: string): { value: unknown } | undefined => {
   }
 };
 
-const structured = (value: unknown) => {
+const structured = (value: unknown[] | Record<string, unknown>) => {
   if (Array.isArray(value)) {
     return `Structured output recorded (${value.length} entries). ${inspect}`;
   }
-
-  if (!isRecord(value)) return `Structured output recorded. ${inspect}`;
 
   const keys = Object.keys(value);
 
@@ -40,6 +39,8 @@ const structured = (value: unknown) => {
 
   return `Structured output recorded (${keys.length} fields${names ? `: ${names}` : ''}). ${inspect}`;
 };
+
+const StructuredSchema = z.union([JsonObjectSchema, z.array(z.unknown())]);
 
 const descriptionText = (value: unknown, depth = 0): string => {
   if (value === undefined || value === null) return '';
@@ -66,63 +67,86 @@ const descriptionText = (value: unknown, depth = 0): string => {
     return descriptionText(decoded.value, depth + 1);
   }
 
-  if (typeof decoded.value === 'object' && decoded.value !== null) {
+  if (z.safeParse(StructuredSchema, decoded.value).success) {
     return descriptionText(decoded.value, depth + 1);
   }
 
   return value;
 };
 
+const NameSchema = z.catch(
+  z.union([
+    z.string(),
+    z.pipe(
+      z.object({ name: z.string() }),
+      z.transform(({ name }) => name),
+    ),
+  ]),
+  '',
+);
+
+const TicketSchema = z.object({
+  key: z.string().check(z.regex(JIRA_KEY)),
+  fields: z.optional(z.unknown()),
+});
+
+const TicketFieldsSchema = z.object({
+  summary: z.string(),
+  status: NameSchema,
+  type: z.optional(z.unknown()),
+  issuetype: z.optional(z.unknown()),
+  description: z.optional(z.unknown()),
+});
+
 const ticketText = (issue: Record<string, unknown>) => {
-  if (typeof issue.key !== 'string' || !JIRA_KEY.test(issue.key)) return undefined;
+  const ticket = z.safeParse(TicketSchema, issue);
 
-  const fields = isRecord(issue.fields) ? issue.fields : issue;
+  if (!ticket.success) return undefined;
 
-  if (typeof fields.summary !== 'string') return undefined;
+  const nested = z.safeParse(JsonObjectSchema, ticket.data.fields);
+  const read = z.safeParse(TicketFieldsSchema, nested.success ? nested.data : issue);
 
-  const status =
-    typeof fields.status === 'string'
-      ? fields.status
-      : isRecord(fields.status) && typeof fields.status.name === 'string'
-        ? fields.status.name
-        : '';
+  if (!read.success) return undefined;
 
-  const kind = fields.type ?? fields.issuetype;
-
-  const type =
-    typeof kind === 'string'
-      ? kind
-      : isRecord(kind) && typeof kind.name === 'string'
-        ? kind.name
-        : '';
+  const { summary, status, description } = read.data;
+  const type = z.parse(NameSchema, read.data.type ?? read.data.issuetype);
 
   return [
-    `${issue.key}: ${fields.summary}`,
+    `${ticket.data.key}: ${summary}`,
     [status ? `Status: ${status}` : '', type ? `Type: ${type}` : ''].filter(Boolean).join(' · '),
-    descriptionText(fields.description),
+    descriptionText(description),
   ]
     .filter(Boolean)
     .join('\n\n');
 };
 
-const blockText = (block: unknown, toolName: string, depth: number) =>
-  isRecord(block) && block.type === 'text' && typeof block.text === 'string'
+const BlockSchema = z.object({
+  type: z.string(),
+  text: z.catch(z.optional(z.string()), undefined),
+});
+
+const blockText = (block: z.infer<typeof BlockSchema>, toolName: string, depth: number) =>
+  block.type === 'text' && block.text !== undefined
     ? formatOutput(block.text, toolName, depth + 1)
-    : `[${isRecord(block) ? String(block.type).slice(0, 40) : 'Unknown'} content not previewed]`;
+    : `[${block.type.slice(0, 40)} content not previewed]`;
 
 const blocksText = (value: unknown[], toolName: string, depth: number) =>
-  value.length > 0 &&
-  value.every((block: unknown) => isRecord(block) && typeof block.type === 'string')
-    ? value.map((block: unknown) => blockText(block, toolName, depth)).join('\n\n')
+  value.length > 0 && value.every((block) => z.safeParse(BlockSchema, block).success)
+    ? value.map((block) => blockText(z.parse(BlockSchema, block), toolName, depth)).join('\n\n')
     : structured(value);
 
-const errorMessage = (value: Record<string, unknown>) => {
-  if (typeof value.error === 'string') return value.error;
+const ErrorMessageSchema = z.catch(
+  z.union([
+    z.string(),
+    z.pipe(
+      z.object({ message: z.string() }),
+      z.transform(({ message }) => message),
+    ),
+  ]),
+  '',
+);
 
-  return isRecord(value.error) && typeof value.error.message === 'string'
-    ? value.error.message
-    : '';
-};
+const errorMessage = (value: Record<string, unknown>) => z.parse(ErrorMessageSchema, value.error);
 
 const payloadText = (payload: unknown, toolName: string, depth: number) => {
   if (payload === undefined) return '';
@@ -188,9 +212,9 @@ const formatOutput = (raw: string, toolName: string, depth: number): string => {
 
   if (Array.isArray(value)) return blocksText(value, toolName, depth);
 
-  if (isRecord(value)) return recordText(value, toolName, depth);
+  const record = z.safeParse(JsonObjectSchema, value);
 
-  return raw;
+  return record.success ? recordText(record.data, toolName, depth) : raw;
 };
 
 export const readableOutput = (raw: string, toolName = '') => formatOutput(raw, toolName, 0);

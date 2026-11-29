@@ -3,10 +3,11 @@ import { join } from 'node:path';
 import type { Api, Model } from '@earendil-works/pi-ai';
 import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
 import { getAgentDir, ModelRuntime } from '@earendil-works/pi-coding-agent';
-import { isRecord } from '@visor/shared/json-shape';
-import { isIdentifier } from '@visor/shared/models/model-preferences';
+import { identifier, isIdentifier } from '@visor/shared/models/model-preferences';
 import { modelReference, THINKING_LEVELS } from '@visor/shared/types';
 import type { ModelOption } from '@visor/shared/types';
+import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { modelOption } from '../agent';
 import { readPiJson } from './global-settings-file';
@@ -19,35 +20,55 @@ const unavailable = () => new Error('Pi configured model metadata is unavailable
 const capabilitiesUnavailable = () =>
   new Error('Pi configured model capabilities are unavailable.');
 
+const atMost = (max: number) =>
+  z.refine<Record<string, unknown>>((value) => Object.keys(value).length <= max);
+
+const CatalogSchema = z.object({
+  providers: z.optional(z.record(z.string(), z.unknown()).check(atMost(256))),
+});
+
+const ProviderSchema = z.object({
+  models: z.optional(z.array(z.unknown()).check(z.maxLength(4096))),
+  modelOverrides: z.optional(z.record(identifier(200), JsonObjectSchema).check(atMost(4096))),
+});
+
+const ConfiguredModelSchema = z.object({
+  id: identifier(200),
+  type: z.optional(z.unknown()),
+});
+
+const CapabilitiesSchema = z.object({
+  reasoning: z.optional(z.boolean()),
+  thinkingLevelMap: z.optional(
+    z.partialRecord(z.enum(THINKING_LEVELS), z.nullable(identifier(200))),
+  ),
+  name: z.catch(z.optional(identifier(200)), undefined),
+  contextWindow: z.catch(z.optional(z.int().check(z.positive())), undefined),
+});
+
+const DefinedIdSchema = z.object({ id: z.string() });
+
+type Capabilities = z.infer<typeof CapabilitiesSchema>;
+
 // Definitions plus overrides of models that already exist, all as raw entries to validate.
-const providerEntries = (
-  provider: string,
-  config: Record<string, unknown>,
-  known: Map<string, Model<Api>>,
-) => {
-  const definitions = config.models === undefined ? [] : config.models;
-  const overrides = config.modelOverrides === undefined ? {} : config.modelOverrides;
-
-  if (
-    !Array.isArray(definitions) ||
-    definitions.length > 4096 ||
-    !isRecord(overrides) ||
-    Object.keys(overrides).length > 4096
-  ) {
-    throw unavailable();
-  }
-
-  const entries: unknown[] = [...(definitions as unknown[])];
-
-  const definedIds = new Set(
-    definitions.flatMap((model) =>
-      isRecord(model) && typeof model.id === 'string' ? [model.id] : [],
-    ),
+const providerEntries = (provider: string, config: unknown, known: Map<string, Model<Api>>) => {
+  const { models: definitions = [], modelOverrides = {} } = parseOrThrow(
+    ProviderSchema,
+    config,
+    unavailable,
   );
 
-  for (const [id, override] of Object.entries(overrides)) {
-    if (!isIdentifier(id, 200) || !isRecord(override)) throw unavailable();
+  const entries = [...definitions];
 
+  const definedIds = new Set(
+    definitions.flatMap((model) => {
+      const defined = z.safeParse(DefinedIdSchema, model);
+
+      return defined.success ? [defined.data.id] : [];
+    }),
+  );
+
+  for (const [id, override] of Object.entries(modelOverrides)) {
     if (known.has(modelReference(provider, id)) || definedIds.has(id)) {
       entries.push({ ...override, id });
     }
@@ -56,46 +77,21 @@ const providerEntries = (
   return entries;
 };
 
-const parseThinkingLevelMap = (
-  value: unknown,
-  fallback: Model<Api>['thinkingLevelMap'],
-): Model<Api>['thinkingLevelMap'] => {
-  if (value === undefined) return fallback;
-
-  if (!isRecord(value)) throw capabilitiesUnavailable();
-
-  const map: NonNullable<Model<Api>['thinkingLevelMap']> = {};
-
-  for (const [key, level] of Object.entries(value)) {
-    const known = THINKING_LEVELS.find((item) => item === key);
-
-    if (!known || (level !== null && !isIdentifier(level, 200))) throw capabilitiesUnavailable();
-
-    map[known] = level;
-  }
-
-  return map;
-};
-
-const contextWindow = (value: unknown) =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined;
-
 const addConfiguredModel = (
   provider: string,
   id: string,
-  model: Record<string, unknown>,
+  model: Capabilities,
   knownByReference: Map<string, Model<Api>>,
   result: Map<string, ModelOption>,
 ) => {
   const reference = modelReference(provider, id);
   const base = knownByReference.get(reference);
-  const thinkingLevelMap = parseThinkingLevelMap(model.thinkingLevelMap, base?.thinkingLevelMap);
 
   const described = base
     ? {
         ...base,
-        reasoning: typeof model.reasoning === 'boolean' ? model.reasoning : base.reasoning,
-        thinkingLevelMap,
+        reasoning: model.reasoning ?? base.reasoning,
+        thinkingLevelMap: model.thinkingLevelMap ?? base.thinkingLevelMap,
       }
     : undefined;
 
@@ -106,9 +102,8 @@ const addConfiguredModel = (
   result.set(reference, {
     provider,
     id,
-    name: isIdentifier(model.name, 200) ? model.name : (previous?.name ?? base?.name ?? id),
-    contextWindow:
-      contextWindow(model.contextWindow) ?? previous?.contextWindow ?? base?.contextWindow ?? null,
+    name: model.name ?? previous?.name ?? base?.name ?? id,
+    contextWindow: model.contextWindow ?? previous?.contextWindow ?? base?.contextWindow ?? null,
     thinkingLevels: described ? getSupportedThinkingLevels(described) : [],
   });
 };
@@ -118,11 +113,11 @@ export const configuredModelMetadata = (
   input: unknown,
   known: readonly Model<Api>[] = [],
 ): ModelOption[] => {
-  if (input === undefined || (isRecord(input) && input.providers === undefined)) return [];
+  if (input === undefined) return [];
 
-  if (!isRecord(input) || !isRecord(input.providers) || Object.keys(input.providers).length > 256) {
-    throw unavailable();
-  }
+  const { providers } = parseOrThrow(CatalogSchema, input, unavailable);
+
+  if (!providers) return [];
 
   const knownByReference = new Map(
     known.map((model) => [modelReference(model.provider, model.id), model]),
@@ -131,23 +126,19 @@ export const configuredModelMetadata = (
   const result = new Map<string, ModelOption>();
   let count = 0;
 
-  for (const [provider, config] of Object.entries(input.providers)) {
-    if (!isIdentifier(provider, 100) || provider.includes('/') || !isRecord(config)) {
-      throw unavailable();
-    }
+  for (const [provider, config] of Object.entries(providers)) {
+    if (!isIdentifier(provider, 100) || provider.includes('/')) throw unavailable();
 
-    for (const model of providerEntries(provider, config, knownByReference)) {
-      if (!isRecord(model) || !isIdentifier(model.id, 200)) throw unavailable();
+    for (const entry of providerEntries(provider, config, knownByReference)) {
+      const model = parseOrThrow(ConfiguredModelSchema, entry, unavailable);
 
       if (model.type !== undefined && model.type !== 'chat') continue;
 
       if (++count > 16_384) throw new Error('Pi configured model metadata limit exceeded.');
 
-      if (model.reasoning !== undefined && typeof model.reasoning !== 'boolean') {
-        throw capabilitiesUnavailable();
-      }
+      const capabilities = parseOrThrow(CapabilitiesSchema, entry, capabilitiesUnavailable);
 
-      addConfiguredModel(provider, model.id, model, knownByReference, result);
+      addConfiguredModel(provider, model.id, capabilities, knownByReference, result);
     }
   }
 

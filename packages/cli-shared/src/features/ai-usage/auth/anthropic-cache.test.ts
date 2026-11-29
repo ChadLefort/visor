@@ -243,4 +243,37 @@ describe('fetchAnthropicUsage', () => {
     expect(result.errorMessage).toContain('Rate limited');
     expect(result.errorMessage).toContain('30');
   });
+
+  it('reports a usage body that is not an object as an error, not as no limits', async () => {
+    globalThis.fetch = Object.assign(mock().mockResolvedValue({ ok: true, json: async () => [] }), {
+      preconnect: originalFetch.preconnect,
+    });
+
+    expect(await fetchAnthropicUsage('token')).toMatchObject({ status: 'error', limits: [] });
+  });
+
+  it('reads an API error message and a weekly limit scoped to a model', async () => {
+    const respond = (body: unknown) =>
+      Object.assign(mock().mockResolvedValue({ ok: true, json: async () => body }), {
+        preconnect: originalFetch.preconnect,
+      });
+
+    globalThis.fetch = respond({ error: { message: 'Overloaded' } });
+    expect((await fetchAnthropicUsage('token')).errorMessage).toBe('Overloaded');
+
+    globalThis.fetch = respond({
+      limits: [
+        { kind: 'weekly_scoped', percent: 20, scope: { model: { display_name: ' Fable ' } } },
+        {
+          kind: 'weekly_scoped',
+          percent: 30,
+          scope: { model: { display_name: 'X' }, surface: 'web' },
+        },
+        'odd',
+      ],
+    });
+    expect((await fetchAnthropicUsage('token')).limits).toMatchObject([
+      { label: 'Fable Weekly limit', kind: 'model', model: 'Fable', percentage: 20 },
+    ]);
+  });
 });

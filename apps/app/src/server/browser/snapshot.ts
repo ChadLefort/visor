@@ -1,6 +1,34 @@
-import { record } from './cdp';
+import { PositiveIdSchema } from '@visor/shared/shown-text';
+import { LooseFlagSchema, looseList } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
-type AxNode = Record<string, unknown>;
+const AxTextSchema = z.catch(z.object({ value: z.catch(z.optional(z.string()), undefined) }), {});
+
+const AxPropertySchema = z.catch(
+  z.optional(
+    z.object({
+      name: z.string(),
+      value: z.catch(z.object({ value: z.optional(z.unknown()) }), { value: undefined }),
+    }),
+  ),
+  undefined,
+);
+
+export const AxNodeSchema = z.object({
+  nodeId: z.catch(z.optional(z.string()), undefined),
+  ignored: LooseFlagSchema,
+  role: AxTextSchema,
+  name: AxTextSchema,
+  value: AxTextSchema,
+  backendDOMNodeId: z.catch(z.optional(PositiveIdSchema), undefined),
+  childIds: z.pipe(
+    looseList(z.catch(z.optional(z.string()), undefined)),
+    z.transform((ids) => ids.flatMap((id) => (id === undefined ? [] : [id]))),
+  ),
+  properties: looseList(AxPropertySchema),
+});
+
+export type AxNode = z.output<typeof AxNodeSchema>;
 
 type Scrub = (value: string) => string;
 
@@ -79,18 +107,11 @@ const CONTAINERS = new Set(['cell', 'gridcell', 'row', 'listitem']);
 
 const STATES = ['checked', 'pressed', 'expanded', 'selected', 'disabled', 'required'] as const;
 
-const valueOf = (field: unknown) =>
-  field && typeof field === 'object' ? record(field).value : undefined;
-
 const properties = (ax: AxNode) => {
   const found = new Map<string, unknown>();
 
-  if (!Array.isArray(ax.properties)) return found;
-
   for (const property of ax.properties) {
-    const item = record(property);
-
-    if (typeof item.name === 'string') found.set(item.name, valueOf(item.value) ?? item.value);
+    if (property) found.set(property.name, property.value.value);
   }
 
   return found;
@@ -113,13 +134,6 @@ const flags = (role: string, props: Map<string, unknown>) => {
   return shown;
 };
 
-const backendId = (ax: AxNode) =>
-  typeof ax.backendDOMNodeId === 'number' &&
-  Number.isSafeInteger(ax.backendDOMNodeId) &&
-  ax.backendDOMNodeId > 0
-    ? ax.backendDOMNodeId
-    : undefined;
-
 const refFor = (numbering: Numbering, backend: number) => {
   const known = numbering.byBackend.get(backend);
 
@@ -139,17 +153,16 @@ const alreadySaid = (parentName: string, text: string) => parentName.includes(te
 type Options = { interactive?: boolean; within?: string };
 
 const nameOf = (ax: AxNode, role: string, byId: Map<string, AxNode>, scrub: Scrub) => {
-  const raw = valueOf(ax.name);
+  const raw = ax.name.value;
 
-  if (typeof raw !== 'string' || role.startsWith('Layout')) return '';
+  if (raw === undefined || role.startsWith('Layout')) return '';
 
   if (
     CONTAINERS.has(role) &&
-    Array.isArray(ax.childIds) &&
     ax.childIds.some((child) => {
-      const childRole = valueOf(byId.get(String(child))?.role);
+      const childRole = byId.get(child)?.role.value;
 
-      return typeof childRole === 'string' && !SKIPPED.has(childRole) && childRole !== 'StaticText';
+      return childRole !== undefined && !SKIPPED.has(childRole) && childRole !== 'StaticText';
     })
   ) {
     return '';
@@ -168,7 +181,7 @@ const elementLine = (
   scrub: Scrub,
 ) => {
   const props = properties(ax);
-  const backend = backendId(ax);
+  const backend = ax.backendDOMNodeId;
   const actionable = INTERACTIVE.has(role) || (props.get('focusable') === true && name !== '');
   const shown = interactive ? actionable : actionable || name !== '' || STRUCTURE.has(role);
 
@@ -190,17 +203,17 @@ const elementLine = (
 const startingPoints = (byId: Map<string, AxNode>, numbering: Numbering, within?: string) => {
   if (within) {
     const backend = [...numbering.byBackend].find(([, ref]) => ref === within)?.[0];
-    const node = [...byId.values()].find((ax) => backend && backendId(ax) === backend);
+    const found = [...byId].find(([, ax]) => backend && ax.backendDOMNodeId === backend);
 
-    if (!node) throw new Error('Unknown element. Take a fresh snapshot of the whole page.');
+    if (!found) throw new Error('Unknown element. Take a fresh snapshot of the whole page.');
 
-    return [String(node.nodeId)];
+    return [found[0]];
   }
 
   const children = new Set<string>();
 
   for (const ax of byId.values()) {
-    if (Array.isArray(ax.childIds)) for (const child of ax.childIds) children.add(String(child));
+    for (const child of ax.childIds) children.add(child);
   }
 
   return [...byId.keys()].filter((id) => !children.has(id));
@@ -272,7 +285,7 @@ const writeNode = (
     return !interactive && name !== '' && !alreadySaid(parentName, name) && out.text(depth, name);
   }
 
-  if (ax.ignored === true || role === 'RootWebArea') return false;
+  if (ax.ignored || role === 'RootWebArea') return false;
 
   const element = elementLine(ax, role, name, numbering, interactive, scrub);
 
@@ -293,7 +306,7 @@ export const formatTree = (
 ): Snapshot => {
   const byId = new Map<string, AxNode>();
 
-  for (const ax of tree) if (typeof ax.nodeId === 'string') byId.set(ax.nodeId, ax);
+  for (const ax of tree) if (ax.nodeId !== undefined) byId.set(ax.nodeId, ax);
 
   const walk: Walk = { scrub, numbering, interactive, out: new Writer() };
   const seen = new Set<string>();
@@ -305,24 +318,20 @@ export const formatTree = (
   while (stack.length && !walk.out.truncated) {
     const visit = stack.pop() as Visit;
     const ax = byId.get(visit.id);
-    const role = valueOf(ax?.role);
+    const role = ax?.role.value;
 
     if (!ax || seen.has(visit.id) || hiddenNodes.has(visit.id)) continue;
 
     seen.add(visit.id);
 
-    if (typeof role !== 'string' || SKIPPED.has(role)) continue;
+    if (role === undefined || SKIPPED.has(role)) continue;
 
     const name = nameOf(ax, role, byId, scrub);
     const written = writeNode(walk, ax, role, name, visit);
     const depth = written && !interactive ? visit.depth + 1 : visit.depth;
     const parentName = written ? name : visit.parentName;
 
-    if (Array.isArray(ax.childIds)) {
-      for (const child of [...(ax.childIds as unknown[])].reverse()) {
-        if (typeof child === 'string') stack.push({ id: child, depth, parentName });
-      }
-    }
+    for (const child of ax.childIds.toReversed()) stack.push({ id: child, depth, parentName });
   }
 
   const { lines, handles, truncated } = walk.out;

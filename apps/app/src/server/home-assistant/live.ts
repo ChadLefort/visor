@@ -1,5 +1,6 @@
 import { getLogger } from '@logtape/logtape';
-import { list, record } from '@visor/shared/json-shape';
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import type { HomeAssistantConfig } from './config';
 import { EMPTY_REGISTRY, parseRegistry } from './registry';
@@ -43,8 +44,52 @@ const REGISTRY_EVENTS = [
   'device_registry_updated',
 ] as const;
 
+const StateSchema = z.catch(
+  z.object({ s: z.optional(z.unknown()), a: ObjectOrEmptySchema, lc: z.optional(z.unknown()) }),
+  { a: {} },
+);
+
+const EntityEventSchema = z.object({
+  a: z.catch(z.record(z.string(), StateSchema), {}),
+  c: z.catch(
+    z.record(
+      z.string(),
+      z.catch(
+        z.object({
+          '+': StateSchema,
+          '-': z.catch(z.object({ a: z.catch(z.array(z.unknown()), []) }), { a: [] }),
+        }),
+        { '+': { a: {} }, '-': { a: [] } },
+      ),
+    ),
+    {},
+  ),
+  r: z.catch(z.array(z.unknown()), []),
+});
+
+const AreasSchema = z.catch(
+  z.array(
+    z.catch(
+      z.object({
+        area_id: z.optional(z.unknown()),
+        name: z.optional(z.unknown()),
+        icon: z.optional(z.unknown()),
+      }),
+      {},
+    ),
+  ),
+  [],
+);
+
+const ConfigSchema = z.catch(
+  z.object({
+    unit_system: z.catch(z.object({ temperature: z.optional(z.unknown()) }), {}),
+  }),
+  { unit_system: {} },
+);
+
 // Home Assistant times states in seconds.
-const changedAt = (state: Record<string, unknown>) =>
+const changedAt = (state: { lc?: unknown }) =>
   typeof state.lc === 'number' ? state.lc * 1000 : undefined;
 
 const scalarText = (value: unknown) =>
@@ -61,28 +106,25 @@ export const applyEntityEvent = (
   event: Record<string, unknown>,
 ): Set<string> => {
   const changed = new Set<string>();
+  const { a: added, c: changes, r: removed } = z.parse(EntityEventSchema, event);
 
-  for (const [id, raw] of Object.entries(record(event.a))) {
-    const state = record(raw);
-
+  for (const [id, state] of Object.entries(added)) {
     entities.set(id, {
       state: scalarText(state.s) ?? 'unknown',
-      attributes: record(state.a),
+      attributes: state.a,
       changedAt: changedAt(state),
     });
     changed.add(id);
   }
 
-  for (const [id, raw] of Object.entries(record(event.c))) {
+  for (const [id, { '+': plus, '-': minus }] of Object.entries(changes)) {
     const known = entities.get(id);
 
     if (!known) continue;
 
-    const plus = record(record(raw)['+']);
-    const minus = record(record(raw)['-']);
-    const attributes = { ...known.attributes, ...record(plus.a) };
+    const attributes = { ...known.attributes, ...plus.a };
 
-    for (const key of Array.isArray(minus.a) ? minus.a : []) delete attributes[String(key)];
+    for (const key of minus.a) delete attributes[String(key)];
 
     entities.set(id, {
       state: plus.s === undefined ? known.state : (scalarText(plus.s) ?? ''),
@@ -92,7 +134,7 @@ export const applyEntityEvent = (
     changed.add(id);
   }
 
-  for (const id of Array.isArray(event.r) ? event.r : []) {
+  for (const id of removed) {
     if (entities.delete(String(id))) changed.add(String(id));
   }
 
@@ -103,7 +145,7 @@ export const resolveAreas = (areaList: unknown, registry: Registry): Registries 
   const areas = new Map<string, string>();
   const areaIcons = new Map<string, string>();
 
-  for (const area of list(areaList)) {
+  for (const area of z.parse(AreasSchema, areaList)) {
     const id = text(area.area_id);
     const icon = text(area.icon);
 
@@ -210,9 +252,9 @@ const loadRegistries = async (socket: HomeSocket, home: HomeState) => {
 };
 
 const follow = async (socket: HomeSocket, home: HomeState) => {
-  const config = record(await socket.command({ type: 'get_config' }));
+  const config = z.parse(ConfigSchema, await socket.command({ type: 'get_config' }));
 
-  home.unit = text(record(config.unit_system).temperature);
+  home.unit = text(config.unit_system.temperature);
   await loadRegistries(socket, home);
 
   // Registry edits come in bursts while the owner rearranges the home.

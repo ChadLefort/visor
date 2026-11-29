@@ -1,11 +1,13 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
+import { isMissing } from '@visor/shared/fs-errors';
 import { JIRA_KEY, jiraInProgressJql } from '@visor/shared/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira-panel';
-import { record } from '@visor/shared/json-shape';
 import { WorkflowControlError } from '@visor/shared/responses';
 import type { CreateTicket } from '@visor/shared/types';
+import { lenient, LooseFlagSchema, LooseTextSchema, parseOrThrow } from '@visor/shared/wire';
+import * as z from 'zod/mini';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { capture } from '~/server/processes/capture';
@@ -46,62 +48,72 @@ export const jiraArgs = (jql: string) => [
   `0:${JIRA_PAGE_LIMIT}`,
 ];
 
+const IssueTypeSchema = lenient({
+  subtask: LooseFlagSchema,
+  hierarchyLevel: z.catch(z.optional(z.number()), undefined),
+  name: LooseTextSchema,
+});
+
 // A sub-task is a slice of its parent's work and an epic, or anything above it, holds other work.
 // Jira Server leaves out the hierarchy level, so there only the epic type's name says so.
 const isPartOrContainer = (issuetype: unknown) => {
-  const { subtask, hierarchyLevel, name } = record(issuetype);
+  const { subtask, hierarchyLevel, name } = IssueTypeSchema.parse(issuetype);
 
-  if (subtask === true) return true;
+  if (subtask) return true;
 
-  return typeof hierarchyLevel === 'number' ? hierarchyLevel > 0 : name === 'Epic';
+  return hierarchyLevel === undefined ? name === 'Epic' : hierarchyLevel > 0;
 };
+
+const IssuesSchema = z.union([
+  z.array(z.unknown()),
+  z.pipe(
+    z.object({ issues: z.array(z.unknown()) }),
+    z.transform(({ issues }) => issues),
+  ),
+]);
+
+const IssueSchema = z.looseObject({
+  key: z.string().check(z.regex(JIRA_KEY)),
+  fields: z.object({
+    summary: z.string(),
+    description: z.optional(z.unknown()),
+    issuetype: z.optional(z.unknown()),
+  }),
+});
 
 const heldBack = new WeakSet<CreateTicket>();
 
 const startsOnItsOwn = (ticket: CreateTicket) => !heldBack.has(ticket);
 
 export const parseJiraIssues = (raw: string): CreateTicket[] => {
-  const value: unknown = JSON.parse(raw);
-
-  const issues = Array.isArray(value)
-    ? value
-    : value && typeof value === 'object' && 'issues' in value
-      ? value.issues
-      : null;
-
-  if (!Array.isArray(issues)) throw new Error('Unexpected Jira response; cursor was not advanced.');
-
-  return issues.map(
-    (issue: {
-      key?: unknown;
-      url?: unknown;
-      self?: unknown;
-      fields?: { summary?: unknown; description?: unknown; issuetype?: unknown };
-    }) => {
-      if (
-        typeof issue.key !== 'string' ||
-        !JIRA_KEY.test(issue.key) ||
-        typeof issue.fields?.summary !== 'string'
-      ) {
-        throw new Error('Jira returned an invalid issue; cursor was not advanced.');
-      }
-
-      const ticket: CreateTicket = {
-        key: issue.key,
-        summary: issue.fields.summary,
-        description:
-          typeof issue.fields.description === 'string'
-            ? issue.fields.description
-            : JSON.stringify(issue.fields.description ?? 'No description supplied.'),
-      };
-
-      rememberJiraSource(ticket, issue);
-
-      if (isPartOrContainer(issue.fields.issuetype)) heldBack.add(ticket);
-
-      return ticket;
-    },
+  const issues = parseOrThrow(
+    IssuesSchema,
+    JSON.parse(raw),
+    () => new Error('Unexpected Jira response; cursor was not advanced.'),
   );
+
+  return issues.map((value) => {
+    const issue = parseOrThrow(
+      IssueSchema,
+      value,
+      () => new Error('Jira returned an invalid issue; cursor was not advanced.'),
+    );
+
+    const ticket: CreateTicket = {
+      key: issue.key,
+      summary: issue.fields.summary,
+      description:
+        typeof issue.fields.description === 'string'
+          ? issue.fields.description
+          : JSON.stringify(issue.fields.description ?? 'No description supplied.'),
+    };
+
+    rememberJiraSource(ticket, issue);
+
+    if (isPartOrContainer(issue.fields.issuetype)) heldBack.add(ticket);
+
+    return ticket;
+  });
 };
 
 /**
@@ -151,7 +163,7 @@ const readIssues = async (jira: string, jql: string, signal: AbortSignal) => {
     });
   } catch (error) {
     // Bun can't start a command it can't find, and says so with ENOENT.
-    throw new JiraReadFailure(record(error).code === 'ENOENT' ? 'missing' : 'other', {
+    throw new JiraReadFailure(isMissing(error) ? 'missing' : 'other', {
       cause: error,
     });
   }

@@ -1,9 +1,10 @@
 import { jiraAttachmentId } from '@visor/shared/jira-attachments';
-import { isRecord } from '@visor/shared/json-shape';
+import { JsonObjectSchema } from '@visor/shared/wire';
 import type { Link, ListItem, Nodes, PhrasingContent, RootContent } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
+import * as z from 'zod/mini';
 
 type Mark = { type: string; attrs?: Record<string, unknown> };
 
@@ -78,8 +79,17 @@ const paragraph = (children: PhrasingContent[]): AdfNode => ({
 
 export type AdfMedia = ReadonlyMap<string, AdfNode>;
 
-export const isAdfNode = (value: unknown): value is AdfNode =>
-  isRecord(value) && typeof value.type === 'string';
+const MarkSchema = z.looseObject({ type: z.string(), attrs: z.optional(JsonObjectSchema) });
+
+export const AdfNodeSchema: z.ZodMiniType<AdfNode> = z.looseObject({
+  type: z.string(),
+  text: z.optional(z.string()),
+  attrs: z.optional(JsonObjectSchema),
+  marks: z.optional(z.array(MarkSchema)),
+  get content() {
+    return z.optional(z.array(AdfNodeSchema));
+  },
+});
 
 // Text beside an image loses the line break and spaces that parted them.
 const trimmed = (run: PhrasingContent[]) => {
