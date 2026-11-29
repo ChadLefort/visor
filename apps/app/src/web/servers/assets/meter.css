@@ -20,24 +20,29 @@
   border-radius: 50%;
   background: var(--teal);
 }
+
 [data-status='down'] .server-dot {
   background: var(--danger);
 }
+
 :is([data-status='paused'], [data-status='pending']) .server-dot {
   background: var(--dim);
 }
+
 .server-meter {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) 44px;
   align-items: center;
   column-gap: var(--space-3);
 }
+
 .server-meter-label {
   overflow: hidden;
   color: var(--muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .server-meter-track {
   position: relative;
   display: block;
@@ -46,23 +51,28 @@
   border-radius: var(--radius-xs);
   background: var(--border-subtle);
 }
+
 .server-meter-track > span {
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: var(--radius-xs);
   background: var(--series-first);
 }
+
 .server-meter[data-tone='warning'] .server-meter-track > span {
   background: var(--warning);
 }
+
 .server-meter[data-tone='danger'] .server-meter-track > span {
   background: var(--danger);
 }
+
 .server-meter-value {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
 .server-meter-detail {
   grid-column: 2 / 4;
   margin-top: 2px;

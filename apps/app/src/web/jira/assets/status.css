@@ -8,6 +8,7 @@
 .jira-ticket-mark {
   display: none;
 }
+
 .sidebar[data-cards='compact'] .jira-ticket-item .jira-ticket-mark {
   display: inline-flex;
   flex-shrink: 0;

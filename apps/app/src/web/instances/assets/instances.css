@@ -19,6 +19,7 @@
 .sidebar-instance:has(.sidebar-search[data-expanded]) .instance-switcher {
   padding: 0 var(--space-1);
 }
+
 .sidebar-instance:has(.sidebar-search[data-expanded]) .instance-switcher > :not(.instance-badge) {
   display: none;
 }
@@ -47,12 +48,14 @@
 .run-actions-menu.instance-menu [role='menuitemradio'] {
   grid-template-columns: 20px minmax(0, 1fr) auto;
 }
+
 .instance-menu [slot='label'] {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .instance-availability {
   display: inline-flex;
   align-items: center;
@@ -60,6 +63,7 @@
   color: var(--muted);
   white-space: nowrap;
 }
+
 .instance-frame {
   position: fixed;
   top: 0;
@@ -87,13 +91,16 @@
     max(var(--safe-bottom), var(--space-6));
   background: var(--bg);
 }
+
 .instance-recovery-card {
   width: min(100%, 36rem);
   color: var(--text);
 }
+
 .instance-recovery-card p {
   color: var(--muted);
 }
+
 .instance-recovery-card ul {
   padding: 0;
   list-style: none;
@@ -125,6 +132,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
 .instance-unanswered {
   display: block;
   margin: var(--space-1) 0 0;

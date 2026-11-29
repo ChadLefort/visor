@@ -11,18 +11,22 @@
   background: transparent;
   color: var(--muted);
 }
+
 .help-tip-trigger[data-hovered],
 .help-tip-trigger[data-focus-visible] {
   color: var(--text);
   background: color-mix(in srgb, var(--text) 4%, transparent);
 }
+
 .help-tip-trigger[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .help-tip-popover {
   z-index: 150;
 }
+
 .help-tip {
   max-width: min(440px, calc(100vw - 24px));
   padding: 12px 16px;
@@ -36,24 +40,30 @@
     sans-serif;
   overflow-wrap: break-word;
 }
+
 .help-tip:focus-visible {
   outline: none;
 }
+
 .help-tip code {
   white-space: nowrap;
 }
+
 .help-tip .help-tip-path {
   white-space: normal;
 }
+
 .help-tip a {
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
 .help-tip ol {
   margin: 0 0 8px;
   padding-left: 18px;
 }
+
 .help-tip li + li {
   margin-top: 4px;
 }

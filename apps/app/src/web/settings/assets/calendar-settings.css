@@ -4,21 +4,25 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+
 .calendar-settings-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
+
 .calendar-settings-group ul[data-off] {
   opacity: 0.55;
 }
+
 .calendar-settings-group h3 {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: 600;
 }
+
 .calendar-settings-group ul {
   display: flex;
   flex-direction: column;
@@ -26,26 +30,32 @@
   padding: 0;
   list-style: none;
 }
+
 .calendar-settings-group li {
   padding-block: var(--space-3);
 }
+
 .calendar-settings-group li + li {
   border-top: 1px solid var(--border-subtle);
 }
+
 .calendar-settings-row {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
+
 .calendar-settings-row > .switch {
   flex: 1;
   min-width: 0;
 }
+
 .calendar-style-picker {
   display: flex;
   flex-shrink: 0;
   gap: var(--space-1);
 }
+
 .calendar-swatch {
   display: block;
   width: 18px;
@@ -53,19 +63,23 @@
   border-radius: var(--radius-pill);
   background: var(--calendar-kind);
 }
+
 .calendar-style-icon {
   display: inline-flex;
   color: var(--calendar-kind);
 }
+
 .calendar-style-dialog {
   padding: var(--space-2);
   outline: none;
 }
+
 .calendar-style-options {
   display: grid;
   grid-template-columns: repeat(5, 36px);
   gap: var(--space-1);
 }
+
 .calendar-style-option {
   display: grid;
   place-items: center;
@@ -75,26 +89,32 @@
   outline: none;
   cursor: pointer;
 }
+
 .calendar-style-option[data-hovered] {
   background: var(--surface-hover);
 }
+
 .calendar-style-option[data-selected] {
   background: var(--panel-light);
   box-shadow: inset 0 0 0 1px var(--accent-border);
 }
+
 .calendar-style-option[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 @media (--phone) {
   .calendar-style-picker .icon-button {
     min-width: var(--touch-target);
     min-height: var(--touch-target);
   }
+
   .calendar-style-option {
     width: var(--touch-target);
     height: var(--touch-target);
   }
+
   .calendar-style-options {
     grid-template-columns: repeat(5, var(--touch-target));
   }

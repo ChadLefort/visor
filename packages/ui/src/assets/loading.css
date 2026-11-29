@@ -18,23 +18,29 @@
   background: var(--border);
   animation: bone-breathe 1.6s ease-in-out calc(var(--i, 0) * 110ms) infinite both;
 }
+
 .bone[style*='height'] {
   margin-block: 0;
 }
+
 .bone-round {
   border-radius: 50%;
 }
+
 .bone-box {
   border-radius: var(--radius-md);
 }
+
 .bone-icon {
   border-radius: var(--radius-sm);
 }
+
 .bone-field {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--bg);
 }
+
 /* A line of small text, on text-sm's 20px line. */
 .bone-text-sm {
   font-size: var(--text-sm);
@@ -46,6 +52,7 @@
   100% {
     opacity: 0.45;
   }
+
   50% {
     opacity: 1;
   }
@@ -58,12 +65,14 @@
   width: 100%;
   padding: var(--space-4) 0;
 }
+
 .skeleton-row {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding-block: var(--space-2);
 }
+
 .skeleton-stack {
   display: flex;
   flex: 1;
@@ -74,11 +83,13 @@
 :root:has(.full-loading) {
   background: var(--panel);
 }
+
 /* After a switch between instances, the loading screen shows only the theme, without the mascot. The
    head script sets the attribute, by the name apps/app/src/web/pwa/launch-protocol.ts gives it. */
 :root[data-quiet-start] .full-loading > .startup-mark {
   visibility: hidden;
 }
+
 .full-loading {
   position: fixed;
   inset: 0;
@@ -86,6 +97,7 @@
   place-items: center;
   background: var(--panel);
 }
+
 /* A phone's browser tab has no launch image, so it loads in the colour the app's edges take, which
    Safari tints its bars from (apps/app/src/web/pwa/theme-color.ts). */
 @media (--phone) and (display-mode: browser) {
@@ -94,50 +106,65 @@
     background: var(--sidebar);
   }
 }
+
 .scanning .mascot-pupil {
   animation: mascot-scan 2s step-end infinite;
 }
+
 @keyframes mascot-scan {
   0% {
     translate: 0;
   }
+
   5% {
     translate: -1px;
   }
+
   10% {
     translate: -2px;
   }
+
   15% {
     translate: -3px;
   }
+
   25% {
     translate: -2px;
   }
+
   30% {
     translate: -1px;
   }
+
   35% {
     translate: 0;
   }
+
   40% {
     translate: 1px;
   }
+
   45% {
     translate: 2px;
   }
+
   50% {
     translate: 3px;
   }
+
   60% {
     translate: 2px;
   }
+
   65% {
     translate: 1px;
   }
+
   70% {
     translate: 0;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .scanning .mascot-pupil {
     animation: none;
@@ -149,10 +176,12 @@
     opacity: 1;
     animation-timing-function: ease-in;
   }
+
   16% {
     opacity: 0.2;
     animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
   }
+
   62%,
   100% {
     opacity: 1;
@@ -172,6 +201,7 @@
   white-space: nowrap;
   user-select: none;
 }
+
 .bone.bone-text::before {
   content: '';
   position: absolute;

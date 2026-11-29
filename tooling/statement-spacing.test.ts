@@ -305,6 +305,8 @@ it('checks and writes only allowlisted source files, skipping generated output a
       'tooling/lint.ts',
       'apps/app/vite.config.ts',
       'playwright.config.ts',
+      'apps/app/src/web/feature.css',
+      'apps/site/src/site.css',
     ];
 
     const excluded = [
@@ -326,7 +328,7 @@ it('checks and writes only allowlisted source files, skipping generated output a
 
     for (const path of [...included, ...excluded]) {
       await mkdir(join(root, path, '..'), { recursive: true });
-      await writeFile(join(root, path), before);
+      await writeFile(join(root, path), path.endsWith('.css') ? '.a {\n}\n.b {\n}\n' : before);
     }
 
     await symlink(join(root, 'scripts'), join(root, 'apps/app/src/linked'));
@@ -370,6 +372,7 @@ it('spaces staged files and stages them again, but leaves one with unstaged chan
       'apps/frame',
       'packages',
       'tooling',
+      'apps/site',
     ]) {
       await mkdir(join(root, folder), { recursive: true });
     }

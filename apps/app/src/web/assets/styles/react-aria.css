@@ -2,6 +2,7 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 [data-disabled] {
   opacity: 0.5;
   cursor: not-allowed;

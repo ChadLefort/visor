@@ -6,6 +6,7 @@
   padding: 0;
   list-style: none;
 }
+
 .image-chip {
   display: flex;
   align-items: center;
@@ -13,6 +14,7 @@
   border-radius: var(--radius-sm);
   background: var(--panel-dark);
 }
+
 .image-chip-open {
   display: flex;
   align-items: center;
@@ -26,15 +28,18 @@
   font: var(--text-xs) / 1 var(--mono);
   cursor: zoom-in;
 }
+
 .image-chip-open[data-hovered] {
   background: var(--surface-hover);
 }
+
 .image-chip-open img {
   width: 26px;
   height: 26px;
   border-radius: var(--radius-xs);
   object-fit: cover;
 }
+
 .image-chip .image-chip-remove {
   width: 28px;
   min-width: 28px;
@@ -42,10 +47,12 @@
   min-height: 28px;
   color: var(--dim);
 }
+
 .image-chip-open[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .image-preview-overlay {
   position: fixed;
   inset: 0;
@@ -59,11 +66,13 @@
   -webkit-backdrop-filter: var(--overlay-blur);
   backdrop-filter: var(--overlay-blur);
 }
+
 .image-preview {
   max-width: min(1200px, 100%);
   max-height: 100%;
   outline: none;
 }
+
 .image-preview-dialog {
   color: var(--text);
   display: flex;
@@ -74,20 +83,24 @@
   );
   outline: none;
 }
+
 .image-preview-dialog header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
+
 .image-preview-actions {
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
+
 .image-preview-dialog h2 {
   margin: 0;
   font: var(--text-sm) / 1.5 var(--mono);
 }
+
 .image-preview-dialog img {
   min-height: 0;
   max-width: 100%;
@@ -98,6 +111,7 @@
   border-radius: var(--radius-md);
   object-fit: contain;
 }
+
 .image-gallery {
   display: flex;
   flex-wrap: wrap;
@@ -106,6 +120,7 @@
   padding: 0;
   list-style: none;
 }
+
 .image-gallery-open {
   display: block;
   /* On the button, since an image's percentage cap doesn't shrink the box drawn around it. */
@@ -117,15 +132,18 @@
   background: var(--panel-dark);
   cursor: zoom-in;
 }
+
 .image-gallery-open img {
   display: block;
   max-width: 100%;
   max-height: 280px;
   object-fit: contain;
 }
+
 .image-gallery-open[data-hovered] {
   border-color: var(--border-strong);
 }
+
 .image-gallery-open[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);

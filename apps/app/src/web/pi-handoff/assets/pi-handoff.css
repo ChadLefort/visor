@@ -3,6 +3,7 @@
   align-items: center;
   gap: 0.75rem;
 }
+
 .pi-fork-overlay {
   position: fixed;
   inset: 0;
@@ -14,6 +15,7 @@
   -webkit-backdrop-filter: var(--overlay-blur);
   backdrop-filter: var(--overlay-blur);
 }
+
 .pi-fork-modal {
   width: min(40rem, 100%);
   max-height: 90dvh;
@@ -22,10 +24,12 @@
   border-radius: var(--radius-xl);
   background: var(--panel);
 }
+
 .pi-fork-dialog {
   padding: 1.25rem;
   outline: none;
 }
+
 .pi-fork-heading {
   display: flex;
   align-items: center;
@@ -33,35 +37,43 @@
   gap: 1rem;
   margin-bottom: 16px;
 }
+
 .pi-fork-heading h2 {
   margin: 0;
   font-size: 20px;
   font-weight: 500;
 }
+
 .pi-fork-content p {
   margin: 0;
   line-height: 1.5;
 }
+
 .pi-fork-help,
 .pi-fork-details {
   font-size: 14px;
   color: var(--muted);
 }
+
 .pi-fork-warning {
   color: var(--yellow);
   font-size: 14px;
 }
+
 .pi-fork-details > summary {
   min-height: 28px;
   cursor: pointer;
 }
+
 .pi-fork-details > summary:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .pi-fork-details[open] > p {
   margin-top: 8px;
 }
+
 .pi-fork-content,
 .pi-fork-command {
   display: flex;
@@ -69,16 +81,19 @@
   align-items: flex-start;
   gap: 1rem;
 }
+
 .pi-fork-command {
   width: 100%;
   border-top: 1px solid var(--border);
   padding-top: 1rem;
 }
+
 .pi-fork-command-field {
   display: grid;
   gap: 0.5rem;
   width: 100%;
 }
+
 .pi-fork-command-field textarea {
   width: 100%;
   padding: 0.75rem;
@@ -89,6 +104,7 @@
   border: 1px solid var(--border);
   border-radius: 0.25rem;
 }
+
 .pi-fork-command-field textarea[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);

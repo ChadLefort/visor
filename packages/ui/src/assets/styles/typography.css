@@ -8,10 +8,12 @@
 body {
   line-height: 1.55;
 }
+
 .empty-glyph,
 .empty-glyph svg {
   transform: none;
 }
+
 .empty-state {
   padding-top: 48px;
   padding-bottom: 48px;
@@ -21,12 +23,15 @@ body {
   font-size: var(--meta-size);
   line-height: 1.8;
 }
+
 .notice .text-button {
   font-size: var(--meta-size);
 }
+
 .empty-state h2 {
   font-size: 32px;
 }
+
 .empty-state > p {
   font-size: var(--body-size);
   max-width: 520px;
@@ -37,12 +42,15 @@ body {
     font-size: var(--meta-size);
     padding: 12px;
   }
+
   .notice .text-button {
     font-size: var(--meta-size);
   }
+
   .empty-state h2 {
     font-size: 29px;
   }
+
   .empty-state > p {
     font-size: var(--body-size);
   }

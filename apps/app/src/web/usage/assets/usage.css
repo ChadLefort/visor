@@ -7,12 +7,14 @@
   margin: 0 auto;
   padding: var(--space-6) 0 var(--space-8);
 }
+
 .usage-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
+
 .usage-view h1 {
   margin: 0;
   font-size: var(--text-xl);
@@ -28,6 +30,7 @@
   border-radius: var(--radius-lg);
   background: var(--panel);
 }
+
 .usage-tightest h2 {
   display: flex;
   align-items: center;
@@ -38,11 +41,13 @@
   font-size: var(--text-md);
   font-weight: 500;
 }
+
 .usage-tightest-reset {
   margin: 0;
   color: var(--muted);
   font: var(--text-sm) var(--mono);
 }
+
 .usage-tightest-meter {
   display: grid;
   grid-column: 1 / -1;
@@ -50,9 +55,11 @@
   gap: var(--space-5);
   align-items: center;
 }
+
 .usage-tightest-meter strong {
   font: 700 2.75rem / 1 var(--mono);
 }
+
 .usage-tightest-meter .limits-window-track {
   height: 20px;
   mask-image: repeating-linear-gradient(to right, #000 0 6px, transparent 6px 8px);
@@ -69,28 +76,35 @@
   background: var(--panel);
   list-style: none;
 }
+
 .usage-cards:empty {
   display: none;
 }
+
 .usage-card.limits-dialog {
   gap: var(--space-2) var(--space-3);
   padding: var(--space-4) var(--space-5);
   border-bottom: 1px solid var(--border-subtle);
 }
+
 .usage-card:last-child {
   border-bottom: 0;
 }
+
 .usage-card > :is(h2, .react-aria-Heading) {
   margin: 0;
   font-size: var(--text-md);
   font-weight: 500;
 }
+
 .usage-card .limits-window-name {
   color: var(--muted);
 }
+
 .usage-card .limits-windows {
   gap: 0;
 }
+
 .usage-card .limits-window {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 11rem;
@@ -98,26 +112,31 @@
   align-items: center;
   min-height: 36px;
 }
+
 .usage-card .limits-window-row {
   grid-template-columns: 12rem minmax(80px, 1fr) 3.75rem;
   column-gap: var(--space-4);
 }
+
 .usage-card .limits-window-row strong {
   font: 700 var(--text-sm) var(--mono);
   text-align: right;
 }
+
 .usage-card.limits-dialog .limits-reset {
   margin: 0;
   color: var(--muted);
   font: var(--text-sm) var(--mono);
   white-space: nowrap;
 }
+
 .usage-card .limits-amount {
   grid-column: 1;
   margin: 0 0 var(--space-2) calc(12rem + var(--space-4));
   color: var(--muted);
   font: var(--text-xs) var(--mono);
 }
+
 .usage-card .limits-window-unknown {
   display: flex;
   justify-content: space-between;
@@ -129,6 +148,7 @@
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4) max(var(--space-4), var(--safe-bottom));
   }
+
   .usage-view h1 {
     position: absolute;
     width: 1px;
@@ -137,15 +157,18 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
   .usage-heading {
     justify-content: flex-end;
   }
+
   /* Without a visible title, refresh sits in the headline card's corner instead of a lone row. */
   .usage-view:has(> .usage-tightest) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
   }
+
   .usage-view:has(> .usage-tightest) > .usage-heading {
     grid-area: 1 / 1;
     z-index: 1;
@@ -154,27 +177,33 @@
     padding: var(--space-1) var(--space-2) 0 0;
     pointer-events: none;
   }
+
   .usage-view:has(> .usage-tightest) > .usage-heading > * {
     pointer-events: auto;
   }
+
   .usage-view:has(> .usage-tightest) > .usage-tightest {
     grid-area: 1 / 1;
   }
+
   .usage-tightest,
   .usage-card.limits-dialog {
     padding: var(--space-3) var(--space-4);
   }
+
   .usage-tightest {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     padding-top: var(--space-1);
   }
+
   .usage-tightest h2 {
     min-height: var(--control-height);
     padding-right: var(--control-height);
     overflow: hidden;
     white-space: nowrap;
   }
+
   .usage-tightest-reset {
     order: 2;
     overflow: hidden;
@@ -182,13 +211,16 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+
   .usage-tightest-meter {
     order: 1;
     gap: var(--space-3);
   }
+
   .usage-tightest-meter strong {
     font-size: 2.25rem;
   }
+
   /* A long window name takes the row its percentage leaves, and the reset time and the amount
      go under the bar, so none of them runs into another. */
   .usage-card .limits-window {
@@ -197,29 +229,36 @@
     gap: var(--space-1) var(--space-2);
     padding-block: var(--space-2);
   }
+
   .usage-card .limits-window-unknown {
     grid-column: 1 / -1;
   }
+
   .usage-card .limits-window-meter,
   .usage-card .limits-window-row {
     display: contents;
   }
+
   .usage-card .limits-window-name {
     grid-area: name;
   }
+
   .usage-card.limits-dialog .limits-reset {
     grid-area: reset;
     overflow: hidden;
     font-size: var(--text-xs);
     text-overflow: ellipsis;
   }
+
   .usage-card .limits-amount {
     grid-column: 1 / -1;
     margin: 0;
   }
+
   .usage-card .limits-window-row strong {
     grid-area: percent;
   }
+
   .usage-card .limits-window-track {
     grid-area: track;
     height: 10px;

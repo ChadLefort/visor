@@ -4,6 +4,7 @@ import { join, relative } from 'node:path';
 import * as ts from 'typescript/ast';
 import { API } from 'typescript/async';
 
+import { addRuleSpacing } from './css-spacing';
 import { git, ROOT } from './repo';
 
 const parse = async (api: API, text: string, fileName: string) => {
@@ -154,7 +155,13 @@ const excludedDirectories = new Set([
   '.output',
 ]);
 
-const isSource = (name: string) => /\.tsx?$/.test(name) && !/\.gen\.tsx?$/.test(name);
+const isStylesheet = (name: string) => name.endsWith('.css');
+
+const isSource = (name: string) =>
+  isStylesheet(name) || (/\.tsx?$/.test(name) && !/\.gen\.tsx?$/.test(name));
+
+const spaceText = (api: API, text: string, fileName: string) =>
+  isStylesheet(fileName) ? addRuleSpacing(text) : addStatementSpacing(api, text, fileName);
 
 const SPACED_FOLDERS = [
   'apps/app/src',
@@ -169,10 +176,12 @@ const SPACED_FOLDERS = [
 
 const TOOLING_FOLDERS = ['apps/app/src/build', 'apps/frame/build'];
 
+const STYLESHEET_FOLDERS = ['apps/site'];
+
 export const collectSpacingFiles = async (root: string) => {
   const files: string[] = [];
 
-  const visit = async (directory: string) => {
+  const visit = async (directory: string, wanted = isSource) => {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const path = join(directory, entry.name);
 
@@ -181,14 +190,16 @@ export const collectSpacingFiles = async (root: string) => {
         (!excludedDirectories.has(entry.name) ||
           TOOLING_FOLDERS.some((folder) => path === join(root, folder)))
       ) {
-        await visit(path);
-      } else if (entry.isFile() && isSource(entry.name)) {
+        await visit(path, wanted);
+      } else if (entry.isFile() && wanted(entry.name)) {
         files.push(path);
       }
     }
   };
 
   for (const directory of SPACED_FOLDERS) await visit(join(root, directory));
+
+  for (const directory of STYLESHEET_FOLDERS) await visit(join(root, directory), isStylesheet);
 
   for (const folder of ['.', 'apps/app']) {
     for (const entry of await readdir(join(root, folder), { withFileTypes: true })) {
@@ -201,11 +212,11 @@ export const collectSpacingFiles = async (root: string) => {
 
 const spaceFile = async (api: API, file: string, mode: '--check' | '--write') => {
   const before = await readFile(file, 'utf8');
-  const after = await addStatementSpacing(api, before, file);
+  const after = await spaceText(api, before, file);
 
   if (before === after) return false;
 
-  if ((await addStatementSpacing(api, after, file)) !== after) {
+  if ((await spaceText(api, after, file)) !== after) {
     throw new Error(`Statement spacing is not idempotent in ${file}`);
   }
 
@@ -270,7 +281,7 @@ export const runStagedSpacing = async (root: string, excluded: string[] = []) =>
       ? gitOutput(root, ['show', `:${path}`])
       : await readFile(join(root, path), 'utf8');
 
-    const after = await addStatementSpacing(api, before, join(root, path));
+    const after = await spaceText(api, before, join(root, path));
 
     if (before === after) continue;
 

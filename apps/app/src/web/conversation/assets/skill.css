@@ -10,15 +10,18 @@
   font-size: 14px;
   line-height: 1.5;
 }
+
 .skill-metadata strong {
   color: var(--text);
   font-size: 16px;
 }
+
 .skill-metadata code {
   overflow-wrap: anywhere;
   font: 14px/1.5 var(--mono);
   color: var(--cyan);
 }
+
 .skill-metadata p {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -27,6 +30,7 @@
   margin: 0;
   color: var(--muted);
 }
+
 .skill-invocation {
   margin-bottom: var(--space-2);
   border: 1px solid var(--border-subtle);
@@ -34,6 +38,7 @@
   background: var(--panel-dark);
   white-space: normal;
 }
+
 .skill-invocation > summary {
   display: flex;
   align-items: center;
@@ -43,16 +48,20 @@
   font-size: var(--text-sm);
   cursor: pointer;
 }
+
 .skill-invocation > summary strong {
   color: var(--accent);
   font-weight: 500;
 }
+
 .skill-invocation[open] > summary {
   border-bottom: 1px solid var(--border-subtle);
 }
+
 .skill-invocation > :not(summary) {
   margin: var(--space-3);
 }
+
 .skill-invocation-path {
   overflow-wrap: anywhere;
   color: var(--dim);

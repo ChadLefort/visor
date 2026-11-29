@@ -71,6 +71,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .where-menu [slot='description'] {
   grid-column: 2 / -1;
 }

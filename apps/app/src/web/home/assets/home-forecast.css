@@ -8,6 +8,7 @@
   padding: 0;
   list-style: none;
 }
+
 .home-slot {
   display: flex;
   align-items: center;
@@ -17,25 +18,31 @@
   overflow: hidden;
   white-space: nowrap;
 }
+
 .home-slot[data-stacked] {
   flex-direction: column;
   justify-content: space-evenly;
 }
+
 .home-slot[data-large] > strong {
   font-size: var(--text-lg);
 }
+
 .home-slot[data-large] > :is(.home-slot-label, .home-slot-rain) {
   font-size: var(--text-sm);
 }
+
 .home-slot > svg {
   flex-shrink: 0;
   color: var(--yellow);
 }
+
 .home-slot-label,
 .home-slot-rain {
   color: var(--dim);
   font-size: var(--text-xs);
 }
+
 .home-slot-rain {
   color: var(--blue);
 }

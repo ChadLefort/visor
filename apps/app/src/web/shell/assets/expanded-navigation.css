@@ -6,10 +6,12 @@
   min-width: 0;
   min-height: 0;
 }
+
 .expanded-view-content > .pull-checks {
   flex: 1;
   min-height: 0;
 }
+
 .sidebar.expanded-rail-slot {
   position: relative;
   top: auto;
@@ -19,22 +21,27 @@
   padding: 0;
   overflow: hidden;
 }
+
 .expanded-rail-slot:empty {
   display: none;
 }
+
 .expanded-rail-slot .sidebar-toggle {
   visibility: hidden;
 }
+
 @media (--wider-than-phone) {
   :is(.diff-window, .pull-panel-frame[data-expanded], .terminal-panel[data-full]):has(
     > .expanded-rail-slot
   ) {
     flex-direction: row;
   }
+
   .pull-panel-frame[data-expanded]:has(> .expanded-rail-slot),
   .terminal-panel[data-full]:has(> .expanded-rail-slot) {
     padding-top: 0;
   }
+
   :root[data-desktop-frame]
     :is(.diff-overlay-expanded, .pull-panel-frame[data-expanded], .terminal-panel[data-full]):has(
       .expanded-rail-slot
@@ -45,10 +52,12 @@
     .diff-toolbar {
     padding-left: var(--frame-buttons);
   }
+
   :root[data-desktop-frame][data-frame-buttons='rail'] .diff-overlay-expanded .diff-heading {
     min-height: var(--bar-height);
     padding-block: 0;
   }
+
   .artifact-modal:has(.expanded-rail-slot) {
     padding-top: 0;
   }

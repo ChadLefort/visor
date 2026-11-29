@@ -4,10 +4,12 @@
   max-width: 100%;
   min-width: 0;
 }
+
 .page-search .sidebar-search .search-field {
   flex: 1;
   width: 100%;
 }
+
 @media (--phone) {
   .page-search {
     flex: 1;

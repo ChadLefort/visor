@@ -10,30 +10,36 @@
   line-height: round(up, 1.6em, 1px);
   text-wrap: balance;
 }
+
 .home-weather {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
 }
+
 .home-weather > svg {
   flex-shrink: 0;
   color: var(--yellow);
 }
+
 .home-summary > .bone {
   margin-inline: auto;
 }
+
 /* A column, so its two lines' bones keep each line's height rather than sharing a margin. */
 .home-summary:has(> .bone) {
   display: flex;
   flex-direction: column;
 }
+
 /* Inline rather than flex, so on a phone the icon leads the first line when the line wraps. */
 .home-summary > svg {
   margin-inline-end: var(--space-2);
   color: var(--warning);
   vertical-align: -3px;
 }
+
 /* Counted in home-card-size.ts; below 752px the cards stack. */
 .home-cards {
   display: grid;
@@ -43,10 +49,12 @@
   margin-top: var(--space-6);
   text-align: start;
 }
+
 .home-cards[data-layout='grid'] {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   grid-auto-rows: 46px;
 }
+
 .home-card {
   display: flex;
   flex-direction: column;
@@ -56,32 +64,40 @@
   overflow: hidden;
   font-size: var(--text-sm);
 }
+
 /* Stacked, what fills a card on the grid takes its own height instead, so the card fits it. */
 .home-cards[data-layout='stack'] .home-card > * {
   flex-basis: auto;
 }
+
 .home-cards[data-layout='stack'] .home-card > .home-empty-state {
   flex: 0 1 136px;
 }
+
 /* One row tall: a list keeps its header and link; a reading takes the header's line, its name read
    only by screen readers. */
 .home-card[data-rows='1'] {
   padding-block: var(--space-2);
 }
+
 .home-card[data-rows='1']:not([data-reading]) > :not(.home-card-header) {
   display: none;
 }
+
 .home-card[data-rows='1'][data-reading] {
   flex-direction: row;
   align-items: center;
 }
+
 .home-card[data-rows='1'][data-reading] > :not(.home-card-header) {
   flex: 1;
   min-width: 0;
 }
+
 .home-card[data-rows='1'][data-reading] .home-card-header {
   order: 1;
 }
+
 .home-card[data-rows='1'][data-reading] h2 {
   position: absolute;
   width: 1px;
@@ -90,6 +106,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
 .home-empty-state {
   container-type: size;
   display: flex;
@@ -105,11 +122,13 @@
   outline: none;
   animation: pop-in var(--motion-slow) var(--ease-out);
 }
+
 .home-empty-state strong {
   color: var(--text);
   font-size: var(--text-md);
   font-weight: 600;
 }
+
 .home-empty-state-mark {
   display: grid;
   place-items: center;
@@ -120,32 +139,38 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
+
 @container (height < 136px) {
   .home-empty-state-mark {
     display: none;
   }
 }
+
 @container (height < 72px) {
   .home-empty-state > :not(strong) {
     display: none;
   }
 }
+
 @container (height < 26px) {
   .home-empty-state > strong {
     display: none;
   }
 }
+
 .home-empty-state:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
   border-radius: var(--radius-md);
 }
+
 .home-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
+
 .home-card-header h2 {
   display: inline-flex;
   min-width: 0;
@@ -157,15 +182,18 @@
   font-size: var(--text-sm);
   font-weight: 600;
 }
+
 .home-card-title {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .home-card-count {
   flex-shrink: 0;
   color: var(--muted);
   white-space: nowrap;
 }
+
 /* Its words stay on one line, so a narrow card shortens its title rather than its link. */
 .home-card-link {
   flex-shrink: 0;
@@ -178,15 +206,18 @@
   text-decoration: none;
   cursor: pointer;
 }
+
 .home-card-link[data-hovered],
 .home-card-link:hover {
   color: var(--accent-hover);
 }
+
 /* Its box is just its words, so the ring sits outside them, as a text button's does. */
 .home-card-link:is([data-focus-visible], :focus-visible) {
   border-radius: var(--radius-xs);
   outline-offset: 2px;
 }
+
 .home-rows {
   display: grid;
   gap: var(--space-1);
@@ -194,12 +225,14 @@
   padding: 0;
   list-style: none;
 }
+
 .home-rows li {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
+
 .home-row {
   display: flex;
   flex: 1;
@@ -217,14 +250,17 @@
   text-decoration: none;
   cursor: pointer;
 }
+
 .home-row:hover,
 .home-row[data-hovered] {
   background: var(--surface-hover);
   color: var(--text);
 }
+
 .home-row > svg {
   flex-shrink: 0;
 }
+
 .home-row-text {
   flex: 1;
   min-width: 0;
@@ -232,15 +268,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .home-row-done {
   color: var(--muted);
 }
+
 .home-row-still {
   cursor: default;
 }
+
 .home-row-still:hover {
   background: none;
 }
+
 .home-reading {
   display: flex;
   flex: 1;
@@ -252,56 +292,67 @@
   color: var(--muted);
   text-align: center;
 }
+
 .home-reading[data-inline] {
   flex-direction: row;
   gap: var(--space-2);
   overflow: hidden;
   white-space: nowrap;
 }
+
 .home-reading-lead {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 }
+
 .home-reading-lead > svg {
   flex-shrink: 0;
   color: var(--yellow);
 }
+
 .home-reading-value {
   color: var(--text);
   font-size: var(--text-2xl);
   font-weight: 600;
   line-height: 36px;
 }
+
 .home-reading[data-inline] .home-reading-value {
   font-size: var(--text-md);
   line-height: inherit;
 }
+
 .home-weather-readings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-1) var(--space-6);
   margin: 0;
 }
+
 .home-weather-readings > div {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
   min-width: 0;
 }
+
 .home-weather-readings dt {
   color: var(--muted);
 }
+
 .home-weather-readings dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
 .home-customize {
   position: absolute;
   inset-block-start: var(--space-2);
   inset-inline-end: var(--space-2);
   z-index: 1;
 }
+
 .home-row-meta {
   flex-shrink: 1;
   max-width: 50%;
@@ -311,23 +362,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .home-row:has(> .needs-you-row-body) {
   align-items: flex-start;
 }
+
 .home-row:has(> .needs-you-row-body) > :first-child {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   height: 1lh;
 }
+
 .home-row:has(> .needs-you-row-body) > .instance-mark {
   height: 1lh;
   font-size: inherit;
   line-height: inherit;
 }
+
 .home-row:has(> .needs-you-row-body) > .instance-mark > .mono {
   font-size: var(--text-xs);
 }
+
 .needs-you-row-body {
   display: flex;
   flex: 1;
@@ -336,38 +392,47 @@
   column-gap: var(--space-2);
   min-width: 0;
 }
+
 /* The title's basis is its whole width, so the detail wraps when the untruncated title and the detail
    don't fit together, before the title shrinks. Alone on its line, it shrinks only past the line. */
 .needs-you-row-body > .home-row-text {
   flex: 1 1 auto;
   max-width: 100%;
 }
+
 .needs-you-detail {
   display: inline-flex;
   flex: none;
   column-gap: 1ch;
   min-width: 0;
 }
+
 .home-row-meta.needs-you-detail {
   max-width: 100%;
 }
+
 .needs-you-detail > span {
   white-space: nowrap;
 }
+
 .needs-you-detail > span:first-child {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .needs-you-detail > span + span {
   flex: none;
 }
+
 .needs-you-detail > span + span::before {
   content: '· ';
 }
+
 .home-row-meta[data-tone='warning'] {
   color: var(--warning);
 }
+
 .home-row-time {
   flex-shrink: 0;
   min-width: 6em;
@@ -375,10 +440,12 @@
   color: var(--dim);
   font-size: var(--text-xs);
 }
+
 .home-start {
   flex-shrink: 0;
   font-size: var(--text-xs);
 }
+
 /* On a phone a row with an action of its own puts its detail under the title, so the title keeps
    the room the action takes. */
 @media (--phone) {
@@ -387,25 +454,30 @@
     grid-template-columns: auto minmax(0, 1fr);
     row-gap: 0;
   }
+
   .home-rows li:has(> .home-start) .home-row-meta {
     grid-column: 2;
   }
 }
+
 @media (pointer: coarse) {
   .home-row,
   .home-start,
   .home-rows .home-row-bone {
     min-height: var(--touch-target);
   }
+
   .home-card-link {
     position: relative;
   }
+
   .home-card-link::after {
     content: '';
     position: absolute;
     inset: -11px calc(-1 * var(--space-2));
   }
 }
+
 .home-card .todo-completion-status {
   position: absolute;
   width: 1px;
@@ -414,27 +486,35 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
 .home-todo .todo-completion {
   flex-shrink: 0;
 }
+
 .home-card .todo-capture {
   margin-top: auto;
 }
+
 .home-rows .home-row-bone {
   padding-block: 6px;
 }
+
 .home-row-bone[data-kind='detail'] {
   align-items: flex-start;
 }
+
 .home-row-bone[data-kind='detail'] > :first-child {
   margin-block: calc((1lh - 16px) / 2);
 }
+
 .home-bone-detail {
   font-size: var(--text-xs);
 }
+
 .home-row-bone[data-kind='todo'] {
   padding-block: 0;
 }
+
 .home-todo-lead {
   display: grid;
   flex-shrink: 0;

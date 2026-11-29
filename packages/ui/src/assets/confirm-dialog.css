@@ -9,6 +9,7 @@
   -webkit-backdrop-filter: var(--overlay-blur);
   backdrop-filter: var(--overlay-blur);
 }
+
 .confirm-modal {
   width: min(100%, 560px);
   min-width: 0;
@@ -20,19 +21,23 @@
   background: var(--panel);
   color: var(--text);
 }
+
 .confirm-modal [role='alertdialog'] {
   outline: none;
 }
+
 .confirm-modal h2 {
   margin: 0 0 16px;
   font-size: 20px;
   overflow-wrap: anywhere;
 }
+
 .confirm-modal p {
   margin: 0 0 16px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;

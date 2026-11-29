@@ -4,9 +4,11 @@
   border-color: var(--info-border);
   background: var(--info-soft);
 }
+
 .conversation-list:not([data-opened]) .ticket-item.selected[data-selected] {
   border-color: var(--accent-border);
 }
+
 .conversation-list .ticket-item {
   cursor: default;
   user-select: none;

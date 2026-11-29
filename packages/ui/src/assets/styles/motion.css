@@ -11,26 +11,31 @@
 
   transform-origin: top center;
 }
+
 [data-trigger][data-placement='top'] {
   --pop-y: 4px;
 
   transform-origin: bottom center;
 }
+
 [data-trigger][data-placement='left'] {
   --pop-x: 4px;
   --pop-y: 0;
 
   transform-origin: center right;
 }
+
 [data-trigger][data-placement='right'] {
   --pop-x: -4px;
   --pop-y: 0;
 
   transform-origin: center left;
 }
+
 [data-trigger][data-entering] {
   animation: pop-in var(--motion-fast) var(--ease-out);
 }
+
 [data-trigger][data-exiting] {
   animation: pop-in 100ms var(--ease-in) reverse;
 }
@@ -40,6 +45,7 @@
     opacity: 0;
     transform: translate(var(--pop-x), var(--pop-y)) scale(0.97);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -49,6 +55,7 @@
 .button-tooltip[data-entering] {
   animation: fade-in var(--motion-fast) var(--ease-out);
 }
+
 .button-tooltip[data-exiting] {
   animation: fade-in 80ms var(--ease-in) reverse;
 }
@@ -64,12 +71,15 @@
 .dialog-overlay[data-entering] {
   animation: fade-in var(--motion) var(--ease-out);
 }
+
 .dialog-overlay[data-exiting] {
   animation: fade-in var(--motion) var(--ease-in) reverse forwards;
 }
+
 .dialog-modal[data-entering] {
   animation: dialog-in var(--motion) var(--ease-out);
 }
+
 .dialog-modal[data-exiting] {
   animation: dialog-in var(--motion-fast) var(--ease-in) reverse forwards;
 }
@@ -79,6 +89,7 @@
     opacity: 0;
     transform: translateY(8px) scale(0.98);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -89,9 +100,11 @@
 .agent-sheet[data-exiting] {
   will-change: transform;
 }
+
 .agent-sheet[data-entering] {
   animation: slide-from-right var(--motion-slow) var(--ease-out);
 }
+
 .agent-sheet[data-exiting] {
   animation: slide-from-right var(--motion) var(--ease-in) reverse forwards;
 }
@@ -100,6 +113,7 @@
   from {
     transform: translateX(100%);
   }
+
   to {
     transform: none;
   }
@@ -113,6 +127,7 @@
   transition-property: background, border-color, color, scale;
   transition-duration: var(--motion-fast);
 }
+
 :is(.button, .icon-button, .send-button, .mobile-sheet-trigger, .image-chip-open)[data-pressed] {
   scale: 0.96;
 }
@@ -127,6 +142,7 @@
     opacity: 0;
     transform: translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -146,6 +162,7 @@
     opacity: 0;
     transform: scale(0.9);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -161,6 +178,7 @@
     opacity: 0;
     transform: translateY(-4px);
   }
+
   to {
     opacity: 1;
     transform: none;

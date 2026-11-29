@@ -10,10 +10,12 @@
   font-size: 1rem;
   line-height: 1.4;
 }
+
 .progress-group {
   border-top: 1px solid var(--border-strong);
   padding-block: 6px;
 }
+
 .progress-heading {
   display: flex;
   align-items: center;
@@ -23,6 +25,7 @@
   font-size: 1rem;
   font-weight: 500;
 }
+
 .progress-heading > .progress-close {
   flex-shrink: 0;
   min-width: 28px;
@@ -30,12 +33,15 @@
   margin-inline-start: auto;
   padding: 0;
 }
+
 .conversation-progress:empty {
   display: none;
 }
+
 .progress-heading span {
   color: var(--muted);
 }
+
 .progress-toggle {
   display: inline-flex;
   align-items: center;
@@ -50,26 +56,32 @@
   font: inherit;
   cursor: pointer;
 }
+
 .progress-toggle > svg {
   transition: transform 120ms;
 }
+
 .progress-group[data-expanded] .progress-toggle > svg {
   transform: rotate(90deg);
 }
+
 .progress-toggle[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .progress-tree {
   list-style: none;
   padding: 0 0 0 14px;
   margin: 0;
 }
+
 .progress-tree > li {
   position: relative;
   border-left: 1px solid var(--border-strong);
   padding-left: 12px;
 }
+
 .progress-tree > li::before {
   content: '';
   position: absolute;
@@ -78,9 +90,11 @@
   top: 17px;
   border-top: 1px solid var(--border-strong);
 }
+
 .progress-tree > li:last-child {
   border-left-color: transparent;
 }
+
 .progress-tree > li:last-child::after {
   content: '';
   position: absolute;
@@ -89,15 +103,18 @@
   height: 17px;
   border-left: 1px solid var(--border-strong);
 }
+
 .progress-disclosure {
   min-width: 0;
 }
+
 .progress-disclosure h4,
 .progress-overflow h4 {
   margin: 0;
   font-size: inherit;
   font-weight: 400;
 }
+
 .progress-row,
 .progress-more {
   border: 0;
@@ -114,22 +131,27 @@
   width: 100%;
   min-width: 0;
 }
+
 .progress-row svg {
   flex-shrink: 0;
   color: var(--muted);
 }
+
 .progress-row[data-focus-visible],
 div.progress-row:focus-visible,
 .progress-more[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .progress-active .progress-row {
   color: var(--blue);
 }
+
 .progress-active .progress-row > svg:first-child {
   color: var(--yellow);
 }
+
 .progress-owner {
   flex-shrink: 0;
   padding: 0 6px;
@@ -138,12 +160,15 @@ div.progress-row:focus-visible,
   color: var(--muted);
   font-size: var(--text-xs);
 }
+
 .progress-todo[data-status='completed'] .progress-status {
   color: var(--teal);
 }
+
 .progress-todo[data-status='completed'] .progress-truncate {
   color: var(--muted);
 }
+
 .progress-truncate {
   min-width: 0;
   overflow: hidden;
@@ -151,6 +176,7 @@ div.progress-row:focus-visible,
   white-space: nowrap;
   flex: 1;
 }
+
 .progress-agent-name {
   color: var(--teal);
   font-weight: 500;
@@ -160,59 +186,74 @@ div.progress-row:focus-visible,
   white-space: nowrap;
   flex-shrink: 0;
 }
+
 .progress-chevron {
   margin-left: auto;
 }
+
 .progress-disclosure[data-expanded] > h4 .progress-chevron,
 .progress-overflow[data-expanded] > h4 svg {
   transform: rotate(90deg);
 }
+
 .progress-activity-inline {
   flex-shrink: 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
 .progress-row[data-hovered] .progress-truncate {
   color: var(--text);
 }
+
 .progress-row[data-hovered] .progress-open {
   color: var(--text);
 }
+
 .progress-detail {
   margin-left: 21px;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
 .progress-detail p {
   margin: 4px 0 8px;
 }
+
 .progress-more {
   color: var(--muted);
   padding-left: 20px;
 }
+
 @media (max-width: 600px) {
   .progress-row,
   .progress-more {
     min-height: var(--touch-target);
     gap: 5px;
   }
+
   .progress-tree > li::before {
     top: 22px;
   }
+
   .progress-tree > li:last-child::after {
     height: 22px;
   }
+
   .agent-model {
     max-width: 14ch;
   }
+
   .progress-agent-name {
     max-width: 10ch;
   }
+
   .agent-thinking {
     max-width: 7ch;
     overflow: hidden;
   }
 }
+
 /* Phones fit the folded headings on one line, with just their counts, packed together with a short
    divider between each; an open one takes the full width. */
 @media (--phone) {
@@ -223,24 +264,30 @@ div.progress-row:focus-visible,
     column-gap: var(--space-3);
     border-top: 1px solid var(--border-strong);
   }
+
   .progress-wordy {
     display: none;
   }
+
   /* Folded headings share one line, so a section's X shows once it's open. */
   .progress-group:not([data-expanded]) .progress-close {
     display: none;
   }
+
   .progress-group {
     position: relative;
     flex: 0 0 auto;
     border-top: 0;
   }
+
   .progress-group[data-expanded] {
     flex-basis: 100%;
   }
+
   .progress-group[data-expanded]:not(:first-child) {
     border-top: 1px solid var(--border-strong);
   }
+
   .progress-group:not([data-expanded]) + .progress-group:not([data-expanded])::before {
     content: '';
     position: absolute;

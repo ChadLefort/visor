@@ -7,6 +7,7 @@
   font-weight: 100 900;
   font-display: swap;
 }
+
 @font-face {
   font-family: 'JetBrains Mono';
   src: url('../fonts/jetbrains-mono.woff2') format('woff2');
@@ -14,6 +15,7 @@
   font-weight: 100 800;
   font-display: swap;
 }
+
 :root {
   font-family:
     Roboto,
@@ -53,18 +55,22 @@
   --string: #ce9178;
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 }
+
 * {
   box-sizing: border-box;
 }
+
 body {
   margin: 0;
 }
+
 button,
 input,
 textarea,
 select {
   font: inherit;
 }
+
 button,
 a,
 input,
@@ -73,15 +79,18 @@ select,
 summary {
   -webkit-tap-highlight-color: transparent;
 }
+
 button {
   cursor: pointer;
   color: inherit;
   border: 0;
 }
+
 button:disabled {
   cursor: not-allowed;
   opacity: 0.5;
 }
+
 button,
 summary,
 a,
@@ -90,14 +99,17 @@ textarea,
 select {
   touch-action: manipulation;
 }
+
 /* :where keeps this default below any component's own focus rule, such as an inset ring. */
 :where(button, a, input, textarea, select, summary, [tabindex]):not([data-rac]):focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 [data-rac]:focus:not([data-focus-visible]) {
   outline: none;
 }
+
 /* A ring follows its element's corners, so whatever has none of its own gets small ones while it
    shows a ring. The layer puts this under every component's radius. A link in running text gets
    smaller ones, and a clicked text field, which shows no ring, keeps its own. */
@@ -113,15 +125,18 @@ select {
   ) {
     border-radius: var(--radius-sm);
   }
+
   :where(p, li, dd, td, th, blockquote, figcaption)
     :where(a:not([class])):is(:focus-visible, [data-focus-visible]),
   :where(.text-button):is(:focus-visible, [data-focus-visible]) {
     border-radius: var(--radius-xs);
   }
+
   :root:not([data-tab-focus]) :where(input, textarea):focus {
     border-radius: revert-layer;
   }
 }
+
 /* A link in running text or a text button has no padding, so its ring sits just outside the words
    rather than over them. */
 :where(p, li, dd, td, th, blockquote, figcaption)
@@ -129,12 +144,14 @@ select {
 .text-button:is(:focus-visible, [data-focus-visible]) {
   outline-offset: 2px;
 }
+
 /* React Aria's switches, checkboxes and radios hide their input with position: absolute. Their own
    row holds it, so it scrolls with the row; otherwise it sits at an unscrolled offset in the
    nearest positioned ancestor, often outside the scroller, which then scrolls to show it on focus. */
 :where(label[data-rac]:has(> span > input:is([type='checkbox'], [type='radio']))) {
   position: relative;
 }
+
 /* Browsers and React Aria count any focused text field as focus-visible, even one a click or an
    opening popover focused. A text field rings only when Tab brought focus there (tab-focus.ts). */
 :root:not([data-tab-focus])
@@ -155,28 +172,34 @@ select {
   ):focus {
   outline: none;
 }
+
 a {
   color: inherit;
   text-decoration: none;
 }
+
 input,
 textarea,
 select {
   color: inherit;
 }
+
 textarea {
   resize: vertical;
 }
+
 svg {
   flex-shrink: 0;
   vertical-align: middle;
 }
+
 h1,
 h2,
 h3,
 p {
   margin: 0;
 }
+
 button,
 summary {
   transition:
@@ -184,37 +207,46 @@ summary {
     border-color 0.15s,
     color 0.15s;
 }
+
 ::selection {
   background: color-mix(in srgb, var(--accent) 27%, transparent);
   color: var(--text);
 }
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
   border-radius: 8px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .mono,
 kbd,
 code,
 pre {
   font-family: var(--mono);
 }
+
 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
 code {
   overflow-wrap: anywhere;
 }
+
 .text-error {
   color: var(--red);
 }
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -226,6 +258,7 @@ code {
   white-space: nowrap;
   border: 0;
 }
+
 .text-button {
   padding: 0;
   background: none;
@@ -236,9 +269,11 @@ code {
   gap: 6px;
   white-space: nowrap;
 }
+
 .text-button:hover {
   color: var(--accent-hover);
 }
+
 .notice {
   border: 1px solid var(--border);
   background: var(--panel);
@@ -253,29 +288,36 @@ code {
   margin-bottom: 14px;
   overflow-wrap: anywhere;
 }
+
 .notice > svg {
   margin-top: 2px;
 }
+
 .notice > div {
   flex: 1;
   min-width: 0;
 }
+
 .notice-error {
   background: color-mix(in srgb, var(--red) 3%, transparent);
   border-color: color-mix(in srgb, var(--red) 22%, transparent);
   color: var(--red);
 }
+
 .notice-warning {
   background: var(--warning-soft);
   border-color: var(--warning-border);
   color: var(--warning);
 }
+
 .notice .text-button {
   margin-top: 2px;
 }
+
 .spin {
   animation: spin 1.4s linear infinite;
 }
+
 @keyframes spin {
   to {
     transform: rotate(360deg);

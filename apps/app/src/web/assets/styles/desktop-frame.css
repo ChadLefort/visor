@@ -248,6 +248,7 @@
     from {
       transform: translateX(100cqw);
     }
+
     to {
       transform: none;
     }

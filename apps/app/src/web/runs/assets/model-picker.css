@@ -15,6 +15,7 @@
   font: inherit;
   font-family: Roboto, sans-serif;
 }
+
 .model-picker-dialog {
   display: flex;
   flex-direction: column;
@@ -25,9 +26,11 @@
   font-size: var(--text-md);
   line-height: 1.5;
 }
+
 .model-list-scope {
   display: contents;
 }
+
 .model-picker-heading {
   display: flex;
   align-items: baseline;
@@ -35,34 +38,41 @@
   gap: var(--space-2);
   padding: var(--space-4) var(--space-4) 0;
 }
+
 .model-picker-dialog h2 {
   margin: 0;
   font-size: var(--text-md);
   font-weight: 600;
 }
+
 .model-picker-hint {
   color: var(--dim);
 }
+
 .model-picker-meta {
   margin: 0;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
 .model-picker-filters {
   display: grid;
   flex: none;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
 }
+
 .model-search-toolbar {
   display: flex;
   align-items: stretch;
   gap: var(--space-2);
 }
+
 .model-search-field {
   flex: 1;
   min-width: 0;
 }
+
 .model-filter-favorites,
 .model-picker-reset {
   display: flex;
@@ -79,23 +89,28 @@
   font: inherit;
   outline: none;
 }
+
 .model-filter-favorites {
   width: var(--touch-target);
   padding: 0;
 }
+
 .model-filter-favorites[data-hovered],
 .model-picker-reset[data-hovered] {
   background: var(--surface-hover);
   color: var(--text);
 }
+
 .model-filter-favorites[data-selected] {
   border-color: var(--warning-border);
   background: var(--warning-soft);
   color: var(--warning);
 }
+
 .model-filter-favorites[data-selected] svg {
   fill: currentColor;
 }
+
 .model-search {
   display: flex;
   align-items: center;
@@ -107,9 +122,11 @@
   background: var(--panel-dark);
   color: var(--dim);
 }
+
 .model-search > svg {
   flex: none;
 }
+
 .model-search input {
   width: 100%;
   min-width: 0;
@@ -121,12 +138,15 @@
   color: var(--text);
   font: inherit;
 }
+
 .model-search input::placeholder {
   color: var(--dim);
 }
+
 .model-search input::-webkit-search-cancel-button {
   appearance: none;
 }
+
 .model-search button {
   display: grid;
   place-items: center;
@@ -139,15 +159,18 @@
   background: transparent;
   color: var(--muted);
 }
+
 .model-search-field[data-empty] .model-search button {
   display: none;
 }
+
 .model-provider-chips {
   display: flex;
   gap: var(--space-1);
   overflow-x: auto;
   scrollbar-width: none;
 }
+
 .model-provider-chip {
   display: inline-flex;
   flex-shrink: 0;
@@ -163,23 +186,28 @@
   outline: none;
   cursor: pointer;
 }
+
 .model-provider-chip[data-hovered] {
   background: var(--surface-hover);
   color: var(--text);
 }
+
 .model-provider-chip[data-selected] {
   border-color: var(--accent-border);
   background: var(--accent-soft);
   color: var(--accent);
 }
+
 .model-provider-chip[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .model-row-name > svg {
   margin-right: var(--space-1);
   vertical-align: -2px;
 }
+
 /* Keeps its height as filters narrow it, so the picker and its chips don't jump under the pointer. */
 .model-list {
   flex: 1;
@@ -191,6 +219,7 @@
   border-top: 1px solid var(--border-subtle);
   outline: none;
 }
+
 .model-section-title {
   position: sticky;
   top: 0;
@@ -202,6 +231,7 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
+
 .model-row {
   position: relative;
   display: grid;
@@ -215,35 +245,43 @@
   outline: none;
   cursor: pointer;
 }
+
 .model-row[data-hovered],
 .model-row[data-focused] {
   background: var(--surface-hover);
 }
+
 .model-row[data-current] .model-row-name {
   color: var(--accent);
 }
+
 .model-row[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .model-row[data-disabled] {
   opacity: 0.6;
   cursor: default;
 }
+
 .model-current {
   display: grid;
   place-items: center;
   color: var(--accent);
 }
+
 .model-row-text {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
+
 .model-row-text > svg {
   flex: none;
 }
+
 .model-row-name {
   min-width: 0;
   overflow: hidden;
@@ -251,6 +289,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .model-row-id {
   position: relative;
   min-width: 0;
@@ -260,16 +299,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .model-capability {
   display: grid;
   place-items: center;
   color: var(--dim);
 }
+
 .model-context {
   color: var(--dim);
   font: var(--text-xs) var(--mono);
   text-align: right;
 }
+
 .model-favorite {
   display: grid;
   place-items: center;
@@ -281,15 +323,19 @@
   background: transparent;
   color: var(--dim);
 }
+
 .model-favorite[data-selected] {
   color: var(--warning);
 }
+
 .model-favorite[data-selected] svg {
   fill: currentColor;
 }
+
 .model-favorite[data-hovered] {
   color: var(--text);
 }
+
 .model-search button[data-focus-visible],
 .model-favorite[data-focus-visible],
 .model-filter-favorites[data-focus-visible],
@@ -297,19 +343,23 @@
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .model-favorite[data-disabled] {
   opacity: 0.45;
 }
+
 .model-picker-feedback {
   flex: none;
   margin: 0;
   padding: 0 var(--space-4) var(--space-2);
   overflow-wrap: anywhere;
 }
+
 .model-picker-empty {
   margin-block: var(--space-3);
   color: var(--muted);
 }
+
 .model-picker-footer {
   display: flex;
   align-items: start;
@@ -320,6 +370,7 @@
   padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--border-subtle);
 }
+
 .model-picker-count {
   display: flex;
   align-items: center;
@@ -327,6 +378,7 @@
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
+
 .model-picker-manage {
   display: flex;
   align-items: center;
@@ -336,16 +388,20 @@
   border-radius: var(--radius-sm);
   outline: none;
 }
+
 .model-picker-manage:hover {
   text-decoration: underline;
 }
+
 .model-picker-manage:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .settings-model-picker {
   min-width: 0;
 }
+
 .settings-model-trigger {
   display: flex;
   align-items: center;
@@ -360,58 +416,72 @@
   font: inherit;
   font-size: var(--text-md);
 }
+
 .settings-model-trigger svg:last-child {
   color: var(--muted);
 }
+
 .settings-model-trigger span {
   overflow-wrap: anywhere;
   text-align: left;
   min-width: 0;
 }
+
 .settings-model-trigger svg {
   flex-shrink: 0;
 }
+
 .settings-model-trigger[data-disabled] {
   opacity: 0.5;
 }
+
 .settings-model-custom summary {
   cursor: pointer;
   color: var(--muted);
   padding: var(--space-2) 0;
 }
+
 .settings-model-trigger {
   outline: none;
 }
+
 .settings-model-trigger[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 @media (--phone) {
   .bottom-sheet-content .model-picker-filters {
     padding: 0 0 var(--space-3);
   }
+
   /* Touch has no hover, so rows sit flush with the sheet's edge. */
   .bottom-sheet-content .model-list,
   .bottom-sheet-content .model-picker-footer,
   .bottom-sheet-content .model-picker-feedback {
     padding-inline: 0;
   }
+
   .bottom-sheet-content .model-picker-alert {
     margin: 0 0 var(--space-3);
   }
+
   .bottom-sheet-content .model-picker-alert .text-button {
     min-height: var(--touch-target);
   }
+
   .bottom-sheet-content .model-row {
     grid-template-columns: minmax(0, 1fr) 16px 5ch 16px var(--touch-target);
     min-height: var(--touch-target);
     margin-inline: 0;
     padding-inline: 0;
   }
+
   .bottom-sheet-content .model-favorite {
     width: var(--touch-target);
     min-height: var(--touch-target);
   }
+
   /* A pinned title stops short of the list's right edge, where a phone draws the scroll bar over
      the rows, so it can't cover the bar. */
   .bottom-sheet-content .model-section-title {
@@ -427,6 +497,7 @@
 .model-row-text > .badge.model-hidden-tag {
   flex: none;
 }
+
 .model-picker-alert {
   display: flex;
   flex: none;
@@ -440,35 +511,43 @@
   font-size: var(--text-sm);
   line-height: 1.5;
 }
+
 .model-picker-alert > svg {
   flex: none;
   margin-top: 2px;
   color: var(--warning);
 }
+
 .model-picker-alert > div {
   display: grid;
   justify-items: start;
   min-width: 0;
 }
+
 .model-picker-alert strong {
   color: var(--text);
   font-weight: 600;
 }
+
 .model-picker-alert p {
   margin: 0;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
 .model-picker-alert .text-button {
   font-size: inherit;
 }
+
 .model-row-text:has(> :is(.model-unavailable-tag, .model-hidden-tag)) {
   flex-wrap: wrap;
   row-gap: var(--space-1);
 }
+
 .model-unavailable {
   margin-bottom: 0;
 }
+
 .model-unavailable p {
   margin: 0;
 }

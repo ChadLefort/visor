@@ -2,23 +2,28 @@
   min-width: 0;
   max-width: 50%;
 }
+
 .sidebar[data-cards='compact'] .chat-item[data-details] .ticket-status-icon {
   flex-shrink: 0;
 }
+
 /* In Working, a chat carries its project: the icon tells them apart, and a light tint of a
    coloured banner matches it to its banner. The open row keeps its outline over it, and rows picked
    with Cmd or Shift keep their own highlight. */
 .sidebar .ticket-item.chat-item-tinted:not([data-selected]) {
   background: color-mix(in srgb, var(--project-color) 6%, transparent);
 }
+
 @media (hover: hover) {
   .sidebar .ticket-item.chat-item-tinted:not([data-selected]):hover {
     background: color-mix(in srgb, var(--project-color) 6%, var(--surface-hover));
   }
 }
+
 .sidebar .ticket-item.chat-item-tinted.selected:not([data-selected]) {
   background: color-mix(in srgb, var(--project-color) 8%, var(--panel-light));
 }
+
 .chat-project {
   display: inline-flex;
   margin-right: var(--space-2);

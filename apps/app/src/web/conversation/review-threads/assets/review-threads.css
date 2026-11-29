@@ -5,6 +5,7 @@
   min-width: 0;
   padding: var(--space-1) 0 var(--space-2) 22px;
 }
+
 .review-thread-link {
   display: inline-flex;
   align-items: center;
@@ -18,12 +19,14 @@
   font: 500 var(--text-xs) / 1 var(--mono);
   text-decoration: none;
 }
+
 .review-thread-file {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .review-thread-link:hover {
   background: var(--surface-hover);
   color: var(--text);

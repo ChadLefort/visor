@@ -7,33 +7,41 @@
   gap: 4px 12px;
   margin-bottom: 4px;
 }
+
 .pending-header .pending-caption {
   margin: 0;
 }
+
 .pending-header .button {
   margin-left: auto;
 }
+
 .conversation-panel {
   container: conversation / inline-size;
 }
+
 .conversation-panel > .panel-heading {
   flex-wrap: wrap;
   gap: 4px 12px;
 }
+
 .conversation-heading-title {
   flex: 1 1 0;
   min-width: 0;
 }
+
 .conversation-heading-title h2 {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .conversation-heading-title > svg,
 .conversation-heading-title > .subtle-count {
   flex-shrink: 0;
 }
+
 .conversation-heading-title > .mobile-sheet-trigger {
   flex-shrink: 0;
   width: 36px;
@@ -44,6 +52,7 @@
   background: transparent;
   color: var(--muted);
 }
+
 @media (--phone) {
   .app-shell .conversation-heading-title > .mobile-sheet-trigger {
     width: var(--touch-target);
@@ -51,6 +60,7 @@
     min-height: var(--touch-target);
   }
 }
+
 .conversation-panel > .panel-heading > .run-toolbar-region {
   display: contents;
 }
@@ -66,6 +76,7 @@
     --conversation-bar-height: 52px;
     position: relative;
   }
+
   .app-shell .conversation-panel > .panel-heading {
     position: absolute;
     inset: 0 0 auto;
@@ -82,18 +93,22 @@
       transform var(--motion-fast) var(--ease-out),
       opacity var(--motion-fast) var(--ease-out);
   }
+
   .app-shell .conversation-panel[data-heading-hidden] > .panel-heading:not(:focus-within) {
     opacity: 0;
     pointer-events: none;
     transform: translateY(-100%);
   }
+
   .app-shell .conversation-panel > .timeline-region {
     min-height: var(--conversation-bar-height);
   }
+
   .app-shell .conversation-panel > .timeline-region .timeline {
     padding-top: calc(var(--conversation-bar-height) + 16px);
     scroll-padding-top: var(--conversation-bar-height);
   }
+
   .conversation-heading-title h2:has(> .run-title[data-switch]) {
     display: flex;
     flex: 1;
@@ -110,6 +125,7 @@
   .app-shell:not(.zen-mode, .code-mode) {
     --topbar-height: var(--bar-height);
   }
+
   .app-shell:not(.zen-mode, .code-mode) .topbar {
     position: sticky;
     top: 0;
@@ -117,38 +133,45 @@
     height: var(--topbar-height);
     padding-inline: 20px;
   }
+
   :root[data-window-translucent] .app-shell:not(.zen-mode, .code-mode) .topbar {
     -webkit-backdrop-filter: var(--pinned-blur);
     backdrop-filter: var(--pinned-blur);
   }
+
   /* The class twice keeps the weight this rule needs over the Jira and new chat layouts. */
   .app-shell:not(.zen-mode, .code-mode) .main-content.main-content {
     max-width: none;
     padding: 12px 20px 16px;
   }
+
   .app-shell:not(.zen-mode) .main-content:has(> .active-run) {
     display: flex;
     flex-direction: column;
     height: calc(100dvh - var(--bar-height));
     min-height: 0;
   }
+
   .app-shell:not(.zen-mode) .desktop-development-overview,
   .app-shell:not(.zen-mode) .run-header,
   .app-shell:not(.zen-mode) .lifecycle {
     flex-shrink: 0;
   }
+
   .app-shell:not(.zen-mode) .active-run {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
   }
+
   .app-shell:not(.zen-mode) .run-workspace {
     flex: 1;
     min-height: 0;
     grid-auto-rows: minmax(0, 1fr);
     align-items: stretch;
   }
+
   .app-shell:not(.zen-mode) .conversation-panel,
   .app-shell:not(.zen-mode) .desktop-run-details {
     align-self: stretch;
@@ -156,20 +179,24 @@
     min-height: 0;
     min-width: 0;
   }
+
   .app-shell:not(.zen-mode) .timeline {
     flex: 1;
     height: auto;
     min-height: 0;
     overscroll-behavior-y: auto;
   }
+
   .app-shell:not(.zen-mode) .panel-heading,
   .app-shell:not(.zen-mode) .conversation-bottom {
     flex-shrink: 0;
   }
+
   .app-shell:not(.zen-mode) .panel-heading {
     min-height: var(--bar-height);
     padding: var(--space-1) 18px;
   }
+
   .app-shell:not(.zen-mode) .conversation-bottom {
     padding: 0 18px 12px;
   }
@@ -179,6 +206,7 @@
   pointer-events: none;
   mask-image: linear-gradient(to top, #000 30%, transparent);
 }
+
 .earlier-failed {
   display: flex;
   flex-direction: column;

@@ -2,6 +2,7 @@
 .panel-heading > .run-toolbar-region {
   display: contents;
 }
+
 .run-toolbar {
   display: flex;
   align-items: center;
@@ -9,6 +10,7 @@
   gap: 8px;
   margin-inline-start: auto;
 }
+
 .run-toolbar-desktop,
 .run-toolbar-tools,
 .run-toolbar-layout,
@@ -17,15 +19,18 @@
   align-items: center;
   gap: 4px;
 }
+
 .run-toolbar-tools:empty,
 .run-toolbar-layout:empty {
   display: none;
 }
+
 .run-toolbar-previews {
   display: flex;
   align-items: center;
   gap: 4px;
 }
+
 .run-toolbar-group::after,
 .run-toolbar-previews::before {
   content: '';
@@ -34,22 +39,26 @@
   margin-inline: 4px;
   background: var(--border-subtle);
 }
+
 @container conversation (max-width: 900px) {
   .run-toolbar .run-toolbar-desktop,
   .run-toolbar-tools:not([data-has-actions]) {
     display: none;
   }
 }
+
 .run-toolbar .button,
 .run-toolbar .icon-button,
 .run-toolbar .mobile-sheet-trigger {
   min-height: 36px;
   margin: 0;
 }
+
 .run-toolbar .button {
   padding: 6px 10px;
   font-size: 13px;
 }
+
 .run-toolbar .mobile-sheet-trigger {
   display: inline-flex;
   width: 36px;
@@ -59,24 +68,29 @@
   background: transparent;
   color: var(--muted);
 }
+
 .run-toolbar .icon-button {
   width: 36px;
   min-width: 36px;
   padding: 7px;
   color: var(--muted);
 }
+
 .run-toolbar .focus-toggle[aria-pressed='true'],
 .pi-fork-header-actions .focus-toggle[aria-pressed='true'] {
   background: var(--panel-light);
 }
+
 .run-toolbar .icon-button,
 .run-toolbar .button {
   outline: none;
 }
+
 .run-toolbar [data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .run-actions-popover {
   z-index: 100;
   width: min(310px, calc(100vw - 24px));
@@ -88,23 +102,28 @@
   color: var(--text);
   box-shadow: var(--shadow-popover);
 }
+
 .link-chat-popover {
   width: min(400px, calc(100vw - 24px));
 }
+
 .link-chat-popover [slot='label'] {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
+
 .picker-dialog {
   outline: none;
 }
+
 .picker-search {
   display: flex;
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border-subtle);
 }
+
 /* Across the top of a popover, the search meets its rounded corners. Its focus ring is drawn on the
    field, so the field takes the popover's curve inside its 1px border. Where it meets the list it
    stays square, but for the small corners base.css gives it while it shows a ring. A phone's sheet
@@ -113,6 +132,7 @@
   border-top-left-radius: calc(var(--radius-lg) - 1px);
   border-top-right-radius: calc(var(--radius-lg) - 1px);
 }
+
 .picker-search input {
   flex: 1;
   min-width: 0;
@@ -123,19 +143,23 @@
   font-size: var(--input-text);
   outline: none;
 }
+
 .picker-search input::placeholder {
   color: var(--dim);
 }
+
 .picker-note {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
 .run-actions-menu {
   padding: var(--space-1);
   outline: none;
 }
+
 .run-actions-menu [role='menuitem'],
 .run-actions-menu [role='menuitemcheckbox'],
 .run-actions-menu [role='menuitemradio'],
@@ -152,64 +176,78 @@
   font-size: var(--text-sm);
   cursor: pointer;
 }
+
 .run-actions-menu .run-action-danger {
   color: var(--danger);
 }
+
 .run-actions-menu [data-focused],
 .run-actions-menu [role='option'][data-hovered]:not([data-disabled]) {
   background: var(--surface-hover);
 }
+
 .run-actions-menu [role='option'][data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .run-actions-menu [data-disabled] {
   color: var(--muted);
   opacity: 0.6;
 }
+
 .run-actions-menu [data-selected] > [slot='label'],
 .run-actions-menu [data-selected] > svg {
   color: var(--accent);
 }
+
 .run-actions-menu [slot='description'] {
   grid-column: 2;
   color: var(--muted);
   font-size: var(--text-xs);
   line-height: 1.4;
 }
+
 .run-actions-menu .react-aria-Header,
 .run-actions-menu .react-aria-Heading {
   padding: var(--space-2) var(--space-3) var(--space-1);
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
 .run-actions-menu [role='separator'] {
   height: 1px;
   margin: var(--space-1) var(--space-2);
   background: var(--border-subtle);
 }
+
 .bottom-sheet-content .run-actions-menu [role='menuitem'],
 .bottom-sheet-content .run-actions-menu [role='menuitemcheckbox'],
 .bottom-sheet-content .run-actions-menu [role='menuitemradio'] {
   display: grid;
 }
+
 .bottom-sheet-content .run-actions-menu [slot='label'] {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 @media (--phone) {
   .run-toolbar .run-toolbar-desktop,
   .run-toolbar-tools {
     display: none;
   }
+
   .run-toolbar .focus-toggle {
     display: none;
   }
+
   .app-shell .run-toolbar .button,
   .app-shell .run-toolbar .icon-button,
   .app-shell .run-toolbar .mobile-sheet-trigger {
     min-height: var(--touch-target);
   }
+
   .app-shell .run-toolbar .icon-button,
   .app-shell .run-toolbar .mobile-sheet-trigger {
     width: var(--touch-target);

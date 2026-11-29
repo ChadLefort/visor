@@ -30,6 +30,7 @@
 .evidence-skeleton-section {
   overflow: hidden;
 }
+
 .evidence-skeleton-section:not(details),
 .evidence-skeleton-lines {
   display: grid;

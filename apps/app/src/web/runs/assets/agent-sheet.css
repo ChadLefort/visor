@@ -2,6 +2,7 @@
 .agent-sheet-icon .agent-glyph {
   margin-right: 0;
 }
+
 .agent-model,
 .agent-thinking {
   display: inline-flex;
@@ -10,21 +11,25 @@
   font-family: var(--mono);
   font-size: var(--text-xs);
 }
+
 .agent-model {
   color: var(--dim);
   max-width: 26ch;
   overflow: hidden;
   white-space: nowrap;
 }
+
 .agent-thinking {
   flex-shrink: 0;
 }
+
 .agent-identity svg,
 .agent-thinking svg,
 .progress-row .agent-glyph svg,
 .progress-row .agent-thinking svg {
   color: inherit;
 }
+
 .agent-sheet-overlay {
   position: fixed;
   inset: 0;
@@ -32,6 +37,7 @@
   display: flex;
   justify-content: flex-end;
 }
+
 .agent-sheet {
   width: min(640px, 100vw);
   height: var(--visual-viewport-height, 100dvh);
@@ -40,6 +46,7 @@
   box-shadow: var(--shadow-popover);
   outline: none;
 }
+
 .agent-sheet-dialog {
   display: flex;
   flex-direction: column;
@@ -47,6 +54,7 @@
   min-height: 0;
   outline: none;
 }
+
 .agent-sheet-heading {
   display: flex;
   align-items: center;
@@ -55,6 +63,7 @@
   border-bottom: 1px solid var(--border);
   background: var(--sidebar);
 }
+
 .agent-sheet-icon {
   display: grid;
   place-items: center;
@@ -64,16 +73,19 @@
   border-radius: var(--radius-md);
   background: var(--panel);
 }
+
 .agent-sheet-title {
   flex: 1;
   min-width: 0;
 }
+
 .agent-sheet-title h2 {
   margin: 0;
   font-size: var(--text-md);
   font-weight: 600;
   text-transform: capitalize;
 }
+
 .agent-sheet-title p {
   display: flex;
   flex-wrap: wrap;
@@ -82,29 +94,36 @@
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
 .agent-sheet-status[data-status='running'] {
   color: var(--warning);
 }
+
 .agent-sheet-status[data-status='reported'] {
   color: var(--accent);
 }
+
 .agent-sheet-status[data-status='blocked'] {
   color: var(--danger);
 }
+
 .agent-sheet-assignment {
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border-subtle);
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
 .agent-sheet-assignment summary {
   cursor: pointer;
 }
+
 .agent-sheet-assignment p {
   margin: var(--space-2) 0 0;
   color: var(--text);
   white-space: pre-wrap;
 }
+
 .agent-sheet-log {
   flex: 1;
   min-height: 0;
@@ -112,24 +131,29 @@
   overflow-y: auto;
   outline: none;
 }
+
 .agent-sheet-items {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
+
 .agent-sheet-log[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .agent-sheet-done {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
 .agent-sheet-composer {
   padding: var(--space-3) var(--space-4) max(var(--space-3), var(--safe-bottom));
   border-top: 1px solid var(--border-subtle);
 }
+
 @media (--phone) {
   .agent-sheet {
     border-left: 0;

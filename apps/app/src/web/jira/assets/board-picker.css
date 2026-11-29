@@ -15,35 +15,44 @@
   outline: none;
   cursor: pointer;
 }
+
 .jira-board-chip svg {
   flex: none;
   color: var(--dim);
 }
+
 .jira-board-chip[aria-expanded='true'] {
   border-color: var(--accent-border);
 }
+
 .jira-board-chip[data-hovered] {
   background: var(--surface-hover);
 }
+
 .jira-board-chip[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .jira-board-chip-name {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
 .jira-board-popover {
   width: min(440px, calc(100vw - 24px));
 }
+
 .jira-board-list {
   padding: var(--space-1);
   outline: none;
 }
+
 .jira-board-section + .jira-board-section {
   margin-top: var(--space-1);
 }
+
 .jira-board-group {
   display: flex;
   align-items: center;
@@ -53,10 +62,12 @@
   font-size: var(--text-xs);
   font-weight: 600;
 }
+
 .jira-board-group .mono {
   color: var(--dim);
   font-weight: 500;
 }
+
 .jira-board-row {
   display: flex;
   align-items: center;
@@ -68,20 +79,24 @@
   outline: none;
   cursor: pointer;
 }
+
 .jira-board-row[data-hovered],
 .jira-board-row[data-focused] {
   background: var(--surface-hover);
 }
+
 .jira-board-row[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .jira-board-tick {
   display: inline-flex;
   flex: none;
   width: 16px;
   color: var(--accent);
 }
+
 .jira-board-name {
   flex: 1;
   min-width: 0;
@@ -89,28 +104,34 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
 .jira-board-meta {
   color: var(--dim);
   font-size: var(--text-xs);
   white-space: nowrap;
 }
+
 .jira-board-row .badge {
   font-size: var(--text-xs);
 }
+
 .jira-board-set-default {
   font-size: var(--text-xs);
   opacity: 0;
 }
+
 .jira-board-row[data-hovered] .jira-board-set-default,
 .jira-board-row[data-focused] .jira-board-set-default,
 .jira-board-set-default[data-focus-visible] {
   opacity: 1;
 }
+
 @media (hover: none) {
   .jira-board-set-default {
     opacity: 1;
   }
 }
+
 .jira-board-dialog .error-notice {
   margin: var(--space-2);
 }
@@ -127,6 +148,7 @@
     clip-path: none;
     white-space: normal;
   }
+
   .app-shell .page-header .page-title:has(#jira-title) > :not(.jira-board-chip) {
     position: absolute;
     width: 1px;
@@ -135,19 +157,23 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
   .app-shell .page-header:has(#jira-title) > .page-actions {
     width: auto;
     margin-left: auto;
   }
+
   .jira-board-chip {
     min-height: var(--touch-target);
     font-size: var(--text-md);
   }
+
   .jira-board-row {
     min-height: 48px;
     border-radius: var(--radius-md);
     font-size: var(--text-md);
   }
+
   .jira-board-set-default {
     min-height: 36px;
     font-size: var(--text-sm);

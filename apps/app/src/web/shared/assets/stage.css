@@ -2,30 +2,39 @@
   --stage-soft: color-mix(in srgb, var(--stage) 14%, transparent);
   --stage-text: color-mix(in srgb, var(--stage) 70%, var(--text));
 }
+
 [data-stage='new'] {
   --stage: var(--stage-new);
 }
+
 [data-stage='building'] {
   --stage: var(--stage-building);
 }
+
 [data-stage='review'] {
   --stage: var(--stage-review);
 }
+
 [data-stage='changes'] {
   --stage: var(--stage-changes);
 }
+
 [data-stage='testing'] {
   --stage: var(--stage-testing);
 }
+
 [data-stage='approved'] {
   --stage: var(--stage-approved);
 }
+
 [data-stage='merged'] {
   --stage: var(--stage-merged);
 }
+
 [data-stage='done'] {
   --stage: var(--stage-done);
 }
+
 [data-stage='stopped'] {
   --stage: var(--stage-stopped);
 }
@@ -38,9 +47,11 @@
   gap: 6px;
   color: var(--stage-text);
 }
+
 .badge.status-label {
   background: var(--stage-soft);
 }
+
 .status-label-dot {
   flex-shrink: 0;
   width: 7px;
@@ -48,6 +59,7 @@
   border-radius: 50%;
   background: var(--stage);
 }
+
 .status-label-check {
   flex-shrink: 0;
   color: var(--stage);

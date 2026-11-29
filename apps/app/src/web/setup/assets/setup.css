@@ -634,11 +634,13 @@ button.setup-step[data-focus-visible] {
     place-items: start center;
     padding: 40px 12px 16px;
   }
+
   .setup-card {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
     border-radius: var(--radius-lg);
   }
+
   .setup-rail {
     flex-direction: row;
     align-items: center;
@@ -647,18 +649,22 @@ button.setup-step[data-focus-visible] {
     border-right: 0;
     border-bottom: 1px solid var(--border-subtle);
   }
+
   .setup-mark {
     width: 24px;
     margin: 0;
   }
+
   .setup-steps {
     display: none;
   }
+
   .setup-progress {
     display: flex;
     flex: 1;
     gap: 4px;
   }
+
   .setup-progress span {
     flex: 1;
     height: 4px;
@@ -666,33 +672,43 @@ button.setup-step[data-focus-visible] {
     background: var(--panel-light);
     transition: background 300ms;
   }
+
   .setup-progress span[data-done] {
     background: var(--accent);
   }
+
   .setup-body {
     padding: 24px 20px 20px;
   }
+
   .setup-heading h1 {
     font-size: var(--text-2xl);
   }
+
   .setup-actions {
     padding: 12px 20px;
   }
+
   .setup-option-body {
     padding-left: 14px;
   }
+
   .setup-option-icon {
     display: none;
   }
+
   .setup-summary-row {
     grid-template-columns: 20px minmax(0, 1fr) auto;
   }
+
   .setup-summary-label {
     grid-column: 2;
   }
+
   .setup-summary-value {
     grid-column: 2;
   }
+
   /* Big enough for a finger, though it reads as a word. */
   .setup-summary-row > .text-button {
     grid-column: 3;
@@ -700,9 +716,11 @@ button.setup-step[data-focus-visible] {
     min-width: var(--touch-target);
     min-height: var(--touch-target);
   }
+
   .setup-row {
     grid-template-columns: 20px minmax(0, 1fr);
   }
+
   .setup-row > .badge {
     grid-column: 2;
     justify-self: start;
@@ -741,11 +759,13 @@ button.setup-step[data-focus-visible] {
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
 .setup-jira-parts li {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 }
+
 .setup-jira-parts li > span {
   display: grid;
   place-items: center;
@@ -755,23 +775,28 @@ button.setup-step[data-focus-visible] {
   border-radius: 50%;
   font-size: var(--text-xs);
 }
+
 .setup-jira-parts li[aria-current] {
   color: var(--text);
   font-weight: 600;
 }
+
 .setup-jira-parts li[aria-current] > span {
   border-color: var(--accent);
   color: var(--accent);
 }
+
 .setup-jira-parts li[data-done] > span {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }
+
 .setup-jira-boards {
   display: grid;
   gap: 6px;
 }
+
 .setup-jira-board {
   display: flex;
   align-items: center;
@@ -783,18 +808,22 @@ button.setup-step[data-focus-visible] {
   font-size: var(--text-sm);
   cursor: pointer;
 }
+
 .setup-jira-board .setup-muted {
   margin-left: auto;
   font-size: var(--text-xs);
 }
+
 .setup-jira-board[data-selected] {
   border-color: var(--accent-border);
   background: var(--accent-soft);
 }
+
 .setup-jira-board[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .setup-jira-radio {
   flex: none;
   width: 18px;
@@ -803,13 +832,16 @@ button.setup-step[data-focus-visible] {
   border: 2px solid var(--border);
   border-radius: 50%;
 }
+
 .setup-jira-board[data-selected] .setup-jira-radio {
   border: 5px solid var(--accent);
 }
+
 .setup-jira-mapping {
   display: grid;
   gap: var(--space-2);
 }
+
 .setup-jira-ready {
   display: grid;
   gap: 6px;
@@ -818,16 +850,19 @@ button.setup-step[data-focus-visible] {
   list-style: none;
   color: var(--muted);
 }
+
 .setup-jira-ready li {
   display: flex;
   gap: var(--space-2);
 }
+
 .setup-jira-keys {
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--space-1);
   vertical-align: middle;
 }
+
 .setup-jira-ready svg {
   flex: none;
   margin-top: 4px;

@@ -223,12 +223,15 @@
   align-items: center;
   gap: var(--space-1);
 }
+
 .context-property-copy > span:first-child {
   margin-right: auto;
 }
+
 .context-property-copy > span:nth-child(2) {
   flex: none;
 }
+
 .workspace-path {
   display: flex;
   align-items: flex-start;

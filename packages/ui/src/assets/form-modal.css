@@ -10,6 +10,7 @@
   -webkit-backdrop-filter: var(--overlay-blur);
   backdrop-filter: var(--overlay-blur);
 }
+
 .form-modal {
   display: flex;
   flex-direction: column;
@@ -20,6 +21,7 @@
   border-radius: var(--radius-xl);
   background: var(--panel);
 }
+
 .form-modal-dialog {
   display: flex;
   flex: 1;
@@ -27,12 +29,14 @@
   min-height: 0;
   outline: none;
 }
+
 .form-modal-dialog > form {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
 }
+
 .form-modal-header {
   display: flex;
   flex: none;
@@ -42,20 +46,24 @@
   padding: var(--space-1) var(--space-4) var(--space-1) var(--space-6);
   border-bottom: 1px solid var(--border-subtle);
 }
+
 .form-modal-header h2 {
   margin: 0;
   font-size: var(--text-lg);
   font-weight: 600;
 }
+
 .form-modal-header > .icon-button:last-child {
   margin-left: auto;
 }
+
 .form-modal-body {
   flex: 1;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
 }
+
 .form-modal-main {
   display: flex;
   flex-direction: column;
@@ -63,6 +71,7 @@
   min-width: 0;
   padding: var(--space-6);
 }
+
 .form-modal-details {
   display: flex;
   flex-direction: column;
@@ -71,16 +80,19 @@
   border-left: 1px solid var(--border-subtle);
   background: var(--panel-dark);
 }
+
 .form-modal-problem {
   flex: none;
   margin: 0;
   padding: var(--space-3) var(--space-6) 0;
   color: var(--muted);
 }
+
 .form-modal-error {
   flex: none;
   padding: var(--space-3) var(--space-6) 0;
 }
+
 .form-modal-footer {
   display: flex;
   flex: none;
@@ -90,21 +102,26 @@
   padding: var(--space-4) var(--space-6);
   border-top: 1px solid var(--border-subtle);
 }
+
 .form-modal-footer > .button-approve {
   margin-left: auto;
 }
+
 .form-modal-dialog :not(input, textarea, .field)[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .form-modal-dialog [data-disabled] {
   opacity: 0.55;
   cursor: default;
 }
+
 @media (--phone) {
   .form-modal-overlay {
     padding: 0;
   }
+
   .form-modal {
     width: 100%;
     height: 100dvh;
@@ -112,22 +129,27 @@
     border: 0;
     border-radius: 0;
   }
+
   .form-modal-header {
     padding-top: max(var(--space-4), var(--safe-top));
     padding-left: var(--space-4);
   }
+
   .form-modal-problem,
   .form-modal-error {
     padding-inline: var(--space-4);
   }
+
   .form-modal-main,
   .form-modal-details {
     padding: var(--space-4);
   }
+
   .form-modal-details {
     border-top: 1px solid var(--border-subtle);
     border-left: 0;
   }
+
   .form-modal-footer {
     padding: var(--space-3) var(--space-4) max(var(--space-3), var(--safe-bottom));
   }

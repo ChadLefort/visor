@@ -8,9 +8,11 @@
   color: var(--text);
   box-shadow: var(--shadow-popover);
 }
+
 .rename-chat-dialog {
   outline: none;
 }
+
 .rename-chat-box input {
   display: block;
   width: 100%;
@@ -25,6 +27,7 @@
   font: inherit;
   font-size: var(--text-sm);
 }
+
 .rename-chat-hint {
   padding: 2px var(--space-2) 0;
   color: var(--dim);

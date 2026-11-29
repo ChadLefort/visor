@@ -233,6 +233,7 @@ p.setup-muted {
     translate: 0 6px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .setup-banner,
   .setup-login {

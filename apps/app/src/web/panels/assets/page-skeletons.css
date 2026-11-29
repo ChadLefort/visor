@@ -8,9 +8,11 @@
 .bone-lines {
   display: grid;
 }
+
 .bone-paragraphs {
   gap: var(--space-2);
 }
+
 .bone-words > .bone {
   display: inline-block;
   margin-inline-end: 0.3em;

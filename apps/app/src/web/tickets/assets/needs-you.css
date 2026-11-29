@@ -3,12 +3,15 @@
 .needs-you-mark {
   color: var(--warning);
 }
+
 :is([data-state='ready-to-merge'], [data-state='ready-for-qa']) .needs-you-mark {
   color: var(--accent);
 }
+
 :is([data-state='merge-blocked'], [data-state='failing']) .needs-you-mark {
   color: var(--danger);
 }
+
 [data-state='upcoming'] .needs-you-mark {
   color: var(--blue);
 }

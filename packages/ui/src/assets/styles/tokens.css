@@ -112,17 +112,20 @@
   --shadow-raised: 0 1px 2px #0005;
   --shadow-popover: 0 8px 24px #0006;
 }
+
 @media (max-width: 760px) {
   :root {
     --input-text: var(--text-md);
   }
 }
+
 /* Touch raises targets to 44px; components.css raises the controls that have their own size. */
 @media (pointer: coarse) {
   :root {
     --control-height: var(--touch-target);
   }
 }
+
 /*
  * iOS blurs the top of an installed web app a little past the status bar, so text starts below the
  * blur. The strip takes the top bar's colour, so it reads as part of the bar. A framed instance
@@ -135,6 +138,7 @@
     }
   }
 }
+
 /* With the keyboard up, the home indicator is behind it, so nothing makes room for it. */
 :root[data-keyboard] {
   --safe-bottom: 0px;

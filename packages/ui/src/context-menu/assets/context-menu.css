@@ -61,12 +61,15 @@
 .context-menu-mobile {
   outline: none;
 }
+
 .context-menu-mobile [role='menuitem'] {
   width: 100%;
 }
+
 .context-menu-mobile [data-disabled] {
   color: var(--dim);
 }
+
 .context-menu-mobile [role='group'] + [role='group'] {
   border-top: 1px solid var(--border-subtle);
   margin-top: var(--space-2);

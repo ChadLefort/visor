@@ -21,6 +21,7 @@
   overflow: hidden;
   padding-right: 0;
 }
+
 .header-link > .status-label {
   align-self: stretch;
   margin-left: var(--space-1);

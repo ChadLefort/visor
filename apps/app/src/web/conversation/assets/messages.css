@@ -99,6 +99,7 @@
   .message-heading strong {
     font-size: 10px;
   }
+
   .message-heading > span {
     font-size: 8px;
   }
@@ -161,11 +162,13 @@
 [data-message-sides] .message-user {
   flex-direction: row-reverse;
 }
+
 [data-message-sides] .message-user .message-body {
   flex: 0 1 auto;
   max-width: min(78%, 760px);
   border-radius: 7px 0 7px 7px;
 }
+
 [data-message-sides] .message-user .message-heading {
   justify-content: flex-end;
 }

@@ -6,6 +6,7 @@
   padding: 0;
   overflow: hidden;
 }
+
 .sidebar-rail {
   display: flex;
   flex-direction: column;
@@ -16,6 +17,7 @@
   padding: var(--space-3) 0 max(var(--space-3), var(--safe-bottom));
   border-right: 1px solid var(--border-subtle);
 }
+
 .sidebar-heading {
   display: flex;
   flex-direction: column;
@@ -24,15 +26,18 @@
   flex-shrink: 0;
   margin-bottom: var(--space-2);
 }
+
 .sidebar-heading .brand {
   margin: -4px;
   padding: 4px;
   border-radius: var(--radius-md);
 }
+
 .sidebar-heading .brand-icon {
   width: 36px;
   height: 36px;
 }
+
 .workspace-views {
   display: flex;
   flex-direction: column;
@@ -43,12 +48,14 @@
   overflow-y: auto;
   scrollbar-width: none;
 }
+
 .workspace-divider {
   width: 24px;
   margin: var(--space-1) auto;
   border: 0;
   border-top: 1px solid var(--border-subtle);
 }
+
 .sidebar .workspace-nav {
   display: flex;
   align-items: center;
@@ -64,11 +71,13 @@
   color: var(--muted);
   cursor: pointer;
 }
+
 /* A count in the button's corner, as a filter's is, so the icon keeps its place. The button's label
    says it to a screen reader, past the 99 it shows at most. */
 .sidebar .workspace-nav:has(> .workspace-nav-count) {
   position: relative;
 }
+
 .workspace-nav-count {
   position: absolute;
   top: 2px;
@@ -82,15 +91,18 @@
   font: 600 var(--text-xs) / 16px var(--mono);
   text-align: center;
 }
+
 .workspace-nav[data-hovered],
 .sidebar-settings:hover {
   background: var(--surface-hover);
   color: var(--text);
 }
+
 .workspace-nav[aria-current] {
   background: var(--accent-soft);
   color: var(--accent);
 }
+
 .workspace-nav > span,
 .sidebar-settings > span {
   position: absolute;
@@ -100,11 +112,13 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
 .sidebar-footer {
   flex-shrink: 0;
   margin-top: auto;
   padding-top: var(--space-3);
 }
+
 .sidebar-settings {
   display: grid;
   place-items: center;
@@ -113,6 +127,7 @@
   border-radius: var(--radius-md);
   color: var(--muted);
 }
+
 .sidebar-work-list {
   display: flex;
   flex-direction: column;
@@ -121,6 +136,7 @@
   min-height: 0;
   padding: var(--space-3) var(--space-2);
 }
+
 .sidebar-instance {
   display: flex;
   flex-shrink: 0;
@@ -129,13 +145,16 @@
   min-height: 40px;
   margin-bottom: var(--space-2);
 }
+
 .sidebar-instance:not(:has(.instance-switcher, .sidebar-search)) {
   display: none;
 }
+
 .sidebar-search-slot {
   flex: 1;
   min-width: 0;
 }
+
 .sidebar-priority {
   flex: 0 1 auto;
   min-height: 0;
@@ -144,26 +163,32 @@
   scrollbar-gutter: stable;
   overscroll-behavior-y: contain;
 }
+
 .sidebar-priority:empty {
   display: none;
 }
+
 .sidebar-priority > .ticket-heading:first-child,
 .sidebar-priority > .sidebar-list-skeleton:first-child > .ticket-heading:first-child {
   margin-top: 0;
 }
+
 .sidebar-priority > .sidebar-list-skeleton {
   display: block;
 }
+
 .sidebar-route-content {
   display: flex;
   flex-direction: column;
   flex: 1 1000 auto;
   min-height: min(240px, 100%);
 }
+
 .sidebar-priority:not(:empty) + .sidebar-route-content {
   padding-top: var(--space-2);
   border-top: 1px solid var(--border-subtle);
 }
+
 .sidebar-content {
   display: flex;
   flex-direction: column;
@@ -175,10 +200,12 @@
   scrollbar-gutter: stable;
   overscroll-behavior-y: contain;
 }
+
 .sidebar-content > * {
   min-width: 0;
   flex-shrink: 0;
 }
+
 .sidebar-content .ticket-list,
 .sidebar-priority .ticket-list {
   display: block;
@@ -190,45 +217,55 @@
   max-height: none;
   overflow: visible;
 }
+
 .sidebar .ticket-list[hidden] {
   display: none;
 }
+
 .sidebar .sidebar-search {
   flex-shrink: 0;
   margin-bottom: var(--space-1);
 }
+
 .ticket-heading-actions {
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
+
 .ticket-refresh {
   width: 36px;
   min-width: 36px;
   height: 36px;
 }
+
 .sidebar .ticket-heading-toggle {
   min-width: 0;
 }
+
 @media (pointer: coarse) {
   .sidebar .workspace-nav {
     height: var(--touch-target);
     min-height: var(--touch-target);
   }
+
   .sidebar .ticket-heading-toggle {
     min-height: var(--touch-target);
   }
+
   .ticket-refresh {
     width: var(--touch-target);
     min-width: var(--touch-target);
     height: var(--touch-target);
   }
 }
+
 .sidebar .ticket-item,
 .sidebar .workspace-nav {
   min-width: 0;
   max-width: 100%;
 }
+
 .sidebar .ticket-item {
   display: grid;
   gap: var(--space-1);
@@ -238,62 +275,76 @@
   border-radius: var(--radius-md);
   background: transparent;
 }
+
 .sidebar a.ticket-item {
   color: var(--text);
   text-decoration: none;
 }
+
 @media (hover: hover) {
   .sidebar .ticket-item:hover {
     background: var(--surface-hover);
   }
 }
+
 .sidebar .ticket-item.selected {
   border-color: var(--accent-border);
   background: var(--panel-light);
 }
+
 .sidebar .ticket-item-top {
   min-height: 24px;
 }
+
 .ticket-item-marks {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   gap: 6px;
 }
+
 .ticket-item-marks:empty {
   display: none;
 }
+
 .sidebar .ticket-item-top > .mono {
   font-size: var(--text-xs);
 }
+
 .sidebar .ticket-item .ticket-summary {
   min-height: 0;
   margin: 0;
 }
+
 .sidebar .ticket-summary,
 .sidebar .ticket-item-top,
 .sidebar .ticket-item-stage {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .sidebar .ticket-item.selected::before {
   content: none;
 }
+
 .sidebar .ticket-item-top > .mono {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .sidebar .ticket-item-stage {
   flex-wrap: wrap;
 }
+
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   padding: 6px 10px;
 }
+
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item-top {
   display: flex;
   flex-direction: row-reverse;
@@ -303,29 +354,36 @@
   max-width: 60%;
   min-height: 0;
 }
+
 /* A key keeps its whole width and the title gives way. 16ch fits a 10-letter Jira project key with a 5-digit number. */
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item-top > .mono {
   max-width: 16ch;
 }
+
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item:has(.instance-unanswered) {
   flex-wrap: wrap;
 }
+
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item .instance-unanswered {
   flex-basis: 100%;
 }
+
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-item-marks {
   flex-direction: row-reverse;
 }
+
 /* In a narrow compact row, a key, an instance mark and a runs pill leave the title no room, so the mark keeps only its badge. */
 :is(.sidebar[data-cards='compact'], .project-card-chats)
   .ticket-item:has(.ticket-item-top > .mono):has(.run-fold-pill) {
   container: keyed-run-row / inline-size;
 }
+
 @container keyed-run-row (width < 280px) {
   .instance-mark > .mono {
     display: none;
   }
 }
+
 :is(.sidebar[data-cards='compact'], .project-card-chats) .ticket-summary {
   display: block;
   flex: 1;
@@ -334,30 +392,37 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 :is(.sidebar[data-cards='compact'], .project-card-chats)
   :is(.ticket-item-stage, .ticket-item-top > .badge, [data-time]) {
   display: none;
 }
+
 .priority-list {
   margin-bottom: var(--space-3);
 }
+
 .sidebar-priority .priority-list:has(+ .priority-more, + .react-aria-Disclosure > .priority-more) {
   margin-bottom: 0;
 }
+
 .priority-more {
   justify-content: flex-start;
   width: 100%;
   margin-bottom: var(--space-2);
   padding-inline: var(--space-3);
 }
+
 .needs-you-action {
   font-weight: 600;
 }
+
 .sidebar .ticket-item-stage:is(.needs-you-reason, .jira-waiting) {
   display: block;
   color: var(--muted);
   text-transform: none;
 }
+
 .sidebar .jira-candidates {
   flex-shrink: 0;
   border-top: 1px solid var(--border-subtle);
@@ -366,6 +431,7 @@
   padding: var(--space-2) 0 0;
   overflow: visible;
 }
+
 .sidebar .jira-candidates-heading {
   display: flex;
   align-items: center;
@@ -378,12 +444,14 @@
   line-height: 1.5;
   letter-spacing: normal;
 }
+
 .ticket-item.jira-candidate {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-2);
 }
+
 .jira-candidate-link {
   grid-column: 1 / -1;
   display: flex;
@@ -391,12 +459,14 @@
   min-width: 0;
   color: var(--text);
 }
+
 .jira-candidate-link > .mono {
   flex-shrink: 0;
   color: var(--dim);
   font-size: var(--text-xs);
   line-height: 1.5;
 }
+
 .sidebar[data-cards='compact'] .jira-candidate-link {
   grid-column: 1 / -1;
   flex: 1;
@@ -404,6 +474,7 @@
   align-items: center;
   gap: var(--space-2);
 }
+
 .jira-candidate-error,
 .jira-candidates-empty {
   align-items: center;
@@ -413,23 +484,29 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+
 .jira-candidates-empty > svg {
   flex-shrink: 0;
 }
+
 .jira-candidate-error {
   grid-column: 1 / -1;
   color: var(--danger);
 }
+
 .jira-candidates-empty {
   color: var(--muted);
 }
+
 .sidebar .ticket-item[data-trailing] {
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: var(--space-1);
 }
+
 .sidebar .ticket-item[data-trailing] > [role='gridcell'] > :not(.row-trailing) {
   grid-column: 1;
 }
+
 /* It takes no height, so its button overhangs the row's padding instead of growing the row. */
 .sidebar .ticket-item[data-trailing] > [role='gridcell'] > .row-trailing {
   grid-column: 2;
@@ -439,12 +516,14 @@
   align-items: center;
   height: 0;
 }
+
 .sidebar .row-trailing > .icon-button {
   position: relative;
   min-width: 28px;
   min-height: 28px;
   padding: var(--space-1);
 }
+
 @media (--phone) {
   .sidebar .row-trailing > .icon-button::after {
     content: '';
@@ -452,23 +531,28 @@
     inset: -8px;
   }
 }
+
 .sidebar-list-skeleton {
   display: flex;
   flex-direction: column;
 }
+
 .sidebar-skeleton-room {
   flex-shrink: 0;
   overflow: hidden;
 }
+
 .breadcrumbs .topbar-project-bone {
   color: transparent;
   white-space: nowrap;
   cursor: default;
   user-select: none;
 }
+
 .sidebar-priority .priority-list:has(~ .needs-pending) {
   margin-bottom: 0;
 }
+
 @media (--wider-than-phone) {
   .app-shell:not(.zen-mode) > .desktop-ticket-sidebar {
     display: block;
@@ -476,15 +560,18 @@
     background: var(--sidebar);
     border-right: 1px solid var(--border-subtle);
   }
+
   .desktop-ticket-sidebar .sidebar {
     height: 100%;
     padding: 0;
     border-right: 0;
   }
+
   .desktop-ticket-sidebar .sidebar[data-collapsed='true'] .sidebar-work-list,
   .code-mode .desktop-ticket-sidebar .sidebar-work-list {
     display: none;
   }
+
   .sidebar[data-cards='compact'] .ticket-start {
     width: 24px;
     min-width: 24px;
@@ -496,17 +583,21 @@
     background: transparent;
   }
 }
+
 .side-sheet-overlay .side-sheet-body:has(> .sidebar) {
   padding: 0;
   overflow: hidden;
 }
+
 .side-sheet-overlay .side-sheet-body > .sidebar {
   width: 100%;
   height: 100%;
 }
+
 .side-sheet-overlay .sidebar-rail {
   padding-top: calc(var(--safe-top) + var(--space-1));
 }
+
 .side-sheet-overlay .sidebar-work-list {
   padding-top: calc(var(--safe-top) + var(--space-1));
   padding-bottom: max(var(--space-3), var(--safe-bottom));
@@ -515,14 +606,17 @@
   overflow-y: auto;
   overscroll-behavior-y: contain;
 }
+
 .side-sheet-overlay :is(.sidebar-priority, .sidebar-route-content, .sidebar-content) {
   flex: none;
   min-height: 0;
   overflow: visible;
 }
+
 .side-sheet-overlay .sidebar-heading > :not(.brand) {
   display: none;
 }
+
 .side-sheet-overlay .sidebar .search-field {
   margin: 0;
 }

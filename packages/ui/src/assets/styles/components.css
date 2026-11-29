@@ -719,6 +719,7 @@ details[open] > .disclosure-summary::before {
   align-items: center;
   gap: var(--space-2);
 }
+
 .filter-chip {
   display: inline-flex;
   align-items: center;
@@ -732,42 +733,51 @@ details[open] > .disclosure-summary::before {
   font-size: var(--text-sm);
   cursor: pointer;
 }
+
 .filter-chip[data-hovered] {
   border-color: var(--border-strong);
   color: var(--text);
 }
+
 .filter-chip[data-selected] {
   border-color: var(--accent-border);
   background: var(--accent-soft);
   color: var(--accent);
 }
+
 .filter-chip[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .filter-chip-count {
   order: 1;
   color: var(--dim);
   font: 500 var(--text-xs) / 1 var(--mono);
 }
+
 .filter-menu [data-selected] .filter-chip-count {
   color: inherit;
 }
+
 @media (pointer: coarse) {
   .icon-button {
     min-width: var(--touch-target);
     min-height: var(--touch-target);
   }
+
   .segment {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: var(--touch-target);
   }
+
   .filter-chip {
     min-height: var(--touch-target);
   }
 }
+
 .filter-bar {
   min-width: 0;
   max-width: 100%;
@@ -776,6 +786,7 @@ details[open] > .disclosure-summary::before {
   align-items: center;
   gap: var(--space-3);
 }
+
 .filtered-empty {
   display: flex;
   flex-wrap: wrap;
@@ -783,6 +794,7 @@ details[open] > .disclosure-summary::before {
   gap: var(--space-3);
   color: var(--muted);
 }
+
 .filtered-empty p {
   margin: 0;
 }
@@ -1157,11 +1169,13 @@ input[data-vim='normal'] {
   width: min(420px, calc(100vw - 2 * var(--space-6)));
   outline: none;
 }
+
 .toast-region[data-focus-visible],
 .toast[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .toast {
   display: flex;
   align-items: center;
@@ -1176,10 +1190,12 @@ input[data-vim='normal'] {
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
+
 .toast[data-detail] {
   align-items: flex-start;
   padding-block: var(--space-3);
 }
+
 .toast-body {
   display: flex;
   flex: 1 1 0;
@@ -1187,27 +1203,35 @@ input[data-vim='normal'] {
   gap: var(--space-3);
   min-width: 0;
 }
+
 .toast-icon {
   flex: none;
 }
+
 .toast[data-detail] .toast-icon {
   margin-top: 2px;
 }
+
 .toast[data-kind='success'] .toast-icon {
   color: var(--green);
 }
+
 .toast[data-kind='working'] .toast-icon {
   color: var(--teal);
 }
+
 .toast[data-kind='info'] .toast-icon {
   color: var(--info);
 }
+
 .toast[data-kind='warning'] .toast-icon {
   color: var(--warning);
 }
+
 .toast[data-kind='error'] .toast-icon {
   color: var(--danger);
 }
+
 .toast-content {
   display: flex;
   flex: 1 1 0;
@@ -1215,14 +1239,17 @@ input[data-vim='normal'] {
   gap: 2px;
   min-width: 0;
 }
+
 .toast-title {
   font-weight: 500;
   line-height: 22px;
 }
+
 .toast-detail {
   color: var(--muted);
   line-height: 20px;
 }
+
 .toast-action {
   flex: none;
   height: 36px;
@@ -1231,16 +1258,20 @@ input[data-vim='normal'] {
   font-size: var(--text-sm);
   font-weight: 500;
 }
+
 .toast-action[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .toast-close {
   flex: none;
 }
+
 .toast[data-detail] :is(.toast-action, .toast-close) {
   margin-top: -7px;
 }
+
 @media (max-width: 760px) {
   /* As tall as the part of the screen the keyboard leaves, so a toast raised while typing sits
      above the keyboard rather than behind it, and above the bar pinned to the foot, like the
@@ -1258,49 +1289,59 @@ input[data-vim='normal'] {
     flex-direction: column-reverse;
     pointer-events: none;
   }
+
   .toast {
     gap: var(--space-2);
     padding: var(--space-1) 6px var(--space-1) var(--space-4);
     font-size: var(--text-md);
     pointer-events: auto;
   }
+
   .toast-title {
     line-height: 24px;
   }
+
   .toast-detail {
     line-height: 22px;
   }
+
   .toast :is(.toast-action, .toast-close) {
     min-width: var(--touch-target);
     height: var(--touch-target);
     min-height: var(--touch-target);
   }
+
   .toast-action {
     padding: 0 var(--space-3);
     font-size: var(--text-md);
   }
+
   .toast[data-detail] {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: var(--space-1);
     padding: var(--space-3) 6px 6px var(--space-4);
   }
+
   .toast[data-detail] .toast-action {
     grid-row: 2;
     grid-column: 1 / -1;
     justify-self: end;
     margin-top: 0;
   }
+
   .toast[data-detail] .toast-close {
     margin-top: -10px;
   }
 }
+
 /* A short rise and fade in. Leaving is instant, so a closing toast never holds its slot or a click. */
 @media (prefers-reduced-motion: no-preference) {
   .toast {
     animation: toast-in 150ms ease-out;
   }
 }
+
 @keyframes toast-in {
   from {
     opacity: 0;

@@ -1,17 +1,21 @@
 .limits-summary-compact {
   display: none;
 }
+
 .limits-meter-group,
 .limits-meter-item {
   display: inline-flex;
   align-items: center;
 }
+
 .limits-meter-group {
   gap: 10px;
 }
+
 .limits-meter-item {
   gap: 6px;
 }
+
 .limits-window-track {
   display: block;
   height: 12px;
@@ -19,16 +23,19 @@
   background: color-mix(in srgb, currentColor 15%, transparent);
   mask-image: repeating-linear-gradient(to right, #000 0 4px, transparent 4px 6px);
 }
+
 .limits-window-track > span {
   display: block;
   height: 100%;
   background: currentColor;
 }
+
 .limits-popover {
   width: min(360px, calc(100vw - 24px));
   padding: 0;
   max-height: min(560px, calc(100dvh - 32px));
 }
+
 .limits-dialog {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -41,11 +48,13 @@
     sans-serif;
   overflow-wrap: anywhere;
 }
+
 .limits-dialog p,
 .limits-dialog h2,
 .limits-dialog h3 {
   margin: 0;
 }
+
 .limits-dialog :is(h2, .react-aria-Heading) {
   display: flex;
   align-items: center;
@@ -54,76 +63,92 @@
   font-size: 16px;
   font-weight: 500;
 }
+
 .limits-meta,
 .limits-state {
   color: var(--muted);
 }
+
 .limits-stale {
   color: var(--yellow);
   font-size: 13px;
 }
+
 .limits-account {
   display: grid;
   gap: 10px;
   min-width: 0;
 }
+
 .limits-windows {
   display: grid;
   gap: 14px;
 }
+
 .limits-window-row {
   display: grid;
   grid-template-columns: 11rem minmax(60px, 1fr) auto;
   align-items: center;
   gap: 10px;
 }
+
 .limits-window-row > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .limits-window-row strong {
   color: inherit;
   font-size: 14px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+
 .limits-window-name {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
+
 .limits-window-name > span {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .limits-window-name > svg {
   flex-shrink: 0;
 }
+
 .limits-window-unknown {
   display: flex;
   justify-content: space-between;
   gap: 10px;
 }
+
 .limits-dialog .limits-reset {
   margin-top: 5px;
   color: var(--muted);
   font-size: 13px;
 }
+
 .limits-dialog .limits-amount {
   margin: 2px 0 0;
   color: var(--muted);
   font: 13px var(--mono);
 }
+
 .limits-banked {
   color: var(--muted);
   font: 13px var(--mono);
 }
+
 .limits-provider {
   flex-shrink: 0;
   white-space: nowrap;
 }
+
 .limits-account-name {
   min-width: 0;
   overflow: hidden;
@@ -133,23 +158,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .limits-readings {
   display: grid;
   gap: 4px;
   margin: 0;
   font: 13px var(--mono);
 }
+
 .limits-readings div {
   display: flex;
   justify-content: space-between;
   gap: 12px;
 }
+
 .limits-readings dt {
   color: var(--muted);
 }
+
 .limits-readings dd {
   margin: 0;
 }
+
 .runtime-quota {
   min-width: 0;
   max-width: 360px;

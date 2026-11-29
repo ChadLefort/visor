@@ -3,26 +3,32 @@
   padding-left: var(--space-2);
   cursor: pointer;
 }
+
 .file-chip-open > span:first-of-type {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .file-chip-open svg {
   flex-shrink: 0;
   color: var(--dim);
 }
+
 .file-chip-size {
   flex-shrink: 0;
   color: var(--dim);
 }
+
 .file-preview {
   width: min(1000px, 100%);
 }
+
 .file-preview-actions {
   display: flex;
   align-items: center;
 }
+
 .file-preview video {
   align-self: center;
   max-width: 100%;
@@ -32,9 +38,11 @@
   border-radius: var(--radius-md);
   background: #000;
 }
+
 .file-preview audio {
   width: 100%;
 }
+
 .file-preview iframe {
   width: 100%;
   height: calc(

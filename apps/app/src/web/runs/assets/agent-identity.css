@@ -1,28 +1,36 @@
 .agent-identity {
   color: var(--teal);
 }
+
 .agent-identity[data-color='red'] {
   color: var(--red);
 }
+
 .agent-identity[data-color='orange'] {
   color: var(--orange);
 }
+
 .agent-identity[data-color='yellow'] {
   color: var(--yellow);
 }
+
 .agent-identity[data-color='green'] {
   color: var(--green);
 }
+
 .agent-identity[data-color='cyan'] {
   color: var(--cyan);
 }
+
 .agent-identity[data-color='blue'] {
   color: var(--blue);
 }
+
 .agent-identity[data-color='purple'],
 .agent-identity[data-color='magenta'] {
   color: var(--purple);
 }
+
 .agent-identity[data-color='gray'] {
   color: var(--muted);
 }

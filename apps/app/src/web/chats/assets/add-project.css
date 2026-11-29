@@ -1,21 +1,25 @@
 .add-project {
   width: min(420px, calc(100vw - 24px));
 }
+
 .add-project-dialog {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3);
   outline: none;
 }
+
 .add-project-dialog h2 {
   margin: 0;
   font-size: var(--text-md);
 }
+
 .add-project-dialog p {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
 .add-project-dialog ul {
   display: grid;
   gap: 2px;
@@ -23,6 +27,7 @@
   padding: 0;
   list-style: none;
 }
+
 .add-project-option {
   display: grid;
   width: 100%;
@@ -34,15 +39,18 @@
   text-align: left;
   cursor: pointer;
 }
+
 .add-project-option[data-hovered],
 .add-project-option[data-focused] {
   background: var(--surface-hover);
 }
+
 .add-project-option > span:first-child {
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
+
 .add-project-hint,
 .add-project-name .mono {
   overflow: hidden;
@@ -51,18 +59,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .add-project-found {
   display: grid;
   gap: var(--space-1);
   max-height: min(360px, 50vh);
   overflow-y: auto;
 }
+
 .add-project-found > [slot='label'],
 .add-project-found > label:first-child {
   color: var(--muted);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
+
 .add-project-name {
   display: grid;
   min-width: 0;

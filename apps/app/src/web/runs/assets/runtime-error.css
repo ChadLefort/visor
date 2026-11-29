@@ -12,37 +12,45 @@
   font-size: 14px;
   line-height: 1.5;
 }
+
 .runtime-error-icon {
   flex-shrink: 0;
   margin-top: 2px;
   color: var(--red);
 }
+
 .runtime-error-content {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .runtime-error-content > strong {
   font-weight: 500;
 }
+
 .runtime-error-content p {
   margin: 2px 0 0;
   color: var(--muted);
 }
+
 .runtime-error-details {
   margin-top: 4px;
   color: var(--muted);
 }
+
 .runtime-error-details summary {
   width: fit-content;
   cursor: pointer;
   font-size: 13px;
 }
+
 .runtime-error-details p {
   max-height: 120px;
   overflow-y: auto;
   white-space: pre-wrap;
 }
+
 .runtime-retry {
   display: inline-flex;
   flex-shrink: 0;
@@ -58,18 +66,22 @@
   font: inherit;
   white-space: nowrap;
 }
+
 .runtime-retry[data-hovered]:not([data-disabled]) {
   border-color: var(--dim);
   background: var(--panel-light);
 }
+
 .runtime-retry[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
+
 .runtime-retry[data-disabled] {
   opacity: 0.65;
   cursor: wait;
 }
+
 @container (max-width: 580px) {
   .runtime-retry {
     min-height: var(--touch-target);

@@ -6,6 +6,7 @@
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
+
 .tool-code pre {
   background: var(--panel) !important;
   margin: 0;

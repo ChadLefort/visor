@@ -8,14 +8,17 @@
   min-height: 0;
   overflow: hidden;
 }
+
 :root[data-layout='new-chat'] .workspace-main {
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
+
 :root[data-layout='new-chat'] .workspace-main > .topbar {
   flex-shrink: 0;
 }
+
 :root[data-layout='new-chat'] .main-content {
   position: relative;
   display: flex;
@@ -25,6 +28,7 @@
   min-height: 0;
   padding-bottom: max(var(--space-6), var(--safe-bottom));
 }
+
 .new-chat {
   display: flex;
   flex: 1;
@@ -34,10 +38,12 @@
   min-height: 0;
   margin: 0 auto;
 }
+
 .new-chat > .composer-wrap {
   align-self: center;
   width: min(100%, 960px);
 }
+
 /* Its own scroller holds anything positioned inside it, like visually hidden labels, so they can't stretch the page. */
 .new-chat-splash {
   position: relative;
@@ -58,6 +64,7 @@
   );
   text-align: center;
 }
+
 .new-chat-splash h1 {
   margin: var(--space-2) 0 0;
   font-size: min(
@@ -66,12 +73,14 @@
   );
   line-height: 1.2;
 }
+
 .new-chat-intro {
   max-width: 52ch;
   margin: 0;
   color: var(--muted);
   text-wrap: balance;
 }
+
 .new-chat-options {
   display: flex;
   flex-wrap: wrap;
@@ -81,6 +90,7 @@
   max-width: 100%;
   margin-top: var(--space-2);
 }
+
 .new-chat-project {
   display: flex;
   align-items: center;
@@ -90,12 +100,14 @@
   color: var(--muted);
   font-size: var(--text-xs);
 }
+
 .new-chat-project-path {
   overflow: hidden;
   min-width: 0;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .project-cards {
   display: grid;
   gap: var(--space-2);
@@ -103,12 +115,14 @@
   padding: 0;
   list-style: none;
 }
+
 .project-card {
   display: grid;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--panel);
 }
+
 .project-card-row {
   display: flex;
   align-items: center;
@@ -116,20 +130,24 @@
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
 }
+
 .project-card:has([data-expanded]) .project-card-row {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
+
 .project-card-row > div {
   display: grid;
   flex: 1;
   justify-items: start;
   min-width: 0;
 }
+
 .project-card-row > div > span {
   color: var(--muted);
   font-size: var(--text-sm);
 }
+
 .project-card-toggle {
   display: inline-flex;
   align-items: center;
@@ -144,29 +162,36 @@
   font-size: var(--text-sm);
   cursor: pointer;
 }
+
 .project-card-toggle[data-hovered] {
   color: var(--text);
 }
+
 .project-card-toggle[data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: 1px;
 }
+
 .project-card-toggle svg {
   transition: transform 120ms ease;
 }
+
 .project-card-toggle[aria-expanded='true'] svg {
   transform: rotate(90deg);
 }
+
 @media (pointer: coarse) {
   .project-card-toggle,
   .project-card-row > div > span {
     min-height: var(--touch-target);
   }
+
   .project-card-row > div > span {
     display: inline-flex;
     align-items: center;
   }
 }
+
 .project-card-chats {
   display: grid;
   gap: 2px;
@@ -174,15 +199,18 @@
   padding: var(--space-2);
   border-top: 1px solid var(--border-subtle);
 }
+
 .project-card-chats .ticket-item {
   min-width: 0;
   min-height: var(--touch-target);
   margin: 0;
 }
+
 .project-card-chats .ticket-summary {
   min-height: 0;
   margin: 0;
 }
+
 .projects-home {
   display: flex;
   flex-direction: column;
@@ -191,23 +219,28 @@
   margin: 0 auto;
   padding: var(--space-6) 0 var(--space-8);
 }
+
 .projects-home-intro {
   display: grid;
   gap: var(--space-2);
 }
+
 .projects-home-intro h1 {
   margin: 0;
   font-size: var(--text-xl);
 }
+
 .projects-home-intro p {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.6;
 }
+
 .projects-home > .button {
   align-self: flex-start;
 }
+
 /* One column as wide as the list, so a long name or a crowded banner can't widen it. */
 .project-group {
   display: grid;
@@ -215,6 +248,7 @@
   gap: 2px;
   margin-bottom: var(--space-3);
 }
+
 .project-row {
   container: project-row / inline-size;
   display: flex;
@@ -224,9 +258,11 @@
   padding: 0 var(--space-1) 0 var(--space-3);
   color: var(--muted);
 }
+
 .project-group[data-active] .project-row {
   color: var(--accent);
 }
+
 .project-toggle {
   flex: 1;
   min-width: 0;
@@ -236,13 +272,16 @@
   color: inherit;
   font: inherit;
 }
+
 .project-chats {
   display: grid;
   gap: 2px;
 }
+
 .project-toggle[data-disabled] {
   cursor: default;
 }
+
 .project-name {
   flex: 1;
   min-width: 0;
@@ -253,12 +292,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .project-row .project-new {
   width: 28px;
   min-width: 28px;
   height: 28px;
   min-height: 28px;
 }
+
 /* While its chats run, the banner counts them. With a pointer, the count stands where the buttons
    were, and they come back on hover, keyboard focus or an open menu, but not for the focus a click
    on the name leaves, so a project folded that way still counts. Either side is only out of sight:
@@ -280,33 +321,40 @@
   font-weight: 500;
   white-space: nowrap;
 }
+
 /* Only the icon's wrapper is a flex box. The count and its word stay inline, since a flex box drops
    the space between them. */
 .project-working > [aria-hidden]:first-child {
   display: inline-flex;
 }
+
 .project-row[data-working] {
   position: relative;
 }
+
 /* A touch screen's buttons are full-size targets that sit together at the row's end, padded by
    their own room around the icon. */
 @media (pointer: coarse) {
   .project-row {
     padding-right: 0;
   }
+
   .project-row .project-new {
     width: var(--touch-target);
     min-width: var(--touch-target);
     height: var(--touch-target);
     min-height: var(--touch-target);
   }
+
   .project-row .project-new + .project-new {
     margin-left: calc(-1 * var(--space-2));
   }
+
   .project-row .project-working {
     margin-right: 0;
   }
 }
+
 /* When the room runs out, the name gives way first, then the count drops its word, sooner beside
    the buttons than in their place, then in the narrowest column the project's icon goes, so a
    name still shows. Its tint and its chats' icons still mark the project. */
@@ -317,6 +365,7 @@
     }
   }
 }
+
 @media (hover: hover) {
   @container project-row (max-width: 220px) {
     .project-working-word {
@@ -324,11 +373,13 @@
     }
   }
 }
+
 @container project-row (max-width: 230px) {
   .project-icon {
     display: none;
   }
 }
+
 @media (hover: hover) {
   .project-row[data-working]:not(:hover, :has(:focus-visible), [data-menu-open]) > .project-new,
   .project-row[data-working]:is(:hover, :has(:focus-visible), [data-menu-open]) > .project-working {
@@ -344,31 +395,39 @@
     white-space: nowrap;
   }
 }
+
 @media (--phone) {
   :root[data-keyboard] .new-chat-mark {
     display: none;
   }
+
   :root[data-keyboard] .new-chat-splash {
     padding-block: var(--space-2);
   }
+
   :root[data-layout='new-chat'] .main-content {
     padding-bottom: 0;
     overflow: hidden;
   }
+
   :root[data-layout='new-chat'],
   :root[data-layout='new-chat'] body {
     overflow: hidden;
   }
+
   .new-chat-splash {
     scrollbar-width: none;
   }
+
   .new-chat {
     padding: var(--space-4) var(--space-4) max(var(--space-4), var(--safe-bottom));
   }
+
   .projects-home {
     padding: var(--space-4) var(--space-4) max(var(--space-4), var(--safe-bottom));
   }
 }
+
 .new-chat-starting {
   display: flex;
   flex: 1;
