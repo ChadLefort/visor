@@ -395,7 +395,7 @@ const tabCounts = (open: GithubPulls | undefined): Partial<Record<GithubTab, num
   review: open?.reviewing.length,
 });
 
-const together = (queries: readonly UseQueryResult<unknown>[]) => ({
+const together = (queries: readonly UseQueryResult[]) => ({
   isPending: queries.some((query) => query.isPending),
   isFetching: queries.some((query) => query.isFetching),
   loaded: queries.every((query) => query.data !== undefined),

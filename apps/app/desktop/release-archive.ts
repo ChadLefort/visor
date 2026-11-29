@@ -53,7 +53,9 @@ export const materializeReleaseArchive = async (
   const allowedLink = (entry: string) => {
     const link = / (\S+) -> (\S+)$/.exec(entry);
 
-    return entry[0] === 'l' && link !== null && allowedResourceLink(link[1] ?? '', link[2] ?? '');
+    return (
+      entry.startsWith('l') && link !== null && allowedResourceLink(link[1] ?? '', link[2] ?? '')
+    );
   };
 
   const special = types.filter(

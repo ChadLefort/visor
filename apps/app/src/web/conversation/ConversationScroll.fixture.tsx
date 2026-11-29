@@ -79,7 +79,7 @@ const Fixture = () => {
           // The streamed messages go and the kept ones take their place at the same height, laid
           // out in between, which clamps the view up with nothing left resized.
           flushSync(() => setSettling(true));
-          void viewport.current?.scrollHeight;
+          viewport.current?.getBoundingClientRect();
           setSettling(false);
         }}
       >

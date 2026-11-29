@@ -232,7 +232,7 @@ const waitForBanner = async (stream: ReadableStream<Uint8Array>) => {
   const decoder = new TextDecoder();
   let seen = '';
 
-  while (!/Visor demo: http/.test(seen)) {
+  while (!seen.includes('Visor demo: http')) {
     const { done, value } = await reader.read();
 
     if (done) {

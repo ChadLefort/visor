@@ -48,7 +48,9 @@ it('restores stored filters through the route validator before navigation', () =
 
     if (!isRedirect(error) || typeof error.options.search !== 'function') throw error;
 
-    expect<unknown>(error.options.search({ sidebar: 'collapsed' })).toEqual({
+    const search: unknown = error.options.search({ sidebar: 'collapsed' });
+
+    expect(search).toEqual({
       sidebar: 'collapsed',
       show: ['working', 'done'],
     });

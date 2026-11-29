@@ -301,7 +301,7 @@ const TAG_LISTS = new Set(['-l', '--list', '-n', '--points-at', '--contains', '-
 // `git tag` lists with no names or in list mode; a name and nothing else creates a tag.
 const tagLists: Check = (args) => {
   const read = readArgs(args, TAG_LIST);
-  const lists = read?.options.some((option) => TAG_LISTS.has(option) || /merged$/.test(option));
+  const lists = read?.options.some((option) => TAG_LISTS.has(option) || option.endsWith('merged'));
 
   return read && (!read.operands.length || lists) ? undefined : CAN_WRITE;
 };

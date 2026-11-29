@@ -12,7 +12,7 @@ import { useMemo } from 'react';
 
 type ProviderProgress = Map<string, 'fetching' | 'done' | 'error'>;
 
-type AiUsageQueryResult = UseQueryResult<ProviderResult, Error>;
+type AiUsageQueryResult = UseQueryResult<ProviderResult>;
 
 const getProgressStatus = (query: AiUsageQueryResult) => {
   if (query.isPending || query.isFetching) return 'fetching';

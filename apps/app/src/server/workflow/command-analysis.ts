@@ -443,7 +443,7 @@ export const graphqlUnread = (script: string) =>
       words[0] === 'api' &&
       words.some((word) => /(?:^|\/)graphql$/.test(word)) &&
       (has(args, '--input') ||
-        optionValues(args, '-F', '--field').some((value) => /^query=@/.test(value)))
+        optionValues(args, '-F', '--field').some((value) => value.startsWith('query=@')))
     );
   }) ||
   [...invocations(script, 'curl'), ...invocations(script, 'wget')].some(

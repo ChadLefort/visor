@@ -36,7 +36,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 export const getInstalledPackages = (cwd = '.'): InstalledPackage[] => {
   const pkgPath = join(cwd, 'package.json');
-  const raw = readFileSync(pkgPath, 'utf-8');
+  const raw = readFileSync(pkgPath, 'utf8');
   const parsed: unknown = JSON.parse(raw);
   const pkg = isRecord(parsed) ? parsed : {};
   const results: InstalledPackage[] = [];

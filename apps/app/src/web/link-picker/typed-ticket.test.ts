@@ -13,6 +13,7 @@ it('finds the first key in a known project standing on its own in a title', () =
 });
 
 it('takes no word that only looks like a key, nor one from a project it doesn’t know', () => {
+  // oxlint-disable-next-line unicorn/text-encoding-identifier-case -- Words that look like ticket keys, not encoding arguments.
   for (const text of ['UTF-8', 'COVID-19', 'ISO-8601', 'NOV-17', 'Buy milk', 'BUG-12']) {
     expect(typedTicketKey(text, PROJECTS)).toBeUndefined();
   }

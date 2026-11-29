@@ -209,7 +209,7 @@ describe('home assistant config', () => {
       'Lights. Kitchen is on. Porch: off.',
     );
     expect(speakable('Run this:\n```sh\nreboot\n```\nThen wait.')).toBe('Run this: Then wait.');
-    expect(speakable(`${'One more sentence. '.repeat(60)}`)).toEndWith('The rest is in the chat.');
+    expect(speakable('One more sentence. '.repeat(60))).toEndWith('The rest is in the chat.');
   });
 
   test('refuses an update it cannot use, and keeps voice keys as hashes', () => {

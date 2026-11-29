@@ -121,6 +121,7 @@ test('a file in another encoding is named, read-only, and saving says why not', 
 
 test('an ordinary file says UTF-8', async ({ page, openEditor }) => {
   await openEditor();
+  // oxlint-disable-next-line unicorn/text-encoding-identifier-case -- The status line's text, not an encoding argument.
   await expect(status(page)).toContainText('UTF-8');
   await expect(status(page)).not.toContainText('Too big');
 });

@@ -131,7 +131,7 @@ const drive = async (up: (at: number) => boolean, polls: number[]) => {
 
     while (answer === undefined) await advance(LAN_MS);
 
-    found.push({ at, online: answer[url] === true, waited: Date.now() - asked >= TIMEOUT_MS });
+    found.push({ at, online: answer[url] ?? false, waited: Date.now() - asked >= TIMEOUT_MS });
   }
 
   status.close();

@@ -11,7 +11,7 @@ const toComment = (text: string) => {
 
   if (!id) return undefined;
 
-  return /\?/.test(text.replaceAll(/`{3}[\s\S]*?`{3}/g, ''))
+  return text.replaceAll(/`{3}[\s\S]*?`{3}/g, '').includes('?')
     ? call('Answering on the comment.', 'comment', {
         action: 'reply',
         id,

@@ -17,7 +17,7 @@ export const closes = (line: string, fence: Fence) => {
   if (!closer || line.trim() !== closer.marker) return false;
 
   return (
-    closer.marker[0] === fence.marker[0] &&
+    closer.marker.startsWith(fence.marker.charAt(0)) &&
     closer.marker.length >= fence.marker.length &&
     closer.indent < fence.indent + 4
   );

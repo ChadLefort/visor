@@ -127,7 +127,7 @@ test('a language whose server is unavailable does not retry on edits or pane foc
 
   await eventually(() => sourcesFor('rust').length === 1);
   sourcesFor('rust')[0]?.emit('unavailable', { reason: 'No Rust language server found.' });
-  await eventually(() => sourcesFor('rust')[0]?.closed === true);
+  await eventually(() => sourcesFor('rust')[0]?.closed);
   await flushMicrotasks();
 
   session.view?.dom.dispatchEvent(new FocusEvent('focusin'));

@@ -13,7 +13,7 @@ import type { HomeBox, HomeCardPreset, PlacedHomeCard } from '@visor/shared/home
 
 export const HOME_CARD_DRAG = 'application/x-visor-home-card';
 
-export type PlacedCard = PlacedHomeCard<HomeCard>;
+export type PlacedCard = PlacedHomeCard;
 
 /**
  * Every card with a box, in reading order: what each edit starts from and what it saves, so the

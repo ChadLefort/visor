@@ -7,19 +7,19 @@ import { isRunning, ownsProcess, readProcessOwner } from './process-owner';
 import { runCapture } from './shell';
 
 const detectProcessDetail = (fullCmd: string): string => {
-  if (fullCmd.indexOf('--inspect') !== -1 || fullCmd.indexOf('--debug') !== -1) {
+  if (fullCmd.includes('--inspect') || fullCmd.includes('--debug')) {
     return '(node debugger)';
   }
 
-  if (fullCmd.indexOf('vite') !== -1) return '(vite dev server)';
+  if (fullCmd.includes('vite')) return '(vite dev server)';
 
-  if (fullCmd.indexOf('nest') !== -1) return '(nest cli)';
+  if (fullCmd.includes('nest')) return '(nest cli)';
 
-  if (fullCmd.indexOf('next') !== -1) return '(next.js)';
+  if (fullCmd.includes('next')) return '(next.js)';
 
-  if (fullCmd.indexOf('webpack') !== -1) return '(webpack dev server)';
+  if (fullCmd.includes('webpack')) return '(webpack dev server)';
 
-  if (fullCmd.indexOf('nodemon') !== -1) return '(nodemon)';
+  if (fullCmd.includes('nodemon')) return '(nodemon)';
 
   const scriptMatch = fullCmd.match(/\/([^/]+\.js)/);
 

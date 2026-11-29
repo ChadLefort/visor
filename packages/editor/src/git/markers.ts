@@ -68,7 +68,7 @@ const compare = (head: readonly string[] | undefined, doc: Text): Compared => {
 };
 
 const setHead = StateEffect.define<readonly string[] | undefined>();
-const compareAgain = StateEffect.define<null>();
+const compareAgain = StateEffect.define();
 
 const compared = StateField.define<Compared>({
   create: () => NOTHING,

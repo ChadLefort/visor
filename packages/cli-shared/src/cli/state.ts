@@ -14,7 +14,7 @@ export const sharedStatePath = (file: string) => join(sharedDirectory(configHome
 
 export const readState = (cli: string, file: string): string | null => {
   try {
-    return readFileSync(statePath(cli, file), 'utf-8');
+    return readFileSync(statePath(cli, file), 'utf8');
   } catch {
     return null;
   }
@@ -25,6 +25,6 @@ export const writeState = (cli: string, file: string, contents: string, mode?: n
   writeFileSync(
     statePath(cli, file),
     contents,
-    mode === undefined ? 'utf-8' : { encoding: 'utf-8', mode },
+    mode === undefined ? 'utf8' : { encoding: 'utf8', mode },
   );
 };

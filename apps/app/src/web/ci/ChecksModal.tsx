@@ -13,7 +13,6 @@ import { useIsMobile } from '@visor/ui/useIsMobile';
 import { ExternalLink as ExternalLinkIcon, RefreshCw, X } from 'lucide-react';
 import type * as React from 'react';
 import { useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
 import {
   Dialog,
   Heading,
@@ -78,7 +77,7 @@ const useJobNavigation = () => {
     }
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (
       mobile &&
       drilled &&

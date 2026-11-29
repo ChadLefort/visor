@@ -5,7 +5,7 @@ export const BINARY_FILE = 'This looks like a binary file, so it is not shown.';
 
 export type FileEncoding = { label: string; name?: string };
 
-export const UTF8: FileEncoding = { label: 'utf-8' };
+export const UTF8: FileEncoding = { label: 'utf8' };
 export const WINDOWS_1252: FileEncoding = { label: 'windows-1252', name: 'Windows-1252' };
 
 /** A byte order mark says what a file is, and UTF-16 is full of NULs that would pass for binary. */

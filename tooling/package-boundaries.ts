@@ -133,13 +133,12 @@ export const packageViolations = (root: string) => {
 };
 
 // Shared and brand code run in client bundles too, so only `*.node.ts` files may reach for Node or Bun.
-const NODE_ONLY = /\.node\.ts$/;
 const RUNTIME_USE = /\b(?:Buffer|Bun)\./;
 
 const sharedRuntimeViolations = (root: string) =>
   ['packages/shared/src', 'packages/brand/src'].flatMap((directory) =>
     sourceFiles(join(root, directory)).flatMap((file) => {
-      if (NODE_ONLY.test(file) || TEST_FILE.test(file) || file.endsWith('.bench.ts')) {
+      if (file.endsWith('.node.ts') || TEST_FILE.test(file) || file.endsWith('.bench.ts')) {
         return [];
       }
 

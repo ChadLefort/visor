@@ -128,7 +128,7 @@ test('right after a subagent come its own model, then the models it can run on, 
 
   const coder = { name: 'Coder', description: 'Implement changes', source: 'global' as const };
   const catalog = { ...sources, definitions: [reviewer, coder] };
-  const text = `${mentionOptions('rev', catalog).options[0]?.insert}`;
+  const text = mentionOptions('rev', catalog).options[0]?.insert ?? '';
 
   expect(text).toBe('@reviewer ');
 

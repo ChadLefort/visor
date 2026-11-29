@@ -239,7 +239,7 @@ class Grid {
   }
 
   at(x: number, y: number) {
-    return this.dark[y * this.size + x] === true;
+    return this.dark[y * this.size + x] ?? false;
   }
 }
 

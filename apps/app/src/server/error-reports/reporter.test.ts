@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 
 import { createErrorReporter } from './reporter';
 import type * as ReporterModule from './reporter';
-import type { Reporting } from './reporter';
 import { errorReportsState } from './status';
 
 type Options = {
@@ -54,8 +53,8 @@ const build = { name: 'x', release: false };
 const reportingFor = (
   enabled: boolean,
   env: NodeJS.ProcessEnv,
-  load: Reporting['load'],
-): Reporting | undefined => {
+  load: ReporterModule.Reporting['load'],
+): ReporterModule.Reporting | undefined => {
   const { server } = errorReportsState(enabled, build, env);
 
   return server && { ...server, load };

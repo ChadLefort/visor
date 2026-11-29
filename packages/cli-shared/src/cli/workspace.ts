@@ -168,7 +168,7 @@ export const openWorkspace = async (dir: string, options: OpenOptions = {}) => {
 
   const cdFile = process.env.VISOR_CD_FILE;
 
-  if (!opened && cdFile) writeFileSync(cdFile, dir, 'utf-8');
+  if (!opened && cdFile) writeFileSync(cdFile, dir, 'utf8');
 
   return opened ? 'opened' : 'cd';
 };

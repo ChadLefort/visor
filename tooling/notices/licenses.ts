@@ -117,11 +117,11 @@ const copyrightOf = (texts: Text[], data: Record<string, unknown>) => {
 };
 
 const copyleftTerms = (expression: string) => {
-  if (/LGPL/.test(expression)) {
+  if (expression.includes('LGPL')) {
     return `${expression}: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download`;
   }
 
-  if (/MPL/.test(expression)) {
+  if (expression.includes('MPL')) {
     return `${expression}: file-level copyleft. Visor ships the files unchanged; where they're bundled or minified, the download must say where their source is, which this file does by naming the npm release, and a changed file would have to stay MPL`;
   }
 

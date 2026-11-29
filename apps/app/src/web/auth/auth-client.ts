@@ -35,7 +35,7 @@ const WebAuthnAuthenticationOptionsSchema = z.looseObject({
 });
 
 export const isTwoFactorChallenge = (value: SignInResponse): value is TwoFactorChallenge =>
-  'twoFactorRedirect' in value && value.twoFactorRedirect === true;
+  'twoFactorRedirect' in value && value.twoFactorRedirect;
 
 export const browserOrigin = () =>
   typeof window === 'undefined' || !window.location?.origin || window.location.origin === 'null'

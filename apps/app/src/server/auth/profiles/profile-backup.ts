@@ -41,7 +41,7 @@ const vacuumInWorker = (source: string, destination: string, signal: AbortSignal
 
     const finish = (error?: Error) => {
       signal.removeEventListener('abort', abort);
-      void worker.terminate();
+      worker.terminate();
 
       if (error) reject(error);
       else resolve();

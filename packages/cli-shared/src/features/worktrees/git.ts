@@ -219,7 +219,7 @@ const gitRoot = () => {
 
   try {
     root = execFileSync('git', ['rev-parse', '--show-toplevel'], {
-      encoding: 'utf-8',
+      encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'ignore'],
     }).trim();
   } catch {

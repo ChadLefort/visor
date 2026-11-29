@@ -110,10 +110,10 @@ const culprit = (loaded: BudgetChunk[]) => {
     : `No new chunk over ${kilobytes(LARGE)} and none grew; smaller chunks added up.`;
 };
 
-const ICON_MODULE = /\/node_modules\/lucide-react\/dist\/esm\/icons\//;
+const ICON_MODULE = '/node_modules/lucide-react/dist/esm/icons/';
 
 export const isIconChunk = (chunk: BudgetChunk) =>
-  chunk.moduleIds.length > 0 && chunk.moduleIds.every((id) => ICON_MODULE.test(id));
+  chunk.moduleIds.length > 0 && chunk.moduleIds.every((id) => id.includes(ICON_MODULE));
 
 const sum = (chunks: BudgetChunk[]) => chunks.reduce((total, chunk) => total + chunk.bytes, 0);
 

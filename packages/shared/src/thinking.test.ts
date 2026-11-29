@@ -17,13 +17,15 @@ describe('thinking', () => {
   });
 
   test.each(fixtures.command)('reads /thinking %p', ({ argument, levels, result }) => {
-    expect<unknown>(readThinkingCommand(argument, Levels.parse(levels))).toEqual(result);
+    const command: unknown = readThinkingCommand(argument, Levels.parse(levels));
+
+    expect(command).toEqual(result);
   });
 
   test.each(fixtures.terminal)(
     "types each agent's own thinking command: %p %p",
     ({ harness, argument, result }) => {
-      expect<unknown>(terminalThinkingCommand(ChatHarnessSchema.parse(harness), argument)).toEqual(
+      expect(terminalThinkingCommand(ChatHarnessSchema.parse(harness), argument)).toEqual(
         result ?? undefined,
       );
     },

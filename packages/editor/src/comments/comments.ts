@@ -3,7 +3,7 @@ import type { Text } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
 
-const remeasureComments = StateEffect.define<null>();
+const remeasureComments = StateEffect.define();
 
 const resizeObservers = new WeakMap<HTMLElement, ResizeObserver>();
 

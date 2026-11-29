@@ -96,7 +96,7 @@ test('Copilot does not retry on edits or pane focus when unavailable', async () 
 
   await eventually(() => FakeEventSource.opened.length === 1);
   FakeEventSource.opened[0]?.emit('unavailable', { reason: 'Not installed' });
-  await eventually(() => FakeEventSource.opened[0]?.closed === true);
+  await eventually(() => FakeEventSource.opened[0]?.closed);
   await flushMicrotasks();
 
   view.dom.dispatchEvent(new FocusEvent('focusin'));

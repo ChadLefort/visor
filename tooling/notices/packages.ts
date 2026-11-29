@@ -55,7 +55,7 @@ const specifiers = (file: string) => {
   if (!CODE.test(file) || file.endsWith('.d.ts')) return [];
 
   try {
-    const loader = /x$/.test(file) ? 'tsx' : 'ts';
+    const loader = file.endsWith('x') ? 'tsx' : 'ts';
 
     return [
       ...new Bun.Transpiler({ loader }).scanImports(source).map(({ path }) => path),

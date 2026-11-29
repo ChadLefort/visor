@@ -209,6 +209,7 @@ export const FileStatusLine: FC<FileStatusLineProps> = ({
       <span>{languageName(session.path)}</span>
       <span>{status.indent}</span>
       <span>{lineEndingText(session)}</span>
+      {/* oxlint-disable-next-line unicorn/text-encoding-identifier-case -- The encoding's name as the owner reads it. */}
       <span>{session.encoding ?? 'UTF-8'}</span>
     </span>
     <span className="code-status-position">

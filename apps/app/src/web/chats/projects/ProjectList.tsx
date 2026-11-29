@@ -227,7 +227,7 @@ const ProjectGroup: FC<ProjectGroupProps> = ({
 }) => {
   const openMenu = useContextMenu();
   const menu = useProjectMenu({ project, onNew, onRemove });
-  const collapsed = useStore(layout, (state) => state.foldedProjects[project.path] === true);
+  const collapsed = useStore(layout, (state) => Object.hasOwn(state.foldedProjects, project.path));
   const chatsId = useId();
   const shown = collapsed ? chats.filter((chat) => chat.key === selected) : chats;
 

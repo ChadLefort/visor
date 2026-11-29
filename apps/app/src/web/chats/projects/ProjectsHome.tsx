@@ -92,7 +92,7 @@ const ProjectRow: FC<ProjectRowProps> = ({ project, count, onStart }) => (
 
 const ProjectCard: FC<ProjectCardProps> = ({ project, chats, onSelect }) => {
   const startNew = useStartNewChat();
-  const open = useStore(layout, (state) => state.openProjects[project.path] === true);
+  const open = useStore(layout, (state) => Object.hasOwn(state.openProjects, project.path));
   const colored = Boolean(project.color && project.color !== 'default') || undefined;
 
   if (!chats.length) {

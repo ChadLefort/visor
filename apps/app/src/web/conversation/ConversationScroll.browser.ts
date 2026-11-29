@@ -70,7 +70,7 @@ for (const width of [390, 1280]) {
       await viewport(page).evaluate(async (view) => {
         document.querySelector<HTMLElement>('#shrink')?.click();
         await Promise.resolve();
-        void view.scrollTop;
+        view.getBoundingClientRect();
         document.querySelector<HTMLElement>('#grow')?.click();
       });
       await atBottom(page);

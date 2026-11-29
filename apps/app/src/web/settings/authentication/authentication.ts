@@ -103,7 +103,7 @@ export const revokeOwnerLocalTrust = async (
 ): Promise<AuthenticationActionResult> => {
   if (!canRevokeLocalTrust(metadata) || !revokeLocalTrust) return { status: 'unavailable' };
 
-  if (confirmed !== true) return { status: 'confirmation-required' };
+  if (!confirmed) return { status: 'confirmation-required' };
 
   try {
     await revokeLocalTrust();

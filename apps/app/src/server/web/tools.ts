@@ -297,7 +297,7 @@ const direct = async (send: Send, url: string, signal?: AbortSignal) => {
 
   const body = new TextDecoder().decode(bytes);
 
-  if (!/html/.test(type)) return { title: '', text: body, source: 'direct fetch' };
+  if (!type.includes('html')) return { title: '', text: body, source: 'direct fetch' };
 
   return { ...htmlText(body), source: 'direct fetch' };
 };

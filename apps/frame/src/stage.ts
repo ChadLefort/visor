@@ -3,7 +3,7 @@ const STAGE = { width: 1280, height: 800 } as const;
 const KIOSK_KEY = 'visor-frame-kiosk';
 
 export const isKiosk = (userAgent = navigator.userAgent) => {
-  if (/; wv\)/.test(userAgent)) return true;
+  if (userAgent.includes('; wv)')) return true;
 
   try {
     return localStorage.getItem(KIOSK_KEY) === '1';

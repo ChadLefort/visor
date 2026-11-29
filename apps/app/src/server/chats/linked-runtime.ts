@@ -135,7 +135,7 @@ const createTargets = (
     ]);
 
     return {
-      instances: instances.map(({ name, url }) => ({ name, online: online[url] === true })),
+      instances: instances.map(({ name, url }) => ({ name, online: online[url] ?? false })),
       models: models.map((model) => ({
         model: modelReference(model.provider, model.id),
         name: model.name,

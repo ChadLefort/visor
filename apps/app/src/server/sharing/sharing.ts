@@ -594,7 +594,7 @@ const awaitPublisher = async (
 };
 
 const prepareSharing = async (input: SharingInput, deps: SharingDependencies) => {
-  if (input.passwordConfigured !== true) {
+  if (!input.passwordConfigured) {
     throw new Error('Configure an owner password before enabling network access.');
   }
 

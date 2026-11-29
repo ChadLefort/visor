@@ -71,7 +71,7 @@ export const ChosenModelsSchema = z
 export type ChosenModels = z.infer<typeof ChosenModelsSchema>;
 
 export const isOffered = (chosen: ChosenModels, model: { provider: string; id: string }) =>
-  !Object.hasOwn(chosen, model.provider) || chosen[model.provider]?.includes(model.id) === true;
+  !Object.hasOwn(chosen, model.provider) || chosen[model.provider]?.includes(model.id);
 
 export const ProviderModelsChoiceSchema = z.strictObject({
   provider: ProviderIdSchema,

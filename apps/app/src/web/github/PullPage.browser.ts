@@ -294,7 +294,7 @@ for (const width of [1280, 390]) {
       { author, body: 'Looks good once CI is green.', createdAt: '2026-11-01T11:00:00Z' },
       {
         author,
-        body: `${'A longer comment that wraps. '.repeat(12)}`,
+        body: 'A longer comment that wraps. '.repeat(12),
         createdAt: '2026-11-01T11:30:00Z',
       },
     ];

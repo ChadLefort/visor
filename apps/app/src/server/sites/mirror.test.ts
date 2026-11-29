@@ -15,7 +15,7 @@ type Seen = { url: string; method: string; headers: Headers; body: string };
 
 const seen: Seen[] = [];
 
-const site = Bun.serve<undefined>({
+const site = Bun.serve({
   hostname: '127.0.0.1',
   port: 0,
   fetch: async (request, bun) => {

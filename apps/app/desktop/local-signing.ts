@@ -261,7 +261,7 @@ export const unlockLocalIdentity = async (
 
   if (!identity) throw fail('its keychain holds no code-signing identity.');
 
-  if (/EXPIRED/.test(identity.status)) throw fail('its certificate has expired.');
+  if (identity.status.includes('EXPIRED')) throw fail('its certificate has expired.');
 
   return { hash: identity.hash, keychain };
 };

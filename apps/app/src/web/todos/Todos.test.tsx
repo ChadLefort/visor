@@ -1699,7 +1699,7 @@ it('when the instance it started on does not answer, the details close and a toa
     unanswered: true,
   });
 
-  const bar = await waitFor(() => page.query<HTMLElement>('.form-modal'));
+  const bar = await waitFor(() => page.query('.form-modal'));
 
   await page.click(within(bar).getByRole('button', { name: 'Start chat' }));
   await waitFor(() =>

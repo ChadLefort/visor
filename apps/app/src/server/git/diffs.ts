@@ -114,7 +114,7 @@ const parseNameStatus = (output: string) => {
 
   for (let at = 0; at < fields.length - 1;) {
     const status = fields[at++];
-    const moved = status[0] === 'R' || status[0] === 'C';
+    const moved = status.startsWith('R') || status.startsWith('C');
     const oldPath = moved ? fields[at++] : undefined;
     const path = fields[at++];
 

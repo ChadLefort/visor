@@ -388,11 +388,11 @@ if (!files.some((file) => file.path === `${layout.app}/${DESKTOP_RUNTIME.ssr}`))
   throw new Error('Production SSR entry missing.');
 }
 
-if (!files.some((file) => /node-worker\.js$/.test(file.path))) {
+if (!files.some((file) => file.path.endsWith('node-worker.js'))) {
   throw new Error('Production image worker missing.');
 }
 
-if (!files.some((file) => /photon_rs_bg\.wasm$/.test(file.path))) {
+if (!files.some((file) => file.path.endsWith('photon_rs_bg.wasm'))) {
   throw new Error('Production image WASM missing.');
 }
 

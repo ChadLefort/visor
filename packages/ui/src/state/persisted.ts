@@ -164,7 +164,7 @@ export const persistedStore = <T extends object>({
     },
     clear: () => {
       store.setState(defaults, true);
-      void store.persist.clearStorage();
+      store.persist.clearStorage();
     },
   };
 

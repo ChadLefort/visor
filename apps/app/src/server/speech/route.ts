@@ -8,10 +8,9 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { audioFile } from '~/lib/http/response.server';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { createSpeechActions } from '~/server/speech/actions';
-import { saveListen } from '~/server/speech/listen';
+import { parseListen, saveListen } from '~/server/speech/listen';
 
 import { parseVoiceChoice, saveVoice } from './chosen-voice';
-import { parseListen } from './listen';
 
 /** A recording sent as base64 for Whisper: up to 8 MB of audio. */
 const RECORDING_BODY_BYTES = 12 * 1024 * 1024;

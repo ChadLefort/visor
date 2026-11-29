@@ -25,7 +25,7 @@ export const ProgressSection: FC<ProgressSectionProps> = ({
   children,
 }) => {
   const expanded = useStore(preferences, (state) => state.progress[id] ?? openByDefault);
-  const closed = useStore(preferences, (state) => state.closed[id] === true);
+  const closed = useStore(preferences, (state) => state.closed[id] ?? false);
 
   if (closed) return null;
 

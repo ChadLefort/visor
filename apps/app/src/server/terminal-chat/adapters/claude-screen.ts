@@ -80,7 +80,7 @@ const tabs = (lines: readonly string[], above: number) => {
 
     return {
       header: open[0],
-      last: open.length === 1 && names.some((name) => /Submit$/.test(name)),
+      last: open.length === 1 && names.some((name) => name.endsWith('Submit')),
     };
   }
 
