@@ -13,6 +13,8 @@ const ruleArgs = (rules: Record<string, string>) =>
 const doctorArgs = ruleArgs(doctorRules);
 const cliArgs = ruleArgs(cliDoctorRules);
 
+await run([process.execPath, 'apps/app/src/build/route-tree.ts']);
+
 for (const args of [
   [],
   [

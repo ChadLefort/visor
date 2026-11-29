@@ -60,31 +60,78 @@ test('flags new comments in TS/TSX while skipping URLs, regexes, directives and 
   ]);
 });
 
-test('allows comments ignored via comment-lint-ignore above a block, inline, or in JSX', async () => {
+test('allows comments under an oxlint disable directive for the rule, inline or in JSX', async () => {
   const source = [
-    '// comment-lint-ignore',
+    '// oxlint-disable-next-line visor/comments',
     '// The proxy drops websockets, so we poll.',
     '// Second line of the same contiguous block.',
     'export const poll = true;',
     '',
-    '// comment-lint-ignore -- Safari clips sheets without this inset.',
+    '// oxlint-disable-next-line no-console, visor/comments -- Safari clips sheets without this inset.',
     'export const inset = 12;',
     '',
-    '/* comment-lint-ignore */',
+    '/* eslint-disable-next-line visor/comments */',
     '/** Multi-line doc comment that is explicitly kept. */',
     'export const kept = 1;',
     '',
     'export const C = () => (',
     '  <div>',
-    '    {/* comment-lint-ignore */}',
+    '    {/* oxlint-disable-next-line visor/comments */}',
     '    {/* Kept JSX comment. */}',
     '  </div>',
     ');',
+    '',
+    '/* oxlint-disable visor/comments */',
+    '// Kept inside a disabled region.',
+    'export const region = 1;',
+    '/* oxlint-enable visor/comments */',
+    '// fallow-ignore-next-line unused-export',
+    'export const unused = 1;',
   ].join('\n');
 
-  const violations = await checkFileComments('apps/app/src/example.tsx', source, null);
+  expect(await checkFileComments('apps/app/src/example.tsx', source, null)).toEqual([]);
+});
 
-  expect(violations).toEqual([]);
+test('flags comments under a directive for another rule or after the region ends', async () => {
+  const source = [
+    '// oxlint-disable-next-line no-console',
+    '// Not covered by the directive above.',
+    'export const a = 1;',
+    '/* oxlint-disable visor/comments */',
+    'export const b = 2;',
+    '/* oxlint-enable visor/comments */',
+    '// After the region.',
+    'export const c = 3;',
+  ].join('\n');
+
+  expect(await checkFileComments('apps/app/src/build/example.ts', source, null)).toEqual([
+    {
+      file: 'apps/app/src/build/example.ts',
+      line: 2,
+      snippet: '// Not covered by the directive above.',
+    },
+    { file: 'apps/app/src/build/example.ts', line: 7, snippet: '// After the region.' },
+  ]);
+});
+
+test('reads CSS block comments and skips slashes in strings and URLs', async () => {
+  const css = [
+    '.a {',
+    '  background: url(https://example.com//image.png);',
+    "  content: '/* not a comment */';",
+    '}',
+    '/* oxlint-disable-next-line visor/comments */',
+    '/* WebView 106 has no ::backdrop. */',
+    '/* stylelint-disable-next-line */',
+    '.b {',
+    '  /* restates the rule */',
+    '  color: red;',
+    '}',
+  ].join('\n');
+
+  expect(await checkFileComments('apps/frame/src/example.css', css, null)).toEqual([
+    { file: 'apps/frame/src/example.css', line: 9, snippet: '/* restates the rule */' },
+  ]);
 });
 
 test('handles Swift and Kotlin strings, raw strings, directives and nested block comments', async () => {
@@ -98,7 +145,7 @@ test('handles Swift and Kotlin strings, raw strings, directives and nested block
     '// swiftlint:disable:next force_unwrapping - guaranteed by fixture',
     'let x = a!',
     '/* outer /* nested */ still comment */',
-    '// comment-lint-ignore',
+    '// oxlint-disable-next-line visor/comments',
     '/// Kept doc comment.',
     'let y = 1',
   ].join('\n');
@@ -173,8 +220,8 @@ test('only reports comments on added lines in a git diff while leaving existing 
 
     const output = formatViolations(violations);
 
-    expect(output).toContain('comment-lint-ignore');
-    expect(output).toContain('Found 2 new comments without an ignore directive.');
+    expect(output).toContain('// oxlint-disable-next-line visor/comments');
+    expect(output).toContain('Found 2 new comments that visor/comments does not allow.');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -197,4 +244,61 @@ test('parseAddedLines tracks context lines and ignores re-indented identical lin
   ].join('\n');
 
   expect([...(parseAddedLines(diff).get('foo.ts') ?? [])]).toEqual([10, 11, 12, 15]);
+});
+
+test('parseAddedLines treats a line moved to another file as unchanged', () => {
+  const diff = [
+    'diff --git a/old.ts b/old.ts',
+    '--- a/old.ts',
+    '+++ b/old.ts',
+    '@@ -1,2 +1,0 @@',
+    '-// Bun drops the socket when the peer half-closes.',
+    '-export const a = 1;',
+    'diff --git a/new.ts b/new.ts',
+    '--- /dev/null',
+    '+++ b/new.ts',
+    '@@ -0,0 +1,3 @@',
+    '+// Bun drops the socket when the peer half-closes.',
+    '+export const a = 1;',
+    '+// genuinely new comment',
+  ].join('\n');
+
+  expect([...(parseAddedLines(diff).get('new.ts') ?? [])]).toEqual([3]);
+});
+
+test('checks the pushed commits on a GitHub push', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'comment-lint-push-'));
+
+  const saved = ['GITHUB_EVENT_NAME', 'GITHUB_EVENT_PATH'].map(
+    (key) => [key, process.env[key]] as const,
+  );
+
+  try {
+    gitIn(dir, ['init']);
+    await writeFile(join(dir, 'a.ts'), 'export const a = 1;\n');
+    gitIn(dir, ['add', 'a.ts']);
+    gitIn(dir, ['commit', '-m', 'first']);
+
+    const before = Bun.spawnSync(['git', '-C', dir, 'rev-parse', 'HEAD']).stdout.toString().trim();
+
+    await writeFile(join(dir, 'a.ts'), '// Pushed without a reason.\nexport const a = 1;\n');
+    gitIn(dir, ['commit', '-am', 'second']);
+    await writeFile(join(dir, 'event.json'), JSON.stringify({ before }));
+    process.env.GITHUB_EVENT_NAME = 'push';
+    process.env.GITHUB_EVENT_PATH = join(dir, 'event.json');
+
+    expect(await checkChangedComments(dir)).toEqual([
+      { file: 'a.ts', line: 1, snippet: '// Pushed without a reason.' },
+    ]);
+  } finally {
+    for (const [key, value] of saved) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
+
+    await rm(dir, { recursive: true, force: true });
+  }
 });
